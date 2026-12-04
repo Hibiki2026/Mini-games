@@ -217,13 +217,13 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 </div>
 
 <div class="section" id="autoPanel">
-  <h2>🤖 AI 自動プレイ</h2>
-  <p>強化AIがタイルの配置・合体・空きマス・詰みのリスクを先読みして自動操作します。達成値や探索回数で停止せず、詰んだら保存盤面から別の手を繰り返し試します。停止はストップボタンから行います。</p>
+  <h2>🤖 天才AI 自動プレイ</h2>
+  <p>天才AIが最大12手の先読みで、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。思考は別スレッドで行い、実際の深さは盤面や端末性能で変わります。達成値や探索回数で停止せず、詰んだら保存盤面から別の手を繰り返し試します。停止はストップボタンから行います。</p>
   <div class="auto-controls">
     <button id="autoStart" onclick="startAuto()">▶ 自動プレイ開始</button>
     <button id="autoStop" class="secondary" onclick="stopAuto('手動で停止しました。')" disabled>■ ストップ</button>
     <label for="autoSpeed">速度
-      <select id="autoSpeed"><option value="250">ゆっくり</option><option value="80" selected>標準</option><option value="25">高速</option></select>
+      <select id="autoSpeed"><option value="250" selected>最強・じっくり</option><option value="80">標準</option><option value="25">高速</option></select>
     </label>
   </div>
   <form class="auto-auth" id="autoAuthForm" hidden autocomplete="off">
@@ -236,6 +236,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
     <p id="autoAuthMessage" role="status" aria-live="polite"></p>
   </form>
   <p class="auto-status" id="autoStatus" role="status">停止中。開始にはパスワードが必要です。</p>
+  <p id="autoThinking" aria-live="off">AI：待機中</p>
   <p id="autoBackupInfo">自動セーブ：まだありません。</p>
   <label for="autoCode" class="help">最高到達のプレイ可能盤面の引き継ぎコード</label>
   <textarea id="autoCode" class="code-area auto-code" readonly placeholder="自動セーブすると表示されます"></textarea>
@@ -290,7 +291,7 @@ const AUTO_HISTORY_LIMIT=120;
 const AUTO_RUN_KEY='2048_autoplay_active_v1';
 const AUTO_SESSION_KEY='2048_autoplay_session_best_v1';
 const AUTO_RETRY_INTERVAL=3000;
-const auto={running:false,timer:null,history:[],pending:null,moves:0,rewinds:0,restarts:0,stalled:0,sessionBest:null,origin:null,checkpoints:[],backup:null,errors:0,storageWarning:false};
+const auto={running:false,timer:null,history:[],pending:null,moves:0,rewinds:0,restarts:0,stalled:0,sessionBest:null,origin:null,checkpoints:[],backup:null,errors:0,storageWarning:false,rotation:0};
 
 const el=id=>document.getElementById(id);
 
@@ -585,9 +586,12 @@ function loadCode(){
 }
 
 
+/* High-depth 2048 solver. Factory is also executed inside a dedicated Web Worker. */
+function createGeniusEngine(){
+const AUTO_DIRS=['down','right','left','up'];
 /* Cached rank-board expectimax. Six bits per tile support ranks beyond 65536. */
 const AUTO_ROW_CACHE=new Map();
-const AUTO_ROW_LIMIT=65536;
+const AUTO_ROW_LIMIT=100000;
 const AUTO_RANK_MASK=63;
 const AUTO_ROW_SHIFTS=[0,6,12,18];
 const AUTO_POWERS=Array.from({length:64},(_,i)=>i?2**i:0);
@@ -641,17 +645,20 @@ function autoRow(code){
     return {out,reward};
   }
   const left=merge(values),right=merge(values.slice().reverse());
-  let inc=0,dec=0,smooth=0,pairs=0,rough=0;
+  let inc=0,dec=0,smooth=0,pairs=0,rough=0,classicInc=0,classicDec=0,rankMass=0;
+  for(const v of values)rankMass+=Math.pow(v,3.5);
   for(let i=1;i<values.length;i++){
     const x=values[i-1],y=values[i],d=y-x;
     smooth+=Math.abs(d);
     if(d>0)inc+=d*d+.035*(y*y*y-x*x*x);
     if(d<0)dec+=d*d+.035*(x*x*x-y*y*y);
     if(!d)pairs+=1+.10*x;
+    if(d>0)classicInc+=y**4-x**4;
+    if(d<0)classicDec+=x**4-y**4;
   }
   for(let i=1;i<4;i++)if(ranks[i]&&ranks[i-1])rough+=Math.abs(ranks[i]-ranks[i-1]);
   entry={left:autoPack(left.out),right:autoPack(right.out.reverse()),leftGain:left.reward,rightGain:right.reward,
-    empty:4-values.length,pairs,smooth,rough,mono:Math.min(inc,dec)};
+    empty:4-values.length,pairs,smooth,rough,mono:Math.min(inc,dec),classicMono:Math.min(classicInc,classicDec),rankMass};
   if(AUTO_ROW_CACHE.size>=AUTO_ROW_LIMIT)AUTO_ROW_CACHE.clear();
   AUTO_ROW_CACHE.set(code,entry);
   return entry;
@@ -687,10 +694,12 @@ function autoMobility(rows){
 }
 function autoEvaluateRows(rows){
   const ranks=rows.flatMap(autoUnpack);
-  const highest=Math.max(...ranks);
-  if(!highest)return -2000;
-  let empty=0,pairs=0,smooth=0,rough=0,mono=0;
+  let highest=0,second=0;
+  for(const r of ranks){if(r>=highest){second=highest;highest=r;}else if(r>second)second=r;}
+  if(!highest)return -100000;
+  let empty=0,pairs=0,smooth=0,rough=0,mono=0,classicMono=0,rankMass=0;
   const cols=autoTranspose(rows);
+  let mask=0;
   for(let i=0;i<4;i++){
     const row=autoRow(rows[i]),col=autoRow(cols[i]);
     empty+=row.empty;
@@ -698,113 +707,204 @@ function autoEvaluateRows(rows){
     smooth+=row.smooth+col.smooth;
     rough+=row.rough+col.rough;
     mono+=row.mono+col.mono;
+    classicMono+=row.classicMono+col.classicMono;
+    rankMass+=row.rankMass;
+    if(row.left!==rows[i])mask|=1;
+    if(row.right!==rows[i])mask|=2;
+    if(col.left!==cols[i])mask|=4;
+    if(col.right!==cols[i])mask|=8;
   }
-  const mobility=autoMobility(rows);
-  if(!mobility)return -1800;
-  // Value the highest tile in a corner, then descending neighbors in a snake.
-  // Ratios keep the evaluation stable even for 131072 and larger tiles.
+  if(!mask)return -100000;
+  const mobility=(mask&1)+((mask>>1)&1)+((mask>>2)&1)+((mask>>3)&1);
   const scale=AUTO_POWERS[highest];
   const ratios=ranks.map(r=>AUTO_POWERS[r]/scale);
   let shape=-Infinity;
   for(const path of AUTO_SNAKES){
-    let weighted=0,rankOrder=0,inversions=0,chain=0;
+    let weighted=0,rankOrder=0,inversions=0,chain=0,largeChain=0;
     const corner=ranks[path[0]];
     for(let i=0;i<16;i++){
-      const r=ranks[path[i]];
-      weighted+=ratios[path[i]]*AUTO_WEIGHTS[i];
+      const r=ranks[path[i]],w=AUTO_WEIGHTS[i];
+      weighted+=ratios[path[i]]*w;
       rankOrder+=r*AUTO_RANK_WEIGHTS[i];
       if(i){
         const prev=ranks[path[i-1]];
-        if(r>prev)inversions+=(r-prev)*AUTO_WEIGHTS[i-1];
-        if(prev&&r&&prev>=r&&prev-r<=2)chain+=AUTO_WEIGHTS[i-1]*(r/Math.max(highest,1));
+        if(r>prev)inversions+=(r-prev)*w;
+        if(prev&&r&&prev>=r&&prev-r<=2)chain+=w*r;
+        if(prev&&r&&prev-r>=0&&prev-r<=1)largeChain+=Math.min(ratios[path[i-1]],ratios[path[i]])*w;
       }
     }
-    const anchor=corner===highest?25:-2.8*(highest-corner);
-    shape=Math.max(shape,76*weighted+1.2*rankOrder-4.5*inversions+6*chain+anchor);
+    const anchor=corner===highest?24:-3.0*(highest-corner);
+    // The first two tiles should form a useful descending ladder, not an isolated maximum.
+    const ladder=ranks[path[1]]>=Math.max(1,highest-3)?10:0;
+    shape=Math.max(shape,68*weighted+.95*rankOrder-4.0*inversions+.8*chain+35*largeChain+anchor+ladder);
   }
-  const space=empty*5.4+Math.min(empty,4)*3.4;
-  return space+mobility*1.4+pairs*4.2-smooth*.32-rough*.16-mono*.17+shape+highest*5;
+  // Normalize the classic rank-power heuristic at very high ranks.
+  const normalization=Math.max(1,Math.pow(highest/10,1.7));
+  let distance=0;
+  for(let i=0;i<16;i++){
+    const r=ranks[i];
+    if(!r||r<second-2||r<7)continue;
+    let closest=7;
+    for(let j=0;j<16;j++)if(i!==j&&ranks[j]===r){
+      const d=Math.abs((i>>2)-(j>>2))+Math.abs((i&3)-(j&3));
+      closest=Math.min(closest,d);
+    }
+    if(closest<7)distance+=(closest-1)*(r/Math.max(highest,1))*3;
+  }
+  const space=empty*7.6+Math.min(empty,4)*4.2;
+  return space+mobility*2.6+pairs*5.1-smooth*.24-rough*.12-mono*.10
+    -classicMono*.0065/normalization-rankMass*.0013/normalization
+    +shape+highest*5.5-distance;
 }
-function evaluateAuto(board){return autoEvaluateRows(autoEncode(board));}
 
-function rankAutoMoves(board,budgetMs){
+function rank(board,options={}){
   const rows=autoEncode(board);
   const roots=AUTO_DIRS.map(direction=>({direction,m:autoMoveRows(rows,direction)})).filter(x=>x.m);
-  if(!roots.length)return [];
-  const empty=board.flat().filter(v=>!v).length;
-  // Search budget is independent of animation speed; sparse late-game positions get extra depth.
-  if(budgetMs===undefined){
-    const speed=Number(el('autoSpeed').value);
-    const normal=speed===25?75:speed===250?220:135;
-    budgetMs=normal+(empty<=3?50:0);
-  }
-  const deadline=performance.now()+budgetMs;
+  if(!roots.length)return {directions:[],depth:0,nodes:0,values:[]};
+  const budget=Math.max(1,Math.min(4000,Number(options.budget)||500));
+  const maxDepth=Math.max(1,Math.min(12,Number(options.maxDepth)||12));
+  const maxNodes=Math.max(64,Math.min(3000000,Number(options.maxNodes)||1800000));
+  const deadline=performance.now()+budget;
   const timeout={};
-  const cache=new Map();
-  let nodes=0;
-  const gainBonus=g=>Math.log2(g+1)*.32;
+  const cache=new Map(),leafCache=new Map();
+  let nodes=0,completed=0;
+  const gainBonus=g=>Math.log2(g+1)*.35;
   function check(){
-    if((++nodes&31)===0&&performance.now()>=deadline)throw timeout;
+    ++nodes;
+    if(nodes>=maxNodes||((nodes&63)===0&&performance.now()>=deadline))throw timeout;
   }
-  function remember(key,value){
-    if(cache.size<90000)cache.set(key,value);
+  const keyOf=b=>b.join(',');
+  function leaf(b){
+    const key=keyOf(b);
+    const cached=leafCache.get(key);
+    if(cached!==undefined)return cached;
+    const value=autoEvaluateRows(b);
+    if(leafCache.size<130000)leafCache.set(key,value);
     return value;
   }
-  function player(b,depth){
+  function remember(key,value){
+    if(cache.size<200000)cache.set(key,value);
+    return value;
+  }
+  // Probability pruning is disabled near the root and in cramped positions.
+  // A pruned tail is still evaluated, and every immediate random tile is considered.
+  function player(b,depth,prob,ply){
     check();
-    const key='p'+depth+':'+b.join(',');
+    if(depth===0||(ply>=3&&prob<.00012))return leaf(b);
+    const key='p'+depth+':'+(prob<.001?1:prob<.01?2:3)+':'+keyOf(b);
     const cached=cache.get(key);
     if(cached!==undefined)return cached;
-    if(depth===0)return remember(key,autoEvaluateRows(b));
     let best=-Infinity;
+    const moves=[];
     for(const direction of AUTO_DIRS){
       const m=autoMoveRows(b,direction);
-      if(m)best=Math.max(best,chance(m.next,depth-1)+gainBonus(m.gained));
+      if(m)moves.push(m);
     }
-    return remember(key,best===-Infinity?-1800:best);
+    if(!moves.length)return remember(key,-100000);
+    for(const m of moves)best=Math.max(best,chance(m.next,depth-1,prob,ply+1)+gainBonus(m.gained));
+    return remember(key,best);
   }
-  function chance(b,depth){
+  function chance(b,depth,prob,ply){
     check();
-    const key='c'+depth+':'+b.join(',');
+    const key='c'+depth+':'+(prob<.001?1:prob<.01?2:3)+':'+keyOf(b);
     const cached=cache.get(key);
     if(cached!==undefined)return cached;
     const cells=[];
     for(let r=0;r<4;r++)for(let c=0;c<4;c++)if(((b[r]>>>(c*6))&63)===0)cells.push([r,c]);
-    if(!cells.length)return player(b,depth);
+    if(!cells.length)return player(b,depth,prob,ply);
     let total=0,worst=Infinity;
-    // Exact 90/10 distribution, all empty squares, and a modest downside term.
+    const n=cells.length;
     for(const [r,c] of cells){
       const next=b.slice(),shift=c*6;
       next[r]=b[r]|(1<<shift);
-      const two=player(next,depth);
+      const two=player(next,depth,prob*.9/n,ply);
       next[r]=b[r]|(2<<shift);
-      const four=player(next,depth);
+      const four=player(next,depth,prob*.1/n,ply);
       total+=.9*two+.1*four;
       worst=Math.min(worst,two,four);
     }
-    const mean=total/cells.length;
-    const risk=depth===0?.045:.025;
+    const mean=total/n;
+    // Downside weighting is stronger on crowded boards, while rare paths retain their true probability.
+    const risk=n<=2?.035:n<=4?.020:.009;
     return remember(key,mean*(1-risk)+worst*risk);
   }
-  let ranked=roots.map(x=>({direction:x.direction,value:autoEvaluateRows(x.m.next)+gainBonus(x.m.gained)})).sort((a,b)=>b.value-a.value);
-  // Iterative deepening: never use a partially searched depth to compare roots.
-  // With few empty squares this can reach 5-7 player moves; otherwise it adapts to budget.
-  for(let depth=0;depth<7;depth++){
-    if(performance.now()>=deadline)break;
+  let ranked=roots.map(x=>({direction:x.direction,value:leaf(x.m.next)+gainBonus(x.m.gained)})).sort((a,b)=>b.value-a.value);
+  for(let depth=0;depth<maxDepth;depth++){
+    if(depth&&performance.now()>=deadline)break;
     try{
       const next=ranked.map(x=>{
         const m=roots.find(r=>r.direction===x.direction).m;
-        return {direction:x.direction,value:chance(m.next,depth)+gainBonus(m.gained)};
+        return {direction:x.direction,value:chance(m.next,depth,1,0)+gainBonus(m.gained)};
       }).sort((a,b)=>b.value-a.value);
       ranked=next;
+      completed=depth+1;
     }catch(error){
       if(error!==timeout)throw error;
       break;
     }
   }
-  return ranked.map(x=>x.direction);
+  return {directions:ranked.map(x=>x.direction),depth:completed,nodes,values:ranked.map(x=>Math.round(x.value*100)/100)};
 }
+return {rank,autoEncode,autoDecode,autoMoveRows,autoMobility,autoEvaluateRows};
+}
+const geniusEngine=createGeniusEngine();
 
+// Keep long searches off the UI thread. If Workers are unavailable, use a bounded local fallback.
+const autoSearch=(()=>{
+  let worker=null,request=null,sequence=0,epoch=0;
+  const stopWorker=()=>{if(worker){worker.terminate();worker=null;}};
+  function settle(result){
+    if(!request)return;
+    const current=request;request=null;
+    clearTimeout(current.timeout);
+    current.resolve(result);
+  }
+  function cancel(){
+    epoch++;
+    stopWorker();
+    settle(null);
+  }
+  function setup(){
+    if(worker)return;
+    if(typeof Worker!=='function'||typeof Blob!=='function'||typeof URL.createObjectURL!=='function')throw Error('Worker unavailable');
+    const code='const createGeniusEngine='+createGeniusEngine.toString()+';const engine=createGeniusEngine();self.onmessage=e=>{const m=e.data;try{self.postMessage({id:m.id,result:engine.rank(m.board,m.options)})}catch(error){self.postMessage({id:m.id,error:String(error)})}};';
+    const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+    try{worker=new Worker(url);}finally{URL.revokeObjectURL(url);}
+    worker.onmessage=e=>{
+      if(!request||e.data.id!==request.id)return;
+      if(e.data.error){fallback();return;}
+      settle(e.data.result);
+    };
+    worker.onerror=()=>fallback();
+  }
+  function fallback(){
+    if(!request){stopWorker();return;}
+    const {board,options}=request;
+    stopWorker();
+    try{
+      const result=geniusEngine.rank(board,{budget:Math.min(160,options.budget),maxDepth:options.maxDepth});
+      result.fallback=true;
+      settle(result);
+    }catch(error){settle({error:String(error)});}
+  }
+  function search(board){
+    if(request)return Promise.reject(Error('Search already in progress'));
+    const empty=board.flat().filter(v=>!v).length;
+    const speed=Number(el('autoSpeed').value);
+    const base=speed===25?220:speed===250?1300:600;
+    const options={budget:Math.min(2400,base+(empty<=3?Math.round(base*.65):empty<=6?Math.round(base*.25):0)),maxDepth:12};
+    return new Promise(resolve=>{
+      const id=++sequence;
+      request={id,resolve,board,options,timeout:null};
+      try{
+        setup();
+        request.timeout=setTimeout(fallback,options.budget+4500);
+        worker.postMessage({id,board,options});
+      }catch(error){fallback();}
+    });
+  }
+  return {search,cancel,busy:()=>!!request,epoch:()=>epoch};
+})();
 function compareAuto(a,b){
   if(!b)return 1;
   const aa=a.grid.flat(),bb=b.grid.flat();
@@ -886,7 +986,7 @@ function autoStatus(message){
 }
 
 function scheduleAuto(retryDelay=0){
-  if(!auto.running||auto.timer!==null)return;
+  if(!auto.running||auto.timer!==null||autoSearch.busy())return;
   const delay=Number(el('autoSpeed').value);
   auto.timer=setTimeout(autoStep,retryDelay||([25,80,250].includes(delay)?delay:80));
 }
@@ -992,6 +1092,7 @@ const autoAuth=(()=>{
     auto.restarts=0;
     auto.stalled=0;
     auto.errors=0;
+    auto.rotation=0;
     auto.sessionBest=null;
     auto.origin=null;
     auto.checkpoints=[];
@@ -1022,6 +1123,8 @@ function startAuto(){autoAuth.request();}
 function stopAuto(message='停止しました。'){
   autoAuth.cancel();
   auto.running=false;
+  autoSearch.cancel();
+  el('autoThinking').textContent='AI：停止中';
   clearTimeout(auto.timer);
   auto.timer=null;
   try{sessionStorage.removeItem(AUTO_RUN_KEY);sessionStorage.removeItem(AUTO_SESSION_KEY);}catch(error){auto.storageWarning=true;}
@@ -1053,26 +1156,19 @@ function rewindAuto(){
 }
 
 function restartExploration(){
-  // No attempt limit. Mix recent strong positions with earlier checkpoints to escape repeated traps.
   const choices=[auto.sessionBest,...auto.checkpoints.slice().reverse(),auto.origin].filter(playableSnapshot);
   if(!choices.length&&playableSnapshot(auto.backup))choices.push(auto.backup);
   if(!choices.length&&playableSnapshot(takeSnapshot()))choices.push(takeSnapshot());
   if(!choices.length)throw Error('復元可能な盤面が見つかりません。');
   const n=auto.restarts++;
-  const pick=n%3===0?choices[0]:choices[Math.floor(Math.random()*choices.length)];
+  // Often retry the strongest current position; periodically revisit earlier branches.
+  const pick=n%4===0?choices[0]:choices[Math.floor(Math.random()*choices.length)];
   applyAutoSnapshot(pick);
   auto.pending=null;
   auto.history=[];
   auto.stalled=0;
   auto.rewinds++;
-  // Rotate the first move across retries so that the same deterministic preference is not repeated forever.
-  const directions=rankAutoMoves(grid);
-  if(directions.length>1){
-    const offset=n%directions.length;
-    const rotated=directions.slice(offset).concat(directions.slice(0,offset));
-    auto.pending={state:takeSnapshot(),choices:rotated};
-    auto.history.push(auto.pending);
-  }
+  auto.rotation=n;
   el('message').textContent='↶ 保存盤面から再探索中';
 }
 
@@ -1080,9 +1176,10 @@ function recoverAuto(){
   if(!rewindAuto())restartExploration();
 }
 
-function autoStep(){
+async function autoStep(){
   auto.timer=null;
-  if(!auto.running)return;
+  if(!auto.running||autoSearch.busy())return;
+  const epoch=autoSearch.epoch();
   let retryDelay=0;
   try{
     if(auto.stalled>=AUTO_RETRY_INTERVAL)restartExploration();
@@ -1090,10 +1187,22 @@ function autoStep(){
     let frame=auto.pending;
     auto.pending=null;
     if(!frame){
-      frame={state:takeSnapshot(),choices:rankAutoMoves(grid)};
-      if(!frame.choices.length){recoverAuto();return;}
+      const state=takeSnapshot();
+      el('autoThinking').textContent='AI：最善手を探索中…';
+      const result=await autoSearch.search(state.grid);
+      if(!auto.running||autoSearch.epoch()!==epoch||!result)return;
+      if(result.error)throw Error(result.error);
+      const choices=result.directions.filter(d=>AUTO_DIRS.includes(d)&&calculateMove(grid,d).changed);
+      if(!choices.length){recoverAuto();return;}
+      if(auto.rotation&&choices.length>1){
+        const offset=auto.rotation%choices.length;
+        choices.push(...choices.splice(0,offset));
+      }
+      auto.rotation=0;
+      frame={state,choices};
       auto.history.push(frame);
       if(auto.history.length>AUTO_HISTORY_LIMIT)auto.history.shift();
+      el('autoThinking').textContent='AI：'+result.depth+' 手先まで比較 ／ '+result.nodes.toLocaleString()+' 探索ノード'+(result.fallback?'（互換モード）':'');
     }
     const direction=frame.choices.shift();
     if(!direction){recoverAuto();return;}
@@ -1103,15 +1212,15 @@ function autoStep(){
     if(moved&&!over&&hasLegalMove(grid))checkpointAuto();
     else recoverAuto();
     auto.errors=0;
-    if(auto.moves%10===0||auto.pending)autoStatus('自動プレイ中：'+score.toLocaleString()+' 点 ／ '+auto.moves.toLocaleString()+' 手 ／ 巻き戻し '+auto.rewinds.toLocaleString()+' 回 ／ 再探索 '+auto.restarts.toLocaleString()+' 回');
+    autoStatus('自動プレイ中：'+score.toLocaleString()+' 点 ／ '+auto.moves.toLocaleString()+' 手 ／ 巻き戻し '+auto.rewinds.toLocaleString()+' 回 ／ 再探索 '+auto.restarts.toLocaleString()+' 回');
   }catch(error){
-    // Transient errors never turn off the run flag. Restore and retry with bounded backoff.
+    if(!auto.running||autoSearch.epoch()!==epoch)return;
     auto.errors++;
     try{restartExploration();}catch(recoveryError){}
     retryDelay=Math.min(10000,250*Math.pow(2,Math.min(auto.errors,6)));
     autoStatus('エラーから自動復旧・再試行中（'+auto.errors+' 回）');
   }finally{
-    scheduleAuto(retryDelay);
+    if(auto.running&&autoSearch.epoch()===epoch)scheduleAuto(retryDelay);
   }
 }
 
@@ -1145,6 +1254,7 @@ function restoreAutoBackup(){
 
 window.addEventListener('pagehide',()=>{
   if(auto.running){
+    autoSearch.cancel();
     clearTimeout(auto.timer);
     auto.timer=null;
     // Do not clear the same-tab run marker on reload or back-forward cache entry.
