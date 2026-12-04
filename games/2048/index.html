@@ -133,6 +133,13 @@ button.pink{background:#e66ca9}
 }
 .code-buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .code-buttons button{flex:1;min-width:110px}
+.auto-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.auto-controls button{flex:1;min-width:120px}
+.auto-controls label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);font-weight:800;flex-wrap:wrap}
+.auto-controls select{font:inherit;color:var(--text);background:var(--bg);border:2px solid var(--empty);border-radius:10px;padding:9px}
+button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
+.auto-status{min-height:2.8em;overflow-wrap:anywhere}
+.auto-code{min-height:64px}
 .footer{text-align:center;color:var(--muted);font-size:11px;margin-top:22px}
 .overlay{
   position:fixed;inset:0;background:#111827a8;
@@ -203,6 +210,27 @@ button.pink{background:#e66ca9}
   スマホは盤面をスワイプして操作できるよ！
 </div>
 
+<div class="section" id="autoPanel">
+  <h2>🤖 AI 自動プレイ</h2>
+  <p>現在の盤面から先読みして自動操作します。2048を超えても続行し、行き詰まると別の手を試します。ページを閉じると停止します。</p>
+  <div class="auto-controls">
+    <button id="autoStart" onclick="startAuto()">▶ 自動プレイ開始</button>
+    <button id="autoStop" class="secondary" onclick="stopAuto('手動で停止しました。')" disabled>■ ストップ</button>
+    <label for="autoSpeed">速度
+      <select id="autoSpeed"><option value="250">ゆっくり</option><option value="80" selected>標準</option><option value="25">高速</option></select>
+    </label>
+  </div>
+  <p class="auto-status" id="autoStatus" role="status">停止中。現在の盤面から開始できます。</p>
+  <p id="autoBackupInfo">自動セーブ：まだありません。</p>
+  <label for="autoCode" class="help">最高到達のプレイ可能盤面の引き継ぎコード</label>
+  <textarea id="autoCode" class="code-area auto-code" readonly placeholder="自動セーブすると表示されます"></textarea>
+  <div class="code-buttons">
+    <button id="autoCopy" class="pink" onclick="copyAutoCode()" disabled>保存コードをコピー</button>
+    <button id="autoRestore" class="secondary" onclick="restoreAutoBackup()" disabled>保存盤面を復元</button>
+  </div>
+  <p>通常セーブは毎手更新。別枠のコードは最も進んだプレイ可能盤面を保持します。手動操作・引き継ぎ・新規ゲームで自動プレイは停止します。</p>
+</div>
+
 <div class="section">
   <h2>🔑 引き継ぎシステム</h2>
   <p>今のゲームの状態をコードにして保存できます。別の端末でもコードを入力すれば続きから遊べます。</p>
@@ -241,6 +269,11 @@ let over=false;
 let hasShownWin=false;
 let mergedPositions=[];
 let previousGrid=[];
+const AUTO_KEY='2048_autoplay_checkpoint_v1';
+const AUTO_DIRS=['down','right','left','up'];
+const AUTO_HISTORY_LIMIT=120;
+const AUTO_STALL_LIMIT=3000;
+const auto={running:false,timer:null,history:[],pending:null,moves:0,rewinds:0,stalled:0,sessionBest:null,backup:null};
 
 const el=id=>document.getElementById(id);
 
@@ -292,6 +325,7 @@ function save(){
 }
 
 function newGame(){
+  if(auto.running)stopAuto('新規ゲームのため停止しました。');
   grid=emptyGrid();
   score=0;
   won=false;
@@ -339,13 +373,11 @@ function render(){
   el('best').textContent=best.toLocaleString();
 }
 
-function move(direction){
-  if(over)return;
-  const old=grid.map(row=>row.slice());
+function calculateMove(board,direction){
   const next=emptyGrid();
   let gained=0;
   let changed=false;
-  mergedPositions=[];
+  const merges=[];
 
   for(let i=0;i<4;i++){
     let line=[];
@@ -355,7 +387,7 @@ function move(direction){
       if(direction==='right'){r=i;c=3-j}
       if(direction==='up'){r=j;c=i}
       if(direction==='down'){r=3-j;c=i}
-      line.push(grid[r][c]);
+      line.push(board[r][c]);
     }
 
     let values=line.filter(v=>v!==0);
@@ -379,15 +411,23 @@ function move(direction){
       if(direction==='up'){r=j;c=i}
       if(direction==='down'){r=3-j;c=i}
       next[r][c]=result[j];
-      if(result[j]!==grid[r][c])changed=true;
-      if(result[j]!==0&&result[j]>grid[r][c]&&result[j]===grid[r][c]*2){
-        mergedPositions.push([r,c]);
+      if(result[j]!==board[r][c])changed=true;
+      if(result[j]!==0&&result[j]>board[r][c]&&result[j]===board[r][c]*2){
+        merges.push([r,c]);
       }
     }
   }
 
-  if(!changed)return;
+  return {next,gained,changed,merges};
+}
 
+function move(direction,automatic=false){
+  if(!automatic&&auto.running)stopAuto('手動操作のため停止しました。');
+  if(over)return false;
+  const old=grid;
+  const {next,gained,changed,merges}=calculateMove(grid,direction);
+  if(!changed)return false;
+  mergedPositions=merges;
   previousGrid=old;
   grid=next;
   score+=gained;
@@ -395,7 +435,7 @@ function move(direction){
 
   if(gained>0){
     el('message').textContent='✨ '+gained+' ポイント獲得！';
-    if(mergedPositions.length)celebrate();
+    if(!automatic&&mergedPositions.length)celebrate();
   }else{
     el('message').textContent='いい感じ！';
   }
@@ -403,27 +443,27 @@ function move(direction){
   if(!won&&grid.some(row=>row.includes(2048))){
     won=true;
     hasShownWin=true;
-    showDialog('🎉 2048達成！','おめでとう！2048に到達したよ！続けてプレイもできるよ。');
+    if(!automatic)showDialog('🎉 2048達成！','おめでとう！2048に到達したよ！続けてプレイもできるよ。');
   }
 
   if(!canMove()){
     over=true;
-    showDialog('GAME OVER','ゲーム終了！新しいゲームに挑戦しよう！');
+    if(!automatic)showDialog('GAME OVER','ゲーム終了！新しいゲームに挑戦しよう！');
   }
 
+  best=Math.max(best,score);
   render();
-  save();
+  // Keep the ordinary save playable during automatic recovery.
+  if(!automatic||!over)save();
+  return true;
+}
+
+function hasLegalMove(board){
+  return AUTO_DIRS.some(d=>calculateMove(board,d).changed);
 }
 
 function canMove(){
-  for(let r=0;r<4;r++){
-    for(let c=0;c<4;c++){
-      if(grid[r][c]===0)return true;
-      if(r<3&&grid[r][c]===grid[r+1][c])return true;
-      if(c<3&&grid[r][c]===grid[r][c+1])return true;
-    }
-  }
-  return false;
+  return hasLegalMove(grid);
 }
 
 function showDialog(title,message){
@@ -458,16 +498,7 @@ function toggleTheme(){
   save();
 }
 
-function createCode(){
-  const data={
-    version:1,
-    grid,
-    score,
-    best,
-    won,
-    over,
-    hasShownWin
-  };
+function encodeTransfer(data){
   const json=JSON.stringify(data);
   const bytes=new TextEncoder().encode(json);
   let binary='';
@@ -476,7 +507,15 @@ function createCode(){
     .replace(/\+/g,'-')
     .replace(/\//g,'_')
     .replace(/=+$/,'');
-  el('transferCode').value='2048-'+encoded;
+  return '2048-'+encoded;
+}
+
+function takeSnapshot(){
+  return {version:1,grid:grid.map(row=>row.slice()),score,best,won,over,hasShownWin};
+}
+
+function createCode(){
+  el('transferCode').value=encodeTransfer(takeSnapshot());
   el('codeMessage').textContent='✅ 引き継ぎコードを発行したよ！';
 }
 
@@ -504,6 +543,7 @@ function loadCode(){
     const data=JSON.parse(new TextDecoder().decode(bytes));
     if(data.version!==1||!valid(data))throw new Error();
 
+    if(auto.running)stopAuto('引き継ぎのため停止しました。');
     grid=data.grid.map(row=>row.slice());
     score=data.score;
     best=Math.max(best,data.best||0);
@@ -520,7 +560,326 @@ function loadCode(){
   }
 }
 
+
+/* Automatic player: bounded expectimax with the same merge rules as manual play. */
+const AUTO_SNAKES=[];
+for(let transpose=0;transpose<2;transpose++){
+  for(let flipR=0;flipR<2;flipR++){
+    for(let flipC=0;flipC<2;flipC++){
+      const path=[];
+      for(let r=0;r<4;r++)for(let j=0;j<4;j++){
+        const c=r%2?3-j:j;
+        let x=transpose?c:r,y=transpose?r:c;
+        if(flipR)x=3-x;
+        if(flipC)y=3-y;
+        path.push(x*4+y);
+      }
+      AUTO_SNAKES.push(path);
+    }
+  }
+}
+const AUTO_WEIGHTS=Array.from({length:16},(_,i)=>Math.pow(.73,i));
+function evaluateAuto(board){
+  const raw=board.flat(),ranks=raw.map(v=>v?Math.log2(v):0);
+  const maxRank=Math.max(...ranks);
+  let empty=0,smooth=0,pairs=0,monotonic=0;
+  for(let i=0;i<16;i++)if(raw[i]===0)empty++;
+  for(let axis=0;axis<2;axis++)for(let i=0;i<4;i++){
+    const line=[];
+    for(let j=0;j<4;j++){
+      const v=ranks[axis?j*4+i:i*4+j];
+      if(v)line.push(v);
+    }
+    let inc=0,dec=0;
+    for(let j=1;j<line.length;j++){
+      const d=line[j]-line[j-1];
+      smooth+=Math.abs(d);
+      if(d===0)pairs++;
+      if(d>0)inc+=d;else dec-=d;
+    }
+    monotonic+=Math.min(inc,dec);
+  }
+  let shape=-Infinity;
+  for(const path of AUTO_SNAKES){
+    let value=0,inv=0,weightedRank=0;
+    for(let i=0;i<16;i++){
+      const rank=ranks[path[i]];
+      if(rank){
+        value+=AUTO_WEIGHTS[i]*Math.pow(2,rank-maxRank);
+        weightedRank+=rank*AUTO_WEIGHTS[i];
+      }
+      if(i&&rank>ranks[path[i-1]])inv+=rank-ranks[path[i-1]];
+    }
+    shape=Math.max(shape,46*value+.65*weightedRank-.65*inv);
+  }
+  return empty*4.3+pairs*1.7-smooth*.26-monotonic*.75+shape+maxRank*3;
+}
+
+function rankAutoMoves(board,budgetMs=24){
+  const roots=AUTO_DIRS.map(direction=>({direction,...calculateMove(board,direction)})).filter(x=>x.changed);
+  if(!roots.length)return [];
+  const deadline=performance.now()+budgetMs;
+  const timeout={};
+  let nodes=0;
+  function check(){
+    if((++nodes&31)===0&&performance.now()>=deadline)throw timeout;
+  }
+  const mergeValue=gain=>Math.log2(gain+1)*.18;
+  function player(b,depth){
+    check();
+    if(depth===0)return evaluateAuto(b)-(hasLegalMove(b)?0:160);
+    let value=-Infinity;
+    for(const d of AUTO_DIRS){
+      const m=calculateMove(b,d);
+      if(m.changed)value=Math.max(value,chance(m.next,depth-1)+mergeValue(m.gained));
+    }
+    return value===-Infinity?evaluateAuto(b)-160:value;
+  }
+  function chance(b,depth){
+    check();
+    const cells=[];
+    for(let r=0;r<4;r++)for(let c=0;c<4;c++)if(!b[r][c])cells.push([r,c]);
+    if(!cells.length)return player(b,depth);
+    let total=0;
+    // Each empty cell is equally likely; new tiles are 2 (90%) or 4 (10%).
+    for(const [r,c] of cells){
+      const next=b.map(row=>row.slice());
+      next[r][c]=2;
+      total+=.9*player(next,depth);
+      next[r][c]=4;
+      total+=.1*player(next,depth);
+    }
+    return total/cells.length;
+  }
+  // Always have a legal, quickly calculated fallback; only publish complete depths.
+  let ranked=roots.map(m=>({direction:m.direction,value:evaluateAuto(m.next)+mergeValue(m.gained)})).sort((a,b)=>b.value-a.value);
+  for(let depth=0;depth<=3;depth++){
+    if(performance.now()>=deadline)break;
+    try{
+      const next=ranked.map(x=>{
+        const m=roots.find(r=>r.direction===x.direction);
+        return {direction:x.direction,value:chance(m.next,depth)+mergeValue(m.gained)};
+      }).sort((a,b)=>b.value-a.value);
+      ranked=next;
+    }catch(error){
+      if(error!==timeout)throw error;
+      break;
+    }
+  }
+  return ranked.map(x=>x.direction);
+}
+
+function compareAuto(a,b){
+  if(!b)return 1;
+  const aa=a.grid.flat(),bb=b.grid.flat();
+  return a.score-b.score||Math.max(...aa)-Math.max(...bb)||aa.reduce((s,v)=>s+v,0)-bb.reduce((s,v)=>s+v,0);
+}
+
+function playableSnapshot(s){
+  return !!s&&s.version===1&&valid(s)&&!s.over&&hasLegalMove(s.grid);
+}
+
+function updateAutoBackupUI(force=false){
+  const area=el('autoCode'),s=auto.backup;
+  el('autoCopy').disabled=!s;
+  el('autoRestore').disabled=!s;
+  if(force||document.activeElement!==area)area.value=s?encodeTransfer(s):'';
+  el('autoBackupInfo').textContent=s?'自動セーブ：'+s.score.toLocaleString()+' 点 ／ 最大 '+Math.max(...s.grid.flat()).toLocaleString():'自動セーブ：まだありません。';
+}
+
+function initAuto(){
+  try{
+    const s=JSON.parse(localStorage.getItem(AUTO_KEY)||'null');
+    if(playableSnapshot(s))auto.backup=s;
+  }catch(error){}
+  updateAutoBackupUI(true);
+  el('autoCode').addEventListener('blur',()=>updateAutoBackupUI(true));
+  el('transferCode').addEventListener('input',()=>{
+    if(auto.running)stopAuto('コード入力のため停止しました。');
+  });
+}
+
+function checkpointAuto(){
+  const s=takeSnapshot();
+  if(!playableSnapshot(s))return false;
+  const progress=compareAuto(s,auto.sessionBest);
+  if(progress>=0)auto.sessionBest=s;
+  if(progress>0)auto.stalled=0;
+  if(compareAuto(s,auto.backup)>=0){
+    // Do not replace a more advanced saved board while exploring an earlier branch.
+    auto.backup=s;
+    updateAutoBackupUI();
+    localStorage.setItem(AUTO_KEY,JSON.stringify(s));
+  }
+  return true;
+}
+
+function applyAutoSnapshot(s){
+  if(!playableSnapshot(s))throw Error('保存盤面が無効です。');
+  grid=s.grid.map(row=>row.slice());
+  score=s.score;
+  best=Math.max(best,s.best||0,score);
+  won=!!s.won;
+  over=false;
+  hasShownWin=!!s.hasShownWin;
+  previousGrid=[];
+  mergedPositions=[];
+  closeDialog();
+  render();
+  save();
+}
+
+function autoStatus(message){
+  el('autoStatus').textContent=message;
+  el('autoStart').disabled=auto.running;
+  el('autoStop').disabled=!auto.running;
+}
+
+function scheduleAuto(){
+  if(!auto.running)return;
+  const delay=Number(el('autoSpeed').value);
+  auto.timer=setTimeout(autoStep,[25,80,250].includes(delay)?delay:80);
+}
+
+function startAuto(){
+  if(auto.running)return;
+  if(over||!hasLegalMove(grid)){
+    autoStatus('現在の盤面は終了しています。保存盤面を復元するか新しく始めてください。');
+    return;
+  }
+  try{
+    closeDialog();
+    auto.history=[];
+    auto.pending=null;
+    auto.moves=0;
+    auto.rewinds=0;
+    auto.stalled=0;
+    auto.sessionBest=null;
+    auto.running=true;
+    save();
+    checkpointAuto();
+    autoStatus('自動プレイ中…');
+    scheduleAuto();
+  }catch(error){
+    stopAuto('保存または開始に失敗しました：'+error.message);
+  }
+}
+
+function stopAuto(message='停止しました。'){
+  auto.running=false;
+  clearTimeout(auto.timer);
+  auto.timer=null;
+  auto.pending=null;
+  auto.history=[];
+  // The live board is normally saved by move(); never overwrite an input code here.
+  updateAutoBackupUI(true);
+  autoStatus(message+'（操作 '+auto.moves.toLocaleString()+' 手／巻き戻し '+auto.rewinds.toLocaleString()+' 回）');
+}
+
+function finishAuto(message){
+  try{
+    if(auto.sessionBest&&(over||!hasLegalMove(grid)||compareAuto(takeSnapshot(),auto.sessionBest)<0)){
+      applyAutoSnapshot(auto.sessionBest);
+    }
+  }catch(error){
+    message+=' 盤面保存エラー：'+error.message;
+  }
+  stopAuto(message);
+}
+
+function rewindAuto(){
+  while(auto.history.length){
+    const frame=auto.history[auto.history.length-1];
+    if(frame.choices.length){
+      applyAutoSnapshot(frame.state);
+      auto.pending=frame;
+      auto.rewinds++;
+      el('message').textContent='↶ 別の手を探索中';
+      return true;
+    }
+    auto.history.pop();
+  }
+  return false;
+}
+
+function autoStep(){
+  auto.timer=null;
+  if(!auto.running)return;
+  try{
+    if(auto.stalled>=AUTO_STALL_LIMIT){
+      finishAuto('進展のない探索が上限に達したため、最良の盤面で停止しました。');
+      return;
+    }
+    if(over||!hasLegalMove(grid)){
+      if(!rewindAuto()){
+        finishAuto('保存した探索候補をすべて試したため停止しました。');
+        return;
+      }
+    }
+    let frame=auto.pending;
+    auto.pending=null;
+    if(!frame){
+      frame={state:takeSnapshot(),choices:rankAutoMoves(grid)};
+      auto.history.push(frame);
+      if(auto.history.length>AUTO_HISTORY_LIMIT)auto.history.shift();
+    }
+    const direction=frame.choices.shift();
+    if(!direction){
+      if(!rewindAuto()){
+        finishAuto('次の候補が見つからないため停止しました。');
+        return;
+      }
+    }else{
+      const moved=move(direction,true);
+      auto.stalled++;
+      if(moved)auto.moves++;
+      if(moved&&!over&&hasLegalMove(grid))checkpointAuto();
+      else if(!rewindAuto()){
+        finishAuto('保存した探索候補をすべて試したため停止しました。');
+        return;
+      }
+    }
+    if(auto.moves%10===0||auto.pending)autoStatus('自動プレイ中：'+score.toLocaleString()+' 点 ／ '+auto.moves.toLocaleString()+' 手 ／ 巻き戻し '+auto.rewinds.toLocaleString()+' 回');
+    scheduleAuto();
+  }catch(error){
+    finishAuto('エラーのため停止しました：'+error.message);
+  }
+}
+
+async function copyAutoCode(){
+  if(!auto.backup)return;
+  const area=el('autoCode');
+  area.value=encodeTransfer(auto.backup);
+  try{
+    await navigator.clipboard.writeText(area.value);
+    autoStatus((auto.running?'自動プレイ中。':'停止中。')+'保存コードをコピーしました。');
+  }catch(error){
+    area.focus();
+    area.select();
+    autoStatus('保存コードを選択しました。Ctrl+C または ⌘+C でコピーしてください。');
+  }
+}
+
+function restoreAutoBackup(){
+  if(!auto.backup)return;
+  if(!confirm('現在の盤面を自動セーブの '+auto.backup.score.toLocaleString()+' 点の盤面に置き換えますか？'))return;
+  if(auto.running)stopAuto('保存盤面の復元のため停止しました。');
+  try{
+    applyAutoSnapshot(auto.backup);
+    el('message').textContent='✅ 自動セーブから復元しました！';
+    autoStatus('保存盤面を復元しました。自動プレイを開始できます。');
+  }catch(error){
+    autoStatus('復元または保存に失敗しました：'+error.message);
+  }
+}
+
+window.addEventListener('pagehide',()=>{
+  if(auto.running)stopAuto('ページを離れたため停止しました。');
+});
+
 document.addEventListener('keydown',e=>{
+  // Do not move tiles while someone is editing or copying an import code.
+  if(e.target instanceof Element&&e.target.closest('input,textarea,select,button,[contenteditable]'))return;
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)){
     e.preventDefault();
   }
@@ -554,6 +913,7 @@ if(localStorage.getItem(THEME)==='dark'){
   document.body.classList.add('dark');
 }
 start();
+initAuto();
 </script>
 </body>
 </html>
