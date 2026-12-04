@@ -218,7 +218,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 
 <div class="section" id="autoPanel">
   <h2>🤖 AI 自動プレイ</h2>
-  <p>現在の盤面から先読みして自動操作します。達成値や探索回数で停止せず、詰んだら保存盤面から別の手を繰り返し試します。停止はストップボタンから行います。</p>
+  <p>強化AIがタイルの配置・合体・空きマス・詰みのリスクを先読みして自動操作します。達成値や探索回数で停止せず、詰んだら保存盤面から別の手を繰り返し試します。停止はストップボタンから行います。</p>
   <div class="auto-controls">
     <button id="autoStart" onclick="startAuto()">▶ 自動プレイ開始</button>
     <button id="autoStop" class="secondary" onclick="stopAuto('手動で停止しました。')" disabled>■ ストップ</button>
@@ -585,104 +585,216 @@ function loadCode(){
 }
 
 
-/* Automatic player: bounded expectimax with the same merge rules as manual play. */
+/* Cached rank-board expectimax. Six bits per tile support ranks beyond 65536. */
+const AUTO_ROW_CACHE=new Map();
+const AUTO_ROW_LIMIT=65536;
+const AUTO_RANK_MASK=63;
+const AUTO_ROW_SHIFTS=[0,6,12,18];
+const AUTO_POWERS=Array.from({length:64},(_,i)=>i?2**i:0);
 const AUTO_SNAKES=[];
-for(let transpose=0;transpose<2;transpose++){
-  for(let flipR=0;flipR<2;flipR++){
-    for(let flipC=0;flipC<2;flipC++){
-      const path=[];
-      for(let r=0;r<4;r++)for(let j=0;j<4;j++){
-        const c=r%2?3-j:j;
-        let x=transpose?c:r,y=transpose?r:c;
-        if(flipR)x=3-x;
-        if(flipC)y=3-y;
-        path.push(x*4+y);
-      }
-      AUTO_SNAKES.push(path);
-    }
+for(let transpose=0;transpose<2;transpose++)for(let flipR=0;flipR<2;flipR++)for(let flipC=0;flipC<2;flipC++){
+  const path=[];
+  for(let r=0;r<4;r++)for(let j=0;j<4;j++){
+    const c=r%2?3-j:j;
+    let x=transpose?c:r,y=transpose?r:c;
+    if(flipR)x=3-x;
+    if(flipC)y=3-y;
+    path.push(x*4+y);
   }
+  AUTO_SNAKES.push(path);
 }
-const AUTO_WEIGHTS=Array.from({length:16},(_,i)=>Math.pow(.73,i));
-function evaluateAuto(board){
-  const raw=board.flat(),ranks=raw.map(v=>v?Math.log2(v):0);
-  const maxRank=Math.max(...ranks);
-  let empty=0,smooth=0,pairs=0,monotonic=0;
-  for(let i=0;i<16;i++)if(raw[i]===0)empty++;
-  for(let axis=0;axis<2;axis++)for(let i=0;i<4;i++){
-    const line=[];
-    for(let j=0;j<4;j++){
-      const v=ranks[axis?j*4+i:i*4+j];
-      if(v)line.push(v);
+const AUTO_WEIGHTS=Array.from({length:16},(_,i)=>Math.pow(.70,i));
+const AUTO_RANK_WEIGHTS=Array.from({length:16},(_,i)=>Math.pow(.86,i));
+
+function autoPack(values){
+  return values[0]|(values[1]<<6)|(values[2]<<12)|(values[3]<<18);
+}
+function autoUnpack(code){
+  return [code&63,(code>>>6)&63,(code>>>12)&63,(code>>>18)&63];
+}
+function autoEncode(board){
+  return board.map(row=>autoPack(row.map(v=>v?Math.log2(v):0)));
+}
+function autoDecode(rows){
+  return rows.map(row=>autoUnpack(row).map(rank=>AUTO_POWERS[rank]));
+}
+function autoTranspose(rows){
+  const a=rows[0],b=rows[1],c=rows[2],d=rows[3];
+  return AUTO_ROW_SHIFTS.map(s=>((a>>>s)&63)|(((b>>>s)&63)<<6)|(((c>>>s)&63)<<12)|(((d>>>s)&63)<<18));
+}
+function autoRow(code){
+  let entry=AUTO_ROW_CACHE.get(code);
+  if(entry)return entry;
+  const ranks=autoUnpack(code),values=ranks.filter(Boolean);
+  function merge(v){
+    const out=[];
+    let reward=0;
+    for(let i=0;i<v.length;i++){
+      if(v[i]===v[i+1]&&v[i]<52){
+        const rank=v[i]+1;
+        out.push(rank);
+        reward+=AUTO_POWERS[rank];
+        i++;
+      }else out.push(v[i]);
     }
-    let inc=0,dec=0;
-    for(let j=1;j<line.length;j++){
-      const d=line[j]-line[j-1];
-      smooth+=Math.abs(d);
-      if(d===0)pairs++;
-      if(d>0)inc+=d;else dec-=d;
-    }
-    monotonic+=Math.min(inc,dec);
+    while(out.length<4)out.push(0);
+    return {out,reward};
   }
+  const left=merge(values),right=merge(values.slice().reverse());
+  let inc=0,dec=0,smooth=0,pairs=0,rough=0;
+  for(let i=1;i<values.length;i++){
+    const x=values[i-1],y=values[i],d=y-x;
+    smooth+=Math.abs(d);
+    if(d>0)inc+=d*d+.035*(y*y*y-x*x*x);
+    if(d<0)dec+=d*d+.035*(x*x*x-y*y*y);
+    if(!d)pairs+=1+.10*x;
+  }
+  for(let i=1;i<4;i++)if(ranks[i]&&ranks[i-1])rough+=Math.abs(ranks[i]-ranks[i-1]);
+  entry={left:autoPack(left.out),right:autoPack(right.out.reverse()),leftGain:left.reward,rightGain:right.reward,
+    empty:4-values.length,pairs,smooth,rough,mono:Math.min(inc,dec)};
+  if(AUTO_ROW_CACHE.size>=AUTO_ROW_LIMIT)AUTO_ROW_CACHE.clear();
+  AUTO_ROW_CACHE.set(code,entry);
+  return entry;
+}
+function autoMoveRows(rows,direction){
+  const vertical=direction==='up'||direction==='down';
+  const reverse=direction==='right'||direction==='down';
+  const source=vertical?autoTranspose(rows):rows;
+  const next=new Array(4);
+  let gained=0,changed=false;
+  for(let i=0;i<4;i++){
+    const row=autoRow(source[i]);
+    next[i]=reverse?row.right:row.left;
+    gained+=reverse?row.rightGain:row.leftGain;
+    if(next[i]!==source[i])changed=true;
+  }
+  return changed?{next:vertical?autoTranspose(next):next,gained}:null;
+}
+function autoMobility(rows){
+  let mask=0;
+  for(let i=0;i<4;i++){
+    const row=autoRow(rows[i]);
+    if(row.left!==rows[i])mask|=1;
+    if(row.right!==rows[i])mask|=2;
+  }
+  const cols=autoTranspose(rows);
+  for(let i=0;i<4;i++){
+    const row=autoRow(cols[i]);
+    if(row.left!==cols[i])mask|=4;
+    if(row.right!==cols[i])mask|=8;
+  }
+  return (mask&1)+((mask>>1)&1)+((mask>>2)&1)+((mask>>3)&1);
+}
+function autoEvaluateRows(rows){
+  const ranks=rows.flatMap(autoUnpack);
+  const highest=Math.max(...ranks);
+  if(!highest)return -2000;
+  let empty=0,pairs=0,smooth=0,rough=0,mono=0;
+  const cols=autoTranspose(rows);
+  for(let i=0;i<4;i++){
+    const row=autoRow(rows[i]),col=autoRow(cols[i]);
+    empty+=row.empty;
+    pairs+=row.pairs+col.pairs;
+    smooth+=row.smooth+col.smooth;
+    rough+=row.rough+col.rough;
+    mono+=row.mono+col.mono;
+  }
+  const mobility=autoMobility(rows);
+  if(!mobility)return -1800;
+  // Value the highest tile in a corner, then descending neighbors in a snake.
+  // Ratios keep the evaluation stable even for 131072 and larger tiles.
+  const scale=AUTO_POWERS[highest];
+  const ratios=ranks.map(r=>AUTO_POWERS[r]/scale);
   let shape=-Infinity;
   for(const path of AUTO_SNAKES){
-    let value=0,inv=0,weightedRank=0;
+    let weighted=0,rankOrder=0,inversions=0,chain=0;
+    const corner=ranks[path[0]];
     for(let i=0;i<16;i++){
-      const rank=ranks[path[i]];
-      if(rank){
-        value+=AUTO_WEIGHTS[i]*Math.pow(2,rank-maxRank);
-        weightedRank+=rank*AUTO_WEIGHTS[i];
+      const r=ranks[path[i]];
+      weighted+=ratios[path[i]]*AUTO_WEIGHTS[i];
+      rankOrder+=r*AUTO_RANK_WEIGHTS[i];
+      if(i){
+        const prev=ranks[path[i-1]];
+        if(r>prev)inversions+=(r-prev)*AUTO_WEIGHTS[i-1];
+        if(prev&&r&&prev>=r&&prev-r<=2)chain+=AUTO_WEIGHTS[i-1]*(r/Math.max(highest,1));
       }
-      if(i&&rank>ranks[path[i-1]])inv+=rank-ranks[path[i-1]];
     }
-    shape=Math.max(shape,46*value+.65*weightedRank-.65*inv);
+    const anchor=corner===highest?25:-2.8*(highest-corner);
+    shape=Math.max(shape,76*weighted+1.2*rankOrder-4.5*inversions+6*chain+anchor);
   }
-  return empty*4.3+pairs*1.7-smooth*.26-monotonic*.75+shape+maxRank*3;
+  const space=empty*5.4+Math.min(empty,4)*3.4;
+  return space+mobility*1.4+pairs*4.2-smooth*.32-rough*.16-mono*.17+shape+highest*5;
 }
+function evaluateAuto(board){return autoEvaluateRows(autoEncode(board));}
 
-function rankAutoMoves(board,budgetMs=24){
-  const roots=AUTO_DIRS.map(direction=>({direction,...calculateMove(board,direction)})).filter(x=>x.changed);
+function rankAutoMoves(board,budgetMs){
+  const rows=autoEncode(board);
+  const roots=AUTO_DIRS.map(direction=>({direction,m:autoMoveRows(rows,direction)})).filter(x=>x.m);
   if(!roots.length)return [];
+  const empty=board.flat().filter(v=>!v).length;
+  // Search budget is independent of animation speed; sparse late-game positions get extra depth.
+  if(budgetMs===undefined){
+    const speed=Number(el('autoSpeed').value);
+    const normal=speed===25?75:speed===250?220:135;
+    budgetMs=normal+(empty<=3?50:0);
+  }
   const deadline=performance.now()+budgetMs;
   const timeout={};
+  const cache=new Map();
   let nodes=0;
+  const gainBonus=g=>Math.log2(g+1)*.32;
   function check(){
     if((++nodes&31)===0&&performance.now()>=deadline)throw timeout;
   }
-  const mergeValue=gain=>Math.log2(gain+1)*.18;
+  function remember(key,value){
+    if(cache.size<90000)cache.set(key,value);
+    return value;
+  }
   function player(b,depth){
     check();
-    if(depth===0)return evaluateAuto(b)-(hasLegalMove(b)?0:160);
-    let value=-Infinity;
-    for(const d of AUTO_DIRS){
-      const m=calculateMove(b,d);
-      if(m.changed)value=Math.max(value,chance(m.next,depth-1)+mergeValue(m.gained));
+    const key='p'+depth+':'+b.join(',');
+    const cached=cache.get(key);
+    if(cached!==undefined)return cached;
+    if(depth===0)return remember(key,autoEvaluateRows(b));
+    let best=-Infinity;
+    for(const direction of AUTO_DIRS){
+      const m=autoMoveRows(b,direction);
+      if(m)best=Math.max(best,chance(m.next,depth-1)+gainBonus(m.gained));
     }
-    return value===-Infinity?evaluateAuto(b)-160:value;
+    return remember(key,best===-Infinity?-1800:best);
   }
   function chance(b,depth){
     check();
+    const key='c'+depth+':'+b.join(',');
+    const cached=cache.get(key);
+    if(cached!==undefined)return cached;
     const cells=[];
-    for(let r=0;r<4;r++)for(let c=0;c<4;c++)if(!b[r][c])cells.push([r,c]);
+    for(let r=0;r<4;r++)for(let c=0;c<4;c++)if(((b[r]>>>(c*6))&63)===0)cells.push([r,c]);
     if(!cells.length)return player(b,depth);
-    let total=0;
-    // Each empty cell is equally likely; new tiles are 2 (90%) or 4 (10%).
+    let total=0,worst=Infinity;
+    // Exact 90/10 distribution, all empty squares, and a modest downside term.
     for(const [r,c] of cells){
-      const next=b.map(row=>row.slice());
-      next[r][c]=2;
-      total+=.9*player(next,depth);
-      next[r][c]=4;
-      total+=.1*player(next,depth);
+      const next=b.slice(),shift=c*6;
+      next[r]=b[r]|(1<<shift);
+      const two=player(next,depth);
+      next[r]=b[r]|(2<<shift);
+      const four=player(next,depth);
+      total+=.9*two+.1*four;
+      worst=Math.min(worst,two,four);
     }
-    return total/cells.length;
+    const mean=total/cells.length;
+    const risk=depth===0?.045:.025;
+    return remember(key,mean*(1-risk)+worst*risk);
   }
-  // Always have a legal, quickly calculated fallback; only publish complete depths.
-  let ranked=roots.map(m=>({direction:m.direction,value:evaluateAuto(m.next)+mergeValue(m.gained)})).sort((a,b)=>b.value-a.value);
-  for(let depth=0;depth<=3;depth++){
+  let ranked=roots.map(x=>({direction:x.direction,value:autoEvaluateRows(x.m.next)+gainBonus(x.m.gained)})).sort((a,b)=>b.value-a.value);
+  // Iterative deepening: never use a partially searched depth to compare roots.
+  // With few empty squares this can reach 5-7 player moves; otherwise it adapts to budget.
+  for(let depth=0;depth<7;depth++){
     if(performance.now()>=deadline)break;
     try{
       const next=ranked.map(x=>{
-        const m=roots.find(r=>r.direction===x.direction);
-        return {direction:x.direction,value:chance(m.next,depth)+mergeValue(m.gained)};
+        const m=roots.find(r=>r.direction===x.direction).m;
+        return {direction:x.direction,value:chance(m.next,depth)+gainBonus(m.gained)};
       }).sort((a,b)=>b.value-a.value);
       ranked=next;
     }catch(error){
