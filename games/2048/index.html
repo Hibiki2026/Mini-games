@@ -218,12 +218,12 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 
 <div class="section" id="autoPanel">
   <h2>🤖 天才AI 自動プレイ</h2>
-  <p>天才AIが複数のWorkerで候補を並列比較し、最大12手の先読みで、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。最大タイルを角から動かす手や大きなタイルの配置を崩す手は強く減点します。合体・詰み回避に必要な手は選択できます。最強・爆速は判断が簡単な場面を高速処理し、詰みやすい場面には計算時間を追加します。実際の深さと速度は盤面や端末性能で変わります。達成値や探索回数で停止せず、詰んだら保存盤面から別の手を繰り返し試します。停止はストップボタンから行います。</p>
+  <p>天才AIが複数のWorkerで候補を並列比較し、最大12手の先読みで、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。最大タイルを角から動かす手や大きなタイルの配置を崩す手は強く減点します。合体・詰み回避に必要な手は選択できます。最強・高速は候補手の順位が安定した場合だけ即決し、迷う場面では自動で深く読み直します。実際の深さと速度は盤面や端末性能で変わります。達成値や探索回数で停止せず、詰んだら保存盤面から別の手を繰り返し試します。停止はストップボタンから行います。</p>
   <div class="auto-controls">
     <button id="autoStart" onclick="startAuto()">▶ 自動プレイ開始</button>
     <button id="autoStop" class="secondary" onclick="stopAuto('手動で停止しました。')" disabled>■ ストップ</button>
     <label for="autoSpeed">速度
-      <select id="autoSpeed"><option value="5" selected>最強・爆速</option><option value="250">最強・じっくり</option><option value="80">標準</option><option value="25">高速</option></select>
+      <select id="autoSpeed"><option value="5" selected>最強・高速（品質優先）</option><option value="250">最強・じっくり</option><option value="80">標準</option><option value="25">高速</option></select>
     </label>
   </div>
   <form class="auto-auth" id="autoAuthForm" hidden autocomplete="off">
@@ -942,14 +942,45 @@ return {rank,autoEncode,autoDecode,autoMoveRows,autoMobility,autoEvaluateRows,pr
 }
 const geniusEngine=createGeniusEngine();
 
-// All candidate groups are evaluated at a common completed depth before comparison.
+// Compare every legal direction at the same completed depth.
+// Keep prior complete levels so that a shallow or unstable answer cannot masquerade as a deep one.
 function mergeAutoResults(results,legal){
   if(!results.length||results.some(r=>!r||!Array.isArray(r.levels)||!r.levels.length))throw Error('Incomplete search result');
   const depth=Math.min(...results.map(r=>r.levels.length-1));
-  const values=results.flatMap(r=>r.levels[depth]);
-  if(values.length!==legal.length||new Set(values.map(x=>x[0])).size!==legal.length||values.some(x=>!legal.includes(x[0])||!Number.isFinite(x[1])))throw Error('Incomplete direction coverage');
-  values.sort((a,b)=>b[1]-a[1]||AUTO_DIRS.indexOf(a[0])-AUTO_DIRS.indexOf(b[0]));
-  return {directions:values.map(x=>x[0]),values:values.map(x=>x[1]),depth,nodes:results.reduce((s,r)=>s+r.nodes,0),workers:results.length};
+  const levels=[];
+  for(let d=0;d<=depth;d++){
+    const values=results.flatMap(r=>r.levels[d]);
+    if(values.length!==legal.length||new Set(values.map(x=>x[0])).size!==legal.length||values.some(x=>!legal.includes(x[0])||!Number.isFinite(x[1])))throw Error('Incomplete direction coverage');
+    values.sort((a,b)=>b[1]-a[1]||AUTO_DIRS.indexOf(a[0])-AUTO_DIRS.indexOf(b[0]));
+    levels.push(values);
+  }
+  const values=levels[depth];
+  return {directions:values.map(x=>x[0]),values:values.map(x=>x[1]),depth,levels,nodes:results.reduce((s,r)=>s+r.nodes,0),workers:results.length};
+}
+
+function autoQualityPolicy(board,speed,workers){
+  const flat=board.flat(),empty=flat.filter(v=>!v).length,max=Math.max(...flat);
+  const cramped=empty<=3,late=max>=8192;
+  if(speed!==5){
+    const base=speed===25?180:speed===250?1300:550;
+    return {adaptive:false,first:Math.min(2400,base+(cramped?Math.round(base*.65):empty<=6?Math.round(base*.25):0)),extra:0,minimum:1,margin:0};
+  }
+  const first=empty>=7?110:empty>=4?190:empty>=2?300:420;
+  // For a high-score board, a wrong move is more costly than a short additional search.
+  const extra=cramped?(late?2100:1300):empty<=6?(late?1450:850):650;
+  return {adaptive:true,first:Math.round(first*(workers===1?1.35:1)),extra,minimum:cramped?4:late&&empty<=6?3:2,margin:cramped?24:late?15:10};
+}
+
+function needsAutoReview(result,policy){
+  if(!policy.adaptive||result.directions.length<2)return false;
+  if(result.depth<policy.minimum)return true;
+  const top=result.directions[0],values=result.values;
+  // Check successive *completed* layers, not individual worker results.
+  const prior=result.levels[result.depth-1],earlier=result.levels[Math.max(0,result.depth-2)];
+  if(prior[0][0]!==top||earlier[0][0]!==top)return true;
+  const gap=values[0]-values[1];
+  if(values[0]<-120||gap<policy.margin)return true;
+  return false;
 }
 
 const autoSearch=(()=>{
@@ -981,53 +1012,84 @@ const autoSearch=(()=>{
         const w=new Worker(url);
         w.onmessage=e=>{
           if(!request||e.data.id!==request.id||index>=request.groups.length||request.results[index])return;
-          if(e.data.error){fallback();return;}
+          if(e.data.error){fallback(true);return;}
           request.results[index]=e.data.result;
           request.remaining--;
           if(!request.remaining){
-            try{settle(mergeAutoResults(request.results,request.legal));}catch(error){fallback();}
+            try{
+              const result=mergeAutoResults(request.results,request.legal);
+              completePhase(result);
+            }catch(error){fallback(true);}
           }
         };
-        w.onerror=()=>{if(request)fallback();else stopWorkers();};
+        w.onerror=()=>{if(request)fallback(true);else stopWorkers();};
         workers.push(w);
       }
     }finally{URL.revokeObjectURL(url);}
   }
-  function fallback(){
+  function completePhase(result){
+    const q=request;
+    if(!q)return;
+    if(q.phase===1&&needsAutoReview(result,q.policy)){
+      q.firstResult=result;
+      q.phase=2;
+      el('autoThinking').textContent='AI：候補が拮抗・追加の先読み中…（'+result.depth+' 手から）';
+      dispatch(q.policy.extra);
+      return;
+    }
+    const first=q.firstResult;
+    if(first){
+      // Never replace an earlier complete comparison with a shallower one.
+      const chosen=result.depth>=first.depth?result:first;
+      settle({...chosen,nodes:first.nodes+result.nodes,reviewed:true});
+    }else settle({...result,reviewed:false});
+  }
+  function fallback(workerFailed=false){
     if(!request){stopWorkers();return;}
-    const {board,options}=request;
-    stopWorkers();
-    degradedUntil=performance.now()+15000;
+    const q=request;
+    if(workerFailed){
+      stopWorkers();
+      degradedUntil=performance.now()+15000;
+    }
     try{
-      const result=geniusEngine.rank(board,{budget:Math.min(65,options.budget),maxDepth:options.maxDepth});
-      result.fallback=true;result.workers=0;
-      settle(result);
-    }catch(error){settle({error:String(error)});}
+      const result=geniusEngine.rank(q.board,{budget:Math.min(160,q.policy.first),maxDepth:12});
+      const first=q.firstResult;
+      const chosen=first&&first.depth>=result.depth?first:result;
+      settle({...chosen,nodes:(first?first.nodes:0)+result.nodes,fallback:true,reviewed:!!first,workers:0});
+    }catch(error){
+      if(q.firstResult)settle({...q.firstResult,fallback:true,reviewed:true});
+      else settle({error:String(error)});
+    }
+  }
+  function dispatch(budget){
+    const q=request;
+    if(!q)return;
+    clearTimeout(q.timeout);
+    q.id=++sequence;
+    q.results=new Array(q.groups.length);
+    q.remaining=q.groups.length;
+    try{
+      setup(q.groups.length);
+      q.timeout=setTimeout(()=>fallback(true),budget+4000);
+      for(let i=0;i<q.groups.length;i++)workers[i].postMessage({id:q.id,board:q.board,options:{budget,maxDepth:12,directions:q.groups[i]}});
+    }catch(error){fallback(true);}
   }
   function search(board){
     if(request)return Promise.reject(Error('Search already in progress'));
     const legal=AUTO_DIRS.filter(d=>calculateMove(board,d).changed);
     if(legal.length<=1)return Promise.resolve({directions:legal,depth:0,nodes:0,workers:0,forced:true});
-    const empty=board.flat().filter(v=>!v).length;
     const speed=Number(el('autoSpeed').value);
-    const turbo=speed===5;
-    const base=turbo?(empty>=7?65:empty>=4?100:empty>=2?155:210):speed===25?140:speed===250?1300:450;
-    // Turbo spends more effort only on dangerous boards; slow mode keeps its full search budget.
-    const options={budget:Math.min(2400,base+(turbo?0:empty<=3?Math.round(base*.65):empty<=6?Math.round(base*.25):0)),maxDepth:12};
     const cores=Number(navigator.hardwareConcurrency)||2;
     const cap=cores>=8?4:cores>=4?2:1;
     const count=Math.min(legal.length,cap);
     const groups=Array.from({length:count},()=>[]);
     legal.forEach((d,i)=>groups[i%count].push(d));
+    const policy=autoQualityPolicy(board,speed,count);
     return new Promise(resolve=>{
-      const id=++sequence;
-      request={id,resolve,board,options,legal,groups,results:new Array(count),remaining:count,timeout:null};
-      if(performance.now()<degradedUntil){fallback();return;}
-      try{
-        setup(count);
-        request.timeout=setTimeout(fallback,options.budget+4000);
-        for(let i=0;i<count;i++)workers[i].postMessage({id,board,options:{...options,directions:groups[i]}});
-      }catch(error){fallback();}
+      request={id:0,resolve,board,legal,groups,policy,phase:1,firstResult:null,results:[],remaining:0,timeout:null};
+      // The fallback must not keep extending its own cooldown; allow worker recovery.
+      if(performance.now()<degradedUntil){fallback(false);return;}
+      dispatch(policy.first);
     });
   }
   return {search,cancel,busy:()=>!!request,epoch:()=>epoch};
@@ -1323,14 +1385,23 @@ async function autoStep(){
       const choices=result.directions.filter(d=>AUTO_DIRS.includes(d)&&calculateMove(grid,d).changed);
       if(!choices.length){recoverAuto();return;}
       if(auto.rotation&&choices.length>1){
-        const offset=auto.rotation%choices.length;
-        choices.push(...choices.splice(0,offset));
+        const bestValue=result.values?.[0];
+        const eligible=Number.isFinite(bestValue)?choices.filter(d=>{
+          const index=result.directions.indexOf(d);
+          const value=result.values[index];
+          return Number.isFinite(value)&&bestValue-value<=Math.max(20,Math.abs(bestValue)*.015);
+        }):choices.slice(0,1);
+        if(eligible.length>1){
+          const next=eligible[auto.rotation%eligible.length];
+          choices.splice(choices.indexOf(next),1);
+          choices.unshift(next);
+        }
       }
       auto.rotation=0;
       frame={state,choices};
       auto.history.push(frame);
       if(auto.history.length>AUTO_HISTORY_LIMIT)auto.history.shift();
-      el('autoThinking').textContent=result.forced?'AI：唯一の合法手を即時選択 ／ 大タイル保護':'AI：'+result.depth+' 手先まで比較 ／ '+result.nodes.toLocaleString()+' 探索ノード ／ '+(result.fallback?'互換モード':result.workers+'並列')+' ／ 大タイル保護';
+      el('autoThinking').textContent=result.forced?'AI：唯一の合法手を即時選択 ／ 大タイル保護':'AI：'+result.depth+' 手先まで比較 ／ '+result.nodes.toLocaleString()+' 探索ノード ／ '+(result.fallback?'互換モード':result.workers+'並列')+' ／ 大タイル保護'+(result.reviewed?' ／ 深読み済み':'');
     }
     const direction=frame.choices.shift();
     if(!direction){recoverAuto();return;}
