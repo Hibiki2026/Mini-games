@@ -218,7 +218,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 
 <div class="section" id="autoPanel">
   <h2>🤖 天才AI 自動プレイ</h2>
-  <p>天才AIが最大12手の先読みで、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。思考は別スレッドで行い、実際の深さは盤面や端末性能で変わります。達成値や探索回数で停止せず、詰んだら保存盤面から別の手を繰り返し試します。停止はストップボタンから行います。</p>
+  <p>天才AIが最大12手の先読みで、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。最大タイルを角から動かす手や大きなタイルの配置を崩す手は強く減点します。合体・詰み回避に必要な手は選択できます。思考は別スレッドで行い、実際の深さは盤面や端末性能で変わります。達成値や探索回数で停止せず、詰んだら保存盤面から別の手を繰り返し試します。停止はストップボタンから行います。</p>
   <div class="auto-controls">
     <button id="autoStart" onclick="startAuto()">▶ 自動プレイ開始</button>
     <button id="autoStop" class="secondary" onclick="stopAuto('手動で停止しました。')" disabled>■ ストップ</button>
@@ -757,6 +757,60 @@ function autoEvaluateRows(rows){
     +shape+highest*5.5-distance;
 }
 
+// Penalize displacement of valuable tiles, not the productive merges that grow them.
+// Only compare the pre-spawn boards: a random new 2 or 4 must not count as movement.
+function protectionCost(before,after){
+  const ranks=before.flatMap(autoUnpack);
+  const next=after.flatMap(autoUnpack);
+  const highest=Math.max(...ranks);
+  if(highest<7)return 0;
+  const threshold=Math.max(7,highest-3);
+  const corner=i=>i===0||i===3||i===12||i===15;
+  const distance=(a,b)=>Math.abs((a>>2)-(b>>2))+Math.abs((a&3)-(b&3));
+  let cost=0;
+  for(let rank=highest;rank>=threshold;rank--){
+    const sources=[],targets=[];
+    let higherBefore=0,higherAfter=0;
+    for(let i=0;i<16;i++){
+      if(ranks[i]===rank)sources.push(i);
+      if(next[i]===rank)targets.push(i);
+      if(ranks[i]===rank+1)higherBefore++;
+      if(next[i]===rank+1)higherAfter++;
+    }
+    if(!sources.length)continue;
+    // A higher-rank tile appeared or the original rank count fell: do not
+    // penalize the consumed pair. The remaining matching tiles are still protected.
+    const merged=targets.length<sources.length||higherAfter>higherBefore;
+    const weight=rank===highest?1:Math.pow(.42,highest-rank);
+    const strength=highest>=12?1:Math.min(1,.35+(highest-7)*.13);
+    const remaining=targets.slice();
+    // Reserve matches already at their old position before assigning moved tiles.
+    const moved=sources.filter(i=>{
+      const j=remaining.indexOf(i);
+      if(j<0)return true;
+      remaining.splice(j,1);
+      return false;
+    });
+    for(const to of remaining){
+      if(!moved.length)break;
+      let bestIndex=0,bestCost=Infinity;
+      for(let j=0;j<moved.length;j++){
+        const from=moved[j],d=distance(from,to);
+        let c=6+4*d;
+        if(rank===highest){
+          if(corner(from))c+=28+(corner(to)?0:24);
+          else if(corner(to))c*=.12;
+          else if(from%4===0||from%4===3||from<4||from>=12)c+=5;
+        }else if(corner(from)&&!corner(to))c+=9;
+        if(c<bestCost){bestCost=c;bestIndex=j;}
+      }
+      moved.splice(bestIndex,1);
+      cost+=bestCost*weight*strength*(merged?.65:1);
+    }
+  }
+  return cost;
+}
+
 function rank(board,options={}){
   const rows=autoEncode(board);
   const roots=AUTO_DIRS.map(direction=>({direction,m:autoMoveRows(rows,direction)})).filter(x=>x.m);
@@ -769,6 +823,21 @@ function rank(board,options={}){
   const cache=new Map(),leafCache=new Map();
   let nodes=0,completed=0;
   const gainBonus=g=>Math.log2(g+1)*.35;
+  const protectCache=new Map();
+  function transitionPenalty(before,after){
+    const key=before.join(',')+'>'+after.join(',');
+    const cached=protectCache.get(key);
+    if(cached!==undefined)return cached;
+    const value=protectionCost(before,after);
+    if(protectCache.size<90000)protectCache.set(key,value);
+    return value;
+  }
+  function rootValue(root,depth){
+    // Root moves receive the strongest protection; future moves still have a
+    // smaller cost so the solver may temporarily reposition a tile to escape.
+    return chance(root.m.next,depth,1,0)+gainBonus(root.m.gained)-1.15*root.protection;
+  }
+  for(const root of roots)root.protection=transitionPenalty(rows,root.m.next);
   function check(){
     ++nodes;
     if(nodes>=maxNodes||((nodes&63)===0&&performance.now()>=deadline))throw timeout;
@@ -801,7 +870,7 @@ function rank(board,options={}){
       if(m)moves.push(m);
     }
     if(!moves.length)return remember(key,-100000);
-    for(const m of moves)best=Math.max(best,chance(m.next,depth-1,prob,ply+1)+gainBonus(m.gained));
+    for(const m of moves)best=Math.max(best,chance(m.next,depth-1,prob,ply+1)+gainBonus(m.gained)-.30*transitionPenalty(b,m.next));
     return remember(key,best);
   }
   function chance(b,depth,prob,ply){
@@ -828,13 +897,12 @@ function rank(board,options={}){
     const risk=n<=2?.035:n<=4?.020:.009;
     return remember(key,mean*(1-risk)+worst*risk);
   }
-  let ranked=roots.map(x=>({direction:x.direction,value:leaf(x.m.next)+gainBonus(x.m.gained)})).sort((a,b)=>b.value-a.value);
+  let ranked=roots.map(x=>({direction:x.direction,value:leaf(x.m.next)+gainBonus(x.m.gained)-1.15*x.protection})).sort((a,b)=>b.value-a.value);
   for(let depth=0;depth<maxDepth;depth++){
     if(depth&&performance.now()>=deadline)break;
     try{
       const next=ranked.map(x=>{
-        const m=roots.find(r=>r.direction===x.direction).m;
-        return {direction:x.direction,value:chance(m.next,depth,1,0)+gainBonus(m.gained)};
+        return {direction:x.direction,value:rootValue(roots.find(r=>r.direction===x.direction),depth)};
       }).sort((a,b)=>b.value-a.value);
       ranked=next;
       completed=depth+1;
@@ -843,9 +911,9 @@ function rank(board,options={}){
       break;
     }
   }
-  return {directions:ranked.map(x=>x.direction),depth:completed,nodes,values:ranked.map(x=>Math.round(x.value*100)/100)};
+  return {directions:ranked.map(x=>x.direction),depth:completed,nodes,values:ranked.map(x=>Math.round(x.value*100)/100),protection:ranked.map(x=>Math.round(roots.find(r=>r.direction===x.direction).protection*100)/100)};
 }
-return {rank,autoEncode,autoDecode,autoMoveRows,autoMobility,autoEvaluateRows};
+return {rank,autoEncode,autoDecode,autoMoveRows,autoMobility,autoEvaluateRows,protectionCost};
 }
 const geniusEngine=createGeniusEngine();
 
@@ -1202,7 +1270,7 @@ async function autoStep(){
       frame={state,choices};
       auto.history.push(frame);
       if(auto.history.length>AUTO_HISTORY_LIMIT)auto.history.shift();
-      el('autoThinking').textContent='AI：'+result.depth+' 手先まで比較 ／ '+result.nodes.toLocaleString()+' 探索ノード'+(result.fallback?'（互換モード）':'');
+      el('autoThinking').textContent='AI：'+result.depth+' 手先まで比較 ／ '+result.nodes.toLocaleString()+' 探索ノード ／ 大タイル保護'+(result.fallback?'（互換モード）':'');
     }
     const direction=frame.choices.shift();
     if(!direction){recoverAuto();return;}
