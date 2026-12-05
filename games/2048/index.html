@@ -239,7 +239,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 </div>
 <div data-mini-ai class="section" id="autoPanel">
   <h2>🤖 天才AI 自動プレイ</h2>
-  <p>天才AIが複数のWorkerで候補を並列比較し、最大12手の先読みで、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。最大タイルを角から動かす手や大きなタイルの配置を崩す手は強く減点します。下の段ほど大きく、上の段ほど小さくなる横向きの蛇行配置を優先します。最大タイルと整った下段を固定できる安全な手がある場合は、土台を崩す手を候補から外します。次のランダム出現とその次の手も確認し、合体や詰み回避が必要なときだけ保護を緩和します。左右どちらの角も利用できます。合体・詰み回避に必要な手は選択できます。最強・高速は候補手の順位が安定した場合だけ即決し、迷う場面では自動で深く読み直します。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。達成値や探索回数で停止せず、詰んだら保存盤面から別の手を繰り返し試します。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
+  <p>天才AIが複数のWorkerで候補を並列比較し、最大12手の先読みで、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。最大タイルを角から動かす手や大きなタイルの配置を崩す手は強く減点します。大きな数字を土台側に、小さな数字を反対側に集める蛇行配置を優先します。上下左右の回転・反転形を自動比較し、最大タイルの角を保ったまま最適な土台の向きを選びます。整った土台を固定できる安全な手がある場合は、土台を崩す手を候補から外します。次のランダム出現とその次の手も確認し、合体や詰み回避が必要なときだけ保護を緩和します。4つの角を利用できます。合体・詰み回避に必要な手は選択できます。最強・高速は候補手の順位が安定した場合だけ即決し、迷う場面では自動で深く読み直します。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。達成値や探索回数で停止せず、詰んだら保存盤面から別の手を繰り返し試します。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
   <div class="auto-controls">
     <button id="autoStart" onclick="startAuto()">▶ 自動プレイ開始</button>
     <button id="autoStop" class="secondary" onclick="stopAuto('手動で停止しました。')" disabled>■ ストップ</button>
@@ -445,9 +445,10 @@ function move(direction,automatic=false){
   if(!changed)return false;
   mergedPositions=merges;
   previousGrid=old;
-  grid=next;
+  // AI-only one-step trial before committing the displayed board.
+  grid=automatic?geniusEngine.retrySpawn(next).board:next;
   score+=gained;
-  addRandom();
+  if(!automatic)addRandom();
 
   if(gained>0){
     el('message').textContent='✨ '+gained+' ポイント獲得！';
@@ -600,6 +601,15 @@ for(let transpose=0;transpose<2;transpose++)for(let flipR=0;flipR<2;flipR++)for(
   }
   AUTO_SNAKES.push(path);
 }
+// Each snake has a fixed foundation edge and four layers, indexed from that edge.
+const AUTO_FORMATIONS=AUTO_SNAKES.map(path=>{
+  const a=path[0],horizontal=(a>>2)===(path[1]>>2);
+  const edge=horizontal?(a>=12?'down':'up'):((a&3)===0?'left':'right');
+  const layer=new Array(16);
+  for(let k=0;k<16;k++)layer[path[k]]=k>>2;
+  return {path,edge,anchor:a,layer};
+});
+const AUTO_FORMATION_CACHE=new Map();
 const AUTO_WEIGHTS=Array.from({length:16},(_,i)=>Math.pow(.70,i));
 const AUTO_RANK_WEIGHTS=Array.from({length:16},(_,i)=>Math.pow(.86,i));
 const AUTO_NORMALIZATION=Array.from({length:64},(_,i)=>Math.max(1,Math.pow(i/10,1.7)));
@@ -707,9 +717,8 @@ function autoMobility(rows){
 // Prefer the player's horizontal snake: large tiles on the bottom, smaller ones above.
  // Empty cells are not treated as misplaced small tiles; leave room for new tiles.
  // Bounded soft penalties preserve freedom to merge or escape a dangerous board.
-function bottomLayerScore(rows,highest){
+function layerHierarchyScore(summaries,highest){
   if(highest<3)return 0;
-  const summaries=rows.map(autoRow);
   let loss=0,ordered=0;
   for(let upper=0;upper<3;upper++){
     const u=summaries[upper],uc=4-u.empty;
@@ -733,7 +742,8 @@ function bottomLayerScore(rows,highest){
   const strength=Math.min(1,highest/9);
   return strength*(Math.min(14,ordered*2.5)-Math.min(48,loss*1.35));
 }
-// Measure global order along the horizontal bottom-up snake, including gaps.
+function bottomLayerScore(rows,highest){return layerHierarchyScore(rows.map(autoRow),highest);}
+// Measure global order along an oriented snake, including gaps.
 function bottomSnakeOrder(ranks,path,highest){
   if(highest<5)return 0;
   let largestLater=0,loss=0,ladder=0;
@@ -748,6 +758,54 @@ function bottomSnakeOrder(ranks,path,highest){
     if(r>largestLater)largestLater=r;
   }
   return Math.min(20,2.4*ladder)-Math.min(42,1.5*loss);
+}
+// Choose among all eight rotations/reflections. If a largest tile already
+// occupies a corner, only formations starting at a largest-tile corner are eligible.
+// The orientation is virtual: no tile is rotated or teleported.
+function chooseFormation(ranks,highest,rows,cols){
+  const anchored=AUTO_FORMATIONS.some(f=>ranks[f.anchor]===highest);
+  const hierarchy={
+    down:layerHierarchyScore(rows,highest),up:layerHierarchyScore(rows.slice().reverse(),highest),
+    right:layerHierarchyScore(cols,highest),left:layerHierarchyScore(cols.slice().reverse(),highest)
+  };
+  const ratioTable=AUTO_RATIOS[highest];
+  const strength=Math.min(1,highest/9);
+  let best=null,bestScore=-Infinity;
+  for(const formation of AUTO_FORMATIONS){
+    if(anchored&&ranks[formation.anchor]!==highest)continue;
+    const path=formation.path;
+    let weighted=0,rankOrder=0,inversions=0,chain=0,largeChain=0;
+    const corner=ranks[path[0]];
+    for(let i=0;i<16;i++){
+      const r=ranks[path[i]],w=AUTO_WEIGHTS[i];
+      weighted+=ratioTable[r]*w;
+      rankOrder+=r*AUTO_RANK_WEIGHTS[i];
+      if(i){
+        const prev=ranks[path[i-1]];
+        if(r>prev)inversions+=(r-prev)*w;
+        if(prev&&r&&prev>=r&&prev-r<=2)chain+=w*r;
+        if(prev&&r&&prev-r>=0&&prev-r<=1)largeChain+=ratioTable[r]*w;
+      }
+    }
+    const anchor=corner===highest?24:-3.0*(highest-corner);
+    // The first two tiles should form a useful descending ladder, not an isolated maximum.
+    const ladder=ranks[path[1]]>=Math.max(1,highest-3)?10:0;
+    const foundation=(22+bottomSnakeOrder(ranks,path,highest))*strength;
+    // A small preference for the original lower edge only breaks near ties.
+    const preference=(formation.edge==='down'?1.5:formation.edge==='up'?0:.75)*strength;
+    const value=68*weighted+.95*rankOrder-4.0*inversions+.8*chain+35*largeChain+anchor+ladder+foundation+hierarchy[formation.edge]+preference;
+    if(value>bestScore){bestScore=value;best=formation;}
+  }
+  return {formation:best,score:bestScore};
+}
+function formationFor(rows,ranks=autoRanks(rows),highest=Math.max(...ranks)){
+  const key=AUTO_KEY(rows);
+  const hit=AUTO_FORMATION_CACHE.get(key);
+  if(hit)return hit;
+  const profile=chooseFormation(ranks,highest,rows.map(autoRow),autoTranspose(rows).map(autoRow));
+  if(AUTO_FORMATION_CACHE.size>=12000)AUTO_FORMATION_CACHE.clear();
+  AUTO_FORMATION_CACHE.set(key,profile);
+  return profile;
 }
 function autoEvaluateRows(rows){
   const ranks=autoRanks(rows);
@@ -773,31 +831,7 @@ function autoEvaluateRows(rows){
   }
   if(!mask)return -100000;
   const mobility=(mask&1)+((mask>>1)&1)+((mask>>2)&1)+((mask>>3)&1);
-  const ratioTable=AUTO_RATIOS[highest];
-  let shape=-Infinity;
-  for(const path of AUTO_SNAKES){
-    let weighted=0,rankOrder=0,inversions=0,chain=0,largeChain=0;
-    const corner=ranks[path[0]];
-    for(let i=0;i<16;i++){
-      const r=ranks[path[i]],w=AUTO_WEIGHTS[i];
-      weighted+=ratioTable[r]*w;
-      rankOrder+=r*AUTO_RANK_WEIGHTS[i];
-      if(i){
-        const prev=ranks[path[i-1]];
-        if(r>prev)inversions+=(r-prev)*w;
-        if(prev&&r&&prev>=r&&prev-r<=2)chain+=w*r;
-        if(prev&&r&&prev-r>=0&&prev-r<=1)largeChain+=ratioTable[r]*w;
-      }
-    }
-    const anchor=corner===highest?24:-3.0*(highest-corner);
-    // The first two tiles should form a useful descending ladder, not an isolated maximum.
-    const ladder=ranks[path[1]]>=Math.max(1,highest-3)?10:0;
-    // Two mirrored bottom-row horizontal snakes are preferred over vertical or
-    // top-row snakes, without locking the existing largest tile to a new corner.
-    const bottomSnake=path[0]>=12&&path[1]>=12;
-    const foundation=bottomSnake?(22+bottomSnakeOrder(ranks,path,highest))*Math.min(1,highest/9):0;
-    shape=Math.max(shape,68*weighted+.95*rankOrder-4.0*inversions+.8*chain+35*largeChain+anchor+ladder+foundation);
-  }
+  const shape=chooseFormation(ranks,highest,rows.map(autoRow),cols.map(autoRow)).score;
   // Normalize the classic rank-power heuristic at very high ranks.
   const normalization=AUTO_NORMALIZATION[highest];
   let distance=0;
@@ -814,7 +848,7 @@ function autoEvaluateRows(rows){
   const space=empty*7.6+Math.min(empty,4)*4.2;
   return space+mobility*2.6+pairs*5.1-smooth*.24-rough*.12-mono*.10
     -classicMono*.0065/normalization-rankMass*.0013/normalization
-    +shape+highest*5.5-distance+bottomLayerScore(rows,highest);
+    +shape+highest*5.5-distance;
 }
 
 // Penalize displacement of valuable tiles, not the productive merges that grow them.
@@ -883,10 +917,11 @@ function formationMoveGuard(rows,direction){
   const info={tier:0,maxMoved:0,foundationMoved:0,maxMerged:false,improvedAnchor:false};
   if(highest<7)return info;
   const threshold=Math.max(7,highest-4);
-  const anchor=ranks[12]===highest?12:ranks[15]===highest?15:-1;
+  const {formation}=formationFor(rows,ranks,highest);
+  const {path,anchor,layer}=formation;
+  const settled=AUTO_CORNERS.some((isCorner,i)=>isCorner&&ranks[i]===highest);
   let locked=0;
-  if(anchor!==-1){
-    const path=AUTO_SNAKES.find(p=>p[0]===anchor&&p[1]>=12);
+  if(ranks[anchor]===highest){
     let prev=highest;
     for(let i=0;i<8;i++){
       const pos=path[i],r=ranks[pos];
@@ -895,8 +930,7 @@ function formationMoveGuard(rows,direction){
       prev=r;
     }
   }
-  const bottomCorner=i=>i===12||i===15;
-  const dist=i=>anchor!==-1?AUTO_DIST[i][anchor]:Math.min(AUTO_DIST[i][12],AUTO_DIST[i][15]);
+  const dist=i=>AUTO_DIST[i][anchor];
   const vertical=direction==='up'||direction==='down';
   const reverse=direction==='right'||direction==='down';
   for(let line=0;line<4;line++){
@@ -916,15 +950,14 @@ function formationMoveGuard(rows,direction){
       if(from===to||r<Math.max(6,highest-5))continue;
       if(r===highest){
         info.maxMoved++;
-        // A deliberate transfer into a lower corner (or closer to an unoccupied
-        // lower corner) is useful. Leaving a settled lower corner is exceptional.
-        if(bottomCorner(from))info.tier=Math.max(info.tier,3);
-        else if(anchor===-1&&(bottomCorner(to)||(to>>2)>=(from>>2)&&dist(to)<dist(from)))info.improvedAnchor=true;
+        // Every occupied corner is protected, not only a bottom corner.
+        if(AUTO_CORNERS[from])info.tier=Math.max(info.tier,3);
+        else if(!settled&&(AUTO_CORNERS[to]||(layer[to]<=layer[from]&&dist(to)<dist(from))))info.improvedAnchor=true;
         else info.tier=Math.max(info.tier,2);
-      }else if(from>=12&&to<12&&r>=threshold){
+      }else if(layer[from]===0&&layer[to]>0&&r>=threshold){
         info.foundationMoved++;
         info.tier=Math.max(info.tier,2);
-      }else if((locked&(1<<from))||(r>=threshold&&from>=8&&(to>>2)<(from>>2))){
+      }else if((locked&(1<<from))||(r>=threshold&&layer[from]<=1&&layer[to]>layer[from])){
         info.foundationMoved++;
         info.tier=Math.max(info.tier,1);
       }
@@ -1000,7 +1033,58 @@ function guardMoves(board,result){
   const allowed=viable.filter(d=>d.tier===tier);
   const adjusted=d=>d.value-110*d.forcedBreak+50*Number(d.maxMerged)+18*Number(d.improvedAnchor)-8*d.foundationMoved;
   allowed.sort((a,b)=>adjusted(b)-adjusted(a)||a.order-b.order);
-  return {choices:allowed.map(d=>d.direction),tier,excluded:details.length-allowed.length,details};
+  return {choices:allowed.map(d=>d.direction),tier,excluded:details.length-allowed.length,details,edge:formationFor(rows,undefined,highest).formation.edge};
+}
+
+// Evaluate the actual random outcome before committing the automatic move.
+ // The normal game's random distribution remains unchanged for manual play.
+function retrySpawn(board,random=Math.random){
+  const base=autoEncode(board),cells=[];
+  let highest=0;
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++){
+    const v=(base[r]>>>(6*c))&63;
+    if(!v)cells.push([r,c]);
+    if(v>highest)highest=v;
+  }
+  if(!cells.length)return {board:board.map(r=>r.slice()),retried:false};
+  function draw(){
+    const i=Math.min(cells.length-1,Math.max(0,Math.floor(random()*cells.length)));
+    const [r,c]=cells[i],rows=base.slice();
+    rows[r]|=(random()<.9?1:2)<<(6*c);
+    return {rows,row:r,col:c};
+  }
+  function assess(trial){
+    const moves=[];
+    for(const d of AUTO_DIRS){
+      const m=autoMoveRows(trial.rows,d);
+      if(m)moves.push({m,d,risk:spawnDeath(m.next)});
+    }
+    if(!moves.length)return {dead:true,risk:1,tier:4,quality:-100000};
+    const risk=Math.min(...moves.map(m=>m.risk));
+    let tier=4;
+    for(const move of moves){
+      if(move.risk<=risk+.02)tier=Math.min(tier,formationMoveGuard(trial.rows,move.d).tier);
+    }
+    return {dead:false,risk,tier,quality:autoEvaluateRows(trial.rows)};
+  }
+  const first=draw(),a=assess(first);
+  // Do not continually hunt for lucky tiles. At most one undo/retry per move,
+  // triggered by danger or a small tile occupying the valuable lower layers.
+  const formation=highest>=7?formationFor(base).formation:null;
+  const spawnLayer=formation?formation.layer[first.row*4+first.col]:3;
+  const obstructsFoundation=!!formation&&spawnLayer<=1&&
+    formation.path.slice(spawnLayer*4,spawnLayer*4+4).some(i=>((base[i>>2]>>>((i&3)*6))&63)>=Math.max(6,highest-3));
+  const danger=a.dead||a.risk>.02||a.tier>0;
+  if(!danger&&!obstructsFoundation)return {board:autoDecode(first.rows),retried:false};
+  const second=draw(),b=assess(second);
+  // Prefer survival, then a safe next turn with the foundation fixed, then shape.
+  // Never replace a nonterminal result with a terminal retry.
+  let better=false;
+  if(a.dead!==b.dead)better=!b.dead;
+  else if(Math.abs(a.risk-b.risk)>1e-8)better=b.risk<a.risk;
+  else if(a.tier!==b.tier)better=b.tier<a.tier;
+  else better=b.quality>a.quality+1e-8;
+  return {board:autoDecode((better?second:first).rows),retried:true};
 }
 
 function rank(board,options={}){
@@ -1109,7 +1193,7 @@ function rank(board,options={}){
   }
   return {directions:ranked.map(x=>x.direction),depth:completed,nodes,values:ranked.map(x=>Math.round(x.value*100)/100),protection:ranked.map(x=>Math.round(roots.find(r=>r.direction===x.direction).protection*100)/100),levels};
 }
-return {rank,autoEncode,autoDecode,autoMoveRows,autoMobility,autoEvaluateRows,protectionCost,bottomLayerScore,formationMoveGuard,formationRisk,guardMoves};
+return {rank,autoEncode,autoDecode,autoMoveRows,autoMobility,autoEvaluateRows,protectionCost,bottomLayerScore,formationMoveGuard,formationRisk,guardMoves,retrySpawn,formationFor};
 }
 const geniusEngine=createGeniusEngine();
 
@@ -1503,7 +1587,7 @@ function stopAuto(message='停止しました。'){
   auto.pending=null;
   auto.history=[];
   updateAutoBackupUI(true);
-  autoStatus(message+'（操作 '+auto.moves.toLocaleString()+' 手／巻き戻し '+auto.rewinds.toLocaleString()+' 回／再探索 '+auto.restarts.toLocaleString()+' 回）');
+  autoStatus(message+'（操作 '+auto.moves.toLocaleString()+' 手）');
 }
 
 function rewindAuto(){
@@ -1513,7 +1597,7 @@ function rewindAuto(){
       applyAutoSnapshot(frame.state);
       auto.pending=frame;
       auto.rewinds++;
-      el('message').textContent='↶ 別の手を探索中';
+      el('message').textContent='AI：最善手を探索中…';
       return true;
     }
     auto.history.pop();
@@ -1535,7 +1619,7 @@ function restartExploration(){
   auto.stalled=0;
   auto.rewinds++;
   auto.rotation=n;
-  el('message').textContent='↶ 保存盤面から再探索中';
+  el('message').textContent='AI：最善手を探索中…';
 }
 
 function recoverAuto(){
@@ -1588,7 +1672,7 @@ async function autoStep(){
     if(moved&&!over&&hasLegalMove(grid))checkpointAuto();
     else recoverAuto();
     auto.errors=0;
-    autoStatus('自動プレイ中：'+score.toLocaleString()+' 点 ／ '+auto.moves.toLocaleString()+' 手 ／ 巻き戻し '+auto.rewinds.toLocaleString()+' 回 ／ 再探索 '+auto.restarts.toLocaleString()+' 回');
+    autoStatus('自動プレイ中：'+score.toLocaleString()+' 点 ／ '+auto.moves.toLocaleString()+' 手');
   }catch(error){
     if(!auto.running||autoSearch.epoch()!==epoch)return;
     auto.errors++;
