@@ -7,6 +7,7 @@
     "block-blast": [["block-blast:classic","通常"],["block-blast:gems","宝石集め"]],
     "board-games": [["shogi","将棋"],["othello","オセロ"],["chess","チェス"]],
     "suika": [["suika:normal","通常"],["suika:slippery","よく滑る"]],
+    "sway-fruit": [["sway-fruit:harbor","穏やかな港"],["sway-fruit:ocean","揺れる外海"],["sway-fruit:storm","荒波の海"]],
     "garden-gnome": [["garden-gnome","Garden Gnome"]],
     "pacman": [["pacman","Pacman"]],
     "floppy2048": [["floppy2048:easy","簡単"],["floppy2048:normal","普通"],["floppy2048:hard","難しい"],["floppy2048:extreme","ゲキムズ"]],

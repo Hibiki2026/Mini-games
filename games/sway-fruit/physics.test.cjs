@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict');
+const create=require('./physics.js');
+const m=create(), tick=(n=1)=>{for(let i=0;i<n;i++)m.step();};
+m.reset('harbor',123);m.state.fruits.push({level:0,x:-15,y:-60,vx:0,vy:0,spin:0,squash:0},{level:0,x:15,y:-60,vx:0,vy:0,spin:0,squash:0});tick();
+assert.equal(m.state.fruits.length,1);assert.equal(m.state.fruits[0].level,1);assert.ok(m.state.score>0);
+m.reset('harbor',123);m.state.fruits.push({level:4,x:165,y:-42,vx:0,vy:0,spin:0,squash:0});tick(100);assert.ok(m.state.angle>0);
+const harbor=m.state.angle;m.reset('storm',123);m.state.fruits.push({level:4,x:165,y:-42,vx:0,vy:0,spin:0,squash:0});tick(100);assert.ok(m.state.angle>harbor);
+m.reset('ocean',12);assert.ok(m.drop());assert.equal(m.drop(),false);tick(150);const data=m.exportState();const n=create();n.importState(data);assert.deepEqual(n.exportState(),data);tick(120);for(let i=0;i<120;i++)n.step();assert.deepEqual(n.exportState(),m.exportState());
+assert.throws(()=>n.importState({...data,score:-1}));assert.throws(()=>n.importState({...data,level:'fake'}));
+m.reset('storm',21);m.state.fruits.push({level:0,x:260,y:160,vx:0,vy:0,spin:0,squash:0});tick();assert.equal(m.state.over,true);
+m.reset('harbor',2);m.state.fruits.push({level:8,x:-77,y:-80,vx:0,vy:0,spin:0,squash:0},{level:8,x:77,y:-80,vx:0,vy:0,spin:0,squash:0});tick();assert.equal(m.state.won,true);
+console.log('sway-fruit physics tests passed');

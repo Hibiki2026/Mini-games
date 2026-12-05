@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>横揺れフルーツ</title>
+<link rel="stylesheet" href="../game-sidebar.css?v=2">
+<script src="../ranking-config.js?v=1"></script>
+<script src="../rankings.js?v=4" data-game="sway-fruit"></script>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;color:#f3f7ff;background:#101c30}
+*{box-sizing:border-box}body{margin:0;padding:12px;min-width:0}button,select{font:inherit;color:inherit}
+button,select{border:1px solid #54738e;background:#213b54;padding:8px 12px;border-radius:10px;cursor:pointer}button:focus-visible,select:focus-visible,canvas:focus-visible{outline:3px solid #ffd078;outline-offset:2px}button[aria-pressed=true]{background:#315c6b;border-color:#9ce5d7}
+.mini-game-main{display:grid;gap:10px}.top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.top h1{font-size:clamp(20px,3vw,29px);margin:0}.top small,.muted{color:#b7cce0;font-size:12px}.levelbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.levelbar label{font-size:13px;font-weight:700}.levelbar select{max-width:100%;min-width:150px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr 1.3fr;gap:8px}.stat{background:#192b43;border:1px solid #354c63;border-radius:12px;padding:7px 11px;min-width:0}.stat span{display:block;font-size:11px;color:#bed4e9}.stat b{font-size:clamp(17px,3vw,26px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.meter{position:relative;height:7px;background:#456072;border-radius:10px;margin:6px 0 3px}.meter:before{content:"";position:absolute;left:50%;top:0;height:7px;border-left:1px solid white}.meter i{position:absolute;width:9px;height:13px;top:-3px;background:#ffe19a;border-radius:4px;transform:translateX(-50%)}
+.playfield{position:relative;width:min(100%,calc((100dvh - 165px) * 760 / 620));min-width:0;justify-self:center;overflow:hidden;border:1px solid #547c8d;border-radius:18px;background:#b7e6f3;box-shadow:0 10px 35px #0003}canvas{display:block;width:100%;aspect-ratio:760/620;touch-action:none;user-select:none;cursor:crosshair}
+.end{position:absolute;inset:0;background:#14273dba;display:grid;place-content:center;text-align:center;padding:18px;gap:8px}.end[hidden]{display:none}.end strong{font-size:clamp(20px,5vw,38px)}.end b{font-size:clamp(26px,6vw,50px);color:#ffe09b}.end button{background:#247d70;border-color:#75daca;font-weight:800}
+.note{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;color:#bed4e9}.note p{margin:0}#status{color:#fbe2a0;font-weight:700}.fruit-guide ol{padding-left:20px;display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px}
+@media(max-width:740px){body{padding:8px}.playfield{width:100%;max-width:620px}.stats{gap:5px}.stat{padding:6px}.note{font-size:12px}.top h1{font-size:21px}}@media(max-width:380px){.stats{grid-template-columns:1fr 1fr}.stat b{font-size:20px}}
+</style>
+</head>
+<body data-mini-layout="sway-fruit">
+<div class="mini-game-layout">
+<main class="mini-game-main">
+  <header class="top"><div><h1>🍉 横揺れフルーツ</h1><small>FRUIT CARGO / 船の荷台で合体パズル</small></div><button id="restart" type="button">最初から</button></header>
+  <div class="levelbar"><label for="levelSelect">レベル</label><select id="levelSelect"><option value="harbor">穏やかな港（簡単）</option><option value="ocean">揺れる外海（普通）</option><option value="storm">荒波の海（難しい）</option></select><span id="levelDesc" class="muted"></span></div>
+  <div class="stats"><div class="stat"><span>スコア</span><b id="score">0</b></div><div class="stat"><span>自己ベスト</span><b id="best">0</b></div><div class="stat"><span>次の果物</span><b id="next">🍒</b></div><div class="stat"><span>船の傾き</span><b id="tilt">水平</b><div class="meter" aria-hidden="true"><i id="tiltMarker" style="left:50%"></i></div></div></div>
+  <div class="playfield"><canvas id="game" width="760" height="620" tabindex="0" aria-label="ゲーム画面。左右キーで位置を移動、スペースで落下。タッチはドラッグして離す。"></canvas><div class="end" id="end" hidden><strong>海に落ちた！</strong><b id="finalScore">0</b><span id="finalCombo"></span><button type="button" id="retry">もう一度遊ぶ</button></div></div>
+  <div class="note"><p id="status">落とす場所を選んで離そう</p><p>タップ／ドラッグして離す・← → ＋ Space</p></div>
+</main>
+<aside class="mini-game-sidebar" id="miniGameSidebar" aria-label="ランキング・引き継ぎ">
+<section class="fruit-guide" data-mini-guide><h2>合体順・遊び方</h2><p>同じ果物をぶつけると大きくなる。重い果物を端に置くと船がそちらに傾くよ。縁に乗っても海に落ちるまではセーフ。反対側に落としてバランスを取り戻そう！</p><p>同じ落下から続けて合体すると連鎖ボーナス。スイカを作っても、海に落ちるまで遊べるよ。</p><ol id="fruitGuide"></ol></section>
+</aside>
+</div>
+<script src="physics.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

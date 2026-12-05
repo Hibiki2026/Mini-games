@@ -4,6 +4,7 @@ const games=[
 {id:'othello',name:'オセロ',category:'puzzle',color:'#23835b55',src:'games/board-games/index.html?game=othello',description:'黒と白の石を挟んで裏返す。CPUとの読み合いに挑戦。'},
 {id:'chess',name:'チェス',category:'puzzle',color:'#8396bf55',src:'games/board-games/index.html?game=chess',description:'キングを守りながら、相手をチェックメイト。'},
 {id:'suika',name:'Suika',category:'puzzle',color:'#467f4155',description:'フルーツを落として合体。大きなスイカを目指そう。'},
+{id:'sway-fruit',name:'横揺れフルーツ',category:'puzzle',color:'#36a9a955',thumbnail:'assets/thumbnails/sway-fruit.svg',description:'船の傾きを利用して果物を合体。海に落とさずスイカを作ろう。'},
 {id:'garden-gnome',name:'Garden Gnome',category:'action',color:'#8d4dc055',description:'タイミングを合わせてノームを飛ばす、庭の大冒険。'},
 {id:'pacman',name:'Pacman',category:'action',color:'#d2ad2455',description:'迷路を駆け抜け、ゴーストをかわしてドットを集めよう。'},
 {id:'floppy2048',name:'Floppy 2048',category:'action',color:'#bf6c3155',description:'空を飛ぶ2048。タイミングと数字に挑戦。'},
@@ -12,7 +13,7 @@ const games=[
 {id:'block-blast',name:'Block Blast',category:'puzzle',color:'#3d8e7655',description:'形を見極めて配置。縦と横の列をそろえよう。'},
 {id:'2048',name:'2048',category:'puzzle',color:'#b0813255',description:'同じ数字を重ねて、2048の先へ。'}];
 const $=id=>document.getElementById(id);let current=null,returnFocus=null;
-for(const g of games){const b=document.createElement('button');b.className='card';b.dataset.category=g.category;b.style.setProperty('--accent',g.color);b.innerHTML=`<div class="art"><img src="assets/thumbnails/${g.id}.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"></div><div class="info"><small>${g.category.toUpperCase()}</small><h2>${g.name}</h2><p>${g.description}</p><span class="play">PLAY NOW ↗</span></div>`;b.onclick=()=>{returnFocus=b;location.hash=g.id};$('games').append(b)}
+for(const g of games){const b=document.createElement('button');b.className='card';b.dataset.category=g.category;b.style.setProperty('--accent',g.color);b.innerHTML=`<div class="art"><img src="${g.thumbnail||'assets/thumbnails/'+g.id+'.jpg'}" alt="" width="640" height="360" loading="lazy" decoding="async"></div><div class="info"><small>${g.category.toUpperCase()}</small><h2>${g.name}</h2><p>${g.description}</p><span class="play">PLAY NOW ↗</span></div>`;b.onclick=()=>{returnFocus=b;location.hash=g.id};$('games').append(b)}
 for(const b of document.querySelectorAll('[data-filter]'))b.onclick=()=>{for(const t of document.querySelectorAll('[data-filter]'))t.setAttribute('aria-pressed',String(t===b));for(const card of document.querySelectorAll('.card'))card.hidden=b.dataset.filter!=='all'&&card.dataset.category!==b.dataset.filter};
 // Never detach a running 2048 iframe; moving an iframe in the DOM also reloads it.
 function keepRunning2048(frame){
