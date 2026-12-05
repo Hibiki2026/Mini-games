@@ -240,6 +240,9 @@ button:disabled{opacity:.35}
  </div>
  <p id="autoStatus" role="status">停止中</p>
  <p id="autoThinking" aria-live="off"></p>
+ <label for="autoCode">直近のプレイ可能な盤面の引き継ぎコード</label>
+ <textarea id="autoCode" rows="3" style="width:100%;box-sizing:border-box" readonly placeholder="自動プレイ中、一手ごとに更新されます"></textarea>
+ <button type="button" id="copyAutoCode" disabled>コードをコピー</button>
 </section></aside></div>
 <script>
 "use strict";
@@ -976,7 +979,7 @@ globalThis.MiniTransfer={
 };
 </script>
 <script src="solver.js"></script>
-<script src="autoplay.js?v=transfer-retry1"></script>
+<script src="autoplay.js?v=live-code1"></script>
 </body>
 </html>
 
