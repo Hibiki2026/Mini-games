@@ -74,7 +74,7 @@ button.pink{background:#e66ca9}
 .board{
   background:var(--board);padding:9px;border-radius:18px;
   display:grid;grid-template-columns:repeat(4,1fr);
-  --tile-gap:9px;--slide-time:175ms;--spawn-time:230ms;--merge-time:270ms;
+  --tile-gap:9px;--travel-time:290ms;--slide-time:500ms;--spawn-time:300ms;--spawn-delay:210ms;--merge-time:350ms;
   gap:var(--tile-gap);position:relative;touch-action:none;isolation:isolate;
   box-shadow:0 9px 25px #00000018;
   user-select:none;
@@ -92,47 +92,35 @@ button.pink{background:#e66ca9}
   font:inherit;line-height:1;white-space:nowrap;
   transform-origin:center;pointer-events:none;z-index:1;
 }
-.tile-face.sliding{
-  z-index:2;
-  animation:tileSlide var(--slide-time) cubic-bezier(.18,.72,.26,1) both;
-}
-.tile-face.filled{
-  z-index:2;
-  animation:tileSpawn var(--spawn-time) cubic-bezier(.22,.67,.34,1) both;
-}
-.tile-face.merge-ghost{
-  z-index:3;
-  animation:tileJoin var(--slide-time) cubic-bezier(.18,.72,.26,1) both;
-}
-.tile-face.merged{
-  z-index:4;
-  animation:tileMerge var(--merge-time) cubic-bezier(.22,.67,.34,1) calc(var(--slide-time) * .68) both;
-}
-.board.fast-motion{--slide-time:88ms;--spawn-time:120ms;--merge-time:145ms}
+/* Smooth movement followed by a slow elastic settling motion. */
+.tile-face.sliding{z-index:2;animation:tileSlide var(--slide-time) linear both}
+.tile-face.filled{z-index:2;animation:tileSpawn var(--spawn-time) linear var(--spawn-delay) both}
+.tile-face.merge-ghost{z-index:3;animation:tileJoin var(--travel-time) cubic-bezier(.22,.55,.28,1) both}
+.tile-face.merged{z-index:4;animation:tileMerge var(--merge-time) linear var(--travel-time) both}
 @keyframes tileSlide{
-  0%{transform:translate(var(--from-x),var(--from-y)) scale(1)}
-  64%{transform:translate(0,0) scale(var(--squash-x),var(--squash-y))}
-  82%{transform:translate(0,0) scale(1.025,.985)}
-  100%{transform:translate(0,0) scale(1)}
-}
-@keyframes tileSpawn{
-  0%{transform:scale(.48);opacity:.1}
-  48%{transform:scale(1.12,.94);opacity:1}
-  70%{transform:scale(.96,1.065)}
-  87%{transform:scale(1.025,.985)}
-  100%{transform:scale(1);opacity:1}
+  0%{transform:translate3d(var(--from-x),var(--from-y),0) scale(1);animation-timing-function:cubic-bezier(.20,.50,.28,1)}
+  58%{transform:translate3d(0,0,0) scale(var(--squash-x),var(--squash-y));animation-timing-function:cubic-bezier(.25,.65,.35,1)}
+  75%{transform:translate3d(0,0,0) scale(var(--rebound-x),var(--rebound-y));animation-timing-function:ease-in-out}
+  90%{transform:translate3d(0,0,0) scale(1.012,.990);animation-timing-function:ease-out}
+  100%{transform:translate3d(0,0,0) scale(1)}
 }
 @keyframes tileJoin{
-  0%{transform:translate(var(--from-x),var(--from-y)) scale(1);opacity:1}
-  72%{transform:translate(0,0) scale(.96);opacity:1}
-  100%{transform:translate(0,0) scale(.87);opacity:0;visibility:hidden}
+  0%{transform:translate3d(var(--from-x),var(--from-y),0);opacity:1}
+  88%{transform:translate3d(0,0,0);opacity:1}
+  99%{transform:translate3d(0,0,0) scale(.94);opacity:1}
+  100%{transform:translate3d(0,0,0) scale(.94);opacity:0;visibility:hidden}
 }
 @keyframes tileMerge{
-  0%{transform:scale(.83);opacity:0}
-  28%{transform:scale(1.14,.91);opacity:1}
-  52%{transform:scale(.94,1.11) rotate(-1deg)}
-  72%{transform:scale(1.055,.96) rotate(.65deg)}
-  88%{transform:scale(.985,1.02) rotate(-.25deg)}
+  0%{transform:scale(.94,1.04);opacity:1;animation-timing-function:cubic-bezier(.2,.65,.35,1)}
+  30%{transform:scale(1.13,.90);animation-timing-function:ease-in-out}
+  58%{transform:scale(.94,1.095);animation-timing-function:ease-in-out}
+  81%{transform:scale(1.035,.97);animation-timing-function:ease-in-out}
+  100%{transform:scale(1);opacity:1}
+}
+@keyframes tileSpawn{
+  0%{transform:scale(.35);opacity:0;animation-timing-function:cubic-bezier(.18,.7,.32,1)}
+  48%{transform:scale(1.10,.94);opacity:1;animation-timing-function:ease-in-out}
+  76%{transform:scale(.97,1.045);animation-timing-function:ease-in-out}
   100%{transform:scale(1);opacity:1}
 }
 @media(prefers-reduced-motion:reduce){
@@ -331,6 +319,8 @@ let over=false;
 let hasShownWin=false;
 let mergedPositions=[];
 let previousGrid=[];
+let visualUntil=0,manualMotionTimer=null,manualMotionDirection=null;
+const MOTION_TIMINGS={normal:{travel:290,slide:500,spawn:300,spawnDelay:210,merge:350},fast:{travel:200,slide:345,spawn:230,spawnDelay:135,merge:260}};
 const AUTO_KEY='2048_autoplay_checkpoint_v1';
 const AUTO_DIRS=['down','right','left','up'];
 const AUTO_HISTORY_LIMIT=120;
@@ -447,24 +437,59 @@ function traceTileMotion(board,direction){
   return motion;
 }
 
+function motionVisible(){
+  const board=el('board');
+  return document.visibilityState!=='hidden'&&board.getClientRects().length>0&&board.clientWidth>0&&
+    !(typeof window.matchMedia==='function'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+function motionRemaining(){
+  return motionVisible()?Math.max(0,Math.ceil(visualUntil-performance.now())):0;
+}
+function clearManualMotion(){
+  if(manualMotionTimer!==null)clearTimeout(manualMotionTimer);
+  manualMotionTimer=null;manualMotionDirection=null;
+}
+function queueManualMotion(direction){
+  manualMotionDirection=direction;
+  if(manualMotionTimer!==null)return;
+  const drain=()=>{
+    manualMotionTimer=null;
+    if(auto.running||over){clearManualMotion();return;}
+    const wait=motionRemaining();
+    if(wait>0){manualMotionTimer=setTimeout(drain,wait);return;}
+    const next=manualMotionDirection;
+    manualMotionDirection=null;
+    if(next)move(next);
+  };
+  manualMotionTimer=setTimeout(drain,motionRemaining());
+}
 function render(motion=null,fast=false){
   const board=el('board');
-  board.classList.toggle('fast-motion',!!fast);
-  // Reduced-motion users see final values directly; a background tab needs no animation.
-  const animate=!!motion&&document.visibilityState!=='hidden'&&
-    !(typeof window.matchMedia==='function'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const animate=!!motion&&motionVisible()&&board.children.length===16;
+  const timing=fast?MOTION_TIMINGS.fast:MOTION_TIMINGS.normal;
+  const rects=animate?Array.from(board.children,cell=>cell.getBoundingClientRect()):null;
   const fragment=document.createDocumentFragment();
+  let duration=0;
+  if(!motion)clearManualMotion();
+  if(animate){
+    for(const [key,value] of Object.entries({
+      'travel-time':timing.travel,'slide-time':timing.slide,'spawn-time':timing.spawn,
+      'spawn-delay':timing.spawnDelay,'merge-time':timing.merge
+    }))board.style.setProperty('--'+key,value+'ms');
+  }
   const face=(v,kind='',from=-1,to=-1)=>{
     const node=document.createElement('span');
     node.className='tile-face '+(v<=2048?'v'+v:'vhigh')+(kind?' '+kind:'');
     node.textContent=v;
     if(kind==='merge-ghost')node.setAttribute('aria-hidden','true');
-    if(from>=0&&to>=0){
-      const dx=(from&3)-(to&3),dy=(from>>2)-(to>>2);
-      node.style.setProperty('--from-x','calc('+dx+' * (100% + var(--tile-gap)))');
-      node.style.setProperty('--from-y','calc('+dy+' * (100% + var(--tile-gap)))');
-      node.style.setProperty('--squash-x',dx?'0.95':'1.045');
-      node.style.setProperty('--squash-y',dy?'0.95':'1.045');
+    if(from>=0&&to>=0&&rects){
+      const dx=rects[from].left-rects[to].left,dy=rects[from].top-rects[to].top;
+      node.style.setProperty('--from-x',dx+'px');
+      node.style.setProperty('--from-y',dy+'px');
+      node.style.setProperty('--squash-x',dx?'0.955':'1.045');
+      node.style.setProperty('--squash-y',dy?'0.955':'1.045');
+      node.style.setProperty('--rebound-x',dx?'1.04':'0.975');
+      node.style.setProperty('--rebound-y',dy?'1.04':'0.975');
     }
     return node;
   };
@@ -478,11 +503,14 @@ function render(motion=null,fast=false){
         cell.appendChild(face(v));
       }else if(!entry){
         cell.appendChild(face(v,'filled'));
+        duration=Math.max(duration,timing.spawnDelay+timing.spawn);
       }else if(entry.sources.length===2){
         for(const source of entry.sources)cell.appendChild(face(source.value,'merge-ghost',source.from,i));
         cell.appendChild(face(v,'merged'));
+        duration=Math.max(duration,timing.travel+timing.merge);
       }else if(entry.sources[0].from!==i){
         cell.appendChild(face(v,'sliding',entry.sources[0].from,i));
+        duration=Math.max(duration,timing.slide);
       }else{
         cell.appendChild(face(v));
       }
@@ -490,6 +518,9 @@ function render(motion=null,fast=false){
     fragment.appendChild(cell);
   }
   board.replaceChildren(fragment);
+  // Flush the newly inserted animation styles before starting the visual clock.
+  if(duration)void board.offsetWidth;
+  visualUntil=duration?performance.now()+duration+34:0;
   el('score').textContent=score.toLocaleString();
   el('best').textContent=best.toLocaleString();
 }
@@ -547,6 +578,8 @@ function move(direction,automatic=false){
   if(!automatic&&auto.running)return false;
   if(!automatic&&!el('autoAuthForm').hidden)autoAuth.cancel();
   if(over)return false;
+  if(!automatic&&motionRemaining()>0){queueManualMotion(direction);return false;}
+  if(!automatic)clearManualMotion();
   const old=grid;
   const {next,gained,changed,merges}=calculateMove(grid,direction);
   if(!changed)return false;
@@ -1723,6 +1756,7 @@ const autoAuth=(()=>{
     auto.sessionBest=null;
     auto.origin=null;
     auto.checkpoints=[];
+    clearManualMotion();
     auto.running=true;
     startAutoWatchdog();
     el('autoHealth').textContent='継続監視：稼働中';
@@ -1845,6 +1879,9 @@ async function autoStep(){
       if(auto.history.length>AUTO_HISTORY_LIMIT)auto.history.shift();
       el('autoThinking').textContent=result.forced?'AI：唯一の合法手を即時選択 ／ 大タイル保護':'AI：'+result.depth+' 手先まで比較 ／ '+result.nodes.toLocaleString()+' 探索ノード ／ '+(result.fallback?'互換モード':result.workers+'並列')+' ／ '+(guard.tier===0?'土台固定優先（除外 '+guard.excluded+'手）':'保護緩和・詰み回避')+(result.reviewed?' ／ 深読み済み':'');
     }
+    // Keep thinking and drawing in parallel; only defer the visible move.
+    const visualWait=motionRemaining();
+    if(visualWait>0){auto.pending=frame;retryDelay=visualWait;return;}
     const direction=frame.choices.shift();
     if(!direction){recoverAuto();return;}
     const moved=move(direction,true);
