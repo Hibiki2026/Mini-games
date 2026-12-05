@@ -218,7 +218,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 
 <div class="section" id="autoPanel">
   <h2>🤖 天才AI 自動プレイ</h2>
-  <p>天才AIが複数のWorkerで候補を並列比較し、最大12手の先読みで、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。最大タイルを角から動かす手や大きなタイルの配置を崩す手は強く減点します。合体・詰み回避に必要な手は選択できます。最強・高速は候補手の順位が安定した場合だけ即決し、迷う場面では自動で深く読み直します。実際の深さと速度は盤面や端末性能で変わります。達成値や探索回数で停止せず、詰んだら保存盤面から別の手を繰り返し試します。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
+  <p>天才AIが複数のWorkerで候補を並列比較し、最大12手の先読みで、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。最大タイルを角から動かす手や大きなタイルの配置を崩す手は強く減点します。下の段ほど大きく、上の段ほど小さくなる横向きの蛇行配置を優先します。左右どちらの角も利用できます。合体・詰み回避に必要な手は選択できます。最強・高速は候補手の順位が安定した場合だけ即決し、迷う場面では自動で深く読み直します。実際の深さと速度は盤面や端末性能で変わります。達成値や探索回数で停止せず、詰んだら保存盤面から別の手を繰り返し試します。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
   <div class="auto-controls">
     <button id="autoStart" onclick="startAuto()">▶ 自動プレイ開始</button>
     <button id="autoStop" class="secondary" onclick="stopAuto('手動で停止しました。')" disabled>■ ストップ</button>
@@ -667,8 +667,8 @@ function autoRow(code){
     return {out,reward};
   }
   const left=merge(values),right=merge(values.slice().reverse());
-  let inc=0,dec=0,smooth=0,pairs=0,rough=0,classicInc=0,classicDec=0,rankMass=0;
-  for(const v of values)rankMass+=Math.pow(v,3.5);
+  let inc=0,dec=0,smooth=0,pairs=0,rough=0,classicInc=0,classicDec=0,rankMass=0,minRank=64,maxRank=0,rankTotal=0;
+  for(const v of values){rankMass+=Math.pow(v,3.5);minRank=Math.min(minRank,v);maxRank=Math.max(maxRank,v);rankTotal+=v;}
   for(let i=1;i<values.length;i++){
     const x=values[i-1],y=values[i],d=y-x;
     smooth+=Math.abs(d);
@@ -680,7 +680,7 @@ function autoRow(code){
   }
   for(let i=1;i<4;i++)if(ranks[i]&&ranks[i-1])rough+=Math.abs(ranks[i]-ranks[i-1]);
   entry={left:autoPack(left.out),right:autoPack(right.out.reverse()),leftGain:left.reward,rightGain:right.reward,
-    empty:4-values.length,pairs,smooth,rough,mono:Math.min(inc,dec),classicMono:Math.min(classicInc,classicDec),rankMass};
+    empty:4-values.length,pairs,smooth,rough,mono:Math.min(inc,dec),classicMono:Math.min(classicInc,classicDec),rankMass,minRank:values.length?minRank:0,maxRank,rankTotal};
   if(AUTO_ROW_CACHE.size>=AUTO_ROW_LIMIT)AUTO_ROW_CACHE.clear();
   AUTO_ROW_CACHE.set(code,entry);
   return entry;
@@ -713,6 +713,35 @@ function autoMobility(rows){
     if(row.right!==cols[i])mask|=8;
   }
   return (mask&1)+((mask>>1)&1)+((mask>>2)&1)+((mask>>3)&1);
+}
+// Prefer the player's horizontal snake: large tiles on the bottom, smaller ones above.
+ // Empty cells are not treated as misplaced small tiles; leave room for new tiles.
+ // Bounded soft penalties preserve freedom to merge or escape a dangerous board.
+function bottomLayerScore(rows,highest){
+  if(highest<3)return 0;
+  const summaries=rows.map(autoRow);
+  let loss=0,ordered=0;
+  for(let upper=0;upper<3;upper++){
+    const u=summaries[upper],uc=4-u.empty;
+    if(!uc)continue;
+    for(let lower=upper+1;lower<4;lower++){
+      const l=summaries[lower],lc=4-l.empty;
+      const w=lower===upper+1?1:.60;
+      if(!lc){
+        loss+=w*2.5*u.maxRank/highest;
+        continue;
+      }
+      // Compare the biggest upper tile with the smallest occupied lower tile.
+      // Allow one rank of overlap for new tiles and a merge in progress.
+      const overlap=Math.max(0,u.maxRank-l.minRank-1);
+      const peak=Math.max(0,u.maxRank-l.maxRank);
+      const average=Math.max(0,u.rankTotal/uc-l.rankTotal/lc);
+      loss+=w*(1.20*overlap+.75*peak+.60*average);
+      if(!overlap&&!peak)ordered+=w*(.6+.4*l.maxRank/highest);
+    }
+  }
+  const strength=Math.min(1,highest/9);
+  return strength*(Math.min(9,ordered*1.8)-Math.min(32,loss));
 }
 function autoEvaluateRows(rows){
   const ranks=autoRanks(rows);
@@ -757,7 +786,11 @@ function autoEvaluateRows(rows){
     const anchor=corner===highest?24:-3.0*(highest-corner);
     // The first two tiles should form a useful descending ladder, not an isolated maximum.
     const ladder=ranks[path[1]]>=Math.max(1,highest-3)?10:0;
-    shape=Math.max(shape,68*weighted+.95*rankOrder-4.0*inversions+.8*chain+35*largeChain+anchor+ladder);
+    // Two mirrored bottom-row horizontal snakes are preferred over vertical or
+    // top-row snakes, without locking the existing largest tile to a new corner.
+    const bottomSnake=path[0]>=12&&path[1]>=12;
+    const foundation=bottomSnake?12*Math.min(1,highest/9):0;
+    shape=Math.max(shape,68*weighted+.95*rankOrder-4.0*inversions+.8*chain+35*largeChain+anchor+ladder+foundation);
   }
   // Normalize the classic rank-power heuristic at very high ranks.
   const normalization=AUTO_NORMALIZATION[highest];
@@ -775,7 +808,7 @@ function autoEvaluateRows(rows){
   const space=empty*7.6+Math.min(empty,4)*4.2;
   return space+mobility*2.6+pairs*5.1-smooth*.24-rough*.12-mono*.10
     -classicMono*.0065/normalization-rankMass*.0013/normalization
-    +shape+highest*5.5-distance;
+    +shape+highest*5.5-distance+bottomLayerScore(rows,highest);
 }
 
 // Penalize displacement of valuable tiles, not the productive merges that grow them.
@@ -941,7 +974,7 @@ function rank(board,options={}){
   }
   return {directions:ranked.map(x=>x.direction),depth:completed,nodes,values:ranked.map(x=>Math.round(x.value*100)/100),protection:ranked.map(x=>Math.round(roots.find(r=>r.direction===x.direction).protection*100)/100),levels};
 }
-return {rank,autoEncode,autoDecode,autoMoveRows,autoMobility,autoEvaluateRows,protectionCost};
+return {rank,autoEncode,autoDecode,autoMoveRows,autoMobility,autoEvaluateRows,protectionCost,bottomLayerScore};
 }
 const geniusEngine=createGeniusEngine();
 
