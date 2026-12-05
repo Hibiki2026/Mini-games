@@ -13,11 +13,11 @@ function createSwayFruit(){
     {name:'すいか',icon:'🍉',r:91,color:'#4dbd70'}
   ];
   const levels={
-    harbor:{label:'穏やかな港',desc:'高い縁・おだやかな揺れ',wall:136,limit:.30,spring:9,damping:4.4,torque:5.7},
-    ocean:{label:'揺れる外海',desc:'低めの縁・大きな揺れ',wall:108,limit:.43,spring:7.2,damping:3.5,torque:7.5},
-    storm:{label:'荒波の海',desc:'低い縁・激しい揺れ',wall:78,limit:.55,spring:5.8,damping:2.8,torque:9.3}
+    harbor:{label:'穏やかな港',desc:'高い縁・小さなさざ波',wall:136,limit:.30,spring:9,damping:4.4,torque:5.7,wave:9,period:5.8},
+    ocean:{label:'揺れる外海',desc:'低めの縁・押し寄せる波',wall:108,limit:.43,spring:7.2,damping:3.5,torque:7.5,wave:23,period:4.6},
+    storm:{label:'荒波の海',desc:'低い縁・大波と激しい横揺れ',wall:78,limit:.55,spring:5.8,damping:2.8,torque:9.3,wave:39,period:3.7}
   };
-  const W=760,H=620,CX=380,CY=425,HALF=230,SEA=558,SPAWN=-315,DT=1/120;
+  const W=760,H=620,CX=380,CY=425,HALF=230,SEA=480,SPAWN=-315,DT=1/120;
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   const radius=b=>fruits[b.level].r;
   const mass=b=>(radius(b)/25)**2;
@@ -52,9 +52,26 @@ function createSwayFruit(){
     s.combo=0;s.chainTime=0;s.cool=.32;aim(s.aim);
     return true;
   }
+  // The rendered sea, ship buoyancy and water contact share the same wave phase.
+  const K=2*Math.PI/690;
+  function waveParts(x,t=s.elapsed){
+    const cfg=levels[s.level],w=2*Math.PI/cfg.period;
+    return [cfg.wave*Math.sin(K*(x-CX)-w*t),
+      cfg.wave*.34*Math.sin(2.25*K*(x-CX)+w*1.38*t+.8)];
+  }
+  function waterY(x,t=s.elapsed){
+    const [a,b]=waveParts(x,t);return SEA+a+b;
+  }
+  function seaMotion(t=s.elapsed){
+    const cfg=levels[s.level],w=2*Math.PI/cfg.period;
+    const l=waveParts(CX-145,t),r=waveParts(CX+145,t),c=waveParts(CX,t);
+    const a=(l[0]+r[0]+2*c[0])/4,b=(l[1]+r[1]+2*c[1])/4;
+    return {heave:(a+b)*.82,accel:-(a*w*w+b*(w*1.38)**2)*.82,
+      roll:Math.atan2(r[0]+r[1]-l[0]-l[1],290)};
+  }
   function world(x,y){
     const c=Math.cos(s.angle),n=Math.sin(s.angle);
-    return {x:CX+x*c-y*n,y:CY+x*n+y*c};
+    return {x:CX+x*c-y*n,y:CY+seaMotion().heave+x*n+y*c};
   }
   function contactLoad(cfg){
     const arr=s.fruits.slice().sort((a,b)=>b.y-a.y), supported=[];
@@ -129,11 +146,12 @@ function createSwayFruit(){
     if(s.over)return;
     const cfg=levels[s.level];
     s.elapsed+=DT;s.cool=Math.max(0,s.cool-DT);s.chainTime=Math.max(0,s.chainTime-DT);
-    const alpha=clamp(cfg.torque*contactLoad(cfg)-cfg.spring*s.angle-cfg.damping*s.av,-12,12);
+    const sea=seaMotion();
+    const alpha=clamp(cfg.torque*contactLoad(cfg)+cfg.spring*(sea.roll*.95-s.angle)-cfg.damping*s.av,-12,12);
     s.av=clamp(s.av+alpha*DT,-1.6,1.6);
     s.angle+=s.av*DT;
     if(Math.abs(s.angle)>cfg.limit){s.angle=clamp(s.angle,-cfg.limit,cfg.limit);s.av*=-.16;}
-    const g=690, gx=g*Math.sin(s.angle),gy=g*Math.cos(s.angle);
+    const g=690-sea.accel, gx=g*Math.sin(s.angle),gy=g*Math.cos(s.angle);
     for(const b of s.fruits){
       b.vx=clamp((b.vx+(gx+2*s.av*b.vy+alpha*b.y+s.av*s.av*b.x)*DT)*.998,-950,950);
       b.vy=clamp((b.vy+(gy-2*s.av*b.vx-alpha*b.x+s.av*s.av*b.y)*DT)*.999,-950,950);
@@ -151,7 +169,7 @@ function createSwayFruit(){
     }
     for(const b of s.fruits){
       const p=world(b.x,b.y),outside=Math.abs(b.x)>HALF||b.y>radius(b);
-      if((outside&&p.y+radius(b)*.65>=SEA)||b.y>200||Math.abs(b.x)>1000){s.over=true;break;}
+      if((outside&&p.y+radius(b)*.65>=waterY(p.x))||b.y>200||Math.abs(b.x)>1000){s.over=true;break;}
     }
   }
   function exportState(){if(s.over)throw Error('ゲーム終了後は自己記録を保存してね。');return JSON.parse(JSON.stringify(s));}
@@ -167,6 +185,6 @@ function createSwayFruit(){
     aim(s.aim);return s;
   }
   reset();
-  return {fruits,levels,W,H,CX,CY,HALF,SEA,SPAWN,DT,get state(){return s;},reset,aim,drop,step,world,exportState,importState};
+  return {fruits,levels,W,H,CX,CY,HALF,SEA,SPAWN,DT,get state(){return s;},reset,aim,drop,step,world,waterY,seaMotion,exportState,importState};
 }
 if(typeof module==='object'&&module.exports)module.exports=createSwayFruit;

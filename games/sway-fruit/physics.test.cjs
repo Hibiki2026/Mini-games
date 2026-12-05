@@ -10,4 +10,12 @@ m.reset('ocean',12);assert.ok(m.drop());assert.equal(m.drop(),false);tick(150);c
 assert.throws(()=>n.importState({...data,score:-1}));assert.throws(()=>n.importState({...data,level:'fake'}));
 m.reset('storm',21);m.state.fruits.push({level:0,x:260,y:160,vx:0,vy:0,spin:0,squash:0});tick();assert.equal(m.state.over,true);
 m.reset('harbor',2);m.state.fruits.push({level:8,x:-77,y:-80,vx:0,vy:0,spin:0,squash:0},{level:8,x:77,y:-80,vx:0,vy:0,spin:0,squash:0});tick();assert.equal(m.state.won,true);
-console.log('sway-fruit physics tests passed');
+m.reset('harbor',41);const heights=[];
+for(let i=0;i<840;i++){tick();heights.push(m.seaMotion().heave);}
+const harborRange=Math.max(...heights)-Math.min(...heights);
+m.reset('storm',41);const rough=[];let roll=0;
+for(let i=0;i<840;i++){tick();rough.push(m.seaMotion().heave);roll=Math.max(roll,Math.abs(m.state.angle));}
+assert.ok(harborRange>5);assert.ok(Math.max(...rough)-Math.min(...rough)>harborRange*3);assert.ok(roll>.08);
+assert.ok(Math.abs(m.world(0,0).y-(m.CY+m.seaMotion().heave))<1e-8);
+assert.ok(m.waterY(50)!==m.waterY(650));
+console.log('sway-fruit physics + wave tests passed');
