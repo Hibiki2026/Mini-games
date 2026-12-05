@@ -226,14 +226,6 @@ button:disabled{opacity:.35}
   <button type="button" id="autoStart">▶ 自動プレイ開始</button>
   <button type="button" id="autoStop" disabled>■ ストップ</button>
  </div>
- <form id="autoAuthForm" hidden autocomplete="off">
-  <label for="autoPassword">2048と同じ自動プレイ用パスワード</label>
-  <input id="autoPassword" type="password" maxlength="128" required autocomplete="off" autocapitalize="none" spellcheck="false">
-  <div class="controls">
-   <button id="autoSubmit" type="submit">認証して開始</button>
-   <button id="autoCancel" type="button">キャンセル</button>
-  </div>
- </form>
  <p id="autoStatus" role="status">停止中</p>
  <p id="autoThinking" aria-live="off"></p>
 </section>
@@ -903,7 +895,6 @@ boardEl.addEventListener("click",e=>{
 });
 
 function restart(){
- blastAuto.cancelAuth();
  gameVersion++;
  clearTimeout(turnTimer);
  turnTimer=null;
@@ -947,7 +938,6 @@ function startMode(mode){
 }
 
 function showModeMenu(){
- blastAuto.cancelAuth();
  gameVersion++;
  clearTimeout(turnTimer);
  turnTimer=null;
@@ -960,9 +950,8 @@ $("gemMode").addEventListener("click",()=>startMode("gems"));
 $("restartButton").addEventListener("click",restart);
 $("menuButton").addEventListener("click",showModeMenu);
 </script>
-<script src="../autoplay-password.js"></script>
 <script src="solver.js"></script>
-<script src="autoplay.js"></script>
+<script src="autoplay.js?v=direct1"></script>
 </body>
 </html>
 

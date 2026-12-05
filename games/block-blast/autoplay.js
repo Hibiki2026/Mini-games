@@ -8,7 +8,7 @@ const blastAuto = (() => {
  };
  const history = [];
  let running = false, worker = null, timer = null, watchdog = null;
- let authRevision = 0, turns = 0, rewinds = 0;
+ let turns = 0, rewinds = 0;
  let localSearch = false, cancelPickup = null;
 
  const status = text => $("autoStatus").textContent = text;
@@ -38,14 +38,6 @@ const blastAuto = (() => {
   try {
    sessionStorage.setItem(storageKey, JSON.stringify({position:snapshot(), speed:$("autoSpeed").value, turns, rewinds}));
   } catch {}
- }
-
- function cancelAuth() {
-  authRevision++;
-  $("autoAuthForm").hidden = true;
-  $("autoPassword").value = "";
-  $("autoSubmit").disabled = false;
-  if (!running) status("停止中");
  }
 
  function controls() {
@@ -221,7 +213,6 @@ const blastAuto = (() => {
  }
 
  function begin() {
-  cancelAuth();
   running = true;
   history.length = 0;
   localSearch = false;
@@ -249,38 +240,9 @@ const blastAuto = (() => {
  }
 
  $("autoStart").addEventListener("click", () => {
-  if (!window.crypto?.subtle) {
-   status("認証するにはHTTPSでゲームを開いてね。");
-   return;
-  }
-  $("autoAuthForm").hidden = false;
-  $("autoPassword").focus();
-  status("パスワードを入力してね。");
- });
- $("autoCancel").addEventListener("click", cancelAuth);
- $("autoAuthForm").addEventListener("submit", async event => {
-  event.preventDefault();
-  if (running || $("autoAuthForm").hidden || $("autoSubmit").disabled) return;
-  const attempt = ++authRevision;
-  const password = $("autoPassword").value;
-  $("autoPassword").value = "";
-  $("autoSubmit").disabled = true;
-  status("認証中…");
-  try {
-   const matched = await verifyAutoplayPassword(password);
-   if (attempt !== authRevision) return;
-   if (matched) {
-    turns = rewinds = 0;
-    begin();
-   } else {
-    status("パスワードが違います。");
-    $("autoPassword").focus();
-   }
-  } catch {
-   if (attempt === authRevision) status("認証できなかったよ。もう一度試してね。");
-  } finally {
-   if (attempt === authRevision) $("autoSubmit").disabled = false;
-  }
+  if (running || !state) return;
+  turns = rewinds = 0;
+  begin();
  });
  $("autoStop").addEventListener("click", stop);
  $("autoSpeed").addEventListener("change", () => { if (running) saveTab(); });
@@ -301,7 +263,7 @@ const blastAuto = (() => {
   }
  }
 
- return {afterTurn, cancelAuth, resume, get running() { return running; },
+ return {afterTurn, resume, get running() { return running; },
   get fast() { return running && ["fast", "turbo"].includes($("autoSpeed").value); }};
 })();
 blastAuto.resume();

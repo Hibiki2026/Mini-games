@@ -139,12 +139,6 @@ button.pink{background:#e66ca9}
 .auto-controls select{font:inherit;color:var(--text);background:var(--bg);border:2px solid var(--empty);border-radius:10px;padding:9px}
 button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 .auto-status{min-height:2.8em;overflow-wrap:anywhere}
-.auto-auth{margin:12px 0;padding:14px;border:2px solid var(--empty);border-radius:13px}
-.auto-auth[hidden]{display:none}
-.auto-auth label{display:block;font-size:13px;font-weight:800;margin-bottom:7px}
-.auto-auth input{width:100%;padding:11px;font:inherit;color:var(--text);background:var(--bg);border:2px solid var(--empty);border-radius:10px}
-.auto-auth input:focus{outline:2px solid var(--accent);outline-offset:2px}
-.auto-auth p{min-height:1.7em;margin:8px 0 0;overflow-wrap:anywhere}
 .auto-code{min-height:64px}
 .footer{text-align:center;color:var(--muted);font-size:11px;margin-top:22px}
 .overlay{
@@ -226,15 +220,6 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
       <select id="autoSpeed"><option value="5" selected>最強・高速（品質優先）</option><option value="250">最強・じっくり</option><option value="80">標準</option><option value="25">高速</option></select>
     </label>
   </div>
-  <form class="auto-auth" id="autoAuthForm" hidden autocomplete="off">
-    <label for="autoPassword">自動プレイ用パスワード</label>
-    <input id="autoPassword" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="128" required>
-    <div class="code-buttons">
-      <button id="autoAuthSubmit" type="submit">認証して開始</button>
-      <button id="autoAuthCancel" type="button" class="secondary">キャンセル</button>
-    </div>
-    <p id="autoAuthMessage" role="status" aria-live="polite"></p>
-  </form>
   <p class="auto-status" id="autoStatus" role="status">停止中。開始にはパスワードが必要です。</p>
   <p id="autoThinking" aria-live="off">AI：待機中</p>
   <p id="autoHealth" aria-live="off">継続監視：待機中</p>
@@ -274,7 +259,6 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
   </div>
 </div>
 
-<script src="../autoplay-password.js"></script>
 <script>
 const SIZE=4;
 const KEY='2048_game_save_v3';
@@ -351,7 +335,7 @@ function save(){
 
 function newGame(){
   if(auto.running){autoStatus('自動プレイ中：新規ゲームはストップ後に実行できます。');return;}
-  autoAuth.cancel();
+
   grid=emptyGrid();
   score=0;
   won=false;
@@ -450,7 +434,7 @@ function calculateMove(board,direction){
 function move(direction,automatic=false){
   if(automatic&&!auto.running)return false;
   if(!automatic&&auto.running)return false;
-  if(!automatic&&!el('autoAuthForm').hidden)autoAuth.cancel();
+
   if(over)return false;
   const old=grid;
   const {next,gained,changed,merges}=calculateMove(grid,direction);
@@ -572,7 +556,6 @@ function loadCode(){
     const data=JSON.parse(new TextDecoder().decode(bytes));
     if(data.version!==1||!valid(data))throw new Error();
 
-    autoAuth.cancel();
     grid=data.grid.map(row=>row.slice());
     score=data.score;
     best=Math.max(best,data.best||0);
@@ -1130,12 +1113,7 @@ function initAuto(){
   }catch(error){}
   updateAutoBackupUI(true);
   el('autoCode').addEventListener('blur',()=>updateAutoBackupUI(true));
-  el('transferCode').addEventListener('input',()=>{
-    if(!auto.running&&!el('autoAuthForm').hidden)autoAuth.cancel();
-  });
-  el('autoAuthForm').addEventListener('submit',autoAuth.submit);
-  el('autoAuthCancel').addEventListener('click',autoAuth.cancel);
-  autoAuth.resume();
+  resumeSavedAuto();
 }
 
 function checkpointAuto(){
@@ -1245,7 +1223,7 @@ function pauseAutoLoop(){
   stopAutoWatchdog();
 }
 function resumeAutoLoop(){
-  if(!auto.running){autoAuth.resume();return;}
+  if(!auto.running){resumeSavedAuto();return;}
   if(auto.paused){
     auto.paused=false;
     auto.recoveries++;
@@ -1257,129 +1235,68 @@ function resumeAutoLoop(){
 // The hub uses this read-only state to retain a running iframe instead of unloading it.
 Object.defineProperty(window,'is2048AutoRunning',{value:()=>auto.running,writable:false,configurable:false});
 
-// Local convenience lock only: a static client cannot enforce server-side authorization.
-const autoAuth=(()=>{
-  let revision=0;
-
-  function cancel(){
-    revision++;
-    el('autoAuthForm').hidden=true;
-    el('autoPassword').value='';
-    el('autoPassword').disabled=false;
-    el('autoAuthSubmit').disabled=false;
-    el('autoAuthMessage').textContent='';
+function resumeSavedAuto(){
+  if(auto.running)return;
+  try{
+    if(sessionStorage.getItem(AUTO_RUN_KEY)==='1')beginAuto(true);
+  }catch(error){
+    auto.storageWarning=true;
   }
+}
 
-  function request(){
-    if(auto.running)return;
-    if((over||!hasLegalMove(grid))&&!playableSnapshot(auto.backup)){
-      autoStatus('現在の盤面は終了しています。引き継ぐか新しく始めてください。');
-      return;
-    }
-    if(!window.isSecureContext||!window.crypto?.subtle){
-      autoStatus('このブラウザではパスワード認証を利用できません。HTTPSで開いてください。');
-      return;
-    }
-    if(el('autoAuthForm').hidden){
-      cancel();
-      el('autoAuthForm').hidden=false;
-    }
-    if(!el('autoPassword').disabled)el('autoPassword').focus();
-  }
-
-  async function submit(event){
-    event.preventDefault();
-    const form=el('autoAuthForm'),input=el('autoPassword'),button=el('autoAuthSubmit'),message=el('autoAuthMessage');
-    if(auto.running||form.hidden||button.disabled)return;
-    const password=input.value;
-    if(!password||password.length>128)return;
-    input.value='';
-    const attempt=++revision;
-    input.disabled=true;
-    button.disabled=true;
-    message.textContent='認証中…';
+function beginAuto(resuming){
+  if(auto.running)return;
+  let restored=null;
+  if(resuming){
     try{
-      const matched=await verifyAutoplayPassword(password);
-      if(attempt!==revision||form.hidden)return;
-      if(!matched){message.textContent='パスワードが違います。';return;}
-      cancel();
-      begin(false);
-    }catch(error){
-      if(attempt===revision)message.textContent='認証できませんでした。もう一度お試しください。';
-    }finally{
-      if(attempt===revision){
-        input.disabled=false;
-        button.disabled=false;
-        input.focus();
-      }
-    }
-  }
-
-  function resume(){
-    if(auto.running)return;
-    try{
-      if(sessionStorage.getItem(AUTO_RUN_KEY)==='1')begin(true);
-    }catch(error){
-      auto.storageWarning=true;
-    }
-  }
-
-  // Only successful authentication or an existing active same-tab session calls begin.
-  function begin(resuming){
-    if(auto.running)return;
-    let restored=null;
-    if(resuming){
-      try{
-        const saved=JSON.parse(sessionStorage.getItem(AUTO_SESSION_KEY)||'null');
-        if(playableSnapshot(saved))restored=saved;
-      }catch(error){auto.storageWarning=true;}
-    }
-    if((over||!hasLegalMove(grid))&&!restored&&!playableSnapshot(auto.backup)){
-      autoStatus('再開可能な盤面が見つかりません。引き継ぎコードを確認してください。');
-      try{sessionStorage.removeItem(AUTO_RUN_KEY);}catch(error){}
-      return;
-    }
-    auto.history=[];
-    auto.pending=null;
-    auto.moves=0;
-    auto.rewinds=0;
-    auto.restarts=0;
-    auto.stalled=0;
-    auto.errors=0;
-    auto.rotation=0;
-    auto.paused=false;
-    auto.recoveries=0;
-    auto.sessionBest=null;
-    auto.origin=null;
-    auto.checkpoints=[];
-    auto.running=true;
-    startAutoWatchdog();
-    el('autoHealth').textContent='継続監視：稼働中';
-    try{
-      sessionStorage.setItem(AUTO_RUN_KEY,'1');
-      if(!resuming)sessionStorage.removeItem(AUTO_SESSION_KEY);
+      const saved=JSON.parse(sessionStorage.getItem(AUTO_SESSION_KEY)||'null');
+      if(playableSnapshot(saved))restored=saved;
     }catch(error){auto.storageWarning=true;}
-    try{
-      closeDialog();
-      if(restored&&(!playableSnapshot(takeSnapshot())||compareAuto(restored,takeSnapshot())>0))applyAutoSnapshot(restored);
-      else if(!playableSnapshot(takeSnapshot())&&playableSnapshot(auto.backup))applyAutoSnapshot(auto.backup);
-      auto.origin=takeSnapshot();
-      save();
-      checkpointAuto();
-      autoStatus(resuming?'再読み込みから自動プレイを再開しました。':'自動プレイ中…');
-    }catch(error){
-      autoStatus('初期化エラー：自動で再試行します。');
-    }finally{
-      scheduleAuto();
-    }
   }
-  return Object.freeze({request,cancel,submit,resume});
-})();
+  if((over||!hasLegalMove(grid))&&!restored&&!playableSnapshot(auto.backup)){
+    autoStatus('再開可能な盤面が見つかりません。引き継ぎコードを確認してください。');
+    try{sessionStorage.removeItem(AUTO_RUN_KEY);}catch(error){}
+    return;
+  }
+  auto.history=[];
+  auto.pending=null;
+  auto.moves=0;
+  auto.rewinds=0;
+  auto.restarts=0;
+  auto.stalled=0;
+  auto.errors=0;
+  auto.rotation=0;
+  auto.paused=false;
+  auto.recoveries=0;
+  auto.sessionBest=null;
+  auto.origin=null;
+  auto.checkpoints=[];
+  auto.running=true;
+  startAutoWatchdog();
+  el('autoHealth').textContent='継続監視：稼働中';
+  try{
+    sessionStorage.setItem(AUTO_RUN_KEY,'1');
+    if(!resuming)sessionStorage.removeItem(AUTO_SESSION_KEY);
+  }catch(error){auto.storageWarning=true;}
+  try{
+    closeDialog();
+    if(restored&&(!playableSnapshot(takeSnapshot())||compareAuto(restored,takeSnapshot())>0))applyAutoSnapshot(restored);
+    else if(!playableSnapshot(takeSnapshot())&&playableSnapshot(auto.backup))applyAutoSnapshot(auto.backup);
+    auto.origin=takeSnapshot();
+    save();
+    checkpointAuto();
+    autoStatus(resuming?'再読み込みから自動プレイを再開しました。':'自動プレイ中…');
+  }catch(error){
+    autoStatus('初期化エラー：自動で再試行します。');
+  }finally{
+    scheduleAuto();
+  }
+}
 
-function startAuto(){autoAuth.request();}
+function startAuto(){beginAuto(false);}
 
 function stopAuto(message='停止しました。'){
-  autoAuth.cancel();
+
   auto.running=false;
   auto.paused=false;
   autoSearch.cancel();
@@ -1510,7 +1427,7 @@ function restoreAutoBackup(){
   if(auto.running||!auto.backup)return;
   if(!confirm('現在の盤面を自動セーブの '+auto.backup.score.toLocaleString()+' 点の盤面に置き換えますか？'))return;
   if(auto.running)return;
-  autoAuth.cancel();
+
   try{
     applyAutoSnapshot(auto.backup);
     el('message').textContent='✅ 自動セーブから復元しました！';
@@ -1522,7 +1439,7 @@ function restoreAutoBackup(){
 
 window.addEventListener('pagehide',()=>{
   if(auto.running)pauseAutoLoop();
-  else autoAuth.cancel();
+
 });
 window.addEventListener('pageshow',resumeAutoLoop);
 document.addEventListener('freeze',pauseAutoLoop);
