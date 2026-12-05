@@ -341,11 +341,15 @@
   // A separate personal-record namespace cannot submit imported records to the ranking service.
   function mountSidebar(side,ranking,el){
     const history=side.querySelector("#historyPanel");
-    const existing=document.querySelector("[data-mini-transfer]");
+    const existing=side.querySelector("[data-mini-transfer]")||document.querySelector("[data-mini-transfer]");
+    const aiSource=side.querySelector("[data-mini-ai]");
+    const guideSource=side.querySelector("[data-mini-guide]");
     const tabs=el("div");tabs.className="mini-side-tabs";tabs.setAttribute("role","tablist");
     const transfer=el("section");transfer.className="mini-transfer-box";
     const views=[["ranking","ランキング",ranking],["transfer","引き継ぎ",transfer]];
     if(history)views.splice(1,0,["history","自己記録",history]);
+    if(aiSource){const panel=el("section");panel.className="mini-side-extra";panel.append(aiSource);views.push(["ai","AI",panel]);}
+    if(guideSource){const panel=el("section");panel.className="mini-side-extra";panel.append(guideSource);views.push(["guide","合体順",panel]);}
     const buttons=[];
     function activate(id,notify=true){
       for(let i=0;i<views.length;i++){
@@ -370,6 +374,17 @@
       activate(views[next][0]);buttons[next].focus();
     });
     side.prepend(tabs);for(const [, ,panel] of views)side.append(panel);
+    if(aiSource){
+      const stop=aiSource.querySelector("#autoStop,#suikaAutoStop,#ai-toggle");
+      if(stop){
+        const quick=el("button","■ AIを停止");quick.type="button";quick.className="mini-side-action mini-ai-quick-stop";
+        const toggle=stop.id==="ai-toggle";
+        const sync=()=>{quick.hidden=toggle?stop.getAttribute("aria-pressed")!=="true":stop.disabled;};
+        quick.addEventListener("click",()=>{if(!quick.hidden)stop.click();sync();});
+        side.insertBefore(quick,tabs.nextSibling);
+        new MutationObserver(sync).observe(stop,{attributes:true,attributeFilter:["disabled","aria-pressed"]});sync();
+      }
+    }
     if(existing){existing.classList.add("mini-transfer-box");transfer.append(existing);}
     const recordKeys={
       "2048":["2048_game_best_v3"],"block-blast":["blockBlastBest"],"floppy-bird":["floppyBest","floppyViews"],

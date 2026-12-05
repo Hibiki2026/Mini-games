@@ -62,12 +62,12 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
 #overlay h2{font-size:30px;margin:0}
 .note{color:#aab6dc;font-size:12px;margin:12px}
 </style>
-<script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=1"><script src="../rankings.js?v=2" data-game="tetris"></script></head>
+<script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=2"><script src="../rankings.js?v=3" data-game="tetris"></script></head>
 <body data-mini-layout="tetris"><div class="mini-game-layout"><div class="mini-game-main" id="miniGameMain">
 
 <section id="menuScreen" class="screen active">
  <h1>🌈 RAINBOW TETRIS</h1>
- <span data-mini-rank-slot=""></span><div class="subtitle">好きなゲームモードを選ぼう！</div>
+ <div class="subtitle">好きなゲームモードを選ぼう！</div>
  <div class="menu-card">
   <button class="mode-button" onclick="startGame('normal')">
    🧱 テトリス
@@ -85,7 +85,7 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
  <div class="topbar">
   <button onclick="backToMenu()">← メニュー</button>
   <b id="modeName">テトリス</b>
-  <span data-mini-rank-slot=""></span><button onclick="restartGame()">やり直す</button>
+  <button onclick="restartGame()">やり直す</button>
  </div>
 
  <div class="stats">

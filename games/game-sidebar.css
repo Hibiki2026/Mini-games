@@ -40,9 +40,9 @@ body[data-mini-layout=garden-gnome] .mini-game-layout{max-width:none;padding:0;g
 body[data-mini-layout=garden-gnome] .mini-game-main{position:relative;overflow:hidden;height:100vh;height:100dvh}
 body[data-mini-layout=garden-gnome] .mini-game-sidebar{margin-right:8px}
 body[data-mini-layout=block-blast] .mini-game-main{min-width:0}
-body[data-mini-layout=block-blast] .auto-running #autoStop{right:auto;left:12px}
+body[data-mini-layout=block-blast] .mini-game-sidebar #autoStop{position:static}
 body[data-mini-layout=suika] .mini-game-sidebar{z-index:21}
-@media(max-width:850px){
+@media(max-width:740px){
  .mini-game-layout,body[data-mini-layout=floppy2048] #mainLayout{grid-template-columns:minmax(0,1fr);gap:12px}
  .mini-game-sidebar{position:static;max-height:none;width:100%;margin:0 auto 10px;overflow:visible}
  .mini-side-tabs{position:static}
@@ -50,7 +50,20 @@ body[data-mini-layout=suika] .mini-game-sidebar{z-index:21}
  body[data-mini-layout=board-games] .game-layout{grid-template-columns:minmax(0,1fr)}
  body[data-mini-layout=garden-gnome] .mini-game-sidebar{margin:0}
 }
-@media(min-width:851px) and (max-width:1250px){
+@media(min-width:741px) and (max-width:1250px){
  body[data-mini-layout=board-games] .game-layout{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:420px){.mini-game-sidebar{padding:9px}.mini-side-tabs button{font-size:12px}}
+
+/* The original lower auxiliary panels now live exclusively in the sidebar. */
+.mini-side-tabs{flex-wrap:wrap}
+.mini-side-tabs button{flex:1 1 auto}
+.mini-game-sidebar .mini-ai-quick-stop{display:block;width:100%;margin:0 0 10px;background:#74324a;border-color:#fb8aab}
+.mini-game-sidebar .mini-side-extra{min-width:0}
+.mini-game-sidebar [data-mini-ai],.mini-game-sidebar [data-mini-guide]{width:100%;max-width:none;margin:0;padding:0;border:0;background:transparent;box-shadow:none;color:inherit;text-align:left;position:static}
+.mini-game-sidebar [data-mini-ai] p,.mini-game-sidebar [data-mini-ai] label,.mini-game-sidebar [data-mini-ai] small,.mini-game-sidebar [data-mini-guide] p{color:#c6d5f2}
+.mini-game-sidebar [data-mini-ai] button{max-width:100%;white-space:normal;box-shadow:none}
+.mini-game-sidebar [data-mini-ai] .auto-controls button{min-width:0}
+.mini-game-sidebar [data-mini-ai] select,.mini-game-sidebar [data-mini-ai] textarea{max-width:100%;box-sizing:border-box;background:#182a49;color:#fff;border:1px solid #64789b;border-radius:8px;padding:8px;font:inherit}
+.mini-game-sidebar [data-mini-ai] textarea{width:100%;user-select:text;-webkit-user-select:text}
+.mini-game-sidebar [data-mini-ai] .code-buttons{display:flex;flex-wrap:wrap;gap:6px}

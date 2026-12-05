@@ -173,13 +173,13 @@ button:disabled{opacity:.35}
  *,*:after{animation-duration:.01ms!important}
 }
 </style>
-<script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=1"><script src="../rankings.js?v=2" data-game="block-blast"></script></head>
+<script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=2"><script src="../rankings.js?v=3" data-game="block-blast"></script></head>
 <body data-mini-layout="block-blast"><div class="mini-game-layout"><div class="mini-game-main" id="miniGameMain">
 <main>
 
 <section id="modeMenu" class="menu">
  <h2>🧱 BLOCK BLAST!</h2>
- <span data-mini-rank-slot=""></span><p>遊ぶモードを選んでね！</p>
+ <p>遊ぶモードを選んでね！</p>
  <button class="mode-button" id="classicMode">
   🎮 通常モード
   <small>いつものスコアアタック</small>
@@ -193,7 +193,7 @@ button:disabled{opacity:.35}
 <div id="gameArea" style="display:none">
 <h1>🧱 BLOCK BLAST!</h1>
 <div class="subtitle" id="modeSubtitle">ブロックをドラッグして配置しよう！</div>
-<span data-mini-rank-slot=""></span><div class="stage-info" id="stageInfo"></div>
+<div class="stage-info" id="stageInfo"></div>
 
 <div class="stats">
  <div class="stat"><small>SCORE</small><strong id="score">0</strong></div>
@@ -218,17 +218,7 @@ button:disabled{opacity:.35}
  <button id="menuButton">🏠 モード選択</button>
 </div>
 
-<section class="auto-panel" aria-labelledby="autoTitle">
- <h2 id="autoTitle">🤖 天才AI 自動プレイ</h2>
- <p>手持ちを使い切れる順番を確かめてから置くよ。次に出る全12種類も考えて、詰みにくい盤面を残すよ。</p>
- <label>速度 <select id="autoSpeed"><option value="turbo">最強・爆速</option><option value="strong">最強・じっくり</option><option value="normal">標準</option><option value="fast">高速</option></select></label>
- <div class="controls">
-  <button type="button" id="autoStart">▶ 自動プレイ開始</button>
-  <button type="button" id="autoStop" disabled>■ ストップ</button>
- </div>
- <p id="autoStatus" role="status">停止中</p>
- <p id="autoThinking" aria-live="off"></p>
-</section>
+
 
 <p class="help">
 ブロックを盤面にドラッグして配置！<br>
@@ -240,7 +230,17 @@ button:disabled{opacity:.35}
 </div>
 </main>
 
-</div><aside class="mini-game-sidebar" id="miniGameSidebar" aria-label="ランキング・引き継ぎ"></aside></div>
+</div><aside class="mini-game-sidebar" id="miniGameSidebar" aria-label="ランキング・引き継ぎ"><section data-mini-ai class="auto-panel" aria-labelledby="autoTitle">
+ <h2 id="autoTitle">🤖 天才AI 自動プレイ</h2>
+ <p>手持ちを使い切れる順番を確かめてから置くよ。次に出る全12種類も考えて、詰みにくい盤面を残すよ。</p>
+ <label>速度 <select id="autoSpeed"><option value="turbo">最強・爆速</option><option value="strong">最強・じっくり</option><option value="normal">標準</option><option value="fast">高速</option></select></label>
+ <div class="controls">
+  <button type="button" id="autoStart" disabled>▶ 自動プレイ開始</button>
+  <button type="button" id="autoStop" disabled>■ ストップ</button>
+ </div>
+ <p id="autoStatus" role="status">停止中</p>
+ <p id="autoThinking" aria-live="off"></p>
+</section></aside></div>
 <script>
 "use strict";
 
@@ -933,6 +933,7 @@ function startMode(mode){
 
  $("modeMenu").style.display="none";
  $("gameArea").style.display="block";
+ $("autoStart").disabled=blastAuto.running;
 
  $("modeSubtitle").textContent=mode==="gems"
   ?"💎 宝石のある列を消して集めよう！"
@@ -947,6 +948,7 @@ function showModeMenu(){
  turnTimer=null;
  $("gameArea").style.display="none";
  $("modeMenu").style.display="block";
+ $("autoStart").disabled=true;
 }
 
 $("classicMode").addEventListener("click",()=>startMode("classic"));

@@ -171,7 +171,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
   h1{font-size:42px}
 }
 </style>
-<script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=1"><script src="../rankings.js?v=2" data-game="2048"></script></head>
+<script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=2"><script src="../rankings.js?v=3" data-game="2048"></script></head>
 <body data-mini-layout="2048"><div class="mini-game-layout"><div class="mini-game-main" id="miniGameMain">
 <div class="container">
 <header>
@@ -181,7 +181,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 
 <div class="top-buttons">
   <button id="newGameButton" onclick="newGame()">↻ 新しく始める</button>
-  <span data-mini-rank-slot=""></span><button class="secondary" onclick="toggleTheme()">🌙 テーマ切替</button>
+  <button class="secondary" onclick="toggleTheme()">🌙 テーマ切替</button>
 </div>
 
 <div class="scores">
@@ -210,7 +210,34 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
   スマホは盤面をスワイプして操作できるよ！
 </div>
 
-<div class="section" id="autoPanel">
+
+
+
+
+<div class="footer">2048 PUZZLE · HAVE FUN!</div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="dialog">
+    <h2 id="dialogTitle">GAME OVER</h2>
+    <p id="dialogText">もう一度挑戦しよう！</p>
+    <button onclick="newGame()">もう一度遊ぶ</button>
+    <button class="secondary" onclick="closeDialog()">続ける</button>
+  </div>
+</div>
+
+</div><aside class="mini-game-sidebar" id="miniGameSidebar" aria-label="ランキング・引き継ぎ"><div class="section" data-mini-transfer>
+  <h2>🔑 引き継ぎシステム</h2>
+  <p>今のゲームの状態をコードにして保存できます。別の端末でもコードを入力すれば続きから遊べます。</p>
+  <textarea class="code-area" id="transferCode" placeholder="ここに引き継ぎコードが表示されます。入力することもできます。"></textarea>
+  <div class="code-buttons">
+    <button onclick="createCode()">コードを発行</button>
+    <button class="pink" onclick="copyCode()">コードをコピー</button>
+    <button id="loadCodeButton" class="secondary" onclick="loadCode()">コードから引き継ぐ</button>
+  </div>
+  <p id="codeMessage"></p>
+</div>
+<div data-mini-ai class="section" id="autoPanel">
   <h2>🤖 天才AI 自動プレイ</h2>
   <p>天才AIが複数のWorkerで候補を並列比較し、最大12手の先読みで、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。最大タイルを角から動かす手や大きなタイルの配置を崩す手は強く減点します。下の段ほど大きく、上の段ほど小さくなる横向きの蛇行配置を優先します。最大タイルと整った下段を固定できる安全な手がある場合は、土台を崩す手を候補から外します。次のランダム出現とその次の手も確認し、合体や詰み回避が必要なときだけ保護を緩和します。左右どちらの角も利用できます。合体・詰み回避に必要な手は選択できます。最強・高速は候補手の順位が安定した場合だけ即決し、迷う場面では自動で深く読み直します。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。達成値や探索回数で停止せず、詰んだら保存盤面から別の手を繰り返し試します。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
   <div class="auto-controls">
@@ -233,33 +260,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
     <button id="autoRestore" class="secondary" onclick="restoreAutoBackup()" disabled>保存盤面を復元</button>
   </div>
   <p>通常セーブは毎手更新。最高到達のプレイ可能盤面は別枠で保存します。自動プレイ中は手動操作・引き継ぎ・新規ゲームをロックします。同じタブで再読み込みすると再開します。ブラウザがページを凍結・破棄した場合は実行できません。</p>
-</div>
-
-<div class="section" data-mini-transfer>
-  <h2>🔑 引き継ぎシステム</h2>
-  <p>今のゲームの状態をコードにして保存できます。別の端末でもコードを入力すれば続きから遊べます。</p>
-  <textarea class="code-area" id="transferCode" placeholder="ここに引き継ぎコードが表示されます。入力することもできます。"></textarea>
-  <div class="code-buttons">
-    <button onclick="createCode()">コードを発行</button>
-    <button class="pink" onclick="copyCode()">コードをコピー</button>
-    <button id="loadCodeButton" class="secondary" onclick="loadCode()">コードから引き継ぐ</button>
-  </div>
-  <p id="codeMessage"></p>
-</div>
-
-<div class="footer">2048 PUZZLE · HAVE FUN!</div>
-</div>
-
-<div class="overlay" id="overlay">
-  <div class="dialog">
-    <h2 id="dialogTitle">GAME OVER</h2>
-    <p id="dialogText">もう一度挑戦しよう！</p>
-    <button onclick="newGame()">もう一度遊ぶ</button>
-    <button class="secondary" onclick="closeDialog()">続ける</button>
-  </div>
-</div>
-
-</div><aside class="mini-game-sidebar" id="miniGameSidebar" aria-label="ランキング・引き継ぎ"></aside></div>
+</div></aside></div>
 <script>
 const SIZE=4;
 const KEY='2048_game_save_v3';

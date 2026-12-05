@@ -19,14 +19,14 @@ button,select{font:inherit}button{border:0;border-radius:12px;padding:11px 17px;
 .spectator-levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:16px}
 .spectator-levels select{width:100%;padding:10px 12px;border:1px solid #60728d;border-radius:10px;background:var(--panel2);color:var(--text)}
 .spectating .square{cursor:default}.spectating .square.last-move{box-shadow:inset 0 0 0 3px var(--gold)}
-</style><link rel="stylesheet" href="board-3d.css?v=2"><script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=1"><script src="../rankings.js?v=2" data-game="board-games"></script></head>
+</style><link rel="stylesheet" href="board-3d.css?v=2"><script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=2"><script src="../rankings.js?v=3" data-game="board-games"></script></head>
 <body data-mini-layout="board-games"><div class="mini-game-layout"><div class="mini-game-main" id="miniGameMain">
 <section id="menu" class="screen active">
  <div class="brand"><h1>♟ 3つのボードゲーム</h1><p>好きなゲームを選んでCPUに挑戦しよう！</p></div>
  <div class="cards">
-  <article class="game-card"><div class="emoji">☗</div><h2>将棋</h2><p>駒を動かして王を詰ませよう。取った駒も使える！</p><span data-mini-rank-slot="shogi"></span><button onclick="showRules('shogi')">ルールを見る</button><button onclick="chooseGame('shogi')">将棋を始める</button><button class="secondary" onclick="chooseSpectator('shogi')">観戦モード</button></article>
-  <article class="game-card"><div class="emoji">⚫</div><h2>オセロ</h2><p>相手の石を挟んでひっくり返そう。</p><span data-mini-rank-slot="othello"></span><button onclick="showRules('othello')">ルールを見る</button><button onclick="chooseGame('othello')">オセロを始める</button><button class="secondary" onclick="chooseSpectator('othello')">観戦モード</button></article>
-  <article class="game-card"><div class="emoji">♜</div><h2>チェス</h2><p>駒の動きを考えて相手のキングをチェックメイト！</p><span data-mini-rank-slot="chess"></span><button onclick="showRules('chess')">ルールを見る</button><button onclick="chooseGame('chess')">チェスを始める</button><button class="secondary" onclick="chooseSpectator('chess')">観戦モード</button></article>
+  <article class="game-card"><div class="emoji">☗</div><h2>将棋</h2><p>駒を動かして王を詰ませよう。取った駒も使える！</p><button onclick="showRules('shogi')">ルールを見る</button><button onclick="chooseGame('shogi')">将棋を始める</button><button class="secondary" onclick="chooseSpectator('shogi')">観戦モード</button></article>
+  <article class="game-card"><div class="emoji">⚫</div><h2>オセロ</h2><p>相手の石を挟んでひっくり返そう。</p><button onclick="showRules('othello')">ルールを見る</button><button onclick="chooseGame('othello')">オセロを始める</button><button class="secondary" onclick="chooseSpectator('othello')">観戦モード</button></article>
+  <article class="game-card"><div class="emoji">♜</div><h2>チェス</h2><p>駒の動きを考えて相手のキングをチェックメイト！</p><button onclick="showRules('chess')">ルールを見る</button><button onclick="chooseGame('chess')">チェスを始める</button><button class="secondary" onclick="chooseSpectator('chess')">観戦モード</button></article>
  </div>
 </section>
 <section id="rules" class="screen"><div class="topbar"><h2 id="rulesTitle">ルール説明</h2><button class="secondary" onclick="goMenu()">メニューへ戻る</button></div><div class="panel"><div id="rulesText"></div><div class="actions"><button onclick="chooseGame(currentGame)">このゲームを始める</button></div></div></section>
@@ -34,7 +34,7 @@ button,select{font:inherit}button{border:0;border-radius:12px;padding:11px 17px;
  <div class="field"><label>CPUの強さ（レベル1～20）</label><div id="levels" class="level-grid"></div></div>
  <div class="field"><label>先攻・後攻</label><div class="choices" id="turnChoices"><button data-v="first" class="selected">先攻</button><button data-v="second">後攻</button></div></div>
  <div class="field" id="colorField"><label>石の色</label><div class="choices" id="colorChoices"><button data-v="black" class="selected">黒</button><button data-v="white">白</button></div></div>
- <p class="cpu-level-guide">CPU 1〜4：入門 · 5〜8：初級 · 9〜12：中級 · 13〜16：上級 · 17〜20：最上級。独自の20段階です。</p><p class="hint" id="settingHint">レベルが高いほどCPUが強くなります。</p><div class="actions"><button class="secondary" onclick="goMenu()">戻る</button><span data-mini-rank-slot=""></span><button onclick="startGame()">対局開始！</button><button class="secondary" onclick="chooseSpectator(currentGame)">観戦モード</button></div>
+ <p class="cpu-level-guide">CPU 1〜4：入門 · 5〜8：初級 · 9〜12：中級 · 13〜16：上級 · 17〜20：最上級。独自の20段階です。</p><p class="hint" id="settingHint">レベルが高いほどCPUが強くなります。</p><div class="actions"><button class="secondary" onclick="goMenu()">戻る</button><button onclick="startGame()">対局開始！</button><button class="secondary" onclick="chooseSpectator(currentGame)">観戦モード</button></div>
 </div></section>
 <section id="spectatorSettings" class="screen">
  <div class="topbar"><h2 id="spectatorTitle"></h2><button class="secondary" onclick="goMenu()">メニューへ戻る</button></div>
@@ -46,7 +46,7 @@ button,select{font:inherit}button{border:0;border-radius:12px;padding:11px 17px;
   <div class="actions"><button onclick="startSpectatorGame()">観戦を始める</button></div>
  </div>
 </section>
-<section id="play" class="screen"><div class="topbar"><h2 id="playTitle">対局中</h2><span data-mini-rank-slot=""></span><button class="secondary" onclick="goMenu()">⌂ メニューへ戻る</button></div>
+<section id="play" class="screen"><div class="topbar"><h2 id="playTitle">対局中</h2><button class="secondary" onclick="goMenu()">⌂ メニューへ戻る</button></div>
  <div class="game-layout"><div class="board-wrap"><div id="board" class="board"></div></div><div class="sidepanel">
   <div class="status"><div id="turnStatus">あなたの番</div><div id="scoreStatus"></div></div>
   <div id="hands"></div>
