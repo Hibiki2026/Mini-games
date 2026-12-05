@@ -73,3 +73,48 @@ test("among single-line clears, prefer the one that leaves space for the future 
  assert.equal(result.depth, 2);
  assert.equal(JSON.stringify(position), before);
 });
+
+// Independent cell-by-cell check against the game's simultaneous clear rules.
+function placeOnBoard(board, shape, r, c) {
+ if (!shape.every(([y, x]) => board[r + y]?.[c + x] === 0)) return null;
+ const placed = board.map(row => row.slice());
+ for (const [y, x] of shape) placed[r + y][c + x] = 1;
+ const rows = placed.map(row => row.every(Boolean));
+ const cols = placed[0].map((_, col) => placed.every(row => row[col]));
+ return placed.map((row, y) => row.map((cell, x) => rows[y] || cols[x] ? 0 : cell));
+}
+
+function canPlayAll(board, shapes) {
+ if (!shapes.length) return true;
+ return shapes.some((shape, i) => {
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+   const next = placeOnBoard(board, shape, r, c);
+   if (next && canPlayAll(next, shapes.filter((_, j) => j !== i))) return true;
+  }
+  return false;
+ });
+}
+
+test("narrow search preserves a playable hand on the first move and its rewind alternatives", () => {
+ const board = ["10110101","00111100","00101011","10010011",
+  "10001010","00111110","11101110","10101001"].map(row => [...row].map(Number));
+ const shapes = [[[0,0],[1,0],[2,0],[1,1],[1,2]], [[0,0],[1,0],[2,0],[2,1]], single.shape];
+ assert.equal(canPlayAll(placeOnBoard(board, single.shape, 0, 4), shapes.slice(0, 2)), false);
+ const {moves} = solver.choose({board, hand:shapes.map(shape => ({shape})), holds:[]}, 2);
+ assert.ok(moves.length);
+ for (const move of moves) {
+  const next = placeOnBoard(board, shapes[move.index], move.r, move.c);
+  assert.ok(next && canPlayAll(next, shapes.filter((_, i) => i !== move.index)));
+ }
+});
+
+test("a gem bonus cannot justify an immediately dangerous deal when all next shapes can fit", () => {
+ const board = ["11101111","10011111","11001111","10001001",
+  "01110110","01111101","01110101","11111101"].map(row => [...row].map(Number));
+ const gems = ["00000001","01010110","10010000","00000000",
+  "00000000","00100000","00000011","00000000"].map(row => [...row].map(Number));
+ const shapes = [vertical.shape, [[0,0],[0,1],[0,2],[0,3]], [[0,0],[1,0],[2,0],[2,1],[2,2]]];
+ const move = solver.choose({board, gems, hand:[single], holds:[], shapes}, 2).moves[0];
+ const next = placeOnBoard(board, single.shape, move.r, move.c);
+ assert.ok(shapes.every(shape => canPlayAll(next, [shape])));
+});
