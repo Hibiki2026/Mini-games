@@ -2,11 +2,14 @@
 
 const blastAuto = (() => {
  const storageKey = "blockBlastAutoRun.v1";
- const speeds = {turbo:{width:24, delay:5}, strong:{width:48, delay:220}, normal:{width:20, delay:80}, fast:{width:10, delay:20}};
+ const speeds = {
+  turbo:{width:24, delay:5, travel:190}, strong:{width:48, delay:220, travel:650},
+  normal:{width:20, delay:80, travel:420}, fast:{width:10, delay:20, travel:240}
+ };
  const history = [];
  let running = false, worker = null, timer = null, watchdog = null;
  let authRevision = 0, turns = 0, rewinds = 0;
- let localSearch = false;
+ let localSearch = false, cancelPickup = null;
 
  const status = text => $("autoStatus").textContent = text;
  const speed = () => speeds[$("autoSpeed").value] || speeds.strong;
@@ -46,6 +49,7 @@ const blastAuto = (() => {
  }
 
  function controls() {
+  $("gameArea").classList.toggle("auto-running", running);
   $("autoStart").disabled = running;
   $("autoStop").disabled = !running;
   $("restartButton").disabled = running;
@@ -67,16 +71,86 @@ const blastAuto = (() => {
   schedule();
  }
 
- function play(move) {
-  if (move.type === "store") {
-   const piece = state.hand[move.index];
-   if (!piece || move.slot >= maxSlots() || state.holds[move.slot]) return false;
-   putInHold(piece, move.slot, {type:"hand", index:move.index});
-   // Storing in an empty slot draws a replacement immediately.
-   finishTurn();
-   return true;
+ function carry(piece, origin, target, move, drop) {
+  const toHold = move.type === "store";
+  const sourceShape = origin.querySelector(".shape");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const travel = reduced ? 0 : speed().travel;
+  const start = performance.now();
+  const width = 1 + Math.max(...piece.shape.map(([, x]) => x));
+  const height = 1 + Math.max(...piece.shape.map(([y]) => y));
+  let frame, release, cellSize, gap, preview = false;
+
+  function draw(now) {
+   const first = cells[0].getBoundingClientRect();
+   const spacing = cells[1].getBoundingClientRect().left - first.right;
+   if (first.width !== cellSize || spacing !== gap) {
+    cellSize = first.width;
+    gap = spacing;
+    ghost.replaceChildren(makeShape(piece, cellSize, gap));
+   }
+   if (!cellSize) return;
+   const from = sourceShape.getBoundingClientRect(), to = target.getBoundingClientRect();
+   const w = width * cellSize + (width - 1) * gap;
+   const h = height * cellSize + (height - 1) * gap;
+   const endScale = toHold ? Math.min(1, 13 / cellSize) : 1;
+   const endX = toHold ? to.left + (to.width - w * endScale) / 2 : to.left;
+   const endY = toHold ? to.top + (to.height - h * endScale) / 2 : to.top;
+   const t = travel ? Math.min(1, Math.max(0, (now - start) / travel)) : 1;
+   const ease = t * t * (3 - 2 * t);
+   const scale = (1 - ease) * from.width / w + ease * endScale;
+   const lift = Math.sin(Math.PI * ease) * Math.min(24, Math.hypot(endX - from.left, endY - from.top) * 0.12);
+   const x = from.left + (endX - from.left) * ease;
+   const y = from.top + (endY - from.top) * ease - lift;
+   ghost.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) scale(' + scale + ')';
+   if (t >= 0.84 && !preview) {
+    preview = true;
+    if (toHold) target.classList.add("drop-target");
+    else showPreview(move.r, move.c, piece);
+   }
+   frame = requestAnimationFrame(draw);
   }
-  return place(move.r, move.c, move);
+
+  function clean() {
+   cancelAnimationFrame(frame);
+   clearTimeout(release);
+   origin.classList.remove("lifting");
+   target.classList.remove("drop-target");
+   ghost.hidden = true;
+   ghost.classList.remove("auto-drag");
+   ghost.style.transform = "";
+   if (preview && !toHold) clearPreview();
+  }
+
+  origin.classList.add("lifting");
+  ghost.style.left = ghost.style.top = "";
+  ghost.classList.add("auto-drag");
+  ghost.hidden = false;
+  draw(start);
+  // A pending drop can also settle while background tabs suspend animation frames.
+  release = setTimeout(() => { clean(); drop(); }, travel + Math.max(65, travel * 0.2));
+  return clean;
+ }
+
+ function play(move, retry = false) {
+  const toHold = move.type === "store";
+  const source = toHold ? {type:"hand", index:move.index} : move;
+  const piece = getPiece(source);
+  if (!piece || state.busy || state.over) return false;
+  if (toHold ? (move.slot >= maxSlots() || state.holds[move.slot]) : !canPlace(state.board, piece, move.r, move.c)) return false;
+  const origin = (source.type === "hand" ? piecesEl : slotsEl).children[source.index];
+  const target = toHold ? slotsEl.children[move.slot] : cells[move.r * 8 + move.c];
+  cancelPickup = carry(piece, origin, target, move, () => {
+   cancelPickup = null;
+   if (!running) return;
+   if (toHold) putInHold(piece, move.slot, source);
+   else if (!place(move.r, move.c, source)) { recover(); return; }
+   turns++;
+   if (retry) rewinds++;
+   status("自動プレイ中（" + turns.toLocaleString() + " 手）");
+   if (toHold) finishTurn();
+  });
+  return true;
  }
 
  function recover() {
@@ -86,10 +160,8 @@ const blastAuto = (() => {
    // Restore a fresh copy so trying one alternative cannot modify the next.
    restore(JSON.parse(frame.position));
    if (frame.remaining.length) history.push(frame);
-   if (play(alternative)) {
-    turns++;
-    rewinds++;
-    status("別の置き方で再挑戦中（巻き戻し " + rewinds + " 回）");
+   if (play(alternative, true)) {
+    status("別の置き方で再挑戦中");
     return;
    }
   }
@@ -106,9 +178,7 @@ const blastAuto = (() => {
    history.push({position:JSON.stringify(snapshot()), remaining});
    if (history.length > 40) history.shift();
   }
-  turns++;
   $("autoThinking").textContent = result.depth + "手先まで比較 ／ " + result.nodes.toLocaleString() + " 通りの配置を探索";
-  status("自動プレイ中（" + turns.toLocaleString() + " 手）");
   if (!play(move)) recover();
  }
 
@@ -123,7 +193,7 @@ const blastAuto = (() => {
   if (!running || state.busy) return;
   if (state.over) { recover(); return; }
   const position = {board:state.board, gems:currentMode === "gems" ? state.gems : null,
-   hand:state.hand, holds:state.holds.slice(0, maxSlots())};
+   hand:state.hand, holds:state.holds.slice(0, maxSlots()), shapes:SHAPES};
   function fallback() {
    stopWorker();
    localSearch = true;
@@ -159,12 +229,15 @@ const blastAuto = (() => {
   ghost.hidden = true;
   controls();
   status("自動プレイ中");
+  if (boardEl.getBoundingClientRect().top < 0) boardEl.scrollIntoView({block:"start"});
   if (state.over) recover();
   else afterTurn();
  }
 
  function stop() {
   running = false;
+  if (cancelPickup) cancelPickup();
+  cancelPickup = null;
   clearTimeout(timer);
   timer = null;
   stopWorker();

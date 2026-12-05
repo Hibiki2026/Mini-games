@@ -73,7 +73,36 @@ const BlockBlastSolver = (() => {
   return value;
  }
 
- function choose({board, gems, hand, holds}, width) {
+ // Score the next random deal without reading the game's random generator.
+ // Each shape is equally likely. For three independent draws the probability
+ // of the best value having sorted rank i is ((i+1)^3 - i^3) / count^3.
+ function forecast(leaf, catalog) {
+  const values = [];
+  let blocked = 0, nodes = 0;
+  for (const shape of catalog) {
+   let best = -Infinity, options = 0;
+   for (const pos of shape.positions) {
+    if (!fits(leaf.rows, pos)) continue;
+    const next = simulate(leaf, pos);
+    const change = evaluate(next.rows, next.gems) - leaf.boardValue;
+    best = Math.max(best, next.lines * 80 + next.found * 130 + change);
+    options++;
+   }
+   nodes += options;
+   if (options) values.push(best + Math.min(options, 8) * 2);
+   else { values.push(-70); blocked++; }
+  }
+  values.sort((a, b) => a - b);
+  let expectedBest = 0, mean = 0;
+  const count = values.length;
+  for (let i = 0; i < count; i++) {
+   mean += values[i] / count;
+   expectedBest += values[i] * ((i + 1) ** 3 - i ** 3) / count ** 3;
+  }
+  return {value:0.40 * expectedBest + 0.30 * mean - 400 * (blocked / count) ** 3, nodes};
+ }
+
+ function choose({board, gems, hand, holds, shapes = []}, width) {
   const pieces = [];
   function add(source, group) {
    group.forEach((piece, index) => {
@@ -85,11 +114,13 @@ const BlockBlastSolver = (() => {
   add("hold", holds);
   const outstanding = (1 << pieces.length) - 1;
   const root = {rows:encode(board), gems:gems ? encode(gems) : null, remaining:outstanding, gain:0};
+  // More than three pieces can be known when a hold is occupied.
+  const horizon = Math.min(width <= 2 ? 3 : 5, pieces.length);
   let frontier = [root], nodes = 0, depth = 0;
   const roots = new Map();
   const evaluated = new Map();
   let canRefill = false;
-  for (let ply = 1; ply <= 3 && frontier.length; ply++) {
+  for (let ply = 1; ply <= horizon && frontier.length; ply++) {
    const candidates = [];
    for (const node of frontier) {
     // Identical pieces from the same source have interchangeable moves.
@@ -104,7 +135,10 @@ const BlockBlastSolver = (() => {
       const next = simulate(node, pos);
       const remaining = node.remaining ^ (1 << i);
       const first = node.first ?? (i * 64 + pos.r * 8 + pos.c);
-      const gain = node.gain + piece.shape.size + next.lines * 80 + next.found * 190;
+      // A held single can repair any one-cell gap. Spend it when the line
+      // clear or the survival of the hand justifies using that reserve.
+      const reserveCost = piece.type === "hold" && piece.shape.size <= 2 ? 36 / piece.shape.size : 0;
+      const gain = node.gain + piece.shape.size + next.lines * 80 + next.found * 190 - reserveCost;
       const key = String.fromCharCode(...next.rows) + (next.gems ? String.fromCharCode(...next.gems) : "");
       let boardValue = evaluated.get(key);
       if (boardValue === undefined) {
@@ -115,15 +149,15 @@ const BlockBlastSolver = (() => {
       const score = gain + boardValue + (refill ? 32 : 0);
       // A fresh hand ends the known sequence. Prefer a route that can finish
       // it or survive the planning horizon before comparing scores.
-      const survival = refill ? 3 : ply;
+      const survival = refill ? horizon : ply;
       const prior = roots.get(first);
       if (!prior || survival > prior.survival || (survival === prior.survival && score > prior.score)) {
-       roots.set(first, {survival, score});
+       roots.set(first, {survival, score, rows:next.rows, gems:next.gems, boardValue, refill, ply, key});
       }
       canRefill ||= refill;
       nodes++;
       depth = ply;
-      if (!refill && ply < 3) candidates.push({...next, remaining, gain, first, score, key});
+      if (!refill && ply < horizon) candidates.push({...next, remaining, gain, first, score, key});
      }
     }
    }
@@ -138,17 +172,47 @@ const BlockBlastSolver = (() => {
     if (frontier.length === width) break;
    }
   }
-  const moves = [...roots].sort((a, b) => b[1].survival - a[1].survival || b[1].score - a[1].score)
-   .slice(0, 3).map(([key]) => {
+  const rank = (a, b) => b[1].survival - a[1].survival || b[1].score - a[1].score;
+  const ranked = [...roots].sort(rank);
+  const finalists = ranked.slice(0, Math.min(10, Math.ceil(width / 4)));
+  const catalog = shapes.map(shape => profile({shape}));
+  const forecasts = new Map();
+  if (width > 2 && catalog.length) {
+   for (const [, leaf] of finalists) {
+    if (!leaf.refill) continue;
+    let prediction = forecasts.get(leaf.key);
+    if (!prediction) {
+     prediction = forecast(leaf, catalog);
+     forecasts.set(leaf.key, prediction);
+     nodes += prediction.nodes;
+    }
+    leaf.score += prediction.value;
+    if (prediction.nodes) depth = Math.max(depth, leaf.ply + 1);
+   }
+  }
+  finalists.sort(rank);
+  const moves = [...finalists, ...ranked.slice(finalists.length)].slice(0, 3).map(([key]) => {
    const {type, index} = pieces[Math.floor(key / 64)];
    return {type, index, r:(key >> 3) & 7, c:key & 7};
   });
-  // An empty hold gives a fresh random piece. Save a currently blocked piece
-  // when the search cannot find a path to the next deal with the known pieces.
+  // Drawing a replacement keeps the original available in the hold. When
+  // no refill path was found, keep the hand piece with the fewest placements.
   const slot = holds.indexOf(null);
   if (moves.length && !canRefill && slot >= 0) {
-   const blocked = pieces.find(p => p.type === "hand" && !p.shape.positions.some(pos => fits(root.rows, pos)));
-   if (blocked) moves.unshift({type:"store", index:blocked.index, slot});
+   let hardest = null, fewest = Infinity;
+   for (const piece of pieces) {
+    if (piece.type !== "hand") continue;
+    const count = piece.shape.positions.filter(pos => fits(root.rows, pos)).length;
+    if (count < fewest) { hardest = piece; fewest = count; }
+   }
+   if (hardest) moves.unshift({type:"store", index:hardest.index, slot});
+  }
+  if (moves.length && canRefill && slot >= 0 && !holds.some(p => p?.shape.length === 1)
+      && root.rows.reduce((sum, row) => sum + bits[row], 0) <= 20) {
+   const single = pieces.find(p => p.type === "hand" && p.shape.size === 1);
+   if (single && !single.shape.positions.some(pos => fits(root.rows, pos) && simulate(root, pos).lines)) {
+    moves.unshift({type:"store", index:single.index, slot});
+   }
   }
   return {moves, depth, nodes};
  }
