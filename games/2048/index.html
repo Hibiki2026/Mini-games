@@ -274,6 +274,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
   </div>
 </div>
 
+<script src="../autoplay-password.js"></script>
 <script>
 const SIZE=4;
 const KEY='2048_game_save_v3';
@@ -1258,9 +1259,6 @@ Object.defineProperty(window,'is2048AutoRunning',{value:()=>auto.running,writabl
 
 // Local convenience lock only: a static client cannot enforce server-side authorization.
 const autoAuth=(()=>{
-  const saltHex='9c04bb239060079fb7add351db279460';
-  const expectedHex='dba005ed9b02a1c60a13bdf0db0b91da00e9650022d73ffc9d1a4a7304b04ee1';
-  const fromHex=hex=>Uint8Array.from(hex.match(/.{2}/g),pair=>parseInt(pair,16));
   let revision=0;
 
   function cancel(){
@@ -1289,15 +1287,6 @@ const autoAuth=(()=>{
     if(!el('autoPassword').disabled)el('autoPassword').focus();
   }
 
-  async function verify(password){
-    const key=await window.crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
-    const bits=await window.crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:fromHex(saltHex),iterations:600000},key,256);
-    const actual=new Uint8Array(bits),expected=fromHex(expectedHex);
-    let difference=actual.length^expected.length;
-    for(let i=0;i<expected.length;i++)difference|=(actual[i]||0)^expected[i];
-    return difference===0;
-  }
-
   async function submit(event){
     event.preventDefault();
     const form=el('autoAuthForm'),input=el('autoPassword'),button=el('autoAuthSubmit'),message=el('autoAuthMessage');
@@ -1310,7 +1299,7 @@ const autoAuth=(()=>{
     button.disabled=true;
     message.textContent='認証中…';
     try{
-      const matched=await verify(password);
+      const matched=await verifyAutoplayPassword(password);
       if(attempt!==revision||form.hidden)return;
       if(!matched){message.textContent='パスワードが違います。';return;}
       cancel();
