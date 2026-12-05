@@ -456,9 +456,10 @@ function move(direction,automatic=false){
   if(!changed)return false;
   mergedPositions=merges;
   previousGrid=old;
-  grid=next;
+  // AI-only one-step trials take place before any score, DOM or save is committed.
+  grid=automatic?geniusEngine.retrySpawn(next).board:next;
   score+=gained;
-  addRandom();
+  if(!automatic)addRandom();
 
   if(gained>0){
     el('message').textContent='✨ '+gained+' ポイント獲得！';
@@ -1013,6 +1014,55 @@ function guardMoves(board,result){
   return {choices:allowed.map(d=>d.direction),tier,excluded:details.length-allowed.length,details};
 }
 
+// Evaluate the actual random outcome before committing the automatic move.
+ // The normal game's random distribution remains unchanged for manual play.
+function retrySpawn(board,random=Math.random){
+  const base=autoEncode(board),cells=[];
+  let highest=0;
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++){
+    const v=(base[r]>>>(6*c))&63;
+    if(!v)cells.push([r,c]);
+    if(v>highest)highest=v;
+  }
+  if(!cells.length)return {board:board.map(r=>r.slice()),retried:false};
+  function draw(){
+    const i=Math.min(cells.length-1,Math.max(0,Math.floor(random()*cells.length)));
+    const [r,c]=cells[i],rows=base.slice();
+    rows[r]|=(random()<.9?1:2)<<(6*c);
+    return {rows,row:r,col:c};
+  }
+  function assess(trial){
+    const moves=[];
+    for(const d of AUTO_DIRS){
+      const m=autoMoveRows(trial.rows,d);
+      if(m)moves.push({m,d,risk:spawnDeath(m.next)});
+    }
+    if(!moves.length)return {dead:true,risk:1,tier:4,quality:-100000};
+    const risk=Math.min(...moves.map(m=>m.risk));
+    let tier=4;
+    for(const move of moves){
+      if(move.risk<=risk+.02)tier=Math.min(tier,formationMoveGuard(trial.rows,move.d).tier);
+    }
+    return {dead:false,risk,tier,quality:autoEvaluateRows(trial.rows)};
+  }
+  const first=draw(),a=assess(first);
+  // Do not continually hunt for lucky tiles. At most one undo/retry per move,
+  // triggered by danger or a small tile occupying the valuable lower layers.
+  const obstructsFoundation=highest>=7&&first.row>=2&&
+    autoRow(base[first.row]).maxRank>=Math.max(6,highest-3);
+  const danger=a.dead||a.risk>.02||a.tier>0;
+  if(!danger&&!obstructsFoundation)return {board:autoDecode(first.rows),retried:false};
+  const second=draw(),b=assess(second);
+  // Prefer survival, then a safe next turn with the foundation fixed, then shape.
+  // Never replace a nonterminal result with a terminal retry.
+  let better=false;
+  if(a.dead!==b.dead)better=!b.dead;
+  else if(Math.abs(a.risk-b.risk)>1e-8)better=b.risk<a.risk;
+  else if(a.tier!==b.tier)better=b.tier<a.tier;
+  else better=b.quality>a.quality+1e-8;
+  return {board:autoDecode((better?second:first).rows),retried:true};
+}
+
 function rank(board,options={}){
   const rows=autoEncode(board);
   const roots=AUTO_DIRS.filter(d=>!options.directions||options.directions.includes(d)).map(direction=>({direction,m:autoMoveRows(rows,direction)})).filter(x=>x.m);
@@ -1119,7 +1169,7 @@ function rank(board,options={}){
   }
   return {directions:ranked.map(x=>x.direction),depth:completed,nodes,values:ranked.map(x=>Math.round(x.value*100)/100),protection:ranked.map(x=>Math.round(roots.find(r=>r.direction===x.direction).protection*100)/100),levels};
 }
-return {rank,autoEncode,autoDecode,autoMoveRows,autoMobility,autoEvaluateRows,protectionCost,bottomLayerScore,formationMoveGuard,formationRisk,guardMoves};
+return {rank,autoEncode,autoDecode,autoMoveRows,autoMobility,autoEvaluateRows,protectionCost,bottomLayerScore,formationMoveGuard,formationRisk,guardMoves,retrySpawn};
 }
 const geniusEngine=createGeniusEngine();
 
@@ -1587,7 +1637,7 @@ function stopAuto(message='停止しました。'){
   auto.pending=null;
   auto.history=[];
   updateAutoBackupUI(true);
-  autoStatus(message+'（操作 '+auto.moves.toLocaleString()+' 手／巻き戻し '+auto.rewinds.toLocaleString()+' 回／再探索 '+auto.restarts.toLocaleString()+' 回）');
+  autoStatus(message+'（操作 '+auto.moves.toLocaleString()+' 手）');
 }
 
 function rewindAuto(){
@@ -1597,7 +1647,7 @@ function rewindAuto(){
       applyAutoSnapshot(frame.state);
       auto.pending=frame;
       auto.rewinds++;
-      el('message').textContent='↶ 別の手を探索中';
+      el('message').textContent='AI：最善手を探索中…';
       return true;
     }
     auto.history.pop();
@@ -1619,7 +1669,7 @@ function restartExploration(){
   auto.stalled=0;
   auto.rewinds++;
   auto.rotation=n;
-  el('message').textContent='↶ 保存盤面から再探索中';
+  el('message').textContent='AI：最善手を探索中…';
 }
 
 function recoverAuto(){
@@ -1672,7 +1722,7 @@ async function autoStep(){
     if(moved&&!over&&hasLegalMove(grid))checkpointAuto();
     else recoverAuto();
     auto.errors=0;
-    autoStatus('自動プレイ中：'+score.toLocaleString()+' 点 ／ '+auto.moves.toLocaleString()+' 手 ／ 巻き戻し '+auto.rewinds.toLocaleString()+' 回 ／ 再探索 '+auto.restarts.toLocaleString()+' 回');
+    autoStatus('自動プレイ中：'+score.toLocaleString()+' 点 ／ '+auto.moves.toLocaleString()+' 手');
   }catch(error){
     if(!auto.running||autoSearch.epoch()!==epoch)return;
     auto.errors++;
