@@ -218,7 +218,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 
 <div class="section" id="autoPanel">
   <h2>🤖 天才AI 自動プレイ</h2>
-  <p>天才AIが複数のWorkerで候補を並列比較し、最大12手の先読みで、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。最大タイルを角から動かす手や大きなタイルの配置を崩す手は強く減点します。合体・詰み回避に必要な手は選択できます。最強・高速は候補手の順位が安定した場合だけ即決し、迷う場面では自動で深く読み直します。実際の深さと速度は盤面や端末性能で変わります。達成値や探索回数で停止せず、詰んだら保存盤面から別の手を繰り返し試します。停止はストップボタンから行います。</p>
+  <p>天才AIが複数のWorkerで候補を並列比較し、最大12手の先読みで、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。最大タイルを角から動かす手や大きなタイルの配置を崩す手は強く減点します。合体・詰み回避に必要な手は選択できます。最強・高速は候補手の順位が安定した場合だけ即決し、迷う場面では自動で深く読み直します。実際の深さと速度は盤面や端末性能で変わります。達成値や探索回数で停止せず、詰んだら保存盤面から別の手を繰り返し試します。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
   <div class="auto-controls">
     <button id="autoStart" onclick="startAuto()">▶ 自動プレイ開始</button>
     <button id="autoStop" class="secondary" onclick="stopAuto('手動で停止しました。')" disabled>■ ストップ</button>
@@ -237,6 +237,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
   </form>
   <p class="auto-status" id="autoStatus" role="status">停止中。開始にはパスワードが必要です。</p>
   <p id="autoThinking" aria-live="off">AI：待機中</p>
+  <p id="autoHealth" aria-live="off">継続監視：待機中</p>
   <p id="autoBackupInfo">自動セーブ：まだありません。</p>
   <label for="autoCode" class="help">最高到達のプレイ可能盤面の引き継ぎコード</label>
   <textarea id="autoCode" class="code-area auto-code" readonly placeholder="自動セーブすると表示されます"></textarea>
@@ -291,7 +292,7 @@ const AUTO_HISTORY_LIMIT=120;
 const AUTO_RUN_KEY='2048_autoplay_active_v1';
 const AUTO_SESSION_KEY='2048_autoplay_session_best_v1';
 const AUTO_RETRY_INTERVAL=3000;
-const auto={running:false,timer:null,history:[],pending:null,moves:0,rewinds:0,restarts:0,stalled:0,sessionBest:null,origin:null,checkpoints:[],backup:null,errors:0,storageWarning:false,rotation:0};
+const auto={running:false,timer:null,history:[],pending:null,moves:0,rewinds:0,restarts:0,stalled:0,sessionBest:null,origin:null,checkpoints:[],backup:null,errors:0,storageWarning:false,rotation:0,paused:false,timerDue:0,watchdog:null,recoveries:0};
 
 const el=id=>document.getElementById(id);
 
@@ -1066,6 +1067,7 @@ const autoSearch=(()=>{
     if(!q)return;
     clearTimeout(q.timeout);
     q.id=++sequence;
+    q.deadline=Date.now()+budget+4000;
     q.results=new Array(q.groups.length);
     q.remaining=q.groups.length;
     try{
@@ -1092,7 +1094,12 @@ const autoSearch=(()=>{
       dispatch(policy.first);
     });
   }
-  return {search,cancel,busy:()=>!!request,epoch:()=>epoch};
+  function expire(){
+    if(!request||!request.deadline||Date.now()<request.deadline+1500)return false;
+    fallback(true);
+    return true;
+  }
+  return {search,cancel,expire,busy:()=>!!request,epoch:()=>epoch};
 })();
 
 function compareAuto(a,b){
@@ -1175,11 +1182,77 @@ function autoStatus(message){
   for(const b of document.querySelectorAll('.controls button'))b.disabled=auto.running;
 }
 
-function scheduleAuto(retryDelay=0){
-  if(!auto.running||auto.timer!==null||autoSearch.busy())return;
-  const delay=Number(el('autoSpeed').value);
-  auto.timer=setTimeout(autoStep,retryDelay||([5,25,80,250].includes(delay)?delay:80));
+// A second, independent scheduler repairs lost or throttled timer callbacks.
+// Wall time detects long suspensions even when performance.now is paused.
+function clearAutoTimer(){
+  if(auto.timer!==null)clearTimeout(auto.timer);
+  auto.timer=null;
+  auto.timerDue=0;
 }
+function scheduleAuto(retryDelay=0){
+  if(!auto.running||auto.paused||auto.timer!==null||autoSearch.busy())return;
+  const speed=Number(el('autoSpeed').value);
+  const delay=retryDelay||([5,25,80,250].includes(speed)?speed:80);
+  const epoch=autoSearch.epoch();
+  auto.timerDue=Date.now()+delay;
+  const timer=setTimeout(()=>{
+    if(auto.timer!==timer||!auto.running||auto.paused||autoSearch.epoch()!==epoch)return;
+    auto.timer=null;
+    auto.timerDue=0;
+    void autoStep();
+  },delay);
+  auto.timer=timer;
+}
+function monitorAuto(){
+  if(!auto.running||auto.paused)return;
+  if(autoSearch.expire()){
+    auto.recoveries++;
+    el('autoHealth').textContent='継続監視：応答遅延から復旧（'+auto.recoveries+'回）';
+    // The outstanding promise is settled by expire; autoStep will continue.
+    return;
+  }
+  if(autoSearch.busy())return;
+  if(auto.timer!==null&&Date.now()>auto.timerDue+4000){
+    clearAutoTimer();
+    auto.recoveries++;
+    el('autoHealth').textContent='継続監視：タイマーを復旧（'+auto.recoveries+'回）';
+  }
+  if(auto.timer===null)scheduleAuto();
+}
+function startAutoWatchdog(){
+  if(auto.watchdog===null)auto.watchdog=setInterval(()=>{
+    try{monitorAuto();}catch(error){
+      if(auto.running&&!auto.paused){
+        autoSearch.cancel();
+        clearAutoTimer();
+        scheduleAuto(250);
+      }
+    }
+  },1500);
+}
+function stopAutoWatchdog(){
+  if(auto.watchdog!==null)clearInterval(auto.watchdog);
+  auto.watchdog=null;
+}
+function pauseAutoLoop(){
+  if(!auto.running)return;
+  auto.paused=true;
+  clearAutoTimer();
+  autoSearch.cancel();
+  stopAutoWatchdog();
+}
+function resumeAutoLoop(){
+  if(!auto.running){autoAuth.resume();return;}
+  if(auto.paused){
+    auto.paused=false;
+    auto.recoveries++;
+    el('autoHealth').textContent='継続監視：画面復帰から再開（'+auto.recoveries+'回）';
+  }
+  startAutoWatchdog();
+  monitorAuto();
+}
+// The hub uses this read-only state to retain a running iframe instead of unloading it.
+Object.defineProperty(window,'is2048AutoRunning',{value:()=>auto.running,writable:false,configurable:false});
 
 // Local convenience lock only: a static client cannot enforce server-side authorization.
 const autoAuth=(()=>{
@@ -1283,10 +1356,14 @@ const autoAuth=(()=>{
     auto.stalled=0;
     auto.errors=0;
     auto.rotation=0;
+    auto.paused=false;
+    auto.recoveries=0;
     auto.sessionBest=null;
     auto.origin=null;
     auto.checkpoints=[];
     auto.running=true;
+    startAutoWatchdog();
+    el('autoHealth').textContent='継続監視：稼働中';
     try{
       sessionStorage.setItem(AUTO_RUN_KEY,'1');
       if(!resuming)sessionStorage.removeItem(AUTO_SESSION_KEY);
@@ -1313,10 +1390,12 @@ function startAuto(){autoAuth.request();}
 function stopAuto(message='停止しました。'){
   autoAuth.cancel();
   auto.running=false;
+  auto.paused=false;
   autoSearch.cancel();
+  stopAutoWatchdog();
+  clearAutoTimer();
   el('autoThinking').textContent='AI：停止中';
-  clearTimeout(auto.timer);
-  auto.timer=null;
+  el('autoHealth').textContent='継続監視：停止中';
   try{sessionStorage.removeItem(AUTO_RUN_KEY);sessionStorage.removeItem(AUTO_SESSION_KEY);}catch(error){auto.storageWarning=true;}
   // A deliberate stop keeps the best playable board reached in this session.
   try{
@@ -1367,8 +1446,7 @@ function recoverAuto(){
 }
 
 async function autoStep(){
-  auto.timer=null;
-  if(!auto.running||autoSearch.busy())return;
+  if(!auto.running||auto.paused||autoSearch.busy())return;
   const epoch=autoSearch.epoch();
   let retryDelay=0;
   try{
@@ -1419,7 +1497,7 @@ async function autoStep(){
     retryDelay=Math.min(10000,250*Math.pow(2,Math.min(auto.errors,6)));
     autoStatus('エラーから自動復旧・再試行中（'+auto.errors+' 回）');
   }finally{
-    if(auto.running&&autoSearch.epoch()===epoch)scheduleAuto(retryDelay);
+    if(auto.running&&!auto.paused&&autoSearch.epoch()===epoch)scheduleAuto(retryDelay);
   }
 }
 
@@ -1452,19 +1530,17 @@ function restoreAutoBackup(){
 }
 
 window.addEventListener('pagehide',()=>{
-  if(auto.running){
-    autoSearch.cancel();
-    clearTimeout(auto.timer);
-    auto.timer=null;
-    // Do not clear the same-tab run marker on reload or back-forward cache entry.
-  }else autoAuth.cancel();
+  if(auto.running)pauseAutoLoop();
+  else autoAuth.cancel();
 });
-window.addEventListener('pageshow',()=>{
-  if(auto.running)scheduleAuto();
-  else autoAuth.resume();
+window.addEventListener('pageshow',resumeAutoLoop);
+document.addEventListener('freeze',pauseAutoLoop);
+document.addEventListener('resume',resumeAutoLoop);
+window.addEventListener('focus',()=>{
+  if(auto.running&&document.visibilityState==='visible')resumeAutoLoop();
 });
 document.addEventListener('visibilitychange',()=>{
-  if(auto.running&&document.visibilityState==='visible')scheduleAuto();
+  if(auto.running&&document.visibilityState==='visible')resumeAutoLoop();
 });
 
 document.addEventListener('keydown',e=>{
