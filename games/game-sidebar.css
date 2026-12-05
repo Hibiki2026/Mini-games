@@ -1,0 +1,56 @@
+
+/* Shared two-column game layout. Existing canvases keep their own aspect ratio. */
+.mini-game-layout{display:grid;grid-template-columns:minmax(0,7fr) minmax(260px,3fr);gap:14px;align-items:start;width:100%;max-width:1600px;margin-inline:auto;box-sizing:border-box}
+.mini-game-main{min-width:0;max-width:100%}
+.mini-game-sidebar{position:sticky;top:10px;min-width:0;max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);overflow:auto;overscroll-behavior:contain;align-self:start;background:#111d33;color:#f4f7ff;border:1px solid #566b91;border-radius:16px;padding:12px;box-sizing:border-box;text-align:left;font:14px/1.5 system-ui,sans-serif;user-select:text;-webkit-user-select:text}
+.mini-game-sidebar *{box-sizing:border-box}
+.mini-game-sidebar [hidden]{display:none!important}
+.mini-side-tabs{display:flex;gap:5px;position:sticky;top:-12px;z-index:2;padding:4px 0 10px;background:#111d33}
+.mini-side-tabs button,.mini-game-sidebar .mini-side-action{flex:1;min-width:0;white-space:normal;border:1px solid #597093;border-radius:9px;background:#26385c;color:#f4f7ff;padding:9px 7px;font:700 13px/1.3 system-ui;box-shadow:none;cursor:pointer;margin:0}
+.mini-side-tabs button[aria-selected=true]{background:#655ce0;border-color:#a8a0ff}
+.mini-game-sidebar h2,.mini-game-sidebar h3{font:800 17px/1.35 system-ui;color:inherit;margin:0 0 10px}
+.mini-game-sidebar p,.mini-game-sidebar small{overflow-wrap:anywhere}
+.mini-game-sidebar .mini-rank-dialog{display:block;width:100%;max-width:none;position:static;border:none;padding:0;margin:0;color:inherit;background:transparent;font:inherit}
+.mini-game-sidebar .mini-rank-dialog ol{max-height:42vh}
+.mini-game-sidebar .mini-rank-dialog .mini-rank-btn{white-space:normal;box-shadow:none;margin:2px 0;padding:8px 10px}
+.mini-game-sidebar .mini-rank-dialog form{gap:6px}
+.mini-game-sidebar .mini-rank-dialog input{width:100%;flex:1 1 100%}
+.mini-game-sidebar .mini-rank-dialog select{width:100%}
+.mini-game-sidebar .mini-rank-dialog li{grid-template-columns:1.9rem minmax(0,1fr) auto;gap:5px;font-size:13px}
+.mini-game-sidebar .mini-transfer-box{padding:0;margin:0 0 14px;max-width:none;width:100%;background:transparent;color:inherit;box-shadow:none;border:0}
+.mini-game-sidebar .mini-transfer-box p,.mini-game-sidebar .mini-transfer-box small,.mini-game-sidebar .mini-transfer-box label{color:#c6d5f2;font-size:13px}
+.mini-game-sidebar .mini-transfer-box textarea,.mini-game-sidebar .mini-transfer-box input{width:100%;max-width:100%;min-width:0;box-sizing:border-box;background:#182a49;color:#fff;border:1px solid #64789b;border-radius:8px;padding:9px;font:13px/1.4 system-ui;margin:7px 0;user-select:text;-webkit-user-select:text}
+.mini-game-sidebar .mini-transfer-box textarea{min-height:100px;resize:vertical}
+.mini-game-sidebar .mini-transfer-box button{max-width:100%;white-space:normal;box-shadow:none;overflow-wrap:anywhere}
+.mini-game-sidebar .mini-transfer-box .code-buttons,.mini-game-sidebar .mini-transfer-box .actions{display:flex;flex-wrap:wrap;gap:6px}
+.mini-game-sidebar .mini-transfer-actions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.mini-game-sidebar .mini-transfer-actions button{flex:1 1 100px}
+.mini-game-sidebar .mini-transfer-note{color:#c6d5f2;font-size:13px}
+.mini-game-sidebar :focus-visible{outline:2px solid #ffbe52;outline-offset:2px}
+.mini-game-sidebar #historyPanel{width:100%;height:auto;min-height:0;max-height:none;background:transparent;border:none;padding:0}
+.mini-game-sidebar #rankList{max-height:52vh;overflow:auto}
+.mini-game-layout #gameWrap{width:100%;min-width:0}
+body[data-mini-layout=floppy2048] #mainLayout{display:grid;grid-template-columns:minmax(0,7fr) minmax(260px,3fr);align-items:start}
+body[data-mini-layout=floppy-bird] .game-wrap{width:min(420px,96%)}
+body[data-mini-layout=tetris] #boardWrap{width:min(92%,360px)}
+body[data-mini-layout=board-games] .game-layout{grid-template-columns:minmax(0,1fr) minmax(180px,.55fr)}
+body[data-mini-layout=board-games] .mini-game-main .board{max-width:100%}
+body[data-mini-layout=garden-gnome]{overflow:auto}
+body[data-mini-layout=garden-gnome] .mini-game-layout{max-width:none;padding:0;gap:10px}
+body[data-mini-layout=garden-gnome] .mini-game-main{position:relative;overflow:hidden;height:100vh;height:100dvh}
+body[data-mini-layout=garden-gnome] .mini-game-sidebar{margin-right:8px}
+body[data-mini-layout=block-blast] .mini-game-main{min-width:0}
+body[data-mini-layout=block-blast] .auto-running #autoStop{right:auto;left:12px}
+body[data-mini-layout=suika] .mini-game-sidebar{z-index:21}
+@media(max-width:850px){
+ .mini-game-layout,body[data-mini-layout=floppy2048] #mainLayout{grid-template-columns:minmax(0,1fr);gap:12px}
+ .mini-game-sidebar{position:static;max-height:none;width:100%;margin:0 auto 10px;overflow:visible}
+ .mini-side-tabs{position:static}
+ body[data-mini-layout=floppy2048] #gameWrap{width:100%}
+ body[data-mini-layout=board-games] .game-layout{grid-template-columns:minmax(0,1fr)}
+ body[data-mini-layout=garden-gnome] .mini-game-sidebar{margin:0}
+}
+@media(min-width:851px) and (max-width:1250px){
+ body[data-mini-layout=board-games] .game-layout{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:420px){.mini-game-sidebar{padding:9px}.mini-side-tabs button{font-size:12px}}

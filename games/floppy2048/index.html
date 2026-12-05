@@ -65,8 +65,8 @@ button:active{transform:scale(.97)}
  #gameWrap,#historyPanel{height:85vh;min-height:400px}
 }
 </style>
-<script src="../ranking-config.js?v=1"></script><script src="../rankings.js?v=1" data-game="floppy2048"></script></head>
-<body>
+<script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=1"><script src="../rankings.js?v=2" data-game="floppy2048"></script></head>
+<body data-mini-layout="floppy2048">
 <div id="app">
 <header>
  <div class="logo">FLOPPY<span>2048</span></div>
@@ -82,14 +82,14 @@ button:active{transform:scale(.97)}
  </div>
 </header>
 
-<div id="mainLayout">
+<div id="mainLayout" class="mini-game-layout">
  <div id="gameWrap">
   <canvas id="game"></canvas>
   <div id="overlay"><div class="panel" id="panel"></div></div>
   <div id="hint">タップ / ENTER / SPACE で上昇</div>
  </div>
 
- <aside id="historyPanel">
+ <aside class="mini-game-sidebar" id="miniGameSidebar" aria-label="ランキング・引き継ぎ"><section id="historyPanel">
   <div class="historyTitle">🏆 歴代ランキング</div>
   <span data-mini-rank-slot=""></span><div class="historyCounts" id="historyCounts"></div>
   <div class="tabs">
@@ -100,7 +100,7 @@ button:active{transform:scale(.97)}
    <button class="tab" data-tab="extreme">ゲキムズ</button>
   </div>
   <div id="rankList"></div>
- </aside>
+ </section></aside>
 </div>
 <div id="mobileTip">画面タップでも操作できるよ！</div>
 </div>

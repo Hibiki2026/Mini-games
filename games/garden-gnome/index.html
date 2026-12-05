@@ -6,7 +6,7 @@
 .aiControls{position:absolute;right:12px;top:max(64px,calc(env(safe-area-inset-top) + 54px));z-index:3;display:flex;align-items:center;gap:6px;background:#fff9e8ef;border:1px solid #fff;border-radius:14px;padding:4px 5px 4px 9px;font-size:12px;font-weight:800;box-shadow:0 4px 15px #38584520}
 .aiControls button{min-height:34px;background:#963f37;color:#fff;border:0;border-radius:10px;padding:4px 8px;font-weight:800}
 @media(max-width:420px){.aiControls{right:8px}}
-</style><script src="../ranking-config.js?v=1"></script><script src="../rankings.js?v=1" data-game="garden-gnome"></script></head><body>
+</style><script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=1"><script src="../rankings.js?v=2" data-game="garden-gnome"></script></head><body data-mini-layout="garden-gnome"><div class="mini-game-layout"><div class="mini-game-main" id="miniGameMain">
 <canvas id="game" aria-label="庭園を飛ぶノーム"></canvas>
 <header class="hud"><div class="hudGroup"><div class="stat"><small>DISTANCE</small><strong id="distance">0 m</strong></div><div class="stat"><small>FLOWERS</small><strong id="flowers">0</strong></div><div class="stat"><small>BEST</small><strong id="best">0 m</strong></div></div><div class="tools"><button id="sound" aria-label="効果音切替" title="効果音切替">♪</button><button id="pause" aria-label="一時停止" title="一時停止">Ⅱ</button><button id="home" aria-label="タイトルへ" title="タイトルへ">⌂</button></div></header>
 <div class="center" id="menu"><section class="sheet"><div class="eyebrow">THE LITTLE GARDEN ADVENTURE</div><h1>Garden Gnome</h1><p>小さなノーム、大きな旅。庭いっぱいに花を咲かせよう。</p><span data-mini-rank-slot=""></span><div class="cards" id="choices" aria-label="ノーム選択"></div><div class="desc" id="desc"></div><button class="primary" id="start">冒険をはじめる</button><button type="button" class="secondary aiStart" id="autoStart">▶ AI自動プレイ開始</button><p>飛距離を競うタイミングゲーム · タップ / Space</p></section></div>
@@ -15,6 +15,7 @@
 <div class="aiControls" id="autoControls" hidden><span id="autoStatus" role="status">AI自動プレイ中</span><button type="button" id="autoStop">■ ストップ</button></div>
 <div class="toast hidden" id="toast" aria-live="polite"></div>
 <div class="action hidden" id="action"><div class="meter hidden" id="meter"><div class="zone"></div><i id="marker"></i></div><button id="act">準備</button><div class="hint" id="hint">Space / タップで操作</div></div>
+</div><aside class="mini-game-sidebar" id="miniGameSidebar" aria-label="ランキング・引き継ぎ"></aside></div>
 <script>
 'use strict';
 (()=>{
@@ -30,7 +31,7 @@ let audio=null;function audioStart(){if(muted)return;try{const C=window.AudioCon
 function tone(f=440,end=660,d=.1){if(muted||!audio||audio.state!=='running')return;try{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+d);g.gain.setValueAtTime(.075,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+d+.01)}catch{}}
 function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}function random(a,b){return lerp(a,b,rnd())}function hash(n){let x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)}
 function terrain(x){if(x<350)return 0;const t=clamp((x-350)/300,0,1);return t*(26*Math.sin(x/320)+17*Math.sin(x/137)+7*Math.sin(x/65))}
-function resize(){W=Math.max(1,innerWidth);H=Math.max(1,innerHeight);dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);scale=clamp(H/620,.55,1.35);viewW=W/scale;viewH=H/scale;groundScreen=viewH*.76;ctx.setTransform(dpr*scale,0,0,dpr*scale,0,0)}
+function resize(){W=Math.max(1,canvas.clientWidth);H=Math.max(1,canvas.clientHeight);dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);scale=clamp(H/620,.55,1.35);viewW=W/scale;viewH=H/scale;groundScreen=viewH*.76;ctx.setTransform(dpr*scale,0,0,dpr*scale,0,0)}
 function show(el,yes){$(el).classList.toggle('hidden',!yes)}function notify(s){$('toast').textContent=s;show('toast',true);toastTime=1.5}
 function refresh(){ $('best').textContent=Math.floor(best)+' m';$('distance').textContent=Math.floor(distance)+' m';$('flowers').textContent=bloom.toLocaleString('ja-JP');$('sound').textContent=muted?'♩':'♪';$('sound').setAttribute('aria-pressed',String(!muted))}
 function ui(){show('menu',mode==='menu');show('result',mode==='result');show('paused',mode==='pause');show('action',['ready','swing','fly','pipe'].includes(mode));show('meter',mode==='swing');$('pause').disabled=['menu','result'].includes(mode);$('pause').textContent=mode==='pause'?'▶':'Ⅱ';const a=$('act');a.disabled=mode==='pipe';a.textContent=mode==='ready'?'スイング開始':mode==='swing'?'今だ！ 発射':mode==='pipe'?'パイプ移動中…':diveReady?'急降下！':'バウンドで回復';a.disabled=mode==='pipe'||(mode==='fly'&&!diveReady);$('hint').textContent=mode==='ready'?'Space / タップで開始':mode==='swing'?'緑の範囲でタイミングよくタップ！':mode==='fly'?'空中でタップすると急降下 · 着地で再使用可能':'自動で飛び出すよ'}

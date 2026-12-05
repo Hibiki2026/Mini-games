@@ -62,8 +62,8 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
 #overlay h2{font-size:30px;margin:0}
 .note{color:#aab6dc;font-size:12px;margin:12px}
 </style>
-<script src="../ranking-config.js?v=1"></script><script src="../rankings.js?v=1" data-game="tetris"></script></head>
-<body>
+<script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=1"><script src="../rankings.js?v=2" data-game="tetris"></script></head>
+<body data-mini-layout="tetris"><div class="mini-game-layout"><div class="mini-game-main" id="miniGameMain">
 
 <section id="menuScreen" class="screen active">
  <h1>🌈 RAINBOW TETRIS</h1>
@@ -118,6 +118,7 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
  <div class="note" id="help"></div>
 </section>
 
+</div><aside class="mini-game-sidebar" id="miniGameSidebar" aria-label="ランキング・引き継ぎ"></aside></div>
 <script>
 'use strict';
 
@@ -780,6 +781,7 @@ function togglePause(){
 
  if(!paused){
   lastTime=performance.now();
+  if(animationId)cancelAnimationFrame(animationId);
   animationId=requestAnimationFrame(loop);
  }
 }
@@ -871,6 +873,32 @@ canvas.addEventListener('pointercancel',()=>{pointerStart=null});
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
 
+globalThis.MiniTransfer={
+ export(){
+  if(!running||gameOver)throw Error("先にゲームを始めてね。");
+  return {mode,score,lines,elapsed,normalTimer,board:mode==='normal'?board:null,piece:mode==='normal'?piece:null,sand:mode==='sand'?Array.from(sand):null,particles:mode==='sand'?particles:null};
+ },
+ import(d){
+  const integer=(v,a,b)=>Number.isSafeInteger(v)&&v>=a&&v<=b;
+  const finite=(v,a,b)=>typeof v==='number'&&Number.isFinite(v)&&v>=a&&v<=b;
+  const color=v=>integer(v,0,7);
+  if(!d||!['normal','sand'].includes(d.mode)||!integer(d.score,0,1e12)||!integer(d.lines,0,1e9)||!finite(d.elapsed,0,1e15)||!finite(d.normalTimer,0,1000))throw Error("テトリスのデータが正しくありません。");
+  if(d.mode==='normal'){
+   const p=d.piece;
+   if(!Array.isArray(d.board)||d.board.length!==H||!d.board.every(r=>Array.isArray(r)&&r.length===W&&r.every(color))||!p||!integer(p.color,1,7)||!integer(p.x,0,W-1)||!integer(p.y,-4,H-1))throw Error("盤面が正しくありません。");
+   let shape=SHAPES[p.color-1];let valid=false;
+   for(let i=0;i<4;i++){if(JSON.stringify(shape)===JSON.stringify(p.shape))valid=true;shape=shape[0].map((_,i)=>shape.map(r=>r[i]).reverse());}
+   if(!valid||p.shape.some((r,y)=>r.some((v,x)=>v&&(p.x+x>=W||p.y+y>=H||(p.y+y>=0&&d.board[p.y+y][p.x+x])))))throw Error("ブロックの位置が正しくありません。");
+  }else{
+   if(!Array.isArray(d.sand)||d.sand.length!==TOTAL||!d.sand.every(color)||!Array.isArray(d.particles)||d.particles.length>TOTAL||!d.particles.every(p=>p&&finite(p.x,0,SW-0.001)&&finite(p.y,0,SH-0.001)&&finite(p.prevX,-2,SW+2)&&finite(p.prevY,-2,SH+2)&&finite(p.vx,-1000,1000)&&finite(p.vy,-1000,1000)&&integer(p.color,1,7)&&typeof p.controlled==='boolean'&&typeof p.boost==='boolean'&&typeof p.settled==='boolean'))throw Error("砂のデータが正しくありません。");
+  }
+  startGame(d.mode);globalThis.MiniRank?.assist();
+  score=d.score;lines=d.lines;elapsed=d.elapsed;normalTimer=d.normalTimer;normalInterval=Math.max(120,700-lines*13);
+  if(mode==='normal'){board=d.board;piece=d.piece;}else{sand=Uint8Array.from(d.sand);particles=d.particles;rebuildOccupancy();}
+  pointerStart=null;updateStats();draw();
+  if(!paused)togglePause();
+ }
+};
 draw();
 document.getElementById('best').textContent=best;
 </script>

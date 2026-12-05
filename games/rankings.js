@@ -40,16 +40,16 @@
   const validScore = score => Number.isSafeInteger(score) && score > 0 && (game !== "board-games" || score <= 20);
   let round = null;
   let preferred = boards[0][0];
-  let reflect = () => {};
+  let reflect = () => {}, syncMode = () => {};
   globalThis.MiniRank = Object.freeze({
     start(board) {
       if (!boardSet.has(board)) return;
       round = {board,eligible:true,automated:false,blocked:false};
-      preferred = board;
+      preferred = board;syncMode();
     },
     clear() { round = null; },
     eligible(board) { return round?.board === board && round.eligible === true; },
-    moveMode(board) { if (round && boardSet.has(board)) { round.board = board; preferred = board; } },
+    moveMode(board) { if (round && boardSet.has(board)) { round.board = board; preferred = board; syncMode(); } },
     assist() { if (round) {round.eligible=false;round.blocked=true;} },
     auto() { if (round && supportsBot) {round.eligible=false;round.automated=true;} },
     botCheckpoint(score) {
@@ -59,7 +59,7 @@
       if (!validScore(previous) || score > previous) write(key,score);
       reflect();
     },
-    select(board) { if (boardSet.has(board)) preferred = board; },
+    select(board) { if (boardSet.has(board)) {preferred = board;syncMode();} },
     finish(score) {
       const last = round;
       this.botCheckpoint(score);
@@ -162,14 +162,15 @@
       .mini-rank-dialog small { display:block;color:#c6d5f2;margin:.35rem 0 }
       .mini-rank-dialog p { margin:.55rem 0;font-size:.9rem }
       .mini-rank-dialog button:disabled { opacity:.55;cursor:default }
-      .mini-rank-dialog:not([open]) { display:none }
+      dialog.mini-rank-dialog:not([open]) { display:none }
     `);
     document.head.append(css);
-    const d=element("dialog"); d.className="mini-rank-dialog"; d.setAttribute("aria-label","みんなのランキング");
+    const side=document.getElementById("miniGameSidebar");
+    const d=element(side?"section":"dialog"); d.className="mini-rank-dialog"; d.setAttribute("aria-label","みんなのランキング");
     const row=element("div"); row.className="mini-rank-row";
     const heading=element("h2","🏆 みんなのランキング");
     const close=element("button","閉じる");close.type="button";close.className="mini-rank-btn";
-    row.append(heading,close);
+    row.append(heading);if(!side)row.append(close);
     const mode=element("select");mode.setAttribute("aria-label","ランキングの種目");
     for(const [board,label] of boards){const opt=element("option",label);opt.value=board;mode.append(opt);}
     mode.hidden=boards.length===1;
@@ -199,11 +200,12 @@
     form.append(nick,submit);
     d.append(row,mode,guide,refresh,mainStatus,list,record,form,privacy,sentStatus);
     if(supportsBot)d.append(owner);
-    document.body.append(d);
+    let showRanking=null;
+    if(side)showRanking=mountSidebar(side,d,element);else document.body.append(d);
     for(const type of ["keydown","keyup","pointerdown","pointerup","click","touchstart","touchend"]) {
       d.addEventListener(type,e=>e.stopPropagation());
     }
-    close.addEventListener("click",()=>d.close());
+    if(!side)close.addEventListener("click",()=>d.close());
     let reading=0,busy=false,opener;
     d.addEventListener("close",()=>{reading++;botKey.value="";owner.open=false;opener?.focus({preventScroll:true});});
     function renderRecord(){
@@ -218,7 +220,8 @@
       refresh.disabled=!endpoint;
       mode.disabled=busy;
     }
-    reflect=()=>{if(d.open)renderRecord();};
+    const rankingVisible=()=>side?!d.hidden:d.open;
+    reflect=()=>{if(rankingVisible())renderRecord();};
     async function load(){
       const turn=++reading, board=mode.value;
       list.replaceChildren();
@@ -277,7 +280,7 @@
         if(accepted){
           write(key,{id,name,score,state:"done"});
           sentStatus.textContent="ランキングに登録したよ。";
-          if(d.open&&mode.value===board)load();
+          if(rankingVisible()&&mode.value===board)load();
         }else{
           sentStatus.textContent="登録を確認できなかったよ。同じ名前で押し直せば二重登録せずに再確認するよ。";
         }
@@ -303,25 +306,134 @@
         if(await verifyReceipt(payload)){
           write(storageKey,{id,score,done:true});
           botStatus.textContent="名前「bot」で登録したよ。";
-          if(d.open&&mode.value===board)load();
+          if(rankingVisible()&&mode.value===board)load();
         }else botStatus.textContent="登録を確認できなかったよ。専用コードとネット接続を確認してね。";
       }finally{busy=false;renderRecord();}
     });
+    syncMode=()=>{
+      if(!side||busy||mode.value===preferred)return;
+      mode.value=preferred;sentStatus.textContent="";renderRecord();if(rankingVisible())load();
+    };
+    if(side){
+      side.addEventListener("mini-ranking-shown",()=>{renderRecord();load();});
+      const requested=new URLSearchParams(location.search).get("game");
+      mode.value=boardSet.has(requested)?requested:preferred;
+      preferred=mode.value;renderRecord();load();
+    }
     const slots=document.querySelectorAll("[data-mini-rank-slot]");
     for(const slot of slots){
+      if(side&&!slot.dataset.miniRankSlot){slot.hidden=true;continue;}
       const button=element("button","🏆 ランキング");button.className="mini-rank-btn";button.type="button";
-      button.setAttribute("aria-haspopup","dialog");
+      if(!side)button.setAttribute("aria-haspopup","dialog");else button.setAttribute("aria-controls","miniGameSidebar");
       button.addEventListener("click",e=>{
         e.stopPropagation();
-        if(d.open)return;
+        if(!side&&d.open)return;
         opener=button;
         if(!busy)mode.value=boardSet.has(slot.dataset.miniRankSlot)?slot.dataset.miniRankSlot:preferred;
         if(!busy)sentStatus.textContent="";
-        renderRecord();d.showModal();load();
+        renderRecord();if(side){showRanking();side.scrollIntoView({block:"nearest"});}else{d.showModal();load();}
       });
       slot.append(button);
     }
     window.addEventListener("storage",e=>{if(e.key?.startsWith(SCORE_KEY))reflect();});
   }
+
+  // A separate personal-record namespace cannot submit imported records to the ranking service.
+  function mountSidebar(side,ranking,el){
+    const history=side.querySelector("#historyPanel");
+    const existing=document.querySelector("[data-mini-transfer]");
+    const tabs=el("div");tabs.className="mini-side-tabs";tabs.setAttribute("role","tablist");
+    const transfer=el("section");transfer.className="mini-transfer-box";
+    const views=[["ranking","ランキング",ranking],["transfer","引き継ぎ",transfer]];
+    if(history)views.splice(1,0,["history","自己記録",history]);
+    const buttons=[];
+    function activate(id,notify=true){
+      for(let i=0;i<views.length;i++){
+        const [key,,panel]=views[i],active=key===id;
+        panel.hidden=!active;buttons[i].setAttribute("aria-selected",String(active));buttons[i].tabIndex=active?0:-1;
+      }
+      // Do not keep the administrator code in the sidebar when switching tabs.
+      if(id!=="ranking")ranking.querySelectorAll('input[type="password"]').forEach(input=>{input.value="";});
+      if(id==="ranking"&&notify)side.dispatchEvent(new Event("mini-ranking-shown"));
+    }
+    for(const [id,label,panel] of views){
+      const button=el("button",label);button.type="button";button.id="mini-side-tab-"+id;
+      button.setAttribute("role","tab");button.setAttribute("aria-controls","mini-side-"+id);
+      panel.id=id==="history"?panel.id:"mini-side-"+id;
+      button.setAttribute("aria-controls",panel.id);panel.setAttribute("role","tabpanel");panel.setAttribute("aria-labelledby",button.id);
+      button.addEventListener("click",()=>activate(id));buttons.push(button);tabs.append(button);
+    }
+    tabs.addEventListener("keydown",event=>{
+      if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;
+      const i=buttons.indexOf(document.activeElement);if(i<0)return;event.preventDefault();
+      const next=event.key==="Home"?0:event.key==="End"?buttons.length-1:(i+(event.key==="ArrowRight"?1:-1)+buttons.length)%buttons.length;
+      activate(views[next][0]);buttons[next].focus();
+    });
+    side.prepend(tabs);for(const [, ,panel] of views)side.append(panel);
+    if(existing){existing.classList.add("mini-transfer-box");transfer.append(existing);}
+    const recordKeys={
+      "2048":["2048_game_best_v3"],"block-blast":["blockBlastBest"],"floppy-bird":["floppyBest","floppyViews"],
+      "floppy2048":["floppy2048_best","floppy2048_plays"],"garden-gnome":["gnomeBest","gnomePlays"],"pacman":[],
+      "suika":["suikaBest","suikaPlays"],"tetris":["rainbowTetrisBest"],"board-games":[]
+    }[game]||[];
+    const recordNamespace="mini-games.transferred-personal.v1.";
+    const integer=v=>Number.isSafeInteger(v)&&v>=0&&v<=1e14;
+    const getNumber=key=>{try{const v=Number(localStorage.getItem(key));return integer(v)?v:0;}catch{return 0;}};
+    function readPersonal(board){return Math.max(getNumber(recordNamespace+board),read(board)||0);}
+    function collectRecords(){
+      const local=Object.fromEntries(recordKeys.map(k=>[k,getNumber(k)]));
+      const personal=Object.fromEntries(boards.map(([b])=>[b,readPersonal(b)]));
+      return {local,personal};
+    }
+    function validateRecords(data){
+      if(!data||!data.local||!data.personal||Array.isArray(data.local)||Array.isArray(data.personal))throw Error("記録の形式が正しくありません。");
+      if(Object.entries(data.local).some(([k,v])=>!recordKeys.includes(k)||!integer(v))||Object.entries(data.personal).some(([k,v])=>!boardSet.has(k)||!integer(v)||(game==="board-games"&&v>20)))throw Error("別のゲームの記録か、不正な値が含まれています。");
+      return data;
+    }
+    function applyRecords(data){
+      const changes=[...Object.entries(data.local),...Object.entries(data.personal).map(([k,v])=>[recordNamespace+k,v])];
+      const before=[];
+      try{for(const [k,v] of changes){before.push([k,localStorage.getItem(k)]);localStorage.setItem(k,String(Math.max(getNumber(k),v)));}}
+      catch(e){for(const [k,v] of before){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch{}}throw Error("記録を保存できませんでした。");}
+    }
+    const title=el("h2",existing?"自己記録のバックアップ":"引き継ぎ");transfer.append(title);
+    const note=el("p");note.className="mini-transfer-note";transfer.append(note);
+    const summary=el("p");summary.className="mini-transfer-note";transfer.append(summary);
+    const code=el("textarea");code.rows=4;code.placeholder="引き継ぎコードをここに貼り付け";code.setAttribute("aria-label","引き継ぎコード");code.spellcheck=false;code.autocapitalize="off";code.autocomplete="off";
+    const status=el("p");status.setAttribute("role","status");
+    const actions=el("div");actions.className="mini-transfer-actions";
+    function action(label,fn){const b=el("button",label);b.type="button";b.className="mini-side-action";b.addEventListener("click",fn);actions.append(b);return b;}
+    function updateSummary(){
+      summary.textContent=boards.map(([b,label])=>label+"： "+(readPersonal(b)>0?formatScore(readPersonal(b)):"記録なし")).join(" / ");
+    }
+    function encode(kind,data){return JSON.stringify({format:"mini-games-transfer",version:1,game,kind,data});}
+    function decode(){
+      if(code.value.length>4000000)throw Error("コードが大きすぎます。");
+      let d;try{d=JSON.parse(code.value);}catch{throw Error("コードを正しく貼り付けてね。");}
+      if(d?.format!=="mini-games-transfer"||d.version!==1||d.game!==game)throw Error("このゲームの引き継ぎコードではありません。");
+      return d;
+    }
+    const adapter=globalThis.MiniTransfer;
+    note.textContent=adapter?"途中のプレイをコードで保存・再開できます。読み込んだプレイは共有ランキング対象外です。自己記録も別に保存できます。":existing?"上のコードで途中から再開できます。こちらは自己記録のバックアップ専用で、共有ランキングには登録されません。":"このゲームは自己記録の引き継ぎに対応しています。プレイ途中の状態は保存できません。共有ランキングには登録されません。";
+    if(adapter)action("途中コード発行",()=>{try{code.value=encode("progress",adapter.export());status.textContent="途中データのコードを発行しました。";}catch(e){status.textContent=e.message;}});
+    action("記録コード発行",()=>{try{code.value=encode("records",collectRecords());status.textContent="自己記録のコードを発行しました。";}catch(e){status.textContent=e.message;}});
+    action("コピー",async()=>{if(!code.value){status.textContent="先にコードを発行してね。";return;}try{await navigator.clipboard.writeText(code.value);status.textContent="コピーしました。";}catch{code.focus();code.select();status.textContent="コードを選択しました。手動でコピーしてね。";}});
+    action("読み込む",()=>{
+      try{
+        const d=decode();
+        if(d.kind==="progress"&&adapter){if(!confirm("現在のプレイを引き継ぎデータで置き換えますか？"))return;adapter.import(d.data);status.textContent="途中データを読み込みました。";return;}
+        if(d.kind!=="records")throw Error("このゲームではその形式を読み込めません。");
+        const data=validateRecords(d.data);
+        if(!confirm("自己記録を引き継ぎますか？ 現在の高い記録は残ります。ゲーム画面への反映には開き直しが必要な場合があります。"))return;
+        applyRecords(data);updateSummary();status.textContent="自己記録を読み込みました。共有ランキングには反映されません。";
+      }catch(e){status.textContent=e.message;}
+    });
+    transfer.append(code,actions,status);updateSummary();
+    for(const type of ["keydown","keyup","pointerdown","pointerup","click","touchstart","touchend"]){side.addEventListener(type,e=>e.stopPropagation());}
+    buttons[views.findIndex(v=>v[0]==="transfer")].addEventListener("click",updateSummary);
+    activate("ranking",false);
+    return ()=>activate("ranking");
+  }
+
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
 })();

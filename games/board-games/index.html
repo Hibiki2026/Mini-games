@@ -19,8 +19,8 @@ button,select{font:inherit}button{border:0;border-radius:12px;padding:11px 17px;
 .spectator-levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:16px}
 .spectator-levels select{width:100%;padding:10px 12px;border:1px solid #60728d;border-radius:10px;background:var(--panel2);color:var(--text)}
 .spectating .square{cursor:default}.spectating .square.last-move{box-shadow:inset 0 0 0 3px var(--gold)}
-</style><link rel="stylesheet" href="board-3d.css?v=2"><script src="../ranking-config.js?v=1"></script><script src="../rankings.js?v=1" data-game="board-games"></script></head>
-<body>
+</style><link rel="stylesheet" href="board-3d.css?v=2"><script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=1"><script src="../rankings.js?v=2" data-game="board-games"></script></head>
+<body data-mini-layout="board-games"><div class="mini-game-layout"><div class="mini-game-main" id="miniGameMain">
 <section id="menu" class="screen active">
  <div class="brand"><h1>♟ 3つのボードゲーム</h1><p>好きなゲームを選んでCPUに挑戦しよう！</p></div>
  <div class="cards">
@@ -53,6 +53,7 @@ button,select{font:inherit}button{border:0;border-radius:12px;padding:11px 17px;
   <div class="panel"><h3 style="margin-top:0">対局メニュー</h3><div class="actions"><button id="undoButton" class="secondary" onclick="undoMove()">↶ 待った</button><button class="secondary" onclick="restartGame()">最初から</button></div><p class="hint" id="playHint">●の場所に移動できます。</p></div>
  </div></div>
 </section>
+</div><aside class="mini-game-sidebar" id="miniGameSidebar" aria-label="ランキング・引き継ぎ"></aside></div>
 <script>
 const $=id=>document.getElementById(id);
 let runId=0;

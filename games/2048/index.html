@@ -171,8 +171,8 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
   h1{font-size:42px}
 }
 </style>
-<script src="../ranking-config.js?v=1"></script><script src="../rankings.js?v=1" data-game="2048"></script></head>
-<body>
+<script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=1"><script src="../rankings.js?v=2" data-game="2048"></script></head>
+<body data-mini-layout="2048"><div class="mini-game-layout"><div class="mini-game-main" id="miniGameMain">
 <div class="container">
 <header>
   <h1>2048</h1>
@@ -235,7 +235,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
   <p>通常セーブは毎手更新。最高到達のプレイ可能盤面は別枠で保存します。自動プレイ中は手動操作・引き継ぎ・新規ゲームをロックします。同じタブで再読み込みすると再開します。ブラウザがページを凍結・破棄した場合は実行できません。</p>
 </div>
 
-<div class="section">
+<div class="section" data-mini-transfer>
   <h2>🔑 引き継ぎシステム</h2>
   <p>今のゲームの状態をコードにして保存できます。別の端末でもコードを入力すれば続きから遊べます。</p>
   <textarea class="code-area" id="transferCode" placeholder="ここに引き継ぎコードが表示されます。入力することもできます。"></textarea>
@@ -259,6 +259,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
   </div>
 </div>
 
+</div><aside class="mini-game-sidebar" id="miniGameSidebar" aria-label="ランキング・引き継ぎ"></aside></div>
 <script>
 const SIZE=4;
 const KEY='2048_game_save_v3';
