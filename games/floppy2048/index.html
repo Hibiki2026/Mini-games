@@ -65,7 +65,7 @@ button:active{transform:scale(.97)}
  #gameWrap,#historyPanel{height:85vh;min-height:400px}
 }
 </style>
-</head>
+<script src="../ranking-config.js?v=1"></script><script src="../rankings.js?v=1" data-game="floppy2048"></script></head>
 <body>
 <div id="app">
 <header>
@@ -91,7 +91,7 @@ button:active{transform:scale(.97)}
 
  <aside id="historyPanel">
   <div class="historyTitle">🏆 歴代ランキング</div>
-  <div class="historyCounts" id="historyCounts"></div>
+  <span data-mini-rank-slot=""></span><div class="historyCounts" id="historyCounts"></div>
   <div class="tabs">
    <button class="tab active" data-tab="all">総合</button>
    <button class="tab" data-tab="easy">簡単</button>
@@ -141,6 +141,7 @@ const autoFlightButton=document.getElementById("autoFlightButton");
 const autoFlightStatus=document.getElementById("autoFlightStatus");
 
 function setAutoFlight(enabled){
+ if(enabled)globalThis.MiniRank?.auto();
  autoFlight=enabled;
  autoFlightDelay=0;
  clearTimeout(autoRetryTimer);
@@ -451,6 +452,8 @@ function flap(){
 }
 
 function start(){
+ globalThis.MiniRank?.start('floppy2048:'+selectedLevel);
+ if(autoFlight)globalThis.MiniRank?.auto();
  clearTimeout(autoRetryTimer);
  autoRetryTimer=null;
  autoFlightDelay=0;
@@ -472,6 +475,7 @@ function start(){
 
 function gameOver(){
  if(!running)return;
+ globalThis.MiniRank?.finish(score);
 
  running=false;
  canRetry=true;

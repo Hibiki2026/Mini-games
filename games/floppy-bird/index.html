@@ -115,12 +115,12 @@ button:active { transform:translateY(3px); box-shadow:0 2px 0 #c95d2b; }
   padding:8px;
 }
 </style>
-</head>
+<script src="../ranking-config.js?v=1"></script><script src="../rankings.js?v=1" data-game="floppy-bird"></script></head>
 <body>
 
 <header>
   <h1>🐤 FLOPPY BIRD</h1>
-  <div class="subtitle">TAP TO FLY!</div>
+  <span data-mini-rank-slot=""></span><div class="subtitle">TAP TO FLY!</div>
 </header>
 
 <div class="stats">
@@ -203,6 +203,7 @@ function startGame() {
   document.getElementById("start").classList.add("hidden");
   document.getElementById("over").classList.add("hidden");
   state = "running";
+  globalThis.MiniRank?.start('floppy-bird');
   bird.vy = -7.5;
 }
 
@@ -217,6 +218,7 @@ function jump() {
 function endGame() {
   if (state !== "running") return;
   state = "over";
+  globalThis.MiniRank?.finish(score);
 
   if (score > best) {
     best = score;

@@ -62,12 +62,12 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
 #overlay h2{font-size:30px;margin:0}
 .note{color:#aab6dc;font-size:12px;margin:12px}
 </style>
-</head>
+<script src="../ranking-config.js?v=1"></script><script src="../rankings.js?v=1" data-game="tetris"></script></head>
 <body>
 
 <section id="menuScreen" class="screen active">
  <h1>🌈 RAINBOW TETRIS</h1>
- <div class="subtitle">好きなゲームモードを選ぼう！</div>
+ <span data-mini-rank-slot=""></span><div class="subtitle">好きなゲームモードを選ぼう！</div>
  <div class="menu-card">
   <button class="mode-button" onclick="startGame('normal')">
    🧱 テトリス
@@ -85,7 +85,7 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
  <div class="topbar">
   <button onclick="backToMenu()">← メニュー</button>
   <b id="modeName">テトリス</b>
-  <button onclick="restartGame()">やり直す</button>
+  <span data-mini-rank-slot=""></span><button onclick="restartGame()">やり直す</button>
  </div>
 
  <div class="stats">
@@ -144,7 +144,7 @@ const SHAPES=[
 ];
 
 let mode='normal';
-let board=[];
+let board=Array.from({length:H},()=>Array(W).fill(0));
 let sand=new Uint8Array(TOTAL);
 let particles=[];
 let piece=null;
@@ -185,6 +185,7 @@ function backToMenu(){
 }
 
 function restartGame(){
+ globalThis.MiniRank?.start('tetris:'+mode);
  board=Array.from({length:H},()=>Array(W).fill(0));
  sand.fill(0);
  particles=[];
@@ -759,6 +760,7 @@ function draw(){
 /* ゲーム進行 */
 
 function endGame(){
+ globalThis.MiniRank?.finish(score);
  running=false;
  gameOver=true;
  document.getElementById('overlayTitle').textContent='GAME OVER';

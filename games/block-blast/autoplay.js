@@ -213,6 +213,7 @@ const blastAuto = (() => {
  }
 
  function begin() {
+  globalThis.MiniRank?.auto();
   running = true;
   history.length = 0;
   localSearch = false;

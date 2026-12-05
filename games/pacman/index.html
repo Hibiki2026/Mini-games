@@ -8,7 +8,7 @@
 <style>
 :root{color-scheme:dark;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#080b20;color:#f5f6ff}*{box-sizing:border-box}body{margin:0;text-align:center;overscroll-behavior:none}main{width:min(94%,650px);margin:auto;padding:12px 0 max(24px,env(safe-area-inset-bottom))}h1{font-size:clamp(24px,6vw,36px);letter-spacing:5px;color:#ffe600;text-shadow:0 0 22px #ffe60066;margin:6px 0 14px}.stats{display:flex;justify-content:space-around;gap:10px;background:#111936;border:1px solid #29386b;border-radius:12px;padding:12px 6px}.stats span{font-size:12px;color:#aab2df}.stats b{display:block;font-size:23px;color:#ffe600;font-variant-numeric:tabular-nums}canvas{display:block;width:100%;height:auto;aspect-ratio:1;margin:12px auto;background:#02030a;border:2px solid #526cff;border-radius:10px;touch-action:none}#message{min-height:2.8em;margin:8px 0;color:#ffe600;font-weight:650;font-size:14px}button{font:inherit;font-weight:650;background:#293fff;color:#fff;border:1px solid transparent;border-radius:10px;padding:12px 16px;cursor:pointer;touch-action:manipulation}button:hover{background:#4055ff}button:focus-visible,textarea:focus-visible{outline:3px solid #ffe600;outline-offset:3px}button:disabled{opacity:.45;cursor:default}.actions{display:flex;justify-content:center;gap:10px}#ai-toggle{background:#2b1b60;border-color:#8068d4}#ai-toggle[aria-pressed="true"]{background:#a72d59;border-color:#f484a5}#ai-controls{margin:10px 0 0}#ai-state{min-height:1.7em;margin:5px 0;color:#c5b1ff}.secondary{background:#172445;border-color:#405184}#controls{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,54px);justify-content:center;gap:7px;margin:14px auto}#controls button{font-size:25px;padding:0;touch-action:none;user-select:none;-webkit-user-select:none}#up{grid-area:1/2}#left{grid-area:2/1}#down{grid-area:2/2}#right{grid-area:2/3}small{display:block;font-size:12px;color:#b2bce6;line-height:1.7}.savebox{text-align:left;background:#111936;border:1px solid #29386b;border-radius:14px;padding:16px;margin-top:22px}h2{font-size:17px;margin:0 0 8px}textarea{width:100%;min-height:80px;resize:vertical;background:#070d25;color:#fff;border:1px solid #5366d8;border-radius:8px;padding:10px;font-size:14px;margin:10px 0}.savebox .actions{justify-content:flex-start;flex-wrap:wrap}#save-status{min-height:1.5em;color:#b8e9ff;font-size:13px;margin:10px 0 0}@media(max-height:700px) and (min-width:650px){main{width:min(70vh,650px)}}
 </style>
-</head>
+<script src="../ranking-config.js?v=1"></script><script src="../rankings.js?v=1" data-game="pacman"></script></head>
 <body>
 <main>
 <h1>PAC-MAZE</h1>
@@ -16,7 +16,7 @@
 <canvas id="game" width="600" height="600" aria-label="パックマンの迷路。矢印キー、WASD、下の方向ボタン、スワイプで操作できます"></canvas>
 <div id="message" role="status" aria-live="polite">STARTを押してね！</div>
 <div class="actions"><button id="start">▶ START / NEW GAME</button><button id="pause" class="secondary" disabled>Ⅱ PAUSE</button></div>
-<div id="ai-controls"><button id="ai-toggle" type="button" aria-pressed="false">▶ AI自動プレイ</button><small id="ai-state" role="status">AI停止中</small></div>
+<span data-mini-rank-slot=""></span><div id="ai-controls"><button id="ai-toggle" type="button" aria-pressed="false">▶ AI自動プレイ</button><small id="ai-state" role="status">AI停止中</small></div>
 <div id="controls" aria-label="移動方向"><button id="up" aria-label="上へ">▲</button><button id="left" aria-label="左へ">◀</button><button id="down" aria-label="下へ">▼</button><button id="right" aria-label="右へ">▶</button></div>
 <small>矢印キー / WASD / 方向ボタン / 迷路をスワイプ<br>曲がる方向は早めに入力OK・逆方向で即反転・Spaceで一時停止</small>
 <section class="savebox"><h2>セーブ・引き継ぎ</h2><small>現在の状態をコードに保存。以前のバージョン3のコードも読み込めます。</small><label for="savecode">引き継ぎコード</label><textarea id="savecode" placeholder="引き継ぎコードを貼り付け" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><div class="actions"><button id="copy">コードをコピー</button><button id="load" class="secondary">コードを読み込む</button></div><p id="save-status" role="status" aria-live="polite"></p></section>
@@ -141,7 +141,7 @@ class MazeAutoplay{
 class Game{
  constructor(random=Math.random){this.random=random;this.state='idle';this.score=0;this.life=3;this.stage=1;this.powerTime=0;this.invulnerable=0;this.map=maze(random);this.player=actor(1,1);this.ghosts=[];this.pellets=new Set();this.powerPellets=new Set();this.notice='STARTを押してね！';this.noticeTime=0;this.field=null;this.autoplay=false;this.planner=null;}
  say(text,seconds=2.5){this.notice=text;this.noticeTime=seconds;}
- start(){this.score=0;this.life=3;this.stage=1;this.newStage();this.state='playing';this.say('STAGE 1 — START!');}
+ start(){this.score=0;globalThis.MiniRank?.start('pacman');this.life=3;this.stage=1;this.newStage();this.state='playing';this.say('STAGE 1 — START!');}
  spawnSpots(){const distances=distanceField(this.map,1,1),spots=[];for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++)if(distances[key(x,y)]>12)spots.push({x,y});return spots;}
  resetActors(){
   this.player=actor(1,1);const spots=this.spawnSpots();
@@ -190,7 +190,7 @@ class Game{
    if(g.cooldown>0)continue;const q=position(g);let dx=Math.abs(p.x-q.x),dy=Math.abs(p.y-q.y);dx=Math.min(dx,N-dx);dy=Math.min(dy,N-dy);
    if(Math.hypot(dx,dy)>.65)continue;
    if(this.powerTime>0){this.score+=200;const spots=this.spawnSpots(),spot=spots[Math.floor(this.random()*spots.length)]||g.home;Object.assign(g,actor(spot.x,spot.y),{cooldown:1});}
-   else if(this.invulnerable<=0){this.life--;this.powerTime=0;if(this.life===0){this.autoplay=false;this.state='over';this.say('GAME OVER — STARTで再挑戦',0);}else{this.resetActors();this.say('残り '+this.life+' LIFE！');}return;}
+   else if(this.invulnerable<=0){this.life--;this.powerTime=0;if(this.life===0){globalThis.MiniRank?.finish(this.score);this.autoplay=false;this.state='over';this.say('GAME OVER — STARTで再挑戦',0);}else{this.resetActors();this.say('残り '+this.life+' LIFE！');}return;}
   }
  }
  update(dt){
@@ -217,6 +217,7 @@ class Game{
  }
  restore(data){
   const d=validateSave(data); // Validate fully before touching the current game.
+  globalThis.MiniRank?.assist();
   Object.assign(this,d);this.field=null;this.autoplay=false;this.planner=null;this.say(this.state==='over'?'GAME OVER — STARTで再挑戦':'引き継ぎ成功！ 一時停止中です',0);
  }
 }
@@ -289,6 +290,7 @@ $('ai-toggle').addEventListener('click',()=>{
  if(game.autoplay){game.autoplay=false;return;}
  if(game.state==='idle'||game.state==='over')game.start();
  else if(game.state==='paused')game.togglePause();
+ globalThis.MiniRank?.auto();
  game.autoplay=true;game.planner=null;resetClock();
 });
 function manualDirection(d){if(game.state==='playing'){game.autoplay=false;game.direction(d);}}

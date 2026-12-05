@@ -171,7 +171,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
   h1{font-size:42px}
 }
 </style>
-</head>
+<script src="../ranking-config.js?v=1"></script><script src="../rankings.js?v=1" data-game="2048"></script></head>
 <body>
 <div class="container">
 <header>
@@ -181,7 +181,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 
 <div class="top-buttons">
   <button id="newGameButton" onclick="newGame()">↻ 新しく始める</button>
-  <button class="secondary" onclick="toggleTheme()">🌙 テーマ切替</button>
+  <span data-mini-rank-slot=""></span><button class="secondary" onclick="toggleTheme()">🌙 テーマ切替</button>
 </div>
 
 <div class="scores">
@@ -299,6 +299,7 @@ function start(){
         won=!!data.won;
         over=!!data.over;
         hasShownWin=!!data.hasShownWin;
+        if(data.manualRanking===true&&!over)globalThis.MiniRank?.start('2048');
         render();
         return;
       }
@@ -326,7 +327,7 @@ function save(){
   try{
     localStorage.setItem(BEST,String(best));
     localStorage.setItem(THEME,document.body.classList.contains('dark')?'dark':'light');
-    localStorage.setItem(KEY,JSON.stringify({grid,score,best,won,over,hasShownWin}));
+    localStorage.setItem(KEY,JSON.stringify({grid,score,best,won,over,hasShownWin,manualRanking:globalThis.MiniRank?.eligible('2048')===true}));
   }catch(error){
     if(!auto.running)throw error;
     auto.storageWarning=true;
@@ -336,6 +337,7 @@ function save(){
 function newGame(){
   if(auto.running){autoStatus('自動プレイ中：新規ゲームはストップ後に実行できます。');return;}
 
+  globalThis.MiniRank?.start('2048');
   grid=emptyGrid();
   score=0;
   won=false;
@@ -460,6 +462,7 @@ function move(direction,automatic=false){
 
   if(!canMove()){
     over=true;
+    if(!automatic)globalThis.MiniRank?.finish(score);
     if(!automatic)showDialog('GAME OVER','ゲーム終了！新しいゲームに挑戦しよう！');
   }
 
@@ -555,6 +558,7 @@ function loadCode(){
     const bytes=Uint8Array.from(binary,ch=>ch.charCodeAt(0));
     const data=JSON.parse(new TextDecoder().decode(bytes));
     if(data.version!==1||!valid(data))throw new Error();
+    globalThis.MiniRank?.assist();
 
     grid=data.grid.map(row=>row.slice());
     score=data.score;
@@ -1305,6 +1309,8 @@ function beginAuto(resuming){
   auto.origin=null;
   auto.checkpoints=[];
   auto.running=true;
+  if(resuming||over||!hasLegalMove(grid))globalThis.MiniRank?.assist();
+  else globalThis.MiniRank?.auto();
   startAutoWatchdog();
   el('autoHealth').textContent='継続監視：稼働中';
   try{
@@ -1330,6 +1336,7 @@ function startAuto(){beginAuto(false);}
 
 function stopAuto(message='停止しました。'){
 
+  const rankBotStop=auto.running&&auto.moves>0;
   auto.running=false;
   auto.paused=false;
   autoSearch.cancel();
@@ -1344,6 +1351,7 @@ function stopAuto(message='停止しました。'){
       applyAutoSnapshot(auto.sessionBest);
     }
   }catch(error){auto.storageWarning=true;}
+  if(rankBotStop)globalThis.MiniRank?.botCheckpoint(score);
   auto.pending=null;
   auto.history=[];
   updateAutoBackupUI(true);

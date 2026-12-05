@@ -224,7 +224,7 @@ button:disabled {
 #evolution li.is-current { border: 2px solid #4b854a; background: #e4f2dd; }
 #evolution li.is-next { box-shadow: inset 0 0 0 2px #e8b345; }
 </style>
-</head>
+<script src="../ranking-config.js?v=1"></script><script src="../rankings.js?v=1" data-game="suika"></script></head>
 
 <body>
 <h1>🍉 Suika</h1>
@@ -248,7 +248,7 @@ button:disabled {
     </div>
   </div>
 
-  <p class="fruit-queue">今落とす：<strong id="current"></strong><br>
+  <span data-mini-rank-slot=""></span><p class="fruit-queue">今落とす：<strong id="current"></strong><br>
     次のフルーツ：<strong id="next"></strong></p>
 
   <label for="mode">モード：</label>
@@ -736,6 +736,7 @@ function checkEscaped() {
 
     if (fruit.escapedFor >= ESCAPE_DELAY) {
       gameOver = true;
+      globalThis.MiniRank?.finish(score);
 
       byId("finalScore").textContent =
         "スコア：" + score;
@@ -769,6 +770,7 @@ function clearBoard() {
 
 function restart() {
   clearBoard();
+  globalThis.MiniRank?.start('suika:'+mode.value);
 
   score = 0;
   counted = false;
@@ -1346,6 +1348,8 @@ function loadSave() {
   clearBoard();
 
   score = data.score;
+  globalThis.MiniRank?.select('suika:'+data.mode);
+  globalThis.MiniRank?.assist();
 
   best = Math.max(
     best,
@@ -1439,7 +1443,12 @@ byId("restart").addEventListener(
 
 mode.addEventListener(
   "change",
-  applyMode
+  () => {
+    const board='suika:'+mode.value;
+    globalThis.MiniRank?.select(board);
+    if(!counted&&!fruits.size&&!score)globalThis.MiniRank?.moveMode(board);else globalThis.MiniRank?.assist();
+    applyMode();
+  }
 );
 
 message.addEventListener(
@@ -1555,6 +1564,8 @@ window.addEventListener(
   }
 );
 
+globalThis.MiniRank?.start('suika:'+mode.value);
+byId('suikaAutoStart').addEventListener('click',()=>{if(autoplay.active)globalThis.MiniRank?.auto();});
 createEvolution();
 updateStats();
 

@@ -173,13 +173,13 @@ button:disabled{opacity:.35}
  *,*:after{animation-duration:.01ms!important}
 }
 </style>
-</head>
+<script src="../ranking-config.js?v=1"></script><script src="../rankings.js?v=1" data-game="block-blast"></script></head>
 <body>
 <main>
 
 <section id="modeMenu" class="menu">
  <h2>🧱 BLOCK BLAST!</h2>
- <p>遊ぶモードを選んでね！</p>
+ <span data-mini-rank-slot=""></span><p>遊ぶモードを選んでね！</p>
  <button class="mode-button" id="classicMode">
   🎮 通常モード
   <small>いつものスコアアタック</small>
@@ -193,7 +193,7 @@ button:disabled{opacity:.35}
 <div id="gameArea" style="display:none">
 <h1>🧱 BLOCK BLAST!</h1>
 <div class="subtitle" id="modeSubtitle">ブロックをドラッグして配置しよう！</div>
-<div class="stage-info" id="stageInfo"></div>
+<span data-mini-rank-slot=""></span><div class="stage-info" id="stageInfo"></div>
 
 <div class="stats">
  <div class="stat"><small>SCORE</small><strong id="score">0</strong></div>
@@ -727,6 +727,7 @@ function finishTurn(){
  state.over=
   !state.hand.some(p=>hasMove(state.board,p))&&
   !state.holds.slice(0,maxSlots()).some(p=>hasMove(state.board,p));
+ if(state.over)globalThis.MiniRank?.finish(state.score);
 
  render();
 
@@ -895,6 +896,8 @@ boardEl.addEventListener("click",e=>{
 });
 
 function restart(){
+ globalThis.MiniRank?.start('block-blast:'+currentMode);
+ if(blastAuto.running)globalThis.MiniRank?.auto();
  gameVersion++;
  clearTimeout(turnTimer);
  turnTimer=null;
@@ -951,7 +954,7 @@ $("restartButton").addEventListener("click",restart);
 $("menuButton").addEventListener("click",showModeMenu);
 </script>
 <script src="solver.js"></script>
-<script src="autoplay.js?v=direct1"></script>
+<script src="autoplay.js?v=direct-rank1"></script>
 </body>
 </html>
 

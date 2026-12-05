@@ -19,14 +19,14 @@ button,select{font:inherit}button{border:0;border-radius:12px;padding:11px 17px;
 .spectator-levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:16px}
 .spectator-levels select{width:100%;padding:10px 12px;border:1px solid #60728d;border-radius:10px;background:var(--panel2);color:var(--text)}
 .spectating .square{cursor:default}.spectating .square.last-move{box-shadow:inset 0 0 0 3px var(--gold)}
-</style><link rel="stylesheet" href="board-3d.css?v=2"></head>
+</style><link rel="stylesheet" href="board-3d.css?v=2"><script src="../ranking-config.js?v=1"></script><script src="../rankings.js?v=1" data-game="board-games"></script></head>
 <body>
 <section id="menu" class="screen active">
  <div class="brand"><h1>♟ 3つのボードゲーム</h1><p>好きなゲームを選んでCPUに挑戦しよう！</p></div>
  <div class="cards">
-  <article class="game-card"><div class="emoji">☗</div><h2>将棋</h2><p>駒を動かして王を詰ませよう。取った駒も使える！</p><button onclick="showRules('shogi')">ルールを見る</button><button onclick="chooseGame('shogi')">将棋を始める</button><button class="secondary" onclick="chooseSpectator('shogi')">観戦モード</button></article>
-  <article class="game-card"><div class="emoji">⚫</div><h2>オセロ</h2><p>相手の石を挟んでひっくり返そう。</p><button onclick="showRules('othello')">ルールを見る</button><button onclick="chooseGame('othello')">オセロを始める</button><button class="secondary" onclick="chooseSpectator('othello')">観戦モード</button></article>
-  <article class="game-card"><div class="emoji">♜</div><h2>チェス</h2><p>駒の動きを考えて相手のキングをチェックメイト！</p><button onclick="showRules('chess')">ルールを見る</button><button onclick="chooseGame('chess')">チェスを始める</button><button class="secondary" onclick="chooseSpectator('chess')">観戦モード</button></article>
+  <article class="game-card"><div class="emoji">☗</div><h2>将棋</h2><p>駒を動かして王を詰ませよう。取った駒も使える！</p><span data-mini-rank-slot="shogi"></span><button onclick="showRules('shogi')">ルールを見る</button><button onclick="chooseGame('shogi')">将棋を始める</button><button class="secondary" onclick="chooseSpectator('shogi')">観戦モード</button></article>
+  <article class="game-card"><div class="emoji">⚫</div><h2>オセロ</h2><p>相手の石を挟んでひっくり返そう。</p><span data-mini-rank-slot="othello"></span><button onclick="showRules('othello')">ルールを見る</button><button onclick="chooseGame('othello')">オセロを始める</button><button class="secondary" onclick="chooseSpectator('othello')">観戦モード</button></article>
+  <article class="game-card"><div class="emoji">♜</div><h2>チェス</h2><p>駒の動きを考えて相手のキングをチェックメイト！</p><span data-mini-rank-slot="chess"></span><button onclick="showRules('chess')">ルールを見る</button><button onclick="chooseGame('chess')">チェスを始める</button><button class="secondary" onclick="chooseSpectator('chess')">観戦モード</button></article>
  </div>
 </section>
 <section id="rules" class="screen"><div class="topbar"><h2 id="rulesTitle">ルール説明</h2><button class="secondary" onclick="goMenu()">メニューへ戻る</button></div><div class="panel"><div id="rulesText"></div><div class="actions"><button onclick="chooseGame(currentGame)">このゲームを始める</button></div></div></section>
@@ -34,7 +34,7 @@ button,select{font:inherit}button{border:0;border-radius:12px;padding:11px 17px;
  <div class="field"><label>CPUの強さ（レベル1～20）</label><div id="levels" class="level-grid"></div></div>
  <div class="field"><label>先攻・後攻</label><div class="choices" id="turnChoices"><button data-v="first" class="selected">先攻</button><button data-v="second">後攻</button></div></div>
  <div class="field" id="colorField"><label>石の色</label><div class="choices" id="colorChoices"><button data-v="black" class="selected">黒</button><button data-v="white">白</button></div></div>
- <p class="cpu-level-guide">CPU 1〜4：入門 · 5〜8：初級 · 9〜12：中級 · 13〜16：上級 · 17〜20：最上級。独自の20段階です。</p><p class="hint" id="settingHint">レベルが高いほどCPUが強くなります。</p><div class="actions"><button class="secondary" onclick="goMenu()">戻る</button><button onclick="startGame()">対局開始！</button><button class="secondary" onclick="chooseSpectator(currentGame)">観戦モード</button></div>
+ <p class="cpu-level-guide">CPU 1〜4：入門 · 5〜8：初級 · 9〜12：中級 · 13〜16：上級 · 17〜20：最上級。独自の20段階です。</p><p class="hint" id="settingHint">レベルが高いほどCPUが強くなります。</p><div class="actions"><button class="secondary" onclick="goMenu()">戻る</button><span data-mini-rank-slot=""></span><button onclick="startGame()">対局開始！</button><button class="secondary" onclick="chooseSpectator(currentGame)">観戦モード</button></div>
 </div></section>
 <section id="spectatorSettings" class="screen">
  <div class="topbar"><h2 id="spectatorTitle"></h2><button class="secondary" onclick="goMenu()">メニューへ戻る</button></div>
@@ -46,7 +46,7 @@ button,select{font:inherit}button{border:0;border-radius:12px;padding:11px 17px;
   <div class="actions"><button onclick="startSpectatorGame()">観戦を始める</button></div>
  </div>
 </section>
-<section id="play" class="screen"><div class="topbar"><h2 id="playTitle">対局中</h2><button class="secondary" onclick="goMenu()">⌂ メニューへ戻る</button></div>
+<section id="play" class="screen"><div class="topbar"><h2 id="playTitle">対局中</h2><span data-mini-rank-slot=""></span><button class="secondary" onclick="goMenu()">⌂ メニューへ戻る</button></div>
  <div class="game-layout"><div class="board-wrap"><div id="board" class="board"></div></div><div class="sidepanel">
   <div class="status"><div id="turnStatus">あなたの番</div><div id="scoreStatus"></div></div>
   <div id="hands"></div>
@@ -90,7 +90,7 @@ function aiLabel(index){return gameInfo[currentGame].sides[index]+' AI Lv.'+spec
 function activeLevel(){return spectating?spectatorLevels[sideIndex(currentSide())]:level}
 function screen(id){screens.forEach(x=>$(x).classList.toggle('active',x===id))}
 function goMenu(){spectating=false;window.BoardCpu?.cancel();othelloAnimating=false;flipSquares={};runId++;window.clearBoardResult?.();thinking=false;screen('menu')}
-function chooseGame(g){spectating=false;runId++;window.clearBoardResult?.();currentGame=g;screen('settings');$('settingsTitle').textContent=({shogi:'将棋の設定',othello:'オセロの設定',chess:'チェスの設定'})[g];$('colorField').style.display=g==='othello'?'block':'none';$('settingHint').textContent=g==='shogi'?'先手は下側、後手は上側です。':g==='othello'?'黒が先攻です。白を選ぶとCPUが黒になります。':'白が先攻です。';$('levels').innerHTML='';for(let i=1;i<=20;i++){let b=document.createElement('button');b.textContent=i;b.className=i===level?'selected':'';b.onclick=()=>{level=i;[...$('levels').children].forEach(x=>x.classList.toggle('selected',+x.textContent===i))};$('levels').append(b)}}
+function chooseGame(g){globalThis.MiniRank?.select(g);spectating=false;runId++;window.clearBoardResult?.();currentGame=g;screen('settings');$('settingsTitle').textContent=({shogi:'将棋の設定',othello:'オセロの設定',chess:'チェスの設定'})[g];$('colorField').style.display=g==='othello'?'block':'none';$('settingHint').textContent=g==='shogi'?'先手は下側、後手は上側です。':g==='othello'?'黒が先攻です。白を選ぶとCPUが黒になります。':'白が先攻です。';$('levels').innerHTML='';for(let i=1;i<=20;i++){let b=document.createElement('button');b.textContent=i;b.className=i===level?'selected':'';b.onclick=()=>{level=i;[...$('levels').children].forEach(x=>x.classList.toggle('selected',+x.textContent===i))};$('levels').append(b)}}
 $('turnChoices').addEventListener('click',e=>{let b=e.target.closest('button[data-v]');if(!b)return;first=b.dataset.v;if(currentGame==='othello'){othelloColor=first==='first'?'black':'white';[...$('colorChoices').children].forEach(x=>x.classList.toggle('selected',x.dataset.v===othelloColor))}[...$('turnChoices').children].forEach(x=>x.classList.toggle('selected',x===b))});
 $('colorChoices').addEventListener('click',e=>{let b=e.target.closest('button[data-v]');if(!b)return;othelloColor=b.dataset.v;first=othelloColor==='black'?'first':'second';[...$('turnChoices').children].forEach(x=>x.classList.toggle('selected',x.dataset.v===first));[...$('colorChoices').children].forEach(x=>x.classList.toggle('selected',x===b))});
 function showRules(g){currentGame=g;let data={
@@ -109,6 +109,7 @@ function startGame(){
   if(!window.Chess){alert('チェスのルールエンジンを読み込めませんでした。ネット接続を確認してください。');return}
   game=new Chess();
  }
+ if(spectating)globalThis.MiniRank?.clear();else globalThis.MiniRank?.start(currentGame);
  if(!spectating)globalThis.ArcadeScore?.start('level-'+level);
  history=[snapshot()];
  if(spectating&&currentGame==='shogi')resetShogiRepetition();
@@ -143,7 +144,7 @@ function recordShogiPosition(){
  }
 }
 function pushHistory(){if(spectating){if(currentGame==='shogi')recordShogiPosition();return}history.push(snapshot());if(history.length>300)history.shift()}
-function undoMove(){if(spectating)return;globalThis.ArcadeScore?.invalidate();if(thinking||othelloAnimating||history.length<2)return;runId++;flipSquares={};window.clearBoardResult?.();history.pop();restore(history[history.length-1]);selected=null;lastMove=null;render()}
+function undoMove(){if(spectating)return;globalThis.ArcadeScore?.invalidate();if(thinking||othelloAnimating||history.length<2)return;runId++;globalThis.MiniRank?.assist();flipSquares={};window.clearBoardResult?.();history.pop();restore(history[history.length-1]);selected=null;lastMove=null;render()}
 function restartGame(){startGame()}
 function humanSide(){return first==='first'?(currentGame==='chess'?'w':currentGame==='shogi'?'b':'black'):(currentGame==='chess'?'b':currentGame==='shogi'?'w':'white')}
 function cpuTurn(){if(spectating)return true;if(currentGame==='shogi')return game.turn!==humanSide();if(currentGame==='othello')return game.turn!==(othelloColor==='black'?'B':'W');return game.turn()!==humanSide()}
@@ -192,6 +193,7 @@ function endCheck(){
  if(!result)return false;
  if(spectating)$('turnStatus').textContent=result.heading;
  else globalThis.ArcadeScore?.finish(result.outcome==='win'?1:0);
+ if(!spectating)globalThis.MiniRank?.finish(result.outcome==='win'?level:0);
  window.showBoardResult?.(result.outcome,result.detail,result.heading);
  return true;
 }
@@ -262,6 +264,7 @@ async function cpuMove(){
   return JSON.stringify(m.from)===JSON.stringify(move?.from)&&JSON.stringify(m.to)===JSON.stringify(move?.to)&&m.drop===move?.drop;
  });
  move=match||legal[0];
+ if(!spectating&&!match&&move)globalThis.MiniRank?.assist();
  thinking=false;
  if(!move){endCheck();return}
  if(kind==='othello'){playOthelloMove(move);return}
