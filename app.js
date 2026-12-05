@@ -23,6 +23,18 @@ function keepRunning2048(frame){
     return sessionStorage.getItem('2048_autoplay_active_v1')==='1';
   }catch(error){return false;}
 }
+function createGameFrame(game,hidden=false){
+  const frame=document.createElement('iframe');
+  frame.dataset.gameId=game.id;
+  frame.title=game.name;
+  frame.src=game.src||'games/'+game.id+'/index.html';
+  frame.allow='fullscreen; autoplay';
+  frame.setAttribute('allowfullscreen','');
+  frame.hidden=hidden;
+  frame.onload=()=>{if(current?.id===game.id&&!frame.hidden)frame.contentWindow?.focus();};
+  $('stage').append(frame);
+  return frame;
+}
 function route(){
   const game=games.find(g=>g.id===location.hash.slice(1));
   if(game?.id===current?.id)return;
@@ -39,17 +51,19 @@ function route(){
   $('player').hidden=!game;
   document.title=game?game.name+' / MINI GAMES':'MINI GAMES / Arcade';
   if(!game){returnFocus?.focus();return;}
-  if(!frame){
-    frame=document.createElement('iframe');
-    frame.dataset.gameId=game.id;
-    frame.title=game.name;
-    frame.src=game.src||'games/'+game.id+'/index.html';
-    frame.allow='fullscreen; autoplay';
-    frame.setAttribute('allowfullscreen','');
-    frame.onload=()=>{if(current?.id===game.id&&!frame.hidden)frame.contentWindow?.focus();};
-    stage.append(frame);
-  }
+  if(!frame)frame=createGameFrame(game);
   frame.hidden=false;
   $('gameTitle').textContent=game.name;
 }
 $('back').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);route()};$('reload').onclick=()=>{if(confirm('ゲームを再起動しますか？未保存の進行は失われます。')){const frame=Array.from($('stage').querySelectorAll('iframe')).find(f=>!f.hidden&&f.dataset.gameId===current?.id);if(frame)frame.src=frame.src}};$('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('player').requestFullscreen)await $('player').requestFullscreen();else $('fullscreen').textContent='このブラウザでは非対応'}catch{$('fullscreen').textContent='全画面にできません'}};addEventListener('hashchange',route);route();
+try{
+  if(sessionStorage.getItem('2048_autoplay_active_v1')==='1'&&current?.id!=='2048'&&
+     !Array.from($('stage').querySelectorAll('iframe')).some(f=>f.dataset.gameId==='2048')){
+    const game=games.find(g=>g.id==='2048');
+    if(game)createGameFrame(game,true);
+  }
+}catch(error){}
+if('serviceWorker' in navigator&&window.isSecureContext){
+  navigator.serviceWorker.register(new URL('offline-2048-sw.js',document.baseURI)).catch(()=>{});
+}
+

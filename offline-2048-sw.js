@@ -1,0 +1,76 @@
+'use strict';
+// Cache only public static files. Saved games remain in browser storage.
+const ROOT=self.registration.scope;
+const PREFIX='mini-games-2048:'+ROOT+':';
+const CACHE=PREFIX+'offline-v1';
+const required=['index.html','app.js?v=auto-continuity-offline3','style.css?v=thumbs2','games/2048/index.html','manifest.webmanifest'];
+const optional=[
+  'assets/icons/favicon.svg','assets/icons/icon-32.png','assets/icons/icon-180.png','assets/icons/icon-192.png','assets/icons/icon-512.png',
+  ...['2048','floppy-bird','pacman','chess','suika','floppy2048','garden-gnome','shogi','block-blast','othello','tetris'].map(x=>'assets/thumbnails/'+x+'.jpg')
+];
+const absolute=path=>new URL(path,ROOT).href;
+const assets=new Set([...required,...optional].map(absolute));
+function cacheKey(request){
+  if(request.method!=='GET'||request.headers.has('Range'))return null;
+  const url=new URL(request.url);
+  if(url.origin!==new URL(ROOT).origin||!url.href.startsWith(ROOT))return null;
+  if(request.mode==='navigate'){
+    if(url.pathname===new URL(ROOT).pathname||url.pathname===new URL('index.html',ROOT).pathname)return absolute('index.html');
+    if(url.pathname===new URL('games/2048/',ROOT).pathname||url.pathname===new URL('games/2048/index.html',ROOT).pathname)return absolute('games/2048/index.html');
+    return null;
+  }
+  return assets.has(url.href)?url.href:null;
+}
+self.addEventListener('install',event=>{
+  event.waitUntil((async()=>{
+    const cache=await caches.open(CACHE);
+    await cache.addAll(required.map(path=>new Request(absolute(path),{cache:'reload',credentials:'same-origin'})));
+    await Promise.allSettled(optional.map(path=>cache.add(new Request(absolute(path),{cache:'reload',credentials:'same-origin'}))));
+    await self.skipWaiting();
+  })());
+});
+self.addEventListener('activate',event=>{
+  event.waitUntil((async()=>{
+    await Promise.all((await caches.keys()).filter(key=>key.startsWith(PREFIX)&&key!==CACHE).map(key=>caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+self.addEventListener('message',event=>{
+  if(event.data?.type!=='MINI2048_OFFLINE_CHECK'||!event.ports?.[0])return;
+  event.waitUntil((async()=>{
+    let ready=false;
+    try{
+      const cache=await caches.open(CACHE);
+      ready=(await Promise.all(required.map(path=>cache.match(absolute(path))))).every(Boolean);
+    }catch(error){}
+    event.ports[0].postMessage({ready});
+  })());
+});
+async function networkOrCache(request,key){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),3500);
+  let response=null;
+  try{response=await fetch(request,{signal:controller.signal});}catch(error){}
+  finally{clearTimeout(timer);}
+  if(response&&response.ok){
+    try{
+      const canonical=cacheKey({url:response.url||request.url,method:'GET',mode:request.mode,headers:request.headers});
+      if(canonical===key&&response.type!=='opaque'){
+        const cache=await caches.open(CACHE);
+        await cache.put(key,response.clone());
+      }
+    }catch(error){}
+    return response;
+  }
+  try{
+    const cache=await caches.open(CACHE);
+    const stored=await cache.match(key);
+    if(stored)return stored;
+  }catch(error){}
+  if(response)return response;
+  return new Response('Offline: open the game online once to prepare the offline cache.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
+}
+self.addEventListener('fetch',event=>{
+  const key=cacheKey(event.request);
+  if(key)event.respondWith(networkOrCache(event.request,key));
+});

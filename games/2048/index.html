@@ -238,6 +238,8 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
   <p class="auto-status" id="autoStatus" role="status">停止中。開始にはパスワードが必要です。</p>
   <p id="autoThinking" aria-live="off">AI：待機中</p>
   <p id="autoHealth" aria-live="off">継続監視：待機中</p>
+  <p id="autoOffline" aria-live="polite">オフライン準備：確認中…</p>
+  <p>初回はオンラインで開き、オフライン準備完了を確認してください。通信が切れてもAIは端末内で計算し、同じタブで再読み込みしても続きから再開します。OS・ブラウザが処理を凍結する場合は復帰時に再開します。</p>
   <p id="autoBackupInfo">自動セーブ：まだありません。</p>
   <label for="autoCode" class="help">最高到達のプレイ可能盤面の引き継ぎコード</label>
   <textarea id="autoCode" class="code-area auto-code" readonly placeholder="自動セーブすると表示されます"></textarea>
@@ -1580,6 +1582,48 @@ if(localStorage.getItem(THEME)==='dark'){
 }
 start();
 initAuto();
+
+function initOffline2048(){
+  const status=el('autoOffline');
+  let prepared=false,checking=false,registration=null,attempt=0;
+  const renderOffline=()=>{
+    const network=navigator.onLine===false?'オフライン':'オンライン';
+    status.textContent=network+' ／ '+(prepared?'オフライン準備完了':checking?'オフライン準備中…':'現在の画面は通信なしで続行可能（再読み込み用キャッシュ未確認）');
+  };
+  async function verifyCache(){
+    const token=++attempt;
+    if(!('serviceWorker' in navigator)||!window.isSecureContext){checking=false;renderOffline();return;}
+    checking=true;renderOffline();
+    try{
+      if(!registration)registration=await navigator.serviceWorker.register(new URL('../../offline-2048-sw.js',document.baseURI));
+      const active=await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error('offline preparation timed out')),15000))]);
+      const worker=active.active;
+      if(!worker)throw Error('offline worker unavailable');
+      const available=await new Promise((resolve,reject)=>{
+        const channel=new MessageChannel();
+        const timer=setTimeout(()=>{channel.port1.close();reject(Error('offline check timed out'));},4000);
+        channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(e.data?.ready===true);};
+        try{worker.postMessage({type:'MINI2048_OFFLINE_CHECK'},[channel.port2]);}
+        catch(error){clearTimeout(timer);channel.port1.close();reject(error);}
+      });
+      if(token===attempt)prepared=available;
+    }catch(error){if(token===attempt)prepared=false;}
+    finally{if(token===attempt){checking=false;renderOffline();}}
+  }
+  window.addEventListener('offline',()=>{
+    renderOffline();
+    if(auto.running&&!auto.paused)monitorAuto();
+  });
+  window.addEventListener('online',()=>{
+    renderOffline();
+    if(auto.running&&!auto.paused)monitorAuto();
+    void verifyCache();
+  });
+  if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('controllerchange',()=>void verifyCache());
+  renderOffline();
+  void verifyCache();
+}
+initOffline2048();
 </script>
 </body>
 </html>
