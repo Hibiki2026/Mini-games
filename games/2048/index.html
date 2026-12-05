@@ -74,27 +74,70 @@ button.pink{background:#e66ca9}
 .board{
   background:var(--board);padding:9px;border-radius:18px;
   display:grid;grid-template-columns:repeat(4,1fr);
-  gap:9px;position:relative;touch-action:none;
+  --tile-gap:9px;--slide-time:175ms;--spawn-time:230ms;--merge-time:270ms;
+  gap:var(--tile-gap);position:relative;touch-action:none;isolation:isolate;
   box-shadow:0 9px 25px #00000018;
   user-select:none;
 }
+/* Springy tile faces move over a fixed grid. Only moving tiles animate. */
 .cell{
   aspect-ratio:1;background:var(--empty);border-radius:11px;
   display:flex;align-items:center;justify-content:center;
   font-size:clamp(21px,7vw,35px);font-weight:950;
-  position:relative;overflow:hidden;
-  transition:background .15s;
+  position:relative;min-width:0;
 }
-.cell.filled{animation:appear .16s ease-out}
-.cell.merged{animation:merge .28s ease-out}
-@keyframes appear{
-  0%{transform:scale(.65);opacity:.4}
+.tile-face{
+  position:absolute;inset:0;border-radius:inherit;
+  display:flex;align-items:center;justify-content:center;
+  font:inherit;line-height:1;white-space:nowrap;
+  transform-origin:center;pointer-events:none;z-index:1;
+}
+.tile-face.sliding{
+  z-index:2;
+  animation:tileSlide var(--slide-time) cubic-bezier(.18,.72,.26,1) both;
+}
+.tile-face.filled{
+  z-index:2;
+  animation:tileSpawn var(--spawn-time) cubic-bezier(.22,.67,.34,1) both;
+}
+.tile-face.merge-ghost{
+  z-index:3;
+  animation:tileJoin var(--slide-time) cubic-bezier(.18,.72,.26,1) both;
+}
+.tile-face.merged{
+  z-index:4;
+  animation:tileMerge var(--merge-time) cubic-bezier(.22,.67,.34,1) calc(var(--slide-time) * .68) both;
+}
+.board.fast-motion{--slide-time:88ms;--spawn-time:120ms;--merge-time:145ms}
+@keyframes tileSlide{
+  0%{transform:translate(var(--from-x),var(--from-y)) scale(1)}
+  64%{transform:translate(0,0) scale(var(--squash-x),var(--squash-y))}
+  82%{transform:translate(0,0) scale(1.025,.985)}
+  100%{transform:translate(0,0) scale(1)}
+}
+@keyframes tileSpawn{
+  0%{transform:scale(.48);opacity:.1}
+  48%{transform:scale(1.12,.94);opacity:1}
+  70%{transform:scale(.96,1.065)}
+  87%{transform:scale(1.025,.985)}
   100%{transform:scale(1);opacity:1}
 }
-@keyframes merge{
-  0%{transform:scale(.72)}
-  55%{transform:scale(1.16)}
-  100%{transform:scale(1)}
+@keyframes tileJoin{
+  0%{transform:translate(var(--from-x),var(--from-y)) scale(1);opacity:1}
+  72%{transform:translate(0,0) scale(.96);opacity:1}
+  100%{transform:translate(0,0) scale(.87);opacity:0;visibility:hidden}
+}
+@keyframes tileMerge{
+  0%{transform:scale(.83);opacity:0}
+  28%{transform:scale(1.14,.91);opacity:1}
+  52%{transform:scale(.94,1.11) rotate(-1deg)}
+  72%{transform:scale(1.055,.96) rotate(.65deg)}
+  88%{transform:scale(.985,1.02) rotate(-.25deg)}
+  100%{transform:scale(1);opacity:1}
+}
+@media(prefers-reduced-motion:reduce){
+  .tile-face.sliding,.tile-face.filled,.tile-face.merged{animation:none}
+  .tile-face.merge-ghost{display:none}
 }
 .v2{background:#eee9df;color:#655b4e}
 .v4{background:#f5dfb7;color:#6d5941}
@@ -166,7 +209,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 }
 @media(max-width:380px){
   body{padding:14px 10px}
-  .board{gap:6px;padding:7px}
+  .board{--tile-gap:6px;padding:7px}
   .cell{border-radius:8px}
   h1{font-size:42px}
 }
@@ -365,24 +408,77 @@ function addRandom(){
   grid[r][c]=Math.random()<0.9?2:4;
 }
 
-function render(){
-  const board=el('board');
-  board.innerHTML='';
-  for(let r=0;r<4;r++){
-    for(let c=0;c<4;c++){
-      const v=grid[r][c];
-      const cell=document.createElement('div');
-      cell.className='cell';
-      if(v){
-        cell.textContent=v;
-        cell.classList.add(v<=2048?'v'+v:'vhigh');
-        if(previousGrid[r]&&previousGrid[r][c]!==v){
-          cell.classList.add(mergedPositions.some(p=>p[0]===r&&p[1]===c)?'merged':'filled');
-        }
+// Build a visual-only source map from the same ordered lines as 2048.
+ // This does not change the grid, random spawn, score or solver.
+function traceTileMotion(board,direction){
+  const motion=new Array(16).fill(null);
+  const vertical=direction==='up'||direction==='down';
+  const reverse=direction==='right'||direction==='down';
+  for(let line=0;line<4;line++){
+    const slots=[];
+    for(let k=0;k<4;k++){
+      const j=reverse?3-k:k;
+      slots.push(vertical?j*4+line:line*4+j);
+    }
+    const occupied=slots.filter(i=>board[i>>2][i&3]!==0);
+    let dest=0;
+    for(let i=0;i<occupied.length;i++){
+      const from=occupied[i],value=board[from>>2][from&3];
+      const sources=[{from,value}];
+      if(i+1<occupied.length){
+        const next=occupied[i+1];
+        if(board[next>>2][next&3]===value){sources.push({from:next,value});i++;}
       }
-      board.appendChild(cell);
+      const to=slots[dest++];
+      motion[to]={sources,value:sources.length===2?value*2:value};
     }
   }
+  return motion;
+}
+
+function render(motion=null,fast=false){
+  const board=el('board');
+  board.classList.toggle('fast-motion',!!fast);
+  // Reduced-motion users see final values directly; a background tab needs no animation.
+  const animate=!!motion&&document.visibilityState!=='hidden'&&
+    !(typeof window.matchMedia==='function'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const fragment=document.createDocumentFragment();
+  const face=(v,kind='',from=-1,to=-1)=>{
+    const node=document.createElement('span');
+    node.className='tile-face '+(v<=2048?'v'+v:'vhigh')+(kind?' '+kind:'');
+    node.textContent=v;
+    if(kind==='merge-ghost')node.setAttribute('aria-hidden','true');
+    if(from>=0&&to>=0){
+      const dx=(from&3)-(to&3),dy=(from>>2)-(to>>2);
+      node.style.setProperty('--from-x','calc('+dx+' * (100% + var(--tile-gap)))');
+      node.style.setProperty('--from-y','calc('+dy+' * (100% + var(--tile-gap)))');
+      node.style.setProperty('--squash-x',dx?'0.95':'1.045');
+      node.style.setProperty('--squash-y',dy?'0.95':'1.045');
+    }
+    return node;
+  };
+  for(let i=0;i<16;i++){
+    const v=grid[i>>2][i&3];
+    const cell=document.createElement('div');
+    cell.className='cell';
+    if(v){
+      const entry=animate?motion[i]:null;
+      if(!animate){
+        cell.appendChild(face(v));
+      }else if(!entry){
+        cell.appendChild(face(v,'filled'));
+      }else if(entry.sources.length===2){
+        for(const source of entry.sources)cell.appendChild(face(source.value,'merge-ghost',source.from,i));
+        cell.appendChild(face(v,'merged'));
+      }else if(entry.sources[0].from!==i){
+        cell.appendChild(face(v,'sliding',entry.sources[0].from,i));
+      }else{
+        cell.appendChild(face(v));
+      }
+    }
+    fragment.appendChild(cell);
+  }
+  board.replaceChildren(fragment);
   el('score').textContent=score.toLocaleString();
   el('best').textContent=best.toLocaleString();
 }
@@ -443,7 +539,8 @@ function move(direction,automatic=false){
   const old=grid;
   const {next,gained,changed,merges}=calculateMove(grid,direction);
   if(!changed)return false;
-  mergedPositions=merges;
+  const motion=traceTileMotion(old,direction);
+  mergedPositions=motion.flatMap((entry,i)=>entry?.sources.length===2?[[i>>2,i&3]]:[]);
   previousGrid=old;
   // AI-only one-step trial before committing the displayed board.
   grid=automatic?geniusEngine.retrySpawn(next).board:next;
@@ -470,7 +567,7 @@ function move(direction,automatic=false){
   }
 
   best=Math.max(best,score);
-  render();
+  render(motion,automatic&&Number(el('autoSpeed').value)===5);
   // Keep the ordinary save playable during automatic recovery.
   if(!automatic||!over)save();
   return true;
