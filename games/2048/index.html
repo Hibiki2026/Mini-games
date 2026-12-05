@@ -218,7 +218,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 
 <div class="section" id="autoPanel">
   <h2>🤖 天才AI 自動プレイ</h2>
-  <p>天才AIが複数のWorkerで候補を並列比較し、最大12手の先読みで、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。最大タイルを角から動かす手や大きなタイルの配置を崩す手は強く減点します。下の段ほど大きく、上の段ほど小さくなる横向きの蛇行配置を優先します。左右どちらの角も利用できます。合体・詰み回避に必要な手は選択できます。最強・高速は候補手の順位が安定した場合だけ即決し、迷う場面では自動で深く読み直します。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。達成値や探索回数で停止せず、詰んだら保存盤面から別の手を繰り返し試します。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
+  <p>天才AIが複数のWorkerで候補を並列比較し、最大12手の先読みで、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。最大タイルを角から動かす手や大きなタイルの配置を崩す手は強く減点します。下の段ほど大きく、上の段ほど小さくなる横向きの蛇行配置を優先します。最大タイルと整った下段を固定できる安全な手がある場合は、土台を崩す手を候補から外します。次のランダム出現とその次の手も確認し、合体や詰み回避が必要なときだけ保護を緩和します。左右どちらの角も利用できます。合体・詰み回避に必要な手は選択できます。最強・高速は候補手の順位が安定した場合だけ即決し、迷う場面では自動で深く読み直します。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。達成値や探索回数で停止せず、詰んだら保存盤面から別の手を繰り返し試します。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
   <div class="auto-controls">
     <button id="autoStart" onclick="startAuto()">▶ 自動プレイ開始</button>
     <button id="autoStop" class="secondary" onclick="stopAuto('手動で停止しました。')" disabled>■ ストップ</button>
@@ -741,7 +741,23 @@ function bottomLayerScore(rows,highest){
     }
   }
   const strength=Math.min(1,highest/9);
-  return strength*(Math.min(9,ordered*1.8)-Math.min(32,loss));
+  return strength*(Math.min(14,ordered*2.5)-Math.min(48,loss*1.35));
+}
+// Measure global order along the horizontal bottom-up snake, including gaps.
+function bottomSnakeOrder(ranks,path,highest){
+  if(highest<5)return 0;
+  let largestLater=0,loss=0,ladder=0;
+  for(let i=15;i>=0;i--){
+    const r=ranks[path[i]];
+    if(i<12){
+      const w=i<4?1:i<8?.65:.30;
+      if(largestLater>r)loss+=(largestLater-r)*w*(r?1:1.15);
+      if(i<8&&r&&ranks[path[i+1]]&&r>=ranks[path[i+1]]&&r-ranks[path[i+1]]<=1)
+        ladder+=w*(1+r/highest);
+    }
+    if(r>largestLater)largestLater=r;
+  }
+  return Math.min(20,2.4*ladder)-Math.min(42,1.5*loss);
 }
 function autoEvaluateRows(rows){
   const ranks=autoRanks(rows);
@@ -789,7 +805,7 @@ function autoEvaluateRows(rows){
     // Two mirrored bottom-row horizontal snakes are preferred over vertical or
     // top-row snakes, without locking the existing largest tile to a new corner.
     const bottomSnake=path[0]>=12&&path[1]>=12;
-    const foundation=bottomSnake?12*Math.min(1,highest/9):0;
+    const foundation=bottomSnake?(22+bottomSnakeOrder(ranks,path,highest))*Math.min(1,highest/9):0;
     shape=Math.max(shape,68*weighted+.95*rankOrder-4.0*inversions+.8*chain+35*largeChain+anchor+ladder+foundation);
   }
   // Normalize the classic rank-power heuristic at very high ranks.
@@ -866,6 +882,135 @@ function protectionCost(before,after){
     }
   }
   return cost;
+}
+
+// Trace real tile movements rather than inferring identity from a numeric
+// difference. Merged tiles are exempt from displacement protection.
+function formationMoveGuard(rows,direction){
+  const ranks=autoRanks(rows);
+  let highest=0;
+  for(const r of ranks)if(r>highest)highest=r;
+  const info={tier:0,maxMoved:0,foundationMoved:0,maxMerged:false,improvedAnchor:false};
+  if(highest<7)return info;
+  const threshold=Math.max(7,highest-4);
+  const anchor=ranks[12]===highest?12:ranks[15]===highest?15:-1;
+  let locked=0;
+  if(anchor!==-1){
+    const path=AUTO_SNAKES.find(p=>p[0]===anchor&&p[1]>=12);
+    let prev=highest;
+    for(let i=0;i<8;i++){
+      const pos=path[i],r=ranks[pos];
+      if(!r||r>prev||r<Math.max(6,highest-5))break;
+      locked|=1<<pos;
+      prev=r;
+    }
+  }
+  const bottomCorner=i=>i===12||i===15;
+  const dist=i=>anchor!==-1?AUTO_DIST[i][anchor]:Math.min(AUTO_DIST[i][12],AUTO_DIST[i][15]);
+  const vertical=direction==='up'||direction==='down';
+  const reverse=direction==='right'||direction==='down';
+  for(let line=0;line<4;line++){
+    const slots=[];
+    for(let k=0;k<4;k++){
+      const j=reverse?3-k:k;
+      slots.push(vertical?j*4+line:line*4+j);
+    }
+    const tiles=slots.filter(i=>ranks[i]);
+    let dest=0;
+    for(let i=0;i<tiles.length;i++){
+      const from=tiles[i],r=ranks[from],to=slots[dest++];
+      if(i+1<tiles.length&&r===ranks[tiles[i+1]]&&r<52){
+        if(r===highest)info.maxMerged=true;
+        i++;continue;
+      }
+      if(from===to||r<Math.max(6,highest-5))continue;
+      if(r===highest){
+        info.maxMoved++;
+        // A deliberate transfer into a lower corner (or closer to an unoccupied
+        // lower corner) is useful. Leaving a settled lower corner is exceptional.
+        if(bottomCorner(from))info.tier=Math.max(info.tier,3);
+        else if(anchor===-1&&(bottomCorner(to)||(to>>2)>=(from>>2)&&dist(to)<dist(from)))info.improvedAnchor=true;
+        else info.tier=Math.max(info.tier,2);
+      }else if(from>=12&&to<12&&r>=threshold){
+        info.foundationMoved++;
+        info.tier=Math.max(info.tier,2);
+      }else if((locked&(1<<from))||(r>=threshold&&from>=8&&(to>>2)<(from>>2))){
+        info.foundationMoved++;
+        info.tier=Math.max(info.tier,1);
+      }
+    }
+  }
+  return info;
+}
+
+// Enumerate every immediate spawn; a board with two or more empty cells cannot
+// become terminal after a single spawn. No sampling or favourable-spawn bias.
+function spawnEach(rows,visit){
+  const blanks=[];
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++)if(((rows[r]>>>(c*6))&63)===0)blanks.push([r,c]);
+  if(!blanks.length){visit(rows,1);return;}
+  const n=blanks.length;
+  for(const [r,c] of blanks){
+    const shift=c*6,board=rows.slice();
+    board[r]=rows[r]|(1<<shift);visit(board,.9/n);
+    board[r]=rows[r]|(2<<shift);visit(board,.1/n);
+  }
+}
+function spawnDeath(rows){
+  let empty=0;
+  for(const r of rows)empty+=autoRow(r).empty;
+  if(empty>=2)return 0;
+  let risk=0;
+  spawnEach(rows,(b,p)=>{if(!autoMobility(b))risk+=p;});
+  return risk;
+}
+function formationRisk(next){
+  let immediate=0,twoPly=0,forcedBreak=0;
+  spawnEach(next,(b,p)=>{
+    let best=1,protectedBest=1,legal=false;
+    for(const direction of AUTO_DIRS){
+      const m=autoMoveRows(b,direction);
+      if(!m)continue;
+      legal=true;
+      const risk=spawnDeath(m.next);
+      best=Math.min(best,risk);
+      if(formationMoveGuard(b,direction).tier===0)protectedBest=Math.min(protectedBest,risk);
+      if(best===0&&protectedBest===0)break;
+    }
+    if(!legal)immediate+=p;
+    twoPly+=p*best;
+    forcedBreak+=p*protectedBest;
+  });
+  return {immediate,twoPly,forcedBreak};
+}
+
+// Hard root gate, shared by both speed modes and the worker fallback.
+// A high evaluation alone cannot override a safe foundation-preserving move.
+// Compare all legal moves globally, after the parallel searches have finished.
+function guardMoves(board,result){
+  const rows=autoEncode(board),highest=Math.max(...autoRanks(rows));
+  const directions=result.directions.filter(d=>AUTO_DIRS.includes(d)&&autoMoveRows(rows,d));
+  if(!directions.length)return {choices:[],tier:0,excluded:0,details:[]};
+  if(highest<7)return {choices:directions.slice(),tier:0,excluded:0,details:[]};
+  const details=directions.map((direction,i)=>{
+    const m=autoMoveRows(rows,direction),guard=formationMoveGuard(rows,direction),risk=formationRisk(m.next);
+    const raw=result.values?.[i];
+    return {direction,...guard,...risk,value:Number.isFinite(raw)?raw:autoEvaluateRows(m.next),order:i};
+  });
+  // First avoid immediate terminal states, then avoid predictable next-turn traps.
+  const immediate=Math.min(...details.map(d=>d.immediate));
+  const safeNow=details.filter(d=>d.immediate<=immediate+1e-8);
+  const nextRisk=Math.min(...safeNow.map(d=>d.twoPly));
+  const survival=safeNow.filter(d=>d.twoPly<=nextRisk+.02);
+  const best=Math.max(...survival.map(d=>d.value));
+  // Terminal values use -100000; a difference of this size signals material
+  // long-horizon danger, not merely a better-looking arrangement.
+  const viable=survival.filter(d=>d.value>=best-1600);
+  const tier=Math.min(...viable.map(d=>d.tier));
+  const allowed=viable.filter(d=>d.tier===tier);
+  const adjusted=d=>d.value-110*d.forcedBreak+50*Number(d.maxMerged)+18*Number(d.improvedAnchor)-8*d.foundationMoved;
+  allowed.sort((a,b)=>adjusted(b)-adjusted(a)||a.order-b.order);
+  return {choices:allowed.map(d=>d.direction),tier,excluded:details.length-allowed.length,details};
 }
 
 function rank(board,options={}){
@@ -974,7 +1119,7 @@ function rank(board,options={}){
   }
   return {directions:ranked.map(x=>x.direction),depth:completed,nodes,values:ranked.map(x=>Math.round(x.value*100)/100),protection:ranked.map(x=>Math.round(roots.find(r=>r.direction===x.direction).protection*100)/100),levels};
 }
-return {rank,autoEncode,autoDecode,autoMoveRows,autoMobility,autoEvaluateRows,protectionCost,bottomLayerScore};
+return {rank,autoEncode,autoDecode,autoMoveRows,autoMobility,autoEvaluateRows,protectionCost,bottomLayerScore,formationMoveGuard,formationRisk,guardMoves};
 }
 const geniusEngine=createGeniusEngine();
 
@@ -1066,7 +1211,8 @@ const autoSearch=(()=>{
   function completePhase(result){
     const q=request;
     if(!q)return;
-    if(q.phase===1&&needsAutoReview(result,q.policy)){
+    const guard=q.phase===1&&q.policy.adaptive?geniusEngine.guardMoves(q.board,result):null;
+    if(q.phase===1&&(needsAutoReview(result,q.policy)||(guard&&guard.choices.length&&guard.choices[0]!==result.directions[0]&&result.depth<6))){
       q.firstResult=result;
       q.phase=2;
       el('autoThinking').textContent='AI：候補が拮抗・追加の先読み中…（'+result.depth+' 手から）';
@@ -1495,14 +1641,16 @@ async function autoStep(){
       const result=await autoSearch.search(state.grid);
       if(!auto.running||autoSearch.epoch()!==epoch||!result)return;
       if(result.error)throw Error(result.error);
-      const choices=result.directions.filter(d=>AUTO_DIRS.includes(d)&&calculateMove(grid,d).changed);
+      // Never reintroduce excluded destructive moves through rewind or retry.
+      const guard=geniusEngine.guardMoves(state.grid,result);
+      const choices=guard.choices.filter(d=>calculateMove(grid,d).changed);
       if(!choices.length){recoverAuto();return;}
       if(auto.rotation&&choices.length>1){
-        const bestValue=result.values?.[0];
+        const bestValue=result.values?.[result.directions.indexOf(choices[0])];
         const eligible=Number.isFinite(bestValue)?choices.filter(d=>{
           const index=result.directions.indexOf(d);
           const value=result.values[index];
-          return Number.isFinite(value)&&bestValue-value<=Math.max(20,Math.abs(bestValue)*.015);
+          return Number.isFinite(value)&&Math.abs(bestValue-value)<=Math.max(12,Math.min(35,Math.abs(bestValue)*.008));
         }):choices.slice(0,1);
         if(eligible.length>1){
           const next=eligible[auto.rotation%eligible.length];
@@ -1511,10 +1659,10 @@ async function autoStep(){
         }
       }
       auto.rotation=0;
-      frame={state,choices};
+      frame={state,choices,guardTier:guard.tier,guardExcluded:guard.excluded};
       auto.history.push(frame);
       if(auto.history.length>AUTO_HISTORY_LIMIT)auto.history.shift();
-      el('autoThinking').textContent=result.forced?'AI：唯一の合法手を即時選択 ／ 大タイル保護':'AI：'+result.depth+' 手先まで比較 ／ '+result.nodes.toLocaleString()+' 探索ノード ／ '+(result.fallback?'互換モード':result.workers+'並列')+' ／ 大タイル保護'+(result.reviewed?' ／ 深読み済み':'');
+      el('autoThinking').textContent=result.forced?'AI：唯一の合法手を即時選択 ／ 大タイル保護':'AI：'+result.depth+' 手先まで比較 ／ '+result.nodes.toLocaleString()+' 探索ノード ／ '+(result.fallback?'互換モード':result.workers+'並列')+' ／ '+(guard.tier===0?'土台固定優先（除外 '+guard.excluded+'手）':'保護緩和・詰み回避')+(result.reviewed?' ／ 深読み済み':'');
     }
     const direction=frame.choices.shift();
     if(!direction){recoverAuto();return;}
