@@ -14,5 +14,42 @@ const games=[
 const $=id=>document.getElementById(id);let current=null,returnFocus=null;
 for(const g of games){const b=document.createElement('button');b.className='card';b.dataset.category=g.category;b.style.setProperty('--accent',g.color);b.innerHTML=`<div class="art"><img src="assets/thumbnails/${g.id}.jpg" alt="" width="640" height="360" loading="lazy" decoding="async"></div><div class="info"><small>${g.category.toUpperCase()}</small><h2>${g.name}</h2><p>${g.description}</p><span class="play">PLAY NOW ↗</span></div>`;b.onclick=()=>{returnFocus=b;location.hash=g.id};$('games').append(b)}
 for(const b of document.querySelectorAll('[data-filter]'))b.onclick=()=>{for(const t of document.querySelectorAll('[data-filter]'))t.setAttribute('aria-pressed',String(t===b));for(const card of document.querySelectorAll('.card'))card.hidden=b.dataset.filter!=='all'&&card.dataset.category!==b.dataset.filter};
-function route(){const game=games.find(g=>g.id===location.hash.slice(1));if(game?.id===current?.id)return;if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});$('stage').replaceChildren();current=game||null;$('lobby').hidden=!!game;$('player').hidden=!game;document.title=game?game.name+' / MINI GAMES':'MINI GAMES / Arcade';if(!game){returnFocus?.focus();return}const frame=document.createElement('iframe');frame.title=game.name;frame.src=game.src||'games/'+game.id+'/index.html';frame.allow='fullscreen; autoplay';frame.setAttribute('allowfullscreen','');frame.onload=()=>frame.contentWindow.focus();$('gameTitle').textContent=game.name;$('stage').append(frame)}
-$('back').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);route()};$('reload').onclick=()=>{if(confirm('ゲームを再起動しますか？未保存の進行は失われます。')){const frame=$('stage').querySelector('iframe');if(frame)frame.src=frame.src}};$('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('player').requestFullscreen)await $('player').requestFullscreen();else $('fullscreen').textContent='このブラウザでは非対応'}catch{$('fullscreen').textContent='全画面にできません'}};addEventListener('hashchange',route);route();
+// Never detach a running 2048 iframe; moving an iframe in the DOM also reloads it.
+function keepRunning2048(frame){
+  if(frame.dataset.gameId!=='2048')return false;
+  try{
+    const read=frame.contentWindow?.is2048AutoRunning;
+    if(typeof read==='function')return read()===true;
+    return sessionStorage.getItem('2048_autoplay_active_v1')==='1';
+  }catch(error){return false;}
+}
+function route(){
+  const game=games.find(g=>g.id===location.hash.slice(1));
+  if(game?.id===current?.id)return;
+  if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});
+  const stage=$('stage');
+  let frame=null;
+  for(const child of Array.from(stage.querySelectorAll('iframe'))){
+    if(game&&child.dataset.gameId===game.id){frame=child;continue;}
+    if(keepRunning2048(child)){child.hidden=true;continue;}
+    child.remove();
+  }
+  current=game||null;
+  $('lobby').hidden=!!game;
+  $('player').hidden=!game;
+  document.title=game?game.name+' / MINI GAMES':'MINI GAMES / Arcade';
+  if(!game){returnFocus?.focus();return;}
+  if(!frame){
+    frame=document.createElement('iframe');
+    frame.dataset.gameId=game.id;
+    frame.title=game.name;
+    frame.src=game.src||'games/'+game.id+'/index.html';
+    frame.allow='fullscreen; autoplay';
+    frame.setAttribute('allowfullscreen','');
+    frame.onload=()=>{if(current?.id===game.id&&!frame.hidden)frame.contentWindow?.focus();};
+    stage.append(frame);
+  }
+  frame.hidden=false;
+  $('gameTitle').textContent=game.name;
+}
+$('back').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);route()};$('reload').onclick=()=>{if(confirm('ゲームを再起動しますか？未保存の進行は失われます。')){const frame=Array.from($('stage').querySelectorAll('iframe')).find(f=>!f.hidden&&f.dataset.gameId===current?.id);if(frame)frame.src=frame.src}};$('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('player').requestFullscreen)await $('player').requestFullscreen();else $('fullscreen').textContent='このブラウザでは非対応'}catch{$('fullscreen').textContent='全画面にできません'}};addEventListener('hashchange',route);route();
