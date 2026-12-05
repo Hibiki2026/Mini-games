@@ -34,9 +34,9 @@ const blastAuto = (() => {
  }
 
  function saveTab() {
-  if (!running || state.busy || state.over) return;
+  if (!running || state.busy) return;
   try {
-   sessionStorage.setItem(storageKey, JSON.stringify({position:snapshot(), speed:$("autoSpeed").value, turns, rewinds}));
+   sessionStorage.setItem(storageKey, JSON.stringify({position:snapshot(), over:state.over, history, speed:$("autoSpeed").value, turns, rewinds}));
   } catch {}
  }
 
@@ -148,10 +148,12 @@ const blastAuto = (() => {
  function recover() {
   while (history.length) {
    const frame = history.pop();
+   if (!frame.remaining.length) continue;
    const alternative = frame.remaining.shift();
    // Restore a fresh copy so trying one alternative cannot modify the next.
-   restore(JSON.parse(frame.position));
+   restore(JSON.parse(frame.code).data);
    if (frame.remaining.length) history.push(frame);
+   saveTab();
    if (play(alternative, true)) {
     status("別の置き方で再挑戦中");
     return;
@@ -166,11 +168,15 @@ const blastAuto = (() => {
   if (!running) return;
   const [move, ...remaining] = result.moves;
   if (!move) { recover(); return; }
-  if (remaining.length) {
-   history.push({position:JSON.stringify(snapshot()), remaining});
+  {
+   const code = JSON.stringify({format:"mini-games-transfer", version:1, game:"block-blast", kind:"progress", data:snapshot()});
+   // A forced last placement can draw a different hand on a second attempt.
+   if (!remaining.length && move.type === "hand" && state.hand.filter(Boolean).length === 1) remaining.push(move);
+   history.push({code, remaining});
    if (history.length > 40) history.shift();
   }
   $("autoThinking").textContent = result.depth + "手先まで比較 ／ " + result.nodes.toLocaleString() + " 通りの配置を探索";
+  saveTab();
   if (!play(move)) recover();
  }
 
@@ -212,10 +218,11 @@ const blastAuto = (() => {
   } catch { fallback(); }
  }
 
- function begin() {
+ function begin(savedHistory = []) {
   globalThis.MiniRank?.auto();
   running = true;
   history.length = 0;
+  history.push(...savedHistory.slice(-40));
   localSearch = false;
   selected = drag = null;
   ghost.hidden = true;
@@ -257,7 +264,8 @@ const blastAuto = (() => {
    if (Object.hasOwn(speeds, saved.speed)) $("autoSpeed").value = saved.speed;
    turns = saved.turns;
    rewinds = saved.rewinds;
-   begin();
+   state.over = Boolean(saved.over);
+   begin(saved.history || []);
   } catch {
    try { sessionStorage.removeItem(storageKey); } catch {}
    if (state) showModeMenu();
