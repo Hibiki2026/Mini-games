@@ -69,7 +69,7 @@ function bootSwayFruit(){
     }
     // Continuous spray where the moving water meets the hull.
     for(const side of [-1,1]){
-      const p=m.world(side*(HALF-12),19),water=m.waterY(p.x);
+      const p=m.world(side*(HALF+53),side===1?12:25),water=m.waterY(p.x);
       const wet=Math.max(0,Math.min(1,(p.y-water+26)/34));
       if(wet<=0)continue;
       for(let i=0;i<14;i++){
@@ -106,6 +106,116 @@ function bootSwayFruit(){
     ctx.font=Math.round(r*1.48)+'px system-ui, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(f.icon,0,r*.06);
     ctx.restore();
   }
+  // Draw the boat in its local rotating coordinate system. The open cargo
+  // deck remains exactly the same size as the physical floor and side walls.
+  function shape(points,fill,stroke,width=1){
+    ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);
+    for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);
+    ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+    if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();}
+  }
+  function roundBox(x,y,w,h,r,fill,stroke){
+    ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+    ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+    ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+    ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
+    ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();}
+  }
+  function hullOutline(){
+    ctx.beginPath();ctx.moveTo(-313,-9);
+    ctx.quadraticCurveTo(-304,-19,-267,-14);ctx.lineTo(246,-14);
+    ctx.quadraticCurveTo(280,-16,321,-42);
+    ctx.quadraticCurveTo(316,15,279,54);
+    ctx.quadraticCurveTo(250,83,203,87);
+    ctx.lineTo(-220,87);ctx.quadraticCurveTo(-295,78,-313,-9);
+    ctx.closePath();
+  }
+  function drawShip(t,cfg){
+    // Curved bow, rounded stern, deep hull and contrasting waterline.
+    ctx.save();ctx.lineJoin='round';
+    const hull=ctx.createLinearGradient(0,-15,0,90);
+    hull.addColorStop(0,'#446d85');hull.addColorStop(.22,'#284e70');
+    hull.addColorStop(.67,'#173654');hull.addColorStop(1,'#112a43');
+    hullOutline();ctx.fillStyle=hull;ctx.fill();ctx.strokeStyle='#132d46';ctx.lineWidth=4;ctx.stroke();
+    ctx.save();hullOutline();ctx.clip();
+    const red=ctx.createLinearGradient(0,44,0,90);red.addColorStop(0,'#c45a48');red.addColorStop(1,'#773d42');
+    ctx.fillStyle=red;ctx.fillRect(-330,44,670,52);
+    ctx.fillStyle='#f7e7c5';ctx.fillRect(-330,9,670,8);
+    ctx.fillStyle='rgba(255,255,255,.14)';ctx.fillRect(-330,18,670,2);
+    ctx.strokeStyle='rgba(5,24,42,.26)';ctx.lineWidth=1;
+    for(let x=-288;x<310;x+=43){ctx.beginPath();ctx.moveTo(x,19);ctx.lineTo(x-8,84);ctx.stroke();}
+    ctx.restore();
+    // The front deck cap and rear landing are clearly separate from the playable hold.
+    shape([[-315,-10],[-270,-22],[236,-22],[319,-42],[309,-15],[272,0],[-286,0]],'#e6c391','#704a39',2);
+    shape([[-282,-3],[283,-3],[264,10],[-273,10]],'#8d5d39','#67412d',2);
+    ctx.fillStyle='#f7d5a0';ctx.fillRect(-HALF,-4,HALF*2,7);
+    ctx.strokeStyle='rgba(108,65,36,.45)';ctx.lineWidth=1.2;
+    for(let x=-HALF+18;x<HALF;x+=27){ctx.beginPath();ctx.moveTo(x,-4);ctx.lineTo(x+4,3);ctx.stroke();}
+    // Wheelhouse and bridge sit aft, outside the cargo area.
+    const cabin=ctx.createLinearGradient(-313,0,-242,0);
+    cabin.addColorStop(0,'#c0d6db');cabin.addColorStop(.45,'#fff8e7');cabin.addColorStop(1,'#d9e5e4');
+    roundBox(-308,-95,68,83,6,cabin,'#385567');
+    roundBox(-314,-102,78,12,4,'#273e59','#193249');
+    roundBox(-300,-82,24,23,3,'#2a5972','#668394');
+    roundBox(-270,-82,23,23,3,'#2a5972','#668394');
+    ctx.strokeStyle='rgba(218,250,255,.7)';ctx.lineWidth=2;
+    for(const x of [-298,-268]){ctx.beginPath();ctx.moveTo(x,-65);ctx.lineTo(x+14,-79);ctx.stroke();}
+    roundBox(-292,-45,22,33,3,'#86a5ad','#607f87');
+    ctx.fillStyle='#dcc28a';ctx.fillRect(-275,-29,3,4);
+    roundBox(-300,-131,23,29,3,'#d6634f','#563f42');
+    ctx.fillStyle='#253d51';ctx.fillRect(-300,-129,23,8);
+    // Small antenna, mast, pennant and navigation light.
+    ctx.strokeStyle='#e1e6df';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-255,-102);ctx.lineTo(-255,-164);ctx.stroke();
+    ctx.strokeStyle='#6a8391';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-269,-153);ctx.lineTo(-240,-153);ctx.stroke();
+    const f=Math.sin(t*4)*3;
+    shape([[-253,-163],[-221,-158+f],[-237,-150],[-253,-145]],'#ef6e53','#a4443e');
+    ctx.fillStyle='#fff0ac';ctx.beginPath();ctx.arc(-255,-164,3.5,0,Math.PI*2);ctx.fill();
+    // A short raised bow with a mooring cleat, not an extra cargo wall.
+    ctx.strokeStyle='#d5dfdb';ctx.lineWidth=3;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(244,-17);ctx.lineTo(252,-31);ctx.lineTo(287,-42);ctx.lineTo(307,-47);ctx.stroke();
+    for(const x of [255,279,303]){ctx.beginPath();ctx.moveTo(x,-31-(x-255)*.32);ctx.lineTo(x,-18-(x-255)*.32);ctx.stroke();}
+    ctx.strokeStyle='#30465b';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(265,-15);ctx.lineTo(286,-21);ctx.stroke();
+    // Portholes with glass highlights and brass rims.
+    for(const x of [-207,-171,171,207]){
+      ctx.fillStyle='#e6cb97';ctx.beginPath();ctx.arc(x,32,9,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#12334b';ctx.beginPath();ctx.arc(x,32,6.3,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#8dccdb';ctx.beginPath();ctx.ellipse(x-1.8,30.5,2.5,1.4,-.6,0,Math.PI*2);ctx.fill();
+    }
+    // Lifebuoys flank the ship's name.
+    for(const x of [-113,113]){
+      ctx.lineWidth=5;ctx.strokeStyle='#f2ece0';ctx.beginPath();ctx.arc(x,31,11,0,Math.PI*2);ctx.stroke();
+      ctx.strokeStyle='#ec7658';ctx.lineWidth=5;
+      for(let n=0;n<4;n++){ctx.beginPath();ctx.arc(x,31,11,n*Math.PI/2-.28,n*Math.PI/2+.28);ctx.stroke();}
+    }
+    ctx.fillStyle='#f7eac9';ctx.font='800 19px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('FRUIT CARGO',0,30);
+    ctx.font='700 10px system-ui,sans-serif';ctx.fillStyle='#bdd8e4';ctx.fillText('FC - 012',0,47);
+    // Anchor and hawsehole at the bow.
+    ctx.strokeStyle='#e7d4aa';ctx.lineWidth=2.7;ctx.lineCap='round';
+    ctx.beginPath();ctx.arc(267,5,3,0,Math.PI*2);ctx.moveTo(267,8);ctx.lineTo(267,29);ctx.moveTo(261,14);ctx.lineTo(273,14);
+    ctx.moveTo(256,22);ctx.quadraticCurveTo(256,30,267,32);ctx.quadraticCurveTo(278,30,278,22);ctx.stroke();
+    ctx.restore();
+    // Faint cargo hold backdrop; keeps fruit and aiming guide readable.
+    const hold=ctx.createLinearGradient(0,-cfg.wall,0,0);
+    hold.addColorStop(0,'rgba(235,231,210,.035)');hold.addColorStop(1,'rgba(119,81,43,.15)');
+    ctx.fillStyle=hold;ctx.fillRect(-HALF,-cfg.wall,HALF*2,cfg.wall);
+  }
+  function drawCargoRails(cfg){
+    ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+    // These inner edges align with the physical sidewalls and the floor.
+    for(const side of [-1,1]){
+      const x=side*HALF,top=-cfg.wall;
+      ctx.fillStyle='#9a673f';ctx.fillRect(x-5,top,10,cfg.wall);
+      ctx.fillStyle='#f1cc92';ctx.fillRect(x-3,top+4,5,cfg.wall-4);
+      ctx.fillStyle='#304b5c';
+      for(let y=top+18;y<-8;y+=28){ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fill();}
+      roundBox(x-9,top-5,18,9,3,'#f4d7a6','#835c42');
+    }
+    ctx.fillStyle='#a56d43';ctx.fillRect(-HALF-7,0,HALF*2+14,8);
+    ctx.fillStyle='#f4d49e';ctx.fillRect(-HALF-7,0,HALF*2+14,3);
+    ctx.strokeStyle='rgba(110,69,40,.48)';ctx.lineWidth=1;
+    for(let x=-HALF+26;x<HALF;x+=33){ctx.beginPath();ctx.moveTo(x,1);ctx.lineTo(x+3,7);ctx.stroke();}
+    ctx.restore();
+  }
   function draw(t){
     const s=m.state,cfg=m.levels[s.level];
     ctx.clearRect(0,0,W,H);
@@ -139,20 +249,14 @@ function bootSwayFruit(){
       ctx.stroke();
     }
     ctx.save();ctx.translate(CX,CY+m.seaMotion().heave);ctx.rotate(s.angle);
-    ctx.fillStyle='#253f60';ctx.strokeStyle='#1e334c';ctx.lineWidth=3;
-    ctx.beginPath();ctx.moveTo(-HALF-13,0);ctx.lineTo(HALF+13,0);ctx.lineTo(HALF-45,55);ctx.quadraticCurveTo(0,77,-HALF+45,55);ctx.closePath();ctx.fill();ctx.stroke();
-    ctx.fillStyle='#f7bc64';ctx.fillRect(-HALF-9,-7,HALF*2+18,13);
-    ctx.fillStyle='rgba(255,223,155,.18)';ctx.fillRect(-HALF,-cfg.wall,HALF*2,cfg.wall);
+    drawShip(t,cfg);
     if(!s.over&&s.cool<=0){
       const f=m.fruits[s.current];
       ctx.save();ctx.strokeStyle='rgba(36,75,93,.40)';ctx.lineWidth=1.8;ctx.setLineDash([6,8]);ctx.beginPath();ctx.moveTo(s.aim,SPAWN+f.r);ctx.lineTo(s.aim+Math.tan(s.angle)*(-SPAWN-f.r),-2);ctx.stroke();ctx.restore();
       drawFruit({level:s.current,x:s.aim,y:SPAWN},true);
     }
     for(const b of s.fruits)drawFruit(b);
-    ctx.lineCap='round';ctx.strokeStyle='#8a532e';ctx.lineWidth=13;ctx.beginPath();ctx.moveTo(-HALF,-cfg.wall);ctx.lineTo(-HALF,0);ctx.lineTo(HALF,0);ctx.lineTo(HALF,-cfg.wall);ctx.stroke();
-    ctx.strokeStyle='#edb66b';ctx.lineWidth=7;ctx.stroke();
-    ctx.strokeStyle='#ffe3a6';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-HALF-5,-cfg.wall);ctx.lineTo(-HALF+5,-cfg.wall);ctx.moveTo(HALF-5,-cfg.wall);ctx.lineTo(HALF+5,-cfg.wall);ctx.stroke();
-    ctx.fillStyle='#f6d394';ctx.font='800 16px system-ui';ctx.textAlign='center';ctx.fillText('FRUIT  CARGO',0,35);
+    drawCargoRails(cfg);
     ctx.restore();
     drawOcean(t,cfg);
   }
