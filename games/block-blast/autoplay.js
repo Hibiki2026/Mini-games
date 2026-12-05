@@ -57,8 +57,26 @@ const blastAuto = (() => {
   }, speed().delay);
  }
 
+ function transferCode() {
+  return JSON.stringify({format:"mini-games-transfer", version:1, game:"block-blast", kind:"progress", data:snapshot()});
+ }
+
+ function showCode() {
+  if (state.busy || state.over) return;
+  $("autoCode").value = transferCode();
+  $("copyAutoCode").disabled = false;
+ }
+
+ $("copyAutoCode").addEventListener("click", async () => {
+  const area = $("autoCode");
+  const code = area.value;
+  try { await navigator.clipboard.writeText(code); }
+  catch { window.prompt("この引き継ぎコードをコピーしてね", code); }
+ });
+
  function afterTurn() {
   if (!running) return;
+  showCode();
   saveTab();
   schedule();
  }
@@ -152,6 +170,7 @@ const blastAuto = (() => {
    const alternative = frame.remaining.shift();
    // Restore a fresh copy so trying one alternative cannot modify the next.
    restore(JSON.parse(frame.code).data);
+   showCode();
    if (frame.remaining.length) history.push(frame);
    saveTab();
    if (play(alternative, true)) {
@@ -169,7 +188,7 @@ const blastAuto = (() => {
   const [move, ...remaining] = result.moves;
   if (!move) { recover(); return; }
   {
-   const code = JSON.stringify({format:"mini-games-transfer", version:1, game:"block-blast", kind:"progress", data:snapshot()});
+   const code = transferCode();
    // A forced last placement can draw a different hand on a second attempt.
    if (!remaining.length && move.type === "hand" && state.hand.filter(Boolean).length === 1) remaining.push(move);
    history.push({code, remaining});
