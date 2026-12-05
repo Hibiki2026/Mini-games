@@ -212,12 +212,12 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 
 <div class="section" id="autoPanel">
   <h2>🤖 天才AI 自動プレイ</h2>
-  <p>天才AIが複数のWorkerで候補を並列比較し、最大12手の先読みで、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。最大タイルを角から動かす手や大きなタイルの配置を崩す手は強く減点します。下の段ほど大きく、上の段ほど小さくなる横向きの蛇行配置を優先します。左右どちらの角も利用できます。合体・詰み回避に必要な手は選択できます。最強・高速は候補手の順位が安定した場合だけ即決し、迷う場面では自動で深く読み直します。実際の深さと速度は盤面や端末性能で変わります。達成値や探索回数で停止せず、詰んだら保存盤面から別の手を繰り返し試します。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
+  <p>天才AIが複数のWorkerで候補を並列比較し、最大12手の先読みで、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。最大タイルを角から動かす手や大きなタイルの配置を崩す手は強く減点します。下の段ほど大きく、上の段ほど小さくなる横向きの蛇行配置を優先します。左右どちらの角も利用できます。合体・詰み回避に必要な手は選択できます。最強・高速は候補手の順位が安定した場合だけ即決し、迷う場面では自動で深く読み直します。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。達成値や探索回数で停止せず、詰んだら保存盤面から別の手を繰り返し試します。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
   <div class="auto-controls">
     <button id="autoStart" onclick="startAuto()">▶ 自動プレイ開始</button>
     <button id="autoStop" class="secondary" onclick="stopAuto('手動で停止しました。')" disabled>■ ストップ</button>
     <label for="autoSpeed">速度
-      <select id="autoSpeed"><option value="5" selected>最強・高速（品質優先）</option><option value="250">最強・じっくり</option><option value="80">標準</option><option value="25">高速</option></select>
+      <select id="autoSpeed"><option value="5" selected>最強・高速</option><option value="250">最強・普通</option></select>
     </label>
   </div>
   <p class="auto-status" id="autoStatus" role="status">停止中。開始にはパスワードが必要です。</p>
@@ -982,7 +982,7 @@ function autoQualityPolicy(board,speed,workers){
   const flat=board.flat(),empty=flat.filter(v=>!v).length,max=Math.max(...flat);
   const cramped=empty<=3,late=max>=8192;
   if(speed!==5){
-    const base=speed===25?180:speed===250?1300:550;
+    const base=1300;
     return {adaptive:false,first:Math.min(2400,base+(cramped?Math.round(base*.65):empty<=6?Math.round(base*.25):0)),extra:0,minimum:1,margin:0};
   }
   const first=empty>=7?110:empty>=4?190:empty>=2?300:420;
@@ -1206,7 +1206,7 @@ function clearAutoTimer(){
 function scheduleAuto(retryDelay=0){
   if(!auto.running||auto.paused||auto.timer!==null||autoSearch.busy())return;
   const speed=Number(el('autoSpeed').value);
-  const delay=retryDelay||([5,25,80,250].includes(speed)?speed:80);
+  const delay=retryDelay||(speed===5?5:250);
   const epoch=autoSearch.epoch();
   auto.timerDue=Date.now()+delay;
   const timer=setTimeout(()=>{
