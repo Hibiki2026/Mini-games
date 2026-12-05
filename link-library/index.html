@@ -25,10 +25,25 @@ body{background:var(--bg)}.shell{max-width:1120px;padding:clamp(16px,3vw,28px)}h
 #last .item{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0}
 #last .info{flex:1;min-width:120px;padding:14px 16px}
 @media(max-width:520px){.cards{grid-template-columns:minmax(0,1fr)}.item .info{padding:14px 14px 4px}.item .actions{padding:8px 14px 12px}#last .info{flex-basis:100%}}
+
+/* Folder-first library home, with accessible multicolour folder tiles. */
+.folders{grid-template-columns:repeat(auto-fill,minmax(min(100%,205px),1fr));gap:14px;margin:4px 0 20px}
+.folder-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:13px;min-height:145px;padding:20px 18px 17px;border:1px solid var(--folder-stroke,#486478);background:linear-gradient(135deg,var(--folder-bg,#203d49),#122334);border-radius:15px;overflow:hidden;color:#edf8fb;text-align:left;transition:transform .15s,border-color .15s}
+.folder-card:hover{border-color:var(--folder-color,#b7f99c)}.folder-card:focus-visible{outline-color:var(--folder-color,#b7f99c)}
+.folder-card .folder-icon{width:50px;height:43px;color:var(--folder-color,#a6d6cd);display:block;flex:none;filter:drop-shadow(0 4px 8px #0003)}
+.folder-card strong{font-size:18px;line-height:1.4;font-weight:750;overflow-wrap:anywhere}
+.folder-card .muted{margin-top:3px;color:#c5d4df;font-size:13px}
+.folder-card .folder-arrow{position:absolute;right:17px;top:19px;color:var(--folder-color,#a6d6cd);font-size:22px;font-weight:500}
+.folder-card>div{width:100%;min-width:0}
+.folders>.empty{grid-column:1/-1}
+@media(hover:hover) and (pointer:fine){.folder-card:hover{transform:translateY(-2px)}}
+@media(max-width:600px){.folders{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.folder-card{padding:15px 12px;min-height:125px;gap:9px}.folder-card .folder-icon{width:43px;height:36px}.folder-card strong{font-size:16px}.folder-card .folder-arrow{right:12px;top:13px}}
+@media(max-width:300px){.folders{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.folder-card{transition:none}}
 </style></head>
 <body><div class="shell"><header><div class="brand"><div class="logo" aria-hidden="true">E</div><div><h1>エロハブ</h1><p class="muted">作品ライブラリ</p></div></div><div class="actions"><button id="settings">設定</button><button id="addFolder">＋ フォルダ</button><button class="primary" id="add">＋ 追加</button></div></header>
 <section class="hero"><span class="eyebrow">LIBRARY</span><h2>エロハブ</h2><p id="stats"></p></section><p id="warn" role="alert" hidden>ブラウザへの保存に失敗しました。設定からバックアップしてください。</p>
-<div class="layout"><nav id="nav" aria-label="分類"></nav><main><div class="tools"><input id="search" type="search" placeholder="題名・メモ・部屋を検索" aria-label="検索"><select id="sort" aria-label="並べ替え"><option value="new">追加順（新しい順）</option><option value="popular">閲覧数順</option><option value="fav">お気に入り優先</option><option value="recent">最近開いた順</option><option value="old">追加順（古い順）</option><option value="title">題名順</option></select><button id="refresh" aria-label="再読み込み">↻</button></div><div id="last"></div><div id="folderActions" class="folder-actions"></div><div id="folders" class="folders"></div><div class="section"><h2 id="heading"></h2><span class="muted" id="count"></span></div><div class="cards" id="cards"></div></main></div><footer>登録内容はこのブラウザ内だけに保存されます。別の端末への自動共有はありません。</footer></div>
+<div class="layout"><nav id="nav" aria-label="分類"></nav><main><div class="tools"><input id="search" type="search" placeholder="題名・メモ・部屋を検索" aria-label="検索"><select id="sort" aria-label="並べ替え"><option value="new">追加順（新しい順）</option><option value="popular">閲覧数順</option><option value="fav">お気に入り優先</option><option value="recent">最近開いた順</option><option value="old">追加順（古い順）</option><option value="title">題名順</option></select><button id="refresh" aria-label="再読み込み">↻</button></div><div id="last"></div><div id="folderActions" class="folder-actions"></div><div class="section"><h2 id="heading"></h2><span class="muted" id="count"></span></div><div id="folders" class="folders"></div><div class="cards" id="cards"></div></main></div><footer>登録内容はこのブラウザ内だけに保存されます。別の端末への自動共有はありません。</footer></div>
 <dialog id="editor"><form id="form"><div class="dialog-head"><h2 id="editorTitle">作品を追加</h2><button type="button" data-close="editor" aria-label="閉じる">×</button></div><label>題名（必須）<input id="title" maxlength="160" required placeholder="作品の題名"></label><label>保存先フォルダ<select id="folderSelect"></select></label><label>ジャンル<input id="genre" maxlength="60" list="genres" placeholder="未分類"><datalist id="genres"></datalist></label><label>メモ（任意）<textarea id="memo" maxlength="5000" placeholder="感想・説明・読みかけのページなど"></textarea></label><div class="linkhead"><h3>部屋・閲覧リンク</h3><button type="button" id="addLink">＋ リンク追加</button></div><p class="muted">同じ作品の別の部屋を追加できます。先頭のリンクを優先します。</p><div id="linkRows"></div><div id="mergeControls" hidden><button type="button" id="mergeWork">別の登録済み作品と統合</button></div><p id="err" role="alert"></p><div class="foot"><button type="button" data-close="editor">キャンセル</button><button class="primary" type="submit">保存する</button></div></form></dialog>
 <dialog id="folderDialog"><form id="folderForm"><div class="dialog-head"><h2 id="folderTitle">フォルダを作成</h2><button type="button" data-close="folderDialog" aria-label="閉じる">×</button></div><label>フォルダ名<input id="folderName" required maxlength="80" placeholder="フォルダの名前"></label><p id="folderError" role="alert" class="danger"></p><div class="foot"><button type="button" data-close="folderDialog">キャンセル</button><button class="primary" type="submit">保存する</button></div></form></dialog>
 <dialog id="sources"><div class="dialog-head"><h2 id="sourcesTitle">閲覧リンク</h2><button data-close="sources" aria-label="閉じる">×</button></div><p class="muted">別の部屋を選択できます。閲覧権限は元サイトの設定によります。</p><div id="sourceList"></div><div class="foot"><button class="primary" id="editSources">リンク追加・編集</button></div></dialog>
@@ -101,13 +116,45 @@ function showSources(x){sourceId=x.id;$("sourcesTitle").textContent=x.title+" �
 $("editSources").onclick=()=>{const x=state.items.find(y=>y.id===sourceId);$("sources").close();if(x)edit(x)};
 function card(x){const item=el("article","item"),info=el("div","info"),meta=el("div","meta"),actions=el("div","actions");info.append(el("h3","",x.title));if(x.folder)meta.append(el("span","tag","📁 "+folderName(x.folder)));if(x.genre!=="未分類")meta.append(el("span","tag",x.genre));meta.append(el("span","",x.links[0].room),el("span","source-count",x.links.length+"リンク"),el("span","",x.visits+"回"));info.append(meta);if(x.memo)info.append(el("p","memo",x.memo));
 const heart=btn(x.favorite?"♥":"♡","heart"+(x.favorite?" on":""),()=>{x.favorite=!x.favorite;change()});heart.setAttribute("aria-label","お気に入り");heart.setAttribute("aria-pressed",String(x.favorite));actions.append(heart,openLink(x,x.links[0]),btn("部屋 ("+x.links.length+")","",()=>showSources(x)),btn("編集","",()=>edit(x)),btn("削除","danger",()=>{if(confirm("「"+x.title+"」を一覧から削除しますか？")){state.items=state.items.filter(y=>y.id!==x.id);change("削除しました")}}));item.append(info,actions);return item}
-function render(){if(view==="folder"&&selected&&!state.folders.some(f=>f.id===selected)){view="all";selected=""}const n=$("nav"),count=fn=>state.items.filter(fn).length;n.replaceChildren(nav("すべて ("+state.items.length+")","all"),nav("♡ お気に入り ("+count(x=>x.favorite)+")","fav"),nav("◷ 最近開いた作品","recent"),el("span","label","フォルダ"),nav("フォルダなし ("+count(x=>!x.folder)+")","folder"));for(const f of state.folders)n.append(nav("📁 "+f.name+" ("+count(x=>x.folder===f.id)+")","folder",f.id));n.append(btn("＋ フォルダを作成","",()=>folderForm()),el("span","label","ジャンル"));for(const c of ["未分類",...state.categories])n.append(nav(c+" ("+count(x=>x.genre===c)+")","cat",c));n.append(btn("＋ ジャンル管理","",settings));
+
+const folderPalette=[
+ ["#77b9ff","#193958","#386b9c"],["#8ed8a0","#173f38","#38745b"],
+ ["#c4a1ff","#392c56","#765ba2"],["#ffd077","#493b29","#926e39"],
+ ["#7edce8","#193e4c","#3c7b86"],["#ff9eb8","#4c2a3d","#9b526c"],
+ ["#ff9f86","#4b302e","#9a594a"],["#d5e47d","#394329","#738343"],
+ ["#a8c5d8","#2a3a49","#62798c"]
+];
+const namedFolderColors={"VTuber":0,"原神":1,"スタレ":2,"ゼンゼロ":3,"ブルアカ":4,"東方":5,"Fate":6,"ポケモン":7,"その他":8};
+function folderTile(f,total){
+ const b=btn("","folder-card",()=>go("folder",f.id)),info=el("div");
+ let hash=0;for(const c of f.id||f.name)hash=(hash*31+c.codePointAt(0))>>>0;
+ const index=Object.hasOwn(namedFolderColors,f.name)?namedFolderColors[f.name]:hash%folderPalette.length;
+ const [color,bg,stroke]=folderPalette[index];
+ b.style.setProperty("--folder-color",color);b.style.setProperty("--folder-bg",bg);b.style.setProperty("--folder-stroke",stroke);
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 56 46");svg.setAttribute("class","folder-icon");svg.setAttribute("aria-hidden","true");
+ const back=document.createElementNS(svg.namespaceURI,"path");back.setAttribute("d","M5 7h15l6 6h24a3 3 0 0 1 3 3v23a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V10a3 3 0 0 1 2-3Z");back.setAttribute("fill","currentColor");back.setAttribute("opacity",".65");
+ const front=document.createElementNS(svg.namespaceURI,"path");front.setAttribute("d","M7 18h44a3 3 0 0 1 3 4l-4 17a5 5 0 0 1-5 4H8a5 5 0 0 1-5-5l2-17a3 3 0 0 1 2-3Z");front.setAttribute("fill","currentColor");
+ svg.append(back,front);
+ const arrow=el("span","folder-arrow","›");arrow.setAttribute("aria-hidden","true");info.append(el("strong","",f.name),el("span","muted",total+" 件"));b.append(svg,arrow,info);return b;
+}
+
+function render(){if(view==="folder"&&selected&&!state.folders.some(f=>f.id===selected)){view="all";selected=""}const n=$("nav"),count=fn=>state.items.filter(fn).length;n.replaceChildren(nav("すべて ("+(state.folders.length+(state.items.some(x=>!x.folder)?1:0))+")","all"),nav("♡ お気に入り ("+count(x=>x.favorite)+")","fav"),nav("◷ 最近開いた作品","recent"),el("span","label","フォルダ"),nav("フォルダなし ("+count(x=>!x.folder)+")","folder"));for(const f of state.folders)n.append(nav("📁 "+f.name+" ("+count(x=>x.folder===f.id)+")","folder",f.id));n.append(btn("＋ フォルダを作成","",()=>folderForm()),el("span","label","ジャンル"));for(const c of ["未分類",...state.categories])n.append(nav(c+" ("+count(x=>x.genre===c)+")","cat",c));n.append(btn("＋ ジャンル管理","",settings));
 $("stats").textContent=state.items.length+" 件の作品 ／ "+state.folders.length+" フォルダ ／ お気に入り "+count(x=>x.favorite)+" 件";$("sort").value=state.sort;const q=$("search").value.trim().toLowerCase();
 const items=state.items.filter(x=>(view==="all"||view==="fav"&&x.favorite||view==="recent"&&x.last||view==="cat"&&x.genre===selected||view==="folder"&&x.folder===selected)&&(!q||[x.title,x.memo,x.genre,folderName(x.folder),...x.links.flatMap(l=>[l.url,l.room])].some(s=>s.toLowerCase().includes(q))));items.sort(view==="recent"&&state.sort==="new"?sorts.recent:sorts[state.sort]);
-$("heading").textContent=view==="folder"?folderName(selected):view==="cat"?selected:{all:"すべての作品",fav:"お気に入り",recent:"最近開いた作品"}[view];$("count").textContent=items.length+" 件";$("cards").replaceChildren();$("last").replaceChildren();$("folders").replaceChildren();$("folderActions").replaceChildren();
-const last=state.items.filter(x=>x.last).sort(sorts.recent)[0];if(last&&view==="all"&&!q)$("last").append(el("p","","最後に開いた作品"),card(last));
-if(view==="all"&&!q)for(const f of state.folders){const b=btn("","folder-card",()=>go("folder",f.id)),info=el("div");info.append(el("strong","",f.name),el("span","muted",count(x=>x.folder===f.id)+" 件"));b.append(el("span","folder-icon","📁"),info);$("folders").append(b)}
-if(view==="folder"){const a=$("folderActions");a.append(btn("← すべての作品","",()=>go("all")),btn("＋ このフォルダに追加","primary",()=>edit()));if(selected){const f=state.folders.find(f=>f.id===selected);a.append(btn("名前変更","",()=>folderForm(f)),btn("フォルダ削除","danger",()=>{if(confirm("フォルダ「"+f.name+"」を削除しますか？中の作品はフォルダなしに移動します。")){for(const x of state.items)if(x.folder===f.id)x.folder="";state.folders=state.folders.filter(y=>y.id!==f.id);view="all";selected="";change("フォルダを削除しました")}}))}}
+$("heading").textContent=view==="folder"?folderName(selected):view==="cat"?selected:{all:"フォルダ一覧",fav:"お気に入り",recent:"最近開いた作品"}[view];$("count").textContent=items.length+" 件";$("cards").replaceChildren();$("last").replaceChildren();$("folders").replaceChildren();$("folderActions").replaceChildren();
+if(view==="all"){
+ const folders=state.folders.slice();if(state.items.some(x=>!x.folder))folders.push({id:"",name:"フォルダなし",created:0});
+ const matched=folders.filter(f=>!q||f.name.toLowerCase().includes(q)||items.some(x=>x.folder===f.id));
+ const stats=f=>{const entries=state.items.filter(x=>x.folder===f.id);return {visits:entries.reduce((n,x)=>n+x.visits,0),last:entries.reduce((n,x)=>Math.max(n,x.last),0),favorite:entries.some(x=>x.favorite),created:f.created,title:f.name}};
+ matched.sort((a,b)=>sorts[state.sort](stats(a),stats(b)));
+ $("count").textContent=matched.length+" フォルダ";$("search").placeholder="フォルダ・作品を検索";
+ for(const f of matched)$("folders").append(folderTile(f,count(x=>x.folder===f.id)));
+ if(!matched.length){const empty=el("div","empty");empty.append(el("h3","",q?"一致するフォルダがありません":"フォルダがありません"),el("p","",q?"検索条件を変更してみてください":"フォルダを作って作品を整理できます。"));if(!q)empty.append(btn("＋ フォルダを作成","primary",()=>folderForm()));$("folders").append(empty)}
+ $("genres").replaceChildren();for(const c of ["未分類",...state.categories])$("genres").append(option(c,c));
+ return;
+}
+$("search").placeholder="題名・メモ・部屋を検索";
+if(view==="folder"){const a=$("folderActions");a.append(btn("← フォルダ一覧","",()=>go("all")),btn("＋ このフォルダに追加","primary",()=>edit()));if(selected){const f=state.folders.find(f=>f.id===selected);a.append(btn("名前変更","",()=>folderForm(f)),btn("フォルダ削除","danger",()=>{if(confirm("フォルダ「"+f.name+"」を削除しますか？中の作品はフォルダなしに移動します。")){for(const x of state.items)if(x.folder===f.id)x.folder="";state.folders=state.folders.filter(y=>y.id!==f.id);view="all";selected="";change("フォルダを削除しました")}}))}}
 if(items.length)for(const x of items)$("cards").append(card(x));else{const empty=el("div","empty");empty.append(el("h3","",q?"一致する作品がありません":"作品がありません"),el("p","",q?"検索条件を変えてみてください":"URLを貼り付けて登録できます。"));if(!q&&view!=="fav"&&view!=="recent")empty.append(btn("＋ 作品を追加","primary",()=>edit()));$("cards").append(empty)}
 $("genres").replaceChildren();for(const c of ["未分類",...state.categories])$("genres").append(option(c,c))}
 function folderForm(f){folderEdit=f?.id||null;$("folderTitle").textContent=f?"フォルダ名を変更":"フォルダを作成";$("folderName").value=f?.name||"";$("folderError").textContent="";$("folderDialog").showModal()}
