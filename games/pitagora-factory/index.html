@@ -1,4 +1,6 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071321"><title>無限ピタゴラ工房</title><style>
+#catalog,#catalog *,.canvasbox,.canvasbox *{user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none!important}#catalog,.item,.item *{touch-action:none!important;-webkit-tap-highlight-color:transparent!important} .item .ico{width:56px;height:56px;display:block}.item .ico img{width:100%;height:100%;display:block;pointer-events:none;object-fit:contain}.item{min-height:104px;overscroll-behavior:contain}#pit3d{touch-action:none!important}#pit3d *{touch-action:none!important} 
+
 :root{font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN",sans-serif;color:#e9f5ff;background:#071321}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#173955,#071321 65%);min-height:100vh}button,input,select{font:inherit}button{cursor:pointer;border:1px solid #356078;background:#153348;color:#e7f8ff;border-radius:11px;padding:9px 12px}button:hover{background:#23506b}button:disabled{opacity:.4;cursor:not-allowed}button.active{background:#217c8b;border-color:#62e6de}button.primary{background:#09a996;color:#001e25;border-color:#62eeda;font-weight:800}input{background:#092334;border:1px solid #31526b;border-radius:9px;color:#fff;padding:10px;min-width:0}h1,h2,h3,p{margin:0}.shell{max-width:1620px;padding:16px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.top h1{font-size:clamp(22px,3vw,33px);letter-spacing:-.04em}.sub{color:#94b5c8;font-size:13px}.stats{display:flex;flex-wrap:wrap;gap:9px}.stat{min-width:99px;background:#102b3c;border:1px solid #244b5c;border-radius:12px;padding:8px 12px}.stat b{display:block;font-variant-numeric:tabular-nums;font-size:19px}.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px}.panel{background:#0b2233;border:1px solid #27475a;border-radius:15px;overflow:hidden}.toolbar{display:flex;gap:7px;flex-wrap:wrap;padding:10px;border-bottom:1px solid #27475a}.canvasbox{position:relative;padding:10px}.canvasbox canvas{width:100%;height:auto;aspect-ratio:12/7;display:block;background:#0b1f30;border-radius:12px;touch-action:none;cursor:crosshair}.hint{position:absolute;bottom:18px;left:20px;background:#061b28c9;color:#c4e6ed;padding:5px 10px;border-radius:8px;font-size:12px;pointer-events:none}.side{padding:13px;display:flex;flex-direction:column;gap:15px}.section h3{font-size:15px;margin-bottom:8px}.catalog{display:grid;grid-template-columns:1fr 1fr;gap:7px}.item{padding:9px 5px;min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}.item .ico{font-size:23px}.item small{font-size:11px;color:#9abccc}.item.locked{opacity:.55}.section{border-bottom:1px solid #284758;padding-bottom:12px}.section:last-child{border:0}.controls{display:flex;flex-wrap:wrap;gap:6px}.meter{height:9px;background:#1d4151;border-radius:9px;overflow:hidden;margin-top:7px}.meter i{display:block;height:100%;background:linear-gradient(90deg,#1cc8ac,#f7d36a);width:0}.mini{font-size:12px;color:#a2c4d4;line-height:1.5}.log{font-size:12px;color:#9de9cd;min-height:24px}.row{display:flex;gap:6px;align-items:center}.row input{flex:1;width:100%}#gallery{display:grid;gap:6px;max-height:240px;overflow:auto}.galleryCard{display:block;text-align:left;width:100%;font-size:12px}.galleryCard strong{display:block}.galleryCard small{color:#a0c4d5}dialog{background:#0c2335;color:#eaf7ff;border:1px solid #497287;border-radius:16px;max-width:min(94vw,560px);width:560px;padding:20px}dialog::backdrop{background:#000b}dialog p{margin:9px 0;color:#b5cedc;line-height:1.6}dialog input{width:100%;margin:5px 0 11px}.foot{margin-top:12px;color:#7c9eb0;font-size:12px}@media(max-width:1020px){.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.section{border-bottom:0}}@media(max-width:600px){.shell{padding:7px}.stats{width:100%}.stat{flex:1;min-width:70px;padding:6px}.stat b{font-size:16px}.toolbar button{font-size:12px;padding:7px}.canvasbox{padding:4px}.hint{display:none}.side{display:flex}.top h1{font-size:23px}}
 </style></head><body><div class="shell"><header class="top"><div><h1>⚙️ 無限ピタゴラ工房</h1><div class="sub">組み立てる。転がす。つながる仕掛けをつくる。</div></div><div class="stats"><div class="stat"><small>✨ 総獲得</small><b id="total">0</b></div><div class="stat"><small>⚡ 最大コンボ</small><b id="combo">0</b></div><div class="stat"><small>🔵 ボール</small><b id="balls">0</b></div></div></header>
 <div class="layout"><main class="panel"><div class="toolbar"><button class="primary" id="launch">▶ ボールを流す</button><button id="auto">⏱ 自動運転 OFF</button><button id="rotate">↻ 回転 R</button><button id="erase">🧹 消去</button><button id="undo">↶ 戻す</button><button id="clearballs">ボール回収</button><button id="guide">遊び方</button><button class="primary" id="generate">✨ 自動コース生成</button></div><div class="canvasbox"><canvas id="field" width="1680" height="1040" aria-label="ピタゴラ工房の設計盤"></canvas><span class="hint">装置を床へドラッグで移動｜緑は設置可能、赤は不可｜空き床をドラッグで視点移動</span></div><div class="toolbar"><button id="savecode">📋 共有コード</button><button id="loadcode">📥 コード読込</button><button id="publish">🌏 工房を公開</button><button id="reset">新しい工房</button><span class="mini" id="status">自動保存 ON</span></div></main>
@@ -28,13 +30,35 @@ function fmt(n){return Math.floor(n).toLocaleString('ja-JP');}
 function level(){return Math.min(10,1+Math.floor(Math.sqrt(state.total/1500)));}
 function save(){try{localStorage.setItem(STORAGE,JSON.stringify(state));el('status').textContent='✓ 自動保存済み';}catch(e){el('status').textContent='保存できません';}}
 function toast(s){el('log').textContent=s;}
+// Handmade vector artwork for each tool thumbnail; no emoji or font glyphs.
+function toolArtwork(id){
+ const wooden='<rect x="6" y="46" width="68" height="21" rx="5" fill="#a87549" stroke="#684527" stroke-width="2"/><rect x="9" y="47" width="62" height="5" fill="#e0b785"/>';
+ const metal='#a4b2b9',silver='#e8ebde',red='#b95448',blue='#447d9e';
+ const shapes={
+ ramp:'<path d="M12 45 L61 13 L68 20 L19 52 Z" fill="#d3a672" stroke="#87562b" stroke-width="3"/><path d="M16 40 L54 15" stroke="#f5d6a4" stroke-width="3"/><path d="M18 45 L18 58 M61 23 L61 58" stroke="#9ba9a8" stroke-width="6"/>',
+ bumper:'<path d="M20 44 C20 17 60 17 60 44" fill="none" stroke="#8f9ea2" stroke-width="7"/><ellipse cx="40" cy="39" rx="22" ry="12" fill="#a4483e" stroke="#f1ae96" stroke-width="4"/><path d="M26 31 Q40 22 55 31" fill="none" stroke="#e5b4a6" stroke-width="3"/>',
+ spring:'<rect x="17" y="21" width="46" height="12" rx="4" fill="#e7c16c"/><path d="M29 36 L50 40 L29 45 L50 50 L29 55" fill="none" stroke="#bdc9c7" stroke-width="5"/>',
+ booster:'<rect x="14" y="23" width="52" height="31" rx="5" fill="#456f8e" stroke="#c2cbd0" stroke-width="5"/><path d="M20 36 H55 M46 29 L55 36 L46 43" fill="none" stroke="#f1e9c8" stroke-width="5"/><circle cx="16" cy="55" r="7" fill="#5e6262"/><circle cx="64" cy="55" r="7" fill="#5e6262"/>',
+ spinner:'<circle cx="40" cy="36" r="22" fill="#a77632" stroke="#ebc784" stroke-width="4"/><circle cx="40" cy="36" r="9" fill="#53616b"/><path d="M40 5 V19 M40 53 V67 M9 36 H23 M57 36 H71 M17 13 L27 23 M53 49 L64 60 M64 13 L53 23 M27 49 L16 60" stroke="#a77632" stroke-width="9"/>',
+ magnet:'<path d="M20 17 V41 A20 20 0 0 0 60 41 V17" fill="none" stroke="#aeb7ba" stroke-width="13"/><path d="M20 16 V29 M60 16 V29" stroke="#bf5145" stroke-width="13"/><path d="M20 29 V41 M60 29 V41" stroke="#4372a0" stroke-width="13"/>',
+ splitter:'<path d="M40 13 V33 L18 52 M40 33 L62 52" fill="none" stroke="#d3a874" stroke-width="13"/><path d="M40 13 V33 L18 52 M40 33 L62 52" fill="none" stroke="#f5d7a6" stroke-width="3"/>',
+ portal:'<ellipse cx="40" cy="34" rx="27" ry="25" fill="#728aa5" stroke="#a9b6b7" stroke-width="7"/><ellipse cx="40" cy="34" rx="19" ry="17" fill="#3f6196" stroke="#b8c9df" stroke-width="3"/><circle cx="40" cy="34" r="8" fill="#a7d5f0"/>',
+ multiplier:'<circle cx="40" cy="34" r="24" fill="none" stroke="#bd9c4c" stroke-width="10"/><path d="M24 19 L56 49 M56 19 L24 49" stroke="#dce1d7" stroke-width="7"/>',
+ collector:'<path d="M11 18 H69 L53 43 H27 Z" fill="#b6c4c2" stroke="#687d82" stroke-width="4"/><path d="M30 43 H50 V62 H30 Z" fill="#8d9a97"/><path d="M21 19 H59" stroke="#ebf0e6" stroke-width="3"/>'
+ };
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" aria-hidden="true"><defs><linearGradient id="w" x2="0" y2="1"><stop stop-color="#dfba8a"/><stop offset="1" stop-color="#956640"/></linearGradient></defs>'+wooden+(shapes[id]||'')+'<circle cx="16" cy="57" r="2.2" fill="#dee7dd"/><circle cx="64" cy="57" r="2.2" fill="#dee7dd"/></svg>';
+ return '<img alt="" draggable="false" src="data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg)+'">';
+}
 function renderUI(){
 el('total').textContent=fmt(state.total);el('combo').textContent=fmt(state.best);el('balls').textContent=balls.length;
 state.level=10;
 el('progress').style.width=(Math.min(100,Math.sqrt(state.total/1500)%1*100))+'%';
 el('levelInfo').textContent='好きな仕掛けを組み合わせよう';
 el('catalog').innerHTML='';
-for(const t of types){const b=document.createElement('button');const locked=false;b.className='item'+(selected===t.id&&!erase?' active':'')+(locked?' locked':'');b.disabled=false;b.title=t.desc;b.innerHTML='<span class="ico">'+t.icon+'</span><strong>'+t.name+'</strong>';b.onclick=()=>{selected=t.id;erase=false;renderUI()};el('catalog').append(b);}
+if(!el('catalog').children.length){
+ for(const t of types){const b=document.createElement('button');b.type='button';b.className='item';b.dataset.tool=t.id;b.title=t.desc;b.innerHTML='<span class="ico">'+toolArtwork(t.id)+'</span><strong>'+t.name+'</strong>';b.onclick=()=>{selected=t.id;erase=false;renderUI()};el('catalog').append(b);}
+}
+for(const b of el('catalog').children)b.classList.toggle('active',b.dataset.tool===selected&&!erase);
 el('selectedText').textContent=erase?'消去モード：装置をタップで撤去':('選択中：'+typeById[selected].name+'｜床にドラッグして配置');
 el('erase').classList.toggle('active',erase);
 el('auto').classList.toggle('active',auto);el('auto').textContent='⏱ 自動運転 '+(auto?'ON':'OFF');
@@ -49,7 +73,7 @@ function editAt(x,y,remove=false){if(x<1||x>MAXX||y<1||y>MAXY)return;let idx=fin
 else if(idx>=0){snapshot();state.placed[idx].rot=(state.placed[idx].rot+1)%4;toast('装置を回転した');}
 else{const t=typeById[selected];if(!t)return;if(state.placed.length>=180){toast('装置の上限は180個');return;}snapshot();state.placed.push({type:selected,x,y,rot:angle});toast(t.name+'を設置した');}
 renderUI();save();}
-function fire(){if(balls.length>=65){toast('ボールがいっぱい！');return;}balls.push({x:64,y:55,vx:150+state.power*22,vy:4,r:8,combo:0,mult:1,life:0,hit:{},lastPortal:0,hue:serial++%8});state.runs++;pulse(64,55,'#71f9f5',7);}
+function fire(){if(balls.length>=65){toast('ボールがいっぱい！');return;}balls.push({x:80,y:80,vx:150+state.power*22,vy:4,r:8,combo:0,mult:1,life:0,hit:{},lastPortal:0,hue:serial++%8});state.runs++;pulse(80,80,'#71f9f5',7);}
 function gain(v,b){let money=Math.max(1,Math.round(v*(1+state.power*.2)*b.mult));state.coins+=money;state.total+=money;b.combo++;state.best=Math.max(state.best,b.combo);pulse(b.x,b.y,'#ffd66b',5);if(b.combo%8===0)toast('🔥 '+b.combo+' COMBO！ +'+fmt(money));}
 function pulse(x,y,color,count=6){for(let i=0;i<count&&particles.length<230;i++){let a=Math.random()*Math.PI*2,v=25+Math.random()*85;particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.5+Math.random()*.45,color})}}
 function collideSegment(b,p,dt){const c=pos(p.x,p.y),flip=p.rot%2===1,tilt=(p.rot===0||p.rot===3)?1:-1;const ax=c.x-17,ay=c.y-(flip?-tilt:tilt)*15,bx=c.x+17,by=c.y+(flip?-tilt:tilt)*15;const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((b.x-ax)*dx+(b.y-ay)*dy)/(dx*dx+dy*dy))),px=ax+dx*t,py=ay+dy*t,dist=Math.hypot(b.x-px,b.y-py);if(dist>b.r+3)return false;let nx=b.x-px,ny=b.y-py;if(dist<.001){nx=dy;ny=-dx;}const len=Math.hypot(nx,ny)||1;nx/=len;ny/=len;if(b.vx*nx+b.vy*ny>=0)return false;const vn=b.vx*nx+b.vy*ny;b.vx-=1.48*vn*nx;b.vy-=1.48*vn*ny;b.vx*=.985;b.vy*=.985;b.x=px+nx*(b.r+3);b.y=py+ny*(b.r+3);return true;}
@@ -66,8 +90,8 @@ else if(p.type==='collector'){gain(100+b.combo*6,b);b.done=true;pulse(c.x,c.y,'#
 }
 function simulation(dt){now+=dt;autoClock+=dt;if(auto&&autoClock>Math.max(.5,2.5-state.rate*.28)){autoClock=0;fire();}
 for(const b of balls){b.life+=dt;b.vy+=330*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=Math.pow(.998,dt*60);for(const k of Object.keys(b.hit))b.hit[k]-=dt;
-if(b.x<10){b.x=10;b.vx=Math.abs(b.vx)*.78;}if(b.x>W-10){b.x=W-10;b.vx=-Math.abs(b.vx)*.78;}if(b.y<12){b.y=12;b.vy=Math.abs(b.vy)*.8;}
-if(b.y>H-15){b.y=H-15;b.vy=-Math.abs(b.vy)*.63;b.vx*=.9;if(Math.abs(b.vy)<65){b.vy=-95;}if(b.life>8)b.done=true;}
+// No invisible boundary collisions: a marble leaves the scene naturally.
+if(b.x<0||b.x>W||b.y<0||b.y>H)b.done=true;
 for(const p of state.placed)if(!b.done)act(b,p,dt);
 if(b.life>24)b.done=true;
 }balls=balls.filter(b=>!b.done);
@@ -146,4 +170,4 @@ el('generate').onclick=generateCourse;
 
 window.Pitagora3D={state,balls:()=>balls,place:(x,y,remove)=>editAt(x,y,remove),move:movePiece,canPlace:canPlaceAt,find:(x,y)=>find(x,y),getSelected:()=>selected,getAngle:()=>angle,toast};
 init();requestAnimationFrame(frame);setTimeout(()=>{if(api)refreshGallery()},700);
-</script><script type="module" src="three-view.js?v=3d-v3-room"></script></body></html>
+</script><script type="module" src="three-view.js?v=3d-v4-touch"></script></body></html>
