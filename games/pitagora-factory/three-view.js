@@ -28,7 +28,7 @@ function block(parent,m,x,y,z,w,h,d){const o=obj(cube,m,parent,x,y,z);o.scale.se
 function ball(parent,m,x,y,z,r){const o=obj(sph,m,parent,x,y,z);o.scale.setScalar(r);return o;}
 function rod(parent,m,a,b,r=.08){const va=new THREE.Vector3(...a),vb=new THREE.Vector3(...b);const d=vb.clone().sub(va);const o=obj(new THREE.CylinderGeometry(r,r,d.length(),10),m,parent,...va.clone().add(vb).multiplyScalar(.5).toArray());o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return o;}
 function disk(parent,m,x,y,z,r,depth=.7){const o=obj(new THREE.CylinderGeometry(r,r,depth,24),m,parent,x,y,z);o.rotation.x=Math.PI/2;return o;}
-let theme='home',follow=false,view=false,azimuth=.42,elevation=1.02,zoom=52,panX=0,panZ=0;
+let theme='home',follow=false,view=false,azimuth=.42,elevation=1.02,zoom=34,panX=-8,panZ=-3;
 const userSettings='pitagora_3d_settings_v2';
 try{const p=JSON.parse(localStorage.getItem(userSettings)||'{}');theme=p.theme||theme;follow=!!p.follow;}catch{}
 const themes={home:'家',school:'教室',festival:'文化祭の教室',studio:'撮影スタジオ',road:'道路'};
@@ -83,7 +83,7 @@ function environment(){
 
 function drawPiece(p){
  const g=new THREE.Group();machines.add(g);
- g.position.set(p.x-21,13-p.y,.42);g.rotation.z=-p.rot*Math.PI/2;g.scale.setScalar(1.24);
+ g.position.set(p.x-21,13-p.y,.42);g.rotation.z=-p.rot*Math.PI/2;g.scale.setScalar(1.65);
  const timber=mat(0xc99c6a,.07,.79),edge=mat(0x865a38,.12,.68),steel=mat(0xa9b4b8,.7,.33),rubber=mat(0x37424a,.2,.85),stripe=mat(0xeac269,.22,.55);
  const t=p.type;
  // Warm, hand-built construction materials instead of glowing UI symbols.
@@ -132,11 +132,11 @@ function drawPiece(p){
 }
 
 const floating=[],ballMaterial=new THREE.MeshPhysicalMaterial({color:0x96edff,metalness:.55,roughness:.12,clearcoat:1,clearcoatRoughness:.08});
-let previous='',cameraTarget=new THREE.Vector3(0,0,0),pointer=null,down=null;
+let previous='',cameraTarget=new THREE.Vector3(-8,0,-3),pointer=null,down=null,focusUntil=0,focusPosition=null,spotlight=null;
 function sync(){
  const pieces=api.state.placed;
  const sig=JSON.stringify(pieces);
- if(sig!==previous){previous=sig;while(machines.children.length)machines.remove(machines.children[0]);pieces.forEach(drawPiece);}
+ if(sig!==previous){previous=sig;while(machines.children.length)machines.remove(machines.children[0]);pieces.forEach(drawPiece);showCount();}
  const balls=api.balls();
  while(floating.length<balls.length){const o=ball(marbles,ballMaterial,0,0,1.6,.21);floating.push(o)}
  for(let i=0;i<floating.length;i++){
@@ -146,7 +146,7 @@ function sync(){
 }
 function updateCamera(dt,balls){
  if(follow&&balls.length){const b=balls[0];cameraTarget.lerp(new THREE.Vector3(b.x/40-21,.5,b.y/40-13),Math.min(1,dt*3));}
- else cameraTarget.lerp(new THREE.Vector3(panX,0,panZ),Math.min(1,dt*2));
+ else cameraTarget.lerp(new THREE.Vector3(panX,0,panZ),Math.min(1,dt*3));
  const pitch=Math.max(.23,Math.min(1.43,elevation));
  const distance=follow?Math.min(zoom,19):zoom;
  const pos=new THREE.Vector3(cameraTarget.x+distance*Math.sin(azimuth)*Math.cos(pitch),cameraTarget.y+distance*Math.sin(pitch),cameraTarget.z+distance*Math.cos(azimuth)*Math.cos(pitch));
@@ -219,11 +219,11 @@ screen.addEventListener('pointerup',e=>{
  if(pinching){if(pointers.size===0){pinching=false;pinchDistance=0;}drag=null;ghost.visible=false;return;}
  if(!drag)return;
  const d=drag;drag=null;const p=pointerCell(e);ghost.visible=false;
- if(d.placing){if(validCell(p))api.place(p.gx,p.gy,false);else api.toast('設置できない場所だよ。緑のところに置いてね');return;}
+ if(d.placing){if(validCell(p)){api.place(p.gx,p.gy,false);focusOn(p);}else api.toast('設置できない場所だよ。緑のところに置いてね');return;}
  if(d.camera){return;}
  if(!p||!d.from)return;
  if(d.moved){
-  if(validCell(p,api.find(d.from.gx,d.from.gy)))api.move(d.from.gx,d.from.gy,p.gx,p.gy);
+  if(validCell(p,api.find(d.from.gx,d.from.gy))){api.move(d.from.gx,d.from.gy,p.gx,p.gy);focusOn(p);}
   else api.toast('赤い場所には置けないよ');
  }else if(api.find(d.from.gx,d.from.gy)>=0)api.place(d.from.gx,d.from.gy,false);
 });
@@ -261,16 +261,32 @@ document.addEventListener('pointerup',e=>{
  const p=pointerCell(e);
  if(!p){api.toast('床の上に指を離してね');return;}
  if(!validCell(p)){api.toast('赤い場所には置けないよ');return;}
- api.place(p.gx,p.gy,false);
+ api.place(p.gx,p.gy,false);focusOn(p);
 });
 document.addEventListener('pointercancel',e=>{if(shopDrag&&e.pointerId===shopDrag.pointerId){shopDrag=null;ghost.visible=false}});
+
+const pieceCount=document.createElement('div');pieceCount.id='pit-piece-count';pieceCount.setAttribute('role','status');
+pieceCount.style.cssText='position:absolute;top:12px;left:12px;z-index:12;background:#112c35e9;color:#fff;border:1px solid #6c958e;padding:7px 12px;border-radius:10px;font-size:13px;pointer-events:none';
+mount.appendChild(pieceCount);
+function showCount(){pieceCount.textContent='配置済み '+api.state.placed.length+' 個';}
+function focusOn(p){
+ if(!p)return;
+ panX=p.gx-21;panZ=p.gy-13;zoom=Math.min(zoom,24);
+ focusUntil=performance.now()+1700;
+ focusPosition=new THREE.Vector3(p.gx-21,.04,p.gy-13);
+ showCount();
+ api.toast('✓ 道具を設置した（'+api.state.placed.length+' 個）');
+}
+const flashRing=new THREE.Mesh(new THREE.RingGeometry(.62,.83,48),
+ new THREE.MeshBasicMaterial({color:0x40eeb0,transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false}));
+flashRing.rotation.x=-Math.PI/2;flashRing.visible=false;scene.add(flashRing);
 
 const toolbar=document.querySelector('.toolbar'),followButton=document.createElement('button'),resetCamera=document.createElement('button'),themeLabel=document.createElement('label'),themeSelect=document.createElement('select'),modeButton=document.createElement('button');
 function updateModeButton(){modeButton.textContent=placementMode?'🛠 配置モード':'🎥 視点モード';modeButton.classList.toggle('active',placementMode)}
 modeButton.onclick=()=>{placementMode=!placementMode;updateModeButton();ghost.visible=false};updateModeButton();
 followButton.textContent='🎥 追跡 '+(follow?'ON':'OFF');resetCamera.textContent='🎯 視点を戻す';
 followButton.onclick=()=>{follow=!follow;saveSettings();followButton.textContent='🎥 追跡 '+(follow?'ON':'OFF');followButton.classList.toggle('active',follow);};
-resetCamera.onclick=()=>{azimuth=.42;elevation=1.02;zoom=52;panX=0;panZ=0;cameraTarget.set(0,0,0)};
+resetCamera.onclick=()=>{azimuth=.42;elevation=1.02;zoom=34;panX=-8;panZ=-3;cameraTarget.set(-8,0,-3)};
 themeLabel.textContent='🏠 ステージ ';themeLabel.className='themePicker';themeLabel.append(themeSelect);
 for(const [id,title] of Object.entries(themes)){const o=document.createElement('option');o.value=id;o.textContent=title;themeSelect.append(o)}
 themeSelect.value=theme;themeSelect.onchange=()=>{theme=themeSelect.value;saveSettings();environment();};
@@ -284,6 +300,6 @@ const css=document.createElement('style');css.textContent='#pit3d{width:100%;asp
 environment();followButton.classList.toggle('active',follow);
 const obs=new ResizeObserver(()=>{const r=mount.getBoundingClientRect();if(r.width<30)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();});obs.observe(mount);
 let lastTime=performance.now();
-function animate(t){const dt=Math.min(.05,(t-lastTime)/1000);lastTime=t;const balls=sync();for(const b of toolDock.children)b.classList.toggle('active',b.dataset.tool===api.getSelected());updateCamera(dt,balls);renderer.render(scene,camera);requestAnimationFrame(animate)}requestAnimationFrame(animate);
-api.showGenerated=(pieces)=>{if(pieces?.length){const xx=pieces.reduce((n,p)=>n+p.x,0)/pieces.length,yy=pieces.reduce((n,p)=>n+p.y,0)/pieces.length;panX=xx-21;panZ=yy-13;zoom=31;follow=false;followButton.textContent='🎥 追跡 OFF';}placementMode=true;updateModeButton();};
-api.toast('道具を選んで床をタップ／ドラッグで配置。カメラ切替とピンチズームに対応。');
+function animate(t){const dt=Math.min(.05,(t-lastTime)/1000);lastTime=t;const balls=sync();for(const b of toolDock.children)b.classList.toggle('active',b.dataset.tool===api.getSelected());flashRing.visible=!!focusPosition&&t<focusUntil;if(flashRing.visible){flashRing.position.copy(focusPosition);flashRing.scale.setScalar(1+.19*Math.sin(t*.012));flashRing.material.opacity=Math.max(.1,(focusUntil-t)/1700);}updateCamera(dt,balls);renderer.render(scene,camera);requestAnimationFrame(animate)}requestAnimationFrame(animate);
+api.showGenerated=(pieces)=>{if(pieces?.length){const xx=pieces.reduce((n,p)=>n+p.x,0)/pieces.length,yy=pieces.reduce((n,p)=>n+p.y,0)/pieces.length;panX=xx-21;panZ=yy-13;zoom=30;follow=false;followButton.textContent='🎥 追跡 OFF';}placementMode=true;updateModeButton();};
+showCount();api.toast('道具を選んで床をタップ／ドラッグで配置。配置数は画面左上に表示。');
