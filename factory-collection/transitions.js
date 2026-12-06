@@ -1,5 +1,6 @@
 import { press } from './press.js?v=1';
 import { cloth } from './cloth.js?v=1';
+import { collapseTower, pitagoraMarble } from './launch-scene.js?v=1';
 
 const lobby = document.querySelector('#hub-lobby');
 const player = document.querySelector('#hub-player');
@@ -9,7 +10,10 @@ const status = document.querySelector('#stage-status');
 const back = document.querySelector('#hub-return');
 const direct = document.querySelector('#hub-direct');
 const title = document.querySelector('#hub-game-title');
-const effects = new Map([['gashan', press], ['scrap-works', dismantle], ['deep-clean', cloth]]);
+const effects = new Map([
+  ['gashan', press], ['scrap-works', dismantle], ['deep-clean', cloth],
+  ['collapse-tower', collapseTower], ['pitagora-factory', pitagoraMarble]
+]);
 const links = new Map([...document.querySelectorAll('a.play[data-game]')].map(link => [link.dataset.game, link]));
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 let session = null;
