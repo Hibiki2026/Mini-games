@@ -249,7 +249,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 
 <div class="section" id="autoPanel">
   <h2>🤖 天才AI 自動プレイ</h2>
-  <p>天才AIが複数のWorkerで候補を並列比較し、最大12手の先読みで、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。最大タイルを角から動かす手や大きなタイルの配置を崩す手は強く減点します。大きな数字を土台側に、小さな数字を反対側に集める蛇行配置を優先します。上下左右の回転・反転形を自動比較し、最大タイルの角を保ったまま最適な土台の向きを選びます。手持ちの大きな数字を角から順番に並べ、土台の隙間を埋めることを重視します。実際の手だけでなく先読み中も土台を守り、安全な固定手がある場合は崩す手を候補から外します。次のランダム出現とその次の手も確認し、合体や詰み回避が必要なときだけ保護を緩和します。4つの角を利用できます。合体・詰み回避に必要な手は選択できます。最強・高速は候補手の順位が安定した場合だけ即決し、迷う場面では自動で深く読み直します。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。達成値や探索回数で停止せず、詰んだら保存盤面から別の手を繰り返し試します。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
+  <p>天才AIが複数のWorkerで候補を並列比較し、最大12手の先読みで、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。最大タイルを角から動かす手や大きなタイルの配置を崩す手は強く減点します。大きな数字を土台側に、小さな数字を反対側に集める蛇行配置を優先します。上下左右の回転・反転形を自動比較し、最大タイルの角を保ったまま最適な土台の向きを選びます。手持ちの大きな数字を角から順番に並べ、土台の隙間を埋めることを重視します。実際の手だけでなく先読み中も土台を守り、安全な固定手がある場合は崩す手を候補から外します。次のランダム出現とその次の手も確認し、合体や詰み回避が必要なときだけ保護を緩和します。4つの角を利用できます。合体・詰み回避に必要な手は選択できます。最強・高速は候補手の順位が安定した場合だけ即決し、迷う場面では自動で深く読み直します。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。悪い配置は画面に出す前に別の方向と出現結果を内部比較し、近い履歴からやり直すこともできます。再探索では最も進んだ有効な保存盤面を優先します。AIの再試行は手動プレイとは異なります。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
   <div class="auto-controls">
     <button id="autoStart" onclick="startAuto()">▶ 自動プレイ開始</button>
     <button id="autoStop" class="secondary" onclick="stopAuto('手動で停止しました。')" disabled>■ ストップ</button>
@@ -326,8 +326,9 @@ const AUTO_DIRS=['down','right','left','up'];
 const AUTO_HISTORY_LIMIT=120;
 const AUTO_RUN_KEY='2048_autoplay_active_v1';
 const AUTO_SESSION_KEY='2048_autoplay_session_best_v1';
-const AUTO_RETRY_INTERVAL=3000;
-const auto={running:false,timer:null,history:[],pending:null,moves:0,rewinds:0,restarts:0,stalled:0,sessionBest:null,origin:null,checkpoints:[],backup:null,errors:0,storageWarning:false,rotation:0,paused:false,timerDue:0,watchdog:null,recoveries:0};
+const AUTO_RETRY_INTERVAL=600;
+const AUTO_MAX_REWIND_SCORE=4096;
+const auto={running:false,timer:null,history:[],pending:null,moves:0,rewinds:0,restarts:0,stalled:0,sessionBest:null,origin:null,checkpoints:[],backup:null,errors:0,storageWarning:false,rotation:0,paused:false,timerDue:0,watchdog:null,recoveries:0,shapeRejections:0};
 
 const el=id=>document.getElementById(id);
 
@@ -374,7 +375,17 @@ function save(){
   try{
     localStorage.setItem(BEST,String(best));
     localStorage.setItem(THEME,document.body.classList.contains('dark')?'dark':'light');
+    if(auto.running){
+      let previous=null;
+      try{
+        const raw=JSON.parse(localStorage.getItem(KEY)||'null');
+        if(raw)previous={...raw,version:1};
+      }catch(error){}
+      const keep=strongestAutoSave(previous);
+      if(keep)localStorage.setItem(KEY,JSON.stringify({...keep,best:Math.max(best,keep.best||0),manualRanking:false}));
+    }else{
     localStorage.setItem(KEY,JSON.stringify({grid,score,best,won,over,hasShownWin}));
+    }
   }catch(error){
     if(!auto.running)throw error;
     auto.storageWarning=true;
@@ -573,7 +584,7 @@ function calculateMove(board,direction){
   return {next,gained,changed,merges};
 }
 
-function move(direction,automatic=false){
+function move(direction,automatic=false,planned=null){
   if(automatic&&!auto.running)return false;
   if(!automatic&&auto.running)return false;
   if(!automatic&&!el('autoAuthForm').hidden)autoAuth.cancel();
@@ -583,11 +594,24 @@ function move(direction,automatic=false){
   const old=grid;
   const {next,gained,changed,merges}=calculateMove(grid,direction);
   if(!changed)return false;
+  if(automatic){
+    if(!planned||planned.direction!==direction||!Array.isArray(planned.board)||planned.board.length!==4)return false;
+    let spawns=0;
+    for(let r=0;r<4;r++){
+      if(!Array.isArray(planned.board[r])||planned.board[r].length!==4)return false;
+      for(let c=0;c<4;c++){
+        const a=next[r][c],b=planned.board[r][c];
+        if(a===b)continue;
+        if(a!==0||(b!==2&&b!==4))return false;
+        spawns++;
+      }
+    }
+    if(spawns!==1||!hasLegalMove(planned.board))return false;
+  }
   const motion=traceTileMotion(old,direction);
   mergedPositions=motion.flatMap((entry,i)=>entry?.sources.length===2?[[i>>2,i&3]]:[]);
   previousGrid=old;
-  // AI-only one-step trials take place before any score, DOM or save is committed.
-  grid=automatic?geniusEngine.retrySpawn(next).board:next;
+  grid=automatic?planned.board.map(row=>row.slice()):next;
   score+=gained;
   if(!automatic)addRandom();
 
@@ -1255,6 +1279,106 @@ function retrySpawn(board,random=Math.random){
   return {board:autoDecode((better?second:first).rows),retried:true};
 }
 
+// AI-only trial planner. Evaluate alternate directions and spawn outcomes on
+// private copies. No rejected trial is written to the actual grid or save.
+function layoutDebt(rows){
+  const ranks=autoRanks(rows),highest=Math.max(...ranks);
+  if(highest<5)return {debt:0,blockers:0};
+  const {formation}=formationFor(rows,ranks,highest);
+  const sorted=ranks.slice().sort((a,b)=>b-a);
+  let debt=0,blockers=0;
+  for(let i=0;i<12;i++){
+    const have=ranks[formation.path[i]],want=sorted[i];
+    const gap=Math.max(0,want-have),w=i<4?1.9:i<8?1:.35;
+    debt+=w*gap;
+    if(i<8&&have&&have<=2&&want>=have+3){blockers++;debt+=i<4?10:5;}
+    if(i<4&&!have&&want>=4)debt+=5;
+  }
+  // Keep the metric uncapped so severely disordered boards can still improve.
+  return {debt,blockers};
+}
+function planAutoTrial(board,choices,tried=[],rotation=0,random=Math.random){
+  const rows=autoEncode(board),highest=Math.max(...autoRanks(rows));
+  const baseline=layoutDebt(rows),seen=new Set(tried);
+  const candidates=[];
+  for(const direction of choices){
+    const move=autoMoveRows(rows,direction);
+    if(!move)continue;
+    candidates.push({direction,move,guard:formationMoveGuard(rows,direction)});
+  }
+  if(!candidates.length)return null;
+  function assess(candidate,spawn){
+    if(!autoMobility(spawn))return null;
+    const key=candidate.direction+':'+AUTO_KEY(spawn);
+    if(seen.has(key))return null;
+    const layout=layoutDebt(spawn);
+    let risk=1,nextTier=4,followDebt=Infinity;
+    const nextMoves=[];
+    for(const d of AUTO_DIRS){
+      const m=autoMoveRows(spawn,d);
+      if(!m)continue;
+      const p=spawnDeath(m.next);
+      nextMoves.push({m,d,p});
+      risk=Math.min(risk,p);
+    }
+    for(const {m,d,p} of nextMoves){
+      if(p>risk+.02)continue;
+      const tier=formationMoveGuard(spawn,d).tier;
+      if(tier<nextTier){nextTier=tier;followDebt=Infinity;}
+      if(tier===nextTier)followDebt=Math.min(followDebt,layoutDebt(m.next).debt);
+    }
+    const merged=candidate.guard.maxMerged;
+    // Prefer a safe, ordered foundation and a route to continue improving it.
+    // A productive maximum merge is never treated as a layout failure.
+    const quality=autoEvaluateRows(spawn);
+    const severe=!merged&&highest>=7&&(layout.debt>baseline.debt+12||layout.blockers>baseline.blockers);
+    const value=quality-2.8*layout.debt-1.5*followDebt-18*layout.blockers-27*nextTier
+      +Math.min(22,Math.log2(candidate.move.gained+1)*2)+Number(merged)*75;
+    return {direction:candidate.direction,board:autoDecode(spawn),key,risk,nextTier,layout,severe,value,tier:candidate.guard.tier};
+  }
+  function outcomes(candidate){
+    const list=[];
+    spawnEach(candidate.move.next,(b,p)=>list.push({rows:b.slice(),p}));
+    return list;
+  }
+  // Try an ordinary random outcome for the strongest direction first.
+  const primary=candidates[0],firstOutcomes=outcomes(primary);
+  let draw=Math.max(0,Math.min(.999999999,random())),first=firstOutcomes[firstOutcomes.length-1];
+  for(const outcome of firstOutcomes){draw-=outcome.p;if(draw<0){first=outcome;break;}}
+  const firstTrial=assess(primary,first.rows);
+  // Continue immediately if the usual spawn is safe and the formation is
+  // good or clearly improving. Existing disorder needs an actual repair.
+  if(firstTrial&&firstTrial.risk<=.02&&firstTrial.nextTier===0&&!firstTrial.severe&&
+     (highest<7||baseline.debt<=5&&firstTrial.layout.debt<=baseline.debt+1||
+      baseline.debt>5&&firstTrial.layout.debt<baseline.debt-.5)){
+    return {...firstTrial,attempts:1};
+  }
+  // Only when needed, exhaust the finite set of possible one-turn outcomes
+  // for the already survival-gated directions. Every outcome remains legal.
+  // Alternate outcomes are explicitly AI practice, not manual ranking play.
+  const trials=[];let attempts=0;
+  for(const c of candidates){
+    for(const o of c===primary?firstOutcomes:outcomes(c)){
+      attempts++;
+      const t=assess(c,o.rows);
+      if(t)trials.push(t);
+    }
+  }
+  if(!trials.length)return null;
+  const minRisk=Math.min(...trials.map(t=>t.risk));
+  let safe=trials.filter(t=>t.risk<=minRisk+.02);
+  const minTier=Math.min(...safe.map(t=>t.tier));
+  safe=safe.filter(t=>t.tier===minTier);
+  const nonSevere=safe.filter(t=>!t.severe);
+  if(nonSevere.length)safe=nonSevere;
+  // Score the resulting board instead of blindly rerolling the same swipe.
+  safe.sort((a,b)=>b.value-a.value||a.layout.debt-b.layout.debt||choices.indexOf(a.direction)-choices.indexOf(b.direction));
+  const top=safe[0].value;
+  const near=safe.filter(t=>t.value>=top-3);
+  const chosen=near[Math.abs(rotation)%near.length];
+  return {...chosen,attempts};
+}
+
 function rank(board,options={}){
   const rows=autoEncode(board);
   const roots=AUTO_DIRS.filter(d=>!options.directions||options.directions.includes(d)).map(direction=>({direction,m:autoMoveRows(rows,direction)})).filter(x=>x.m);
@@ -1378,7 +1502,7 @@ function rank(board,options={}){
   }
   return {directions:ranked.map(x=>x.direction),depth:completed,nodes,values:ranked.map(x=>Math.round(x.value*100)/100),protection:ranked.map(x=>Math.round(roots.find(r=>r.direction===x.direction).protection*100)/100),levels};
 }
-return {rank,autoEncode,autoDecode,autoMoveRows,autoMobility,autoEvaluateRows,protectionCost,bottomLayerScore,formationMoveGuard,formationRisk,guardMoves,retrySpawn,formationFor,snakeGoal};
+return {rank,autoEncode,autoDecode,autoMoveRows,autoMobility,autoEvaluateRows,protectionCost,bottomLayerScore,formationMoveGuard,formationRisk,guardMoves,retrySpawn,formationFor,snakeGoal,layoutDebt,planAutoTrial};
 }
 const geniusEngine=createGeniusEngine();
 
@@ -1575,6 +1699,19 @@ function initAuto(){
   autoAuth.resume();
 }
 
+// Recover the most advanced actual playable snapshot, never the numeric BEST alone.
+function bestPlayableAuto(...snapshots){
+  return snapshots.filter(playableSnapshot).reduce((best,s)=>!best||compareAuto(s,best)>0?s:best,null);
+}
+function readAutoBackup(){
+  try{
+    const s=JSON.parse(localStorage.getItem(AUTO_KEY)||'null');
+    return playableSnapshot(s)?s:null;
+  }catch(error){auto.storageWarning=true;return null;}
+}
+function strongestAutoSave(...extra){
+  return bestPlayableAuto(takeSnapshot(),auto.sessionBest,auto.backup,readAutoBackup(),...extra);
+}
 function checkpointAuto(){
   const s=takeSnapshot();
   if(!playableSnapshot(s))return false;
@@ -1588,12 +1725,15 @@ function checkpointAuto(){
     }
     try{sessionStorage.setItem(AUTO_SESSION_KEY,JSON.stringify(s));}catch(error){auto.storageWarning=true;}
   }
+  // Re-read the persistent backup in case a more advanced tab has saved it.
+  auto.backup=bestPlayableAuto(auto.backup,readAutoBackup());
   if(compareAuto(s,auto.backup)>=0){
     // Do not replace a more advanced saved board while exploring an earlier branch.
     auto.backup=s;
     updateAutoBackupUI();
     try{localStorage.setItem(AUTO_KEY,JSON.stringify(s));}catch(error){auto.storageWarning=true;}
   }
+  updateAutoBackupUI();
   return true;
 }
 
@@ -1798,6 +1938,7 @@ const autoAuth=(()=>{
     auto.rotation=0;
     auto.paused=false;
     auto.recoveries=0;
+    auto.shapeRejections=0;
     auto.sessionBest=null;
     auto.origin=null;
     auto.checkpoints=[];
@@ -1811,8 +1952,8 @@ const autoAuth=(()=>{
     }catch(error){auto.storageWarning=true;}
     try{
       closeDialog();
-      if(restored&&(!playableSnapshot(takeSnapshot())||compareAuto(restored,takeSnapshot())>0))applyAutoSnapshot(restored);
-      else if(!playableSnapshot(takeSnapshot())&&playableSnapshot(auto.backup))applyAutoSnapshot(auto.backup);
+      const resumePoint=strongestAutoSave(restored);
+      if(resumePoint&&(!playableSnapshot(takeSnapshot())||compareAuto(resumePoint,takeSnapshot())>0))applyAutoSnapshot(resumePoint);
       auto.origin=takeSnapshot();
       save();
       checkpointAuto();
@@ -1840,8 +1981,9 @@ function stopAuto(message='停止しました。'){
   try{sessionStorage.removeItem(AUTO_RUN_KEY);sessionStorage.removeItem(AUTO_SESSION_KEY);}catch(error){auto.storageWarning=true;}
   // A deliberate stop keeps the best playable board reached in this session.
   try{
-    if(playableSnapshot(auto.sessionBest)&&(!playableSnapshot(takeSnapshot())||compareAuto(auto.sessionBest,takeSnapshot())>0)){
-      applyAutoSnapshot(auto.sessionBest);
+    const keep=strongestAutoSave();
+    if(keep&&(!playableSnapshot(takeSnapshot())||compareAuto(keep,takeSnapshot())>0)){
+      applyAutoSnapshot(keep);
     }
   }catch(error){auto.storageWarning=true;}
   auto.pending=null;
@@ -1851,9 +1993,12 @@ function stopAuto(message='停止しました。'){
 }
 
 function rewindAuto(){
+  const strongest=strongestAutoSave();
+  const highest=strongest?Math.max(...strongest.grid.flat()):0;
   while(auto.history.length){
     const frame=auto.history[auto.history.length-1];
-    if(frame.choices.length&&playableSnapshot(frame.state)){
+    const near=(!strongest||frame.state.score>=strongest.score-AUTO_MAX_REWIND_SCORE&&Math.max(...frame.state.grid.flat())===highest);
+    if(near&&frame.choices.length&&frame.tried.length<128&&playableSnapshot(frame.state)){
       applyAutoSnapshot(frame.state);
       auto.pending=frame;
       auto.rewinds++;
@@ -1866,19 +2011,18 @@ function rewindAuto(){
 }
 
 function restartExploration(){
-  const choices=[auto.sessionBest,...auto.checkpoints.slice().reverse(),auto.origin].filter(playableSnapshot);
-  if(!choices.length&&playableSnapshot(auto.backup))choices.push(auto.backup);
-  if(!choices.length&&playableSnapshot(takeSnapshot()))choices.push(takeSnapshot());
-  if(!choices.length)throw Error('復元可能な盤面が見つかりません。');
-  const n=auto.restarts++;
-  // Often retry the strongest current position; periodically revisit earlier branches.
-  const pick=n%4===0?choices[0]:choices[Math.floor(Math.random()*choices.length)];
+  const pick=strongestAutoSave(auto.origin,...auto.checkpoints);
+  if(!pick)throw Error('復元可能な盤面が見つかりません。');
+  // Always restart from the most advanced actual playable checkpoint.
+  // Diversity comes from alternate legal moves and private spawn trials.
+  auto.restarts++;
   applyAutoSnapshot(pick);
   auto.pending=null;
   auto.history=[];
   auto.stalled=0;
+  auto.shapeRejections=0;
   auto.rewinds++;
-  auto.rotation=n;
+  auto.rotation=auto.restarts;
   el('message').textContent='AI：最善手を探索中…';
 }
 
@@ -1919,7 +2063,7 @@ async function autoStep(){
         }
       }
       auto.rotation=0;
-      frame={state,choices,guardTier:guard.tier,guardExcluded:guard.excluded};
+      frame={state,choices,tried:[],variation:auto.restarts,guardTier:guard.tier,guardExcluded:guard.excluded};
       auto.history.push(frame);
       if(auto.history.length>AUTO_HISTORY_LIMIT)auto.history.shift();
       el('autoThinking').textContent=result.forced?'AI：唯一の合法手を即時選択 ／ 大タイル保護':'AI：'+result.depth+' 手先まで比較 ／ '+result.nodes.toLocaleString()+' 探索ノード ／ '+(result.fallback?'互換モード':result.workers+'並列')+' ／ '+(guard.tier===0?'土台固定優先（除外 '+guard.excluded+'手）':'保護緩和・詰み回避')+(result.reviewed?' ／ 深読み済み':'');
@@ -1927,9 +2071,28 @@ async function autoStep(){
     // Keep thinking and drawing in parallel; only defer the visible move.
     const visualWait=motionRemaining();
     if(visualWait>0){auto.pending=frame;retryDelay=visualWait;return;}
-    const direction=frame.choices.shift();
-    if(!direction){recoverAuto();return;}
-    const moved=move(direction,true);
+    const trial=geniusEngine.planAutoTrial(grid,frame.choices,frame.tried,frame.variation);
+    if(!trial){
+      frame.choices=[];
+      recoverAuto();
+      return;
+    }
+    frame.tried.push(trial.key);
+    // Reject a major formation break before displaying it when a nearby
+    // earlier frame still offers a different branch. Bound repeated rejections
+    // so a genuinely difficult but playable board cannot freeze the AI.
+    if(trial.severe&&auto.shapeRejections<3&&auto.history.length>1){
+      auto.history.pop();
+      if(rewindAuto()){
+        auto.shapeRejections++;
+        return;
+      }
+      // No safe nearby history: accept the best playable trial rather than
+      // looping forever on an impossible ideal.
+      auto.history.push(frame);
+    }
+    const moved=move(trial.direction,true,trial);
+    auto.shapeRejections=0;
     auto.stalled++;
     if(moved)auto.moves++;
     if(moved&&!over&&hasLegalMove(grid))checkpointAuto();
