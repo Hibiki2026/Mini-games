@@ -14,7 +14,7 @@ mount.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(47,960/560,0.1,130);
 const world=new THREE.Group(),machines=new THREE.Group(),marbles=new THREE.Group();
-scene.add(world,machines,marbles);
+const playSpace=new THREE.Group();playSpace.rotation.x=-Math.PI/2;playSpace.add(machines,marbles);scene.add(world,playSpace);
 scene.add(new THREE.HemisphereLight(0xe9f3ff,0x364253,2.2));
 const sun=new THREE.DirectionalLight(0xffecd6,3);
 sun.position.set(-9,16,22);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
@@ -28,7 +28,7 @@ function block(parent,m,x,y,z,w,h,d){const o=obj(cube,m,parent,x,y,z);o.scale.se
 function ball(parent,m,x,y,z,r){const o=obj(sph,m,parent,x,y,z);o.scale.setScalar(r);return o;}
 function rod(parent,m,a,b,r=.08){const va=new THREE.Vector3(...a),vb=new THREE.Vector3(...b);const d=vb.clone().sub(va);const o=obj(new THREE.CylinderGeometry(r,r,d.length(),10),m,parent,...va.clone().add(vb).multiplyScalar(.5).toArray());o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return o;}
 function disk(parent,m,x,y,z,r,depth=.7){const o=obj(new THREE.CylinderGeometry(r,r,depth,24),m,parent,x,y,z);o.rotation.x=Math.PI/2;return o;}
-let theme='home',follow=false,view=false,azimuth=.13,elevation=.12,zoom=32;
+let theme='home',follow=false,view=false,azimuth=.35,elevation=.93,zoom=35;
 const userSettings='pitagora_3d_settings_v2';
 try{const p=JSON.parse(localStorage.getItem(userSettings)||'{}');theme=p.theme||theme;follow=!!p.follow;}catch{}
 const themes={home:'家',school:'教室',festival:'文化祭の教室',studio:'撮影スタジオ',road:'道路'};
@@ -36,48 +36,43 @@ function saveSettings(){try{localStorage.setItem(userSettings,JSON.stringify({th
 function signage(text,x,y,z=0){const c=document.createElement('canvas');c.width=512;c.height=160;const g=c.getContext('2d');g.fillStyle='#123044';g.fillRect(0,0,512,160);g.strokeStyle='#62d9e2';g.lineWidth=9;g.strokeRect(8,8,496,144);g.font='bold 58px sans-serif';g.fillStyle='#f4fbff';g.textAlign='center';g.textBaseline='middle';g.fillText(text,256,81,475);const t=new THREE.CanvasTexture(c);obj(new THREE.PlaneGeometry(4.8,1.5),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide}),world,x,y,z);}
 function environment(){
  while(world.children.length)world.remove(world.children[0]);
- const colors={home:[0xecd1ae,0xc2a27e,0xb5885c],school:[0xd1e1e8,0xa8b7ac,0x678988],festival:[0xffe3d9,0xe7b9a2,0xd77377],studio:[0x34394a,0x292f3e,0x526b88],road:[0xb7d9eb,0x626b72,0x293949]};
- const [walls,floor,accent]=colors[theme]||colors.home;
- scene.background=new THREE.Color(theme==='road'?0x94cce8:theme==='studio'?0x0b1123:0x1b3043);
- scene.fog=new THREE.Fog(scene.background,48,110);
- const wm=mat(walls),fm=mat(floor),am=mat(accent);
- block(world,fm,0,-9.6,-5,35,.7,22);
+ const colors={home:[0xf3dfc6,0xc99e6d,0x9e704d],school:[0xe4edf1,0xc6c6b4,0x72969b],festival:[0xffdcd6,0xd3b092,0xe2798e],studio:[0x41475c,0x414451,0x9b7aff],road:[0xc6dce8,0x515865,0xfed174]};
+ const [wall,floor,accent]=colors[theme]||colors.home;
+ scene.background=new THREE.Color(theme==='road'?0x99d4f2:theme==='studio'?0x10192c:0x32465b);
+ scene.fog=new THREE.Fog(scene.background,62,140);
+ const wm=mat(wall),fm=mat(floor),am=mat(accent);
+ block(world,fm,0,-.22,0,38,.4,29);
+ // Build freely across the room floor; only the outer room is decorated.
  if(theme!=='road'){
-   block(world,wm,0,2,-15,36,25,.5);
-   block(world,wm,-17.8,2,-5,.5,25,22);
-   block(world,wm,17.8,2,-5,.5,25,22);
+  block(world,wm,0,5,-14.4,38,10,.36);
+  block(world,wm,-18.6,5,0,.36,10,29);
+  block(world,wm,18.6,5,0,.36,10,29);
  }
- block(world,M.dark,0,0,-.6,24.6,14.7,.28);
- block(world,M.frame,0,7.25,0,25,.3,.45);
- block(world,M.frame,0,-7.25,0,25,.3,.45);
- block(world,M.frame,-12.4,0,0,.3,14.7,.45);
- block(world,M.frame,12.4,0,0,.3,14.7,.45);
- for(let x=-11;x<=11;x++){rod(world,M.frame,[x,-7,-.34],[x,7,-.34],.013);}
- for(let y=-6;y<=6;y++){rod(world,M.frame,[-12,y,-.34],[12,y,-.34],.013);}
- // Everyday objects surround, rather than obstruct, the machine playfield.
+ // Light floor grid is just an alignment aid, not a raised or restricted board.
+ for(let x=-11;x<=11;x++)rod(world,M.frame,[x,0.022,-7],[x,0.022,7],.008);
+ for(let z=-7;z<=7;z++)rod(world,M.frame,[-12,0.022,z],[12,0.022,z],.008);
  if(theme==='home'){
-   block(world,am,-13,-7,3,4,2.2,4);block(world,wm,-13,-4.7,2.5,4,2,1);
-   block(world,am,13,-7,3,4.2,2,4);ball(world,M.gold,13, -4.8,3,.65);
-   block(world,M.white,-8,7,1,4,1.5,1.4);block(world,M.green,-11,7,1,1.2,2,1.2);
-   signage('HOME LAB',0,10,-14.6);
- }else if(theme==='school'||theme==='festival'){
-   for(const x of [-12,12])for(const y of [-5,0,5]){block(world,am,x,y,-1.7,2,1.1,2.4);}
-   block(world,mat(0x244c43),0,10,-14.6,9,3,.15);
-   signage(theme==='school'?'SCIENCE CLASS':'文化祭 ピタゴラ',0,10,-14.3);
-   if(theme==='festival'){
-     const palette=[M.pink,M.gold,M.cyan,M.green];for(let x=-15;x<=15;x+=1.5){const o=ball(world,palette[Math.abs(Math.round(x))%4],x,13.4,-13,0.36);o.scale.y=1.5;}
-     for(let y=-7;y<10;y+=2)ball(world,M.gold,-16,y,4,.24);
-   }
- }else if(theme==='studio'){
-   for(const x of [-13,13]){const sign=disk(world,M.white,x,7,2,1.5,.25);sign.rotation.y=x<0?-.5:.5;rod(world,M.frame,[x,6.6,2],[x,-7,2],.14);}
-   for(let x=-13;x<=13;x+=2.5)ball(world,M.cyan,x,12,-13,.2);
-   signage('STUDIO / TAKE 01',0,10,-14.5);
- }else{
-   for(let x=-17;x<=17;x+=4){block(world,M.gold,x,-8.8,4,2,.05,.25);}
-   for(const x of [-16,16])for(let y=-7;y<12;y+=4){block(world,wm,x,y,-8,2,2.5,1);}
-   signage('ROAD MACHINE',0,10,-14.5);
+  block(world,am,-15,1.05,8,5,1.6,3.4);block(world,wm,-15,2.1,7.7,5,1.1,1);
+  block(world,am,15,1.1,8,4.8,1.7,3.5);
+  block(world,M.green,-16,1,-7,1.3,1.8,1.3);
+  block(world,M.gold,-13,1.8,-9,4,1.1,2);
+  signage('HOME LAB',0,6,-14.1);
+ } else if(theme==='school'||theme==='festival'){
+  for(const x of [-15,15])for(const z of [-8,0,8]){block(world,am,x,.95,z,2.8,.22,2);for(const dx of [-1,1])block(world,M.frame,x+dx,.47,z,.12,.85,.12);}
+  block(world,mat(0x255347),0,5.7,-14.1,10,3,.2);
+  signage(theme==='school'?'SCIENCE CLASS':'文化祭 ピタゴラ',0,8,-14.0);
+  if(theme==='festival'){for(let x=-17;x<=17;x+=1.4)ball(world,[M.pink,M.gold,M.cyan,M.green][Math.abs(Math.round(x))%4],x,8,-12.9,.28);for(const z of [-12,12])for(let x=-17;x<=17;x+=3.5)ball(world,M.gold,x,7,z,.17);}
+ } else if(theme==='studio'){
+  for(const x of [-16,16]){rod(world,M.frame,[x,0.2,-4],[x,6,-4],.12);ball(world,M.white,x,6,-4,1.2);}
+  for(let x=-15;x<=15;x+=3)ball(world,M.cyan,x,8,-13.5,.18);
+  signage('STUDIO / TAKE 01',0,8,-14);
+ } else {
+  for(let z=-12;z<=12;z+=3)block(world,M.gold,0,.03,z,2,.04,.28);
+  for(const x of [-17,17])for(let z=-12;z<=12;z+=6){block(world,wm,x,2,z,2.5,4,2);}
+  signage('ROAD MACHINE',0,7,-14);
  }
 }
+
 function drawPiece(p){
  const x=p.x*40/40-12,y=7-p.y*40/40;
  const g=new THREE.Group();machines.add(g);g.position.set(x,y,0.85);
@@ -108,25 +103,103 @@ function sync(){
  return balls;
 }
 function updateCamera(dt,balls){
- if(follow&&balls.length){const b=balls[0];cameraTarget.lerp(new THREE.Vector3(b.x/40-12,7-b.y/40,0),Math.min(1,dt*3));}
+ if(follow&&balls.length){const b=balls[0];cameraTarget.lerp(new THREE.Vector3(b.x/40-12,.5,b.y/40-7),Math.min(1,dt*3));}
  else cameraTarget.lerp(new THREE.Vector3(0,0,0),Math.min(1,dt*2));
- const pitch=Math.max(-.15,Math.min(1.1,elevation));
- const distance=follow?Math.min(zoom,20):zoom;
- const pos=new THREE.Vector3(cameraTarget.x+distance*Math.sin(azimuth)*Math.cos(pitch),cameraTarget.y+distance*Math.sin(pitch),distance*Math.cos(azimuth)*Math.cos(pitch));
+ const pitch=Math.max(.23,Math.min(1.43,elevation));
+ const distance=follow?Math.min(zoom,19):zoom;
+ const pos=new THREE.Vector3(cameraTarget.x+distance*Math.sin(azimuth)*Math.cos(pitch),cameraTarget.y+distance*Math.sin(pitch),cameraTarget.z+distance*Math.cos(azimuth)*Math.cos(pitch));
  camera.position.lerp(pos,Math.min(1,dt*7));camera.lookAt(cameraTarget);
 }
-const raycaster=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,0,1),0),hit=new THREE.Vector3();
-function cell(e){const r=renderer.domElement.getBoundingClientRect();const ndc=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));raycaster.setFromCamera(ndc,camera);if(!raycaster.ray.intersectPlane(plane,hit))return null;return {gx:Math.round(hit.x+12),gy:Math.round(7-hit.y)};}
+
+const raycaster=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),-.85),hit=new THREE.Vector3();
+function cell(e){const r=renderer.domElement.getBoundingClientRect();const ndc=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));raycaster.setFromCamera(ndc,camera);if(!raycaster.ray.intersectPlane(plane,hit))return null;return {gx:Math.round(hit.x+12),gy:Math.round(hit.z+7)};}
 const screen=renderer.domElement;
-screen.addEventListener('pointerdown',e=>{e.preventDefault();screen.setPointerCapture(e.pointerId);down={x:e.clientX,y:e.clientY,button:e.button};});
-screen.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.abs(dx)>2||Math.abs(dy)>2){azimuth+=dx*.008;elevation=Math.max(-.1,Math.min(1.05,elevation+dy*.006));down.moved=true;down.x=e.clientX;down.y=e.clientY;view=true;}});
-screen.addEventListener('pointerup',e=>{if(!down)return;if(!down.moved){const p=cell(e);if(p&&p.gx>=1&&p.gx<=23&&p.gy>=1&&p.gy<=13)api.place(p.gx,p.gy,down.button===2);}down=null;});
+const ghost=new THREE.Group();playSpace.add(ghost);
+const allowedMaterial=new THREE.MeshBasicMaterial({color:0x40ff92,transparent:true,opacity:.42,depthWrite:false,side:THREE.DoubleSide});
+const deniedMaterial=new THREE.MeshBasicMaterial({color:0xff4259,transparent:true,opacity:.52,depthWrite:false,side:THREE.DoubleSide});
+const indicator=new THREE.Mesh(new THREE.PlaneGeometry(.95,.95),allowedMaterial);
+indicator.position.z=.18;ghost.add(indicator);
+const ring=new THREE.Mesh(new THREE.RingGeometry(.44,.57,40),new THREE.MeshBasicMaterial({color:0x40ff92,transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false}));
+ring.position.z=.2;ghost.add(ring);
+ghost.visible=false;
+let drag=null;
+function validCell(p,except=-1){return !!p&&api.canPlace(p.gx,p.gy,except);}
+function preview(p,except=-1){
+ if(!p){ghost.visible=false;return;}
+ const valid=validCell(p,except);
+ ghost.visible=true;ghost.position.set(p.gx-12,7-p.gy,0);
+ indicator.material=valid?allowedMaterial:deniedMaterial;
+ ring.material.color.setHex(valid?0x40ff92:0xff4259);
+ return valid;
+}
+function inside(e){const r=screen.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;}
+function pointerCell(e){return inside(e)?cell(e):null;}
+function startDrag(from,p,e){drag={from,origin:p,point:p,startX:e.clientX,startY:e.clientY,moved:false};preview(p,from?api.find(from.gx,from.gy):-1);}
+screen.addEventListener('pointerdown',e=>{
+ e.preventDefault();screen.setPointerCapture(e.pointerId);
+ const p=pointerCell(e);
+ const idx=p?api.find(p.gx,p.gy):-1;
+ if(idx>=0&&e.button!==2){startDrag(p,p,e);}
+ else if(e.button===2){drag={camera:true,point:p,startX:e.clientX,startY:e.clientY};}
+ else{drag={camera:true,point:p,startX:e.clientX,startY:e.clientY};}
+});
+screen.addEventListener('pointermove',e=>{
+ if(!drag){preview(pointerCell(e));return;}
+ const dx=e.clientX-drag.startX,dy=e.clientY-drag.startY;
+ if(Math.abs(dx)+Math.abs(dy)>5)drag.moved=true;
+ if(drag.camera){
+  if(drag.moved){azimuth+=dx*.008;elevation=Math.max(.23,Math.min(1.43,elevation+dy*.006));drag.startX=e.clientX;drag.startY=e.clientY;}
+  if(!drag.moved)preview(pointerCell(e));
+ } else {
+  drag.point=pointerCell(e);
+  preview(drag.point,api.find(drag.from.gx,drag.from.gy));
+ }
+});
+screen.addEventListener('pointerup',e=>{
+ if(!drag)return;
+ const d=drag;drag=null;
+ const p=pointerCell(e);
+ ghost.visible=false;
+ if(d.camera){if(!d.moved&&p&&e.button!==2&&api.find(p.gx,p.gy)<0)api.place(p.gx,p.gy,false);return;}
+ if(!p||!d.from)return;
+ if(d.moved){if(validCell(p,api.find(d.from.gx,d.from.gy)))api.move(d.from.gx,d.from.gy,p.gx,p.gy);else api.toast('赤い場所には置けないよ');}
+ else if(api.state.placed[api.find(d.from.gx,d.from.gy)])api.place(d.from.gx,d.from.gy,false);
+});
+screen.addEventListener('pointercancel',()=>{drag=null;ghost.visible=false;});
+screen.addEventListener('pointerleave',()=>{if(!drag)ghost.visible=false});
 screen.addEventListener('contextmenu',e=>e.preventDefault());
 screen.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(13,Math.min(61,zoom+e.deltaY*.025));},{passive:false});
+// Drag a tool from the shop directly onto an empty spot on the room floor.
+const catalog=document.getElementById('catalog');
+let shopDrag=null;
+catalog.addEventListener('pointerdown',e=>{
+ const button=e.target.closest('.item');
+ if(!button)return;
+ const buttons=[...catalog.querySelectorAll('.item')];
+ const i=buttons.indexOf(button);
+ if(i<0)return;
+ shopDrag={index:i,started:false,startX:e.clientX,startY:e.clientY};
+});
+document.addEventListener('pointermove',e=>{
+ if(!shopDrag)return;
+ if(Math.hypot(e.clientX-shopDrag.startX,e.clientY-shopDrag.startY)>6)shopDrag.started=true;
+ if(shopDrag.started)preview(pointerCell(e));
+});
+document.addEventListener('pointerup',e=>{
+ if(!shopDrag)return;
+ const dragTool=shopDrag;shopDrag=null;ghost.visible=false;
+ if(!dragTool.started)return;
+ const p=pointerCell(e);
+ if(!p)return;
+ if(!validCell(p)){api.toast('赤い場所には置けないよ');return;}
+ const item=document.querySelectorAll('#catalog .item')[dragTool.index];
+ if(item){item.click();api.place(p.gx,p.gy,false);}
+});
+
 const toolbar=document.querySelector('.toolbar'),followButton=document.createElement('button'),resetCamera=document.createElement('button'),themeLabel=document.createElement('label'),themeSelect=document.createElement('select');
 followButton.textContent='🎥 追跡 '+(follow?'ON':'OFF');resetCamera.textContent='🎯 視点を戻す';
 followButton.onclick=()=>{follow=!follow;saveSettings();followButton.textContent='🎥 追跡 '+(follow?'ON':'OFF');followButton.classList.toggle('active',follow);};
-resetCamera.onclick=()=>{azimuth=.13;elevation=.12;zoom=32;cameraTarget.set(0,0,0)};
+resetCamera.onclick=()=>{azimuth=.35;elevation=.93;zoom=35;cameraTarget.set(0,0,0)};
 themeLabel.textContent='🏠 ステージ ';themeLabel.className='themePicker';themeLabel.append(themeSelect);
 for(const [id,title] of Object.entries(themes)){const o=document.createElement('option');o.value=id;o.textContent=title;themeSelect.append(o)}
 themeSelect.value=theme;themeSelect.onchange=()=>{theme=themeSelect.value;saveSettings();environment();};
@@ -136,4 +209,4 @@ environment();followButton.classList.toggle('active',follow);
 const obs=new ResizeObserver(()=>{const r=mount.getBoundingClientRect();if(r.width<30)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();});obs.observe(mount);
 let lastTime=performance.now();
 function animate(t){const dt=Math.min(.05,(t-lastTime)/1000);lastTime=t;const balls=sync();updateCamera(dt,balls);renderer.render(scene,camera);requestAnimationFrame(animate)}requestAnimationFrame(animate);
-api.toast('3Dモード ON｜ドラッグで視点回転・ホイールでズーム・追跡カメラ');
+api.toast('3D床モード｜道具をドラッグで移動（緑=設置OK / 赤=不可）｜空き床ドラッグで視点移動');
