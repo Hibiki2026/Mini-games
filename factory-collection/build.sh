@@ -18,7 +18,7 @@ cp factory-collection/{index.html,hub.css,gashan-press.webp,scrap-works-cover.we
 cp assets/thumbnails/scrap-works.svg "$dist/"
 cp games/deep-clean/thumbnail.jpg "$dist/deep-clean.jpg"
 cp -R "$stage/gashan-scrap-works" "$dist/games/gashan"
-cp -R games/{scrap-works,deep-clean,collapse-tower,pitagora-factory,deep-1000} "$dist/games/"
+cp -R games/{scrap-works,deep-clean,collapse-tower,pitagora-factory,deep-1000,demolition-master} "$dist/games/"
 # Supply the exact Three.js version SCRAP WORKS already uses via a local URL.
 base=https://raw.githubusercontent.com/mrdoob/three.js/r160
 target="$dist/games/scrap-works"
@@ -44,3 +44,8 @@ ed182087be5b26734aa6d4789743de3a97417950e8c1e3ff2e3d19c6462720d3  MATTER-LICENSE
 CHECKSUMS
 )
 sed -i 's#https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.20.0/matter.min.js#./matter.min.js#' "$tower/index.html"
+
+# Keep demolition game locally served with the same pinned Three.js module.
+cp "$target/three.module.js" "$dist/games/demolition-master/three.module.js"
+cp "$target/THREE-LICENSE.txt" "$dist/games/demolition-master/THREE-LICENSE.txt"
+sed -i 's#https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js#./three.module.js#' "$dist/games/demolition-master/index.html"
