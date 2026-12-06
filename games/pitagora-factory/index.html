@@ -29,7 +29,8 @@ function validPiece(p){return p&&typeById[p.type]&&Number.isInteger(p.x)&&p.x>=1
 function fmt(n){return Math.floor(n).toLocaleString('ja-JP');}
 function level(){return Math.min(10,1+Math.floor(Math.sqrt(state.total/1500)));}
 function save(){try{localStorage.setItem(STORAGE,JSON.stringify(state));el('status').textContent='✓ 自動保存済み';}catch(e){el('status').textContent='保存できません';}}
-function toast(s){el('log').textContent=s;}
+let probeMode=false,previewRecovered=false,generatedTrial=false;
+function toast(s){if(!probeMode)el('log').textContent=s;}
 // Handmade vector artwork for each tool thumbnail; no emoji or font glyphs.
 function toolArtwork(id){
  const wooden='<rect x="6" y="46" width="68" height="21" rx="5" fill="#a87549" stroke="#684527" stroke-width="2"/><rect x="9" y="47" width="62" height="5" fill="#e0b785"/>';
@@ -92,8 +93,8 @@ else if(idx>=0){snapshot();state.placed[idx].rot=(state.placed[idx].rot+1)%4;toa
 else{const t=typeById[selected];if(!t)return;if(state.placed.length>=180){toast('装置の上限は180個');return;}snapshot();state.placed.push({type:selected,x,y,rot:angle});toast(t.name+'を設置した');}
 renderUI();save();}
 function fire(){if(balls.length>=65){toast('ボールがいっぱい！');return;}balls.push({x:80,y:80,vx:Number(state.launchSpeed)||230,vy:4,r:8,combo:0,mult:1,life:0,hit:{},lastPortal:0,hue:serial++%8});state.runs++;pulse(80,80,'#71f9f5',7);}
-function gain(v,b){let money=Math.max(1,Math.round(v*(1+state.power*.2)*b.mult));state.coins+=money;state.total+=money;b.combo++;state.best=Math.max(state.best,b.combo);pulse(b.x,b.y,'#ffd66b',5);if(b.combo%8===0)toast('🔥 '+b.combo+' COMBO！ +'+fmt(money));}
-function pulse(x,y,color,count=6){for(let i=0;i<count&&particles.length<230;i++){let a=Math.random()*Math.PI*2,v=25+Math.random()*85;particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.5+Math.random()*.45,color})}}
+function gain(v,b){if(probeMode){b.combo++;return;}let money=Math.max(1,Math.round(v*(1+state.power*.2)*b.mult));state.coins+=money;state.total+=money;b.combo++;state.best=Math.max(state.best,b.combo);pulse(b.x,b.y,'#ffd66b',5);if(b.combo%8===0)toast('🔥 '+b.combo+' COMBO！ +'+fmt(money));}
+function pulse(x,y,color,count=6){if(probeMode)return;for(let i=0;i<count&&particles.length<230;i++){let a=Math.random()*Math.PI*2,v=25+Math.random()*85;particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.5+Math.random()*.45,color})}}
 function collideSegment(b,p,dt){const c=pos(p.x,p.y),flip=p.rot%2===1,tilt=(p.rot===0||p.rot===3)?1:-1;const ax=c.x-17,ay=c.y-(flip?-tilt:tilt)*15,bx=c.x+17,by=c.y+(flip?-tilt:tilt)*15;const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((b.x-ax)*dx+(b.y-ay)*dy)/(dx*dx+dy*dy))),px=ax+dx*t,py=ay+dy*t,dist=Math.hypot(b.x-px,b.y-py);if(dist>b.r+3)return false;let nx=b.x-px,ny=b.y-py;if(dist<.001){nx=dy;ny=-dx;}const len=Math.hypot(nx,ny)||1;nx/=len;ny/=len;if(b.vx*nx+b.vy*ny>=0)return false;const vn=b.vx*nx+b.vy*ny;b.vx-=1.48*vn*nx;b.vy-=1.48*vn*ny;b.vx*=.985;b.vy*=.985;b.x=px+nx*(b.r+3);b.y=py+ny*(b.r+3);return true;}
 function act(b,p,dt){const c=pos(p.x,p.y),dx=b.x-c.x,dy=b.y-c.y,d=Math.hypot(dx,dy),key=p.x+'_'+p.y+'_'+p.type;const cooldown=b.hit[key]||0;
 if(p.type==='magnet'){if(d<145&&d>12){let a=(25000/(d*d+450));b.vx+=(-dx/d)*a*dt*260;b.vy+=(-dy/d)*a*dt*260;}return;}
@@ -104,7 +105,7 @@ else if(p.type==='booster'){const a=p.rot*Math.PI/2;b.vx=Math.cos(a)*460;b.vy=Ma
 else if(p.type==='splitter'){if(balls.length<58){balls.push({...b,x:b.x+10,y:b.y-10,vx:b.vx+120,vy:b.vy-145,hit:{...b.hit},life:b.life,mult:b.mult});}b.vx-=110;b.vy-=140;gain(15,b);b.hit[key]=1.3;pulse(c.x,c.y,'#eeb8ff',14);}
 else if(p.type==='multiplier'){b.mult=Math.min(12,b.mult+1);gain(25,b);b.hit[key]=1.2;pulse(c.x,c.y,'#ffdc8d',12);}
 else if(p.type==='portal'){if(now-b.lastPortal<.7)return;const other=state.placed.find(q=>q!==p&&q.type==='portal');if(!other)return;b.x=other.x*STEP;b.y=other.y*STEP;b.lastPortal=now;b.hit[key]=.8;gain(20,b);pulse(b.x,b.y,'#bb9fff',15);}
-else if(p.type==='collector'){gain(100+b.combo*6,b);b.done=true;pulse(c.x,c.y,'#6cffc2',22);toast('回収成功！ +ボーナス')}
+else if(p.type==='collector'){gain(100+b.combo*6,b);b.done=true;if(probeMode)previewRecovered=true;else if(generatedTrial){generatedTrial=false;toast('✓ 自動生成コースの実走で回収成功！')}else toast('回収成功！ +ボーナス');pulse(c.x,c.y,'#6cffc2',22)}
 }
 function simulation(dt){now+=dt;autoClock+=dt;if(auto&&autoClock>Math.max(.3,Number(state.autoInterval)||2)){autoClock=0;fire();}
 for(const b of balls){b.life+=dt;b.vy+=(Number(state.gravity)||330)*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=Math.pow(.998,dt*60);for(const k of Object.keys(b.hit))b.hit[k]-=dt;
@@ -153,36 +154,92 @@ el('refresh').onclick=refreshGallery;el('search').addEventListener('keydown',e=>
 function canPlaceAt(x,y,except=-1){return Number.isInteger(x)&&Number.isInteger(y)&&x>=1&&x<=MAXX&&y>=1&&y<=MAXY&&(find(x,y)<0||find(x,y)===except);}
 function movePiece(fromX,fromY,toX,toY){const index=find(fromX,fromY);if(index<0||!canPlaceAt(toX,toY,index))return false;if(fromX===toX&&fromY===toY)return true;snapshot();state.placed[index].x=toX;state.placed[index].y=toY;renderUI();save();toast('装置を移動した');return true;}
 
-// Route-based procedural assembly: generate a continuous staircase from the
-// launch station, then insert connected events along its path.
+// Simulate using the SAME act() and collideSegment() routines as live balls.
+// It never writes to a save or awards currency. These traces are also used to
+// prove a generated course can actually reach a collector.
+function previewTrajectory(pieces){
+ const oldPlaced=state.placed,oldBalls=balls,oldNow=now,oldProbe=probeMode;
+ const oldRecovered=previewRecovered;
+ state.placed=pieces;probeMode=true;previewRecovered=false;
+ const test={x:80,y:80,vx:Number(state.launchSpeed)||230,vy:4,r:8,combo:0,mult:1,life:0,hit:{},lastPortal:0,hue:0};
+ balls=[test];now=0;
+ const dt=1/120,trace=[],events=[];
+ let oldKeys=new Set(),recovered=false;
+ try{
+  for(let step=0;step<1200;step++){
+   now+=dt;test.life+=dt;
+   test.vy+=(Number(state.gravity)||330)*dt;
+   test.x+=test.vx*dt;test.y+=test.vy*dt;
+   test.vx*=Math.pow(.998,dt*60);
+   for(const k of Object.keys(test.hit))test.hit[k]-=dt;
+   if(test.x<0||test.x>W||test.y<0||test.y>H)break;
+   for(const p of pieces){
+    if(test.done)break;
+    act(test,p,dt);
+   }
+   const keys=Object.keys(test.hit);
+   for(const key of keys)if(!oldKeys.has(key)){events.push({key,t:now});oldKeys.add(key)}
+   if(step%3===0)trace.push({x:test.x,y:test.y,t:now,combo:test.combo});
+   if(test.done){recovered=previewRecovered;break;}
+  }
+ }finally{
+  state.placed=oldPlaced;balls=oldBalls;now=oldNow;
+  probeMode=oldProbe;previewRecovered=oldRecovered;
+ }
+ return {recovered,trace,events};
+}
 function generateCourse(){
- if(!confirm('現在のコースを自動生成したコースに置き換える？（戻すで復元できます）'))return;
- snapshot();
- const layouts=[
-  ['ramp','ramp','bumper','spring','booster','ramp','spinner','collector'],
-  ['ramp','spring','ramp','booster','bumper','spinner','multiplier','collector'],
-  ['ramp','bumper','ramp','spring','splitter','ramp','spinner','collector'],
-  ['ramp','bumper','spring','booster','portal','portal','ramp','collector']
- ];
- const chosen=layouts[Math.floor(Math.random()*layouts.length)];
- const pieces=[],occupied=new Set();
- function put(type,x,y,rot){
-  if(x<2||x>=MAXX||y<2||y>=MAXY||occupied.has(x+','+y))return;
-  pieces.push({type,x,y,rot});occupied.add(x+','+y);
+ if(!confirm('実走できるコースを自動生成する？ 今の配置は「戻す」で復元できるよ。'))return;
+ const gravity=Number(state.gravity)||330,routeCandidates=[];
+ function nearCell(sample){return {x:Math.round(sample.x/STEP),y:Math.round(sample.y/STEP)};}
+ function allowed(p,ps){return p.x>=3&&p.x<MAXX-1&&p.y>=3&&p.y<MAXY-1&&!ps.some(q=>q.x===p.x&&q.y===p.y);}
+ // 1. Find a launch trajectory that really intersects the first device.
+ const baseline=previewTrajectory([]);
+ for(const base of baseline.trace.filter(t=>t.t>.24&&t.t<1.05).filter((t,i)=>i%4===0)){
+  const first=nearCell(base);if(!allowed(first,[]))continue;
+  const booster={type:'booster',x:first.x,y:first.y,rot:0},p1=[booster];
+  const one=previewTrajectory(p1);
+  const firstEvent=one.events.find(e=>e.key.endsWith('_booster'));
+  if(!firstEvent)continue;
+  // 2. Find a multiplier that is actually crossed after the booster.
+  for(const sample of one.trace.filter(t=>t.t>firstEvent.t+.23&&t.t<firstEvent.t+1.65).filter((t,i)=>i%4===0)){
+   const mid=nearCell(sample);if(!allowed(mid,p1))continue;
+   const multiplier={type:'multiplier',x:mid.x,y:mid.y,rot:0},p2=[booster,multiplier];
+   const two=previewTrajectory(p2);
+   const midEvent=two.events.find(e=>e.key.endsWith('_multiplier'));
+   if(!midEvent||midEvent.t<=firstEvent.t)continue;
+   // 3. Place the collector only where the actual trajectory meets it.
+   for(const endPoint of two.trace.filter(t=>t.t>midEvent.t+.22&&t.t<midEvent.t+2.7).filter((t,i)=>i%3===0)){
+    const end=nearCell(endPoint);if(!allowed(end,p2))continue;
+    const whole=[...p2,{type:'collector',x:end.x,y:end.y,rot:0}];
+    const check=previewTrajectory(whole);
+    if(check.recovered&&check.events.some(e=>e.key.endsWith('_multiplier'))){
+      const variety=whole[2].x-whole[0].x;
+      routeCandidates.push({pieces:whole,score:check.events.length*8+variety+Math.random()*3,trace:check});
+      break;
+    }
+   }
+   if(routeCandidates.length>20)break;
+  }
+  if(routeCandidates.length>20)break;
  }
- let x=4,y=3;
- for(let i=0;i<chosen.length;i++){
-   const type=chosen[i];
-   // All stations connect from left launch to right-hand collector.
-   const step=i===0?0:3+Math.floor(Math.random()*2);
-   x=Math.min(MAXX-3,x+step);
-   y=Math.min(MAXY-3,y+((i%3===2)?2:1));
-   put(type,x,y,type==='booster'?0:(i%2===0?0:1));
-   if(i>0&&i<chosen.length-1&&i%2===0)put('ramp',x-1,y+1,0);
+ // Fallback: search a direct launch-to-collector route with verified recovery.
+ if(!routeCandidates.length){
+  for(const sample of baseline.trace.filter(t=>t.t>.3&&t.t<2.3)){
+   const p=nearCell(sample);if(!allowed(p,[]))continue;
+   const pieces=[{type:'collector',x:p.x,y:p.y,rot:0}];
+   const check=previewTrajectory(pieces);
+   if(check.recovered){routeCandidates.push({pieces,score:1,trace:check});break}
+  }
  }
- if(pieces.filter(p=>p.type==='collector').length===0)put('collector',MAXX-3,MAXY-3,0);
- state.placed=pieces;balls=[];auto=false;renderUI();save();window.Pitagora3D?.showGenerated?.(pieces);
- toast('コースを組み立てたよ。スタート台からボールを流して、装置の位置を調整しよう');
+ if(!routeCandidates.length){toast('今の重力・発射速度では回収コースを生成できなかったよ。設定を変えて再試行してね');return;}
+ routeCandidates.sort((a,b)=>b.score-a.score);
+ const chosen=routeCandidates[0];
+ snapshot();state.placed=chosen.pieces;balls=[];auto=false;renderUI();save();
+ window.Pitagora3D?.showGenerated?.(chosen.pieces);
+ generatedTrial=true;
+ toast('✓ 物理試走で回収を確認。実際にボールを流して検証中…');
+ fire();
 }
 el('generate').onclick=generateCourse;
 
