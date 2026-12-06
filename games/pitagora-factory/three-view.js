@@ -177,66 +177,82 @@ function preview(p,except=-1){
 function inside(e){const r=screen.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;}
 function pointerCell(e){return inside(e)?cell(e):null;}
 function startDrag(from,p,e){drag={from,origin:p,point:p,startX:e.clientX,startY:e.clientY,moved:false};preview(p,from?api.find(from.gx,from.gy):-1);}
+const pointers=new Map();
+let pinchDistance=0,pinching=false;
+const touchDistance=()=>{const a=[...pointers.values()];return a.length>=2?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0;};
 screen.addEventListener('pointerdown',e=>{
  e.preventDefault();screen.setPointerCapture(e.pointerId);
- const p=pointerCell(e);
- const idx=p?api.find(p.gx,p.gy):-1;
- if(idx>=0&&e.button!==2){startDrag(p,p,e);}
- else if(e.button===2){drag={camera:true,pan:true,point:p,startX:e.clientX,startY:e.clientY};}
- else{drag={camera:true,pan:e.shiftKey,point:p,startX:e.clientX,startY:e.clientY};}
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size===2){
+  pinching=true;pinchDistance=touchDistance();drag=null;ghost.visible=false;return;
+ }
+ if(pointers.size>2)return;
+ const p=pointerCell(e),idx=p?api.find(p.gx,p.gy):-1;
+ if(idx>=0&&e.button!==2)startDrag(p,p,e);
+ else drag={camera:true,pan:e.button===2||e.shiftKey,point:p,startX:e.clientX,startY:e.clientY,moved:false};
 });
 screen.addEventListener('pointermove',e=>{
+ if(pointers.has(e.pointerId))pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size>=2){
+  const next=touchDistance();
+  if(pinchDistance>0&&next>0)zoom=Math.max(9,Math.min(115,zoom*pinchDistance/next));
+  pinchDistance=next;ghost.visible=false;return;
+ }
  if(!drag){preview(pointerCell(e));return;}
  const dx=e.clientX-drag.startX,dy=e.clientY-drag.startY;
- if(Math.abs(dx)+Math.abs(dy)>5)drag.moved=true;
+ if(Math.hypot(dx,dy)>5)drag.moved=true;
  if(drag.camera){
-  if(drag.moved){if(drag.pan){panX-=dx*.045;panZ-=dy*.045;}else{azimuth+=dx*.008;elevation=Math.max(.23,Math.min(1.43,elevation+dy*.006));}drag.startX=e.clientX;drag.startY=e.clientY;}
+  if(drag.moved){
+   if(drag.pan){panX-=dx*.045;panZ-=dy*.045;}
+   else{azimuth+=dx*.008;elevation=Math.max(.23,Math.min(1.43,elevation+dy*.006));}
+   drag.startX=e.clientX;drag.startY=e.clientY;
+  }
   if(!drag.moved)preview(pointerCell(e));
- } else {
-  drag.point=pointerCell(e);
-  preview(drag.point,api.find(drag.from.gx,drag.from.gy));
+ }else{
+  drag.point=pointerCell(e);preview(drag.point,api.find(drag.from.gx,drag.from.gy));
  }
 });
 screen.addEventListener('pointerup',e=>{
+ pointers.delete(e.pointerId);
+ if(pinching){if(pointers.size===0){pinching=false;pinchDistance=0;}drag=null;ghost.visible=false;return;}
  if(!drag)return;
- const d=drag;drag=null;
- const p=pointerCell(e);
- ghost.visible=false;
+ const d=drag;drag=null,p=pointerCell(e);ghost.visible=false;
  if(d.camera){if(!d.moved&&p&&e.button!==2&&api.find(p.gx,p.gy)<0)api.place(p.gx,p.gy,false);return;}
  if(!p||!d.from)return;
- if(d.moved){if(validCell(p,api.find(d.from.gx,d.from.gy)))api.move(d.from.gx,d.from.gy,p.gx,p.gy);else api.toast('赤い場所には置けないよ');}
- else if(api.state.placed[api.find(d.from.gx,d.from.gy)])api.place(d.from.gx,d.from.gy,false);
+ if(d.moved){
+  if(validCell(p,api.find(d.from.gx,d.from.gy)))api.move(d.from.gx,d.from.gy,p.gx,p.gy);
+  else api.toast('赤い場所には置けないよ');
+ }else if(api.find(d.from.gx,d.from.gy)>=0)api.place(d.from.gx,d.from.gy,false);
 });
-screen.addEventListener('pointercancel',()=>{drag=null;ghost.visible=false;});
-screen.addEventListener('pointerleave',()=>{if(!drag)ghost.visible=false});
+screen.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);pinching=false;pinchDistance=0;drag=null;ghost.visible=false;});
+screen.addEventListener('pointerleave',()=>{if(!drag&&!pointers.size)ghost.visible=false});
 screen.addEventListener('contextmenu',e=>e.preventDefault());
 screen.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(9,Math.min(115,zoom+e.deltaY*.045));},{passive:false});
 // Drag a tool from the shop directly onto an empty spot on the room floor.
 const catalog=document.getElementById('catalog');
 let shopDrag=null;
 catalog.addEventListener('pointerdown',e=>{
- const button=e.target.closest('.item');
- if(!button)return;
- const buttons=[...catalog.querySelectorAll('.item')];
- const i=buttons.indexOf(button);
- if(i<0)return;
- shopDrag={index:i,started:false,startX:e.clientX,startY:e.clientY};
+ const button=e.target.closest('.item');if(!button)return;
+ e.preventDefault();e.stopPropagation();
+ if(button.setPointerCapture)button.setPointerCapture(e.pointerId);
+ shopDrag={tool:button.dataset.tool,button,moved:false,startX:e.clientX,startY:e.clientY,pointerId:e.pointerId};
 });
 document.addEventListener('pointermove',e=>{
- if(!shopDrag)return;
- if(Math.hypot(e.clientX-shopDrag.startX,e.clientY-shopDrag.startY)>6)shopDrag.started=true;
- if(shopDrag.started)preview(pointerCell(e));
-});
+ if(!shopDrag||e.pointerId!==shopDrag.pointerId)return;
+ e.preventDefault();
+ if(Math.hypot(e.clientX-shopDrag.startX,e.clientY-shopDrag.startY)>7)shopDrag.moved=true;
+ if(shopDrag.moved)preview(pointerCell(e));
+},{passive:false});
 document.addEventListener('pointerup',e=>{
- if(!shopDrag)return;
- const dragTool=shopDrag;shopDrag=null;ghost.visible=false;
- if(!dragTool.started)return;
+ if(!shopDrag||e.pointerId!==shopDrag.pointerId)return;
+ e.preventDefault();const d=shopDrag;shopDrag=null;ghost.visible=false;
+ if(!d.moved){d.button.click();return;}
  const p=pointerCell(e);
- if(!p)return;
+ if(!p){api.toast('床の上に指を離してね');return;}
  if(!validCell(p)){api.toast('赤い場所には置けないよ');return;}
- const item=document.querySelectorAll('#catalog .item')[dragTool.index];
- if(item){item.click();api.place(p.gx,p.gy,false);}
+ d.button.click();api.place(p.gx,p.gy,false);
 });
+document.addEventListener('pointercancel',e=>{if(shopDrag&&e.pointerId===shopDrag.pointerId){shopDrag=null;ghost.visible=false}});
 
 const toolbar=document.querySelector('.toolbar'),followButton=document.createElement('button'),resetCamera=document.createElement('button'),themeLabel=document.createElement('label'),themeSelect=document.createElement('select');
 followButton.textContent='🎥 追跡 '+(follow?'ON':'OFF');resetCamera.textContent='🎯 視点を戻す';
@@ -256,4 +272,4 @@ environment();followButton.classList.toggle('active',follow);
 const obs=new ResizeObserver(()=>{const r=mount.getBoundingClientRect();if(r.width<30)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();});obs.observe(mount);
 let lastTime=performance.now();
 function animate(t){const dt=Math.min(.05,(t-lastTime)/1000);lastTime=t;const balls=sync();updateCamera(dt,balls);renderer.render(scene,camera);requestAnimationFrame(animate)}requestAnimationFrame(animate);
-api.toast('広いフロアで制作｜ドラッグで装置移動・Shift＋ドラッグで視点移動・＋－でズーム');
+api.toast('道具を床にドラッグ｜2本指でピンチ拡大・縮小｜配置中は緑・赤で表示');
