@@ -131,8 +131,8 @@ function drawPiece(p){
  }
  for(const x of [-.38,.38])for(const y of [-.37,.37]){ball(g,steel,x,y,.29,.032);}
  // Non-translucent support plate ensures that every placed machine remains visible.
- block(g,timber,0,0,-.33,1.08,1.08,.16);
- const labelPlate=block(g,edge,0,-.42,-.2,.72,.1,.09);
+ block(g,timber,0,0,-.16,1.08,1.08,.16);
+ const labelPlate=block(g,edge,0,-.42,.04,.72,.1,.09);
 }
 
 const floating=[],ballMaterial=new THREE.MeshPhysicalMaterial({color:0x96edff,metalness:.55,roughness:.12,clearcoat:1,clearcoatRoughness:.08});
@@ -235,6 +235,8 @@ screen.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);pinchin
 screen.addEventListener('pointerleave',()=>{if(!drag&&!pointers.size)ghost.visible=false});
 screen.addEventListener('contextmenu',e=>e.preventDefault());
 screen.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(9,Math.min(115,zoom+e.deltaY*.045));},{passive:false});
+screen.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+screen.addEventListener('gesturechange',e=>e.preventDefault(),{passive:false});
 // Drag a tool from the shop directly onto an empty spot on the room floor.
 const catalog=document.getElementById('catalog');
 let shopDrag=null;
@@ -268,6 +270,8 @@ document.addEventListener('pointerup',e=>{
  api.place(p.gx,p.gy,false);focusOn(p);
 });
 document.addEventListener('pointercancel',e=>{if(shopDrag&&e.pointerId===shopDrag.pointerId){shopDrag=null;ghost.visible=false}});
+// iPad Safari: cancel page scrolling only while editing the 3D scene or dragging a tool.
+document.addEventListener('touchmove',e=>{if(shopDrag||pointers.size>0)e.preventDefault()},{passive:false});
 
 const pieceCount=document.createElement('div');pieceCount.id='pit-piece-count';pieceCount.setAttribute('role','status');
 pieceCount.style.cssText='position:absolute;top:12px;left:12px;z-index:12;background:#112c35e9;color:#fff;border:1px solid #6c958e;padding:7px 12px;border-radius:10px;font-size:13px;pointer-events:none';
@@ -305,5 +309,5 @@ environment();followButton.classList.toggle('active',follow);
 const obs=new ResizeObserver(()=>{const r=mount.getBoundingClientRect();if(r.width<30)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();});obs.observe(mount);
 let lastTime=performance.now();
 function animate(t){const dt=Math.min(.05,(t-lastTime)/1000);lastTime=t;const balls=sync();for(const b of toolDock.children)b.classList.toggle('active',b.dataset.tool===api.getSelected());flashRing.visible=!!focusPosition&&t<focusUntil;if(flashRing.visible){flashRing.position.copy(focusPosition);flashRing.scale.setScalar(1+.19*Math.sin(t*.012));flashRing.material.opacity=Math.max(.1,(focusUntil-t)/1700);}updateCamera(dt,balls);renderer.render(scene,camera);requestAnimationFrame(animate)}requestAnimationFrame(animate);
-api.showGenerated=(pieces)=>{if(pieces?.length){const xx=pieces.reduce((n,p)=>n+p.x,0)/pieces.length,yy=pieces.reduce((n,p)=>n+p.y,0)/pieces.length;panX=xx-21;panZ=yy-13;zoom=30;follow=false;followButton.textContent='🎥 追跡 OFF';}placementMode=true;updateModeButton();};
+api.showGenerated=(pieces)=>{if(pieces?.length){const xx=pieces.reduce((n,p)=>n+p.x,0)/pieces.length,yy=pieces.reduce((n,p)=>n+p.y,0)/pieces.length;panX=xx-21;panZ=yy-13;zoom=30;follow=true;followButton.textContent='🎥 追跡 ON';followButton.classList.add('active');}placementMode=true;updateModeButton();};
 showCount();api.toast('道具を配置すると左上に配置数と3D描画数を表示します。');
