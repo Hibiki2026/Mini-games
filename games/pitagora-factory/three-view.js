@@ -80,9 +80,11 @@ function environment(){
  const flag=new THREE.CanvasTexture((()=>{const c=document.createElement('canvas');c.width=512;c.height=160;const g=c.getContext('2d');g.fillStyle='#243a43';g.fillRect(0,0,512,160);g.fillStyle='#fff9e2';g.font='bold 78px sans-serif';g.textAlign='center';g.fillText('START ▶',256,115);return c})());
  const label=obj(new THREE.PlaneGeometry(2.65,.83),new THREE.MeshBasicMaterial({map:flag,transparent:true,side:THREE.DoubleSide}),stand,0,1.95,0);
  label.rotation.y=Math.PI/10;
+ const launchArt=generatedTexture('launcher');
+ if(launchArt){const emblem=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.9),new THREE.MeshBasicMaterial({map:launchArt,side:THREE.DoubleSide}));emblem.position.set(.85,1.2,.67);stand.add(emblem);}
 }
 
-const generatedNames=['ramp','bumper','spring','booster','spinner','magnet','splitter','portal','multiplier','collector'];
+const generatedNames=['ramp','bumper','spring','booster','spinner','magnet','splitter','portal','multiplier','collector','launcher'];
 const generatedTextureCache=new Map();
 function generatedTexture(id){
  if(!window.PitagoraToolSprite)return null;
@@ -312,6 +314,8 @@ modeButton.onclick=()=>{placementMode=!placementMode;updateModeButton();ghost.vi
 followButton.textContent='🎥 追跡 '+(follow?'ON':'OFF');resetCamera.textContent='🎯 視点を戻す';
 followButton.onclick=()=>{follow=!follow;saveSettings();followButton.textContent='🎥 追跡 '+(follow?'ON':'OFF');followButton.classList.toggle('active',follow);};
 resetCamera.onclick=()=>{azimuth=.42;elevation=1.02;zoom=34;panX=-8;panZ=-3;cameraTarget.set(-8,0,-3)};
+const findLauncher=document.createElement('button');findLauncher.textContent='🚀 発射台へ';
+findLauncher.onclick=()=>{follow=false;followButton.textContent='🎥 追跡 OFF';followButton.classList.remove('active');panX=-19;panZ=-11;zoom=19;azimuth=.42;elevation=1.02;api.toast('ここがボールのスタート台だよ')};
 themeLabel.textContent='🏠 ステージ ';themeLabel.className='themePicker';themeLabel.append(themeSelect);
 for(const [id,title] of Object.entries(themes)){const o=document.createElement('option');o.value=id;o.textContent=title;themeSelect.append(o)}
 themeSelect.value=theme;themeSelect.onchange=()=>{theme=themeSelect.value;saveSettings();environment();};
@@ -320,7 +324,7 @@ zoomIn.textContent='＋ 拡大';zoomOut.textContent='－ 縮小';
 zoomIn.onclick=()=>{zoom=Math.max(9,zoom*.78)};
 zoomOut.onclick=()=>{zoom=Math.min(115,zoom*1.28)};
 panHelp.textContent='Shift＋ドラッグで床を移動';panHelp.className='mini';
-toolbar.append(modeButton,followButton,resetCamera,zoomIn,zoomOut,themeLabel,panHelp);
+toolbar.append(modeButton,followButton,resetCamera,findLauncher,zoomIn,zoomOut,themeLabel,panHelp);
 const css=document.createElement('style');css.textContent='#pit3d{width:100%;aspect-ratio:12/7;border-radius:12px;overflow:hidden;background:#0a1a2b;touch-action:none}#pit3d canvas{width:100%!important;height:100%!important;display:block;touch-action:none;cursor:grab}.themePicker{display:inline-flex;align-items:center;gap:7px;color:#d8f1fc;font-size:13px}.themePicker select{background:#153348;border:1px solid #356078;border-radius:8px;padding:7px;color:#fff}.canvasbox>#field{display:none!important}.hint{display:none}#pit3d{position:relative;overflow:hidden}#pitToolDock{position:absolute;bottom:8px;left:8px;right:8px;z-index:10;display:none;gap:7px;overflow-x:auto;padding:8px;background:#0b2438e8;border:1px solid #487084;border-radius:14px;touch-action:pan-x;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#pitToolDock .dockItem{flex:0 0 72px;width:72px;height:74px;padding:3px;border-radius:10px;touch-action:none!important;user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none!important}#pitToolDock .dockItem img{width:61px;height:61px;object-fit:contain;pointer-events:none}@media(max-width:1020px){#pitToolDock{display:flex}}';document.head.append(css);
 environment();followButton.classList.toggle('active',follow);
 const obs=new ResizeObserver(()=>{const r=mount.getBoundingClientRect();if(r.width<30)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();});obs.observe(mount);
