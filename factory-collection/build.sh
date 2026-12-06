@@ -15,10 +15,10 @@ fi
 dist=factory-hub-dist
 mkdir -p "$dist/games"
 cp factory-collection/{index.html,hub.css,gashan-press.webp,transitions.css,transitions.js,press.css,press.js,cloth.css,cloth.js} "$dist/"
-cp assets/thumbnails/scrap-works.svg "$dist/"
+cp assets/thumbnails/{scrap-works,collapse-tower,pitagora-factory}.svg "$dist/"
 cp games/deep-clean/thumbnail.jpg "$dist/deep-clean.jpg"
 cp -R "$stage/gashan-scrap-works" "$dist/games/gashan"
-cp -R games/{scrap-works,deep-clean} "$dist/games/"
+cp -R games/{scrap-works,deep-clean,collapse-tower,pitagora-factory} "$dist/games/"
 # Supply the exact Three.js version SCRAP WORKS already uses via a local URL.
 base=https://raw.githubusercontent.com/mrdoob/three.js/r160
 target="$dist/games/scrap-works"
@@ -31,3 +31,16 @@ CHECKSUMS
 )
 sed -i "s#https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js#./three.module.js#" "$dist/games/scrap-works/world.js"
 rm -f "$dist/games/deep-clean/"{README.md,*.cjs}
+# Supply exact same browser dependencies locally for the two new games.
+pit="$dist/games/pitagora-factory"
+tower="$dist/games/collapse-tower"
+cp "$target/"{three.module.js,THREE-LICENSE.txt} "$pit/"
+sed -i 's#https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js#./three.module.js#' "$pit/three-view.js"
+curl -fsSL --retry 2 --max-time 45 https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.20.0/matter.min.js -o "$tower/matter.min.js"
+curl -fsSL --retry 2 --max-time 45 https://cdn.jsdelivr.net/npm/matter-js@0.20.0/LICENSE -o "$tower/MATTER-LICENSE.txt"
+(cd "$tower"; sha256sum -c <<'CHECKSUMS'
+72d30be0f579eb02ce1e0b6f9d359a4f392e6837e5a26ba8be5dbee7f88e24ae  matter.min.js
+ed182087be5b26734aa6d4789743de3a97417950e8c1e3ff2e3d19c6462720d3  MATTER-LICENSE.txt
+CHECKSUMS
+)
+sed -i 's#https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.20.0/matter.min.js#./matter.min.js#' "$tower/index.html"

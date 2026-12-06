@@ -9,3 +9,5 @@
  .card:hover{border-color:var(--accent)}
  .card:hover .play{background:#ffdb97}
 }
+
+@media(min-width:701px) and (max-width:960px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}

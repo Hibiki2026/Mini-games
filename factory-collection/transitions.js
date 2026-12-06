@@ -99,7 +99,7 @@ function start(key, { animate = false, origin = null } = {}) {
   player.hidden = false;
   document.body.classList.add('hub-running');
   lobby.scrollTop = savedScroll;
-  const shouldAnimate = animate && !motion.matches && typeof lobby.animate === 'function';
+  const shouldAnimate = animate && effects.has(key) && !motion.matches && typeof lobby.animate === 'function';
   lobby.inert = true;
   if (shouldAnimate) {
     layer.dataset.effect = key;
