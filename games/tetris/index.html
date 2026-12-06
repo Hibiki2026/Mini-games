@@ -440,7 +440,9 @@ function advanceSandPiece(distance,dt=0){
   occupancy[pos]=sand[pos]?1:0;
  }
 
- const speed=Math.min(90,group[0].vy+420*dt);
+ // 序盤の通常落下は遅く、砂を消すたびに少しずつ加速する。
+ const dropSpeed=group[0].boost?90:Math.min(90,45+lines*7);
+ const speed=Math.min(dropSpeed,group[0].vy+420*dt);
  const travel=distance??speed*dt;
  let allowed=travel;
  let hit=false;
@@ -682,7 +684,7 @@ function softDrop(){
   }else normalLock();
  }else{
   for(const p of particles){
-   if(p.controlled)p.vy=Math.max(p.vy,85);
+   if(p.controlled){p.boost=true;p.vy=Math.max(p.vy,85);}
   }
  }
 
