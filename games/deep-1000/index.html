@@ -15,12 +15,12 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 const $=id=>document.getElementById(id);
 const WORLD="deep1000_world_v1", CS=8, HALF=24, MAXY=1000000;
 const TYPES=[
- {name:"土",color:0x855e3d,hard:1,weight:0,value:0},
- {name:"砂",color:0xb5a176,hard:1,weight:0,value:0},
- {name:"粘土",color:0x697b80,hard:2,weight:0,value:0},
- {name:"岩石",color:0x59636b,hard:3,weight:0,value:0},
- {name:"硬質岩",color:0x384953,hard:5,weight:0,value:0},
- {name:"鉄鉱石",color:0xb67957,hard:2,weight:2,value:28},
+ {name:"土",color:0x855e3d,hard:1,weight:1,value:6},
+ {name:"砂",color:0xb5a176,hard:1,weight:1,value:8},
+ {name:"粘土",color:0x697b80,hard:2,weight:1,value:12},
+ {name:"岩石",color:0x59636b,hard:3,weight:1,value:18},
+ {name:"硬質岩",color:0x384953,hard:5,weight:1,value:25},
+ {name:"鉄鉱石",color:0xb67957,hard:1,weight:2,value:28},
  {name:"銅鉱石",color:0xd5884e,hard:2,weight:2,value:39},
  {name:"銀鉱石",color:0xa9becd,hard:3,weight:2,value:85},
  {name:"金鉱石",color:0xe5b64b,hard:4,weight:2,value:170},
@@ -82,7 +82,7 @@ function makeChunk(cx,cy,cz){
  for(let y=cy*CS;y<(cy+1)*CS;y++)for(let z=cz*CS;z<(cz+1)*CS;z++)for(let x=cx*CS;x<(cx+1)*CS;x++){
   const t=block(x,y,z);if(!t)continue;
   for(let f=0;f<6;f++){
-   const [a,b,c]=dirs[f];if(block(x+a,y-b,z+c))continue;
+   const [a,b,c]=dirs[f];if(block(x+a,y-b,z+c) && !(f===2 && y===cy*CS) && !(f===0 && x===(cx+1)*CS-1) && !(f===1 && x===cx*CS) && !(f===4 && z===(cz+1)*CS-1) && !(f===5 && z===cz*CS))continue;
    let e=items.get(t);if(!e){e={verts:[],indices:[],cells:[]};items.set(t,e)}
    const idx=e.verts.length/3;
    for(const [px,py,pz] of faceCorners[f])e.verts.push(x+px,-y-1+py,z+pz);
@@ -143,8 +143,8 @@ function dig(){
  const hit=(damage.get(id)||0)+strength;
  if(hit<TYPES[c.t].hard*1.6){damage.set(id,hit);return}
  damage.delete(id);removed.add(id);mined++;best=Math.max(best,c.d+1);
- if(c.t>=5){drops.push({x:c.x,d:c.d,z:c.z,t:c.t});discovered.add(c.t)}
- if(mined%8===0)notify("地層を掘り進めた！ 鉱石は回収して地上で売ろう");
+ drops.push({x:c.x,d:c.d,z:c.z,t:c.t});if(c.t>=5)discovered.add(c.t);
+ if(mined%8===0)notify("土や砂も売れる！ 「回収」→「地上」→「店・強化」で売ろう");
  rebuild(c.x,c.d,c.z);dirty=true;savePending=true;updateUI();
 }
 function weight(){return Object.entries(inventory).reduce((s,[t,n])=>s+TYPES[+t].weight*n,0)}
@@ -157,7 +157,7 @@ function collect(){
   if(weight()+TYPES[d.t].weight>capacity()){full=true;continue}
   inventory[d.t]=(inventory[d.t]||0)+1;drops.splice(i,1);count++;
  }
- if(count){notify(count+"個回収した！");savePending=true;renderDrops();updateUI()}
+ if(count){notify(count+"個回収した！ 地上の店で売れるよ");savePending=true;renderDrops();updateUI()}
  else notify(full?"バッグが満杯！ 地上で売るか容量を強化しよう":"近くに回収できる鉱石がない");
 }
 function sell(){if(-focus.y>4){notify("売却は地上で！ 「地上」を押そう");return}
@@ -179,7 +179,7 @@ function row(label,action,disabled=false){
 function panel(title){$("panelTitle").textContent=title;$("panelBody").replaceChildren();$("panel").classList.add("open")}
 function shopPanel(){
  panel("🏪 採掘会社ショップ");const body=$("panelBody");
- body.append(row("鉱石を売る（所持価値 "+Object.entries(inventory).reduce((s,[t,n])=>s+TYPES[+t].value*n,0)+"円）",sell));
+ body.append(row("採掘物をすべて売る（所持価値 "+Object.entries(inventory).reduce((s,[t,n])=>s+TYPES[+t].value*n,0)+"円）",sell));
  body.append(row("現在の道具："+TOOLS[tool][0]+"　掘削力 "+(TOOLS[tool][2]+upgrade.power),()=>{},true));
  if(tool+1<TOOLS.length){const i=tool+1;body.append(row("次の道具："+TOOLS[i][0]+"　"+TOOLS[i][1]+"円",()=>buyTool(i),money<TOOLS[i][1]))}
  for(const [key,label,base] of [["speed","作業速度",80],["power","掘削力",190],["capacity","バッグ容量",70]]){
@@ -197,7 +197,7 @@ function notify(s){const e=$("notice");e.textContent=s;e.style.display="block";c
 function updateUI(){
  $("cash").textContent=money.toLocaleString();$("depth").textContent=Math.max(0,Math.floor(-focus.y));$("best").textContent=best.toLocaleString();
  $("load").textContent=weight()+"/"+capacity();$("mined").textContent=mined.toLocaleString();$("tool").textContent=TOOLS[tool][0];
- $("goal").textContent=drops.length?"鉱石を発見！ 近づいて「回収」 → 地上で売却しよう":money<90?"土を掘って鉱石を探そう。売却でツルハシを購入！":"掘削・売却を繰り返して新しい道具を解放しよう！";
+ $("goal").textContent=drops.length?"掘った土・鉱石を「📦 回収」→「地上」→「🏪 店・強化」で売ろう":tool===0?"土も1個6円、砂は8円で売れる！ 90円貯めてツルハシ購入":"土砂や鉱石を回収・売却して新しい道具を解放しよう！";
 }
 function serialize(){return {version:1,seed,money,tool,upgrade,best,mined,total,removed:[...removed],drops,inventory,discovered:[...discovered],focus:[focus.x,focus.y,focus.z]}}
 function save(){try{localStorage.setItem(WORLD,JSON.stringify(serialize()));savePending=false;notify("保存した！")}catch(e){console.error(e);notify("保存失敗：ストレージの空き容量を確認して")}}
