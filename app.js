@@ -12,8 +12,49 @@ const games=[
 {id:'tetris',name:'Tetris',category:'puzzle',color:'#794dd255',description:'ブロックを回転させて、ラインを消そう。'},
 {id:'block-blast',name:'Block Blast',category:'puzzle',color:'#3d8e7655',description:'形を見極めて配置。縦と横の列をそろえよう。'},
 {id:'2048',name:'2048',category:'puzzle',color:'#b0813255',description:'同じ数字を重ねて、2048の先へ。'}];
-const $=id=>document.getElementById(id);let current=null,returnFocus=null;
-for(const g of games){const b=document.createElement('button');b.className='card';b.dataset.category=g.category;b.style.setProperty('--accent',g.color);b.innerHTML=`<div class="art"><img src="${g.thumbnail||'assets/thumbnails/'+g.id+'.jpg'}" alt="" width="640" height="360" loading="lazy" decoding="async"></div><div class="info"><small>${g.category.toUpperCase()}</small><h2>${g.name}</h2><p>${g.description}</p><span class="play">PLAY NOW ↗</span></div>`;b.onclick=()=>{returnFocus=b;location.hash=g.id};$('games').append(b)}
+const $=id=>document.getElementById(id);
+let current=null,returnFocus=null,stopEntrance=null,entranceToken=0;
+const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+const loadEntrance=()=>import('./arcade-intro.js?v=1').catch(()=>null);
+let entranceModule=reduceMotion.matches?null:loadEntrance();
+
+function cancelEntrance(){
+  entranceToken++;
+  stopEntrance?.();
+  stopEntrance=null;
+}
+function launchEntrance(game,stage){
+  if(reduceMotion.matches||document.hidden)return;
+  const token=entranceToken;
+  const requested=performance.now();
+  (entranceModule??=loadEntrance()).then(module=>{
+    // Never replay an effect late, after Back, or on a different game.
+    if(!module||token!==entranceToken||current?.id!==game.id||
+       location.hash.slice(1)!==game.id||reduceMotion.matches||document.hidden||
+       performance.now()-requested>260)return;
+    stopEntrance=module.playEntrance(game.id,stage);
+  }).catch(()=>{});
+}
+
+for(const g of games){
+  const b=document.createElement('button');
+  b.type='button';
+  b.className='card';
+  b.dataset.category=g.category;
+  b.style.setProperty('--accent',g.color);
+  b.innerHTML=`<div class="art"><img alt="" width="640" height="360" loading="lazy" decoding="async"></div><div class="info"><small>${g.category.toUpperCase()}</small><h2>${g.name}</h2><p>${g.description}</p><span class="play">PLAY NOW ↗</span></div>`;
+  const cover=b.querySelector('img');
+  cover.addEventListener('error',()=>{
+    cover.src=g.thumbnail||'assets/thumbnails/'+g.id+'.jpg';
+  },{once:true});
+  cover.src='assets/arcade-covers/'+g.id+'.webp';
+  b.onclick=()=>{
+    returnFocus=b;
+    location.hash=g.id;
+    route(g.id);
+  };
+  $('games').append(b);
+}
 for(const b of document.querySelectorAll('[data-filter]'))b.onclick=()=>{for(const t of document.querySelectorAll('[data-filter]'))t.setAttribute('aria-pressed',String(t===b));for(const card of document.querySelectorAll('.card'))card.hidden=b.dataset.filter!=='all'&&card.dataset.category!==b.dataset.filter};
 // Never detach a running 2048 iframe; moving an iframe in the DOM also reloads it.
 function keepRunning2048(frame){
@@ -36,9 +77,10 @@ function createGameFrame(game,hidden=false){
   $('stage').append(frame);
   return frame;
 }
-function route(){
+function route(pickedGameId){
   const game=games.find(g=>g.id===location.hash.slice(1));
   if(game?.id===current?.id)return;
+  cancelEntrance();
   if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});
   const stage=$('stage');
   let frame=null;
@@ -55,8 +97,13 @@ function route(){
   if(!frame)frame=createGameFrame(game);
   frame.hidden=false;
   $('gameTitle').textContent=game.name;
+  if(pickedGameId===game.id)launchEntrance(game,stage);
 }
-$('back').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);route()};$('reload').onclick=()=>{if(confirm('ゲームを再起動しますか？未保存の進行は失われます。')){const frame=Array.from($('stage').querySelectorAll('iframe')).find(f=>!f.hidden&&f.dataset.gameId===current?.id);if(frame)frame.src=frame.src}};$('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('player').requestFullscreen)await $('player').requestFullscreen();else $('fullscreen').textContent='このブラウザでは非対応'}catch{$('fullscreen').textContent='全画面にできません'}};addEventListener('hashchange',route);route();
+$('back').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);route()};$('reload').onclick=()=>{if(confirm('ゲームを再起動しますか？未保存の進行は失われます。')){cancelEntrance();const frame=Array.from($('stage').querySelectorAll('iframe')).find(f=>!f.hidden&&f.dataset.gameId===current?.id);if(frame)frame.src=frame.src}};$('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('player').requestFullscreen)await $('player').requestFullscreen();else $('fullscreen').textContent='このブラウザでは非対応'}catch{$('fullscreen').textContent='全画面にできません'}};addEventListener('hashchange',route);
+addEventListener('pagehide',cancelEntrance);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelEntrance();});
+reduceMotion.addEventListener?.('change',()=>{if(reduceMotion.matches)cancelEntrance();});
+route();
 try{
   if(sessionStorage.getItem('2048_autoplay_active_v1')==='1'&&current?.id!=='2048'&&
      !Array.from($('stage').querySelectorAll('iframe')).some(f=>f.dataset.gameId==='2048')){
