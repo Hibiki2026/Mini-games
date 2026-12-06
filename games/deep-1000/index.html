@@ -143,7 +143,7 @@ function dig(){
  const hit=(damage.get(id)||0)+strength;
  if(hit<TYPES[c.t].hard*1.6){damage.set(id,hit);return}
  damage.delete(id);removed.add(id);mined++;best=Math.max(best,c.d+1);
- drops.push({x:c.x,d:c.d,z:c.z,t:c.t});if(c.t>=5)discovered.add(c.t);
+ if(c.t<=2&&weight()+TYPES[c.t].weight<=capacity()){inventory[c.t]=(inventory[c.t]||0)+1}else{drops.push({x:c.x,d:c.d,z:c.z,t:c.t})}if(c.t>=5)discovered.add(c.t);
  if(mined%8===0)notify("土や砂も売れる！ 「回収」→「地上」→「店・強化」で売ろう");
  rebuild(c.x,c.d,c.z);dirty=true;savePending=true;updateUI();
 }
@@ -152,13 +152,13 @@ function capacity(){return 4+upgrade.capacity*4}
 function collect(){
  let count=0,full=false;
  for(let i=drops.length-1;i>=0;i--){
-  const d=drops[i],dist=Math.hypot(d.x+.5-focus.x,d.z+.5-focus.z,-d.d-.5-focus.y);
-  if(dist>5)continue;
+  const d=drops[i],dx=d.x+.5-focus.x,dz=d.z+.5-focus.z,dy=-d.d-.5-focus.y;
+  if(Math.hypot(dx,dz)>22||Math.abs(dy)>12)continue;
   if(weight()+TYPES[d.t].weight>capacity()){full=true;continue}
   inventory[d.t]=(inventory[d.t]||0)+1;drops.splice(i,1);count++;
  }
  if(count){notify(count+"個回収した！ 地上の店で売れるよ");savePending=true;renderDrops();updateUI()}
- else notify(full?"バッグが満杯！ 地上で売るか容量を強化しよう":"近くに回収できる鉱石がない");
+ else notify(full?"バッグが満杯！ 地上で売るか容量を強化しよう":"近くに回収できる採掘物がない。土・砂は掘ると自動でバッグに入るよ");
 }
 function sell(){if(-focus.y>4){notify("売却は地上で！ 「地上」を押そう");return}
  let gain=0;for(const [t,n] of Object.entries(inventory))gain+=TYPES[+t].value*n;
@@ -197,7 +197,7 @@ function notify(s){const e=$("notice");e.textContent=s;e.style.display="block";c
 function updateUI(){
  $("cash").textContent=money.toLocaleString();$("depth").textContent=Math.max(0,Math.floor(-focus.y));$("best").textContent=best.toLocaleString();
  $("load").textContent=weight()+"/"+capacity();$("mined").textContent=mined.toLocaleString();$("tool").textContent=TOOLS[tool][0];
- $("goal").textContent=drops.length?"掘った土・鉱石を「📦 回収」→「地上」→「🏪 店・強化」で売ろう":tool===0?"土も1個6円、砂は8円で売れる！ 90円貯めてツルハシ購入":"土砂や鉱石を回収・売却して新しい道具を解放しよう！";
+ $("goal").textContent=drops.length?"掘った土・鉱石を「📦 回収」→「地上」→「🏪 店・強化」で売ろう":tool===0?"土・砂は自動回収！ 地上で売って90円貯めてツルハシ購入":"土砂や鉱石を回収・売却して新しい道具を解放しよう！";
 }
 function serialize(){return {version:1,seed,money,tool,upgrade,best,mined,total,removed:[...removed],drops,inventory,discovered:[...discovered],focus:[focus.x,focus.y,focus.z]}}
 function save(){try{localStorage.setItem(WORLD,JSON.stringify(serialize()));savePending=false;notify("保存した！")}catch(e){console.error(e);notify("保存失敗：ストレージの空き容量を確認して")}}
