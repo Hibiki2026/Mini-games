@@ -7,6 +7,7 @@ const {spawnSync}=require('node:child_process');
 const root=__dirname;
 const required=[
   'index.html','world.js','core.js','scene.js','game.js','README.md',
+  'precision.js','helpers.js','navigation.js','workshop.css',
   'vendor/three.module.js','vendor/THREE-LICENSE.txt',
   'world.test.cjs','core.test.cjs'
 ];
@@ -24,12 +25,15 @@ for(const file of required){
 }
 console.log('Required distribution files: present.');
 
-for(const file of ['game.js','scene.js','core.js']){
+// Validate every local runtime module, including precision controls and helper
+// navigation added after the first release. Missing nested imports fail the build.
+const modules=fs.readdirSync(root).filter(file=>file.endsWith('.js'));
+for(const file of modules){
   const source=fs.readFileSync(path.join(root,file),'utf8');
   // Explicit module input avoids relying on the parent repository's package type.
   run(['--input-type=module','--check'],{input:source,stdio:['pipe','inherit','inherit']});
   for(const match of source.matchAll(/\bfrom\s*['"]([^'"]+)['"]/g)){
-    const dependency=match[1];
+    const dependency=match[1].split('?')[0].split('#')[0];
     if(!dependency.startsWith('./')&&!dependency.startsWith('../'))fail(file+' has a non-local import: '+dependency);
     const resolved=path.resolve(root,dependency);
     if(!resolved.startsWith(root+path.sep)||!fs.existsSync(resolved))fail(file+' has an unresolved local import: '+dependency);
@@ -40,6 +44,10 @@ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 for(const match of html.matchAll(/<script\b[^>]*\bsrc=['"]([^'"]+)['"]/g)){
   const source=match[1].split('?')[0];
   if(!fs.existsSync(path.join(root,source)))fail('Missing HTML script '+source);
+}
+for(const match of html.matchAll(/<link\b[^>]*\bhref=['"]([^'"]+)['"]/g)){
+  const resource=match[1].split('?')[0].split('#')[0];
+  if(resource&&!/^(https?:|data:)/.test(resource)&&!fs.existsSync(path.join(root,resource)))fail('Missing HTML resource '+resource);
 }
 const vendor=fs.readFileSync(path.join(root,'vendor/three.module.js'),'utf8');
 if(!/REVISION\s*=\s*['"]170['"]/.test(vendor))fail('Expected bundled Three.js r170.');

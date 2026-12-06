@@ -3,6 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
+const crypto=require('node:crypto');
 const source=fs.readFileSync(__dirname+'/world.js','utf8');
 function load(){const context={};vm.createContext(context);vm.runInContext(source,context);return context.CleanWorld;}
 const W=load();
@@ -63,6 +64,7 @@ test('campaign has 12 substantial contracts and 75 stable deterministic areas',(
  assert.equal(W.STAGES.length,12);assert.equal(zones.length,75);
  assert.equal(W.stageTotals.reduce((a,b)=>a+b,0),24801);
  assert(W.stageTotals.every(n=>n>=800));
+ assert.equal(crypto.createHash('sha256').update(JSON.stringify(zones.map(p=>p.tasks))).digest('hex'),'6b32d37743be998fdac8a324ac36322b83278c1a8f1d21b659f1996a78585e71','Version 1 task IDs or layouts changed');
  const again=load();
  for(const p of zones){
   assert.deepEqual(plain(p),plain(again.plan(p.s,p.z)),p.key+' generation differs');
@@ -94,6 +96,8 @@ test('every shift obstacle is initially removable and all work has a walkable vi
  let checked=0;
  for(const p of zones){
   const all=obstacles(p,true),initialPoints=walkMap(p,all);
+  assert.equal(p.haulDestination.id,'bulk');
+  assert(reachable(p.haulDestination,initialPoints,all),p.key+' hauling dropoff inaccessible');
   for(const t of p.tasks.filter(t=>t.kind==='shift'))assert(reachable(t,initialPoints,all),p.key+' shift '+t.id+' inaccessible');
   const obs=obstacles(p),points=walkMap(p,obs);
   for(const t of p.tasks){assert(reachable(t,points,obs),p.key+' task '+t.id+' '+t.kind+' inaccessible');checked++;}
@@ -105,9 +109,33 @@ test('save round trip preserves completed work, partial progress, carry and sett
  const st=W.fresh(),p=zones[0],rec=W.record(st,0,0);
  const trash=p.tasks.find(t=>t.kind==='trash'),tidy=p.tasks.find(t=>t.kind==='tidy'),wash=p.tasks.find(t=>t.kind==='wash'&&t.hiddenBy===undefined);
  rec.done=[0,1,trash.id];rec.work[wash.id]=.456;rec.carry=[tidy.id];rec.seconds=1234;
+ rec.precision[wash.id]=Array(W.precisionCount(wash)).fill(.456);
  st.coins=2845;st.upgrades.hand=4;st.sensitivity=1.3;st.headbob=false;st.tutorial=true;
  st.pose={key:'0:0',x:2,z:3,yaw:.6,pitch:-.2};
  assert.deepEqual(plain(W.sanitize(plain(st))),plain(st));
+});
+
+test('v1 scalar dirt progress migrates into a persistent precision mask',()=>{
+ const st=W.fresh(),p=zones[0],task=p.tasks.find(t=>t.kind==='wipe'&&t.hiddenBy===undefined);
+ st.records['0:0']={done:[],work:{[task.id]:.37},carry:[],seconds:100,paid:false};
+ delete st.helpers;delete st.helpersEnabled;
+ const clean=W.sanitize(st),rec=clean.records['0:0'];
+ assert.equal(rec.work[task.id],.37);assert.equal(rec.precision[task.id].length,W.precisionCount(task));
+ assert(rec.precision[task.id].every(v=>v===.37));assert.equal(clean.helpersEnabled,true);
+ assert.deepEqual(plain(clean.helpers),{cleaner:0,sorter:0,porter:0});
+});
+
+test('loaded cargo exposes hidden dirt and cannot have duplicate owners',()=>{
+ const st=W.fresh(),p=zones[0],rec=W.record(st,0,0),hidden=p.tasks.find(t=>t.hiddenBy!==undefined),parent=hidden.hiddenBy;
+ st.helpers={cleaner:1,sorter:2,porter:2};st.helpersEnabled=false;
+ const trash=p.tasks.find(t=>t.kind==='trash');
+ rec.cart=[parent,parent];rec.helperCargo={'porter:0':parent,'sorter:0':trash.id,'sorter:1':trash.id,'sorter:8':trash.id};
+ rec.done=[hidden.id];
+ const clean=W.sanitize(st),out=clean.records['0:0'];
+ assert.deepEqual(plain(out.cart),[parent]);assert.deepEqual(plain(out.done),[hidden.id]);
+ assert.deepEqual(plain(out.helperCargo),{'sorter:0':trash.id});assert.equal(clean.helpersEnabled,false);
+ rec.cart=[];rec.helperCargo={'porter:0':parent};rec.done=[];rec.work[hidden.id]=.2;
+ const moved=W.sanitize(st).records['0:0'];assert.equal(moved.work[hidden.id],.2);assert.equal(moved.precision[hidden.id].length,W.precisionCount(hidden));
 });
 
 test('malformed saves cannot create duplicate progress, inaccessible completion or non-finite state',()=>{

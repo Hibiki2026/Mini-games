@@ -31,7 +31,8 @@ export class CleaningScene {
     this.scene.add(this.camera);
     this.materials = new Map(); this.textures = new Map(); this.geometry = new Map();
     this.zoneGroup = new THREE.Group(); this.scene.add(this.zoneGroup);
-    this.taskObjects = new Map(); this.binObjects = []; this.occluders = []; this.colliders = [];
+    this.taskObjects = new Map(); this.binObjects = []; this.destinationObjects = []; this.occluders = []; this.colliders = [];
+    this.baseColliders=[];this.cartIds=[];this.cartKey='';this.helperNodes=new Map();this.loadedWorldKey='';this.loadedWorldIds=new Set();
     this.taskData = new Map(); this.done = new Set(); this.zoneTextures = []; this.zoneMaterials = []; this.zoneGeometries = [];
     this.time = 0; this.heldId = null; this.toolName = null;
     this.hemisphere = new THREE.HemisphereLight(0xcce6ed, 0xa88a62, 2.5); this.scene.add(this.hemisphere);
@@ -43,6 +44,8 @@ export class CleaningScene {
     this.fill = new THREE.DirectionalLight(0xc6e6fa, .65); this.fill.position.set(8, 5, -5); this.scene.add(this.fill);
     this.toolRoot = new THREE.Group(); this.camera.add(this.toolRoot);
     this.carryRoot = new THREE.Group(); this.camera.add(this.carryRoot);
+    this.cartRoot=new THREE.Group();this.cartRoot.position.set(0,-1.35,-1.32);this.camera.add(this.cartRoot);this.cartRoot.visible=false;
+    this.cartBody=this.buildCartBody(this.cartRoot);this.cartLoad=new THREE.Group();this.cartRoot.add(this.cartLoad);
     this.focus = new THREE.BoxHelper(new THREE.Object3D(), 0xa5f4ce);
     this.focus.material.depthTest = false; this.focus.material.transparent = true; this.focus.material.opacity = .7;
     this.focus.renderOrder = 12; this.focus.visible = false; this.scene.add(this.focus);
@@ -176,7 +179,9 @@ export class CleaningScene {
     // Merge static meshes by material. Furniture and walls render in tens of draws.
     this.mergeStatic(shell);
     for(const bin of plan.bins)this.buildBin(bin);
+    this.buildHaulDestination(plan.haulDestination||{id:'bulk',name:'大型荷物の搬出置き場',x:6.3,y:1.55,z:plan.d/2-.16,markerZ:plan.d/2-1.4});
     for(const task of plan.tasks){if(this.done.has(task.id))continue;const obj=this.buildTask(task);obj.visible=task.hiddenBy===undefined||this.done.has(task.hiddenBy);this.zoneGroup.add(obj);this.taskObjects.set(task.id,obj);if(workMap[task.id])this.setTaskProgress(task.id,workMap[task.id]);}
+    this.baseColliders=this.colliders.map(c=>({...c}));
     this.camera.position.set(0,1.72,plan.d/2-3.35);this.camera.rotation.set(-.22,0,0,'YXZ');
     this.setTool(this.toolName||'hand');this.renderer.shadowMap.needsUpdate=true;
     this.scene.updateMatrixWorld(true);this.resize();this.render();
@@ -360,6 +365,124 @@ export class CleaningScene {
     const key='contact';if(!this.textures.has(key))this.textures.set(key,canvasTexture(64,64,(c)=>{const gr=c.createRadialGradient(32,32,8,32,32,32);gr.addColorStop(0,'rgba(22,39,31,.25)');gr.addColorStop(1,'rgba(22,39,31,0)');c.fillStyle=gr;c.fillRect(0,0,64,64);}));
     const shadow=this.mesh(g,'plane',this.mat(0x000000,{map:this.textures.get(key),transparent:true,opacity:.7,depthWrite:false}),0,.004,0,w*1.4,d*1.4,1,false);shadow.rotation.x=-Math.PI/2;shadow.userData.noOcclusion=true;
   }
+  buildHaulDestination(destination){
+    const g=new THREE.Group();g.position.set(destination.x,0,destination.z);g.userData.destination=destination;
+    const floorZ=(destination.markerZ??destination.z)-destination.z,y=destination.y??1.55;
+    const marker=canvasTexture(512,384,(c,w,h)=>{
+      c.fillStyle='rgba(225,174,70,.22)';c.fillRect(0,0,w,h);c.strokeStyle='#e4ba63';c.lineWidth=15;c.strokeRect(12,12,w-24,h-24);
+      c.fillStyle='#f4d489';c.font='bold 52px system-ui,sans-serif';c.textAlign='center';c.fillText('大型荷物',w/2,143);c.fillText('搬出エリア',w/2,205);
+      c.fillStyle='#e6b85d';for(let i=0;i<4;i++){const x=70+i*120;c.beginPath();c.moveTo(x,270);c.lineTo(x+32,304);c.lineTo(x+64,270);c.lineTo(x+64,292);c.lineTo(x+32,326);c.lineTo(x,292);c.closePath();c.fill();}
+    });this.zoneTextures.push(marker);
+    const paint=new THREE.MeshBasicMaterial({map:marker,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});this.zoneMaterials.push(paint);
+    const floor=this.mesh(g,'plane',paint,0,.008,floorZ,2.25,1.7,1,false);floor.rotation.set(-Math.PI/2,0,Math.PI);
+    this.box(g,0,y,.035,2.28,.68,.08,0xc7a661).castShadow=false;
+    this.sign(g,destination.name,0,y,-.012,2.17,.58,{rotation:Math.PI,color:'#3f493c',bg:'#f5d995',subtitle:'段ボール・木箱・ケースをここへ'});
+    for(const x of [-1,1])this.box(g,x*.94,y/2,.05,.055,y,.055,0xa5af9d).castShadow=false;
+    this.sign(g,'搬出',0,y+.54,.028,.9,.36,{rotation:Math.PI,color:'#fff2ca',bg:'#5d7461'});
+    g.traverse(o=>{o.userData.destination=destination;});this.zoneGroup.add(g);this.destinationObjects.push(g);
+  }
+  buildCartBody(parent){
+    const g=new THREE.Group();parent.add(g);
+    this.box(g,0,.22,0,1.02,.09,.86,0x91b6a3);this.box(g,0,.275,0,.96,.025,.8,0xc3cfb5);
+    for(const x of [-1,1])for(const z of [-1,1]){const wheel=this.cyl(g,x*.43,.1,z*.29,.09,.075,0x354c47);wheel.rotation.z=Math.PI/2;}
+    for(const x of [-1,1])this.box(g,x*.4,.48,.35,.035,.56,.035,0x577c6c);
+    this.box(g,0,.76,.35,.84,.045,.045,0x3b5f50);g.traverse(o=>{if(o.isMesh)o.castShadow=false;});return g;
+  }
+  cargoIds(value){
+    if(Number.isInteger(value))return[value];
+    if(Array.isArray(value))return value.map(v=>Number.isInteger(v)?v:v?.id).filter(Number.isInteger);
+    if(value&&Number.isInteger(value.id))return[value.id];
+    return[];
+  }
+  cargoClone(id){
+    const source=this.taskObjects.get(id);if(!source)return null;
+    const clone=source.clone(true);clone.position.set(0,0,0);clone.rotation.set(0,0,0);clone.visible=true;
+    clone.traverse(o=>{o.userData={};if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});return clone;
+  }
+  setCart(ids=[]){
+    ids=this.cargoIds(ids);const key=ids.join(',');if(key===this.cartKey)return;
+    this.cartKey=key;this.cartIds=ids.slice();this.cartLoad.clear();
+    ids.forEach((id,i)=>{const object=this.cargoClone(id);if(!object)return;object.scale.setScalar(.42);object.position.set(ids.length===1?0:(i%2?-.25:.25),.46+Math.floor(i/2)*.35,0);object.rotation.y=i%2?.13:-.09;this.cartLoad.add(object);});
+    this.cartRoot.visible=ids.length>0;this.syncLoadedWorld();
+  }
+  syncLoadedWorld(){
+    const loaded=new Set(this.cartIds);for(const n of this.helperNodes.values())for(const id of n.cargoIds)loaded.add(id);
+    const key=[...loaded].sort((a,b)=>a-b).join(',')+'|'+this.done.size;if(key===this.loadedWorldKey)return;
+    this.loadedWorldKey=key;
+    for(const [id,obj]of this.taskObjects){const t=this.taskData.get(id);
+      if(loaded.has(id))obj.visible=false;
+      else if(this.loadedWorldIds.has(id)||t.hiddenBy!==undefined)obj.visible=t.hiddenBy===undefined||this.done.has(t.hiddenBy)||loaded.has(t.hiddenBy);
+    }
+    this.loadedWorldIds=loaded;this.colliders=this.baseColliders.filter(c=>c.id===undefined||(!this.done.has(c.id)&&!loaded.has(c.id)));
+    this.renderer.shadowMap.needsUpdate=true;
+  }
+  buildHelper(data){
+    const g=new THREE.Group();g.userData.helperId=data.id;this.zoneGroup.add(g);
+    const palette=[0x7ba99c,0xc5a66d,0x7c9fb7,0xb391a8];let hash=0;for(const c of String(data.id))hash=(hash*31+c.charCodeAt(0))>>>0;
+    const color=data.color?new THREE.Color(data.color).getHex():palette[hash%palette.length],dark=0x45635e,skin=0xe5c9a3;
+    const body=new THREE.Group();g.add(body);this.box(body,0,.99,0,.39,.5,.25,color);
+    this.box(body,0,.91,-.137,.36,.065,.017,0xd4ddbd);this.box(body,0,1.1,-.137,.36,.04,.017,0xd4ddbd);
+    this.box(body,0,.68,0,.34,.18,.25,dark);this.cyl(body,0,1.29,0,.065,.11,skin);
+    this.ball(body,0,1.44,-.008,.155,.185,.15,skin);this.cyl(body,0,1.615,0,.17,.065,color);this.box(body,0,1.6,-.11,.3,.025,.2,color);
+    if(!this.textures.has('helper-face'))this.textures.set('helper-face',canvasTexture(128,96,c=>{c.fillStyle='#3d4e42';for(const x of[41,87]){c.beginPath();c.arc(x,33,5,0,TAU);c.fill();}c.lineWidth=5;c.lineCap='round';c.strokeStyle='#82634b';c.beginPath();c.arc(64,45,20,.2,Math.PI-.2);c.stroke();}));
+    const face=this.mesh(body,'plane',this.mat(0xffffff,{map:this.textures.get('helper-face'),transparent:true,depthWrite:false}),0,1.44,-.159,.24,.18,1,false);face.rotation.y=Math.PI;
+    const legs=[],arms=[];
+    for(const x of[-1,1]){
+      const leg=new THREE.Group();leg.position.set(x*.105,.65,0);body.add(leg);this.box(leg,0,-.24,0,.14,.48,.17,dark);this.box(leg,0,-.53,-.045,.16,.12,.25,0x354d46);legs.push(leg);
+      const arm=new THREE.Group();arm.position.set(x*.255,1.19,0);body.add(arm);this.box(arm,0,-.17,0,.13,.34,.145,color);this.ball(arm,0,-.37,0,.075,.085,.075,0xbcd2b5);arms.push(arm);
+    }
+    const tool=new THREE.Group();tool.position.set(0,-.34,0);arms[1].add(tool);
+    const cargo=new THREE.Group();g.add(cargo);const cart=new THREE.Group();cart.position.set(0,0,-.76);g.add(cart);this.buildCartBody(cart);cart.visible=false;
+    const labelCanvas=document.createElement('canvas');labelCanvas.width=384;labelCanvas.height=96;const labelTexture=new THREE.CanvasTexture(labelCanvas);labelTexture.colorSpace=THREE.SRGBColorSpace;
+    const labelMaterial=new THREE.SpriteMaterial({map:labelTexture,transparent:true,depthWrite:false});const label=new THREE.Sprite(labelMaterial);label.position.set(0,1.97,0);label.scale.set(1.85,.46,1);g.add(label);
+    const contact=this.mesh(g,'plane',this.mat(0x000000,{map:this.textures.get('contact'),transparent:true,opacity:.4,depthWrite:false}),0,.005,0,.9,.9,1,false);contact.rotation.x=-Math.PI/2;
+    g.traverse(o=>{if(o.isMesh)o.castShadow=false;});
+    return{group:g,body,legs,arms,tool,cargo,cart,labelCanvas,labelTexture,labelMaterial,statusKey:'',toolKey:'',cargoKey:'',cargoIds:[],data:{...data},lastX:data.x,lastZ:data.z,speed:0,phase:(hash%40)/8,color};
+  }
+  helperTool(node,id){
+    if(node.toolKey===id)return;node.toolKey=id;node.tool.clear();const g=node.tool;
+    if(id==='mop'||id==='cloth'){
+      const handle=this.cyl(g,0,-.33,-.03,.022,.98,0xa9beb0);handle.rotation.x=.11;this.box(g,0,-.82,-.09,.3,.07,.14,id==='mop'?0xcbd7c2:0xe0c794);
+    }else if(id==='vac'){
+      this.box(g,0,-.04,0,.16,.2,.23,0x88ad97);this.box(g,0,-.17,-.17,.06,.055,.28,0x536e62);this.box(g,0,-.2,-.32,.25,.055,.13,0xa9c2b0);
+    }else if(id==='wash'){
+      this.box(g,0,.015,-.05,.1,.13,.2,0x57776a);this.box(g,0,.05,-.22,.035,.035,.24,0xa9c3b5);
+    }
+  }
+  setHelpers(helpers=[]){
+    const ids=new Set(helpers.map(h=>h.id));
+    for(const [id,node]of this.helperNodes)if(!ids.has(id)){node.group.removeFromParent();node.labelTexture.dispose();node.labelMaterial.dispose();this.helperNodes.delete(id);}
+    for(const data of helpers){
+      if(!Number.isFinite(data.x)||!Number.isFinite(data.z))continue;
+      let node=this.helperNodes.get(data.id);if(!node){node=this.buildHelper(data);this.helperNodes.set(data.id,node);}
+      node.data={...data};node.group.position.set(data.x,0,data.z);node.group.rotation.y=Number.isFinite(data.yaw)?data.yaw:0;
+      this.helperTool(node,data.tool||'hand');node.tool.traverse(o=>{if(o.isMesh)o.castShadow=false;});const cargoIds=this.cargoIds(data.carrying),cargoKey=cargoIds.join(',')+(data.carrying===true?':generic':'');
+      if(cargoKey!==node.cargoKey){
+        node.cargoKey=cargoKey;node.cargoIds=cargoIds;node.cargo.clear();node.cart.visible=false;
+        cargoIds.forEach((id,i)=>{const t=this.taskData.get(id),o=this.cargoClone(id);if(!o)return;
+          if(t.kind==='shift'){node.cart.visible=true;o.scale.setScalar(.52);o.position.set(0,.5+i*.4,-.76);}else{o.scale.setScalar(1);o.position.set(i*.14,.98,-.37);}
+          node.cargo.add(o);
+        });
+        if(data.carrying===true)this.box(node.cargo,0,1.0,-.35,.32,.28,.3,0xc3a57a);
+      }
+      const role=String(data.id).split(':')[0],names={cleaner:'お掃除スタッフ',sorter:'分別スタッフ',porter:'運搬スタッフ'},status=data.status||(node.cargoKey?'運んでいる':data.working?'掃除している':'作業場所へ');
+      const statusKey=String(data.name||names[role]||'清掃スタッフ')+'|'+status;
+      if(statusKey!==node.statusKey){node.statusKey=statusKey;const c=node.labelCanvas.getContext('2d');c.clearRect(0,0,384,96);c.fillStyle='rgba(32,61,52,.86)';c.fillRect(0,0,384,96);c.fillStyle='#e0f5dc';c.font='bold 27px system-ui,sans-serif';c.textAlign='center';c.fillText(String(data.name||names[role]||'清掃スタッフ'),192,36,366);c.fillStyle='#c9ddc8';c.font='23px system-ui,sans-serif';c.fillText(String(status),192,72,366);node.labelTexture.needsUpdate=true;}
+    }
+    this.syncLoadedWorld();
+  }
+  animateHelpers(dt){
+    for(const node of this.helperNodes.values()){
+      const data=node.data,dist=Math.hypot(data.x-node.lastX,data.z-node.lastZ);node.lastX=data.x;node.lastZ=data.z;node.speed+=((dt>0?dist/dt:0)-node.speed)*Math.min(1,dt*14);
+      const walking=clamp(node.speed/1.25,0,1),phase=this.time*7.2+node.phase,carry=!!node.cargoKey;
+      node.legs[0].rotation.x=Math.sin(phase)*.45*walking;node.legs[1].rotation.x=-Math.sin(phase)*.45*walking;
+      node.body.position.y=Math.abs(Math.sin(phase))*.018*walking;
+      const wiping=node.toolKey==='mop'||node.toolKey==='cloth';
+      for(let i=0;i<2;i++)node.arms[i].rotation.x=carry?.85:(data.working?(wiping?.12+Math.sin(this.time*9+node.phase)*.09:.45+Math.sin(this.time*9+node.phase)*.22):Math.sin(phase+(i?0:Math.PI))*.28*walking);
+      node.tool.visible=!carry;node.cargo.position.y=Math.abs(Math.sin(phase))*.014*walking;
+    }
+  }
+
   buildBin(bin){
     const g=new THREE.Group();g.position.set(bin.x,0,bin.z);g.userData.bin=bin;
     const color=bin.color;
@@ -407,16 +530,23 @@ export class CleaningScene {
       g.rotateZ(t.rot);g.userData.decal=plane;
       g.userData.baseSize=t.size;
     }else if(t.kind==='shift'){
-      // This obstacle matches the .7m half-width reserved by the world generator.
-      const a=this.box(g,0,-.13,0,1.05,.7,1.02,0xb59770);
-      this.box(g,0,.23,0,1.08,.035,1.04,0xd3ba8b);
-      this.box(g,0,-.1,-.516,.14,.67,.018,0xcfb68b);
-      this.box(g,0,-.1,.516,.14,.67,.018,0xcfb68b);
-      const b=this.box(g,-.13,.43,-.05,.75,.39,.7,0xa98e65);b.rotation.y=.1;
-      this.box(g,-.13,.63,-.05,.78,.025,.72,0xc2a77c);
-      this.box(g,.29,-.05,-.527,.3,.16,.012,0xece4c9);
-      this.colliders.push({x:t.x,z:t.z,wx:.62,dz:.62,id:t.id});
-      g.rotation.y=t.rot*.12;
+      // Distinct cardboard, timber crates and reusable cases share the reserved footprint.
+      if(t.name.includes('ケース')){
+        this.box(g,0,-.09,0,1.05,.78,1.02,0x71938e);this.box(g,0,.32,0,1.1,.07,1.07,0x9eb6a8);
+        for(const x of [-1,1])this.box(g,x*.49,-.08,-.52,.07,.64,.035,0xb7c9b4);
+        this.box(g,0,-.03,-.545,.33,.13,.045,0x314e4a);this.box(g,0,-.03,-.571,.23,.055,.012,0xbed0c0);
+      }else if(t.name.includes('重い')){
+        this.box(g,0,-.04,0,1.09,.87,1.04,0x9b8059);
+        for(const z of [-1,1])for(let j=0;j<4;j++)this.box(g,0,-.37+j*.24,z*.53,1.16,.085,.04,0xc1a273);
+        for(const x of [-1,1])this.box(g,x*.49,-.04,-.56,.1,.88,.035,0xd0b285);
+        this.box(g,0,.41,0,1.14,.045,1.08,0xc1a273);
+      }else{
+        this.box(g,0,-.13,0,1.05,.7,1.02,0xb59770);this.box(g,0,.23,0,1.08,.035,1.04,0xd3ba8b);
+        this.box(g,0,-.1,-.516,.14,.67,.018,0xcfb68b);this.box(g,0,-.1,.516,.14,.67,.018,0xcfb68b);
+        const b=this.box(g,-.13,.43,-.05,.75,.39,.7,0xa98e65);b.rotation.y=.1;
+        this.box(g,-.13,.63,-.05,.78,.025,.72,0xc2a77c);this.box(g,.29,-.05,-.527,.3,.16,.012,0xece4c9);
+      }
+      this.colliders.push({x:t.x,z:t.z,wx:.62,dz:.62,id:t.id});g.rotation.y=t.rot*.12;
     }else{
       g.rotation.y=t.rot;
       switch(t.shape){
@@ -486,7 +616,7 @@ export class CleaningScene {
   removeTask(id){
     const obj=this.taskObjects.get(id);if(!obj)return;
     this.done.add(id);obj.removeFromParent();this.taskObjects.delete(id);
-    this.colliders=this.colliders.filter(c=>c.id!==id);
+    this.colliders=this.colliders.filter(c=>c.id!==id);this.baseColliders=this.baseColliders.filter(c=>c.id!==id);
     for(const [otherId,other] of this.taskObjects){const task=this.taskData.get(otherId);if(task.hiddenBy===id)other.visible=true;}
     if(this.focusId===id)this.markTask(null);
     if(this.beaconId===id)this.setBeacon(null);
@@ -547,8 +677,11 @@ export class CleaningScene {
   update(dt,info={}){
     this.time+=Math.min(dt,.1);
     if(info.tool&&info.tool!==this.toolName)this.setTool(info.tool);
+    this.animateHelpers(dt);
+    this.cartRoot.visible=this.cartIds.length>0;
+    if(this.cartRoot.visible){this.cartRoot.position.y=-1.35+Math.sin(this.time*7)*(info.moving?.012:0);this.cartRoot.rotation.z=Math.sin(this.time*7)*(info.moving?.006:0);}
     const moving=info.moving?1:0,working=info.working?1:0;
-    this.toolRoot.visible=this.heldId===null||this.heldId===undefined;
+    this.toolRoot.visible=(this.heldId===null||this.heldId===undefined)&&!(this.toolName==='move'&&this.cartIds.length);
     this.toolRoot.position.y=-.37+Math.sin(this.time*8)*moving*.015+Math.sin(this.time*19)*working*.018;
     this.toolRoot.position.x=.43+Math.sin(this.time*13)*working*.022;
     this.toolRoot.rotation.z=-.07+Math.sin(this.time*11)*working*.06;
@@ -588,7 +721,9 @@ export class CleaningScene {
   clearZone(){
     this.focus.visible=false;this.focusId=null;this.beacon.visible=false;this.beaconId=null;
     this.zoneGroup.traverse(o=>{if(o.isMesh&&o.geometry?.userData.zoneOwned)o.geometry.dispose();});
-    this.zoneGroup.clear();this.taskObjects.clear();this.binObjects=[];this.occluders=[];this.colliders=[];
+    for(const n of this.helperNodes.values()){n.labelTexture.dispose();n.labelMaterial.dispose();}this.helperNodes.clear();
+    this.zoneGroup.clear();this.taskObjects.clear();this.binObjects=[];this.destinationObjects=[];this.occluders=[];this.colliders=[];this.baseColliders=[];
+    this.cartIds=[];this.cartKey='';this.cartLoad.clear();this.cartRoot.visible=false;this.loadedWorldKey='';this.loadedWorldIds=new Set();
     for(const t of this.zoneTextures)t.dispose();for(const m of this.zoneMaterials)m.dispose();for(const g of this.zoneGeometries)g.dispose();this.zoneTextures=[];this.zoneMaterials=[];this.zoneGeometries=[];
     this.renderer.renderLists.dispose();
   }

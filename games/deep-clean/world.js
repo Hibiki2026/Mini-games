@@ -19,6 +19,13 @@ const TOOLS=[
   {id:'move',name:'運搬台車',icon:'▣',desc:'重い物を移動する',price:220}
 ];
 const BINS=[{id:'burn',name:'可燃ごみ',color:0xc27f46},{id:'plastic',name:'プラスチック',color:0x4c92b5},{id:'can',name:'金属・缶',color:0x9bafbd},{id:'paper',name:'紙・段ボール',color:0xa69b53},{id:'shelf',name:'収納棚',color:0x59a18a}];
+const HELPERS=[
+ {id:'cleaner',name:'清掃スタッフ',description:'ホコリ・シミ・水汚れ・頑固な汚れをゆっくり清掃',price:450,speed:.28,max:3,color:0x79b9a4},
+ {id:'sorter',name:'分別スタッフ',description:'ゴミや小物を拾って対応する箱へ運ぶ',price:380,speed:.28,max:3,color:0xd8ad6d},
+ {id:'porter',name:'運搬スタッフ',description:'重い荷物を搬出置き場へ運ぶ',price:520,speed:.28,max:3,color:0x80a5cc}
+];
+const PRECISION_KINDS=new Set(['dust','wipe','mop','wash']);
+const precisionCount=task=>PRECISION_KINDS.has(task?.kind)?18+task.id%9:0;
 const ITEMS=[
   {name:'丸めた紙',bin:'paper',shape:'paper',color:0xe6d9c0},
   {name:'空き缶',bin:'can',shape:'can',color:0xb4c7ce},
@@ -103,7 +110,7 @@ function plan(s,z){
  const key=s+':'+z;if(cache.has(key))return cache.get(key);
  const [name,type,w,d,density]=STAGES[s].zones[z],p=PROFILES[type],r=rand(98231+s*9719+z*11939);
  const theme=THEMES[type]||{dirt:'床・家具のシミ',heavy:'頑固な黒ずみ',brief:'荷物を整理し、ホコリと汚れを一つずつ取り除こう。'};
- const zone={key,s,z,name,type,w,d,density,profile:p,brief:theme.brief,variant:(s*3+z)%4,fixtures:[],bins:[],tasks:[]};
+ const zone={key,s,z,name,type,w,d,density,profile:p,brief:theme.brief,variant:(s*3+z)%4,fixtures:[],bins:[],tasks:[],haulDestination:{id:'bulk',name:'大型荷物の搬出置き場',x:6.3,y:1.55,z:d/2-.16,markerZ:d/2-1.4}};
  const occupied=[];
  const reserve=(x,z,wx,dz)=>occupied.push({x,z,wx,dz});
  const free=(x,z,pad=.45)=>Math.abs(x)<w/2-pad-0.4&&Math.abs(z)<d/2-pad-0.4&&!occupied.some(o=>Math.abs(x-o.x)<o.wx+pad&&Math.abs(z-o.z)<o.dz+pad);
@@ -164,8 +171,8 @@ function plan(s,z){
  cache.set(key,zone);return zone;
 }
 const stageTotals=STAGES.map((s,i)=>s.zones.reduce((n,_,z)=>n+plan(i,z).tasks.length,0));
-function fresh(){return {version:1,coins:0,stage:0,zone:0,seconds:0,upgrades:Object.fromEntries(TOOLS.map(t=>[t.id,1])),records:{},paidStages:[],sound:true,quality:'auto',sensitivity:1,headbob:true,tutorial:false,pose:null};}
-function record(state,s,z){const key=s+':'+z;return state.records[key]||(state.records[key]={done:[],work:{},carry:[],seconds:0,paid:false});}
+function fresh(){return {version:1,coins:0,stage:0,zone:0,seconds:0,upgrades:Object.fromEntries(TOOLS.map(t=>[t.id,1])),helpers:Object.fromEntries(HELPERS.map(h=>[h.id,0])),helpersEnabled:true,records:{},paidStages:[],sound:true,quality:'auto',sensitivity:1,headbob:true,tutorial:false,pose:null};}
+function record(state,s,z){const key=s+':'+z;return state.records[key]||(state.records[key]={done:[],work:{},precision:{},carry:[],cart:[],helperCargo:{},seconds:0,paid:false});}
 function progress(state,s,z){const p=plan(s,z),rec=state.records[p.key];return {done:rec?rec.done.length:0,total:p.tasks.length};}
 function stageProgress(state,s){return {done:STAGES[s].zones.reduce((n,_,z)=>n+progress(state,s,z).done,0),total:stageTotals[s]};}
 function unlocked(state,s){return Number.isInteger(s)&&!!STAGES[s]&&(s===0||stageProgress(state,s-1).done===stageTotals[s-1]);}
@@ -177,6 +184,8 @@ function sanitize(raw){
  st.sound=raw.sound!==false;st.quality=['auto','low','high'].includes(raw.quality)?raw.quality:'auto';
  st.sensitivity=clamp(finite(raw.sensitivity,1),.35,2);st.headbob=raw.headbob!==false;st.tutorial=raw.tutorial===true;
  for(const tool of TOOLS)st.upgrades[tool.id]=Math.floor(clamp(finite(raw.upgrades?.[tool.id],1),1,12));
+ st.helpersEnabled=raw.helpersEnabled!==false;
+ for(const helper of HELPERS)st.helpers[helper.id]=Math.floor(clamp(finite(raw.helpers?.[helper.id]),0,helper.max));
  for(const [key,rec] of Object.entries(raw.records)){
   // Reject noncanonical keys such as 00:01. Otherwise legitimate progress could
   // become invisible to the runtime and claimed completion could exceed totals.
@@ -185,15 +194,37 @@ function sanitize(raw){
   const p=plan(s,z),valid=id=>Number.isInteger(id)&&id>=0&&id<p.tasks.length;
   let done=Array.from(new Set(Array.isArray(rec.done)?rec.done.filter(valid):[]));
   const initiallyDone=new Set(done);
-  done=done.filter(id=>p.tasks[id].hiddenBy===undefined||initiallyDone.has(p.tasks[id].hiddenBy));
-  const doneSet=new Set(done),work={};
+  const carry=Array.from(new Set(Array.isArray(rec.carry)?rec.carry.filter(id=>valid(id)&&!initiallyDone.has(id)&&['trash','tidy'].includes(p.tasks[id].kind)):[])).slice(0,4+st.upgrades.hand-1);
+  // Retain all valid loaded boxes after merging two devices. Capacity limits new
+  // loading, but must never silently throw away already loaded cargo on import.
+  const cart=Array.from(new Set(Array.isArray(rec.cart)?rec.cart.filter(id=>valid(id)&&!initiallyDone.has(id)&&p.tasks[id].kind==='shift'):[]));
+  const occupied=new Set([...carry,...cart]),helperCargo={};
+  if(plainObject(rec.helperCargo))for(const [worker,id]of Object.entries(rec.helperCargo)){
+   const match=/^(sorter|porter):(0|1|2)$/.exec(worker);
+   if(!match||+match[2]>=st.helpers[match[1]]||!valid(id)||initiallyDone.has(id)||occupied.has(id))continue;
+   const t=p.tasks[id];if(match[1]==='porter'?t.kind!=='shift':!['trash','tidy'].includes(t.kind))continue;
+   helperCargo[worker]=id;occupied.add(id);
+  }
+  const exposed=new Set([...initiallyDone,...cart,...Object.values(helperCargo)]);
+  done=done.filter(id=>p.tasks[id].hiddenBy===undefined||exposed.has(p.tasks[id].hiddenBy));
+  const doneSet=new Set(done),work={},precision={};
   if(plainObject(rec.work))for(const [id,n] of Object.entries(rec.work)){
-   if(!/^(0|[1-9]\d*)$/.test(id)||!valid(+id)||doneSet.has(+id)||!Number.isFinite(n))continue;
-   const t=p.tasks[+id];if(t.hiddenBy!==undefined&&!doneSet.has(t.hiddenBy))continue;
+   if(!/^(0|[1-9]\d*)$/.test(id)||!valid(+id)||doneSet.has(+id)||occupied.has(+id)||!Number.isFinite(n))continue;
+   const t=p.tasks[+id];if(t.hiddenBy!==undefined&&!exposed.has(t.hiddenBy))continue;
    work[id]=clamp(n,0,.999);
   }
-  const carry=Array.from(new Set(Array.isArray(rec.carry)?rec.carry.filter(id=>valid(id)&&!doneSet.has(id)&&['trash','tidy'].includes(p.tasks[id].kind)):[])).slice(0,20);
-  st.records[key]={done,work,carry,seconds:clamp(finite(rec.seconds),0,1e9),paid:rec.paid===true&&done.length===p.tasks.length};
+  if(plainObject(rec.precision))for(const [id,values]of Object.entries(rec.precision)){
+   if(!/^(0|[1-9]\d*)$/.test(id)||!valid(+id)||doneSet.has(+id)||occupied.has(+id))continue;
+   const t=p.tasks[+id],count=precisionCount(t);if(!count||!Array.isArray(values)||values.length!==count||(t.hiddenBy!==undefined&&!exposed.has(t.hiddenBy)))continue;
+   precision[id]=values.map(v=>clamp(Number.isFinite(v)?v:0,0,1));
+   work[id]=Math.min(.999,Math.round(precision[id].reduce((n,v)=>n+v,0)/count*1e9)/1e9);
+  }
+  // Version 1 saves had only one progress number per stain. Uniformly seed the
+  // new mask with that value, preserving all previously completed work.
+  for(const [id,value]of Object.entries(work)){
+   const count=precisionCount(p.tasks[+id]);if(count&&!precision[id])precision[id]=Array(count).fill(value);
+  }
+  st.records[key]={done,work,precision,carry,cart,helperCargo,seconds:clamp(finite(rec.seconds),0,1e9),paid:rec.paid===true&&done.length===p.tasks.length};
  }
  st.paidStages=Array.from(new Set(Array.isArray(raw.paidStages)?raw.paidStages.filter(s=>Number.isInteger(s)&&STAGES[s]&&stageProgress(st,s).done===stageTotals[s]):[]));
  st.stage=Math.floor(clamp(finite(raw.stage),0,STAGES.length-1));if(!unlocked(st,st.stage))st.stage=0;
@@ -204,5 +235,5 @@ function sanitize(raw){
  }
  return st;
 }
-g.CleanWorld={K,TOOLS,BINS,STAGES,PROFILES,DIMS,plan,stageTotals,fresh,record,progress,stageProgress,unlocked,sanitize,rand,clamp};
+g.CleanWorld={K,TOOLS,BINS,HELPERS,precisionCount,STAGES,PROFILES,DIMS,plan,stageTotals,fresh,record,progress,stageProgress,unlocked,sanitize,rand,clamp};
 })(globalThis);

@@ -8,13 +8,16 @@ const W=globalThis.CleanWorld;
 (async()=>{
   // Import without imposing package.json module settings on the game collection.
   const source=fs.readFileSync(path.join(__dirname,'core.js'),'utf8');
-  const {CleaningGame,encodeSave,decodeSave,mergeStates}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+  const {CleaningGame,encodeSave,decodeSave,mergeStates,precisionCells,helperTypes}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
   let checks=0;
   const check=(name,fn)=>{fn();checks++;process.stdout.write('PASS '+name+'\n');};
   const complete=(game,task)=>{
     game.selectTool(W.K[task.kind].tool);
     if (['trash','tidy'].includes(task.kind)) {assert.equal(game.pick(task.id).ok,true);return game.deposit(task.bin);}
-    return game.work(task.id,100);
+    if(task.kind==='shift'){assert.equal(game.loadCart(task.id,100).loaded,true);return game.unloadCart('bulk');}
+    let result;
+    for(const c of precisionCells(task)){if(game.done.has(task.id))break;result=game.precisionWork(task.id,c.u,c.v,10);assert.equal(result.ok,true);}
+    assert.equal(game.done.has(task.id),true);return result;
   };
 
   check('picking, wrong bin, matching bin and no duplicate awards',()=>{
@@ -55,10 +58,10 @@ const W=globalThis.CleanWorld;
     assert.equal(partial.ok,true);assert.ok(Math.abs(partial.progress-1/3)<1e-10);
     const restored=new CleaningGame(decodeSave(encodeSave(g.state)));
     assert.ok(Math.abs(restored.record.work[shift.id]-1/3)<1e-10);
-    restored.selectTool('move');assert.equal(restored.work(shift.id,10).completed,true);
+    restored.selectTool('move');const loaded=restored.work(shift.id,10);assert.equal(loaded.loaded,true);assert.equal(loaded.completed,false);
     assert.equal(restored.available(restored.plan.tasks[hidden.id]),true);
     assert.equal(restored.work(shift.id,10).ok,false);
-    assert.equal(restored.state.coins,W.K.shift.value);
+    assert.equal(restored.state.coins,0);assert.equal(restored.unloadCart('bulk').coins,W.K.shift.value);
   });
 
   check('upgrade prices, affordability, speed and hand capacity',()=>{
@@ -112,8 +115,8 @@ const W=globalThis.CleanWorld;
     const a=new CleaningGame(),b=new CleaningGame();
     const tasks=a.plan.tasks.filter(t=>t.kind==='dust'),[t1,t2,t3]=tasks;
     a.selectTool('vac');b.selectTool('vac');
-    a.work(t1.id,100);b.work(t2.id,100);
-    a.work(t3.id,t3.time*.25);b.work(t3.id,t3.time*.65);
+    complete(a,t1);complete(b,t2);
+    a.record.work[t3.id]=.25;b.record.work[t3.id]=.65;
     a.state.sound=false;b.state.sound=true;
     const merged=mergeStates(a.state,b.state);
     assert.equal(merged.records['0:0'].done.length,2);
@@ -166,6 +169,113 @@ const W=globalThis.CleanWorld;
     const previous=active.state;
     assert.throws(()=>active.replaceState({version:99,records:{}}));
     assert.equal(active.state,previous);
+  });
+
+  check('precision aiming hits only local dirty cells with the correct tool',()=>{
+    const g=new CleaningGame(),task=g.plan.tasks.find(t=>t.kind==='wipe'&&t.hiddenBy===undefined),other=g.plan.tasks.find(t=>t.kind==='wipe'&&t.id!==task.id&&t.hiddenBy===undefined);
+    const cells=precisionCells(task),cell=cells[0];
+    assert(cells.length>=18&&cells.length<=26);assert(cells.every(c=>c.u>.1&&c.u<.9&&c.v>.1&&c.v<.9&&c.r>=.035&&c.r<=.055));
+    assert.deepEqual(precisionCells({...task}),cells);
+    assert.equal(g.precisionWork(task.id,cell.u,cell.v,.03).ok,false);
+    g.selectTool('cloth');assert.equal(g.work(task.id,100).needsPrecision,true);assert.equal(g.done.has(task.id),false);
+    assert.equal(g.precisionWork(task.id,.01,.01,.03).hit,false);assert.equal(g.precisionProgress(task.id),0);
+    assert.equal(g.precisionWork(task.id,NaN,cell.v,.03).hit,false);
+    assert.equal(g.precisionWork(task.id,cell.u,cell.v,Infinity).ok,false);
+    const hit=g.precisionWork(task.id,cell.u,cell.v,.03,{radius:Infinity});
+    assert.equal(hit.hit,true);assert(hit.progress>0&&hit.progress<.1);
+    assert(g.record.precision[task.id].some(v=>v===0));assert.equal(g.record.work[other.id],undefined);
+    assert(g.precisionRadius()<=.13);
+    const copy=new CleaningGame(decodeSave(encodeSave(g.state)));
+    assert.deepEqual(copy.record.precision[task.id],g.record.precision[task.id]);
+  });
+
+  check('v1 partial stains migrate and complementary precision saves merge cell by cell',()=>{
+    const task=W.plan(0,0).tasks.find(t=>t.kind==='dust'),legacy=W.fresh();
+    legacy.records['0:0']={done:[],work:{[task.id]:.4},carry:[],paid:false,seconds:12};
+    const migrated=new CleaningGame(legacy);assert(migrated.record.precision[task.id].every(v=>v===.4));
+    assert.equal(migrated.precisionProgress(task.id),.4);
+    const a=new CleaningGame(),b=new CleaningGame(),count=precisionCells(task).length;
+    a.record.precision[task.id]=Array.from({length:count},(_,i)=>i%2?0:1);
+    b.record.precision[task.id]=Array.from({length:count},(_,i)=>i%2?1:0);
+    const merged=mergeStates(a.state,b.state),g=new CleaningGame(merged);
+    assert.equal(g.done.has(task.id),true);assert.equal(g.state.coins,W.K.dust.value);
+    assert.equal(mergeStates(g.state,b.state).coins,W.K.dust.value);
+    g.selectTool('vac');const c=precisionCells(task)[0];assert.equal(g.precisionWork(task.id,c.u,c.v,10).ok,false);
+  });
+
+  check('cart loading exposes dirt but requires real unloading before completion and reward',()=>{
+    const g=new CleaningGame(),shifts=g.plan.tasks.filter(t=>t.kind==='shift'),first=shifts[0],hidden=g.plan.tasks.find(t=>t.hiddenBy===first.id);
+    assert.equal(g.loadCart(first.id,10).ok,false);g.selectTool('move');
+    assert.equal(g.cartCapacity(),2);
+    assert.equal(g.loadCart(first.id,.01).loaded,false);assert.equal(g.cart.length,0);
+    assert.equal(g.loadCart(first.id,10).loaded,true);assert.equal(g.done.has(first.id),false);assert.equal(g.state.coins,0);
+    assert.equal(g.available(hidden),true);assert.equal(g.available(first),false);
+    complete(g,hidden);const dirtyReward=g.state.coins;
+    let restored=new CleaningGame(decodeSave(encodeSave(g.state)));
+    assert.equal(restored.done.has(hidden.id),true);assert.deepEqual(restored.cart,[first.id]);
+    restored.load(0,1);restored.load(0,0);assert.deepEqual(restored.cart,[first.id]);restored.selectTool('move');
+    assert.equal(restored.loadCart(shifts[1].id,10).loaded,true);assert.equal(restored.loadCart(shifts[2].id,10).ok,false);
+    assert.equal(restored.unloadCart('paper').ok,false);assert.equal(restored.cart.length,2);assert.equal(restored.state.coins,dirtyReward);
+    const delivered=restored.unloadCart('bulk');assert.equal(delivered.count,2);assert.equal(delivered.coins,W.K.shift.value*2);
+    assert.equal(restored.unloadCart('bulk').ok,false);assert.equal(restored.cart.length,0);
+  });
+
+  check('hiring is persistent, paid once and limited to the configured roster',()=>{
+    const poor=new CleaningGame();assert.equal(poor.hireHelper('cleaner').ok,false);
+    const g=new CleaningGame(completedStage),before=g.state.coins;
+    assert.equal(g.helperCost('cleaner'),450);assert.equal(g.hireHelper('cleaner').workerId,'cleaner:0');
+    assert.equal(g.state.coins,before-450);assert.equal(g.helperCost('cleaner'),833);
+    assert.deepEqual(g.helperIds(),['cleaner:0']);assert.equal(g.hireHelper('unknown').ok,false);
+    const restored=new CleaningGame(decodeSave(encodeSave(g.state)));
+    assert.equal(restored.helperCount('cleaner'),1);assert.equal(restored.state.coins,g.state.coins);
+    assert.equal(mergeStates(g.state,g.state).coins,g.state.coins);
+    assert.equal(helperTypes.length,3);assert(helperTypes.every(h=>h.speed>0&&h.speed<=.35&&h.max===3));
+  });
+
+  check('helpers clean slower than a baseline player and never change player inventory or tool',()=>{
+    const g=new CleaningGame(completedStage);g.hireHelper('cleaner');
+    const task=g.plan.tasks.find(t=>t.kind==='dust'),cell=precisionCells(task)[0],player=new CleaningGame(g.state);
+    g.selectTool('mop');player.selectTool('vac');
+    const helperResult=g.helperWork('cleaner:0',task.id,.02,{u:cell.u,v:cell.v});
+    const playerResult=player.precisionWork(task.id,cell.u,cell.v,.02);
+    assert.equal(helperResult.ok,true);assert.equal(g.tool,'mop');assert.deepEqual(g.bag,[]);
+    assert(g.record.precision[task.id][0]<=player.record.precision[task.id][0]*.35);
+    assert(helperResult.progress<playerResult.progress);
+    assert.equal(g.helperWork('cleaner:2',task.id,.02).ok,false);
+    const before=JSON.stringify(g.record.precision);g.state.helpersEnabled=false;
+    assert.equal(g.helperWork('cleaner:0',task.id,100).ok,false);assert.equal(JSON.stringify(g.record.precision),before);
+    g.state.seconds+=999999;const restored=new CleaningGame(decodeSave(encodeSave(g.state)));
+    assert.equal(JSON.stringify(restored.record.precision),before);assert.equal(restored.state.helpersEnabled,false);
+  });
+
+  check('sorter and porter helpers persist real cargo and pay only on correct delivery',()=>{
+    const g=new CleaningGame(completedStage);g.hireHelper('sorter');g.hireHelper('porter');
+    const trash=g.plan.tasks.find(t=>t.kind==='trash'),shift=g.plan.tasks.find(t=>t.kind==='shift'),hidden=g.plan.tasks.find(t=>t.hiddenBy===shift.id),before=g.state.coins;
+    assert.equal(g.helperPick('sorter:0',trash.id,.01).loaded,false);
+    assert.equal(g.helperPick('sorter:0',trash.id,100).loaded,true);
+    assert.equal(g.available(trash),false);assert.equal(g.pick(trash.id).ok,false);assert.equal(g.state.coins,before);
+    assert.equal(g.helperPick('porter:0',shift.id,100).loaded,true);assert.equal(g.available(hidden),true);assert.equal(g.done.has(shift.id),false);
+    const restored=new CleaningGame(decodeSave(encodeSave(g.state)));
+    assert.deepEqual(restored.helperCargo,g.helperCargo);restored.load(1,1);restored.load(1,0);assert.deepEqual(restored.helperCargo,g.helperCargo);
+    assert.equal(restored.helperDeliver('sorter:0','bulk').ok,false);assert.equal(restored.helperDeliver('porter:0','paper').ok,false);
+    assert.equal(restored.helperDeliver('sorter:0',trash.bin).coins,W.K.trash.value);
+    assert.equal(restored.helperDeliver('porter:0','bulk').coins,W.K.shift.value);
+    assert.equal(restored.helperDeliver('porter:0','bulk').ok,false);assert.deepEqual(restored.helperCargo,{});
+    assert.equal(restored.tool,'hand');assert.deepEqual(restored.cart,[]);assert.deepEqual(restored.bag,[]);
+  });
+
+  check('merging conflicting helper loads keeps every shifted obstacle exposed without duplicate ownership',()=>{
+    const base=new CleaningGame(completedStage);base.hireHelper('porter');
+    const a=new CleaningGame(base.state),b=new CleaningGame(base.state),shifts=a.plan.tasks.filter(t=>t.kind==='shift');
+    a.helperPick('porter:0',shifts[0].id,100);b.helperPick('porter:0',shifts[1].id,100);
+    const hidden=b.plan.tasks.find(t=>t.hiddenBy===shifts[1].id);complete(b,hidden);
+    const merged=new CleaningGame(mergeStates(a.state,b.state));
+    const owned=[...merged.cart,...Object.values(merged.helperCargo)];
+    assert.equal(owned.length,2);assert.equal(new Set(owned).size,2);assert.equal(merged.done.has(hidden.id),true);
+    assert(merged.removedObstacles.has(shifts[0].id));assert(merged.removedObstacles.has(shifts[1].id));
+    const copy=new CleaningGame(decodeSave(encodeSave(merged.state)));
+    assert.equal(copy.done.has(hidden.id),true);assert.deepEqual(copy.cart,merged.cart);
+    assert.equal(copy.helperCount('porter'),1);assert.equal(copy.state.coins,merged.state.coins);
   });
   process.stdout.write('\n'+checks+' meaningful core checks passed.\n');
 })().catch(error=>{console.error(error);process.exitCode=1;});

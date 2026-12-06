@@ -29,6 +29,7 @@ header{grid-column:1/-1;display:flex;align-items:center;gap:15px;padding:10px 18
 @media(max-height:600px) and (orientation:landscape){#guide,.touch #guide{display:none}#bagCard,.touch #bagCard{bottom:78px;width:170px}#joystick,.touch #joystick{bottom:83px}#toolbar button{min-height:50px;flex-basis:52px}#use{min-height:48px}#viewActions{top:72px}#mapCard{top:109px}#handheld{display:none}#startOverlay{padding:14px}.intro{padding:20px 26px;max-width:550px}.intro h1{font-size:48px;line-height:.9;margin:10px 0}.intro h1 br{display:none}.intro p{margin:10px 0;font-size:11px}.intro .eyebrow{margin:0}.intro .tips{font-size:9px;margin-top:8px}.intro .primary{padding:10px;font-size:13px}.start-stats{margin:7px 0}#beaconHint{top:10px}}
 
 </style>
+<link rel="stylesheet" href="workshop.css?v=1.1.0">
 </head>
 <body>
 <div id="app">
@@ -42,19 +43,21 @@ header{grid-column:1/-1;display:flex;align-items:center;gap:15px;padding:10px 18
 <div id="beaconHint" hidden></div>
 <button id="mouseHint" hidden>画面をクリックして視点を操作</button>
 <div id="guide"><button id="dismissGuide" aria-label="ガイドを閉じる">×</button><span class="eyebrow">はじめの一歩</span><p id="guideText"></p></div>
+<div id="cargoCard" hidden><div class="line"><span class="eyebrow">運搬台車の積み荷</span><strong id="cargoCount">0 / 2</strong></div><p id="cargoNames"></p><button id="cargoGuide">入口の搬出置き場へ案内 ↗</button><small>黄色い置き場を狙って作業 → 荷下ろしで完了</small></div>
 <div id="bagCard"><div class="line"><span class="eyebrow">持ち物</span><strong id="bagCount">0 / 4</strong><button id="dropBtn" title="拾った場所に戻す (Q)">戻す</button></div><div id="bagSlots"></div></div>
 <div id="toast" role="status"></div><div id="joystick"><div id="stick"></div></div>
  <div id="bottomhud"><div id="toolbar" aria-label="道具"></div><button id="use">作業<small>長押し / E</small></button></div>
- <div id="startOverlay"><div class="intro"><div class="eyebrow">THE SATISFACTION OF A FRESH START</div><h1>DEEP<br>CLEAN</h1><p>散らかった部屋を、あなたの手で取り戻す。<br>ゴミを分別し、収納し、床も壁も家具も徹底的に磨こう。</p><button id="startBtn" class="primary" disabled>3D空間を準備中…</button><div id="startStats" class="start-stats"></div><p class="tips" id="startTips">PC：WASD / 矢印で移動・マウスで視点・長押しで作業<br>スマホ：左スティックで移動・画面スワイプで視点</p></div></div>
+ <div id="startOverlay"><div class="intro"><div class="eyebrow">THE SATISFACTION OF A FRESH START</div><h1>DEEP<br>CLEAN</h1><p>散らかった部屋を、あなたの手で取り戻す。<br>汚れを一つずつ選んで、すみずみまで磨こう。<br>荷物を運び、ヘルパーと一緒に大掃除。</p><button id="startBtn" class="primary" disabled>3D空間を準備中…</button><div id="startStats" class="start-stats"></div><p class="tips" id="startTips">PC：WASDで移動・汚れを選んで、適正ツールで細かく清掃<br>スマホ：左スティックで移動・画面スワイプで視点</p></div></div>
 </main>
 <aside id="sidebar"><div><div class="eyebrow" id="sideStage">CONTRACT 01</div><h2 class="title" id="sideTitle">準備中</h2><p class="tiny muted" id="sideDesc" style="margin-top:6px"></p></div>
 <div class="statcard"><div class="line"><span class="eyebrow">エリア進捗</span><small id="clock">00:00</small></div><div class="line"><span id="pct" class="big mono">0.0%</span><span id="count" class="mono muted">0 / 0</span></div><div class="bar"><i id="areaBar"></i></div><div id="taskList" class="tasks"></div></div>
 <div class="statcard hintbox"><div class="eyebrow" style="margin-bottom:7px">次の作業</div><div id="nextHint">まずゴミを拾おう。</div><button id="findBtn" style="width:100%;margin-top:10px">未作業の場所を探す (F)</button></div>
 <div><div class="line"><h3>エリア一覧</h3><small id="stageCount"></small></div><div class="bar"><i id="stageBar"></i></div><div id="areaList" class="area"></div></div>
-<div class="actions"><button id="contractsBtn">ステージ</button><button id="shopBtn">道具の強化</button><button id="saveBtn">引き継ぎ</button><button id="settingsBtn">設定</button></div>
+<div id="crewCard"><div class="line"><span class="eyebrow">ヘルパーチーム</span><button id="crewManage">雇用・管理</button></div><p id="crewSummary"></p></div>
+<div class="actions"><button id="helpersBtn">ヘルパーを雇う</button><button id="contractsBtn">ステージ</button><button id="shopBtn">道具の強化</button><button id="saveBtn">引き継ぎ</button><button id="settingsBtn">設定</button></div>
 <div id="careerCount" class="tiny muted"></div><div class="tiny muted">自動保存：<span id="saveStatus">準備中</span><br>1〜6：道具切替 / E：作業 / Q：持っている物を戻す</div></aside>
 </div>
-<div id="modal" hidden><div class="dialog" role="dialog" aria-modal="true"><div class="dialoghead"><h2 id="modalTitle">メニュー</h2><button id="closeModal">閉じる ×</button></div><div class="modalnav" id="modalNav"><button data-page="contracts">ステージ</button><button data-page="shop">道具</button><button data-page="save">引き継ぎ</button><button data-page="settings">設定</button><button data-page="records">記録</button></div><div id="modalBody"></div></div></div>
-<script src="world.js?v=1.0.0"></script><script type="module" src="game.js?v=1.0.0"></script>
+<div id="modal" hidden><div class="dialog" role="dialog" aria-modal="true"><div class="dialoghead"><h2 id="modalTitle">メニュー</h2><button id="closeModal">閉じる ×</button></div><div class="modalnav" id="modalNav"><button data-page="contracts">ステージ</button><button data-page="shop">道具</button><button data-page="helpers">ヘルパー</button><button data-page="save">引き継ぎ</button><button data-page="settings">設定</button><button data-page="records">記録</button></div><div id="modalBody"></div></div></div>
+<script src="world.js?v=1.1.0"></script><script type="module" src="game.js?v=1.1.0"></script>
 <script>setTimeout(function(){if(!document.documentElement.dataset.ready){var t=document.getElementById('startTips'),b=document.getElementById('startBtn');t.textContent='読み込みに時間がかかっている。通信状態を確認して、再読み込みしてね。';b.disabled=false;b.textContent='再読み込み';b.onclick=function(){location.reload()}}},25000)</script>
 </body></html>
