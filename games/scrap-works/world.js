@@ -26,7 +26,7 @@ async function init(){
  for(const x of [-15.9,15.9]){box(scene,.22,.28,24,0x405b57,x,.14,0);for(let z=-9;z<=9;z+=6)box(scene,.32,2.35,.34,M.dark,x,1.17,z)}
  function pad(x,z,w,d,color){box(scene,w,.05,d,color,x,.025,z);for(const xx of [x-w/2,x+w/2])box(scene,.08,.04,d,0xd4b567,xx,.065,z);for(const zz of [z-d/2,z+d/2])box(scene,w,.04,.08,0xd4b567,x,.065,zz)}
  pad(-11,-6.6,8.5,8.4,0x596f65);pad(0,-6,5.8,4.9,0x536a67);pad(10,-6,6,5,0x596f65);pad(-10,7,5.8,5,0x536a67);pad(0,7,6,5,0x536a67);pad(10,7,6,5,0x596f65);
- const targets=[],obstacles=[],labels=[],junkGroups=[],fx=[];
+ const targets=[],obstacles=[],labels=[],junkGroups=[],fx=[],stationSigns={};
  function target(g,key,i){g.userData.hit={key,i};targets.push(g);return g}
  function obstacle(x,z,w,d){obstacles.push({x,z,w,d})}
  function textSprite(lines,{color='#f8ebce',bg='#1b302fee',scale=1,goal=false}={}){
@@ -38,7 +38,7 @@ async function init(){
  }
  function sign(g,lines,x,y,z,scale=1){const spr=textSprite(lines,{scale});spr.position.set(x,y,z);g.add(spr);labels.push(spr);return spr}
  function signUpdate(spr,lines,scale=1){const fresh=textSprite(lines,{scale});spr.material.map.dispose();spr.material.dispose();spr.material=fresh.material;spr.scale.copy(fresh.scale)}
- const yardSign=sign(scene,['① 搬入口','廃品を拾う'], -11,2.7,-10.6,1.15);
+ const yardSign=sign(scene,['搬入口'], -11,2.7,-10.6,.95);
  const dock=group(scene,-11,0,-11);box(dock,7.8,2.6,.35,M.dark,0,1.3,0);box(dock,7.1,2.25,.1,0x526b6a,0,1.23,.22);for(let y=.35;y<=2.1;y+=.23)box(dock,7.05,.04,.12,0x93a8a0,0,y,.3);
  function partModel(p,parent,scale=1){
   const g=group(parent),c=new THREE.Color(MAT[p.mat]?.color||'#9cadab');const m=mat(c.getHex());
@@ -67,18 +67,18 @@ async function init(){
   g.scale.setScalar(s);return g
  }
  for(let i=0;i<D.length;i++){
-  const p=junkPosition(i),g=target(group(scene,p.x,0,p.z),'junk',i);box(g,1.8,.13,1.55,0x605c45,0,.065,0);for(let j=-1;j<=1;j++)box(g,1.72,.035,.05,0xafa075,0,.146,j*.47);const model=modelFor(i,g,.83);model.position.y=.17;const label=sign(g,[D[i].name,'Lv.'+D[i].level+' ・ '+(D[i].fee?'◈ '+D[i].fee:'無料')],0,1.62,0,.58);junkGroups.push({g,model,label})
+  const p=junkPosition(i),g=target(group(scene,p.x,0,p.z),'junk',i);box(g,1.8,.13,1.55,0x605c45,0,.065,0);for(let j=-1;j<=1;j++)box(g,1.72,.035,.05,0xafa075,0,.146,j*.47);const model=modelFor(i,g,.83);model.position.y=.17;const label=sign(g,[D[i].name],0,1.62,0,.56);junkGroups.push({g,model,label})
  }
  const bench=target(group(scene,0,0,-6),'bench');
  for(const x of [-1.8,1.8])for(const z of [-.9,.9]){box(bench,.2,1.15,.2,M.dark,x,.575,z);box(bench,.38,.13,.38,M.metal,x,.1,z)}
  box(bench,4.4,.22,2.55,M.metal,0,1.2,0);box(bench,4.2,.055,2.33,0x486c66,0,1.34,0);box(bench,4.4,.22,.18,M.gold,0,1.15,1.2);box(bench,3.9,.35,.18,M.dark,0,.5,-1.05);
- const workGroup=group(bench,0,1.38,0);const benchLabel=sign(bench,['② 解体台','廃品を置く'],0,2.95,-.1,1.05);obstacle(0,-6,4.35,2.5);
+ const workGroup=group(bench,0,1.38,0);const benchLabel=sign(bench,['解体台'],0,2.95,-.1,.93);stationSigns.bench=benchLabel;obstacle(0,-6,4.35,2.5);
  const storage=target(group(scene,10,0,-6),'storage');box(storage,5.1,.24,3.25,M.dark,0,.12,0);
  for(let i=0;i<9;i++){const x=(i%3-1)*1.49,z=(Math.floor(i/3)-1)*.92,c=new THREE.Color(MAT[RAW[i]].color).getHex();box(storage,1.29,.65,.77,c,x,.55,z);box(storage,1.03,.075,.54,M.dark,x,.925,z);box(storage,1.12,.1,.66,c,x,.9,z);box(storage,.96,.075,.5,M.dark,x,.96,z);if(i%2===0)box(storage,.38,.08,.31,c,x-.15,.99,z)}
- const storageLabel=sign(storage,['③ 部品置き場','部品を保管'],0,2.55,-.1,1.05);obstacle(10,-6,5.1,3.25);
- const shop=target(group(scene,-10,0,7),'shop');box(shop,4.6,.23,3.1,M.dark,0,.12,0);box(shop,4.3,2.05,.28,0x69867b,0,1.15,1.35);box(shop,4.65,.16,3.35,0x46655e,0,2.34,0);for(const x of [-2.1,2.1])box(shop,.22,2.3,.22,M.dark,x,1.15,-1.35);box(shop,3.5,.9,.65,M.metal,0,.56,-.85);box(shop,3.65,.12,.74,M.gold,0,1.04,-.85);for(let i=0;i<5;i++){box(shop,.43,.3,.12,[M.gold,M.blue,M.green,M.orange,M.metal][i],(i-2)*.65,1.6,1.15)}sign(shop,['UP 能力・工具店','収納・移動速度を強化'],0,3.2,0,1.18);obstacle(-10,7,4.4,2.85);
- const processing=target(group(scene,0,0,7),'process');box(processing,5.3,.24,3.3,M.dark,0,.12,0);for(let i=0;i<3;i++){const x=(i-1)*1.64;box(processing,1.45,1.3,2.4,0x64837b,x,.78,0);box(processing,1.19,.85,.2,M.dark,x,.85,-1.23);for(let z=-.7;z<.8;z+=.4)cyl(processing,.17,.17,.08,M.metal,x,1.48,z);box(processing,.85,.12,.22,M.gold,x,.63,-1.38);box(processing,.2,.2,.11,mat(0x78c98f,.55,0x78c98f),x+.43,1.15,-1.38)}sign(processing,['④ 加工機','素材の価値を上げる'],0,2.85,0,1.05);obstacle(0,7,5.3,3.3);
- const shipping=target(group(scene,10,0,7),'shipping');box(shipping,5.3,.22,3.4,M.dark,0,.11,0);for(let i=0;i<5;i++){const x=-1.9+(i%3)*.8,z=-.7+Math.floor(i/3)*.9;box(shipping,.68,.64,.69,0x9b8053,x,.43,z);box(shipping,.7,.065,.71,0xc3a36d,x,.78,z)}box(shipping,1.66,.92,1.55,M.blue,1.18,.57,.2);box(shipping,.84,.7,1.2,M.gold,1.18,.55,-1.05);box(shipping,.68,.4,.08,M.glass,1.18,.77,-1.69);for(const z of [-1.05,.82])for(const x of [.35,2])cyl(shipping,.23,.23,.16,M.rubber,x,.26,z).rotation.z=Math.PI/2;sign(shipping,['⑤ 出荷口','素材を売ってコインに'],0,2.7,0,1.05);obstacle(10,7,5.3,3.4);
+ const storageLabel=sign(storage,['部品置き場'],0,2.55,-.1,.93);stationSigns.storage=storageLabel;obstacle(10,-6,5.1,3.25);
+ const shop=target(group(scene,-10,0,7),'shop');box(shop,4.6,.23,3.1,M.dark,0,.12,0);box(shop,4.3,2.05,.28,0x69867b,0,1.15,1.35);box(shop,4.65,.16,3.35,0x46655e,0,2.34,0);for(const x of [-2.1,2.1])box(shop,.22,2.3,.22,M.dark,x,1.15,-1.35);box(shop,3.5,.9,.65,M.metal,0,.56,-.85);box(shop,3.65,.12,.74,M.gold,0,1.04,-.85);for(let i=0;i<5;i++){box(shop,.43,.3,.12,[M.gold,M.blue,M.green,M.orange,M.metal][i],(i-2)*.65,1.6,1.15)}stationSigns.shop=sign(shop,['能力・工具店'],0,3.2,0,.98);obstacle(-10,7,4.4,2.85);
+ const processing=target(group(scene,0,0,7),'process');box(processing,5.3,.24,3.3,M.dark,0,.12,0);for(let i=0;i<3;i++){const x=(i-1)*1.64;box(processing,1.45,1.3,2.4,0x64837b,x,.78,0);box(processing,1.19,.85,.2,M.dark,x,.85,-1.23);for(let z=-.7;z<.8;z+=.4)cyl(processing,.17,.17,.08,M.metal,x,1.48,z);box(processing,.85,.12,.22,M.gold,x,.63,-1.38);box(processing,.2,.2,.11,mat(0x78c98f,.55,0x78c98f),x+.43,1.15,-1.38)}stationSigns.process=sign(processing,['加工機'],0,2.85,0,.93);obstacle(0,7,5.3,3.3);
+ const shipping=target(group(scene,10,0,7),'shipping');box(shipping,5.3,.22,3.4,M.dark,0,.11,0);for(let i=0;i<5;i++){const x=-1.9+(i%3)*.8,z=-.7+Math.floor(i/3)*.9;box(shipping,.68,.64,.69,0x9b8053,x,.43,z);box(shipping,.7,.065,.71,0xc3a36d,x,.78,z)}box(shipping,1.66,.92,1.55,M.blue,1.18,.57,.2);box(shipping,.84,.7,1.2,M.gold,1.18,.55,-1.05);box(shipping,.68,.4,.08,M.glass,1.18,.77,-1.69);for(const z of [-1.05,.82])for(const x of [.35,2])cyl(shipping,.23,.23,.16,M.rubber,x,.26,z).rotation.z=Math.PI/2;stationSigns.shipping=sign(shipping,['出荷口'],0,2.7,0,.93);obstacle(10,7,5.3,3.4);
  // Player and visible cargo. Camera movement is continuous and never teleports.
  const player=group(scene,S.worldPos.x,0,S.worldPos.z),skin=0xebba8c,shirt=0xda9d50,pants=0x385362,legs=[],arms=[];
  box(player,.53,.7,.34,shirt,0,1.02,0);box(player,.56,.09,.36,0xf1d69e,0,1.06,0);box(player,.39,.42,.39,skin,0,1.59,0);cyl(player,.24,.27,.17,M.gold,0,1.86,0);cyl(player,.29,.29,.04,0xf4d079,0,1.76,0);box(player,.08,.08,.035,M.dark,-.1,1.62,.2);box(player,.08,.08,.035,M.dark,.1,1.62,.2);
@@ -99,17 +99,66 @@ async function init(){
    else{const mesh=partModel(t,v,t.art==='bolt'?1.15:.78);if(t.art==='bolt')v.position.y=.36;if(t.id===p?.id){highlight=mesh;const r=new THREE.Mesh(new THREE.RingGeometry(.38,.46,32),new THREE.MeshBasicMaterial({color:0xffe199,side:THREE.DoubleSide}));r.rotation.x=-Math.PI/2;r.position.y=.04;v.add(r)}}
   }
  }
- function cargoUpdate(){clearGroup(carriedMesh);if(S.carryJob){const g=modelFor(S.carryJob.type,carriedMesh,.55);g.position.set(0,.03,-.23)}else if(S.tray.length){const max=Math.min(4,S.tray.length);for(let i=0;i<max;i++){const t=S.tray[i],g=partModel({mat:t.mat,art:'sheet'},carriedMesh,.48);g.position.set(0,i*.16,-.13)}}}
+ function cargoUpdate(){clearGroup(carriedMesh);if(S.carryJob){const g=modelFor(S.carryJob.type,carriedMesh,.55);g.position.set(0,.03,-.23)}else if(S.tray.length){const max=Math.min(4,S.tray.length);for(let i=0;i<max;i++){const t=S.tray[i],g=partModel({mat:t.mat,art:itemArt(t)},carriedMesh,.48);g.position.set(0,i*.16,-.13)}}}
+ 
+ // Recognizable, compact item drawings, using the same part types as the 3D models.
+ const partArts=new Map(D.flatMap(d=>d.zones.flatMap(z=>z.parts.map(p=>[p.name,p.art]))));
+ function itemArt(t){
+  if(/ネジ|ボルト/.test(t.name))return 'bolt';
+  if(/フレーム|缶本体/.test(t.name))return 'frame';
+  return partArts.get(t.name)||({copper:'wire',battery:'cell',circuit:'board',rubber:'wheel',glass:'lens'}[t.mat])||'sheet';
+ }
+ function inventoryIcon(t){
+  const c=t.id==='job'?'#c5c9bf':MAT[t.mat].color,outline='#192d30',shine='#e7f0e7';
+  let a='';
+  if(t.id==='job'){
+   const shape=D[S.carryJob.type].shape;
+   if(shape==='can')a='<path d="M17 15Q17 9 32 9Q47 9 47 15V48Q47 54 32 54Q17 54 17 48Z" fill="'+c+'" stroke="'+outline+'" stroke-width="2"/><path d="M18 23H46V40H18Z" fill="#c99053"/><ellipse cx="32" cy="15" rx="15" ry="6" fill="#e0e6dc" stroke="'+outline+'" stroke-width="1.5"/><path d="M27 14H36L34 18H29Z" fill="#607473"/>';
+   else if(shape==='phone')a='<rect x="20" y="6" width="24" height="52" rx="5" fill="#a0b2b4" stroke="'+outline+'" stroke-width="2"/><rect x="23" y="10" width="18" height="40" rx="2" fill="#405d6f"/><path d="M25 14L38 27" stroke="#8daeb8" stroke-width="3"/><circle cx="32" cy="54" r="1.6" fill="#566b6d"/>';
+   else if(shape==='washer')a='<rect x="13" y="9" width="38" height="47" rx="4" fill="'+c+'" stroke="'+outline+'" stroke-width="2"/><circle cx="32" cy="35" r="15" fill="#415b60" stroke="#91b1b5" stroke-width="3"/><circle cx="32" cy="35" r="10" fill="#71949e"/><path d="M17 18H47" stroke="#6b8484" stroke-width="3"/>';
+   else if(shape==='plane')a='<path d="M32 5L38 24L58 39V45L37 37L36 48L45 56L32 53L19 56L28 48L27 37L6 45V39L26 24Z" fill="'+c+'" stroke="'+outline+'" stroke-width="2"/><path d="M32 14V48" stroke="#72918d" stroke-width="3"/>';
+   else if(shape==='ship')a='<path d="M32 5L50 25L48 50Q32 61 16 50L14 25Z" fill="#789a9b" stroke="'+outline+'" stroke-width="2"/><rect x="22" y="25" width="20" height="15" rx="2" fill="#d5dbca"/><rect x="24" y="28" width="16" height="4" fill="#466875"/><path d="M32 10V23M20 47H44" stroke="#e0c58a" stroke-width="2"/>';
+   else if(['car','truck','train','bike','toy'].includes(shape))a='<rect x="7" y="27" width="50" height="20" rx="5" fill="#b5a275" stroke="'+outline+'" stroke-width="2"/><path d="M19 27L25 15H43L51 27Z" fill="#7695a2" stroke="'+outline+'" stroke-width="2"/><circle cx="18" cy="47" r="7" fill="#273639" stroke="#80918d" stroke-width="2"/><circle cx="46" cy="47" r="7" fill="#273639" stroke="#80918d" stroke-width="2"/><path d="M12 32H18M47 32H52" stroke="#f6dba3" stroke-width="3"/>';
+   else a='<rect x="12" y="10" width="40" height="43" rx="3" fill="#96a7a1" stroke="'+outline+'" stroke-width="2"/><rect x="17" y="15" width="30" height="32" rx="3" fill="#3a5352"/><path d="M21 23H43M21 30H43M21 37H43" stroke="#8ca89e" stroke-width="3"/><circle cx="43" cy="42" r="2" fill="#e7cb7d"/>';
+  }else{
+   const art=itemArt(t);
+   if(art==='bolt')a='<g transform="rotate(-32 32 32)"><rect x="26" y="23" width="12" height="31" rx="2" fill="'+c+'" stroke="'+outline+'" stroke-width="2"/><path d="M26 30L38 34M26 37L38 41M26 44L38 48" stroke="#52696c" stroke-width="2"/><path d="M19 12L25 7H39L45 12V23L39 28H25L19 23Z" fill="#d7e0dd" stroke="'+outline+'" stroke-width="2"/><path d="M26 17H38M32 11V23" stroke="#50696d" stroke-width="3" stroke-linecap="round"/></g>';
+   else if(art==='wire'||art==='tube')a='<path d="M12 38C15 13 51 10 51 28C51 49 20 54 17 35C14 24 34 21 40 30" fill="none" stroke="'+outline+'" stroke-width="11" stroke-linecap="round"/><path d="M12 38C15 13 51 10 51 28C51 49 20 54 17 35C14 24 34 21 40 30" fill="none" stroke="'+c+'" stroke-width="7" stroke-linecap="round"/><path d="M10 43L8 50M40 30L46 34" stroke="#f0d19a" stroke-width="4" stroke-linecap="round"/>';
+   else if(art==='board'||art==='chip')a='<rect x="8" y="13" width="48" height="39" rx="4" fill="#568b6c" stroke="'+outline+'" stroke-width="2"/><path d="M13 22H25V28H48M13 43H23V36H48M17 17V47M47 17V47" fill="none" stroke="#cabb77" stroke-width="2"/><rect x="23" y="24" width="19" height="17" rx="3" fill="#203638" stroke="#aabdb2"/><path d="M27 20V24M32 20V24M37 20V24M27 41V45M32 41V45M37 41V45" stroke="#e2c88b" stroke-width="2"/>';
+   else if(art==='cell')a='<rect x="17" y="9" width="30" height="48" rx="5" fill="'+c+'" stroke="'+outline+'" stroke-width="2"/><rect x="26" y="5" width="12" height="7" rx="2" fill="#dce0cd" stroke="'+outline+'"/><rect x="21" y="19" width="22" height="30" rx="3" fill="#344740"/><path d="M35 21L26 35H33L29 45L40 31H33Z" fill="#f1cb76"/>';
+   else if(['gear','wheel','fan','disc','lens'].includes(art))a='<circle cx="32" cy="32" r="24" fill="'+c+'" stroke="'+outline+'" stroke-width="2"/><circle cx="32" cy="32" r="18" fill="'+(art==='lens'?'#648e9d':'#3b5558')+'" stroke="#c6d4c9" stroke-width="2"/>'+[0,60,120,180,240,300].map(r=>'<path d="M29 13H35L38 26L32 31L26 26Z" fill="'+c+'" transform="rotate('+r+' 32 32)"/>').join('')+'<circle cx="32" cy="32" r="6" fill="#c4d1c8" stroke="'+outline+'" stroke-width="2"/>';
+   else if(art==='motor')a='<rect x="11" y="19" width="40" height="29" rx="7" fill="'+c+'" stroke="'+outline+'" stroke-width="2"/><ellipse cx="12" cy="33" rx="6" ry="13" fill="#aabcb8" stroke="'+outline+'"/><ellipse cx="51" cy="33" rx="6" ry="13" fill="#586e70" stroke="'+outline+'"/><path d="M19 22V45M26 22V45M33 22V45M40 22V45" stroke="#52686b" stroke-width="2"/><path d="M3 33H8M56 33H62" stroke="#c8d8cf" stroke-width="5"/>';
+   else a='<path d="M10 23L39 11L54 25L25 40Z" fill="'+c+'" stroke="'+outline+'" stroke-width="2"/><path d="M10 23V35L25 50V40Z" fill="#4e6969" stroke="'+outline+'" stroke-width="2"/><path d="M25 40L54 25V37L25 50Z" fill="'+c+'" stroke="'+outline+'" stroke-width="2"/><path d="M17 24L39 15L46 24" fill="none" stroke="'+shine+'" stroke-opacity=".6" stroke-width="2"/>';
+  }
+  return '<svg class="item-drawing" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="57" rx="22" ry="4" fill="#000" opacity=".22"/>'+a+'</svg>';
+ }
+ function inventoryItems(){return (S.carryJob?[{id:'job',name:D[S.carryJob.type].name,mat:'steel',qty:1}]:[]).concat(S.tray)}
+ function inventoryDetail(){
+  const items=inventoryItems(),item=items.find(t=>t.id===selectedSlot)||items[0],full=used()>=cap();
+  $('inventory-detail').textContent=item?(item.id==='job'?'廃品：'+item.name+' ／ 解体台へ運ぶ':item.name+' · '+MAT[item.mat].name+' ×'+item.qty+' ／ 部品置き場へ'):'廃品・部品を拾うとここに入る';
+  $('inventory-status').textContent=full?'満杯':('空き '+Math.max(0,cap()-used())+' 枠');
+  $('inventory-dock').classList.toggle('full',full);
+ }
+ function renderInventory(){
+  const items=inventoryItems();if(selectedSlot&&!items.some(t=>t.id===selectedSlot))selectedSlot=null;
+  const bar=$('hotbar'),scroll=bar.scrollLeft;
+  $('inventory-count').textContent=used()+' / '+cap()+' 枠';
+  bar.innerHTML=items.map((t,i)=>'<button class="hot-slot occupied '+(selectedSlot===t.id?'selected':'')+'" data-slot="'+esc(t.id)+'" aria-label="'+esc(t.name)+' '+t.qty+'個" title="'+esc(t.name)+'"><small class="slot-number">'+(i+1)+'</small>'+inventoryIcon(t)+'<b>'+esc(t.name)+'</b><span class="slot-quantity">×'+t.qty+'</span></button>').join('')+Array.from({length:Math.max(0,cap()-items.length)},(_,i)=>'<div class="hot-slot empty"><small class="slot-number">'+(items.length+i+1)+'</small><b>＋</b><span>空き枠</span></div>').join('');
+  bar.scrollLeft=scroll;inventoryDetail();
+ }
+ function updateWorldLabels(){
+  const goal=worldGoal().key,p=S.worldPos;
+  for(const [k,label] of Object.entries(stationSigns)){const st=WORLD_STATIONS[k];label.visible=k===goal||worldDistance(p,st.x,st.z)<5.8}
+  yardSign.visible=goal==='junk'&&worldDistance(p,-11,-6.6)>4.5;
+  for(let i=0;i<D.length;i++){const q=junkPosition(i);junkGroups[i].label.visible=S.lv>=D[i].level&&worldDistance(p,q.x,q.z)<3.2}
+ }
+
  function stateUI(){
-  const g=worldGoal(),next=D.find(d=>d.level>S.lv);$('stats').innerHTML='<div class="stat money"><small>コイン</small><b>◈ '+num(S.money)+'</b></div><div class="stat"><small>レベル</small><b>Lv.'+S.lv+'</b></div><div class="stat '+(used()>=cap()?'full':'')+'"><small>持ち物</small><b>'+used()+' / '+cap()+'</b></div><div class="stat jobs"><small>解体済み</small><b>'+S.stats.jobs+' 台</b></div>';
+  const g=worldGoal();$('stats').innerHTML='<div class="stat money"><small>コイン</small><b>◈ '+num(S.money)+'</b></div><div class="stat"><small>職人レベル</small><b>Lv.'+S.lv+'</b></div>';
   $('mission-title').textContent=g.title;$('mission-detail').textContent=g.detail;
-  const items=(S.carryJob?[{id:'job',name:D[S.carryJob.type].name,mat:'steel',qty:1}]:[]).concat(S.tray);
-  if(selectedSlot&&!items.some(t=>t.id===selectedSlot))selectedSlot=null;
-  $('hotbar').innerHTML=items.map(t=>'<button class="hot-slot '+(selectedSlot===t.id?'selected':'')+'" data-slot="'+esc(t.id)+'" title="'+esc(t.name)+'"><i class="slot-icon" style="background:'+MAT[t.mat].color+'"></i><b>'+esc(t.name)+'</b><span>×'+t.qty+'</span></button>').join('')+Array.from({length:Math.max(0,cap()-items.length)},()=>'<div class="hot-slot empty"><b>＋</b><span>空き枠</span></div>').join('');
+  renderInventory();
   updateBench();cargoUpdate();
-  for(let i=0;i<D.length;i++){const u=S.lv>=D[i].level,j=junkGroups[i];j.model.visible=u;j.label.visible=u||i===0}
-  signUpdate(benchLabel,['② 解体台',S.job?D[S.job.type].name+' '+S.job.done.length+'/'+allParts(S.job).length:S.carryJob?'廃品を置く':'空き台'],1.05);
-  signUpdate(storageLabel,['③ 部品置き場','在庫 '+num(Object.values(S.stock).reduce((a,b)=>a+b,0))+' 個'],1.05);
+  for(let i=0;i<D.length;i++){const u=S.lv>=D[i].level,j=junkGroups[i];j.g.visible=u;j.model.visible=u}updateWorldLabels();
   if(modalType)renderModal();updateNear(true)
  }
  const getGoal=()=>{const g=worldGoal();if(g.key==='junk'){const ids=D.map((_,i)=>i).filter(i=>S.lv>=D[i].level&&S.money>=D[i].fee);return junkPosition(ids[0]||0)}return WORLD_STATIONS[g.key]||WORLD_STATIONS.bench};
@@ -119,7 +168,7 @@ async function init(){
   if(!S.job&&!S.carryJob&&used()<cap())D.forEach((d,i)=>{if(S.lv>=d.level&&S.money>=d.fee&&nearJunk(i)){const p=junkPosition(i);list.push({key:'junk',i,name:d.name,detail:d.fee?'仕入れ ◈ '+d.fee:'無料で拾える',action:'拾う (E)',d:worldDistance(S.worldPos,p.x,p.z)})}});
   for(const [key,p] of Object.entries(WORLD_STATIONS))if(nearWorld(key)){
    let v={key,name:p.name,d:worldDistance(S.worldPos,p.x,p.z)};
-   if(key==='bench'){if(S.carryJob&&!S.job)Object.assign(v,{detail:'持っている廃品を台に置く',action:'廃品を置く (E)',kind:'install'});else if(S.job&&used()<cap()){const p=nextWorldPart();Object.assign(v,{detail:p?TOOLS[toolFor(p.kind)].name+' ・ '+p.name:'解体中',action:'分解（長押し E）',kind:'work'})}else Object.assign(v,{detail:S.job?'持ち物がいっぱい。部品置き場へ':'搬入口から廃品を運ぼう',action:'解体できない',disabled:true})}
+   if(key==='bench'){if(S.carryJob&&!S.job)Object.assign(v,{detail:'持っている廃品を台に置く',action:'廃品を置く (E)',kind:'install'});else if(S.job&&used()<cap()){const p=nextWorldPart();Object.assign(v,{detail:p?p.name+' · '+TOOLS[toolFor(p.kind)].name+' · '+S.job.done.length+'/'+allParts(S.job).length:'解体中',action:'分解（長押し E）',kind:'work'})}else Object.assign(v,{detail:S.job?'持ち物がいっぱい。部品置き場へ':'搬入口から廃品を運ぼう',action:'解体できない',disabled:true})}
    else if(key==='storage')Object.assign(v,{detail:S.tray.length?'部品 '+S.tray.length+' 個を保管':'持っている部品がありません',action:'部品を置く (E)',disabled:!S.tray.length});
    else if(key==='shipping')Object.assign(v,{detail:'売却額 ◈ '+num(Object.keys(MAT).reduce((a,k)=>a+S.stock[k]*marketPrice(k),0)),action:'資源を出荷 (E)',disabled:!Object.values(S.stock).some(n=>n>0)});
    else if(key==='shop')Object.assign(v,{detail:'持てる数・歩く速さ・工具を強化',action:'能力店を開く (E)'});
@@ -130,7 +179,7 @@ async function init(){
  }
  function updateNear(force=false){
   nearAction=candidate();const n=nearAction,sig=n?[n.key,n.i,n.detail,n.action,n.disabled].join(':'):'none';
-  if(force||sig!==nearSig){nearSig=sig;$('near-name').textContent=n?n.name:'設備の近くまで歩こう';$('near-detail').textContent=n?n.detail:'左下のスティック、WASD、矢印キーで移動';$('action-button').textContent=n?n.action:'近づいて作業 (E)';$('action-button').disabled=!n||!!n.disabled}
+  if(force||sig!==nearSig){nearSig=sig;$('nearby').hidden=!n;$('near-name').textContent=n?n.name:'';$('near-detail').textContent=n?n.detail:'';$('action-button').textContent=n?n.action:'作業 (E)';$('action-button').disabled=!n||!!n.disabled}
   $('work-progress').style.display=n?.kind==='work'?'block':'none';$('work-progress').firstElementChild.style.width=(worldProgress*100)+'%'
  }
  function doAction(n){
@@ -165,8 +214,8 @@ async function init(){
   if(d.up)worldUpgrade(d.up);else if(d.repair)worldRepair(d.repair);else if(d.process!==undefined)worldProcess(Number(d.process));else if(d.order)worldClaim(d.order);else if(d.renew!==undefined)worldRenew();else if(d.sound!==undefined){S.sound=!S.sound;notify('効果音 '+(S.sound?'ON':'OFF'))}else if(d.camera!==undefined){yaw=0;pitch=.88;distance=14.5;closeModal()}else if(d.copy!==undefined){const t=$('save-export');t.select();if(navigator.clipboard)navigator.clipboard.writeText(t.value).then(()=>toast('コピーした')).catch(()=>toast('選択したコードをコピーしてね'));else{try{document.execCommand('copy');toast('コピーした')}catch(_){toast('選択したコードをコピーしてね')}}}
   else if(d.import!==undefined){try{const code=$('save-import').value;if(confirm('引き継ぎデータに切り替える？')){worldImport(code);closeModal()}}catch(error){toast(error.message)}}else if(d.reset!==undefined&&confirm('すべての進行を消して最初からやり直す？')){worldReset();closeModal()}
  });
- $('orders-button').onclick=()=>openModal('orders');$('settings-button').onclick=()=>openModal('settings');
- $('hotbar').addEventListener('click',e=>{const b=e.target.closest('[data-slot]');if(b){selectedSlot=selectedSlot===b.dataset.slot?null:b.dataset.slot;document.querySelectorAll('[data-slot]').forEach(el=>el.classList.toggle('selected',el.dataset.slot===selectedSlot))}});
+ $('orders-button').onclick=()=>openModal('orders');$('settings-button').onclick=()=>openModal('settings');$('map-toggle').onclick=()=>{const m=$('minimap');m.hidden=!m.hidden;$('map-toggle').setAttribute('aria-expanded',String(!m.hidden));$('map-toggle').classList.toggle('active',!m.hidden)};
+ $('hotbar').addEventListener('click',e=>{const b=e.target.closest('[data-slot]');if(b){selectedSlot=selectedSlot===b.dataset.slot?null:b.dataset.slot;document.querySelectorAll('[data-slot]').forEach(el=>el.classList.toggle('selected',el.dataset.slot===selectedSlot));inventoryDetail()}});
  let yaw=0,pitch=.88,distance=14.5,walkTime=0,keys=new Set(),stickId=null,sx=0,sy=0;
  function resetStick(){stickId=null;sx=sy=0;$('knob').style.transform='translate(-50%,-50%)'}
  function stickMove(e){const r=$('stick').getBoundingClientRect(),m=r.width*.31;let x=(e.clientX-r.left-r.width/2)/m,y=(e.clientY-r.top-r.height/2)/m;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}sx=x;sy=y;$('knob').style.transform='translate(calc(-50% + '+x*m+'px),calc(-50% + '+y*m+'px))'}
@@ -212,7 +261,7 @@ async function init(){
   if(held&&!modalType){if(!nearWorld('bench')||!S.job||used()>=cap()){stopHold()}else{const before=worldProgress,complete=worldWork(dt);if(highlight){highlight.rotation.y+=dt*4;highlight.position.y=Math.sin(t/100)*.025+worldProgress*.11}if(complete||worldProgress<before){if(used()>=cap()||!S.job)stopHold()}}}
   const target=getGoal(),p=S.worldPos;goalRing.position.set(target.x,.07,target.z);goalRing.material.opacity=.5+.27*Math.sin(t/250);const g=worldGoal();
   cameraUpdate(dt);
-  uiTime+=dt;saveTime+=dt;if(uiTime>.085){uiTime=0;updateNear();$('mini-dot').style.left=((p.x+16)/32*100)+'%';$('mini-dot').style.top=((p.z+12)/24*100)+'%';const dx=target.x-p.x,dz=target.z-p.z;const side=dx*Math.cos(yaw)-dz*Math.sin(yaw),front=-dx*Math.sin(yaw)-dz*Math.cos(yaw);const arrow=Math.abs(side)>Math.abs(front)?(side>0?'→':'←'):(front>0?'↑':'↓');$('goal-direction').textContent=Math.hypot(dx,dz)<2?'目標の近くに到着':arrow+' 目標まで '+Math.ceil(Math.hypot(dx,dz))+' m'}
+  uiTime+=dt;saveTime+=dt;if(uiTime>.085){uiTime=0;updateNear();updateWorldLabels();$('mini-dot').style.left=((p.x+16)/32*100)+'%';$('mini-dot').style.top=((p.z+12)/24*100)+'%';const dx=target.x-p.x,dz=target.z-p.z;const side=dx*Math.cos(yaw)-dz*Math.sin(yaw),front=-dx*Math.sin(yaw)-dz*Math.cos(yaw);const arrow=Math.abs(side)>Math.abs(front)?(side>0?'→':'←'):(front>0?'↑':'↓');$('goal-direction').textContent=Math.hypot(dx,dz)<2?'目標の近くに到着':arrow+' 目標まで '+Math.ceil(Math.hypot(dx,dz))+' m'}
   if(saveTime>3){saveTime=0;save()}
   renderer.render(scene,camera)
  }
