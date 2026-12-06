@@ -83,7 +83,7 @@ function environment(){
 
 function drawPiece(p){
  const g=new THREE.Group();machines.add(g);
- g.position.set(p.x-21,13-p.y,.42);g.rotation.z=-p.rot*Math.PI/2;
+ g.position.set(p.x-21,13-p.y,.42);g.rotation.z=-p.rot*Math.PI/2;g.scale.setScalar(1.24);
  const timber=mat(0xc99c6a,.07,.79),edge=mat(0x865a38,.12,.68),steel=mat(0xa9b4b8,.7,.33),rubber=mat(0x37424a,.2,.85),stripe=mat(0xeac269,.22,.55);
  const t=p.type;
  // Warm, hand-built construction materials instead of glowing UI symbols.
@@ -178,7 +178,7 @@ function inside(e){const r=screen.getBoundingClientRect();return e.clientX>=r.le
 function pointerCell(e){return inside(e)?cell(e):null;}
 function startDrag(from,p,e){drag={from,origin:p,point:p,startX:e.clientX,startY:e.clientY,moved:false};preview(p,from?api.find(from.gx,from.gy):-1);}
 const pointers=new Map();
-let pinchDistance=0,pinching=false;
+let pinchDistance=0,pinching=false,placementMode=true;
 const touchDistance=()=>{const a=[...pointers.values()];return a.length>=2?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0;};
 screen.addEventListener('pointerdown',e=>{
  e.preventDefault();screen.setPointerCapture(e.pointerId);
@@ -189,6 +189,7 @@ screen.addEventListener('pointerdown',e=>{
  if(pointers.size>2)return;
  const p=pointerCell(e),idx=p?api.find(p.gx,p.gy):-1;
  if(idx>=0&&e.button!==2)startDrag(p,p,e);
+ else if(placementMode&&e.button!==2&&!e.shiftKey){drag={placing:true,startX:e.clientX,startY:e.clientY,moved:false};preview(p);}
  else drag={camera:true,pan:e.button===2||e.shiftKey,point:p,startX:e.clientX,startY:e.clientY,moved:false};
 });
 screen.addEventListener('pointermove',e=>{
@@ -200,7 +201,8 @@ screen.addEventListener('pointermove',e=>{
  }
  if(!drag){preview(pointerCell(e));return;}
  const dx=e.clientX-drag.startX,dy=e.clientY-drag.startY;
- if(Math.hypot(dx,dy)>5)drag.moved=true;
+ if(Math.hypot(dx,dy)>(e.pointerType==='touch'?12:5))drag.moved=true;
+ if(drag.placing){preview(pointerCell(e));return;}
  if(drag.camera){
   if(drag.moved){
    if(drag.pan){panX-=dx*.045;panZ-=dy*.045;}
@@ -217,7 +219,8 @@ screen.addEventListener('pointerup',e=>{
  if(pinching){if(pointers.size===0){pinching=false;pinchDistance=0;}drag=null;ghost.visible=false;return;}
  if(!drag)return;
  const d=drag;drag=null;const p=pointerCell(e);ghost.visible=false;
- if(d.camera){if(!d.moved&&p&&e.button!==2&&api.find(p.gx,p.gy)<0)api.place(p.gx,p.gy,false);return;}
+ if(d.placing){if(validCell(p))api.place(p.gx,p.gy,false);else api.toast('設置できない場所だよ。緑のところに置いてね');return;}
+ if(d.camera){return;}
  if(!p||!d.from)return;
  if(d.moved){
   if(validCell(p,api.find(d.from.gx,d.from.gy)))api.move(d.from.gx,d.from.gy,p.gx,p.gy);
@@ -231,12 +234,20 @@ screen.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(9,Math.min(
 // Drag a tool from the shop directly onto an empty spot on the room floor.
 const catalog=document.getElementById('catalog');
 let shopDrag=null;
-catalog.addEventListener('pointerdown',e=>{
- const button=e.target.closest('.item');if(!button)return;
+const toolDock=document.createElement('div');toolDock.id='pitToolDock';mount.append(toolDock);
+function rebuildDock(){toolDock.textContent='';for(const btn of catalog.querySelectorAll('.item')){const item=document.createElement('button');item.type='button';item.className='dockItem';item.dataset.tool=btn.dataset.tool;item.title=btn.title;item.innerHTML=btn.querySelector('.ico')?.innerHTML||btn.textContent;toolDock.append(item);}}
+rebuildDock();
+function beginToolDrag(e){
+ const origin=e.target.closest('[data-tool]');if(!origin)return;
+ const button=catalog.querySelector('[data-tool="'+origin.dataset.tool+'"]');if(!button)return;
  e.preventDefault();e.stopPropagation();
- if(button.setPointerCapture)button.setPointerCapture(e.pointerId);
+ if(origin.setPointerCapture)try{origin.setPointerCapture(e.pointerId)}catch{}
+ button.click();placementMode=true;updateModeButton();
  shopDrag={tool:button.dataset.tool,button,moved:false,startX:e.clientX,startY:e.clientY,pointerId:e.pointerId};
-});
+}
+catalog.addEventListener('pointerdown',beginToolDrag);
+toolDock.addEventListener('pointerdown',beginToolDrag);
+toolDock.addEventListener('click',e=>{const btn=e.target.closest('[data-tool]');if(btn){catalog.querySelector('[data-tool="'+btn.dataset.tool+'"]')?.click();placementMode=true;updateModeButton();}});
 document.addEventListener('pointermove',e=>{
  if(!shopDrag||e.pointerId!==shopDrag.pointerId)return;
  e.preventDefault();
@@ -246,15 +257,17 @@ document.addEventListener('pointermove',e=>{
 document.addEventListener('pointerup',e=>{
  if(!shopDrag||e.pointerId!==shopDrag.pointerId)return;
  e.preventDefault();const d=shopDrag;shopDrag=null;ghost.visible=false;
- if(!d.moved){d.button.click();return;}
+ if(!d.moved){return;}
  const p=pointerCell(e);
  if(!p){api.toast('床の上に指を離してね');return;}
  if(!validCell(p)){api.toast('赤い場所には置けないよ');return;}
- d.button.click();api.place(p.gx,p.gy,false);
+ api.place(p.gx,p.gy,false);
 });
 document.addEventListener('pointercancel',e=>{if(shopDrag&&e.pointerId===shopDrag.pointerId){shopDrag=null;ghost.visible=false}});
 
-const toolbar=document.querySelector('.toolbar'),followButton=document.createElement('button'),resetCamera=document.createElement('button'),themeLabel=document.createElement('label'),themeSelect=document.createElement('select');
+const toolbar=document.querySelector('.toolbar'),followButton=document.createElement('button'),resetCamera=document.createElement('button'),themeLabel=document.createElement('label'),themeSelect=document.createElement('select'),modeButton=document.createElement('button');
+function updateModeButton(){modeButton.textContent=placementMode?'🛠 配置モード':'🎥 視点モード';modeButton.classList.toggle('active',placementMode)}
+modeButton.onclick=()=>{placementMode=!placementMode;updateModeButton();ghost.visible=false};updateModeButton();
 followButton.textContent='🎥 追跡 '+(follow?'ON':'OFF');resetCamera.textContent='🎯 視点を戻す';
 followButton.onclick=()=>{follow=!follow;saveSettings();followButton.textContent='🎥 追跡 '+(follow?'ON':'OFF');followButton.classList.toggle('active',follow);};
 resetCamera.onclick=()=>{azimuth=.42;elevation=1.02;zoom=52;panX=0;panZ=0;cameraTarget.set(0,0,0)};
@@ -266,10 +279,11 @@ zoomIn.textContent='＋ 拡大';zoomOut.textContent='－ 縮小';
 zoomIn.onclick=()=>{zoom=Math.max(9,zoom*.78)};
 zoomOut.onclick=()=>{zoom=Math.min(115,zoom*1.28)};
 panHelp.textContent='Shift＋ドラッグで床を移動';panHelp.className='mini';
-toolbar.append(followButton,resetCamera,zoomIn,zoomOut,themeLabel,panHelp);
-const css=document.createElement('style');css.textContent='#pit3d{width:100%;aspect-ratio:12/7;border-radius:12px;overflow:hidden;background:#0a1a2b;touch-action:none}#pit3d canvas{width:100%!important;height:100%!important;display:block;touch-action:none;cursor:grab}.themePicker{display:inline-flex;align-items:center;gap:7px;color:#d8f1fc;font-size:13px}.themePicker select{background:#153348;border:1px solid #356078;border-radius:8px;padding:7px;color:#fff}.canvasbox>#field{display:none!important}.hint{display:none}';document.head.append(css);
+toolbar.append(modeButton,followButton,resetCamera,zoomIn,zoomOut,themeLabel,panHelp);
+const css=document.createElement('style');css.textContent='#pit3d{width:100%;aspect-ratio:12/7;border-radius:12px;overflow:hidden;background:#0a1a2b;touch-action:none}#pit3d canvas{width:100%!important;height:100%!important;display:block;touch-action:none;cursor:grab}.themePicker{display:inline-flex;align-items:center;gap:7px;color:#d8f1fc;font-size:13px}.themePicker select{background:#153348;border:1px solid #356078;border-radius:8px;padding:7px;color:#fff}.canvasbox>#field{display:none!important}.hint{display:none}#pit3d{position:relative;overflow:hidden}#pitToolDock{position:absolute;bottom:8px;left:8px;right:8px;z-index:10;display:none;gap:7px;overflow-x:auto;padding:8px;background:#0b2438e8;border:1px solid #487084;border-radius:14px;touch-action:pan-x;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#pitToolDock .dockItem{flex:0 0 72px;width:72px;height:74px;padding:3px;border-radius:10px;touch-action:none!important;user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none!important}#pitToolDock .dockItem img{width:61px;height:61px;object-fit:contain;pointer-events:none}@media(max-width:1020px){#pitToolDock{display:flex}}';document.head.append(css);
 environment();followButton.classList.toggle('active',follow);
 const obs=new ResizeObserver(()=>{const r=mount.getBoundingClientRect();if(r.width<30)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();});obs.observe(mount);
 let lastTime=performance.now();
-function animate(t){const dt=Math.min(.05,(t-lastTime)/1000);lastTime=t;const balls=sync();updateCamera(dt,balls);renderer.render(scene,camera);requestAnimationFrame(animate)}requestAnimationFrame(animate);
-api.toast('道具を床にドラッグ｜2本指でピンチ拡大・縮小｜配置中は緑・赤で表示');
+function animate(t){const dt=Math.min(.05,(t-lastTime)/1000);lastTime=t;const balls=sync();for(const b of toolDock.children)b.classList.toggle('active',b.dataset.tool===api.getSelected());updateCamera(dt,balls);renderer.render(scene,camera);requestAnimationFrame(animate)}requestAnimationFrame(animate);
+api.showGenerated=(pieces)=>{if(pieces?.length){const xx=pieces.reduce((n,p)=>n+p.x,0)/pieces.length,yy=pieces.reduce((n,p)=>n+p.y,0)/pieces.length;panX=xx-21;panZ=yy-13;zoom=31;follow=false;followButton.textContent='🎥 追跡 OFF';}placementMode=true;updateModeButton();};
+api.toast('道具を選んで床をタップ／ドラッグで配置。カメラ切替とピンチズームに対応。');
