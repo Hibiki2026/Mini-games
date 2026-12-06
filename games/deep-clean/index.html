@@ -29,7 +29,7 @@ header{grid-column:1/-1;display:flex;align-items:center;gap:15px;padding:10px 18
 @media(max-height:600px) and (orientation:landscape){#guide,.touch #guide{display:none}#bagCard,.touch #bagCard{bottom:78px;width:170px}#joystick,.touch #joystick{bottom:83px}#toolbar button{min-height:50px;flex-basis:52px}#use{min-height:48px}#viewActions{top:72px}#mapCard{top:109px}#handheld{display:none}#startOverlay{padding:14px}.intro{padding:20px 26px;max-width:550px}.intro h1{font-size:48px;line-height:.9;margin:10px 0}.intro h1 br{display:none}.intro p{margin:10px 0;font-size:11px}.intro .eyebrow{margin:0}.intro .tips{font-size:9px;margin-top:8px}.intro .primary{padding:10px;font-size:13px}.start-stats{margin:7px 0}#beaconHint{top:10px}}
 
 </style>
-<link rel="stylesheet" href="workshop.css?v=1.1.0">
+<link rel="stylesheet" href="workshop.css?v=1.1.1">
 </head>
 <body>
 <div id="app">
@@ -58,6 +58,6 @@ header{grid-column:1/-1;display:flex;align-items:center;gap:15px;padding:10px 18
 <div id="careerCount" class="tiny muted"></div><div class="tiny muted">自動保存：<span id="saveStatus">準備中</span><br>1〜6：道具切替 / E：作業 / Q：持っている物を戻す</div></aside>
 </div>
 <div id="modal" hidden><div class="dialog" role="dialog" aria-modal="true"><div class="dialoghead"><h2 id="modalTitle">メニュー</h2><button id="closeModal">閉じる ×</button></div><div class="modalnav" id="modalNav"><button data-page="contracts">ステージ</button><button data-page="shop">道具</button><button data-page="helpers">ヘルパー</button><button data-page="save">引き継ぎ</button><button data-page="settings">設定</button><button data-page="records">記録</button></div><div id="modalBody"></div></div></div>
-<script src="world.js?v=1.1.0"></script><script type="module" src="game.js?v=1.1.0"></script>
+<script src="world.js?v=1.1.0"></script><script type="module" src="game.js?v=1.1.1"></script>
 <script>setTimeout(function(){if(!document.documentElement.dataset.ready){var t=document.getElementById('startTips'),b=document.getElementById('startBtn');t.textContent='読み込みに時間がかかっている。通信状態を確認して、再読み込みしてね。';b.disabled=false;b.textContent='再読み込み';b.onclick=function(){location.reload()}}},25000)</script>
 </body></html>

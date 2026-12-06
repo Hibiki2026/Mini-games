@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import { CleaningScene } from './scene.js?v=1.1.0';
-import { PrecisionClean } from './precision.js?v=1.1.0';
+import { PrecisionClean } from './precision.js?v=1.1.1';
 import { HelperCrew } from './helpers.js?v=1.1.0';
 import { CleaningGame, encodeSave, decodeSave, mergeStates, helperTypes } from './core.js?v=1.1.0';
 
@@ -668,6 +668,19 @@ function bindInput(){
   new ResizeObserver(()=>scene.resize()).observe($('view'));
 }
 function bindUI(){
+  const editable=target=>target instanceof Element&&target.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"])');
+  const playSurface=target=>target instanceof Element&&target.closest('#app,#precisionOverlay,#modal button');
+  // Browser selection and native long-press menus must not take over a cleaning hold.
+  // Save fields retain their normal selection, paste and context-menu behaviour.
+  for(const event of ['selectstart','dragstart','contextmenu']){
+    document.addEventListener(event,e=>{if(playSurface(e.target)&&!editable(e.target))e.preventDefault();},true);
+  }
+  document.addEventListener('pointerdown',e=>{
+    if(playSurface(e.target)&&!editable(e.target)){
+      const selection=window.getSelection();
+      if(selection&&!selection.isCollapsed)selection.removeAllRanges();
+    }
+  },true);
   $('toolbar').innerHTML=W.TOOLS.map((t,i)=>`<button data-tool="${t.id}" aria-label="${t.name}" aria-pressed="false"><kbd>${i+1}</kbd>${icon(t.id)}<small>${t.name}</small></button>`).join('');
   $('toolbar').onclick=e=>{const b=e.target.closest('[data-tool]');if(b)setTool(b.dataset.tool);};
   $('helpersBtn').onclick=() =>openModal('helpers');$('crewManage').onclick=()=>openModal('helpers');

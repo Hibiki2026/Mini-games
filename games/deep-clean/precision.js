@@ -10,10 +10,11 @@ export class PrecisionClean {
     Object.assign(this,{game,icon,onTool,onWork,onClose,onSave,onSound,onNext});
     this.active=false;this.task=null;this.cells=[];this.down=false;this.pointerId=null;this.padHeld=false;
     this.cursor={u:.5,v:.5,visible:false};this.keys=new Set();this.tick=0;this.completed=false;
+    this.pressing=false;this.working=false;this.scrubTime=0;
     this.element=document.createElement('section');this.element.id='precisionOverlay';
     this.element.hidden=true;this.element.setAttribute('role','dialog');
     this.element.setAttribute('aria-modal','true');this.element.setAttribute('aria-labelledby','precisionTitle');
-    this.element.innerHTML='<div class="precision-panel"><header class="precision-head"><div><span class="eyebrow">ひとつずつ、すみずみまで</span><h2 id="precisionTitle"></h2><p id="precisionLocation"></p></div><button id="precisionClose">部屋へ戻る ×</button></header><div class="precision-body"><div class="precision-stage"><canvas id="precisionCanvas" tabindex="0" aria-label="選んだ汚れの拡大画面。適した道具で汚れている部分を押しながらなぞる"></canvas><div id="precisionCleaned" hidden><span>✓</span><strong>きれいになった！</strong><small>この汚れの清掃が完了</small></div><span class="precision-stamp">DETAIL CLEANING</span></div><aside class="precision-controls"><div class="precision-progress"><span class="eyebrow">この汚れの清掃率</span><strong id="precisionPercent">0%</strong><div class="bar"><i id="precisionBar"></i></div><small id="precisionRemaining"></small></div><div><p class="precision-tools-label">適した道具を選ぶ</p><div id="precisionTools"></div></div><p id="precisionStatus" role="status"></p><p class="precision-instruction">汚れに小さな照準を合わせて、押しながらなぞろう。きれいな場所には効果がない。</p><button id="precisionNext" class="primary" hidden>部屋に戻って次を探す</button></aside></div><footer class="precision-foot"><span>途中で戻っても、磨いた部分は保存される</span><small>PC：ドラッグ / 矢印＋E　スマホ：指でなぞる</small></footer></div>';
+    this.element.innerHTML='<div class="precision-panel"><header class="precision-head"><div><span class="eyebrow">ひとつずつ、すみずみまで</span><h2 id="precisionTitle"></h2><p id="precisionLocation"></p></div><button id="precisionClose">部屋へ戻る ×</button></header><div class="precision-body"><div class="precision-stage"><canvas id="precisionCanvas" tabindex="0" aria-label="選んだ汚れの拡大画面。適した道具で汚れている部分を長押しして擦る"></canvas><div id="precisionCleaned" hidden><span>✓</span><strong>きれいになった！</strong><small>この汚れの清掃が完了</small></div><span class="precision-stamp">DETAIL CLEANING</span></div><aside class="precision-controls"><div class="precision-progress"><span class="eyebrow">この汚れの清掃率</span><strong id="precisionPercent">0%</strong><div class="bar"><i id="precisionBar"></i></div><small id="precisionRemaining"></small></div><div><p class="precision-tools-label">適した道具を選ぶ</p><div id="precisionTools"></div></div><p id="precisionStatus" role="status"></p><p class="precision-instruction">汚れに照準を合わせて長押し。動かさなくても、その位置を擦り続ける。押したまま動かすと別の場所も磨ける。</p><button id="precisionNext" class="primary" hidden>部屋に戻って次を探す</button></aside></div><footer class="precision-foot"><span>途中で戻っても、磨いた部分は保存される</span><small>PC：マウス長押し / E　スマホ：汚れを長押し</small></footer></div>';
     document.body.append(this.element);
     this.canvas=this.element.querySelector('#precisionCanvas');this.ctx=this.canvas.getContext('2d');
     this.$=id=>this.element.querySelector('#'+id);
@@ -31,16 +32,17 @@ export class PrecisionClean {
       this.cursor.visible=true;
     };
     this.canvas.addEventListener('pointerdown',e=>{
-      if(!this.active||this.completed||e.button>0)return;
+      if(!this.active||this.completed||e.button>0||this.pointerId!==null)return;
       e.preventDefault();this.canvas.focus({preventScroll:true});point(e);
       this.pointerId=e.pointerId;this.down=true;this.canvas.setPointerCapture(e.pointerId);
     });
     this.canvas.addEventListener('pointermove',e=>{
       if(!this.active)return;
       if(this.pointerId!==null&&e.pointerId!==this.pointerId)return;
+      if(this.down&&e.cancelable)e.preventDefault();
       point(e);
     });
-    const end=e=>{if(this.pointerId===null||e.pointerId===this.pointerId){this.stop();this.onSave?.();}};
+    const end=e=>{if(e.pointerId===this.pointerId){this.stop();this.onSave?.();}};
     this.canvas.addEventListener('pointerup',end);this.canvas.addEventListener('pointercancel',end);
     this.canvas.addEventListener('lostpointercapture',end);
     this.canvas.addEventListener('pointerleave',()=>{if(!this.down)this.cursor.visible=false;});
@@ -81,7 +83,15 @@ export class PrecisionClean {
     if(!this.active)return;
     this.stop();this.onSave?.();this.active=false;this.element.hidden=true;this.onClose?.();
   }
-  stop() {this.down=false;this.pointerId=null;this.padHeld=false;this.keys.clear();this.onSound?.(false);}
+  stop() {
+    const pointerId=this.pointerId;
+    this.down=false;this.pointerId=null;this.padHeld=false;this.keys.clear();
+    this.pressing=false;this.working=false;this.scrubTime=0;
+    this.element.classList.remove('scrubbing');
+    if(pointerId!==null&&this.canvas.hasPointerCapture?.(pointerId))this.canvas.releasePointerCapture(pointerId);
+    this.onSound?.(false);
+    if(this.active&&this.task)this.refresh();
+  }
   board() {
     const r=this.canvas.getBoundingClientRect(),size=Math.max(1,Math.min(r.width-24,r.height-24));
     return {x:(r.width-size)/2,y:(r.height-size)/2,size,w:r.width,h:r.height};
@@ -106,7 +116,9 @@ export class PrecisionClean {
     const values=this.progressValues(),left=this.completed?0:values.filter(v=>v<.99999).length;
     this.$('precisionRemaining').textContent=left?'細かな汚れがあと '+left+' か所':'すみずみまで清掃完了';
     this.$('precisionStatus').textContent=this.completed?'報酬を受け取った。部屋に戻って次の汚れを選ぼう。':
-      this.game.tool===needed?'✓ '+tool.name+'が適している。汚れた部分を狙おう。':'この汚れには「'+tool.name+'」を使おう。';
+      this.game.tool!==needed?'この汚れには「'+tool.name+'」を使おう。':
+      this.pressing?(this.working?'擦っている… 長押ししている位置を清掃中。':'長押し中。まだ汚れている部分へ照準を動かそう。'):
+      '✓ '+tool.name+'で長押し。動かさなくても、その位置を擦り続ける。';
     this.$('precisionStatus').classList.toggle('wrong',!this.completed&&this.game.tool!==needed);
     this.element.querySelectorAll('[data-precision-tool]').forEach(b=>{
       const active=b.dataset.precisionTool===this.game.tool,match=b.dataset.precisionTool===needed;
@@ -120,10 +132,15 @@ export class PrecisionClean {
     const speed=.34,dx=(this.keys.has('ArrowRight')?1:0)-(this.keys.has('ArrowLeft')?1:0),dy=(this.keys.has('ArrowDown')?1:0)-(this.keys.has('ArrowUp')?1:0);
     if(dx||dy){this.cursor.u=clamp(this.cursor.u+dx*speed*dt,0,1);this.cursor.v=clamp(this.cursor.v+dy*speed*dt,0,1);}
     let working=false;
-    if(!this.completed&&(this.down||this.padHeld||this.keys.has('KeyE')||this.keys.has('Space'))){
+    // Cleaning is driven by the held state on every frame, never by pointer movement.
+    this.pressing=!this.completed&&(this.down||this.padHeld||this.keys.has('KeyE')||this.keys.has('Space'));
+    this.scrubTime+=this.pressing?dt:0;
+    if(this.pressing){
       const r=this.game.precisionWork(this.task.id,this.cursor.u,this.cursor.v,dt);
-      if(r.ok&&r.hit){working=true;this.onWork?.(r,this.task);if(r.completed){this.stop();this.refresh();}}
+      if(r.ok&&r.hit){working=true;this.onWork?.(r,this.task);if(r.completed){working=false;this.stop();}}
     }
+    this.working=working;
+    this.element.classList.toggle('scrubbing',this.pressing&&this.game.tool===W.K[this.task.kind].tool);
     this.onSound?.(working,this.game.tool);this.tick+=dt;
     if(this.tick>.10){this.tick=0;this.refresh();}
     this.draw(working);
@@ -181,7 +198,14 @@ export class PrecisionClean {
       c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();c.stroke();
       c.beginPath();c.moveTo(x-6,y);c.lineTo(x+6,y);c.moveTo(x,y-6);c.lineTo(x,y+6);c.stroke();
       for(let i=0;i<4;i++){const a=i*Math.PI/2;c.beginPath();c.moveTo(x+Math.cos(a)*(r+3),y+Math.sin(a)*(r+3));c.lineTo(x+Math.cos(a)*(r+8),y+Math.sin(a)*(r+8));c.stroke();}
-      if(working){c.strokeStyle='#d1ffffaa';for(let j=0;j<6;j++){const a=j*Math.PI/3+performance.now()*.002;c.beginPath();c.moveTo(x+Math.cos(a)*r*.55,y+Math.sin(a)*r*.55);c.lineTo(x+Math.cos(a)*r*.9,y+Math.sin(a)*r*.9);c.stroke();}}
+      if(this.pressing&&correct){
+        c.strokeStyle='#d1ffffaa';for(let j=0;j<6;j++){const a=j*Math.PI/3+this.scrubTime*2;c.beginPath();c.moveTo(x+Math.cos(a)*r*.55,y+Math.sin(a)*r*.55);c.lineTo(x+Math.cos(a)*r*.9,y+Math.sin(a)*r*.9);c.stroke();}
+        if(this.game.tool==='cloth'||this.game.tool==='mop'){
+          const offset=Math.sin(this.scrubTime*23)*r*.17;
+          c.lineWidth=Math.max(3,r*.19);c.lineCap='round';c.strokeStyle='#e5f4c8c9';
+          c.beginPath();c.moveTo(x-r*.35+offset,y-r*.11);c.lineTo(x+r*.35+offset,y+r*.11);c.stroke();
+        }
+      }
       c.restore();
     }
     c.strokeStyle='#e4efd226';c.lineWidth=1;c.strokeRect(b.x+.5,b.y+.5,s-1,s-1);
