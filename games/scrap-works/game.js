@@ -58,7 +58,7 @@ function makeOrders(cycle,lv){
  return [{id:'a',kind:'mat',mat:a,n:count,reward:Math.ceil(MAT[a].price*count*1.65),xp:12+lv*2},{id:'b',kind:'mat',mat:b,n:count+2,reward:Math.ceil(MAT[b].price*(count+2)*1.5),xp:15+lv*2},{id:'c',kind:'jobs',n:1+Math.floor(lv/18),reward:45+lv*22,xp:20+lv*3}];
 }
 function fresh(){
- return {v:1,money:160,lv:1,xp:0,totalXP:0,job:{type:0,seed:newSeed(),done:[],zone:0},tray:[],stock:Object.fromEntries(Object.keys(MAT).map(k=>[k,0])),tools:Object.fromEntries(Object.keys(TOOLS).map(k=>[k,{lv:1,wear:100}])),capacity:1,station:1,market:1,stats:{parts:0,sorted:0,jobs:0,earned:0,processed:0,rare:0},catalog:{},orders:{cycle:0,base:0,level:1,claimed:[]},process:{},sound:false,updated:Date.now(),last:null};
+ return {v:1,money:160,lv:1,xp:0,totalXP:0,job:null,carryJob:null,position:{x:400,y:270},speed:1,tray:[],stock:Object.fromEntries(Object.keys(MAT).map(k=>[k,0])),tools:Object.fromEntries(Object.keys(TOOLS).map(k=>[k,{lv:1,wear:100}])),capacity:1,station:1,market:1,stats:{parts:0,sorted:0,jobs:0,earned:0,processed:0,rare:0},catalog:{},orders:{cycle:0,base:0,level:1,claimed:[]},process:{},sound:false,updated:Date.now(),last:null};
 }
 function validSave(o){
  if(!o||o.v!==1||!o.tools||!o.stats||!o.stock||!o.orders||!Array.isArray(o.tray)||!o.catalog||!o.process)throw Error('形式が違う引き継ぎコードです');
@@ -66,15 +66,18 @@ function validSave(o){
  for(const k of ['money','lv','xp','totalXP','capacity','station','market','updated']){
   if(!ints(o[k],k==='updated'?Number.MAX_SAFE_INTEGER:1e12)||(k==='lv'&&(o[k]<1||o[k]>10000))||(['capacity','station','market'].includes(k)&&(o[k]<1||o[k]>20)))throw Error('不正なデータ: '+k);s[k]=o[k];
  }
+ if(o.speed!==undefined){if(!ints(o.speed,20)||o.speed<1)throw Error('移動能力が不正です');s.speed=o.speed}
+ if(o.position&&Number.isFinite(o.position.x)&&Number.isFinite(o.position.y))s.position={x:clamp(o.position.x,36,764),y:clamp(o.position.y,165,375)};
  if(s.xp>=needXP(s.lv))throw Error('経験値が不正です');
  for(const k of Object.keys(MAT)){if(!ints(o.stock[k]))throw Error('素材データが不正です');s.stock[k]=o.stock[k]}
  for(const k of Object.keys(TOOLS)){const t=o.tools[k];if(!t||!ints(t.lv,20)||t.lv<1||!ints(t.wear,100))throw Error('工具データが不正です');s.tools[k]={lv:t.lv,wear:t.wear}}
  for(const k of Object.keys(s.stats)){if(!ints(o.stats[k]))throw Error('統計が不正です');s.stats[k]=o.stats[k]}
  for(let i=0;i<D.length;i++){const n=o.catalog[i]||0;if(!ints(n))throw Error('図鑑が不正です');s.catalog[i]=n}
- if(o.tray.length>12+(s.capacity-1)*6)throw Error('トレイ容量を超えています');
+ if(o.tray.length>Math.max(12+(s.capacity-1)*6,s.capacity))throw Error('トレイ容量を超えています');
  s.tray=o.tray.map(t=>{if(!t||typeof t.id!=='string'||t.id.length>80||typeof t.name!=='string'||t.name.length>80||!RAW.includes(t.mat)||!ints(t.qty,100000)||t.qty<1)throw Error('部品データが不正です');return {id:t.id,name:t.name,mat:t.mat,qty:t.qty,rare:!!t.rare}});
  if(new Set(s.tray.map(t=>t.id)).size!==s.tray.length)throw Error('部品IDが重複しています');
  if(o.job){const j=o.job;if(!ints(j.type,D.length-1)||D[j.type].level>s.lv||!ints(j.seed,2147483647)||!Array.isArray(j.done)||!ints(j.zone,D[j.type].zones.length-1))throw Error('作業データが不正です');const ids=new Set(allParts(j).map(p=>p.id));if(j.condition!==undefined&&!ints(j.condition,2))throw Error('廃品状態が不正です');if(j.done.some(id=>!ids.has(id))||new Set(j.done).size!==j.done.length)throw Error('解体データが不正です');s.job={type:j.type,seed:j.seed,done:[...j.done],zone:j.zone,condition:j.condition||0}}else s.job=null;
+ if(o.carryJob){const j=o.carryJob;if(s.job||!ints(j.type,D.length-1)||D[j.type].level>s.lv||!ints(j.seed,2147483647)||!ints(j.condition||0,2))throw Error('運搬中の廃品が不正です');s.carryJob={type:j.type,seed:j.seed,condition:j.condition||0}}
  const q=o.orders;if(!ints(q.cycle)||!ints(q.base)||!ints(q.level,10000)||q.level<1||!Array.isArray(q.claimed)||q.claimed.some(k=>!['a','b','c'].includes(k)))throw Error('依頼データが不正です');s.orders={cycle:q.cycle,base:q.base,level:q.level,claimed:[...new Set(q.claimed)]};
  s.process={};for(let i=0;i<RECIPE.length;i++){const p=o.process[i]||0;if(!ints(p,RECIPE[i].steps-1))throw Error('加工データが不正です');s.process[i]=p}
  s.sound=!!o.sound;s.last=null;if(o.last&&ints(o.last.type,D.length-1)&&ints(o.last.reward)&&ints(o.last.parts))s.last={type:o.last.type,reward:o.last.reward,parts:o.last.parts};return s;
@@ -82,7 +85,9 @@ function validSave(o){
 let S,saveWarning=false;
 try{const raw=localStorage.getItem(KEY);S=raw?validSave(JSON.parse(raw)):fresh()}catch(e){try{const old=localStorage.getItem(KEY);if(old)localStorage.setItem(KEY+'-recovery',old)}catch(_){}S=fresh();saveWarning=true}
 let page='factory',selected=null,tool='hand',selectedItem=null,progress=0,gesture=null,holdTimer=null,toastTimer=null,audio=null,drag=null,focusRestore=false,assist=true,beltFlash=null,beltTimer=null;
-const cap=()=>12+(S.capacity-1)*6;
+const cap=()=>S.capacity;
+const used=()=>S.tray.length+(S.carryJob?1:0);
+const walkingSpeed=()=>155*(1+(S.speed-1)*.15);
 const CONDITIONS=[{name:'標準品',speed:1,reward:1},{name:'固着・サビあり',speed:.72,reward:1.38},{name:'状態良好',speed:1.22,reward:1.08}];
 const condition=j=>CONDITIONS[j.condition||0];
 function save(){S.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S));saveWarning=false}catch(e){saveWarning=true}}
@@ -93,7 +98,7 @@ function credit(n){S.money+=n;S.stats.earned+=n}
 function icon(k){return '<span class="material-icon" style="background:'+MAT[k].color+'"></span>'}
 function toolArt(k){const c=TOOLS[k].color;let body={hand:'<path d="M12 32L8 19Q7 15 10 14Q13 13 16 21V7Q16 3 19 3Q22 3 22 7V17V4Q25 0 28 4V18V9Q31 5 34 9V21Q37 17 40 20V29Q40 39 30 44H21Z" fill="'+c+'" stroke="#f5d5af" stroke-width="1.3"/>',driver:'<rect x="19" y="2" width="8" height="22" rx="2" fill="#b9cccd"/><path d="M19 2H27L25 0H21Z" fill="#d9e0dc"/><rect x="15" y="22" width="16" height="24" rx="6" fill="'+c+'"/><path d="M20 26V41M26 26V41" stroke="#785934" stroke-width="2"/>',wrench:'<path d="M17 43L14 39L26 20Q13 16 17 5L22 10L29 9L32 3Q42 12 35 20L23 43Z" fill="'+c+'" stroke="#e7eeee" stroke-width="1.2"/>',cutter:'<path d="M24 19L16 4L11 2L15 15L21 24M25 19L33 4L38 2L34 15L28 24" fill="#b6c5c5" stroke="#dbe4df" stroke-width="2"/><path d="M21 23L10 43M28 23L39 43" stroke="'+c+'" stroke-width="8" stroke-linecap="round"/><circle cx="24" cy="21" r="4" fill="#58676a"/>',pliers:'<path d="M24 23L16 4L18 1L24 12L29 1L32 4L27 23" fill="#aebfc0" stroke="#deebe7" stroke-width="1.5"/><path d="M21 23L13 43M28 23L36 43" stroke="'+c+'" stroke-width="8" stroke-linecap="round"/><circle cx="24" cy="21" r="4" fill="#52676a"/>'}[k];return '<svg viewBox="0 0 48 48" aria-hidden="true">'+body+'</svg>'}
 function renderStats(){
- $('stats').innerHTML='<div class="stat"><small>残高 / COINS</small><strong class="money">◈ '+num(S.money)+'</strong></div><div class="stat"><small>職人レベル</small><strong>Lv. '+S.lv+'</strong><div class="levelbar" title="'+S.xp+' / '+needXP(S.lv)+' XP"><i style="width:'+(S.xp/needXP(S.lv)*100)+'%"></i></div></div><div class="stat"><small>解体済み</small><strong>'+num(S.stats.jobs)+'<small style="display:inline"> 台</small></strong></div><div class="stat"><small>回収素材</small><strong>'+num(Object.values(S.stock).reduce((a,b)=>a+b,0))+'<small style="display:inline"> 個</small></strong></div>';
+ $('stats').innerHTML='<div class="stat"><small>残高 / COINS</small><strong class="money">◈ '+num(S.money)+'</strong></div><div class="stat"><small>職人レベル</small><strong>Lv. '+S.lv+'</strong><div class="levelbar" title="'+S.xp+' / '+needXP(S.lv)+' XP"><i style="width:'+(S.xp/needXP(S.lv)*100)+'%"></i></div></div><div class="stat"><small>解体済み</small><strong>'+num(S.stats.jobs)+'<small style="display:inline"> 台</small></strong></div><div class="stat"><small>持ち物</small><strong class="'+(used()>=cap()?'warn':'')+'">'+used()+' / '+cap()+'<small style="display:inline"> 枠</small></strong></div>';
  $('sound').textContent='効果音 '+(S.sound?'ON':'OFF');
 }
 function shapePath(shape){
@@ -145,23 +150,26 @@ function preview(d){return '<svg viewBox="130 50 500 305" aria-hidden="true">'+d
 function marketPrice(k){return Math.max(1,Math.round(MAT[k].price*(.87+seedRnd(S.orders.cycle+79,Object.keys(MAT).indexOf(k))*.28)*(1+(S.market-1)*.045)))}
 function selectedPart(){return S.job&&selected?partsFor(S.job,S.job.zone).find(p=>p.id===selected&&!S.job.done.includes(p.id)):null}
 function workGuide(){
- if(!S.job&&S.tray.length)return ['回収部品を仕分けよう','トレイの部品を選んで、同じ素材の箱へ運ぶ。工場全体でも仕分けできるよ。'];
- if(!S.job)return ['廃品を選ぶ','搬入口から次の廃品を仕入れよう。空き缶はいつでも無料。'];
- if(S.tray.length>=cap())return ['トレイがいっぱい','下の回収トレイから部品を右側の仕分け箱へ運ぼう。'];
+ if(!S.job)return ['解体台は空いています','搬入口から廃品を持ってきて、解体台に置こう。'];
+ if(used()>=cap())return ['持ち物がいっぱい！','置き場まで歩いて部品を保管しよう。空き枠ができるまで解体できない。'];
  const j=S.job,p=selectedPart(),parts=partsFor(j,j.zone),done=new Set(j.done);
- if(p){if(!p.deps.every(x=>done.has(x)))return ['固定されている部品','先にネジ・カバー・配線を取り外そう。'];if(tool!==toolFor(p.kind))return [TOOLS[toolFor(p.kind)].name+' を選択','この部品に合った工具を下の工具バーから選ぼう。'];return [p.name+' を取り外す',p.kind==='screw'||p.kind==='bolt'?'ネジを中心に円を描くようにドラッグ。長押しボタンでも作業できる。':p.kind==='cut'?'配線を横にスワイプして切断。長押しでも作業可能。':'部品を作業台の外側へドラッグ。長押しでも取り外せる。']}
- if(parts.every(p=>done.has(p.id)))return ['区画完了','上の区画タブから別の区画を解体しよう。'];
- return ['部品を選択','光っている部品を選ぼう。工具を使って取り外す。'];
+ if(p){if(!p.deps.every(x=>done.has(x)))return ['固定されている部品','先にネジ・カバー・配線を取り外そう。'];if(tool!==toolFor(p.kind))return [TOOLS[toolFor(p.kind)].name+' を選択','この部品に合った工具を選ぼう。'];return [p.name+' を取り外す',p.kind==='screw'||p.kind==='bolt'?'ネジを円を描くようにドラッグ。長押しでもOK。':p.kind==='cut'?'配線を横にスワイプ。長押しでもOK。':'部品を引っ張るか、作業ボタンを長押し。取り外すと持ち物が1枠埋まる。']}
+ if(parts.every(p=>done.has(p.id)))return ['区画完了','次の区画を解体しよう。'];
+ return ['部品を選択','光っている部品を取り外そう。'];
 }
 function setProgress(v){progress=clamp(v,0,1);const b=$('actionProgress');if(b)b.style.width=progress*100+'%';const label=$('progressLabel');if(label)label.textContent=Math.round(progress*100)+'%';const p=selectedPart();if(p){if(p.art==='cover'){const body=$('workbody');if(body){body.setAttribute('transform','translate(0 '+(-progress*26)+')');body.setAttribute('opacity',String(1-progress*.48))}}const el=document.querySelector('[data-part="'+p.id+'"] .piece');if(el){if(p.art==='bolt')el.setAttribute('transform','rotate('+(progress*720)+')');else if(p.kind==='cut')el.setAttribute('transform','scale('+(1+progress*.14)+' '+(1-progress*.35)+')');else el.setAttribute('transform','translate(0 '+(-progress*34)+') scale('+(1+progress*.11)+')');el.setAttribute('opacity',String(1-progress*.35))}}}
 function work(){
- if(!S.job){const last=S.last;$('main').innerHTML='<div class="head"><div><div class="eyebrow">WORKSHOP / 解体場</div><h1>次の仕事へ</h1></div></div><div class="finish"><div class="eyebrow">JOB COMPLETE</div><h2>'+(last?D[last.type].name+' 解体完了':'作業台は空です')+'</h2>'+(last?'<p>'+last.parts+' 部品を解体</p><strong>完了報酬 ◈ '+num(last.reward)+'</strong>':'')+'<p>回収した素材は分別・加工して利益にしよう。</p><button class="primary" data-goto="factory">工場に戻って仕分け →</button> <button data-goto="yard">次の廃品を選ぶ</button></div>'+trayHTML();return}
- const j=S.job,d=D[j.type],parts=allParts(j),p=selectedPart(),guide=workGuide(),ready=p&&p.deps.every(x=>j.done.includes(x))&&tool===toolFor(p.kind)&&S.tray.length<cap();
- $('main').innerHTML='<div class="head"><div><div class="eyebrow">工場 / ② 解体台</div><h1>解体作業台</h1></div><button class="quiet" data-assist>工具自動選択 '+(assist?'ON':'OFF')+'</button></div><div class="workbench"><div class="workhead"><div><small>JOB #'+String(S.stats.jobs+1).padStart(4,'0')+' ・ '+(d.zones[j.zone].name)+' ・ '+condition(j).name+'</small><h2>'+d.name+'</h2></div><div style="min-width:105px"><small>解体進捗 '+j.done.length+' / '+parts.length+'</small><div class="progress"><i style="width:'+j.done.length/parts.length*100+'%"></i></div></div></div><div class="zones">'+d.zones.map((z,i)=>{const ps=partsFor(j,i),n=ps.filter(p=>j.done.includes(p.id)).length;return '<button data-zone="'+i+'" class="'+(j.zone===i?'active ':'')+(n===ps.length?'done':'')+'">'+(n===ps.length?'✓ ':'')+z.name+' '+n+'/'+ps.length+'</button>'}).join('')+'</div><div class="board"><div class="board-label">BENCH / '+String(j.zone+1).padStart(2,'0')+'</div>'+boardSvg(j)+'<div class="board-note">光る部品をドラッグ、または下のボタンを長押し</div></div><div class="toolstrip">'+Object.keys(TOOLS).map(k=>'<button class="tool '+(tool===k?'active':'')+'" data-tool="'+k+'">'+toolArt(k)+'<b>'+TOOLS[k].name+' Lv.'+S.tools[k].lv+'</b><span class="wear">'+(k==='hand'?'耐久無限':'耐久 '+S.tools[k].wear+'%')+'</span></button>').join('')+'</div><div class="workcontrols"><div><b>次は：'+guide[0]+'</b><small>'+guide[1]+(p&&p.rare?' ★ 良質部品！':'')+'</small></div><button id="action" class="primary action" '+(ready?'':'disabled')+'>'+(!p?'部品を選択':p.kind==='screw'||p.kind==='bolt'?'回す（長押し）':p.kind==='cut'?'切断（長押し）':'外す（長押し）')+'</button><div class="row" style="grid-column:1/-1"><small>作業進捗</small><small id="progressLabel">'+Math.round(progress*100)+'%</small></div><div class="progress"><i id="actionProgress" style="width:'+progress*100+'%"></i></div></div></div>'+trayHTML();
+ if(!S.job){const last=S.last;$('main').innerHTML='<div class="head"><div><div class="eyebrow">WORKSHOP / 解体場</div><h1>次の仕事へ</h1></div></div><div class="finish"><div class="eyebrow">JOB COMPLETE</div><h2>'+(last?D[last.type].name+' 解体完了':'作業台は空です')+'</h2>'+(last?'<p>'+last.parts+' 部品を解体</p><strong>完了報酬 ◈ '+num(last.reward)+'</strong>':'')+'<p>回収した素材は分別・加工して利益にしよう。</p><button class="primary" data-goto="storage">部品を置き場へ運ぶ →</button> <button data-goto="factory">工場へ戻る</button></div>'+trayHTML();return}
+ const j=S.job,d=D[j.type],parts=allParts(j),p=selectedPart(),guide=workGuide(),ready=p&&p.deps.every(x=>j.done.includes(x))&&tool===toolFor(p.kind)&&used()<cap();
+ $('main').innerHTML='<div class="head"><div><div class="eyebrow">工場 / ② 解体台</div><h1>解体作業台</h1></div><button class="quiet" data-assist>工具自動選択 '+(assist?'ON':'OFF')+'</button></div><div class="workbench"><div class="workhead"><div><small>JOB #'+String(S.stats.jobs+1).padStart(4,'0')+' ・ '+(d.zones[j.zone].name)+' ・ '+condition(j).name+'</small><h2>'+d.name+'</h2></div><div style="min-width:105px"><small>解体進捗 '+j.done.length+' / '+parts.length+'</small><div class="progress"><i style="width:'+j.done.length/parts.length*100+'%"></i></div></div></div><div class="zones">'+d.zones.map((z,i)=>{const ps=partsFor(j,i),n=ps.filter(p=>j.done.includes(p.id)).length;return '<button data-zone="'+i+'" class="'+(j.zone===i?'active ':'')+(n===ps.length?'done':'')+'">'+(n===ps.length?'✓ ':'')+z.name+' '+n+'/'+ps.length+'</button>'}).join('')+'</div><div class="board"><div class="board-label">BENCH / '+String(j.zone+1).padStart(2,'0')+'</div>'+boardSvg(j)+'<div class="board-note">光る部品をドラッグ、または下のボタンを長押し</div></div><div class="toolstrip">'+Object.keys(TOOLS).map(k=>'<button class="tool '+(tool===k?'active':'')+'" data-tool="'+k+'">'+toolArt(k)+'<b>'+TOOLS[k].name+' Lv.'+S.tools[k].lv+'</b><span class="wear">'+(k==='hand'?'耐久無限':'耐久 '+S.tools[k].wear+'%')+'</span></button>').join('')+'</div><div class="workcontrols"><div><b>次は：'+guide[0]+'</b><small>'+guide[1]+(p&&p.rare?' ★ 良質部品！':'')+'</small></div><button id="action" class="primary action" '+(ready?'':'disabled')+'>'+(!p?'部品を選択':p.kind==='screw'||p.kind==='bolt'?'回す（長押し）':p.kind==='cut'?'切断（長押し）':'外す（長押し）')+'</button><div class="row" style="grid-column:1/-1"><small>作業進捗</small><small id="progressLabel">'+Math.round(progress*100)+'%</small></div><div class="progress"><i id="actionProgress" style="width:'+progress*100+'%"></i></div></div></div>'+trayHTML()+(used()>=cap()?'<div class="carry-warning"><b>持ち物がいっぱい</b><p>これ以上は部品を外せない。置き場まで運んで保管しよう。</p><button class="primary" data-goto="storage">置き場まで歩く →</button><button data-goto="factory">自分で歩く</button></div>':'<div class="carry-warning compact"><button data-goto="storage" '+(!S.tray.length?'disabled':'')+'>部品を置き場に運ぶ →</button><button data-goto="factory">工場に戻る</button></div>');
 }
-function trayHTML(){return '<div class="panel tray"><div class="head"><div><div class="eyebrow">RECOVERY TRAY</div><h3 style="margin:4px 0">回収トレイ</h3><small>部品を素材箱へドラッグ。部品をタップしてから箱を押してもOK。</small></div><span class="tag '+(S.tray.length>=cap()?'gold':'')+'">'+S.tray.length+' / '+cap()+'</span></div>'+(S.tray.length?'<div class="traygrid">'+S.tray.map(t=>'<button class="item '+(selectedItem===t.id?'selected':'')+'" data-item="'+esc(t.id)+'">'+icon(t.mat)+'<b>'+esc(t.name)+(t.rare?' ★':'')+'</b><small>'+MAT[t.mat].name+' ×'+t.qty+'</small></button>').join('')+'</div>':'<div class="empty">取り外した部品がここに入る</div>')+'</div>'}
+function trayHTML(){
+ const items=(S.carryJob?[{name:D[S.carryJob.type].name,job:true}]:[]).concat(S.tray);
+ return '<div class="panel tray player-inventory"><div class="head"><div><div class="eyebrow">INVENTORY</div><h3 style="margin:4px 0">持ち物</h3><small>廃品も取り外した部品も、1つにつき1枠を使う。</small></div><span class="tag '+(used()>=cap()?'gold':'')+'">'+used()+' / '+cap()+' 枠</span></div><div class="inventory-grid">'+items.map(t=>t.job?'<div class="inventory-slot filled"><span class="slot-junk">▣</span><b>'+esc(t.name)+'</b><small>未解体の廃品</small></div>':'<button class="inventory-slot item filled '+(selectedItem===t.id?'selected':'')+'" data-item="'+esc(t.id)+'">'+icon(t.mat)+'<b>'+esc(t.name)+(t.rare?' ★':'')+'</b><small>'+MAT[t.mat].name+' ×'+t.qty+'</small></button>').join('')+Array.from({length:Math.max(0,cap()-items.length)},()=>'<div class="inventory-slot vacant"><span>＋</span><small>空き枠</small></div>').join('')+'</div>'+(used()>cap()?'<p class="warn">旧データの持ち物を保持中。置き場へ運んで空き枠を作ろう。</p>':'')+'</div>';
+}
 function yard(){
- $('main').innerHTML='<div class="head"><div><div class="eyebrow">SALVAGE YARD / 廃品置き場</div><h1>解体する廃品を選ぶ</h1><p class="muted">仕入れ費用を払い、解体完了報酬と回収素材で利益を得よう。</p></div></div>'+(S.job?'<div class="panel row"><span>現在の作業：<b>'+D[S.job.type].name+'</b>　完了まで新規受注はできません。</span><button data-goto="work">作業に戻る</button></div>':'')+'<div class="grid section">'+D.map((d,i)=>{const lock=S.lv<d.level;return '<article class="card '+(lock?'locked':'')+'"><div class="preview">'+preview(d)+'</div><span class="tag '+(lock?'lock':'')+'">'+(lock?'🔒 Lv.'+d.level+' で解放':'Lv.'+d.level+' ・ 解体済 '+(S.catalog[i]||0))+'</span><h3>'+d.name+'</h3><p>'+d.desc+'</p><p>'+d.zones.length+' 区画・約 '+allParts({type:i,seed:1}).length+' 部品</p><div class="price">'+(d.fee?'◈ '+num(d.fee):'無料')+'</div><button class="'+(lock?'':'primary')+'" data-job="'+i+'" '+(lock||S.job||S.money<d.fee?'disabled':'')+'>'+(lock?'未解放':S.job?'作業中':S.money<d.fee?'残高不足':'標準品を解体')+'</button>'+(lock||S.job?'':'<button data-job="'+i+':1" '+(S.money<d.fee?'disabled':'')+'>固着品（報酬 +38%）</button><button data-job="'+i+':2" '+(S.money<d.fee?'disabled':'')+'>良品（レア回収率UP）</button>')+'</article>'}).join('')+'</div>';
+ const blocked=!!S.job||!!S.carryJob||used()>=cap();
+ $('main').innerHTML='<div class="head"><div><div class="eyebrow">工場 / ① 搬入口</div><h1>廃品を取りに来た</h1><p class="muted">廃品を選ぶと持ち物に入る。解体台まで運んで置こう。</p></div><button data-goto="factory">← 工場へ戻る</button></div>'+(blocked?'<div class="panel"><b>'+(S.job?'解体中の廃品があります':S.carryJob?'すでに廃品を持っています':'持ち物がいっぱいです')+'</b><p class="muted">先に工場に戻って作業を続けよう。</p><button data-goto="'+(S.carryJob||S.job?'work':'storage')+'">次の場所へ歩く →</button></div>':'')+'<div class="grid">'+D.map((d,i)=>{const lock=S.lv<d.level,off=lock||blocked||S.money<d.fee;return '<article class="card '+(lock?'locked':'')+'"><div class="preview">'+preview(d)+'</div><span class="tag '+(lock?'lock':'')+'">'+(lock?'Lv.'+d.level+' で解放':'Lv.'+d.level+' ・ 解体済 '+(S.catalog[i]||0))+'</span><h3>'+d.name+'</h3><p>'+d.desc+'</p><p>'+d.zones.length+' 区画・'+allParts({type:i,seed:1}).length+' 部品</p><div class="price">'+(d.fee?'◈ '+num(d.fee):'無料')+'</div><button class="primary" data-job="'+i+'" '+(off?'disabled':'')+'>'+(lock?'未解放':blocked?'持ち運べません':S.money<d.fee?'残高不足':'持ち上げる')+'</button>'+(lock||blocked?'':'<button data-job="'+i+':1" '+(off?'disabled':'')+'>固着品（報酬＋38%）</button><button data-job="'+i+':2" '+(off?'disabled':'')+'>良品（レア率UP）</button>')+'</article>'}).join('')+'</div>';
 }
 function processPage(){
  $('main').innerHTML='<div class="head"><div><div class="eyebrow">工場 / ④ 加工機</div><h1>素材を加工する</h1><p class="muted">素材が足りたら機械の作業ボタンを押す。最後の工程で加工品が倉庫に入り、出荷できる。</p></div><button data-goto="factory">← 工場へ</button></div><div class="grid">'+RECIPE.map((r,i)=>{const p=S.process[i]||0,steps=r.steps,ok=S.lv>=r.level&&S.stock[r.input]>=r.n;return '<article class="card recipe"><div class="machine-illustration">'+stationArt('process').replaceAll('facmetal-process','facmetal-process-detail-'+i)+'</div><span class="tag '+(S.lv<r.level?'lock':'')+'">Lv.'+r.level+'</span><h3>'+r.name+'</h3><p>'+r.desc+'</p><p>'+icon(r.input)+MAT[r.input].name+' ×'+r.n+' → '+icon(r.out)+MAT[r.out].name+' ×'+r.m+'</p><p>在庫：'+S.stock[r.input]+' / 必要 '+r.n+'</p><div class="progress"><i style="width:'+p/steps*100+'%"></i></div><small>'+p+' / '+steps+' 工程 ・ '+(S.lv<r.level?'未解放':S.stock[r.input]>=r.n?'素材あり':'素材不足')+'</small><button class="primary" data-process="'+i+'" '+(!ok?'disabled':'')+'>'+(p===0?'機械を動かす':p+S.station>=steps?'仕上げる':'次の工程を行う')+'</button></article>'}).join('')+'</div><div class="panel section row"><span>加工品は出荷口で売却できます。</span><button data-goto="shipping">出荷口へ →</button></div>';
@@ -169,7 +177,7 @@ function processPage(){
 function upgradePrice(k){return Math.round(80*Math.pow(1.62,S.tools[k].lv-1))}
 function repairPrice(k){return Math.ceil((100-S.tools[k].wear)*(.7+S.tools[k].lv*.22))}
 function shop(){
- $('main').innerHTML='<div class="head"><div><div class="eyebrow">TOOL SUPPLY / 工具店</div><h1>作業環境を強化</h1><p class="muted">全工具は最初から使える。強化すると作業が速くなり、工具が摩耗しにくくなる。</p></div></div><div class="grid">'+Object.keys(TOOLS).map(k=>{const t=S.tools[k],price=upgradePrice(k),repair=repairPrice(k);return '<article class="card"><div class="shopicon">'+toolArt(k)+'<div><h3>'+TOOLS[k].name+'</h3><span class="tag">Lv. '+t.lv+'</span></div></div><p>'+TOOLS[k].desc+'</p><p>作業効率 '+Math.round((1+(t.lv-1)*.28)*100)+'% ・ '+(k==='hand'?'摩耗なし':'耐久 '+t.wear+'%')+'</p><button class="primary" data-upgrade="'+k+'" '+(t.lv>=20||S.money<price?'disabled':'')+'>'+(t.lv>=20?'最大レベル':'強化 ◈ '+num(price))+'</button>'+(k==='hand'?'':'<button data-repair="'+k+'" '+(t.wear===100||S.money<repair?'disabled':'')+'>修理 ◈ '+num(repair)+'</button>')+'</article>'}).join('')+'</div><div class="section"><div class="head"><h2>作業場の設備</h2></div><div class="grid">'+[['capacity','回収トレイ拡張','収納 '+cap()+' → '+(cap()+6)+' 枠',160],['station','加工機の改良','1回で '+S.station+' → '+(S.station+1)+' 工程進む',240],['market','出荷ルートの開拓','買取価格 +'+Math.round((S.market-1)*4.5)+'% → +'+Math.round(S.market*4.5)+'%',310]].map(([k,name,desc,c])=>{const price=Math.round(c*Math.pow(1.75,S[k]-1));return '<article class="card"><span class="tag">Lv. '+S[k]+'</span><h3>'+name+'</h3><p>'+desc+'</p><button class="primary" data-facility="'+k+'" '+(S[k]>=20||S.money<price?'disabled':'')+'>'+(S[k]>=20?'最大':'購入 ◈ '+num(price))+'</button></article>'}).join('')+'</div></div>';
+ $('main').innerHTML='<div class="head"><div><div class="eyebrow">TOOL SUPPLY / 工具店</div><h1>能力・工具店</h1><p class="muted">自分の能力・工具・工場設備を強化しよう。</p></div><button data-goto="factory">← 工場へ戻る</button></div>'+abilityShop()+'<div class="section"><h2>工具の強化・修理</h2></div><div class="grid">'+Object.keys(TOOLS).map(k=>{const t=S.tools[k],price=upgradePrice(k),repair=repairPrice(k);return '<article class="card"><div class="shopicon">'+toolArt(k)+'<div><h3>'+TOOLS[k].name+'</h3><span class="tag">Lv. '+t.lv+'</span></div></div><p>'+TOOLS[k].desc+'</p><p>作業効率 '+Math.round((1+(t.lv-1)*.28)*100)+'% ・ '+(k==='hand'?'摩耗なし':'耐久 '+t.wear+'%')+'</p><button class="primary" data-upgrade="'+k+'" '+(t.lv>=20||S.money<price?'disabled':'')+'>'+(t.lv>=20?'最大レベル':'強化 ◈ '+num(price))+'</button>'+(k==='hand'?'':'<button data-repair="'+k+'" '+(t.wear===100||S.money<repair?'disabled':'')+'>修理 ◈ '+num(repair)+'</button>')+'</article>'}).join('')+'</div><div class="section"><div class="head"><h2>作業場の設備</h2></div><div class="grid">'+[['station','加工機の改良','1回で '+S.station+' → '+(S.station+1)+' 工程進む',240],['market','出荷ルートの開拓','買取価格 +'+Math.round((S.market-1)*4.5)+'% → +'+Math.round(S.market*4.5)+'%',310]].map(([k,name,desc,c])=>{const price=Math.round(c*Math.pow(1.75,S[k]-1));return '<article class="card"><span class="tag">Lv. '+S[k]+'</span><h3>'+name+'</h3><p>'+desc+'</p><button class="primary" data-facility="'+k+'" '+(S[k]>=20||S.money<price?'disabled':'')+'>'+(S[k]>=20?'最大':'購入 ◈ '+num(price))+'</button></article>'}).join('')+'</div></div>';
 }
 const ACH=[['初めての解体','parts',1],['解体の職人','parts',100],['千の部品','parts',1000],['解体マスター','parts',10000],['整理整頓','sorted',100],['仕事人','jobs',10],['百台の伝説','jobs',100],['リサイクラー','processed',25],['レア部品ハンター','rare',10],['資産形成','earned',10000],['資源王','earned',1000000]];
 function ordersPage(){
@@ -180,8 +188,8 @@ function encode(){const b=new TextEncoder().encode(JSON.stringify(S));let str=''
 function decode(t){t=t.trim();if(!t.startsWith('SW1.')||t.length>300000)throw Error('SCRAP WORKS のコードではありません');return validSave(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(t.slice(4)),c=>c.charCodeAt(0)))))}
 function savePage(){$('main').innerHTML='<div class="head"><div><div class="eyebrow">DATA / 設定・引き継ぎ</div><h1>作業データ</h1></div></div><div class="panel"><h3>自動セーブ</h3><p class="'+(saveWarning?'warn':'success')+'">'+(saveWarning?'保存できていません。コードを控えてください。':'各作業後にこの端末へ自動保存されます。')+'</p><p class="muted">最終保存: '+new Date(S.updated).toLocaleString('ja-JP')+'</p><h3>引き継ぎコード</h3><textarea id="export" readonly aria-label="現在の引き継ぎコード">'+encode()+'</textarea><div class="save-actions"><button class="primary" data-copy>コピー</button><button data-download>ファイルに保存</button></div><div class="divider"></div><h3>別の端末から引き継ぐ</h3><p class="muted">今より進行度が低いコードは上書きしません。</p><textarea id="import" placeholder="SW1. から始まるコードを貼る"></textarea><button data-import>データを引き継ぐ</button><div class="divider"></div><button class="danger" data-reset>ゲームを最初からやり直す</button></div>'}
 function side(){
- const j=S.job,guide=page==='work'?workGuide():[factoryGuide().title,factoryGuide().desc],next=D.find(d=>d.level>S.lv),q=makeOrders(S.orders.cycle,S.orders.level).find(x=>!S.orders.claimed.includes(x.id));
- $('side').innerHTML='<div class="panel"><div class="eyebrow">NEXT STEP</div><div class="guide"><b>'+guide[0]+'</b><p>'+guide[1]+'</p></div>'+(S.tray.length?'<button data-goto="factory" style="width:100%">未分別 '+S.tray.length+' 部品 →</button>':'')+(S.lv===1?'<p class="notice">最初の目標：空き缶を解体して素材を箱へ分別。加工・出荷でコインを稼ぎ、Lv.2 でおもちゃを解放しよう。</p>':'')+'</div><div class="panel"><div class="row"><h3>素材の分別箱</h3><small>'+S.tray.length+' 未分別</small></div><p class="subtext">'+(selectedItem?'選択中の部品に合った箱を押す':'部品をここへドラッグ')+'</p><div class="bins">'+RAW.map(k=>'<button class="bin '+(selectedItem?'drop':'')+'" data-bin="'+k+'">'+icon(k)+'<strong>'+MAT[k].name+'</strong><small>在庫 '+num(S.stock[k])+'</small></button>').join('')+'</div></div><div class="panel"><div class="eyebrow">PROGRESSION</div><h3>次の解放</h3>'+(next?'<div class="row"><b>'+next.name+'</b><span class="tag">Lv.'+next.level+'</span></div><p class="subtext">あと '+(next.level-S.lv)+' レベル</p>':'<p class="success">全廃品を解放！</p>')+'<div class="divider"></div><div class="row"><small>経験値</small><small>'+S.xp+' / '+needXP(S.lv)+'</small></div><div class="progress"><i style="width:'+S.xp/needXP(S.lv)*100+'%"></i></div><p class="subtext">総解体部品 '+num(S.stats.parts)+' ・ 総収益 ◈ '+num(S.stats.earned)+'</p></div>'+(q?'<div class="panel"><div class="eyebrow">CONTRACT</div><h3>現在の依頼</h3><p>'+(q.kind==='mat'?MAT[q.mat].name+' を '+q.n+' 個納品':'廃品を '+q.n+' 台解体')+'</p><p class="success">報酬 ◈ '+num(q.reward)+'</p><button data-goto="orders">依頼を見る</button></div>':'')+(saveWarning?'<div class="panel warn">自動保存できていません。引き継ぎコードを保存してください。</div>':'');
+ const g=page==='work'?{title:workGuide()[0],desc:workGuide()[1]}:factoryGuide(),next=D.find(d=>d.level>S.lv);
+ $('side').innerHTML='<div class="panel"><div class="eyebrow">今やること</div><div class="guide"><b>'+g.title+'</b><p>'+g.desc+'</p></div><button data-goto="factory" style="width:100%">工場に戻る</button>'+(page==='work'&&S.tray.length?'<button class="primary" data-goto="storage" style="width:100%;margin-top:8px">置き場まで歩く →</button>':'')+'</div><div class="panel"><h3>持ち物 '+used()+' / '+cap()+' 枠</h3><p class="subtext">置き場に保管するまで持ち物は減りません。</p><div class="progress"><i style="width:'+Math.min(100,used()/cap()*100)+'%"></i></div><p class="subtext">移動速度 Lv.'+S.speed+' ・ 収納 Lv.'+S.capacity+'</p></div><div class="panel"><h3>次の解放</h3><b>'+(next?next.name+' / Lv.'+next.level:'全廃品を解放')+'</b><p class="subtext">経験値 '+S.xp+' / '+needXP(S.lv)+'</p><div class="progress"><i style="width:'+S.xp/needXP(S.lv)*100+'%"></i></div></div>'+(saveWarning?'<div class="panel warn">自動保存できていません。引き継ぎコードを控えてね。</div>':'');
 }
 
 /* Factory floor. Stations are functional, not a decorative navigation menu. */
@@ -201,10 +209,12 @@ function updateBinFocus(){
 }
 function factoryGuide(){
  const total=Object.values(S.stock).reduce((a,b)=>a+b,0);
- if(S.tray.length>=cap()||(!S.job&&S.tray.length))return {step:3,where:'sort',title:'回収した部品を仕分けよう',desc:'回収トレイの部品を押すと、入れるべき箱が黄色に光る。箱を押すか、そのままドラッグしよう。',action:'仕分けを始める',attr:'data-sortfocus'};
- if(S.job)return {step:2,where:'work',title:D[S.job.type].name+' を解体しよう',desc:'中央の解体台を開き、光っている部品をドラッグするか作業ボタンを長押し。工具は自動で選ばれる。',action:'解体台へ',attr:'data-goto="work"'};
- if(total)return {step:5,where:'shipping',title:'回収した資源を出荷しよう',desc:'右下の出荷口で素材を売るとコインが増える。加工機で加工してから売ることもできる。',action:'出荷口へ',attr:'data-goto="shipping"'};
- return {step:1,where:'yard',title:'搬入口から新しい廃品を仕入れよう',desc:'左上の搬入口を開いて廃品を選ぼう。空き缶はいつでも無料。',action:'搬入口へ',attr:'data-goto="yard"'};
+ if(S.carryJob)return {step:2,where:'work',title:D[S.carryJob.type].name+' を解体台へ運ぼう',desc:'解体台の前まで歩く。到着すると持っている廃品を台に置ける。',action:'解体台へ歩く',attr:'data-goto="work"'};
+ if(S.tray.length&&(used()>=cap()||!S.job))return {step:3,where:'storage',title:'部品を置き場まで運ぼう',desc:'持ち物 '+used()+'/'+cap()+' 枠。置き場に着いたら部品を保管し、空き枠を作ろう。',action:'置き場へ歩く',attr:'data-goto="storage"'};
+ if(S.job)return {step:2,where:'work',title:D[S.job.type].name+' を解体しよう',desc:'解体台に近づいて作業する。取り外した部品は持ち物に入る。',action:'解体台へ歩く',attr:'data-goto="work"'};
+ if(total)return {step:5,where:'shipping',title:'保管した資源を出荷しよう',desc:'出荷口まで歩いて素材を売る。稼いだコインで収納と移動速度を強化しよう。',action:'出荷口へ歩く',attr:'data-goto="shipping"'};
+ if(S.stats.jobs>0&&S.capacity===1&&S.money>=abilityPrice('capacity'))return {step:6,where:'shop',title:'持ち物を増やそう！',desc:'能力・工具店で持ち物を2枠にすると、運ぶ回数が減るよ。',action:'能力店へ歩く',attr:'data-goto="shop"'};
+ return {step:1,where:'yard',title:'搬入口へ廃品を取りに行こう',desc:'WASD・矢印キー・ジョイスティックで移動。設備を押すとそこまで歩く。空き缶は無料。',action:'搬入口へ歩く',attr:'data-goto="yard"'};
 }
 function stationArt(k){
  const frame='<defs><linearGradient id="facmetal-'+k+'" x2="0" y2="1"><stop stop-color="#829895"/><stop offset="1" stop-color="#3d5555"/></linearGradient></defs>';
@@ -220,45 +230,126 @@ function stationArt(k){
 }
 function factoryFloor(){
  const g=factoryGuide(),j=S.job,total=Object.values(S.stock).reduce((a,b)=>a+b,0),value=Object.keys(MAT).reduce((a,k)=>a+S.stock[k]*marketPrice(k),0);
- const active=key=>g.where===key?' recommended':'';
- const binHtml=RAW.map(k=>'<button class="bin factory-bin" data-bin="'+k+'"><span class="bin-lip" style="--material:'+MAT[k].color+'"><span style="background:'+MAT[k].color+'"></span></span><b>'+MAT[k].name+'</b><small>'+num(S.stock[k])+' 個</small></button>').join('');
- const next=D.find(d=>d.level>S.lv);
- const jobN=j?allParts(j).length:0;
- const jobProgress=j?Math.round(j.done.length/jobN*100):0;
- const readyRecipes=RECIPE.filter(r=>S.lv>=r.level&&S.stock[r.input]>=r.n).length;
- $('main').innerHTML='<div class="factory-title"><div><div class="eyebrow">SCRAP WORKS / FACTORY FLOOR</div><h1>解体リサイクル工場</h1><p>設備を押して作業する。部品を回収トレイから仕分け箱へ運ぼう。</p></div><span class="factory-open"><i></i> 稼働中</span></div>'+
- '<div class="factory-goal" role="status"><div class="goal-number">'+g.step+'</div><div><small>今やること</small><strong>'+g.title+'</strong><p>'+g.desc+'</p></div><button class="primary" '+g.attr+'>'+g.action+' →</button></div>'+
- '<div class="factory-route" aria-label="作業の流れ">'+[['1','搬入','yard'],['2','解体','work'],['3','仕分け','sort'],['4','加工（任意）','process'],['5','出荷','shipping']].map(([i,n,k])=>'<span class="'+(g.where===k?'current':'')+'"><b>'+i+'</b> '+n+'</span>').join('<i aria-hidden="true">→</i>')+'</div>'+
- '<div class="floor-world"><div class="factory-wall"><span>WORKSHOP / BUILDING 01</span><span>搬入 ⇢ 解体 ⇢ 資源回収</span><span>NO.001</span></div><div class="factory-grid">'+
- '<section class="floor-station floor-receive'+active('yard')+'"><button class="station-button" data-goto="yard"><div class="station-title"><span>01</span><b>搬入口</b><small>廃品を仕入れる</small></div>'+stationArt('dock')+'<div class="station-foot"><span>'+(j?'解体中の廃品あり':'仕入れ可能')+'</span><b>廃品を選ぶ →</b></div></button></section>'+
- '<section class="floor-station floor-bench'+active('work')+'"><button class="station-button" data-goto="work"><div class="station-title"><span>02</span><b>解体台</b><small>'+(j?'作業中':'空き')+'</small></div><div class="bench-art">'+stationArt('bench')+(j?'<div class="bench-object">'+preview(D[j.type])+'</div>':'')+'</div><div class="station-foot"><span>'+(j?D[j.type].name:'新しい廃品を搬入')+'</span><b>作業台を開く →</b></div>'+(j?'<div class="progress"><i style="width:'+jobProgress+'%"></i></div><small>'+j.done.length+' / '+jobN+' 部品を取り外した</small>':'')+'</button></section>'+
- '<section class="floor-station floor-shop"><button class="station-button" data-goto="shop"><div class="station-title"><span>＋</span><b>工具・設備店</b><small>修理・強化</small></div>'+stationArt('shop')+'<div class="station-foot"><span>トレイ '+cap()+' 枠</span><b>店を開く →</b></div></button></section>'+
- '<section class="floor-station floor-tray'+active('sort')+'"><div class="station-title"><span>↗</span><b>回収トレイ</b><small>'+S.tray.length+' / '+cap()+' 枠</small></div><div class="floor-tray-inner">'+trayHTML()+'</div></section>'+
- '<section class="floor-station floor-sort'+active('sort')+'"><div class="station-title"><span>03</span><b>仕分け箱</b><small>'+S.tray.length+' 個未分別</small></div><p class="sort-label">'+(selectedItem?'光っている素材箱へ入れよう':'トレイの部品をここへ運ぶ')+'</p><div class="bins">'+binHtml+'</div><div class="factory-conveyor" aria-hidden="true"><div class="conveyor-rollers"></div>'+(beltFlash?'<span class="belt-cargo" style="--cargo:'+MAT[beltFlash.mat].color+'">'+beltFlash.qty+'</span>':'')+'<span class="conveyor-direction">資源搬送 →</span></div></section>'+
- '<section class="floor-station floor-process"><div class="station-title"><span>04</span><b>加工機</b><small>任意・利益UP</small></div><div class="machine-row">'+RECIPE.map((r,i)=>{const p=S.process[i]||0,ok=S.lv>=r.level&&S.stock[r.input]>=r.n;return '<button class="machine-button '+(ok?'machine-ready':'')+'" data-process="'+i+'" '+(!ok?'disabled':'')+' title="'+r.desc+'">'+stationArt('process').replaceAll('facmetal-process','facmetal-process-'+i)+'<b>'+['鉄の精製','アルミ圧縮','樹脂粉砕','基板回収','合金精製'][i]+'</b><small>'+(S.lv<r.level?'Lv.'+r.level+' 解放':MAT[r.input].name+' '+S.stock[r.input]+'/'+r.n)+'</small><div class="progress"><i style="width:'+p/r.steps*100+'%"></i></div><small>'+(ok?'押して加工 '+p+'/'+r.steps:p+'/'+r.steps+' 工程')+'</small></button>'}).join('')+'</div><div class="station-foot"><span>'+readyRecipes+' 台加工可能</span><button data-goto="process">詳しい加工レシピ →</button></div></section>'+
- '<section class="floor-station floor-shipping'+active('shipping')+'"><button class="station-button" data-goto="shipping"><div class="station-title"><span>05</span><b>出荷口</b><small>資源を売る</small></div>'+stationArt('shipping')+'<div class="station-foot"><span>'+num(total)+' 個の在庫</span><b>出荷する →</b></div><strong class="shipping-value">◈ '+num(value)+'</strong></button></section>'+
- '</div><div class="factory-wall bottom"><span>床の設備を押して操作</span><span>RECYCLE / DISPATCH</span></div></div>'+
- '<div class="factory-summary"><div><small>次に解放される廃品</small><b>'+(next?next.name+' / Lv.'+next.level:'全廃品を解放済み')+'</b></div><div><small>総解体部品</small><b>'+num(S.stats.parts)+' 個</b></div><div><small>総収益</small><b>◈ '+num(S.stats.earned)+'</b></div><button data-goto="orders">依頼・図鑑を見る →</button></div>';
+ const next=D.find(d=>d.level>S.lv),n=j?allParts(j).length:0;
+ const labels={yard:'廃品を拾う',work:j?D[j.type].name+' '+j.done.length+'/'+n:S.carryJob?'廃品を置ける':'空き台',storage:'持ち物を保管 ・ '+num(total)+'個在庫',shop:'収納 Lv.'+S.capacity+' ・ 速度 Lv.'+S.speed,process:'素材を加工する',shipping:'売却額 ◈ '+num(value)};
+ const arts={yard:'dock',work:'bench',shop:'shop',process:'process',shipping:'shipping'};
+ const room=Object.entries(WALK_STATIONS).map(([k,st])=>{
+ const bins='<div class="map-crates">'+RAW.slice(0,6).map(m=>'<i style="--mat:'+MAT[m].color+'"></i>').join('')+'</div>';
+ return '<button class="map-station '+(g.where===k?'target-station':'')+'" data-station="'+k+'" style="left:'+(st.x/8)+'%;top:'+(st.top/5.4)+'%;width:29%;height:24%"><div class="map-station-title"><span>'+st.badge+'</span><b>'+st.name+'</b></div><div class="map-station-art">'+(k==='storage'?bins:stationArt(arts[k]))+(k==='work'&&j?'<div class="map-bench-object">'+preview(D[j.type])+'</div>':'')+'</div><small>'+esc(labels[k])+'</small></button>';
+ }).join('');
+ $('main').innerHTML='<div class="factory-title"><div><div class="eyebrow">SCRAP WORKS / 工場</div><h1>解体リサイクル工場</h1><p>プレイヤーを動かし、設備の前で作業する。</p></div><span class="factory-open"><i></i> 稼働中</span></div>'+
+ '<div class="factory-goal"><div class="goal-number">'+g.step+'</div><div><small>今やること</small><strong>'+g.title+'</strong><p>'+g.desc+'</p></div><button class="primary" '+g.attr+'>'+g.action+' →</button></div>'+
+ '<div class="walking-layout"><div id="walkmap" class="walk-map" aria-label="歩き回れる工場マップ"><div class="map-wall"></div><div class="map-aisle"><span>WORKSHOP · 通路</span></div><div class="map-lines"></div>'+room+'<svg id="walk-route" viewBox="0 0 800 540" preserveAspectRatio="none" aria-hidden="true"><path id="walk-line" stroke="#f3cf77" stroke-width="3" stroke-dasharray="5 9" fill="none" opacity=".65"/><circle id="walk-marker" r="12" fill="none" stroke="#f3cf77" stroke-width="2" opacity="0"/></svg><div id="walker" class="walker" aria-label="プレイヤー"><div class="walker-shadow"></div><div class="walker-leg left"></div><div class="walker-leg right"></div><div class="walker-body"></div><div class="walker-arm left"></div><div class="walker-arm right"></div><div class="walker-head"></div><div class="walker-helmet"></div><div class="walker-face"></div><div class="walker-bag '+(used()?'loaded':'')+'"></div><span class="walker-name">YOU</span></div></div>'+
+ '<div class="walk-controls"><div class="walk-control-left"><div id="walkpad" class="walkpad" aria-label="移動ジョイスティック"><span class="pad-up">▲</span><span class="pad-down">▼</span><span class="pad-left">◀</span><span class="pad-right">▶</span><i id="walkthumb"></i></div><div class="walk-hints"><b>移動</b><span>WASD / 矢印キー</span><span>床をタップして移動</span></div></div><div class="walk-control-right"><span id="walk-status">設備に近づこう</span><button class="primary" data-interact id="interact-button" disabled>作業する (E)</button></div></div></div>'+
+ trayHTML()+'<div class="factory-summary"><div><small>移動速度</small><b>Lv.'+S.speed+' ・ '+Math.round(walkingSpeed()/155*100)+'%</b></div><div><small>次の解放</small><b>'+(next?next.name+' / Lv.'+next.level:'すべて解放')+'</b></div><div><small>素材の在庫</small><b>'+num(total)+' 個</b></div><button data-goto="shop">能力・工具店へ歩く →</button></div>';
+ drawWalker();
 }
 function shippingPage(){
  const value=Object.keys(MAT).reduce((a,k)=>a+S.stock[k]*marketPrice(k),0);
  $('main').innerHTML='<div class="head"><div><div class="eyebrow">工場 / ⑤ 出荷口</div><h1>資源を出荷する</h1><p class="muted">仕分けた資源を売ってコインを獲得。加工や依頼に使いたい素材は残しておける。</p></div><button data-goto="factory">← 工場へ</button></div><div class="dispatch-hero">'+stationArt('shipping')+'<div><small>現在の在庫の買取合計</small><strong>◈ '+num(value)+'</strong><button class="primary" data-sellall '+(!value?'disabled':'')+'>すべて出荷する</button></div></div><div class="panel section"><h3>出荷する素材を選ぶ</h3>'+Object.keys(MAT).map(k=>'<div class="row materialrow"><div>'+icon(k)+'<b>'+MAT[k].name+'</b><small>　◈ '+marketPrice(k)+' / 個</small></div><div class="row"><strong>'+num(S.stock[k])+' 個</strong><button data-sell="'+k+':1" '+(!S.stock[k]?'disabled':'')+'>1個売る</button><button data-sell="'+k+':all" '+(!S.stock[k]?'disabled':'')+'>全売却</button></div></div>').join('')+'</div>';
 }
 
+
+const WALK_STATIONS={
+ yard:{x:140,top:22,y:174,name:'搬入口',badge:'01'},
+ work:{x:400,top:22,y:174,name:'解体台',badge:'02'},
+ storage:{x:660,top:22,y:174,name:'部品置き場',badge:'03'},
+ shop:{x:140,top:385,y:366,name:'能力・工具店',badge:'UP'},
+ process:{x:400,top:385,y:366,name:'加工機',badge:'04'},
+ shipping:{x:660,top:385,y:366,name:'出荷口',badge:'05'}
+};
+let moveTarget=null,moveStation=null,walkKeys=new Set(),joystick={x:0,y:0,pid:null},lastFrame=0,walkMoving=false,face=0,wasMoving=false;
+function atStation(k){const t=WALK_STATIONS[k];return !!t&&Math.hypot(S.position.x-t.x,S.position.y-t.y)<48}
+function nearestStation(){return Object.keys(WALK_STATIONS).filter(atStation).sort((a,b)=>Math.hypot(S.position.x-WALK_STATIONS[a].x,S.position.y-WALK_STATIONS[a].y)-Math.hypot(S.position.x-WALK_STATIONS[b].x,S.position.y-WALK_STATIONS[b].y))[0]||null}
+function stopWalk(){moveTarget=null;moveStation=null;walkKeys.clear();joystick={x:0,y:0,pid:null};walkMoving=false;wasMoving=false}
+function beginTravel(key){
+ const t=WALK_STATIONS[key];if(!t)return;
+ if(atStation(key)){enterStation(key);return}
+ if(page!=='factory'){stopHold();gesture=null;dragEnd(false);page='factory';selectedItem=null;render();window.scrollTo(0,0)}
+ walkKeys.clear();joystick={x:0,y:0,pid:null};moveTarget={x:t.x,y:t.y};moveStation=key;drawWalker();
+}
+function enterStation(k){
+ if(!atStation(k))return;
+ stopWalk();stopHold();gesture=null;dragEnd(false);
+ if(k==='work'&&S.carryJob&&!S.job){
+  const j=S.carryJob;S.job={...j,done:[],zone:0};S.carryJob=null;selected=null;progress=0;tool='hand';save();toast('廃品を解体台に置いた！ 持ち物が1枠空いた');
+ }
+ if(k==='work'&&!S.job){toast('搬入口で廃品を拾ってきてね');drawWalker();return}
+ page=k;selectedItem=k==='storage'&&S.tray.length?S.tray[0].id:null;save();render();window.scrollTo(0,0);
+}
+function moveToFloor(x,y){
+ if(page!=='factory')return;moveStation=null;moveTarget={x:clamp(x,36,764),y:clamp(y,165,375)};walkKeys.clear();drawWalker();
+}
+function drawWalker(){
+ if(page!=='factory')return;const el=$('walker');if(!el)return;
+ el.style.left=S.position.x/8+'%';el.style.top=S.position.y/5.4+'%';el.classList.toggle('walking',walkMoving);
+ el.style.setProperty('--facing',face+'deg');
+ el.querySelector('.walker-bag')?.classList.toggle('loaded',used()>0);
+ const near=nearestStation(),button=$('interact-button'),status=$('walk-status');
+ if(button){button.disabled=!near;button.textContent=near?WALK_STATIONS[near].name+'で作業 (E)':'設備に近づく (E)'}
+ if(status)status.textContent=moveStation?WALK_STATIONS[moveStation].name+'へ移動中…':near?WALK_STATIONS[near].name+'の前に到着':used()>=cap()?'持ち物がいっぱい':'通路を移動できる';
+ const line=$('walk-line'),marker=$('walk-marker');
+ if(line)line.setAttribute('d',moveTarget?'M'+S.position.x+' '+S.position.y+'L'+moveTarget.x+' '+moveTarget.y:'');
+ if(marker){marker.setAttribute('opacity',moveTarget?'1':'0');if(moveTarget){marker.setAttribute('cx',moveTarget.x);marker.setAttribute('cy',moveTarget.y)}}
+}
+function walkStep(dt){
+ if(page!=='factory')return;
+ let x=(walkKeys.has('d')||walkKeys.has('arrowright')?1:0)-(walkKeys.has('a')||walkKeys.has('arrowleft')?1:0),y=(walkKeys.has('s')||walkKeys.has('arrowdown')?1:0)-(walkKeys.has('w')||walkKeys.has('arrowup')?1:0);
+ x+=joystick.x;y+=joystick.y;
+ let dist=0,manual=Math.hypot(x,y)>.08;
+ if(manual){moveTarget=null;moveStation=null}
+ else if(moveTarget){x=moveTarget.x-S.position.x;y=moveTarget.y-S.position.y;dist=Math.hypot(x,y)}
+ const len=Math.hypot(x,y),travel=walkingSpeed()*dt;
+ walkMoving=len>.08;
+ if(walkMoving){const d=manual?travel*Math.min(1,len):Math.min(travel,dist);S.position.x=clamp(S.position.x+x/len*d,36,764);S.position.y=clamp(S.position.y+y/len*d,165,375);face=Math.atan2(y,x)*180/Math.PI+90}
+ if(moveTarget&&!manual&&Math.hypot(moveTarget.x-S.position.x,moveTarget.y-S.position.y)<1.5){const k=moveStation;S.position.x=moveTarget.x;S.position.y=moveTarget.y;moveTarget=null;moveStation=null;walkMoving=false;save();if(k){enterStation(k);return}}
+ if(wasMoving&&!walkMoving)save();wasMoving=walkMoving;drawWalker();
+}
+function walkLoop(t){const dt=lastFrame?Math.min(.05,(t-lastFrame)/1000):0;lastFrame=t;walkStep(dt);requestAnimationFrame(walkLoop)}
+function joystickMove(e){const pad=$('walkpad');if(!pad)return;const r=pad.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/(r.width*.31),y=(e.clientY-r.top-r.height/2)/(r.height*.31);const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}joystick.x=x;joystick.y=y;const thumb=$('walkthumb');if(thumb)thumb.style.transform='translate(calc(-50% + '+x*27+'px),calc(-50% + '+y*27+'px))'}
+function resetJoystick(){joystick={x:0,y:0,pid:null};const thumb=$('walkthumb');if(thumb)thumb.style.transform='translate(-50%,-50%)'}
+function walkControls(){
+ document.addEventListener('keydown',e=>{if(page!=='factory'||e.target.closest('textarea,input,dialog')||$('dialog').open)return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){e.preventDefault();walkKeys.add(k);moveTarget=null;moveStation=null}else if(k==='e'&&!e.repeat){e.preventDefault();const near=nearestStation();if(near)enterStation(near)}});
+ document.addEventListener('keyup',e=>walkKeys.delete(e.key.toLowerCase()));
+ document.addEventListener('pointerdown',e=>{if(page!=='factory'||e.button!==0)return;const pad=e.target.closest('#walkpad');if(pad){e.preventDefault();joystick.pid=e.pointerId;pad.setPointerCapture?.(e.pointerId);joystickMove(e);moveTarget=null;moveStation=null}});
+ document.addEventListener('pointermove',e=>{if(e.pointerId===joystick.pid)joystickMove(e)});
+ document.addEventListener('pointerup',e=>{if(e.pointerId===joystick.pid)resetJoystick()});
+ document.addEventListener('pointercancel',e=>{if(e.pointerId===joystick.pid)resetJoystick()});
+ window.addEventListener('blur',()=>{walkKeys.clear();resetJoystick()});
+ document.addEventListener('click',e=>{if(page!=='factory')return;const map=e.target.closest('#walkmap');if(!map||e.target.closest('button'))return;const r=map.getBoundingClientRect();moveToFloor((e.clientX-r.left)/r.width*800,(e.clientY-r.top)/r.height*540)});
+ requestAnimationFrame(walkLoop);
+}
+function abilityPrice(k){return Math.round((k==='capacity'?90:65)*Math.pow(k==='capacity'?1.62:1.48,S[k]-1))}
+function abilityShop(){
+ return '<div class="panel personal-shop"><div class="eyebrow">プレイヤーの能力</div><h2>自分をアップグレード</h2><p class="muted">運べる部品を増やし、工場を効率よく歩こう。</p><div class="ability-grid">'+[['capacity','持てる数','▣',cap()+' 枠',cap()+1+' 枠'],['speed','歩く速さ','➜',Math.round(walkingSpeed()/155*100)+'%',Math.round((1+S.speed*.15)*100)+'%']].map(([k,name,icon,now,next])=>{const price=abilityPrice(k);return '<article class="ability-card"><div class="ability-icon">'+icon+'</div><div><small>Lv.'+S[k]+'</small><h3>'+name+'</h3><p>'+now+' → '+(S[k]>=20?'MAX':next)+'</p></div><button class="primary" data-ability="'+k+'" '+(S[k]>=20||S.money<price?'disabled':'')+'>'+(S[k]>=20?'最大レベル':'強化 ◈ '+num(price))+'</button></article>'}).join('')+'</div></div>';
+}
+function storeAll(){
+ if(page!=='storage'||!atStation('storage')||!S.tray.length)return;
+ const count=S.tray.length;for(const t of S.tray){S.stock[t.mat]+=t.qty;S.stats.sorted++;xp(2+(t.rare?3:0))}
+ S.tray=[];selectedItem=null;save();render();toast(count+' 部品を置き場に保管した！');sound('good');
+}
+function storagePage(){
+ const n=S.tray.length;
+ $('main').innerHTML='<div class="head"><div><div class="eyebrow">工場 / ③ 部品置き場</div><h1>持ってきた部品を保管する</h1><p class="muted">ここに来るまで持ち物は空かない。素材ごとの箱に入れて、解体台へ戻ろう。</p></div><button data-goto="factory">← 工場へ戻る</button></div><div class="storage-arrival"><div><small>持ち物</small><strong>'+used()+' / '+cap()+' 枠</strong></div><div><small>保管できる部品</small><strong>'+n+' 個</strong></div><button class="primary" data-storeall '+(!n?'disabled':'')+'>部品を全部置く ('+n+'個)</button></div>'+trayHTML()+'<div class="panel section storage-bins"><div class="head"><div><h3>素材ごとの置き場</h3><small>持ち物を選んで、光っている箱を押すかドラッグして置く。</small></div></div><div class="bins">'+RAW.map(k=>'<button class="bin factory-bin" data-bin="'+k+'"><span class="bin-lip" style="--material:'+MAT[k].color+'"><span style="background:'+MAT[k].color+'"></span></span><b>'+MAT[k].name+'</b><small>在庫 '+num(S.stock[k])+' 個</small></button>').join('')+'</div></div><div class="carry-warning compact">'+(S.job||S.carryJob?'<button class="primary" data-goto="work">解体台まで歩いて戻る →</button>':'<button class="primary" data-goto="shipping">出荷口まで歩く →</button>')+'<button data-goto="factory">自分で歩く</button></div>';
+}
+
 function render(){
  renderStats();
  const layout=document.querySelector('.layout');layout.classList.toggle('floor-layout',page==='factory');layout.classList.toggle('station-layout',page!=='factory');
- $('locationLabel').textContent=({factory:'工場全体',work:'解体作業台',yard:'搬入口・廃品置き場',process:'加工機エリア',shipping:'出荷口',shop:'工具・設備店',orders:'依頼・実績',save:'設定・引き継ぎ'})[page]||'工場内';
+ $('locationLabel').textContent=({factory:'工場全体',work:'解体作業台',yard:'搬入口・廃品置き場',storage:'部品置き場',process:'加工機エリア',shipping:'出荷口',shop:'工具・設備店',orders:'依頼・実績',save:'設定・引き継ぎ'})[page]||'工場内';
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
  if(page==='work')prepareNext();
- ({factory:factoryFloor,work,yard,process:processPage,shipping:shippingPage,shop,orders:ordersPage,save:savePage}[page]||factoryFloor)();
+ ({factory:factoryFloor,work,yard,storage:storagePage,process:processPage,shipping:shippingPage,shop,orders:ordersPage,save:savePage}[page]||factoryFloor)();
  if(page==='factory')$('side').innerHTML='';else side();
  if(page==='work'&&selectedPart())setProgress(progress);
  updateBinFocus();
 }
-function changePage(p){stopHold();gesture=null;dragEnd(false);page=p;selectedItem=null;render();window.scrollTo(0,0)}
+function changePage(p){
+ if(WALK_STATIONS[p]){beginTravel(p);return}
+ stopWalk();stopHold();gesture=null;dragEnd(false);page=p;selectedItem=null;render();window.scrollTo(0,0);
+}
 function selectPart(id){if(!S.job)return;if(selected!==id){selected=id;progress=0}if(assist){const p=selectedPart();if(p&&p.deps.every(x=>S.job.done.includes(x)))tool=toolFor(p.kind)}render();sound()}
-function eligible(p){return p&&S.job&&p.deps.every(x=>S.job.done.includes(x))&&tool===toolFor(p.kind)&&S.tray.length<cap()}
+function eligible(p){return p&&S.job&&atStation('work')&&p.deps.every(x=>S.job.done.includes(x))&&tool===toolFor(p.kind)&&used()<cap()}
 function rate(p){const t=S.tools[tool],wear=tool==='hand'?1:t.wear===0?.45:.65+.35*t.wear/100;return (1+(t.lv-1)*.28)*wear*condition(S.job).speed*(p.kind==='bolt'?.75:p.kind==='grip'?.82:1)}
 function finishPart(){
  const p=selectedPart();if(!eligible(p))return;stopHold();gesture=null;const j=S.job;
@@ -273,11 +364,14 @@ function finishPart(){
 function advance(amount){const p=selectedPart();if(!eligible(p))return;setProgress(progress+amount*rate(p));if(progress>=1)finishPart()}
 function stopHold(){if(holdTimer!==null){clearInterval(holdTimer);holdTimer=null}}
 function sortItem(k,id=selectedItem){
- if(!id){toast('先にトレイから部品を選択');return}const i=S.tray.findIndex(x=>x.id===id);if(i<0)return;const t=S.tray[i];
+ if(page!=='storage'||!atStation('storage')){toast('置き場まで部品を運ぼう');return}if(!id){toast('先に持ち物から部品を選択');return}const i=S.tray.findIndex(x=>x.id===id);if(i<0)return;const t=S.tray[i];
  if(t.mat!==k){toast('違う素材の箱です。'+MAT[t.mat].name+' へ入れよう');sound('bad');return}
  S.stock[k]+=t.qty;S.tray.splice(i,1);S.stats.sorted++;selectedItem=null;xp(2+(t.rare?3:0));beltFlash={mat:k,qty:t.qty};clearTimeout(beltTimer);beltTimer=setTimeout(()=>{beltFlash=null;document.querySelectorAll('.belt-cargo').forEach(el=>el.remove())},1250);save();render();toast(MAT[k].name+' ＋'+t.qty);sound('good');
 }
-function startJob(i,c=0){const d=D[i];if(![0,1,2].includes(c))return;if(!d||S.job||S.lv<d.level||S.money<d.fee)return;S.money-=d.fee;S.job={type:i,seed:newSeed(),done:[],zone:0,condition:c};S.last=null;selected=null;tool='hand';progress=0;save();changePage('work');toast(d.name+' の解体を開始！')}
+function startJob(i,c=0){
+ const d=D[i];if(![0,1,2].includes(c)||!d||S.job||S.carryJob||used()>=cap()||!atStation('yard')||S.lv<d.level||S.money<d.fee)return;
+ S.money-=d.fee;S.carryJob={type:i,seed:newSeed(),condition:c};S.last=null;selected=null;tool='hand';progress=0;save();changePage('factory');toast(d.name+' を持ち上げた！ 解体台まで運ぼう');
+}
 function sell(k,n){if(!MAT[k])return;n=n==='all'?S.stock[k]:Math.min(S.stock[k],Number(n));if(!Number.isInteger(n)||n<=0)return;S.stock[k]-=n;const value=n*marketPrice(k);credit(value);save();render();toast(MAT[k].name+' を売却：◈ '+num(value));sound('good')}
 function doProcess(i){const r=RECIPE[i];if(!r||S.lv<r.level||S.stock[r.input]<r.n)return;const n=(S.process[i]||0)+S.station;if(n>=r.steps){S.stock[r.input]-=r.n;S.stock[r.out]+=r.m;S.process[i]=0;S.stats.processed++;xp(8+r.level);toast('加工完了：'+MAT[r.out].name+' ＋'+r.m);sound('good')}else{S.process[i]=n;sound()}save();render()}
 function claim(id){const q=makeOrders(S.orders.cycle,S.orders.level).find(x=>x.id===id);if(!q||S.orders.claimed.includes(id))return;if(q.kind==='mat'){if(S.stock[q.mat]<q.n)return;S.stock[q.mat]-=q.n}else if(S.stats.jobs-S.orders.base<q.n)return;S.orders.claimed.push(id);credit(q.reward);xp(q.xp);save();render();toast('依頼達成！ ◈ '+num(q.reward));sound('good')}
@@ -285,11 +379,15 @@ function dialog(title,body,action){const d=$('dialog');d.innerHTML='<h2>'+esc(ti
 function dataClick(e){
  const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
  if(d.page){changePage(d.page);return}if(d.goto){changePage(d.goto);return}
+ if(d.station&&page==='factory'){beginTravel(d.station);return}
+ if(d.interact!==undefined&&page==='factory'){const k=nearestStation();if(k)enterStation(k);return}
+ if(d.storeall!==undefined){storeAll();return}
+ if(d.ability){const k=d.ability;if(!['capacity','speed'].includes(k)||page!=='shop'||!atStation('shop'))return;const price=abilityPrice(k);if(S[k]<20&&S.money>=price){S.money-=price;S[k]++;save();render();toast(k==='capacity'?'持ち物が '+cap()+' 枠に増えた！':'移動速度 Lv.'+S.speed+' に強化！');sound('good')}return}
  if(b.id==='sound'){S.sound=!S.sound;save();renderStats();sound('good');return}
  if(d.zone!==undefined&&S.job){S.job.zone=Number(d.zone);selected=null;progress=0;save();render();return}
  if(d.tool){if(tool!==d.tool){tool=d.tool;progress=0}render();sound();return}
  if(d.assist!==undefined){assist=!assist;if(assist){selected=null;progress=0;prepareNext()}render();return}
- if(d.sortfocus!==undefined){const t=S.tray[0];if(!t){toast('まず解体台で部品を取り外そう');return}selectedItem=t.id;render();document.querySelector('.floor-sort')?.scrollIntoView({block:'nearest',behavior:'smooth'});return}
+ if(d.sortfocus!==undefined){beginTravel('storage');return}
  if(d.item){selectedItem=d.item;render();return}
  if(d.bin){sortItem(d.bin);return}
  if(d.job!==undefined){const [i,c]=d.job.split(':').map(Number);startJob(i,c||0);return}
@@ -315,7 +413,7 @@ document.addEventListener('pointerdown',e=>{
  const hit=e.target.closest('[data-part]');if(hit&&page==='work'){e.preventDefault();const id=hit.dataset.part;selectPart(id);const p=selectedPart(),point=svgPoint(e);if(!eligible(p)||!point)return;gesture={pid:e.pointerId,last:point,start:point,angle:Math.atan2(point.y-p.y,point.x-p.x),radius:Math.hypot(point.x-p.x,point.y-p.y),distance:0};return}
  if(e.target.closest('#action')&&!e.target.closest('#action').disabled){e.preventDefault();stopHold();holdTimer=setInterval(()=>advance(.038),50);advance(.045)}
 });
-function dragEnd(commit,e){if(!drag)return;const d=drag;drag=null;if(d.ghost)d.ghost.remove();document.querySelectorAll('.bin.over').forEach(b=>b.classList.remove('over'));if(commit&&e&&d.moved){const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-bin]');if(target){sortItem(target.dataset.bin,d.id);return}}if((page==='work'||page==='factory')&&commit){render()}}
+function dragEnd(commit,e){if(!drag)return;const d=drag;drag=null;if(d.ghost)d.ghost.remove();document.querySelectorAll('.bin.over').forEach(b=>b.classList.remove('over'));if(commit&&e&&d.moved){const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-bin]');if(target&&page==='storage'){sortItem(target.dataset.bin,d.id);return}}if((page==='work'||page==='factory'||page==='storage')&&commit){render()}}
 document.addEventListener('pointermove',e=>{
  if(drag&&e.pointerId===drag.pid){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5){drag.moved=true;if(!drag.ghost){drag.ghost=document.createElement('div');drag.ghost.className='ghost';drag.ghost.textContent=S.tray.find(t=>t.id===drag.id)?.name||'部品';document.body.append(drag.ghost)}drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';document.querySelectorAll('.bin').forEach(b=>b.classList.toggle('over',b===document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-bin]')))}return}
  if(!gesture||gesture.pid!==e.pointerId)return;const p=selectedPart(),pos=svgPoint(e);if(!eligible(p)||!pos){gesture=null;return}
@@ -330,4 +428,4 @@ document.addEventListener('pointercancel',e=>{gesture=null;stopHold();dragEnd(fa
 window.addEventListener('blur',()=>{gesture=null;stopHold();dragEnd(false)});
 document.addEventListener('keydown',e=>{const p=e.target.closest('[data-part]');if(p&&(e.key==='Enter'||e.key===' ')){e.preventDefault();selectPart(p.dataset.part);$('action')?.focus()}});
 window.addEventListener('pagehide',()=>{stopHold();save()});
-render();if(saveWarning)toast('保存データを確認できません。引き継ぎコードを利用できます。');else save();
+render();walkControls();if(saveWarning)toast('保存データを確認できません。引き継ぎコードを利用できます。');else save();
