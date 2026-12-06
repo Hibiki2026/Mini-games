@@ -14,7 +14,8 @@ mount.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(47,960/560,0.1,220);
 const world=new THREE.Group(),machines=new THREE.Group(),marbles=new THREE.Group();
-const playSpace=new THREE.Group();playSpace.rotation.x=-Math.PI/2;playSpace.add(machines,marbles);scene.add(world,playSpace);
+const playSpace=new THREE.Group();playSpace.rotation.x=-Math.PI/2;playSpace.add(marbles);scene.add(world,playSpace,machines);
+// Machine models live in world space instead of inheriting floor rotations.
 scene.add(new THREE.HemisphereLight(0xe9f3ff,0x364253,2.2));
 const sun=new THREE.DirectionalLight(0xffecd6,3);
 sun.position.set(-9,16,22);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
@@ -83,7 +84,7 @@ function environment(){
 
 function drawPiece(p){
  const g=new THREE.Group();machines.add(g);
- g.position.set(p.x-21,13-p.y,.42);g.rotation.z=-p.rot*Math.PI/2;g.scale.setScalar(1.65);
+ g.position.set(p.x-21,.42,p.y-13);g.rotation.x=-Math.PI/2;g.rotation.z=-p.rot*Math.PI/2;g.scale.setScalar(1.65);
  const timber=mat(0xc99c6a,.07,.79),edge=mat(0x865a38,.12,.68),steel=mat(0xa9b4b8,.7,.33),rubber=mat(0x37424a,.2,.85),stripe=mat(0xeac269,.22,.55);
  const t=p.type;
  // Warm, hand-built construction materials instead of glowing UI symbols.
@@ -129,6 +130,9 @@ function drawPiece(p){
   disk(g,rubber,0,0,.41,.19,.065);
  }
  for(const x of [-.38,.38])for(const y of [-.37,.37]){ball(g,steel,x,y,.29,.032);}
+ // Non-translucent support plate ensures that every placed machine remains visible.
+ block(g,timber,0,0,-.33,1.08,1.08,.16);
+ const labelPlate=block(g,edge,0,-.42,-.2,.72,.1,.09);
 }
 
 const floating=[],ballMaterial=new THREE.MeshPhysicalMaterial({color:0x96edff,metalness:.55,roughness:.12,clearcoat:1,clearcoatRoughness:.08});
@@ -136,7 +140,7 @@ let previous='',cameraTarget=new THREE.Vector3(-8,0,-3),pointer=null,down=null,f
 function sync(){
  const pieces=api.state.placed;
  const sig=JSON.stringify(pieces);
- if(sig!==previous){previous=sig;while(machines.children.length)machines.remove(machines.children[0]);pieces.forEach(drawPiece);showCount();}
+ if(sig!==previous){previous=sig;while(machines.children.length)machines.remove(machines.children[0]);for(const piece of pieces){try{drawPiece(piece)}catch(err){console.error('Pitagora 3D piece failure',piece,err)}}showCount();}
  const balls=api.balls();
  while(floating.length<balls.length){const o=ball(marbles,ballMaterial,0,0,1.6,.21);floating.push(o)}
  for(let i=0;i<floating.length;i++){
@@ -268,7 +272,7 @@ document.addEventListener('pointercancel',e=>{if(shopDrag&&e.pointerId===shopDra
 const pieceCount=document.createElement('div');pieceCount.id='pit-piece-count';pieceCount.setAttribute('role','status');
 pieceCount.style.cssText='position:absolute;top:12px;left:12px;z-index:12;background:#112c35e9;color:#fff;border:1px solid #6c958e;padding:7px 12px;border-radius:10px;font-size:13px;pointer-events:none';
 mount.appendChild(pieceCount);
-function showCount(){pieceCount.textContent='配置済み '+api.state.placed.length+' 個';}
+function showCount(){const saved=api.state.placed.length,drawn=machines.children.length;pieceCount.textContent='配置 '+saved+' / 3D表示 '+drawn+' 個';pieceCount.style.borderColor=saved===drawn?'#6c958e':'#ff5875';}
 function focusOn(p){
  if(!p)return;
  panX=p.gx-21;panZ=p.gy-13;zoom=Math.min(zoom,24);
@@ -302,4 +306,4 @@ const obs=new ResizeObserver(()=>{const r=mount.getBoundingClientRect();if(r.wid
 let lastTime=performance.now();
 function animate(t){const dt=Math.min(.05,(t-lastTime)/1000);lastTime=t;const balls=sync();for(const b of toolDock.children)b.classList.toggle('active',b.dataset.tool===api.getSelected());flashRing.visible=!!focusPosition&&t<focusUntil;if(flashRing.visible){flashRing.position.copy(focusPosition);flashRing.scale.setScalar(1+.19*Math.sin(t*.012));flashRing.material.opacity=Math.max(.1,(focusUntil-t)/1700);}updateCamera(dt,balls);renderer.render(scene,camera);requestAnimationFrame(animate)}requestAnimationFrame(animate);
 api.showGenerated=(pieces)=>{if(pieces?.length){const xx=pieces.reduce((n,p)=>n+p.x,0)/pieces.length,yy=pieces.reduce((n,p)=>n+p.y,0)/pieces.length;panX=xx-21;panZ=yy-13;zoom=30;follow=false;followButton.textContent='🎥 追跡 OFF';}placementMode=true;updateModeButton();};
-showCount();api.toast('道具を選んで床をタップ／ドラッグで配置。配置数は画面左上に表示。');
+showCount();api.toast('道具を配置すると左上に配置数と3D描画数を表示します。');
