@@ -1,5 +1,6 @@
 'use strict';
 const games=[
+{id:'scrap-works',name:'SCRAP WORKS / 廃品解体',category:'simulation',color:'#b99c5a55',thumbnail:'assets/thumbnails/scrap-works.svg',description:'ネジを外し、部品を分別・加工・出荷。巨大な工場を解体できる職人を目指そう。'},
 {id:'shogi',name:'将棋',category:'puzzle',color:'#ad803e55',src:'games/board-games/index.html?game=shogi',description:'木の駒を動かし、持ち駒を使ってCPUの王を詰ませよう。'},
 {id:'othello',name:'オセロ',category:'puzzle',color:'#23835b55',src:'games/board-games/index.html?game=othello',description:'黒と白の石を挟んで裏返す。CPUとの読み合いに挑戦。'},
 {id:'chess',name:'チェス',category:'puzzle',color:'#8396bf55',src:'games/board-games/index.html?game=chess',description:'キングを守りながら、相手をチェックメイト。'},

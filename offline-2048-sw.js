@@ -2,9 +2,10 @@
 // Cache only public static files. Saved games remain in browser storage.
 const ROOT=self.registration.scope;
 const PREFIX='mini-games-2048:'+ROOT+':';
-const CACHE=PREFIX+'offline-v3';
-const required=['index.html','app.js?v=auto-continuity-offline3','style.css?v=thumbs2','games/2048/index.html','games/game-sidebar.css?v=2','games/rankings.js?v=3','games/ranking-config.js?v=1','manifest.webmanifest'];
+const CACHE=PREFIX+'offline-v4';
+const required=['index.html','app.js?v=scrap-works1','style.css?v=thumbs2','games/2048/index.html','games/game-sidebar.css?v=2','games/rankings.js?v=3','games/ranking-config.js?v=1','manifest.webmanifest'];
 const optional=[
+  'games/scrap-works/index.html','games/scrap-works/style.css?v=1','games/scrap-works/game.js?v=1','assets/thumbnails/scrap-works.svg',
   'assets/icons/favicon.svg','assets/icons/icon-32.png','assets/icons/icon-180.png','assets/icons/icon-192.png','assets/icons/icon-512.png',
   ...['2048','floppy-bird','pacman','chess','suika','floppy2048','garden-gnome','shogi','block-blast','othello','tetris'].map(x=>'assets/thumbnails/'+x+'.jpg')
 ];
@@ -17,6 +18,7 @@ function cacheKey(request){
   if(request.mode==='navigate'){
     if(url.pathname===new URL(ROOT).pathname||url.pathname===new URL('index.html',ROOT).pathname)return absolute('index.html');
     if(url.pathname===new URL('games/2048/',ROOT).pathname||url.pathname===new URL('games/2048/index.html',ROOT).pathname)return absolute('games/2048/index.html');
+    if(url.pathname===new URL('games/scrap-works/',ROOT).pathname||url.pathname===new URL('games/scrap-works/index.html',ROOT).pathname)return absolute('games/scrap-works/index.html');
     return null;
   }
   return assets.has(url.href)?url.href:null;
