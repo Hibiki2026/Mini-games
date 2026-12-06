@@ -82,6 +82,17 @@ function environment(){
  label.rotation.y=Math.PI/10;
 }
 
+const generatedNames=['ramp','bumper','spring','booster','spinner','magnet','splitter','portal','multiplier','collector'];
+const generatedTextureCache=new Map();
+function generatedTexture(id){
+ if(!window.PitagoraToolSprite)return null;
+ const index=generatedNames.indexOf(id);if(index<0)return null;
+ if(generatedTextureCache.has(id))return generatedTextureCache.get(id);
+ const tex=new THREE.TextureLoader().load(window.PitagoraToolSprite);
+ tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=THREE.ClampToEdgeWrapping;tex.wrapT=THREE.ClampToEdgeWrapping;
+ tex.repeat.set(.25,1/3);tex.offset.set(index%4*.25,1-(Math.floor(index/4)+1)/3);
+ generatedTextureCache.set(id,tex);return tex;
+}
 function drawPiece(p){
  const g=new THREE.Group();machines.add(g);
  g.position.set(p.x-21,.42,p.y-13);g.rotation.x=-Math.PI/2;g.rotation.z=-p.rot*Math.PI/2;g.scale.setScalar(1.65);
@@ -133,6 +144,12 @@ function drawPiece(p){
  // Non-translucent support plate ensures that every placed machine remains visible.
  block(g,timber,0,0,-.16,1.08,1.08,.16);
  const labelPlate=block(g,edge,0,-.42,.04,.72,.1,.09);
+ // Generated tool artwork appears as a printed surface on each physical model.
+ const image=generatedTexture(t);
+ if(image){
+  const surface=new THREE.Mesh(new THREE.PlaneGeometry(.73,.61),new THREE.MeshBasicMaterial({map:image,side:THREE.DoubleSide,depthWrite:false}));
+  surface.position.set(0,.04,.57);g.add(surface);
+ }
 }
 
 const floating=[],ballMaterial=new THREE.MeshPhysicalMaterial({color:0x96edff,metalness:.55,roughness:.12,clearcoat:1,clearcoatRoughness:.08});
