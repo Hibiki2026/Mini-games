@@ -12,7 +12,7 @@ renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
 mount.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
-const camera=new THREE.PerspectiveCamera(47,960/560,0.1,130);
+const camera=new THREE.PerspectiveCamera(47,960/560,0.1,220);
 const world=new THREE.Group(),machines=new THREE.Group(),marbles=new THREE.Group();
 const playSpace=new THREE.Group();playSpace.rotation.x=-Math.PI/2;playSpace.add(machines,marbles);scene.add(world,playSpace);
 scene.add(new THREE.HemisphereLight(0xe9f3ff,0x364253,2.2));
@@ -28,7 +28,7 @@ function block(parent,m,x,y,z,w,h,d){const o=obj(cube,m,parent,x,y,z);o.scale.se
 function ball(parent,m,x,y,z,r){const o=obj(sph,m,parent,x,y,z);o.scale.setScalar(r);return o;}
 function rod(parent,m,a,b,r=.08){const va=new THREE.Vector3(...a),vb=new THREE.Vector3(...b);const d=vb.clone().sub(va);const o=obj(new THREE.CylinderGeometry(r,r,d.length(),10),m,parent,...va.clone().add(vb).multiplyScalar(.5).toArray());o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return o;}
 function disk(parent,m,x,y,z,r,depth=.7){const o=obj(new THREE.CylinderGeometry(r,r,depth,24),m,parent,x,y,z);o.rotation.x=Math.PI/2;return o;}
-let theme='home',follow=false,view=false,azimuth=.35,elevation=.93,zoom=35;
+let theme='home',follow=false,view=false,azimuth=.42,elevation=1.02,zoom=52,panX=0,panZ=0;
 const userSettings='pitagora_3d_settings_v2';
 try{const p=JSON.parse(localStorage.getItem(userSettings)||'{}');theme=p.theme||theme;follow=!!p.follow;}catch{}
 const themes={home:'家',school:'教室',festival:'文化祭の教室',studio:'撮影スタジオ',road:'道路'};
@@ -36,45 +36,53 @@ function saveSettings(){try{localStorage.setItem(userSettings,JSON.stringify({th
 function signage(text,x,y,z=0){const c=document.createElement('canvas');c.width=512;c.height=160;const g=c.getContext('2d');g.fillStyle='#123044';g.fillRect(0,0,512,160);g.strokeStyle='#62d9e2';g.lineWidth=9;g.strokeRect(8,8,496,144);g.font='bold 58px sans-serif';g.fillStyle='#f4fbff';g.textAlign='center';g.textBaseline='middle';g.fillText(text,256,81,475);const t=new THREE.CanvasTexture(c);obj(new THREE.PlaneGeometry(4.8,1.5),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide}),world,x,y,z);}
 function environment(){
  while(world.children.length)world.remove(world.children[0]);
- const colors={home:[0xf3dfc6,0xc99e6d,0x9e704d],school:[0xe4edf1,0xc6c6b4,0x72969b],festival:[0xffdcd6,0xd3b092,0xe2798e],studio:[0x41475c,0x414451,0x9b7aff],road:[0xc6dce8,0x515865,0xfed174]};
- const [wall,floor,accent]=colors[theme]||colors.home;
- scene.background=new THREE.Color(theme==='road'?0x99d4f2:theme==='studio'?0x10192c:0x32465b);
- scene.fog=new THREE.Fog(scene.background,62,140);
- const wm=mat(wall),fm=mat(floor),am=mat(accent);
- block(world,fm,0,-.22,0,38,.4,29);
- // Build freely across the room floor; only the outer room is decorated.
- if(theme!=='road'){
-  block(world,wm,0,5,-14.4,38,10,.36);
-  block(world,wm,-18.6,5,0,.36,10,29);
-  block(world,wm,18.6,5,0,.36,10,29);
- }
- // Light floor grid is just an alignment aid, not a raised or restricted board.
- for(let x=-11;x<=11;x++)rod(world,M.frame,[x,0.022,-7],[x,0.022,7],.008);
- for(let z=-7;z<=7;z++)rod(world,M.frame,[-12,0.022,z],[12,0.022,z],.008);
+ const palette={home:[0xc9a47f,0xe7cb9f,0x70513c],school:[0xc5b8a0,0xdfd7c5,0x717a7b],festival:[0xcba983,0xe6d2ac,0x986e43],studio:[0x565766,0x777987,0x303748],road:[0x4e5965,0x7b8791,0xf1d18a]};
+ const [floor,trim,accent]=palette[theme]||palette.home;
+ scene.background=new THREE.Color(theme==='road'?0xb2d2df:theme==='studio'?0x293342:0xc4d8d8);
+ scene.fog=new THREE.Fog(scene.background,90,180);
+ const fm=mat(floor,.08,.83),tm=mat(trim,.15,.75),am=mat(accent,.2,.6);
+ block(world,fm,0,-.3,0,60,.45,45);
+ // Open floor with no enclosing walls or persistent placement grid.
  if(theme==='home'){
-  block(world,am,-15,1.05,8,5,1.6,3.4);block(world,wm,-15,2.1,7.7,5,1.1,1);
-  block(world,am,15,1.1,8,4.8,1.7,3.5);
-  block(world,M.green,-16,1,-7,1.3,1.8,1.3);
-  block(world,M.gold,-13,1.8,-9,4,1.1,2);
-  signage('HOME LAB',0,6,-14.1);
- } else if(theme==='school'||theme==='festival'){
-  for(const x of [-15,15])for(const z of [-8,0,8]){block(world,am,x,.95,z,2.8,.22,2);for(const dx of [-1,1])block(world,M.frame,x+dx,.47,z,.12,.85,.12);}
-  block(world,mat(0x255347),0,5.7,-14.1,10,3,.2);
-  signage(theme==='school'?'SCIENCE CLASS':'文化祭 ピタゴラ',0,8,-14.0);
-  if(theme==='festival'){for(let x=-17;x<=17;x+=1.4)ball(world,[M.pink,M.gold,M.cyan,M.green][Math.abs(Math.round(x))%4],x,8,-12.9,.28);for(const z of [-12,12])for(let x=-17;x<=17;x+=3.5)ball(world,M.gold,x,7,z,.17);}
- } else if(theme==='studio'){
-  for(const x of [-16,16]){rod(world,M.frame,[x,0.2,-4],[x,6,-4],.12);ball(world,M.white,x,6,-4,1.2);}
-  for(let x=-15;x<=15;x+=3)ball(world,M.cyan,x,8,-13.5,.18);
-  signage('STUDIO / TAKE 01',0,8,-14);
- } else {
-  for(let z=-12;z<=12;z+=3)block(world,M.gold,0,.03,z,2,.04,.28);
-  for(const x of [-17,17])for(let z=-12;z<=12;z+=6){block(world,wm,x,2,z,2.5,4,2);}
-  signage('ROAD MACHINE',0,7,-14);
+  for(const x of [-28,28]){block(world,am,x,.5,-17,2.5,1,4);block(world,tm,x,1.6,-17,2.5,1.1,2);}
+  block(world,tm,-25,.45,17,5,.65,3);block(world,am,25,.45,17,5,.65,3);
+  block(world,M.green,-25,1.2,-17,.8,1.6,.8);
+ }else if(theme==='school'||theme==='festival'){
+  // Desks and festival craft materials stay outside the usable build area.
+  for(const x of [-26,26])for(const z of [-17,-11,11,17]){
+   block(world,tm,x,1.1,z,2.7,.22,1.5);
+   for(const dx of [-1.05,1.05])block(world,am,x+dx,.53,z,.12,1.02,.12);
+  }
+  if(theme==='festival'){
+   for(const x of [-27,27]){block(world,tm,x,.45,5,3,.85,2);block(world,am,x,1.05,5,2.2,.18,1.6);}
+   // No hanging spheres, dots, confetti or temporary guide markers.
+   block(world,mat(0xe4b875),-25,1.6,-18,3.5,.15,.2);
+  }
+ }else if(theme==='studio'){
+  for(const x of [-27,27]){
+   rod(world,M.frame,[x,0,-16],[x,4.6,-16],.1);
+   block(world,M.white,x,4.5,-16,2.2,.2,1.4);
+  }
+  block(world,am,0,.15,-20,21,.12,1);
+ }else{
+  for(let x=-28;x<=28;x+=7)block(world,am,x,-.045,-19,3,.025,.16);
+  for(const x of [-27,27])for(const z of [-16,16])block(world,tm,x,.8,z,2.1,1.4,2.1);
  }
+ // Start machine is never part of the placement grid and remains obvious.
+ const sx=2-21,sz=2-13;
+ const stand=new THREE.Group();stand.position.set(sx,0,sz);world.add(stand);
+ block(stand,M.frame,0,.23,0,1.8,.45,1.25);
+ block(stand,M.gold,0,.55,0,1.75,.13,.92);
+ block(stand,M.dark,-.35,.9,0,.7,.62,.68);
+ ball(stand,M.cyan,-.35,1.3,0,.29);
+ rod(stand,M.gold,[-.1,.72,0],[.75,.72,0],.11);
+ const flag=new THREE.CanvasTexture((()=>{const c=document.createElement('canvas');c.width=512;c.height=160;const g=c.getContext('2d');g.fillStyle='#243a43';g.fillRect(0,0,512,160);g.fillStyle='#fff9e2';g.font='bold 78px sans-serif';g.textAlign='center';g.fillText('START ▶',256,115);return c})());
+ const label=obj(new THREE.PlaneGeometry(2.65,.83),new THREE.MeshBasicMaterial({map:flag,transparent:true,side:THREE.DoubleSide}),stand,0,1.95,0);
+ label.rotation.y=Math.PI/10;
 }
 
 function drawPiece(p){
- const x=p.x*40/40-12,y=7-p.y*40/40;
+ const x=p.x-21,y=13-p.y;
  const g=new THREE.Group();machines.add(g);g.position.set(x,y,0.85);
  g.rotation.z=-p.rot*Math.PI/2;
  const t=p.type;
@@ -98,13 +106,13 @@ function sync(){
  const balls=api.balls();
  while(floating.length<balls.length){const o=ball(marbles,ballMaterial,0,0,1.6,.21);floating.push(o)}
  for(let i=0;i<floating.length;i++){
-   const b=balls[i],o=floating[i];if(!b){o.visible=false;continue;}o.visible=true;o.position.set(b.x/40-12,7-b.y/40,1.6);o.rotation.x+=.02;o.rotation.z+=.03;
+   const b=balls[i],o=floating[i];if(!b){o.visible=false;continue;}o.visible=true;o.position.set(b.x/40-21,13-b.y/40,1.6);o.rotation.x+=.02;o.rotation.z+=.03;
  }
  return balls;
 }
 function updateCamera(dt,balls){
- if(follow&&balls.length){const b=balls[0];cameraTarget.lerp(new THREE.Vector3(b.x/40-12,.5,b.y/40-7),Math.min(1,dt*3));}
- else cameraTarget.lerp(new THREE.Vector3(0,0,0),Math.min(1,dt*2));
+ if(follow&&balls.length){const b=balls[0];cameraTarget.lerp(new THREE.Vector3(b.x/40-21,.5,b.y/40-13),Math.min(1,dt*3));}
+ else cameraTarget.lerp(new THREE.Vector3(panX,0,panZ),Math.min(1,dt*2));
  const pitch=Math.max(.23,Math.min(1.43,elevation));
  const distance=follow?Math.min(zoom,19):zoom;
  const pos=new THREE.Vector3(cameraTarget.x+distance*Math.sin(azimuth)*Math.cos(pitch),cameraTarget.y+distance*Math.sin(pitch),cameraTarget.z+distance*Math.cos(azimuth)*Math.cos(pitch));
@@ -112,7 +120,7 @@ function updateCamera(dt,balls){
 }
 
 const raycaster=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),-.85),hit=new THREE.Vector3();
-function cell(e){const r=renderer.domElement.getBoundingClientRect();const ndc=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));raycaster.setFromCamera(ndc,camera);if(!raycaster.ray.intersectPlane(plane,hit))return null;return {gx:Math.round(hit.x+12),gy:Math.round(hit.z+7)};}
+function cell(e){const r=renderer.domElement.getBoundingClientRect();const ndc=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));raycaster.setFromCamera(ndc,camera);if(!raycaster.ray.intersectPlane(plane,hit))return null;return {gx:Math.round(hit.x+21),gy:Math.round(hit.z+13)};}
 const screen=renderer.domElement;
 const ghost=new THREE.Group();playSpace.add(ghost);
 const allowedMaterial=new THREE.MeshBasicMaterial({color:0x40ff92,transparent:true,opacity:.42,depthWrite:false,side:THREE.DoubleSide});
@@ -127,7 +135,7 @@ function validCell(p,except=-1){return !!p&&api.canPlace(p.gx,p.gy,except);}
 function preview(p,except=-1){
  if(!p){ghost.visible=false;return;}
  const valid=validCell(p,except);
- ghost.visible=true;ghost.position.set(p.gx-12,7-p.gy,0);
+ ghost.visible=true;ghost.position.set(p.gx-21,13-p.gy,0);
  indicator.material=valid?allowedMaterial:deniedMaterial;
  ring.material.color.setHex(valid?0x40ff92:0xff4259);
  return valid;
@@ -140,15 +148,15 @@ screen.addEventListener('pointerdown',e=>{
  const p=pointerCell(e);
  const idx=p?api.find(p.gx,p.gy):-1;
  if(idx>=0&&e.button!==2){startDrag(p,p,e);}
- else if(e.button===2){drag={camera:true,point:p,startX:e.clientX,startY:e.clientY};}
- else{drag={camera:true,point:p,startX:e.clientX,startY:e.clientY};}
+ else if(e.button===2){drag={camera:true,pan:true,point:p,startX:e.clientX,startY:e.clientY};}
+ else{drag={camera:true,pan:e.shiftKey,point:p,startX:e.clientX,startY:e.clientY};}
 });
 screen.addEventListener('pointermove',e=>{
  if(!drag){preview(pointerCell(e));return;}
  const dx=e.clientX-drag.startX,dy=e.clientY-drag.startY;
  if(Math.abs(dx)+Math.abs(dy)>5)drag.moved=true;
  if(drag.camera){
-  if(drag.moved){azimuth+=dx*.008;elevation=Math.max(.23,Math.min(1.43,elevation+dy*.006));drag.startX=e.clientX;drag.startY=e.clientY;}
+  if(drag.moved){if(drag.pan){panX-=dx*.045;panZ-=dy*.045;}else{azimuth+=dx*.008;elevation=Math.max(.23,Math.min(1.43,elevation+dy*.006));}drag.startX=e.clientX;drag.startY=e.clientY;}
   if(!drag.moved)preview(pointerCell(e));
  } else {
   drag.point=pointerCell(e);
@@ -168,7 +176,7 @@ screen.addEventListener('pointerup',e=>{
 screen.addEventListener('pointercancel',()=>{drag=null;ghost.visible=false;});
 screen.addEventListener('pointerleave',()=>{if(!drag)ghost.visible=false});
 screen.addEventListener('contextmenu',e=>e.preventDefault());
-screen.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(13,Math.min(61,zoom+e.deltaY*.025));},{passive:false});
+screen.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(9,Math.min(115,zoom+e.deltaY*.045));},{passive:false});
 // Drag a tool from the shop directly onto an empty spot on the room floor.
 const catalog=document.getElementById('catalog');
 let shopDrag=null;
@@ -199,14 +207,19 @@ document.addEventListener('pointerup',e=>{
 const toolbar=document.querySelector('.toolbar'),followButton=document.createElement('button'),resetCamera=document.createElement('button'),themeLabel=document.createElement('label'),themeSelect=document.createElement('select');
 followButton.textContent='🎥 追跡 '+(follow?'ON':'OFF');resetCamera.textContent='🎯 視点を戻す';
 followButton.onclick=()=>{follow=!follow;saveSettings();followButton.textContent='🎥 追跡 '+(follow?'ON':'OFF');followButton.classList.toggle('active',follow);};
-resetCamera.onclick=()=>{azimuth=.35;elevation=.93;zoom=35;cameraTarget.set(0,0,0)};
+resetCamera.onclick=()=>{azimuth=.42;elevation=1.02;zoom=52;panX=0;panZ=0;cameraTarget.set(0,0,0)};
 themeLabel.textContent='🏠 ステージ ';themeLabel.className='themePicker';themeLabel.append(themeSelect);
 for(const [id,title] of Object.entries(themes)){const o=document.createElement('option');o.value=id;o.textContent=title;themeSelect.append(o)}
 themeSelect.value=theme;themeSelect.onchange=()=>{theme=themeSelect.value;saveSettings();environment();};
-toolbar.append(followButton,resetCamera,themeLabel);
+const zoomIn=document.createElement('button'),zoomOut=document.createElement('button'),panHelp=document.createElement('span');
+zoomIn.textContent='＋ 拡大';zoomOut.textContent='－ 縮小';
+zoomIn.onclick=()=>{zoom=Math.max(9,zoom*.78)};
+zoomOut.onclick=()=>{zoom=Math.min(115,zoom*1.28)};
+panHelp.textContent='Shift＋ドラッグで床を移動';panHelp.className='mini';
+toolbar.append(followButton,resetCamera,zoomIn,zoomOut,themeLabel,panHelp);
 const css=document.createElement('style');css.textContent='#pit3d{width:100%;aspect-ratio:12/7;border-radius:12px;overflow:hidden;background:#0a1a2b;touch-action:none}#pit3d canvas{width:100%!important;height:100%!important;display:block;touch-action:none;cursor:grab}.themePicker{display:inline-flex;align-items:center;gap:7px;color:#d8f1fc;font-size:13px}.themePicker select{background:#153348;border:1px solid #356078;border-radius:8px;padding:7px;color:#fff}.canvasbox>#field{display:none!important}.hint{display:none}';document.head.append(css);
 environment();followButton.classList.toggle('active',follow);
 const obs=new ResizeObserver(()=>{const r=mount.getBoundingClientRect();if(r.width<30)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();});obs.observe(mount);
 let lastTime=performance.now();
 function animate(t){const dt=Math.min(.05,(t-lastTime)/1000);lastTime=t;const balls=sync();updateCamera(dt,balls);renderer.render(scene,camera);requestAnimationFrame(animate)}requestAnimationFrame(animate);
-api.toast('3D床モード｜道具をドラッグで移動（緑=設置OK / 赤=不可）｜空き床ドラッグで視点移動');
+api.toast('広いフロアで制作｜ドラッグで装置移動・Shift＋ドラッグで視点移動・＋－でズーム');
