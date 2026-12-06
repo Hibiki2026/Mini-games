@@ -1,0 +1,16 @@
+.hub-lobby{position:relative;min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 8% 0%,#2d4438 0,transparent 45%),var(--bg)}
+.hub-lobby[hidden],.hub-player[hidden],.hub-fx[hidden],.stage-status[hidden]{display:none!important}
+body.hub-running{overflow:hidden;overscroll-behavior:none}
+.hub-running .hub-lobby{position:fixed;z-index:20;inset:0;overflow:auto;overscroll-behavior:none;pointer-events:none}
+.hub-player{position:fixed;z-index:10;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr);background:#131e1b}
+.player-toolbar{display:flex;align-items:center;gap:.75rem;min-height:42px;padding:max(.25rem,env(safe-area-inset-top)) max(.65rem,env(safe-area-inset-right)) .25rem max(.65rem,env(safe-area-inset-left));border-bottom:1px solid #48594e;color:#dce8da;background:#1f3028;font-size:.78rem}
+.player-toolbar button,.player-toolbar a{white-space:nowrap;line-height:1;min-height:34px;display:inline-flex;align-items:center;padding:.35rem .62rem;border-radius:.45rem;border:1px solid #5a725f;color:#fff2cb;background:#2c4135;font:inherit;text-decoration:none;cursor:pointer}
+.player-toolbar button:focus-visible,.player-toolbar a:focus-visible{outline:2px solid #efc06a;outline-offset:2px}
+#hub-game-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:750}
+.hub-stage{position:relative;display:grid;place-items:center;min-height:0;overflow:hidden}
+.hub-stage iframe{position:absolute;display:block;inset:0;width:100%;height:100%;border:0;background:#131e1b}
+.stage-status{z-index:1;position:relative;padding:.65rem 1rem;border:1px solid #597969;border-radius:.6rem;color:#e9edd7;background:#20362c;font-size:.85rem;pointer-events:none}
+.hub-fx{position:fixed;inset:0;z-index:30;pointer-events:none;overflow:hidden}
+.fx-fastener{position:absolute;width:1.2rem;height:1.2rem;margin:-.6rem 0 0 -.6rem;display:grid;place-items:center;opacity:0;border-radius:50%;background:radial-gradient(circle at 32% 26%,#f8f2d1,#b1b7a6 43%,#4c624f 73%);box-shadow:0 .15rem .3rem #0c1914,0 0 0 1px #28392f}
+.fx-fastener::before,.fx-fastener::after{content:"";position:absolute;width:60%;height:2px;background:#405049;border-radius:1px}
+.fx-fastener::after{rotate:90deg}

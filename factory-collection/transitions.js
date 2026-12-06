@@ -1,0 +1,175 @@
+import { press } from './press.js?v=1';
+import { cloth } from './cloth.js?v=1';
+
+const lobby = document.querySelector('#hub-lobby');
+const player = document.querySelector('#hub-player');
+const stage = document.querySelector('#hub-stage');
+const layer = document.querySelector('#hub-fx');
+const status = document.querySelector('#stage-status');
+const back = document.querySelector('#hub-return');
+const direct = document.querySelector('#hub-direct');
+const title = document.querySelector('#hub-game-title');
+const effects = new Map([['gashan', press], ['scrap-works', dismantle], ['deep-clean', cloth]]);
+const links = new Map([...document.querySelectorAll('a.play[data-game]')].map(link => [link.dataset.game, link]));
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+let session = null;
+let savedScroll = 0;
+
+function animation(node, frames, options, signal) {
+  if (signal.aborted) return Promise.resolve();
+  const effect = node.animate(frames, options);
+  signal.addEventListener('abort', () => effect.cancel(), { once: true });
+  return effect.finished.catch(() => {});
+}
+
+async function dismantle({lobby, layer, signal, origin}) {
+  const candidates = [...lobby.querySelectorAll('.play, #save-help, .card img, .card-body h2, .card-body .tag, .card-body .desc, .hero p, .hero h1, details summary, footer, .brand')];
+  const parts = candidates.filter(node => {
+    const r = node.getBoundingClientRect();
+    return r.height && r.bottom > 0 && r.top < innerHeight && r.left < innerWidth;
+  });
+  parts.sort((a,b) => {
+    if (a === origin) return -1;
+    if (b === origin) return 1;
+    const rank = node => node.matches('.play, #save-help, summary') ? 0 : node.matches('img, h2') ? 1 : 2;
+    return rank(a) - rank(b);
+  });
+  await Promise.all(parts.map((part,i) => {
+    const r = part.getBoundingClientRect();
+    const bolt = document.createElement('i');
+    const side = i % 2 ? -1 : 1;
+    const delay = i * Math.min(90, 940 / Math.max(1, parts.length - 1));
+    bolt.className = 'fx-fastener';
+    bolt.style.left = Math.max(12, Math.min(innerWidth-12, r.right-10)) + 'px';
+    bolt.style.top = Math.max(12, Math.min(innerHeight-12, r.top+12)) + 'px';
+    layer.append(bolt);
+    return Promise.all([
+      animation(bolt,[
+        {opacity:0,transform:'rotate(0) scale(.6)'},
+        {opacity:1,transform:'rotate(120deg) scale(1) translateY(-3px)',offset:.46},
+        {opacity:0,transform:`translate(${side * 90}px,-90px) rotate(330deg) scale(.6)`}
+      ],{delay,duration:250,easing:'ease-out',fill:'both'},signal).then(() => bolt.remove()),
+      animation(part,[
+        {opacity:1,transform:'translate(0,0)'},
+        {opacity:1,transform:`translate(${-side * 5}px,-5px) rotate(${-side * 3}deg)`,offset:.22},
+        {opacity:0,transform:`translate(${side * (innerWidth*.72+80)}px,-110px) rotate(${side*32}deg)`}
+      ],{delay:delay+80,duration:305,easing:'cubic-bezier(.42,0,.6,1)',fill:'forwards'},signal)
+    ]);
+  }));
+  if (signal.aborted) return;
+  await animation(lobby,[
+    {clipPath:'inset(0 0 0 0 round 0)'},
+    {clipPath:'inset(0 2% 9% 2% round 1.5rem)',offset:.24},
+    {clipPath:'inset(0 9% 100% 9% round 2.5rem)'}
+  ],{duration:270,easing:'cubic-bezier(.35,0,.6,1)',fill:'forwards'},signal);
+}
+
+function start(key, { animate = false, origin = null } = {}) {
+  if (!links.has(key) || (session && session.key === key)) return;
+  if (session) showLobby(false);
+  const link = links.get(key);
+  savedScroll = window.scrollY;
+  const controller = new AbortController();
+  const active = { key, link, controller, isReady: false, timer: null };
+  const { signal } = controller;
+  session = active;
+  title.textContent = link.getAttribute('aria-label').replace(/を遊ぶ$/, '');
+  direct.href = link.href;
+  direct.target = '_blank';
+  direct.rel = 'noopener';
+
+  const frame = document.createElement('iframe');
+  frame.title = title.textContent;
+  frame.allow = 'fullscreen; gamepad; clipboard-write';
+  frame.allowFullscreen = true;
+  active.frame = frame;
+  status.textContent = 'ゲームを読み込み中…';
+  status.hidden = false;
+  frame.addEventListener('load', () => {
+    if (session !== active) return;
+    clearTimeout(active.timer);
+    // The two WebGL games load their own assets and show their own loading UI.
+    active.isReady = true;
+    status.hidden = true;
+  }, { once: true });
+  frame.src = link.href;
+  stage.prepend(frame);
+  active.timer = setTimeout(() => {
+    if (session === active && !active.isReady) status.textContent = '読み込みに時間がかかっています。「別タブで開く」も使えます。';
+  }, 8000);
+
+  player.hidden = false;
+  document.body.classList.add('hub-running');
+  lobby.scrollTop = savedScroll;
+  const shouldAnimate = animate && !motion.matches && typeof lobby.animate === 'function';
+  lobby.inert = true;
+  if (shouldAnimate) {
+    layer.dataset.effect = key;
+    layer.hidden = false;
+  }
+  (async () => {
+    try {
+      if (shouldAnimate) await effects.get(key)({ lobby, layer, signal, origin });
+    } catch (err) {
+      console.warn('Launch effect skipped:', err);
+    } finally {
+      if (session === active) {
+        // Hide lobby before clearing retained Web Animations, so it never flashes back.
+        lobby.hidden = true;
+        controller.abort();
+        layer.hidden = true;
+        layer.replaceChildren();
+        delete layer.dataset.effect;
+        player.inert = false;
+        back.focus({preventScroll:true});
+      }
+    }
+  })();
+}
+
+function showLobby(focus = true) {
+  if (!session) return;
+  const previous = session;
+  session = null;
+  clearTimeout(previous.timer);
+  previous.controller.abort();
+  layer.hidden = true;
+  layer.replaceChildren();
+  delete layer.dataset.effect;
+  player.inert = true;
+  player.hidden = true;
+  lobby.inert = false;
+  lobby.hidden = false;
+  document.body.classList.remove('hub-running');
+  window.scrollTo(0, savedScroll);
+  previous.frame.remove();
+  if (focus) previous.link.focus({preventScroll:true});
+}
+
+function syncRoute() {
+  const key = location.hash.startsWith('#play/') ? location.hash.slice(6) : '';
+  if (links.has(key)) start(key);
+  else {
+    showLobby();
+    if (location.hash === "#saves") document.querySelector("#saves").open = true;
+  }
+}
+
+for (const [key, link] of links) {
+  link.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (session) return;
+    history.pushState({workshopLaunch:true}, '', '#play/' + key);
+    start(key, {animate:true, origin:link});
+  });
+}
+back.addEventListener('click', () => {
+  const next = new URL(location.href);
+  next.hash = '';
+  history.replaceState(null, '', next);
+  showLobby();
+});
+window.addEventListener('hashchange', syncRoute);
+window.addEventListener('popstate', syncRoute);
+syncRoute();

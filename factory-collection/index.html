@@ -7,8 +7,12 @@
 <meta name="description" content="工場を組む。廃品を解体する。汚れを落とす。作業ゲーム3本の専用サイト。">
 <title>工場ゲーム集 | WORKSHOP 03</title>
 <link rel="stylesheet" href="hub.css">
+<link rel="stylesheet" href="transitions.css?v=1">
+<link rel="stylesheet" href="press.css?v=1">
+<link rel="stylesheet" href="cloth.css?v=1">
 </head>
 <body>
+<div class="hub-lobby" id="hub-lobby">
 <a class="skip" href="#games">ゲーム一覧へ移動</a>
 <header class="bar"><div class="wrap"><span class="brand">WORKSHOP<span class="brand-no"> / 03</span></span><a href="#saves" id="save-help">セーブについて</a></div></header>
 <main class="wrap">
@@ -21,17 +25,17 @@
     <article class="card"><img src="gashan.svg" alt="" width="800" height="450"><div class="card-body">
       <p class="tag"><span>01</span> 生産ライン</p><h2>ガシャン！<br>リサイクル工場</h2>
       <p class="desc">空き缶を材料に。ベルトと加工機をつないで、自分の生産ラインを組み上げよう。</p>
-      <a class="play" href="games/gashan/" aria-label="ガシャン！リサイクル工場を遊ぶ">現場に入る <span aria-hidden="true">→</span></a>
+      <a class="play" data-game="gashan" href="games/gashan/" aria-label="ガシャン！リサイクル工場を遊ぶ">現場に入る <span aria-hidden="true">→</span></a>
     </div></article>
     <article class="card"><img src="scrap-works.svg" alt="" width="800" height="450"><div class="card-body">
       <p class="tag"><span>02</span> 3D解体</p><h2 lang="en">SCRAP WORKS</h2>
       <p class="desc">廃品を拾って解体台へ。ネジや基板を運んで稼ぎ、持てる数や歩く速さを強化しよう。</p>
-      <a class="play" href="games/scrap-works/" aria-label="SCRAP WORKSを遊ぶ">現場に入る <span aria-hidden="true">→</span></a>
+      <a class="play" data-game="scrap-works" href="games/scrap-works/" aria-label="SCRAP WORKSを遊ぶ">現場に入る <span aria-hidden="true">→</span></a>
     </div></article>
     <article class="card"><img src="deep-clean.jpg" alt="" width="800" height="450"><div class="card-body">
       <p class="tag"><span>03</span> 3D清掃</p><h2 lang="en">DEEP CLEAN</h2>
       <p class="desc">汚れに合った道具を選び、施設をすみずみまで掃除。ヘルパーも雇える大掃除ゲーム。</p>
-      <a class="play" href="games/deep-clean/" aria-label="DEEP CLEANを遊ぶ">現場に入る <span aria-hidden="true">→</span></a>
+      <a class="play" data-game="deep-clean" href="games/deep-clean/" aria-label="DEEP CLEANを遊ぶ">現場に入る <span aria-hidden="true">→</span></a>
     </div></article>
   </section>
   <details id="saves">
@@ -47,5 +51,18 @@
 </main>
 <footer class="wrap">WORKSHOP / 工場ゲーム集</footer>
 <script>document.getElementById("save-help").addEventListener("click", () => { document.getElementById("saves").open = true; }); if (location.hash === "#saves") document.getElementById("saves").open = true;</script>
+</div>
+<section class="hub-player" id="hub-player" aria-label="ゲーム画面" hidden inert>
+  <div class="player-toolbar">
+    <button type="button" id="hub-return">← 一覧へ</button>
+    <span id="hub-game-title"></span>
+    <a id="hub-direct" href="./">別タブで開く</a>
+  </div>
+  <div class="hub-stage" id="hub-stage">
+    <p class="stage-status" id="stage-status" role="status">ゲームを読み込み中…</p>
+  </div>
+</section>
+<div class="hub-fx" id="hub-fx" aria-hidden="true" hidden></div>
+<script type="module" src="transitions.js?v=1"></script>
 </body>
 </html>
