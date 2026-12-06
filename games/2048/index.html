@@ -259,7 +259,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 
 </div><aside class="mini-game-sidebar" id="miniGameSidebar" aria-label="ランキング・引き継ぎ"><div class="section" data-mini-transfer>
   <h2>🔑 引き継ぎシステム</h2>
-  <p>盤面の引き継ぎ専用です。AI実行中は最高到達のプレイ可能盤面、停止中は現在の盤面を発行します。自己記録だけのバックアップとは異なります。</p>
+  <p>盤面の引き継ぎ専用です。点数が低くても、確認して好きな盤面を読み込めます。AIは選んだ盤面から始めます。AI実行中のコードは今回のプレイの最高到達盤面、停止中は現在の盤面です。過去の最高得点の盤面はAIタブに別保存します。</p>
   <label for="transferExportCode" class="help">発行した引き継ぎコード（自動更新）</label>
   <p id="transferExportInfo" class="help" aria-live="off"></p>
   <textarea class="code-area" id="transferExportCode" readonly spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="引き継ぎコード"></textarea>
@@ -276,7 +276,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 </div>
 <div data-mini-ai class="section" id="autoPanel">
   <h2>🤖 天才AI 自動プレイ</h2>
-  <p>天才AIが複数のWorkerで候補を並列比較し、最大12手の先読みで、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。最大タイルを角から動かす手や大きなタイルの配置を崩す手は強く減点します。大きな数字を土台側に、小さな数字を反対側に集める蛇行配置を優先します。上下左右の回転・反転形を自動比較し、最大タイルの角を保ったまま最適な土台の向きを選びます。手持ちの大きな数字を角から順番に並べ、土台の隙間を埋めることを重視します。実際の手だけでなく先読み中も土台を守り、安全な固定手がある場合は崩す手を候補から外します。次のランダム出現とその次の手も確認し、合体や詰み回避が必要なときだけ保護を緩和します。4つの角を利用できます。合体・詰み回避に必要な手は選択できます。最強・高速は候補手の順位が安定した場合だけ即決し、迷う場面では自動で深く読み直します。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。悪い配置は画面に出す前に別の方向と出現結果を内部比較し、近い履歴からやり直すこともできます。再探索では最も進んだ有効な保存盤面を優先します。AIの再試行は手動プレイとは異なります。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
+  <p>天才AIが複数のWorkerで候補を並列比較し、最大12手の先読みで、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。最大タイルを角から動かす手や大きなタイルの配置を崩す手は強く減点します。大きな数字を土台側に、小さな数字を反対側に集める蛇行配置を優先します。上下左右の回転・反転形を自動比較し、最大タイルの角を保ったまま最適な土台の向きを選びます。手持ちの大きな数字を角から順番に並べ、土台の隙間を埋めることを重視します。実際の手だけでなく先読み中も土台を守り、安全な固定手がある場合は崩す手を候補から外します。次のランダム出現とその次の手も確認し、合体や詰み回避が必要なときだけ保護を緩和します。4つの角を利用できます。合体・詰み回避に必要な手は選択できます。最強・高速は候補手の順位が安定した場合だけ即決し、迷う場面では自動で深く読み直します。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。悪い配置は画面に出す前に別の方向と出現結果を内部比較し、近い履歴からやり直すこともできます。再探索では今回のプレイ内の有効な保存盤面を優先します。読み込んだ盤面を過去の最高得点で勝手に置き換えません。AIの再試行は手動プレイとは異なります。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
   <div class="auto-controls">
     <button id="autoStart" onclick="startAuto()">▶ 自動プレイ開始</button>
     <button id="autoStop" class="secondary" onclick="stopAuto('手動で停止しました。')" disabled>■ ストップ</button>
@@ -290,13 +290,13 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
   <p id="autoOffline" aria-live="polite">オフライン準備：確認中…</p>
   <p>初回はオンラインで開き、オフライン準備完了を確認してください。通信が切れてもAIは端末内で計算し、同じタブで再読み込みしても続きから再開します。OS・ブラウザが処理を凍結する場合は復帰時に再開します。</p>
   <p id="autoBackupInfo">自動セーブ：まだありません。</p>
-  <label for="autoCode" class="help">最高到達のプレイ可能盤面の引き継ぎコード</label>
+  <label for="autoCode" class="help">過去も含む最高得点の保存コード（今回のプレイとは別）</label>
   <textarea id="autoCode" class="code-area auto-code" readonly placeholder="自動セーブすると表示されます"></textarea>
   <div class="code-buttons">
     <button id="autoCopy" class="pink" onclick="copyAutoCode()" disabled>保存コードをコピー</button>
     <button id="autoRestore" class="secondary" onclick="restoreAutoBackup()" disabled>保存盤面を復元</button>
   </div>
-  <p>AI実行中は毎手、最高到達のプレイ可能盤面を確認して保存します。引き継ぎタブの発行欄も自動更新します。自動プレイ中は手動操作・引き継ぎ・新規ゲームをロックします。同じタブで再読み込みすると再開します。ブラウザがページを凍結・破棄した場合は実行できません。</p>
+  <p>AI実行中は今回のプレイの最高到達盤面を毎手確認して保存します。過去の最高得点は別枠で保持し、手動で復元できます。引き継ぎタブの発行欄も自動更新します。自動プレイ中は手動操作・引き継ぎ・新規ゲームをロックします。同じタブで再読み込みすると再開します。ブラウザがページを凍結・破棄した場合は実行できません。</p>
 </div></aside></div>
 <script>
 const SIZE=4;
@@ -371,13 +371,15 @@ function save(){
     localStorage.setItem(BEST,String(best));
     localStorage.setItem(THEME,document.body.classList.contains('dark')?'dark':'light');
     if(auto.running){
-      let previous=null;
-      try{
-        const raw=JSON.parse(localStorage.getItem(KEY)||'null');
-        if(raw)previous={...raw,version:1};
-      }catch(error){}
-      const keep=strongestAutoSave(previous);
-      if(keep)localStorage.setItem(KEY,JSON.stringify({...keep,best:Math.max(best,keep.best||0),manualRanking:false}));
+      const previous=readOrdinarySnapshot();
+      const keep=strongestAutoSave();
+      // A different, higher-scoring saved game belongs in the archive, not
+      // in the chosen run. Preserve it before replacing the ordinary save.
+      if(keep){
+        if(playableSnapshot(previous)&&compareAuto(previous,keep)>0&&!preserveTransferBackup(previous))
+          throw Error('以前の盤面を保護できませんでした。');
+        localStorage.setItem(KEY,JSON.stringify({...keep,best:Math.max(best,keep.best||0),manualRanking:false}));
+      }
     }else{
     localStorage.setItem(KEY,JSON.stringify({grid,score,best,won,over,hasShownWin,manualRanking:globalThis.MiniRank?.eligible('2048')===true}));
     }
@@ -697,7 +699,7 @@ function takeSnapshot(){
 function transferSnapshot(){
   const current=takeSnapshot();
   if(!auto.running)return current;
-  return strongestAutoSave(readOrdinarySnapshot())||current;
+  return strongestAutoSave()||current;
 }
 function refreshTransferExport(force=false){
   const s=transferSnapshot();
@@ -708,7 +710,7 @@ function refreshTransferExport(force=false){
   // generates a fresh snapshot independently of the displayed field.
   if(force||document.activeElement!==area){
     if(area.value!==code)area.value=code;
-    el('transferExportInfo').textContent=(auto.running?'最高到達の保存盤面':'現在の盤面')+'：'+s.score.toLocaleString()+' 点 ／ 最大 '+Math.max(...s.grid.flat()).toLocaleString();
+    el('transferExportInfo').textContent=(auto.running?'今回のプレイの最高到達盤面':'現在の盤面')+'：'+s.score.toLocaleString()+' 点 ／ 最大 '+Math.max(...s.grid.flat()).toLocaleString();
   }
   return {snapshot:s,code};
 }
@@ -755,12 +757,25 @@ function readOrdinarySnapshot(){
     return valid(raw)?{...raw,version:1}:null;
   }catch(error){return null;}
 }
-function preserveTransferBackup(s){
-  const keep=bestPlayableAuto(s,auto.backup,readAutoBackup());
-  if(!keep)return;
+function preserveTransferBackup(...snapshots){
+  const keep=bestPlayableAuto(...snapshots,auto.backup,readAutoBackup());
+  if(!keep)return true;
+  try{
+    localStorage.setItem(AUTO_KEY,JSON.stringify(keep));
+  }catch(error){auto.storageWarning=true;return false;}
   auto.backup=keep;
-  try{localStorage.setItem(AUTO_KEY,JSON.stringify(keep));}catch(error){auto.storageWarning=true;}
   updateAutoBackupUI(true);
+  return true;
+}
+// A deliberate import/restore starts a separate exploration lineage. Clear
+// stale same-tab resume data, but keep the independent historical archive.
+function resetChosenRun(){
+  auto.sessionBest=null;auto.origin=null;auto.checkpoints=[];
+  auto.history=[];auto.pending=null;auto.stalled=0;auto.rotation=0;
+  try{
+    sessionStorage.removeItem(AUTO_RUN_KEY);
+    sessionStorage.removeItem(AUTO_SESSION_KEY);
+  }catch(error){auto.storageWarning=true;}
 }
 function assignTransferSnapshot(data){
   grid=data.grid.map(row=>row.slice());
@@ -780,19 +795,22 @@ function loadCode(){
   try{data=decodeTransfer(el('transferCode').value);}
   catch(error){status.textContent='❌ '+error.message;return;}
   const before=takeSnapshot();
-  // Never replace a more advanced playable current/disk board by a lower
-  // import. The independent highest AI backup is preserved as well.
-  const current=bestPlayableAuto(before,readOrdinarySnapshot());
-  if(current&&compareAuto(current,data)>0){
-    status.textContent='現在の保存盤面（'+current.score.toLocaleString()+' 点）の方が進んでいるため、上書きしませんでした。';
-    return;
-  }
+  const disk=readOrdinarySnapshot();
+  const current=bestPlayableAuto(before,disk);
   if(current&&!playableSnapshot(data)){
     status.textContent='このコードは終了済みの盤面です。現在のプレイ可能な盤面を残しました。';
     return;
   }
-  if(data.score===before.score&&JSON.stringify(data.grid)===JSON.stringify(before.grid)){
-    status.textContent='同じ盤面です。自己ベストと保存状態を確認しています。';
+  // A lower score does not imply an inferior board. An explicit choice is
+  // allowed after a confirmation; keep the high-scoring board separately.
+  if(current&&compareAuto(current,data)>0&&
+     !confirm('現在の保存盤面：'+current.score.toLocaleString()+'点\n読み込む盤面：'+data.score.toLocaleString()+'点\n\n点数は低くなりますが、選んだ盤面から続けますか？ 以前の最高得点の盤面は別保存します。')){
+    status.textContent='読み込みをキャンセルしました。現在の盤面はそのままです。';
+    return;
+  }
+  if(!preserveTransferBackup(before,disk,data)){
+    status.textContent='❌ 以前の盤面を保護できなかったため、読み込みを中止しました。';
+    return;
   }
   globalThis.MiniRank?.assist();
   try{
@@ -804,10 +822,10 @@ function loadCode(){
     status.textContent='❌ 保存できなかったため元の盤面に戻しました。ブラウザの保存領域を確認してください。';
     return;
   }
-  preserveTransferBackup(data);
+  resetChosenRun();
   refreshTransferExport(true);
   el('message').textContent='✅ 引き継ぎ成功！';
-  status.textContent='🎉 '+score.toLocaleString()+' 点の盤面を読み込みました。'+(auto.backup&&compareAuto(auto.backup,data)>0?' より進んだAI保存盤面も保持しています。AI再開時にはそちらが優先されます。':'');
+  status.textContent='🎉 '+score.toLocaleString()+' 点の盤面を読み込みました。AIもこの盤面から開始します。'+(auto.backup&&compareAuto(auto.backup,data)>0?' 以前の最高得点の盤面はAIタブに別保存しました。':'');
 }
 
 /* High-depth 2048 solver. Factory is also executed inside a dedicated Web Worker. */
@@ -1747,7 +1765,7 @@ function updateAutoBackupUI(force=false){
   el('autoCopy').disabled=!s;
   el('autoRestore').disabled=!s||auto.running;
   if(force||document.activeElement!==area)area.value=s?encodeTransfer(s):'';
-  el('autoBackupInfo').textContent=s?'自動セーブ：'+s.score.toLocaleString()+' 点 ／ 最大 '+Math.max(...s.grid.flat()).toLocaleString():'自動セーブ：まだありません。';
+  el('autoBackupInfo').textContent=s?'過去も含む最高得点の保存：'+s.score.toLocaleString()+' 点 ／ 最大 '+Math.max(...s.grid.flat()).toLocaleString():'自動セーブ：まだありません。';
 }
 
 function initAuto(){
@@ -1773,7 +1791,8 @@ function readAutoBackup(){
   }catch(error){auto.storageWarning=true;return null;}
 }
 function strongestAutoSave(...extra){
-  return bestPlayableAuto(takeSnapshot(),auto.sessionBest,auto.backup,readAutoBackup(),...extra);
+  // Active exploration is independent of the historical high-score archive.
+  return bestPlayableAuto(takeSnapshot(),auto.sessionBest,auto.origin,...extra);
 }
 function checkpointAuto(){
   const s=takeSnapshot();
@@ -1946,7 +1965,7 @@ function beginAuto(resuming){
   }catch(error){auto.storageWarning=true;}
   try{
     closeDialog();
-    const resumePoint=strongestAutoSave(restored);
+    const resumePoint=strongestAutoSave(restored)||bestPlayableAuto(auto.backup,readAutoBackup());
       if(resumePoint&&(!playableSnapshot(takeSnapshot())||compareAuto(resumePoint,takeSnapshot())>0))applyAutoSnapshot(resumePoint);
     auto.origin=takeSnapshot();
     save();
@@ -1972,7 +1991,7 @@ function stopAuto(message='停止しました。'){
   el('autoThinking').textContent='AI：停止中';
   el('autoHealth').textContent='継続監視：停止中';
   try{sessionStorage.removeItem(AUTO_RUN_KEY);sessionStorage.removeItem(AUTO_SESSION_KEY);}catch(error){auto.storageWarning=true;}
-  // A deliberate stop keeps the best playable board reached in this session.
+  // A deliberate stop keeps the best playable board of this chosen run, never an unrelated archive.
   try{
     const keep=strongestAutoSave();
     if(keep&&(!playableSnapshot(takeSnapshot())||compareAuto(keep,takeSnapshot())>0)){
@@ -1980,9 +1999,9 @@ function stopAuto(message='停止しました。'){
     }
   }catch(error){auto.storageWarning=true;}
   if(rankBotStop)globalThis.MiniRank?.botCheckpoint(score);
-  auto.pending=null;
-  auto.history=[];
+  resetChosenRun();
   updateAutoBackupUI(true);
+  refreshTransferExport(true);
   autoStatus(message+'（操作 '+auto.moves.toLocaleString()+' 手）');
 }
 
@@ -2007,7 +2026,7 @@ function rewindAuto(){
 function restartExploration(){
   const pick=strongestAutoSave(auto.origin,...auto.checkpoints);
   if(!pick)throw Error('復元可能な盤面が見つかりません。');
-  // Always restart from the most advanced actual playable checkpoint.
+  // Always restart within the selected run, not from an unrelated high-score archive.
   // Diversity comes from alternate legal moves and private spawn trials.
   auto.restarts++;
   applyAutoSnapshot(pick);
@@ -2125,14 +2144,18 @@ function restoreAutoBackup(){
   auto.backup=bestPlayableAuto(auto.backup,readAutoBackup());
   updateAutoBackupUI(true);
   if(!auto.backup)return;
-  const current=bestPlayableAuto(takeSnapshot(),readOrdinarySnapshot());
-  if(current&&compareAuto(current,auto.backup)>0){autoStatus('現在の保存盤面の方が進んでいるため、上書きしませんでした。');return;}
-  if(!confirm('現在の盤面を自動セーブの '+auto.backup.score.toLocaleString()+' 点の盤面に置き換えますか？'))return;
+  const target=auto.backup;
+  if(!confirm('現在の盤面を別保存の '+target.score.toLocaleString()+' 点の盤面に置き換えますか？'))return;
   if(auto.running)return;
+  if(!preserveTransferBackup(takeSnapshot(),readOrdinarySnapshot(),target)){
+    autoStatus('以前の盤面を保護できないため復元を中止しました。');return;
+  }
 
   try{
     globalThis.MiniRank?.assist();
-    applyAutoSnapshot(auto.backup);
+    applyAutoSnapshot(target);
+    resetChosenRun();
+    refreshTransferExport(true);
     el('message').textContent='✅ 自動セーブから復元しました！';
     autoStatus('保存盤面を復元しました。自動プレイを開始できます。');
   }catch(error){
