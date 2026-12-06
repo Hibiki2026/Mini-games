@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>地下1000m 掘削会社</title>
+<style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071016;color:#eef4f5;font-family:system-ui,sans-serif;touch-action:none}canvas{display:block;touch-action:none}button{touch-action:manipulation;border:1px solid #4d7680;border-radius:10px;padding:11px 13px;background:#17303a;color:#fff;font-weight:700;cursor:pointer}button:disabled{opacity:.4}.top{position:absolute;top:8px;left:8px;right:8px;display:flex;flex-wrap:wrap;gap:5px;pointer-events:none;z-index:2}.pill{padding:7px 10px;border:1px solid #4c6670;border-radius:9px;background:#10232add;font-size:12px}.guide{position:absolute;top:53px;left:50%;transform:translateX(-50%);z-index:2;padding:8px 12px;background:#0c2026e8;border:1px solid #dba34f;border-radius:9px;font-size:12px;text-align:center;max-width:80%;pointer-events:none}.bar{position:absolute;bottom:8px;left:8px;right:8px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;z-index:3}.bar button{min-height:46px}.accent{background:#a56d27;border-color:#e9b86b}.panel{position:absolute;right:8px;top:100px;width:min(335px,90vw);max-height:calc(100% - 180px);overflow:auto;padding:14px;background:#10232cf5;border:1px solid #5b8991;border-radius:13px;z-index:6;display:none;box-shadow:0 8px 24px #0009}.panel.open{display:block}.panel h2{margin:0 0 10px;font-size:18px}.panel p,.panel small{font-size:12px;color:#bdd0d4}.line{border-top:1px solid #45616b;padding:9px 0;display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px}.line button{flex-shrink:0}.notice{position:absolute;top:125px;left:50%;transform:translateX(-50%);z-index:7;background:#16383ce8;border:1px solid #7cc4b2;padding:8px 14px;border-radius:8px;display:none;font-size:12px;max-width:90vw}.depth{position:absolute;left:8px;top:120px;z-index:3;display:flex;flex-direction:column;gap:6px}.depth button{min-width:55px}.hint{position:absolute;left:8px;bottom:122px;z-index:2;font-size:11px;background:#10232add;border-radius:9px;padding:8px;pointer-events:none;max-width:280px}.mode{background:#126b65}body:has(.panel.open) .guide{opacity:.45}@media(max-width:650px){.top{right:4px;left:4px}.pill{font-size:10px;padding:6px}.guide{top:70px;font-size:11px}.panel{top:115px;max-height:calc(100% - 185px)}.hint{bottom:158px;font-size:10px}.depth{top:153px}.bar button{font-size:12px;padding:9px;min-height:43px}}
+</style></head><body>
+<div class="top"><span class="pill">💰 <b id="cash">0</b>円</span><span class="pill">⛏ 深度 <b id="depth">0</b>m / 最深 <b id="best">0</b>m</span><span class="pill">🎒 <b id="load">0/4</b>kg</span><span class="pill">🪨 採掘 <b id="mined">0</b></span><span class="pill">🔧 <b id="tool">シャベル</b></span></div>
+<div class="guide" id="goal">まず地面を長押しして掘ろう。鉱石が出たら回収！</div>
+<div class="depth"><button id="up">▲<br>上へ</button><button id="down">▼<br>下へ</button><button id="surface">地上</button></div>
+<div class="hint">ドラッグ：視点回転 ／ 長押し：掘削 ／ ピンチ・ホイール：ズーム<br>WASD・矢印：水平移動 ／ Q・Z：上下移動 ／ 道具を強化すると硬い地層を掘れる</div>
+<div class="bar"><button id="dig" class="accent">⛏ 掘削モード</button><button id="pick">📦 回収</button><button id="shop">🏪 店・強化</button><button id="book">📖 図鑑</button><button id="save">💾 保存</button></div>
+<div id="notice" class="notice"></div>
+<div id="panel" class="panel"><h2 id="panelTitle">設備ショップ</h2><div id="panelBody"></div><button id="close">閉じる</button></div>
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+const $=id=>document.getElementById(id);
+const WORLD="deep1000_world_v1", CS=8, HALF=24, MAXY=4096;
+const TYPES=[
+ {name:"土",color:0x855e3d,hard:1,weight:0,value:0},
+ {name:"砂",color:0xb5a176,hard:1,weight:0,value:0},
+ {name:"粘土",color:0x697b80,hard:2,weight:0,value:0},
+ {name:"岩石",color:0x59636b,hard:3,weight:0,value:0},
+ {name:"硬質岩",color:0x384953,hard:5,weight:0,value:0},
+ {name:"鉄鉱石",color:0xb67957,hard:2,weight:2,value:28},
+ {name:"銅鉱石",color:0xd5884e,hard:2,weight:2,value:39},
+ {name:"銀鉱石",color:0xa9becd,hard:3,weight:2,value:85},
+ {name:"金鉱石",color:0xe5b64b,hard:4,weight:2,value:170},
+ {name:"宝石",color:0x58e3c2,hard:4,weight:1,value:400},
+ {name:"化石",color:0xe4d4a3,hard:3,weight:2,value:130},
+ {name:"深海結晶",color:0x8079ee,hard:6,weight:2,value:900},
+ {name:"地核鉱",color:0xf46e85,hard:8,weight:3,value:2300}
+];
+const TOOLS=[["シャベル",0,1,1,1],["ツルハシ",90,2,2,1],["電動ドリル",380,3,3,2],["削岩機",1200,5,5,2],["小型ショベルカー",4500,5,7,4],["大型ショベルカー",14000,7,10,6],["掘削ロボット",47000,8,14,8],["トンネル掘削機",180000,10,20,12],["巨大地下採掘装置",700000,12,35,18]];
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1720);scene.fog=new THREE.FogExp2(0x0b1720,.018);
+const camera=new THREE.PerspectiveCamera(63,innerWidth/innerHeight,.1,220);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xbddcff,0x32281f,2.2));
+const lamp=new THREE.DirectionalLight(0xffe2b6,1.8);lamp.position.set(25,60,15);scene.add(lamp);
+const headlamp=new THREE.PointLight(0xe4f4ff,2.2,28);scene.add(headlamp);
+const mats=TYPES.map(t=>new THREE.MeshLambertMaterial({color:t.color,side:THREE.DoubleSide,vertexColors:false}));
+const gridMat=new THREE.MeshBasicMaterial({color:0x79cbb3,transparent:true,opacity:.16,depthWrite:false});
+const marker=new THREE.Mesh(new THREE.BoxGeometry(1.016,1.016,1.016),new THREE.MeshBasicMaterial({color:0x6dffb0,wireframe:true,depthTest:false}));scene.add(marker);marker.visible=false;
+const geoDrop=new THREE.DodecahedronGeometry(.29,0);
+const dropGroup=new THREE.Group();scene.add(dropGroup);
+const focus=new THREE.Vector3(0,-.45,0),ray=new THREE.Raycaster(),pointer=new THREE.Vector2(0,0);
+let yaw=.72,pitch=.67,zoom=17,seed=20261207,money=0,tool=0,upgrade={speed:0,power:0,capacity:0},best=0,mined=0,total=0,mode="dig";
+let removed=new Set(),drops=[],inventory={},discovered=new Set(),chunks=new Map(),damage=new Map(),keys={},press=null,lastMine=0,dirty=true,savePending=false;
+const hash=(x,y,z,s=seed)=>{let h=Math.imul(x+1987,374761393)^Math.imul(y+4819,668265263)^Math.imul(z+9811,1274126177)^s;h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967295};
+const ck=(x,y,z)=>x+","+y+","+z;
+function block(x,d,z){
+ if(d<0||d>MAXY||Math.abs(x)>=HALF||Math.abs(z)>=HALF)return 0;
+ if(removed.has(ck(x,d,z)))return 0;
+ const cave=hash(Math.floor(x/4),Math.floor(d/4),Math.floor(z/4));
+ if(d>8&&cave>.985&&hash(x,d,z)>.22)return 0;
+ let n=d<12? (hash(x,d,z)<.16?2:1):d<55?(hash(x,d,z)<.3?2:3):d<280?3:d<900?(hash(x,d,z)<.7?4:3):4;
+ const roll=hash(x+37,d,z-91);
+ const rarity= Math.min(.14,.055+d/30000);
+ if(roll<rarity){
+  const loot=hash(x+814,d,z+591);
+  if(d>900&&loot>.985)n=12;
+  else if(d>270&&loot>.94)n=11;
+  else if(loot>.85)n=9;
+  else if(loot>.72)n=8;
+  else if(loot>.6)n=10;
+  else if(loot>.42)n=7;
+  else if(loot>.23)n=6;
+  else n=5;
+ }
+ return n;
+}
+const dirs=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+const faceCorners=[
+ [[1,0,0],[1,1,0],[1,1,1],[1,0,1]],
+ [[0,0,1],[0,1,1],[0,1,0],[0,0,0]],
+ [[0,1,1],[1,1,1],[1,1,0],[0,1,0]],
+ [[0,0,0],[1,0,0],[1,0,1],[0,0,1]],
+ [[1,0,1],[1,1,1],[0,1,1],[0,0,1]],
+ [[0,0,0],[0,1,0],[1,1,0],[1,0,0]]
+];
+function makeChunk(cx,cy,cz){
+ const root=new THREE.Group(),items=new Map();
+ for(let y=cy*CS;y<(cy+1)*CS;y++)for(let z=cz*CS;z<(cz+1)*CS;z++)for(let x=cx*CS;x<(cx+1)*CS;x++){
+  const t=block(x,y,z);if(!t)continue;
+  for(let f=0;f<6;f++){
+   const [a,b,c]=dirs[f];if(block(x+a,y-b,z+c))continue;
+   let e=items.get(t);if(!e){e={verts:[],indices:[],cells:[]};items.set(t,e)}
+   const idx=e.verts.length/3;
+   for(const [px,py,pz] of faceCorners[f])e.verts.push(x+px,-y-1+py,z+pz);
+   e.indices.push(idx,idx+1,idx+2,idx,idx+2,idx+3);
+   e.cells.push([x,y,z]);
+  }
+ }
+ for(const [type,e] of items){
+  const g=new THREE.BufferGeometry();
+  g.setAttribute("position",new THREE.Float32BufferAttribute(e.verts,3));g.setIndex(e.indices);g.computeVertexNormals();
+  const m=new THREE.Mesh(g,mats[type]);m.userData.cells=e.cells;m.userData.type=type;root.add(m);
+ }
+ scene.add(root);return root;
+}
+function chunkId(x,y,z){return ck(x,y,z)}
+function refresh(){
+ const cx=Math.floor(focus.x/CS),cy=Math.floor(Math.max(0,-focus.y-1)/CS),cz=Math.floor(focus.z/CS);
+ const wanted=new Set();
+ for(let yy=Math.max(0,cy-1);yy<=cy+1;yy++)for(let xx=cx-1;xx<=cx+1;xx++)for(let zz=cz-1;zz<=cz+1;zz++){
+  const id=chunkId(xx,yy,zz);wanted.add(id);
+  if(!chunks.has(id))chunks.set(id,makeChunk(xx,yy,zz));
+ }
+ for(const [id,obj] of chunks)if(!wanted.has(id)){scene.remove(obj);obj.traverse(o=>{if(o.geometry)o.geometry.dispose()});chunks.delete(id)}
+ // Avoid hiding the target under upper soil: visual cutaway only, never changes collision data.
+ for(const [id,obj] of chunks){const y=Number(id.split(",")[1]);obj.visible=y<=cy;}
+ dirty=false;
+ renderDrops();
+}
+function rebuild(x,d,z){
+ for(const [dx,dy,dz] of [[0,0,0],...dirs]){
+  const cx=Math.floor((x+dx)/CS),cy=Math.floor((d+dy)/CS),cz=Math.floor((z+dz)/CS);
+  const id=chunkId(cx,cy,cz),obj=chunks.get(id);
+  if(obj){scene.remove(obj);obj.traverse(o=>{if(o.geometry)o.geometry.dispose()});chunks.set(id,makeChunk(cx,cy,cz))}
+ }
+}
+function renderDrops(){
+ while(dropGroup.children.length){const m=dropGroup.children[0];dropGroup.remove(m);m.material.dispose()}
+ for(const d of drops){if(Math.abs(d.x-focus.x)>22||Math.abs(d.z-focus.z)>22||Math.abs(-d.d-1-focus.y)>16)continue;
+  const m=new THREE.Mesh(geoDrop,new THREE.MeshStandardMaterial({color:TYPES[d.t].color,metalness:.25,roughness:.35}));
+  m.position.set(d.x+.5,-d.d-.55,d.z+.5);m.rotation.set(.3,hash(d.x,d.d,d.z)*6,.5);dropGroup.add(m);
+ }
+}
+function targetCell(){
+ ray.setFromCamera(pointer,camera);
+ const meshes=[];for(const group of chunks.values())if(group.visible)for(const m of group.children)meshes.push(m);
+ const hits=ray.intersectObjects(meshes,false);
+ if(!hits.length)return null;
+ const h=hits[0],idx=Math.floor(h.faceIndex/2),cell=h.object.userData.cells[idx];
+ return cell?{x:cell[0],d:cell[1],z:cell[2],t:h.object.userData.type}:null;
+}
+function dig(){
+ const now=performance.now();if(now-lastMine<Math.max(60,480/(1+upgrade.speed*.22+TOOLS[tool][3]*.25)))return;
+ lastMine=now;const c=targetCell();if(!c)return;
+ if(c.t===0)return;
+ const power=TOOLS[tool][2]+upgrade.power;
+ if(TYPES[c.t].hard>power){notify("硬すぎる！ 店で掘削力か道具を強化しよう");return}
+ const id=ck(c.x,c.d,c.z),strength=TOOLS[tool][3]+upgrade.speed*.4;
+ const hit=(damage.get(id)||0)+strength;
+ if(hit<TYPES[c.t].hard*1.6){damage.set(id,hit);return}
+ damage.delete(id);removed.add(id);mined++;best=Math.max(best,c.d+1);
+ if(c.t>=5){drops.push({x:c.x,d:c.d,z:c.z,t:c.t});discovered.add(c.t)}
+ if(mined%8===0)notify("地層を掘り進めた！ 鉱石は回収して地上で売ろう");
+ rebuild(c.x,c.d,c.z);dirty=true;savePending=true;updateUI();
+}
+function weight(){return Object.entries(inventory).reduce((s,[t,n])=>s+TYPES[+t].weight*n,0)}
+function capacity(){return 4+upgrade.capacity*4}
+function collect(){
+ let count=0,full=false;
+ for(let i=drops.length-1;i>=0;i--){
+  const d=drops[i],dist=Math.hypot(d.x+.5-focus.x,d.z+.5-focus.z,-d.d-.5-focus.y);
+  if(dist>5)continue;
+  if(weight()+TYPES[d.t].weight>capacity()){full=true;continue}
+  inventory[d.t]=(inventory[d.t]||0)+1;drops.splice(i,1);count++;
+ }
+ if(count){notify(count+"個回収した！");savePending=true;renderDrops();updateUI()}
+ else notify(full?"バッグが満杯！ 地上で売るか容量を強化しよう":"近くに回収できる鉱石がない");
+}
+function sell(){if(-focus.y>4){notify("売却は地上で！ 「地上」を押そう");return}
+ let gain=0;for(const [t,n] of Object.entries(inventory))gain+=TYPES[+t].value*n;
+ money+=gain;total+=gain;inventory={};notify("鉱石を売却！ +"+gain+"円");savePending=true;updateUI();shopPanel();}
+function upgradeItem(type){
+ const n=upgrade[type]||0,price=Math.floor(({speed:80,power:190,capacity:70})[type]*Math.pow(1.8,n));
+ if(money<price){notify("お金が足りない");return}
+ money-=price;upgrade[type]++;savePending=true;updateUI();shopPanel();
+}
+function buyTool(i){
+ if(i!==tool+1||money<TOOLS[i][1]){notify("順番に解放・購入しよう");return}
+ money-=TOOLS[i][1];tool=i;notify(TOOLS[i][0]+"を購入！");savePending=true;updateUI();shopPanel();
+}
+function row(label,action,disabled=false){
+ const e=document.createElement("div");e.className="line";const name=document.createElement("span");name.textContent=label;e.append(name);
+ const b=document.createElement("button");b.textContent="選択";b.disabled=disabled;b.onclick=action;e.append(b);return e;
+}
+function panel(title){$("panelTitle").textContent=title;$("panelBody").replaceChildren();$("panel").classList.add("open")}
+function shopPanel(){
+ panel("🏪 採掘会社ショップ");const body=$("panelBody");
+ body.append(row("鉱石を売る（所持価値 "+Object.entries(inventory).reduce((s,[t,n])=>s+TYPES[+t].value*n,0)+"円）",sell));
+ body.append(row("現在の道具："+TOOLS[tool][0]+"　掘削力 "+(TOOLS[tool][2]+upgrade.power),()=>{},true));
+ if(tool+1<TOOLS.length){const i=tool+1;body.append(row("次の道具："+TOOLS[i][0]+"　"+TOOLS[i][1]+"円",()=>buyTool(i),money<TOOLS[i][1]))}
+ for(const [key,label,base] of [["speed","作業速度",80],["power","掘削力",190],["capacity","バッグ容量",70]]){
+ const n=upgrade[key],price=Math.floor(base*Math.pow(1.8,n));
+ body.append(row(label+" Lv."+n+" → "+(n+1)+"　"+price+"円",()=>upgradeItem(key),money<price));
+ }
+ const p=document.createElement("p");p.textContent="開発中の設備：エレベーター・作業員・精錬ライン。現在は掘削・運搬・売却・強化を実装。";body.append(p);
+}
+function bookPanel(){
+ panel("📖 発見物図鑑");const body=$("panelBody");
+ for(let t=5;t<TYPES.length;t++){const p=document.createElement("div");p.className="line";p.textContent=discovered.has(t)?"✅ "+TYPES[t].name+"　"+TYPES[t].value+"円":"🔒 未発見";body.append(p)}
+ const p=document.createElement("p");p.textContent="最深記録 "+best+"m ／ 採掘ブロック "+mined+"個 ／ 累計売上 "+total+"円 ／ シード "+seed;body.append(p);
+}
+function notify(s){const e=$("notice");e.textContent=s;e.style.display="block";clearTimeout(notify.t);notify.t=setTimeout(()=>e.style.display="none",2400)}
+function updateUI(){
+ $("cash").textContent=money.toLocaleString();$("depth").textContent=Math.max(0,Math.floor(-focus.y));$("best").textContent=best.toLocaleString();
+ $("load").textContent=weight()+"/"+capacity();$("mined").textContent=mined.toLocaleString();$("tool").textContent=TOOLS[tool][0];
+ $("goal").textContent=drops.length?"鉱石を発見！ 近づいて「回収」 → 地上で売却しよう":money<90?"土を掘って鉱石を探そう。売却でツルハシを購入！":"掘削・売却を繰り返して新しい道具を解放しよう！";
+}
+function serialize(){return {version:1,seed,money,tool,upgrade,best,mined,total,removed:[...removed],drops,inventory,discovered:[...discovered],focus:[focus.x,focus.y,focus.z]}}
+function save(){try{localStorage.setItem(WORLD,JSON.stringify(serialize()));savePending=false;notify("保存した！")}catch(e){console.error(e);notify("保存失敗：ストレージの空き容量を確認して")}}
+function load(){
+ try{const d=JSON.parse(localStorage.getItem(WORLD));if(!d)return;
+  seed=d.seed??seed;money=d.money||0;tool=d.tool||0;upgrade=Object.assign(upgrade,d.upgrade||{});
+  best=d.best||0;mined=d.mined||0;total=d.total||0;removed=new Set(d.removed||[]);drops=d.drops||[];
+  inventory=d.inventory||{};discovered=new Set(d.discovered||[]);if(Array.isArray(d.focus))focus.set(...d.focus);
+ }catch(e){console.error("save parse",e)}
+}
+$("shop").onclick=shopPanel;$("book").onclick=bookPanel;$("close").onclick=()=>$("panel").classList.remove("open");
+$("save").onclick=save;$("pick").onclick=collect;$("surface").onclick=()=>{focus.y=-.45;dirty=true;updateUI()};
+$("up").onclick=()=>{focus.y=Math.min(-.45,focus.y+4);dirty=true;updateUI()};
+$("down").onclick=()=>{focus.y=Math.max(-MAXY+.5,focus.y-4);dirty=true;updateUI()};
+$("dig").onclick=()=>{mode=mode==="dig"?"view":"dig";$("dig").textContent=mode==="dig"?"⛏ 掘削モード":"👁 視点モード";$("dig").classList.toggle("mode",mode==="view")};
+let touches=new Map(),gesture=null;
+function updatePointer(e){pointer.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2)}
+const canvas=renderer.domElement;
+canvas.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);updatePointer(e);
+ touches.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,start:performance.now(),moved:false});
+ if(touches.size===1)gesture={dist:0};else press=null;
+});
+canvas.addEventListener("pointermove",e=>{
+ updatePointer(e);const t=touches.get(e.pointerId);if(!t)return;
+ const dx=e.clientX-t.x,dy=e.clientY-t.y;t.x=e.clientX;t.y=e.clientY;
+ if(Math.hypot(t.x-t.startX,t.y-t.startY)>9)t.moved=true;
+ if(touches.size===2){
+  const v=[...touches.values()],dist=Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y);
+  if(gesture&&gesture.dist)zoom=THREE.MathUtils.clamp(zoom*gesture.dist/Math.max(1,dist),3,50);
+  gesture={dist};return;
+ }
+ if(t.moved){yaw-=dx*.006;pitch=THREE.MathUtils.clamp(pitch+dy*.005,.12,1.48)}
+});
+canvas.addEventListener("pointerup",e=>{const t=touches.get(e.pointerId);
+ if(t&&!t.moved&&performance.now()-t.start<260&&mode==="dig"){updatePointer(e);dig()}
+ touches.delete(e.pointerId);gesture=null;
+});
+canvas.addEventListener("pointercancel",e=>{touches.delete(e.pointerId);gesture=null});
+canvas.addEventListener("wheel",e=>{e.preventDefault();zoom=THREE.MathUtils.clamp(zoom*Math.exp(e.deltaY*.001),3,50)},{passive:false});
+document.addEventListener("contextmenu",e=>e.preventDefault());document.addEventListener("selectstart",e=>e.preventDefault());
+addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=true;if("wasdqarrowup arrowdown arrowleft arrowright".includes(e.key.toLowerCase()))e.preventDefault()});
+addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);addEventListener("blur",()=>{keys={};touches.clear()});
+function frame(){
+ requestAnimationFrame(frame);const step=.18;
+ if(keys.w||keys.arrowup)focus.z-=step;if(keys.s||keys.arrowdown)focus.z+=step;
+ if(keys.a||keys.arrowleft)focus.x-=step;if(keys.d||keys.arrowright)focus.x+=step;
+ if(keys.q)focus.y=Math.min(-.45,focus.y+step);if(keys.z)focus.y=Math.max(-MAXY+.5,focus.y-step);
+ focus.x=THREE.MathUtils.clamp(focus.x,-HALF+2,HALF-2);focus.z=THREE.MathUtils.clamp(focus.z,-HALF+2,HALF-2);
+ const cp=new THREE.Vector3(focus.x+Math.sin(yaw)*Math.cos(pitch)*zoom,focus.y+Math.sin(pitch)*zoom,focus.z+Math.cos(yaw)*Math.cos(pitch)*zoom);
+ camera.position.lerp(cp,.22);camera.lookAt(focus);
+ headlamp.position.copy(camera.position);if(dirty||Math.floor(focus.x/CS)!==frame.x||Math.floor((-focus.y-1)/CS)!==frame.y||Math.floor(focus.z/CS)!==frame.z){refresh();frame.x=Math.floor(focus.x/CS);frame.y=Math.floor(Math.max(0,-focus.y-1)/CS);frame.z=Math.floor(focus.z/CS)}
+ const t=[...touches.values()][0];if(t&&touches.size===1&&!t.moved&&mode==="dig"&&performance.now()-t.start>300){const px=t.x,py=t.y;pointer.set(px/innerWidth*2-1,1-py/innerHeight*2);dig()}
+ marker.visible=false;
+ if(mode==="dig"&&!(t&&t.moved)){const c=targetCell();if(c){marker.visible=true;marker.position.set(c.x+.5,-c.d-.5,c.z+.5)}}
+ for(let i=0;i<dropGroup.children.length;i++)dropGroup.children[i].rotation.y+=.003;
+ renderer.render(scene,camera);
+}
+load();updateUI();refresh();frame();setInterval(()=>{if(savePending)save()},10000);
+addEventListener("pagehide",()=>{if(savePending)save()});addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
