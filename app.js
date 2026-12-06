@@ -4,6 +4,7 @@ const games=[
 {id:'othello',name:'オセロ',category:'puzzle',color:'#23835b55',src:'games/board-games/index.html?game=othello',description:'黒と白の石を挟んで裏返す。CPUとの読み合いに挑戦。'},
 {id:'chess',name:'チェス',category:'puzzle',color:'#8396bf55',src:'games/board-games/index.html?game=chess',description:'キングを守りながら、相手をチェックメイト。'},
 {id:'suika',name:'Suika',category:'puzzle',color:'#467f4155',description:'フルーツを落として合体。大きなスイカを目指そう。'},
+{id:'pitagora-factory',name:'無限ピタゴラ工房',category:'puzzle',color:'#20d2b855',thumbnail:'assets/thumbnails/pitagora-factory.svg',description:'物理装置を組み立ててボールを流す！ 自動化・アップグレード・みんなの工房公開に対応。'},
 {id:'collapse-tower',name:'崩壊寸前タワー',category:'action',color:'#f7a85f55',thumbnail:'assets/thumbnails/collapse-tower.svg',description:'重量・摩擦・風を計算する物理タワー。PERFECTをつなげて100階の先へ。'},
 {id:'sway-fruit',name:'横揺れフルーツ',category:'puzzle',color:'#36a9a955',thumbnail:'assets/thumbnails/sway-fruit.svg',description:'船の傾きを利用して果物を合体。海に落とさずスイカを作ろう。'},
 {id:'garden-gnome',name:'Garden Gnome',category:'action',color:'#8d4dc055',description:'タイミングを合わせてノームを飛ばす、庭の大冒険。'},
