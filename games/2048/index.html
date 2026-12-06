@@ -149,6 +149,10 @@ button.pink{background:#e66ca9}
 .controls .down{grid-column:2;grid-row:2}
 .controls .right{grid-column:3;grid-row:2}
 .help{text-align:center;font-size:12px;color:var(--muted);line-height:1.8}
+.best-formation-controls{margin:8px 0 12px;text-align:center}
+.best-formation-controls button{width:100%;min-height:42px}
+.best-formation-controls p{margin:5px 0 0;font-size:12px;color:var(--muted);line-height:1.5}
+.best-formation-controls .best-formation-note{font-size:11px}
 .section{
   margin-top:22px;background:var(--panel);border-radius:17px;
   padding:17px;box-shadow:0 4px 14px #0000000b
@@ -219,6 +223,11 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 <div class="top-buttons">
   <button id="newGameButton" onclick="newGame()">↻ 新しく始める</button>
   <button class="secondary" onclick="toggleTheme()">🌙 テーマ切替</button>
+</div>
+<div class="best-formation-controls">
+  <button id="bestFormationRestore" class="pink" onclick="restoreBestFormation()" disabled>↶ 一番良かった盤面に戻る</button>
+  <p id="bestFormationInfo" aria-live="off">良い盤面を自動保存します。</p>
+  <p class="best-formation-note">最高得点ではなく、最大タイルと理想形への近さで保存します。</p>
 </div>
 
 <div class="scores">
@@ -328,13 +337,14 @@ let previousGrid=[];
 let visualUntil=0,manualMotionTimer=null,manualMotionDirection=null;
 const MOTION_TIMINGS={normal:{travel:290,slide:500,spawn:300,spawnDelay:210,merge:350},fast:{travel:200,slide:345,spawn:230,spawnDelay:135,merge:260}};
 const AUTO_KEY='2048_autoplay_checkpoint_v1';
+const AUTO_FORMATION_KEY='2048_best_formation_v1';
 const AUTO_DIRS=['down','right','left','up'];
 const AUTO_HISTORY_LIMIT=120;
 const AUTO_RUN_KEY='2048_autoplay_active_v1';
 const AUTO_SESSION_KEY='2048_autoplay_session_best_v1';
 const AUTO_RETRY_INTERVAL=600;
 const AUTO_MAX_REWIND_SCORE=4096;
-const auto={running:false,timer:null,history:[],pending:null,moves:0,rewinds:0,restarts:0,stalled:0,sessionBest:null,origin:null,checkpoints:[],backup:null,errors:0,storageWarning:false,rotation:0,paused:false,timerDue:0,watchdog:null,recoveries:0,shapeRejections:0,attemptsByBoard:new Map()};
+const auto={running:false,timer:null,history:[],pending:null,moves:0,rewinds:0,restarts:0,stalled:0,sessionBest:null,origin:null,checkpoints:[],backup:null,errors:0,storageWarning:false,rotation:0,paused:false,timerDue:0,watchdog:null,recoveries:0,shapeRejections:0,attemptsByBoard:new Map(),bestFormation:null};
 
 const el=id=>document.getElementById(id);
 
@@ -399,11 +409,13 @@ function save(){
     if(!auto.running)throw error;
     auto.storageWarning=true;
   }
+  rememberBestFormation(takeSnapshot());
   refreshTransferExport();
 }
 
 function newGame(){
   if(auto.running){autoStatus('自動プレイ中：新規ゲームはストップ後に実行できます。');return;}
+  rememberBestFormation(takeSnapshot());
   autoAuth.cancel();
   grid=emptyGrid();
   score=0;
@@ -819,6 +831,7 @@ function loadCode(){
     status.textContent='読み込みをキャンセルしました。現在の盤面はそのままです。';
     return;
   }
+  rememberBestFormation(before,disk,data);
   if(!preserveTransferBackup(before,disk,data)){
     status.textContent='❌ 以前の盤面を保護できなかったため、読み込みを中止しました。';
     return;
@@ -1771,6 +1784,112 @@ function playableSnapshot(s){
   return !!s&&s.version===1&&valid(s)&&!s.over&&hasLegalMove(s.grid);
 }
 
+// A separate quality archive: highest tile first, then ordered foundation,
+// small-tile blockers, merge readiness, and finally score. Never used for
+// automatic import or ordinary session recovery; restoring it is explicit.
+function formationMetrics(s){
+  const tiles=s.grid.flat(),max=Math.max(...tiles);
+  const rows=geniusEngine.autoEncode(s.grid);
+  const profile=geniusEngine.formationFor(rows);
+  const layout=geniusEngine.layoutDebt(rows);
+  const ordered=profile.formation.path.map(i=>tiles[i]);
+  const anchor=ordered[0]===max;
+  const ladder=(ordered[1]*30+ordered[2]*20+ordered[3]*12)/Math.max(1,max);
+  const quality=.30*geniusEngine.autoEvaluateRows(rows)+.65*profile.goal
+    -2.6*layout.debt-12*layout.blockers+20*Number(anchor)+ladder
+    +2*geniusEngine.autoMobility(rows);
+  return {max,quality};
+}
+function bestFormationAmong(...snapshots){
+  let winner=null,metric=null;
+  for(const s of snapshots){
+    if(!playableSnapshot(s))continue;
+    const m=formationMetrics(s);
+    if(!winner||m.max>metric.max||m.max===metric.max&&
+      (m.quality>metric.quality+1e-7||Math.abs(m.quality-metric.quality)<=1e-7&&s.score>winner.score)){
+      winner=s;metric=m;
+    }
+  }
+  return winner;
+}
+function readBestFormation(){
+  try{
+    const s=JSON.parse(localStorage.getItem(AUTO_FORMATION_KEY)||'null');
+    return playableSnapshot(s)?s:null;
+  }catch(error){auto.storageWarning=true;return null;}
+}
+function sameFormationSnapshot(a,b){
+  return !!a&&!!b&&a.score===b.score&&a.grid.every((row,r)=>row.every((v,c)=>v===b.grid[r][c]));
+}
+function updateBestFormationUI(){
+  const s=auto.bestFormation;
+  el('bestFormationRestore').disabled=!s;
+  el('bestFormationInfo').textContent=s?'保存済み：'+s.score.toLocaleString()+' 点 ／ 最大 '+Math.max(...s.grid.flat()).toLocaleString():'良い盤面を自動保存します。';
+}
+function rememberBestFormation(...snapshots){
+  try{
+    const disk=readBestFormation();
+    const keep=bestFormationAmong(disk,auto.bestFormation,...snapshots);
+    if(keep){
+      auto.bestFormation=keep;
+      if(!sameFormationSnapshot(keep,disk))localStorage.setItem(AUTO_FORMATION_KEY,JSON.stringify(keep));
+    }
+  }catch(error){auto.storageWarning=true;}
+  updateBestFormationUI();
+}
+function restoreBestFormation(){
+  rememberBestFormation(takeSnapshot());
+  const target=auto.bestFormation;
+  if(!playableSnapshot(target))return;
+  const before=takeSnapshot();
+  if(sameFormationSnapshot(before,target)){
+    el('message').textContent='現在の盤面が保存済みの最良盤面です。';
+    return;
+  }
+  const running=auto.running;
+  if(!confirm('保存した最良盤面に戻りますか？\n現在：'+before.score.toLocaleString()+'点\n最良盤面：'+target.score.toLocaleString()+'点（最大 '+Math.max(...target.grid.flat()).toLocaleString()+'）\n点数が下がる場合もあります。'+(running?'\nAIは復元した盤面から続行します。':'')))return;
+  if(!preserveTransferBackup(before,readOrdinarySnapshot(),target)){
+    el('message').textContent='保存に失敗したため、復元を中止しました。';
+    return;
+  }
+  // Cancel any pending worker or visual move before replacing the board.
+  // Save as the explicitly selected board, not the previous run's score-best.
+  autoAuth.cancel();
+  autoSearch.cancel();
+  clearAutoTimer();
+  clearManualMotion();
+  auto.running=false;
+  try{
+    assignTransferSnapshot(target);
+    save();
+  }catch(error){
+    assignTransferSnapshot(before);
+    auto.running=running;
+    auto.storageWarning=true;
+    refreshTransferExport(true);
+    el('message').textContent='保存できなかったため、元の盤面に戻しました。';
+    if(running){auto.paused=false;startAutoWatchdog();scheduleAuto();}
+    return;
+  }
+  resetChosenRun();
+  auto.running=running;
+  auto.paused=false;
+  if(running){
+    // Establish the chosen board as a new independent exploration lineage.
+    auto.origin=takeSnapshot();
+    auto.errors=0;
+    try{sessionStorage.setItem(AUTO_RUN_KEY,'1');}catch(error){auto.storageWarning=true;}
+    checkpointAuto();
+    startAutoWatchdog();
+    autoStatus('最良盤面から自動プレイを継続中。');
+    el('autoThinking').textContent='AI：最善手を探索中…';
+    scheduleAuto();
+  }else{
+    autoStatus('最良盤面を復元しました。');
+  }
+  refreshTransferExport(true);
+  el('message').textContent='✅ 最良盤面に戻りました！';
+}
 function updateAutoBackupUI(force=false){
   const area=el('autoCode'),s=auto.backup;
   el('autoCopy').disabled=!s;
@@ -1784,6 +1903,7 @@ function initAuto(){
     const s=JSON.parse(localStorage.getItem(AUTO_KEY)||'null');
     if(playableSnapshot(s))auto.backup=s;
   }catch(error){}
+  rememberBestFormation(takeSnapshot(),readOrdinarySnapshot(),auto.backup);
   updateAutoBackupUI(true);
   el('autoCode').addEventListener('blur',()=>updateAutoBackupUI(true));
   el('transferExportCode').addEventListener('blur',()=>refreshTransferExport(true));
