@@ -99,7 +99,7 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
   <div id="overlay" class="show">
    <h2 id="overlayTitle">PAUSE</h2>
    <button id="overlayResume" onclick="togglePause()">再開</button>
-   <button onclick="restartGame()">もう一度</button>
+   <button id="overlayRestart" onclick="restartGame()">もう一度</button>
   </div>
  </div>
 
@@ -203,6 +203,7 @@ function restartGame(){
  paused=false;gameOver=false;running=true;
 
  document.getElementById('overlay').classList.remove('show');
+ document.getElementById('overlayRestart').hidden=false;
  document.getElementById('overlayResume').textContent='再開';
  document.getElementById('overlayResume').onclick=togglePause;
 
@@ -798,6 +799,7 @@ function endGame(){
  document.getElementById('overlayTitle').textContent='GAME OVER';
  document.getElementById('overlayResume').textContent='もう一度';
  document.getElementById('overlayResume').onclick=restartGame;
+ document.getElementById('overlayRestart').hidden=true;
  document.getElementById('overlay').classList.add('show');
 }
 
