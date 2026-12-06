@@ -13,7 +13,7 @@
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 const $=id=>document.getElementById(id);
-const WORLD="deep1000_world_v1", CS=8, HALF=24, MAXY=4096;
+const WORLD="deep1000_world_v1", CS=8, HALF=24, MAXY=1000000;
 const TYPES=[
  {name:"土",color:0x855e3d,hard:1,weight:0,value:0},
  {name:"砂",color:0xb5a176,hard:1,weight:0,value:0},
@@ -107,7 +107,7 @@ function refresh(){
  }
  for(const [id,obj] of chunks)if(!wanted.has(id)){scene.remove(obj);obj.traverse(o=>{if(o.geometry)o.geometry.dispose()});chunks.delete(id)}
  // Avoid hiding the target under upper soil: visual cutaway only, never changes collision data.
- for(const [id,obj] of chunks){const y=Number(id.split(",")[1]);obj.visible=y<=cy;}
+ for(const [id,obj] of chunks){const y=Number(id.split(",")[1]);obj.visible=y>=cy;}
  dirty=false;
  renderDrops();
 }
