@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
-gashan_commit=2afe07751db5fa83280e37374f98cda0bce50688
+gashan_commit=1c9c0ba94850197e4a4bd632e0bcfef997e0c9e2
 if [[ -n ${GASHAN_CHECKOUT:-} ]]; then
   git -C "$GASHAN_CHECKOUT" archive "$gashan_commit" gashan-scrap-works | tar -x -C "$stage"
 else
