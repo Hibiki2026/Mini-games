@@ -18,7 +18,7 @@ cp factory-collection/{index.html,hub.css,gashan-press.webp,scrap-works-cover.we
 cp assets/thumbnails/scrap-works.svg "$dist/"
 cp games/deep-clean/thumbnail.jpg "$dist/deep-clean.jpg"
 cp -R "$stage/gashan-scrap-works" "$dist/games/gashan"
-cp -R games/{scrap-works,deep-clean,collapse-tower,pitagora-factory} "$dist/games/"
+cp -R games/{scrap-works,deep-clean,collapse-tower,pitagora-factory,deep-1000} "$dist/games/"
 # Supply the exact Three.js version SCRAP WORKS already uses via a local URL.
 base=https://raw.githubusercontent.com/mrdoob/three.js/r160
 target="$dist/games/scrap-works"
