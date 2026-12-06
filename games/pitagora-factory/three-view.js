@@ -216,7 +216,7 @@ screen.addEventListener('pointerup',e=>{
  pointers.delete(e.pointerId);
  if(pinching){if(pointers.size===0){pinching=false;pinchDistance=0;}drag=null;ghost.visible=false;return;}
  if(!drag)return;
- const d=drag;drag=null,p=pointerCell(e);ghost.visible=false;
+ const d=drag;drag=null;const p=pointerCell(e);ghost.visible=false;
  if(d.camera){if(!d.moved&&p&&e.button!==2&&api.find(p.gx,p.gy)<0)api.place(p.gx,p.gy,false);return;}
  if(!p||!d.from)return;
  if(d.moved){
