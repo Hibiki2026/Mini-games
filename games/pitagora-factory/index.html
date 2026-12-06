@@ -53,12 +53,12 @@ function renderUI(){
 el('total').textContent=fmt(state.total);el('combo').textContent=fmt(state.best);el('balls').textContent=balls.length;
 state.level=10;
 el('levelInfo').textContent='スライダーは走行中にも変更できる';
-el('catalog').innerHTML='';
+// Keep actual DOM nodes stable during simulation/UI updates, especially on iPad.
 if(!el('catalog').children.length){
  for(const t of types){const b=document.createElement('button');b.type='button';b.className='item';b.dataset.tool=t.id;b.title=t.desc;b.innerHTML='<span class="ico">'+toolArtwork(t.id)+'</span><strong>'+t.name+'</strong>';b.onclick=()=>{selected=t.id;erase=false;renderUI()};el('catalog').append(b);}
 }
 for(const b of el('catalog').children)b.classList.toggle('active',b.dataset.tool===selected&&!erase);
-el('selectedText').textContent=erase?'消去モード：装置をタップで撤去':('選択中：'+typeById[selected].name+'｜床にドラッグして配置');
+el('selectedText').textContent=erase?'消去モード：装置をタップで撤去':('選択中：'+typeById[selected].name+'｜床をタップ／ドラッグで配置');
 el('erase').classList.toggle('active',erase);
 el('auto').classList.toggle('active',auto);el('auto').textContent='⏱ 自動運転 '+(auto?'ON':'OFF');
 if(!el('upgrades').children.length){
