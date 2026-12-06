@@ -278,19 +278,25 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
     <button id="autoCopy" class="pink" onclick="copyAutoCode()" disabled>保存コードをコピー</button>
     <button id="autoRestore" class="secondary" onclick="restoreAutoBackup()" disabled>保存盤面を復元</button>
   </div>
-  <p>通常セーブは毎手更新。最高到達のプレイ可能盤面は別枠で保存します。自動プレイ中は手動操作・引き継ぎ・新規ゲームをロックします。同じタブで再読み込みすると再開します。ブラウザがページを凍結・破棄した場合は実行できません。</p>
+  <p>AI実行中は毎手、最高到達のプレイ可能盤面を確認して保存します。引き継ぎタブの発行欄も自動更新します。自動プレイ中は手動操作・引き継ぎ・新規ゲームをロックします。同じタブで再読み込みすると再開します。ブラウザがページを凍結・破棄した場合は実行できません。</p>
 </div>
 
 <div class="section">
   <h2>🔑 引き継ぎシステム</h2>
-  <p>今のゲームの状態をコードにして保存できます。別の端末でもコードを入力すれば続きから遊べます。</p>
-  <textarea class="code-area" id="transferCode" placeholder="ここに引き継ぎコードが表示されます。入力することもできます。"></textarea>
+  <p>盤面の引き継ぎ専用です。AI実行中は最高到達のプレイ可能盤面、停止中は現在の盤面を発行します。自己記録だけのバックアップとは異なります。</p>
+  <label for="transferExportCode" class="help">発行した引き継ぎコード（自動更新）</label>
+  <p id="transferExportInfo" class="help" aria-live="off"></p>
+  <textarea class="code-area" id="transferExportCode" readonly spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="引き継ぎコード"></textarea>
   <div class="code-buttons">
-    <button onclick="createCode()">コードを発行</button>
-    <button class="pink" onclick="copyCode()">コードをコピー</button>
+    <button onclick="createCode()">最新コードを発行</button>
+    <button class="pink" onclick="copyCode()">最新コードをコピー</button>
+  </div>
+  <label for="transferCode" class="help">読み込む引き継ぎコード</label>
+  <textarea class="code-area" id="transferCode" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="2048- で始まるコードをここに貼り付け"></textarea>
+  <div class="code-buttons">
     <button id="loadCodeButton" class="secondary" onclick="loadCode()">コードから引き継ぐ</button>
   </div>
-  <p id="codeMessage"></p>
+  <p id="codeMessage" role="status"></p>
 </div>
 
 <div class="footer">2048 PUZZLE · HAVE FUN!</div>
@@ -373,6 +379,7 @@ function valid(data){
 function save(){
   best=Math.max(best,score);
   try{
+    best=Math.max(best,Number(localStorage.getItem(BEST))||0);
     localStorage.setItem(BEST,String(best));
     localStorage.setItem(THEME,document.body.classList.contains('dark')?'dark':'light');
     if(auto.running){
@@ -390,6 +397,7 @@ function save(){
     if(!auto.running)throw error;
     auto.storageWarning=true;
   }
+  refreshTransferExport();
 }
 
 function newGame(){
@@ -696,53 +704,121 @@ function takeSnapshot(){
   return {version:1,grid:grid.map(row=>row.slice()),score,best,won,over,hasShownWin};
 }
 
+function transferSnapshot(){
+  const current=takeSnapshot();
+  if(!auto.running)return current;
+  return strongestAutoSave(readOrdinarySnapshot())||current;
+}
+function refreshTransferExport(force=false){
+  const s=transferSnapshot();
+  const area=el('transferExportCode');
+  if(!area||!valid(s))return null;
+  const code=encodeTransfer(s);
+  // While the user selects text, retain that selection; the copy button always
+  // generates a fresh snapshot independently of the displayed field.
+  if(force||document.activeElement!==area){
+    if(area.value!==code)area.value=code;
+    el('transferExportInfo').textContent=(auto.running?'最高到達の保存盤面':'現在の盤面')+'：'+s.score.toLocaleString()+' 点 ／ 最大 '+Math.max(...s.grid.flat()).toLocaleString();
+  }
+  return {snapshot:s,code};
+}
 function createCode(){
-  el('transferCode').value=encodeTransfer(takeSnapshot());
-  el('codeMessage').textContent='✅ 引き継ぎコードを発行したよ！';
+  const data=refreshTransferExport(true);
+  if(data)el('codeMessage').textContent='✅ '+data.snapshot.score.toLocaleString()+' 点の引き継ぎコードを発行しました。';
 }
-
 async function copyCode(){
-  const area=el('transferCode');
-  if(!area.value.trim())createCode();
+  const data=refreshTransferExport(true);
+  if(!data)return;
+  const area=el('transferExportCode');
   try{
-    await navigator.clipboard.writeText(area.value);
-    el('codeMessage').textContent='📋 コピーしました！';
-  }catch(e){
-    area.focus();
-    area.select();
-    el('codeMessage').textContent='コードを選択したよ。Ctrl+C または ⌘+C でコピーしてね。';
+    await navigator.clipboard.writeText(data.code);
+    el('codeMessage').textContent='📋 '+data.snapshot.score.toLocaleString()+' 点の最新コードをコピーしました。';
+  }catch(error){
+    // The generated field is separate from the paste field.
+    area.value=data.code;
+    area.focus();area.select();
+    el('codeMessage').textContent='最新コードを選択しました。手動でコピーしてください。';
   }
 }
-
+function decodeTransfer(input){
+  const code=String(input).trim().replace(/\s+/g,'');
+  if(!code.startsWith('2048-')){
+    if(code.startsWith('{'))throw Error('自己記録用のコードは下の「自己記録のバックアップ」欄へ貼り付けてください。');
+    throw Error('2048- で始まる盤面の引き継ぎコードを貼り付けてください。');
+  }
+  let encoded=code.slice(5);
+  if(!encoded||encoded.length>10000||!/^[-_A-Za-z0-9+/]+={0,2}$/.test(encoded))throw Error('引き継ぎコードの形式が正しくありません。');
+  encoded=encoded.replace(/-/g,'+').replace(/_/g,'/').replace(/=+$/,'');
+  if(encoded.length%4===1)throw Error('引き継ぎコードが途中で切れています。');
+  while(encoded.length%4)encoded+='=';
+  let data;
+  try{
+    const bytes=Uint8Array.from(atob(encoded),ch=>ch.charCodeAt(0));
+    data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+  }catch(error){throw Error('コードを最後までコピーしてから、もう一度貼り付けてください。');}
+  if(data.version!==1||!valid(data))throw Error('引き継ぎデータが無効です。');
+  return {version:1,grid:data.grid.map(row=>row.slice()),score:data.score,best:Math.max(data.score,data.best||0),won:!!data.won||Math.max(...data.grid.flat())>=2048,over:!hasLegalMove(data.grid),hasShownWin:!!data.hasShownWin||Math.max(...data.grid.flat())>=2048};
+}
+function readOrdinarySnapshot(){
+  try{
+    const raw=JSON.parse(localStorage.getItem(KEY)||'null');
+    return valid(raw)?{...raw,version:1}:null;
+  }catch(error){return null;}
+}
+function preserveTransferBackup(s){
+  const keep=bestPlayableAuto(s,auto.backup,readAutoBackup());
+  if(!keep)return;
+  auto.backup=keep;
+  try{localStorage.setItem(AUTO_KEY,JSON.stringify(keep));}catch(error){auto.storageWarning=true;}
+  updateAutoBackupUI(true);
+}
+function assignTransferSnapshot(data){
+  grid=data.grid.map(row=>row.slice());
+  score=data.score;
+  best=Math.max(best,data.best||0,score);
+  won=!!data.won;
+  over=!!data.over;
+  hasShownWin=!!data.hasShownWin;
+  previousGrid=[];mergedPositions=[];
+  closeDialog();
+  render();
+}
 function loadCode(){
-  if(auto.running){el('codeMessage').textContent='自動プレイ中です。ストップ後に引き継げます。';return;}
-  try{
-    let code=el('transferCode').value.trim();
-    if(!code.startsWith('2048-'))throw new Error();
-    let encoded=code.slice(5).replace(/-/g,'+').replace(/_/g,'/');
-    while(encoded.length%4)encoded+='=';
-    const binary=atob(encoded);
-    const bytes=Uint8Array.from(binary,ch=>ch.charCodeAt(0));
-    const data=JSON.parse(new TextDecoder().decode(bytes));
-    if(data.version!==1||!valid(data))throw new Error();
-
-    autoAuth.cancel();
-    grid=data.grid.map(row=>row.slice());
-    score=data.score;
-    best=Math.max(best,data.best||0);
-    won=!!data.won;
-    over=!!data.over;
-    hasShownWin=!!data.hasShownWin;
-    closeDialog();
-    render();
-    save();
-    el('message').textContent='✅ 引き継ぎ成功！';
-    el('codeMessage').textContent='🎉 ゲームデータを読み込んだよ！';
-  }catch(e){
-    el('codeMessage').textContent='❌ コードが正しくないみたい。もう一度確認してね。';
+  const status=el('codeMessage');
+  if(auto.running){status.textContent='自動プレイ中です。AIを停止してから読み込んでください。';return;}
+  let data;
+  try{data=decodeTransfer(el('transferCode').value);}
+  catch(error){status.textContent='❌ '+error.message;return;}
+  const before=takeSnapshot();
+  // Never replace a more advanced playable current/disk board by a lower
+  // import. The independent highest AI backup is preserved as well.
+  const current=bestPlayableAuto(before,readOrdinarySnapshot());
+  if(current&&compareAuto(current,data)>0){
+    status.textContent='現在の保存盤面（'+current.score.toLocaleString()+' 点）の方が進んでいるため、上書きしませんでした。';
+    return;
   }
+  if(current&&!playableSnapshot(data)){
+    status.textContent='このコードは終了済みの盤面です。現在のプレイ可能な盤面を残しました。';
+    return;
+  }
+  if(data.score===before.score&&JSON.stringify(data.grid)===JSON.stringify(before.grid)){
+    status.textContent='同じ盤面です。自己ベストと保存状態を確認しています。';
+  }
+  autoAuth.cancel();
+  try{
+    assignTransferSnapshot(data);
+    save();
+  }catch(error){
+    assignTransferSnapshot(before);
+    refreshTransferExport(true);
+    status.textContent='❌ 保存できなかったため元の盤面に戻しました。ブラウザの保存領域を確認してください。';
+    return;
+  }
+  preserveTransferBackup(data);
+  refreshTransferExport(true);
+  el('message').textContent='✅ 引き継ぎ成功！';
+  status.textContent='🎉 '+score.toLocaleString()+' 点の盤面を読み込みました。'+(auto.backup&&compareAuto(auto.backup,data)>0?' より進んだAI保存盤面も保持しています。AI再開時にはそちらが優先されます。':'');
 }
-
 
 /* High-depth 2048 solver. Factory is also executed inside a dedicated Web Worker. */
 function createGeniusEngine(){
@@ -1691,6 +1767,8 @@ function initAuto(){
   }catch(error){}
   updateAutoBackupUI(true);
   el('autoCode').addEventListener('blur',()=>updateAutoBackupUI(true));
+  el('transferExportCode').addEventListener('blur',()=>refreshTransferExport(true));
+  refreshTransferExport(true);
   el('transferCode').addEventListener('input',()=>{
     if(!auto.running&&!el('autoAuthForm').hidden)autoAuth.cancel();
   });
@@ -2111,6 +2189,8 @@ async function autoStep(){
 }
 
 async function copyAutoCode(){
+  auto.backup=bestPlayableAuto(auto.backup,readAutoBackup(),auto.running?transferSnapshot():null);
+  updateAutoBackupUI(true);
   if(!auto.backup)return;
   const area=el('autoCode');
   area.value=encodeTransfer(auto.backup);
@@ -2125,7 +2205,12 @@ async function copyAutoCode(){
 }
 
 function restoreAutoBackup(){
-  if(auto.running||!auto.backup)return;
+  if(auto.running)return;
+  auto.backup=bestPlayableAuto(auto.backup,readAutoBackup());
+  updateAutoBackupUI(true);
+  if(!auto.backup)return;
+  const current=bestPlayableAuto(takeSnapshot(),readOrdinarySnapshot());
+  if(current&&compareAuto(current,auto.backup)>0){autoStatus('現在の保存盤面の方が進んでいるため、上書きしませんでした。');return;}
   if(!confirm('現在の盤面を自動セーブの '+auto.backup.score.toLocaleString()+' 点の盤面に置き換えますか？'))return;
   if(auto.running)return;
   autoAuth.cancel();
