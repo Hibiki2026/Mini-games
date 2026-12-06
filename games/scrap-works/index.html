@@ -1,10 +1,21 @@
 <!doctype html>
 <html lang="ja">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101819"><title>SCRAP WORKS | 廃品解体シミュレーター</title><link rel="stylesheet" href="style.css?v=3"></head>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#17272a">
+<title>SCRAP WORKS | 3D解体工場</title><link rel="stylesheet" href="world.css?v=4">
+</head>
 <body>
-<header class="top"><div class="brand"><div class="mark">SW</div><div><b>SCRAP WORKS</b><small>廃品解体シミュレーター</small></div></div><div id="stats" class="stats"></div><button id="sound" class="quiet" aria-label="効果音">効果音 OFF</button></header>
-<nav id="nav" aria-label="工場メニュー"><button data-page="factory" class="active"><span class="home-symbol">▦</span> 工場に戻る</button><div id="locationLabel" aria-live="polite">工場内</div><button data-page="orders">依頼・実績</button><button data-page="save">設定・引き継ぎ</button></nav>
-<main class="layout"><section id="main" aria-live="off"></section><aside id="side"></aside></main>
-<div id="toast" role="status"></div><dialog id="dialog"></dialog>
-<script src="game.js?v=3" defer></script>
+<div id="scene" aria-label="3D工場"></div>
+<header id="hud"><div class="brand"><span class="brandmark">SW</span><div><b>SCRAP WORKS</b><small>解体リサイクル工場</small></div></div><div id="stats"></div><div class="hud-actions"><button id="orders-button" title="依頼・図鑑">依頼</button><button id="settings-button" title="設定・引き継ぎ">⚙</button></div></header>
+<section id="mission"><small>今やること</small><strong id="mission-title">工場を準備しています</strong><span id="mission-detail"></span><span id="goal-direction"></span></section>
+<div id="hotbar" aria-label="持ち物"></div>
+<div id="minimap"><div class="mini-label">工場マップ</div><div class="mini-floor"><i style="left:15%;top:24%">搬</i><i style="left:50%;top:24%">解</i><i style="left:81%;top:24%">置</i><i style="left:19%;top:80%">店</i><i style="left:50%;top:80%">加</i><i style="left:81%;top:80%">出</i><span id="mini-dot"></span></div></div>
+<div id="toast" role="status"></div>
+<div id="nearby" aria-live="polite"><b id="near-name"></b><small id="near-detail"></small><div id="work-progress"><i></i></div></div>
+<div id="stick" aria-label="移動ジョイスティック"><span>移動</span><i id="knob"></i></div>
+<div id="move-help"><b>WASD / 矢印</b><span>画面ドラッグ：視点</span><span>設備をタップ：操作</span></div>
+<div id="actions"><button id="zoom-in" class="zoom" title="拡大">＋</button><button id="zoom-out" class="zoom" title="縮小">−</button><button id="action-button" disabled>近づいて作業 (E)</button></div>
+<div id="modal-back" hidden><section id="modal" role="dialog" aria-modal="true"><div id="modal-content"></div><button id="modal-close">閉じる</button></section></div>
+<div id="loading"><div class="load-logo">SW</div><h1>SCRAP WORKS</h1><p id="loading-message">3D工場を読み込み中…</p><a id="fallback-link" href="legacy.html" hidden>従来の2D工場を開く</a></div>
+<script src="world-core.js?v=4"></script><script type="module" src="world.js?v=4"></script>
 </body></html>
