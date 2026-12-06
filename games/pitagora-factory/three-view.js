@@ -82,21 +82,55 @@ function environment(){
 }
 
 function drawPiece(p){
- const x=p.x-21,y=13-p.y;
- const g=new THREE.Group();machines.add(g);g.position.set(x,y,0.85);
- g.rotation.z=-p.rot*Math.PI/2;
+ const g=new THREE.Group();machines.add(g);
+ g.position.set(p.x-21,13-p.y,.42);g.rotation.z=-p.rot*Math.PI/2;
+ const timber=mat(0xc99c6a,.07,.79),edge=mat(0x865a38,.12,.68),steel=mat(0xa9b4b8,.7,.33),rubber=mat(0x37424a,.2,.85),stripe=mat(0xeac269,.22,.55);
  const t=p.type;
- if(t==='ramp'){rod(g,M.gold,[-.45,.36,0],[.45,-.36,0],.16);rod(g,M.white,[-.45,.36,.24],[.45,-.36,.24],.035);}
- else if(t==='bumper'||t==='spring'||t==='spinner'){
-   const m=t==='spring'?M.green:t==='spinner'?M.purple:M.pink;
-   disk(g,m,0,0,0,.45,.42);disk(g,M.white,0,0,.27,.18,.14);
-   if(t==='spinner'){for(let i=0;i<8;i++){let a=i*Math.PI/4;rod(g,m,[Math.cos(a)*.15,Math.sin(a)*.15,.45],[Math.cos(a)*.55,Math.sin(a)*.55,.45],.07)}}
+ // Warm, hand-built construction materials instead of glowing UI symbols.
+ if(t==='ramp'){
+  const ramp=block(g,timber,0,0,0,.92,.15,.35);ramp.rotation.z=-.56;
+  for(const px of [-.37,.37]){const rail=rod(g,edge,[px,-.31,.24],[px,.31,.24],.045);rail.rotation.z=-.56;}
+  block(g,steel,-.37,-.36,-.12,.13,.65,.14);
+ }else if(t==='bumper'||t==='spring'){
+  block(g,timber,0,0,-.12,.87,.87,.23);
+  const col=t==='spring'?stripe:mat(0xb64b43,.15,.7);
+  const o=disk(g,col,0,0,.14,.36,.3);
+  disk(g,rubber,0,0,.32,.28,.08);
+  for(const dx of [-.31,.31])for(const dy of [-.31,.31])ball(g,steel,dx,dy,.16,.045);
+ }else if(t==='spinner'){
+  block(g,timber,0,0,-.18,.9,.8,.2);
+  disk(g,steel,0,0,.02,.36,.14);
+  for(let i=0;i<9;i++){let a=i*2*Math.PI/9;block(g,stripe,Math.sin(a)*.35,Math.cos(a)*.35,.1,.16,.18,.16);}
+  disk(g,edge,0,0,.22,.15,.12);
+ }else if(t==='magnet'){
+  block(g,timber,0,0,-.15,.9,.78,.23);
+  for(const x of [-.26,.26])block(g,mat(x<0?0xc24e4e:0x5577b6),x,.07,.17,.23,.57,.3);
+  block(g,steel,0,-.25,.17,.75,.12,.27);
+ }else if(t==='booster'){
+  block(g,timber,0,0,-.16,.94,.85,.23);
+  for(const y of [-.29,.29])rod(g,steel,[-.39,y,.09],[.43,y,.09],.065);
+  const belt=block(g,mat(0x406a87,.2,.55),0,0,.08,.75,.4,.14);
+  for(let x=-.25;x<.3;x+=.25)block(g,stripe,x,0,.165,.1,.34,.02);
+ }else if(t==='portal'||t==='multiplier'){
+  block(g,timber,0,0,-.2,.95,.95,.18);
+  const rings=t==='portal'?M.purple:stripe;
+  disk(g,steel,0,0,.04,.45,.16);
+  disk(g,rings,0,0,.15,.34,.18);
+  disk(g,M.dark,0,0,.27,.24,.04);
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;ball(g,steel,Math.cos(a)*.39,Math.sin(a)*.39,.26,.052);}
+ }else if(t==='splitter'){
+  block(g,timber,0,0,-.18,.98,.96,.2);
+  for(const k of [-1,1]){const o=rod(g,steel,[-.31,k*.29,.17],[.28,0,.17],.055);}
+  block(g,edge,-.33,0,.15,.18,.75,.22);
  }else if(t==='collector'){
-   const m=M.green;disk(g,m,0,0,0,.48,.24);disk(g,M.dark,0,0,.15,.3,.14);
- }else if(t==='booster'){block(g,M.blue,0,0,0,.79,.79,.5);rod(g,M.white,[-.3,0,.34],[.34,0,.34],.09);rod(g,M.white,[.1,.23,.34],[.34,0,.34],.08);rod(g,M.white,[.1,-.23,.34],[.34,0,.34],.08);}
- else if(t==='magnet'){block(g,M.pink,0,0,0,.75,.75,.45);rod(g,M.white,[-.18,.18,.28],[-.18,-.2,.28],.1);rod(g,M.white,[.18,.18,.28],[.18,-.2,.28],.1);rod(g,M.white,[-.18,-.2,.28],[.18,-.2,.28],.1);}
- else{const m=t==='portal'?M.purple:t==='splitter'?M.pink:M.gold;disk(g,m,0,0,0,.43,.38);disk(g,M.dark,0,0,.25,.28,.13);}
+  block(g,timber,0,0,-.2,.96,.96,.25);
+  const funnel=obj(new THREE.CylinderGeometry(.43,.17,.42,18),steel,g,0,0,.15);
+  funnel.rotation.x=Math.PI/2;
+  disk(g,rubber,0,0,.41,.19,.065);
+ }
+ for(const x of [-.38,.38])for(const y of [-.37,.37]){ball(g,steel,x,y,.29,.032);}
 }
+
 const floating=[],ballMaterial=new THREE.MeshPhysicalMaterial({color:0x96edff,metalness:.55,roughness:.12,clearcoat:1,clearcoatRoughness:.08});
 let previous='',cameraTarget=new THREE.Vector3(0,0,0),pointer=null,down=null;
 function sync(){
@@ -119,7 +153,7 @@ function updateCamera(dt,balls){
  camera.position.lerp(pos,Math.min(1,dt*7));camera.lookAt(cameraTarget);
 }
 
-const raycaster=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),-.85),hit=new THREE.Vector3();
+const raycaster=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),-.22),hit=new THREE.Vector3();
 function cell(e){const r=renderer.domElement.getBoundingClientRect();const ndc=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));raycaster.setFromCamera(ndc,camera);if(!raycaster.ray.intersectPlane(plane,hit))return null;return {gx:Math.round(hit.x+21),gy:Math.round(hit.z+13)};}
 const screen=renderer.domElement;
 const ghost=new THREE.Group();playSpace.add(ghost);
