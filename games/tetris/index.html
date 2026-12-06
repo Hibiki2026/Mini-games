@@ -158,6 +158,8 @@ let animationId=null,lastTime=0;
 let normalTimer=0,elapsed=0,normalInterval=700;
 
 let occupancy=new Uint8Array(TOTAL);
+const SAND_STEP=1/60;
+let sandClock=0;
 
 try{best=Number(localStorage.getItem('rainbowTetrisBest')||0)}catch(e){}
 
@@ -165,6 +167,8 @@ function idx(x,y){return y*SW+x}
 function inside(x,y){return x>=0&&x<SW&&y>=0&&y<SH}
 
 function startGame(m){
+ pointerStart=null;
+ sandClock=0;
  mode=m;
  document.getElementById('menuScreen').classList.remove('active');
  document.getElementById('gameScreen').classList.add('active');
@@ -290,7 +294,7 @@ function rebuildOccupancy(){
 
  for(const p of particles){
   const x=Math.floor(p.x),y=Math.floor(p.y);
-  if(inside(x,y))occupancy[idx(x,y)]=1;
+  if(inside(x,y)&&!sand[idx(x,y)])occupancy[idx(x,y)]=2;
  }
 }
 
@@ -363,27 +367,28 @@ function spawnSand(){
 
 // 操作中の粒だけを左右移動
 function sandMove(dx){
+ return moveSandCells(dx*10);
+}
+
+function moveSandCells(step){
  const group=particles.filter(p=>p.controlled);
- if(!group.length)return;
-
+ if(!group.length||!step)return 0;
  rebuildOccupancy();
-
- const movingCells=new Set(group.map(p=>idx(Math.floor(p.x),Math.floor(p.y))));
- const step=dx*10;
-
- for(const p of group){
-  const nx=Math.floor(p.x+step);
-  const ny=Math.floor(p.y);
-  if(!inside(nx,ny))return;
-
-  const ni=idx(nx,ny);
-  if(occupancy[ni]&&!movingCells.has(ni))return;
+ const ownCells=new Set(group.map(p=>idx(Math.floor(p.x),Math.floor(p.y))));
+ const direction=Math.sign(step);
+ let moved=0;
+ for(let offset=direction;Math.abs(offset)<=Math.abs(step);offset+=direction){
+  if(group.some(p=>{
+   const x=Math.floor(p.x)+offset,y=Math.floor(p.y),i=idx(x,y);
+   return !inside(x,y)||sand[i]||(occupancy[i]&&!ownCells.has(i));
+  }))break;
+  moved=offset;
  }
-
  for(const p of group){
-  p.x+=step;
+  p.x+=moved;
   p.prevX=p.x;
  }
+ return moved;
 }
 
 // 操作中の粒をまとめて回転
@@ -495,7 +500,7 @@ function updateSandPhysics(dt){
   const oldY=Math.floor(p.y);
   const oldIndex=inside(oldX,oldY)?idx(oldX,oldY):-1;
 
-  if(oldIndex>=0)occupancy[oldIndex]=0;
+  if(oldIndex>=0)occupancy[oldIndex]=sand[oldIndex]?1:0;
 
   p.prevX=p.x;
   p.prevY=p.y;
@@ -507,7 +512,7 @@ function updateSandPhysics(dt){
    p.vy=Math.min(maxSpeed,p.vy+gravity*dt);
   }
 
-  p.vx*=Math.pow(.985,dt*60);
+  p.vx=Math.max(-18,Math.min(18,p.vx))*Math.pow(.91,dt*60);
 
   const targetY=p.y+p.vy*dt;
   let targetX=Math.max(0,Math.min(SW-EDGE_EPSILON,p.x+p.vx*dt));
@@ -549,22 +554,23 @@ function updateSandPhysics(dt){
     if(!inside(nx,hitY)||occupancy[idx(nx,restY)]||occupancy[idx(nx,hitY)])continue;
     p.x=nx+.15;
     p.y=hitY+.15;
-    p.vx=dir*(5+Math.random()*10);
-    p.vy=12+Math.random()*12;
+    p.vx=0;
+    p.vy=18;
     slipped=true;
     break;
    }
 
    if(!slipped){
     const pos=idx(cellX,restY);
-    if(!occupancy[pos]){
+    // 動いている粒を土台にして空中で固まらないようにする。
+    if(!occupancy[pos]&&(hitY===SH||occupancy[idx(cellX,hitY)]===1)){
      sand[pos]=p.color;
      occupancy[pos]=1;
      continue;
     }
-    // 古い引き継ぎで粒が重なっていても、既にある色は上書きしない。
     p.x=targetX;
     p.y=restY;
+    p.vx=0;
    }
   }
 
@@ -574,9 +580,9 @@ function updateSandPhysics(dt){
    const free=[-1,1].map(dir=>finalX+dir).find(x=>inside(x,finalY)&&!occupancy[idx(x,finalY)]);
    if(free===undefined)continue;
    p.x=free+.15;
-   occupancy[idx(free,finalY)]=1;
+   occupancy[idx(free,finalY)]=2;
   }else{
-   occupancy[fi]=1;
+   occupancy[fi]=2;
   }
 
   next.push(p);
@@ -799,6 +805,7 @@ function togglePause(){
  if(gameOver)return;
 
  paused=!paused;
+ pointerStart=null;
  document.getElementById('overlayTitle').textContent='PAUSE';
  document.getElementById('overlayResume').textContent='再開';
  document.getElementById('overlayResume').onclick=togglePause;
@@ -806,6 +813,7 @@ function togglePause(){
 
  if(!paused){
   lastTime=performance.now();
+  sandClock=0;
   if(animationId)cancelAnimationFrame(animationId);
   animationId=requestAnimationFrame(loop);
  }
@@ -828,12 +836,13 @@ function loop(time){
     else normalLock();
    }
   }else{
-   updateSandPhysics(delta);
-
-   // 操作中の粒がなくなったら新しいブロックを出す
-   if(!particles.some(p=>p.controlled)&&!gameOver){
-    spawnSand();
+   updateSandDrag(delta);
+   sandClock+=Math.max(0,delta);
+   while(sandClock+1e-9>=SAND_STEP&&!gameOver){
+    sandClock=Math.max(0,sandClock-SAND_STEP);
+    updateSandPhysics(SAND_STEP);
    }
+   if(!gameOver&&!particles.some(p=>p.controlled))spawnSand();
   }
 
   draw();
@@ -862,20 +871,74 @@ window.addEventListener('keydown',e=>{
 
 let pointerStart=null;
 
+function updateSandDrag(delta){
+ const p=pointerStart;
+ if(!p||p.mode!=='sand'||p.axis!=='x')return;
+ if(!p.anchor?.controlled||!particles.includes(p.anchor)){pointerStart=null;return;}
+ // 一度に何マスも飛ばず、盤面に対する指の移動量を細かく追う。
+ p.credit=Math.min(5,p.credit+Math.max(0,delta)*230);
+ const left=Math.round(p.goal-p.moved);
+ const step=Math.sign(left)*Math.min(Math.abs(left),Math.floor(p.credit));
+ if(step){
+  const moved=moveSandCells(step);
+  p.moved+=moved;
+  p.credit-=Math.abs(step);
+  // 壁に当たった分をためず、逆向きの操作にすぐ反応する。
+  if(moved!==step){
+   p.base+=p.goal-p.moved;
+   p.goal=p.moved;
+  }
+ }
+ if(p.released&&Math.abs(p.goal-p.moved)<1)pointerStart=null;
+}
+
+function trackSandGesture(p,e){
+ const dx=e.clientX-p.x,dy=e.clientY-p.y;
+ if(!p.axis&&Math.hypot(dx,dy)>=p.slop)p.axis=Math.abs(dx)>=Math.abs(dy)*.92?'x':'y';
+ if(p.axis==='x')p.goal=dx*SW/p.width-p.base;
+}
+
 canvas.addEventListener('pointerdown',e=>{
- if(e.pointerType==='mouse'&&e.button!==0)return;
+ if((e.pointerType==='mouse'&&e.button!==0)||e.isPrimary===false||!running||paused||gameOver)return;
  e.preventDefault();
- pointerStart={x:e.clientX,y:e.clientY};
+ const width=canvas.getBoundingClientRect().width||300;
+ pointerStart={id:e.pointerId,x:e.clientX,y:e.clientY,width,mode,slop:Math.max(7,Math.min(13,width*.037)),
+  axis:null,base:0,goal:0,moved:0,credit:1,released:false,
+  anchor:mode==='sand'?particles.find(p=>p.controlled):null};
  try{canvas.setPointerCapture(e.pointerId)}catch(err){}
 },{passive:false});
 
+canvas.addEventListener('pointermove',e=>{
+ const p=pointerStart;
+ if(!p||p.id!==e.pointerId||p.mode!=='sand'||p.released)return;
+ e.preventDefault();
+ trackSandGesture(p,e);
+},{passive:false});
+
 canvas.addEventListener('pointerup',e=>{
- if(!pointerStart)return;
+ const p=pointerStart;
+ if(!p||p.id!==e.pointerId)return;
  e.preventDefault();
 
  const dx=e.clientX-pointerStart.x;
  const dy=e.clientY-pointerStart.y;
  const distance=Math.hypot(dx,dy);
+
+ if(p.mode==='sand'){
+  if(paused||gameOver||!p.anchor?.controlled||!particles.includes(p.anchor)){pointerStart=null;return;}
+  trackSandGesture(p,e);
+  if(p.axis==='x'){
+   p.released=true;
+   // 離した瞬間の入力も拾うが、大きな遅れを後からまとめて動かさない。
+   p.goal=p.moved+Math.max(-10,Math.min(10,p.goal-p.moved));
+   return;
+  }
+  pointerStart=null;
+  if(!p.axis||dy<0)rotate();
+  else if(dy>Math.max(75,p.width*.38))hardDrop();
+  else softDrop();
+  return;
+ }
 
  if(distance<18){
   rotate();
@@ -893,7 +956,11 @@ canvas.addEventListener('pointerup',e=>{
  draw();
 },{passive:false});
 
-canvas.addEventListener('pointercancel',()=>{pointerStart=null});
+function cancelGesture(e){
+ if(pointerStart?.id===e.pointerId&&!pointerStart.released)pointerStart=null;
+}
+canvas.addEventListener('pointercancel',cancelGesture);
+canvas.addEventListener('lostpointercapture',cancelGesture);
 
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
@@ -920,7 +987,7 @@ globalThis.MiniTransfer={
   startGame(d.mode);globalThis.MiniRank?.assist();
   score=d.score;lines=d.lines;elapsed=d.elapsed;normalTimer=d.normalTimer;normalInterval=Math.max(120,700-lines*13);
   if(mode==='normal'){board=d.board;piece=d.piece;}else{sand=Uint8Array.from(d.sand);particles=d.particles;rebuildOccupancy();}
-  pointerStart=null;updateStats();draw();
+  pointerStart=null;sandClock=0;updateStats();draw();
   if(!paused)togglePause();
  }
 };
