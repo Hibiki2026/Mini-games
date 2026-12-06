@@ -75,7 +75,7 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
   </button>
   <button class="mode-button" onclick="startGame('sand')">
    🏖️ 砂テトリス
-   <small>砂になって崩れ落ちる！</small>
+   <small>着地すると砂になって崩れる！</small>
   </button>
   <p class="note">砂テトリスは同じ色の砂が左右の端をつなぐと消えるよ。</p>
  </div>
@@ -128,6 +128,7 @@ const ctx=canvas.getContext('2d');
 const W=10,H=20,S=30;
 const SW=100,SH=200,MICRO=3;
 const TOTAL=SW*SH;
+const EDGE_EPSILON=.001;
 
 const COLORS=[
  '#ff4b78','#ffad42','#ffe34d',
@@ -148,6 +149,7 @@ let mode='normal';
 let board=Array.from({length:H},()=>Array(W).fill(0));
 let sand=new Uint8Array(TOTAL);
 let particles=[];
+let nextSandShape=null;
 let piece=null;
 
 let score=0,lines=0,best=0;
@@ -172,7 +174,7 @@ function startGame(m){
 
  document.getElementById('help').textContent=
   m==='sand'
-  ?'矢印キー・スワイプで移動　タップで回転　スペースで爆速落下'
+  ?'矢印キー・スワイプで移動　タップで回転　スペースで一気に落下'
   :'← → 移動　↑ 回転　↓ 落下　スペースで一気に落下';
 
  restartGame();
@@ -190,6 +192,7 @@ function restartGame(){
  board=Array.from({length:H},()=>Array(W).fill(0));
  sand.fill(0);
  particles=[];
+ nextSandShape=null;
  piece=null;
  score=0;lines=0;elapsed=0;
  normalTimer=0;normalInterval=700;
@@ -306,12 +309,12 @@ function makeParticle(x,y,color,controlled=true,boost=false){
 function spawnSand(){
  rebuildOccupancy();
 
- const n=Math.floor(Math.random()*SHAPES.length);
+ const n=nextSandShape??(nextSandShape=Math.floor(Math.random()*SHAPES.length));
  const shape=SHAPES[n];
  const color=n+1;
 
- // 次のブロックが出せる場所を探す
- const candidates=[20,30,40,10,50,0,60];
+ // 落下中の砂が通り過ぎるまでは、出せないことをゲームオーバーにしない。
+ const candidates=[20,30,40,10,50,0,60,70,80];
  let startX=null;
 
  for(const candidate of candidates){
@@ -338,9 +341,10 @@ function spawnSand(){
  }
 
  if(startX===null){
-  endGame();
+  if(!particles.length)endGame();
   return;
  }
+ nextSandShape=null;
 
  for(let by=0;by<shape.length;by++){
   for(let bx=0;bx<shape[by].length;bx++){
@@ -394,50 +398,83 @@ function sandRotate(){
  cx/=group.length;
  cy/=group.length;
 
- const destinations=[];
  const movingCells=new Set(group.map(p=>idx(Math.floor(p.x),Math.floor(p.y))));
- const used=new Set();
+ const rotated=group.map(p=>[p,Math.round(cx-(p.y-cy)),Math.round(cy+(p.x-cx))]);
+ const top=Math.min(...rotated.map(([,x,y])=>y));
+ const minX=Math.min(...rotated.map(([,x])=>x));
+ const maxX=Math.max(...rotated.map(([,x])=>x));
+ const liftFromTop=Math.max(0,-top);
+ const insideShift=minX<0?-minX:maxX>=SW?SW-1-maxX:0;
 
- for(const p of group){
-  const nx=Math.round(cx-(p.y-cy));
-  const ny=Math.round(cy+(p.x-cx));
-
-  if(!inside(nx,ny))return;
-
-  const ni=idx(nx,ny);
-  if(used.has(ni))return;
-  if(occupancy[ni]&&!movingCells.has(ni))return;
-
-  used.add(ni);
-  destinations.push([p,nx,ny]);
- }
-
- for(const [p,x,y] of destinations){
-  p.x=x;p.y=y;
-  p.prevX=x;p.prevY=y;
+ // 壁や出現直後の天井に触れる場合は、小さくずらしてから回せるか試す。
+ for(const [dx,dy] of [
+  [0,0],[insideShift,liftFromTop],[-5,liftFromTop],[5,liftFromTop],
+  [-10,liftFromTop],[10,liftFromTop],[0,-5],[insideShift,-10]
+ ]){
+  const used=new Set();
+  const destinations=[];
+  for(const [p,x,y] of rotated){
+   const nx=x+dx,ny=y+dy;
+   if(!inside(nx,ny))break;
+   const ni=idx(nx,ny);
+   if(used.has(ni)||(occupancy[ni]&&!movingCells.has(ni)))break;
+   used.add(ni);
+   destinations.push([p,nx,ny]);
+  }
+  if(destinations.length!==group.length)continue;
+  for(const [p,x,y] of destinations){
+   p.x=x;p.y=y;
+   p.prevX=x;p.prevY=y;
+  }
+  return;
  }
 }
 
-// スペースを押したら前の粒は操作不能にし、爆速落下へ
-function sandHardDrop(){
+// 操作中は形を保ったブロックとして動かし、最初の着地で全体を砂にする。
+function advanceSandPiece(distance,dt=0){
  const group=particles.filter(p=>p.controlled);
  if(!group.length)return;
-
+ rebuildOccupancy();
  for(const p of group){
-  p.controlled=false;
-  p.boost=true;
-  p.vy=260+Math.random()*35;
-  p.vx+=(Math.random()-.5)*2;
+  const pos=idx(Math.floor(p.x),Math.floor(p.y));
+  occupancy[pos]=sand[pos]?1:0;
  }
 
- // 前の粒が落下を始めた瞬間に次のブロックを出す
- spawnSand();
+ const speed=Math.min(90,group[0].vy+420*dt);
+ const travel=distance??speed*dt;
+ let allowed=travel;
+ let hit=false;
+ if(travel>0){
+  for(const p of group){
+   const x=Math.floor(p.x);
+   for(let y=Math.floor(p.y)+1;y<=Math.floor(p.y+allowed);y++){
+    if(y>=SH||occupancy[idx(x,y)]){
+     allowed=Math.min(allowed,Math.max(0,y-EDGE_EPSILON-p.y));
+     hit=true;
+     break;
+    }
+   }
+  }
+ }
+ for(const p of group){
+  p.prevX=p.x;
+  p.prevY=p.y;
+  p.y+=allowed;
+  p.vx=0;
+  p.vy=hit?18:speed;
+  if(hit){p.controlled=false;p.boost=false;}
+ }
+}
+
+function sandHardDrop(){
+ advanceSandPiece(SH);
 }
 
 // 粒の物理演算
 function updateSandPhysics(dt){
- if(!particles.length)return;
+ if(!particles.length){checkSandBridge();return;}
 
+ advanceSandPiece(null,dt);
  rebuildOccupancy();
 
  // 下の粒から先に処理
@@ -448,6 +485,10 @@ function updateSandPhysics(dt){
  const maxSpeed=90;
 
  for(const p of particles){
+  if(p.controlled){
+   next.push(p);
+   continue;
+  }
   const oldX=Math.floor(p.x);
   const oldY=Math.floor(p.y);
   const oldIndex=inside(oldX,oldY)?idx(oldX,oldY):-1;
@@ -467,94 +508,71 @@ function updateSandPhysics(dt){
   p.vx*=Math.pow(.985,dt*60);
 
   const targetY=p.y+p.vy*dt;
-  const targetX=p.x+p.vx*dt;
-
+  let targetX=Math.max(0,Math.min(SW-EDGE_EPSILON,p.x+p.vx*dt));
   const targetCellY=Math.floor(targetY);
   const currentCellY=Math.floor(p.y);
-  const cellX=Math.floor(targetX);
+  let cellX=Math.floor(targetX);
+  const direction=Math.sign(cellX-oldX);
 
-  let blocked=false;
-  let hitY=targetCellY;
+  // 斜めに落ちても、現在の高さにある砂は横からすり抜けない。
+  for(let x=oldX+direction;direction&&x!==cellX+direction;x+=direction){
+   if(occupancy[idx(x,currentCellY)]){
+    targetX=p.x;
+    cellX=oldX;
+    p.vx=0;
+    break;
+   }
+  }
 
-  // 高速落下でも途中の粒をすり抜けない
+  let hitY=-1;
   for(let y=currentCellY+1;y<=targetCellY;y++){
-   if(y>=SH||!inside(cellX,y)||occupancy[idx(cellX,y)]){
-    blocked=true;
+   if(y>=SH||occupancy[idx(cellX,y)]){
     hitY=y;
     break;
    }
   }
 
-  if(!blocked){
+  if(hitY===-1){
    p.x=targetX;
-   p.y=targetY;
+   p.y=Math.min(SH-EDGE_EPSILON,targetY);
   }else{
    p.boost=false;
    p.vy=Math.min(p.vy,24);
-
-   // ぶつかったら左右にパラパラ崩れる
+   const restY=hitY-1;
    const dirs=Math.random()<.5?[-1,1]:[1,-1];
    let slipped=false;
 
    for(const dir of dirs){
-    const nx=Math.floor(p.x)+dir;
-    const ny=Math.max(0,hitY);
-
-    if(inside(nx,ny)&&!occupancy[idx(nx,ny)]){
-     p.x=nx+.15;
-     p.y=Math.max(p.y,ny-.15);
-     p.vx=dir*(5+Math.random()*10);
-     p.vy=12+Math.random()*12;
-     slipped=true;
-     break;
-    }
+    const nx=cellX+dir;
+    if(!inside(nx,hitY)||occupancy[idx(nx,restY)]||occupancy[idx(nx,hitY)])continue;
+    p.x=nx+.15;
+    p.y=hitY+.15;
+    p.vx=dir*(5+Math.random()*10);
+    p.vy=12+Math.random()*12;
+    slipped=true;
+    break;
    }
 
    if(!slipped){
-    const sx=Math.max(0,Math.min(SW-1,Math.floor(p.x)));
-    const sy=Math.max(0,Math.min(SH-1,hitY-1));
-
-    if(!sand[idx(sx,sy)]){
-     sand[idx(sx,sy)]=p.color;
+    const pos=idx(cellX,restY);
+    if(!occupancy[pos]){
+     sand[pos]=p.color;
+     occupancy[pos]=1;
      continue;
     }
-
-    // すぐ下が詰まっている場合は現在位置に落ち着く
-    const fx=Math.max(0,Math.min(SW-1,Math.floor(p.x)));
-    const fy=Math.max(0,Math.min(SH-1,Math.floor(p.y)));
-
-    if(!sand[idx(fx,fy)]){
-     sand[idx(fx,fy)]=p.color;
-     continue;
-    }
+    // 古い引き継ぎで粒が重なっていても、既にある色は上書きしない。
+    p.x=targetX;
+    p.y=restY;
    }
   }
 
-  // 画面外や重なりを防止
-  p.x=Math.max(0,Math.min(SW-1.001,p.x));
-  p.y=Math.max(0,Math.min(SH-1.001,p.y));
-
-  const finalX=Math.floor(p.x);
-  const finalY=Math.floor(p.y);
+  const finalX=Math.floor(p.x),finalY=Math.floor(p.y);
   const fi=idx(finalX,finalY);
-
   if(occupancy[fi]){
-   // 移動先が埋まっていたら少しだけ横に逃がす
-   let escaped=false;
-   for(const dir of [-1,1]){
-    const nx=finalX+dir;
-    if(inside(nx,finalY)&&!occupancy[idx(nx,finalY)]){
-     p.x=nx+.1;
-     occupancy[idx(nx,finalY)]=1;
-     escaped=true;
-     break;
-    }
-   }
-
-   if(!escaped){
-    if(!sand[fi])sand[fi]=p.color;
-    continue;
-   }
+   const free=[-1,1].map(dir=>finalX+dir).find(x=>inside(x,finalY)&&!occupancy[idx(x,finalY)]);
+   if(free===undefined)continue;
+   p.x=free+.15;
+   occupancy[idx(free,finalY)]=1;
   }else{
    occupancy[fi]=1;
   }
@@ -563,13 +581,6 @@ function updateSandPhysics(dt){
  }
 
  particles=next;
-
- // 操作中の粒が全部落ち着いたら自然に次のブロック
- if(!particles.some(p=>p.controlled)&&!gameOver){
-  if(!particles.some(p=>p.boost)){
-   // ここでは落ち着いた粒は sand に移されている
-  }
- }
 
  checkSandBridge();
 }
@@ -627,6 +638,18 @@ function checkSandBridge(){
  }
 
  if(removed){
+  // 消えた砂の上に残った粒を、空いた場所へ自然に落とす。
+  for(let x=0;x<SW;x++){
+   let gap=false;
+   for(let y=SH-1;y>=0;y--){
+    const pos=idx(x,y);
+    if(!sand[pos])gap=true;
+    else if(gap){
+     particles.push(makeParticle(x,y,sand[pos],false));
+     sand[pos]=0;
+    }
+   }
+  }
   score+=removed;
   lines++;
   updateStats();
@@ -806,7 +829,7 @@ function loop(time){
    updateSandPhysics(delta);
 
    // 操作中の粒がなくなったら新しいブロックを出す
-   if(!particles.some(p=>p.controlled)&&!particles.some(p=>p.boost)&&!gameOver){
+   if(!particles.some(p=>p.controlled)&&!gameOver){
     spawnSand();
    }
   }
