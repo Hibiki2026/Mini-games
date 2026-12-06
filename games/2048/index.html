@@ -249,7 +249,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 
 <div class="section" id="autoPanel">
   <h2>🤖 天才AI 自動プレイ</h2>
-  <p>天才AIが複数のWorkerで候補を並列比較し、最大12手の先読みで、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。最大タイルを角から動かす手や大きなタイルの配置を崩す手は強く減点します。大きな数字を土台側に、小さな数字を反対側に集める蛇行配置を優先します。上下左右の回転・反転形を自動比較し、最大タイルの角を保ったまま最適な土台の向きを選びます。手持ちの大きな数字を角から順番に並べ、土台の隙間を埋めることを重視します。実際の手だけでなく先読み中も土台を守り、安全な固定手がある場合は崩す手を候補から外します。次のランダム出現とその次の手も確認し、合体や詰み回避が必要なときだけ保護を緩和します。4つの角を利用できます。合体・詰み回避に必要な手は選択できます。最強・高速は候補手の順位が安定した場合だけ即決し、迷う場面では自動で深く読み直します。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。悪い配置は画面に出す前に別の方向と出現結果を内部比較し、近い履歴からやり直すこともできます。再探索では今回のプレイ内の有効な保存盤面を優先します。読み込んだ盤面を過去の最高得点で勝手に置き換えません。AIの再試行は手動プレイとは異なります。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
+  <p>天才AIが複数のWorkerで候補を並列比較し、最大12手の先読みで、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。最大タイルを角から動かす手や大きなタイルの配置を崩す手は強く減点します。大きな数字を土台側に、小さな数字を反対側に集める蛇行配置を優先します。上下左右の回転・反転形を自動比較し、最大タイルの角を保ったまま最適な土台の向きを選びます。手持ちの大きな数字を角から順番に並べ、土台の隙間を埋めることを重視します。実際の手だけでなく先読み中も土台を守り、安全な固定手がある場合は崩す手を候補から外します。次のランダム出現とその次の手も確認し、合体や詰み回避が必要なときだけ保護を緩和します。4つの角を利用できます。合体・詰み回避に必要な手は選択できます。最強・高速は候補手の順位が安定した場合だけ即決し、迷う場面では自動で深く読み直します。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。悪い配置は画面に出す前に別の方向と出現結果を内部比較します。見た目のためだけに表示済みの手を戻さず、候補が尽きた場合だけ近い履歴から再探索します。再探索では今回のプレイ内の有効な保存盤面を優先します。読み込んだ盤面を過去の最高得点で勝手に置き換えません。AIの再試行は手動プレイとは異なります。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
   <div class="auto-controls">
     <button id="autoStart" onclick="startAuto()">▶ 自動プレイ開始</button>
     <button id="autoStop" class="secondary" onclick="stopAuto('手動で停止しました。')" disabled>■ ストップ</button>
@@ -334,7 +334,7 @@ const AUTO_RUN_KEY='2048_autoplay_active_v1';
 const AUTO_SESSION_KEY='2048_autoplay_session_best_v1';
 const AUTO_RETRY_INTERVAL=600;
 const AUTO_MAX_REWIND_SCORE=4096;
-const auto={running:false,timer:null,history:[],pending:null,moves:0,rewinds:0,restarts:0,stalled:0,sessionBest:null,origin:null,checkpoints:[],backup:null,errors:0,storageWarning:false,rotation:0,paused:false,timerDue:0,watchdog:null,recoveries:0,shapeRejections:0};
+const auto={running:false,timer:null,history:[],pending:null,moves:0,rewinds:0,restarts:0,stalled:0,sessionBest:null,origin:null,checkpoints:[],backup:null,errors:0,storageWarning:false,rotation:0,paused:false,timerDue:0,watchdog:null,recoveries:0,shapeRejections:0,attemptsByBoard:new Map()};
 
 const el=id=>document.getElementById(id);
 
@@ -782,6 +782,7 @@ function preserveTransferBackup(...snapshots){
 function resetChosenRun(){
   auto.sessionBest=null;auto.origin=null;auto.checkpoints=[];
   auto.history=[];auto.pending=null;auto.stalled=0;auto.rotation=0;
+  auto.shapeRejections=0;auto.attemptsByBoard.clear();
   try{
     sessionStorage.removeItem(AUTO_RUN_KEY);
     sessionStorage.removeItem(AUTO_SESSION_KEY);
@@ -1442,7 +1443,7 @@ function planAutoTrial(board,choices,tried=[],rotation=0,random=Math.random){
   const firstTrial=assess(primary,first.rows);
   // Continue immediately if the usual spawn is safe and the formation is
   // good or clearly improving. Existing disorder needs an actual repair.
-  if(firstTrial&&firstTrial.risk<=.02&&firstTrial.nextTier===0&&!firstTrial.severe&&
+  if(!tried.length&&!rotation&&firstTrial&&firstTrial.risk<=.02&&firstTrial.nextTier===0&&!firstTrial.severe&&
      (highest<7||baseline.debt<=5&&firstTrial.layout.debt<=baseline.debt+1||
       baseline.debt>5&&firstTrial.layout.debt<baseline.debt-.5)){
     return {...firstTrial,attempts:1};
@@ -1816,6 +1817,7 @@ function checkpointAuto(){
   if(progress>=0)auto.sessionBest=s;
   if(progress>0){
     auto.stalled=0;
+    auto.shapeRejections=0;
     if(!auto.checkpoints.length||auto.moves%24===0||compareAuto(s,auto.checkpoints[auto.checkpoints.length-1])>0&&s.score-auto.checkpoints[auto.checkpoints.length-1].score>=512){
       auto.checkpoints.push(s);
       if(auto.checkpoints.length>64)auto.checkpoints.shift();
@@ -2036,6 +2038,7 @@ const autoAuth=(()=>{
     auto.paused=false;
     auto.recoveries=0;
     auto.shapeRejections=0;
+    auto.attemptsByBoard.clear();
     auto.sessionBest=null;
     auto.origin=null;
     auto.checkpoints=[];
@@ -2089,6 +2092,17 @@ function stopAuto(message='停止しました。'){
   autoStatus(message+'（操作 '+auto.moves.toLocaleString()+' 手）');
 }
 
+// Keep tried move/spawn combinations even when the short history is reset.
+// Keyed by actual tile layout, not score (a restored board may have the same score).
+function attemptsForBoard(board){
+  const key=board.flat().join(',');
+  const found=auto.attemptsByBoard.get(key);
+  if(found){auto.attemptsByBoard.delete(key);auto.attemptsByBoard.set(key,found);return found;}
+  const tried=[];
+  if(auto.attemptsByBoard.size>=768)auto.attemptsByBoard.delete(auto.attemptsByBoard.keys().next().value);
+  auto.attemptsByBoard.set(key,tried);
+  return tried;
+}
 function rewindAuto(){
   const strongest=strongestAutoSave();
   const highest=strongest?Math.max(...strongest.grid.flat()):0;
@@ -2117,7 +2131,6 @@ function restartExploration(){
   auto.pending=null;
   auto.history=[];
   auto.stalled=0;
-  auto.shapeRejections=0;
   auto.rewinds++;
   auto.rotation=auto.restarts;
   el('message').textContent='AI：最善手を探索中…';
@@ -2160,7 +2173,7 @@ async function autoStep(){
         }
       }
       auto.rotation=0;
-      frame={state,choices,tried:[],variation:auto.restarts,guardTier:guard.tier,guardExcluded:guard.excluded};
+      frame={state,choices,tried:attemptsForBoard(state.grid),variation:auto.restarts,guardTier:guard.tier,guardExcluded:guard.excluded};
       auto.history.push(frame);
       if(auto.history.length>AUTO_HISTORY_LIMIT)auto.history.shift();
       el('autoThinking').textContent=result.forced?'AI：唯一の合法手を即時選択 ／ 大タイル保護':'AI：'+result.depth+' 手先まで比較 ／ '+result.nodes.toLocaleString()+' 探索ノード ／ '+(result.fallback?'互換モード':result.workers+'並列')+' ／ '+(guard.tier===0?'土台固定優先（除外 '+guard.excluded+'手）':'保護緩和・詰み回避')+(result.reviewed?' ／ 深読み済み':'');
@@ -2168,28 +2181,28 @@ async function autoStep(){
     // Keep thinking and drawing in parallel; only defer the visible move.
     const visualWait=motionRemaining();
     if(visualWait>0){auto.pending=frame;retryDelay=visualWait;return;}
-    const trial=geniusEngine.planAutoTrial(grid,frame.choices,frame.tried,frame.variation);
+    let trial=geniusEngine.planAutoTrial(grid,frame.choices,frame.tried,frame.variation);
+    if(!trial){
+      // A guarded branch can exhaust all its spawn outcomes. Do not repeatedly
+      // restore the same board without considering its other legal moves.
+      const remaining=AUTO_DIRS.filter(d=>!frame.choices.includes(d)&&calculateMove(grid,d).changed);
+      trial=geniusEngine.planAutoTrial(grid,remaining,frame.tried,frame.variation);
+      if(trial)frame.choices.push(...remaining);
+    }
     if(!trial){
       frame.choices=[];
-      recoverAuto();
+      // Recover nearby history first. If none exists and this board has already
+      // exhausted every viable outcome, recycle its finite trial set once.
+      if(rewindAuto())return;
+      frame.tried.length=0;
+      restartExploration();
       return;
     }
+    // Every rejected candidate was private. Do not undo a visible, playable
+    // move just to improve its appearance: the trial planner already compared
+    // directions and spawn results. Backtracking is reserved for exhaustion.
     frame.tried.push(trial.key);
-    // Reject a major formation break before displaying it when a nearby
-    // earlier frame still offers a different branch. Bound repeated rejections
-    // so a genuinely difficult but playable board cannot freeze the AI.
-    if(trial.severe&&auto.shapeRejections<3&&auto.history.length>1){
-      auto.history.pop();
-      if(rewindAuto()){
-        auto.shapeRejections++;
-        return;
-      }
-      // No safe nearby history: accept the best playable trial rather than
-      // looping forever on an impossible ideal.
-      auto.history.push(frame);
-    }
     const moved=move(trial.direction,true,trial);
-    auto.shapeRejections=0;
     auto.stalled++;
     if(moved)auto.moves++;
     if(moved&&!over&&hasLegalMove(grid))checkpointAuto();
