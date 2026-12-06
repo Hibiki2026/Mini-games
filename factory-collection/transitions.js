@@ -75,8 +75,6 @@ function start(key, { animate = false, origin = null } = {}) {
   session = active;
   title.textContent = link.getAttribute('aria-label').replace(/を遊ぶ$/, '');
   direct.href = link.href;
-  direct.target = '_blank';
-  direct.rel = 'noopener';
 
   const frame = document.createElement('iframe');
   frame.title = title.textContent;
@@ -95,7 +93,7 @@ function start(key, { animate = false, origin = null } = {}) {
   frame.src = link.href;
   stage.prepend(frame);
   active.timer = setTimeout(() => {
-    if (session === active && !active.isReady) status.textContent = '読み込みに時間がかかっています。「別タブで開く」も使えます。';
+    if (session === active && !active.isReady) status.textContent = '読み込みに時間がかかっています。「ゲーム画面だけ開く」も使えます。';
   }, 8000);
 
   player.hidden = false;
