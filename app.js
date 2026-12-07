@@ -1,6 +1,6 @@
 'use strict';
 const games=[
-{id:'crane-game',src:'games/crane-game/index.html?v=r16',name:'クレーンハブ',category:'action',color:'#e9538655',thumbnail:'assets/thumbnails/crane-game.svg',description:'通常・橋渡し・スイートランドの3種類で景品を集めよう。'},
+{id:'crane-game',src:'games/crane-game/index.html?v=r17',name:'クレーンハブ',category:'action',color:'#e9538655',thumbnail:'assets/thumbnails/crane-game.svg',description:'通常・橋渡し・スイートランドの3種類で景品を集めよう。'},
 {id:'shogi',name:'将棋',category:'puzzle',color:'#ad803e55',src:'games/board-games/index.html?game=shogi',description:'木の駒を動かし、持ち駒を使ってCPUの王を詰ませよう。'},
 {id:'othello',name:'オセロ',category:'puzzle',color:'#23835b55',src:'games/board-games/index.html?game=othello',description:'黒と白の石を挟んで裏返す。CPUとの読み合いに挑戦。'},
 {id:'chess',name:'チェス',category:'puzzle',color:'#8396bf55',src:'games/board-games/index.html?game=chess',description:'キングを守りながら、相手をチェックメイト。'},
