@@ -69,17 +69,43 @@ function checkCollapse(){
 }
 function animateCollapse(dt){
  if(!collapse)return;
- const s=collapse;s.time+=dt;
- const progress=Math.min(1,s.time/1.5);
- const q=new THREE.Quaternion().setFromAxisAngle(s.axis,progress*progress*1.48);
- for(const x of s.parts)if(!x.p.broken){x.p.mesh.position.copy(x.origin).sub(s.pivot).applyQuaternion(q).add(s.pivot);x.p.mesh.quaternion.copy(q)}
- if(progress>=1){
-   s.time=0;pending.clear();
-   for(const x of s.parts)if(!x.p.broken)fracture(x.p,3);
-   collapse=null;
-   spawnDust(s.pivot.x,.4,s.pivot.z,30,0xc4b7a6);
-   toast('建物が地面に激突！ 粉々になった！');updateHud();saveGame();
+ const s=collapse;
+ s.time+=dt;
+ const progress=Math.min(1,s.time/1.65);
+ const angle=progress*progress*1.55;
+ const q=new THREE.Quaternion().setFromAxisAngle(s.axis,angle);
+ const mat=new THREE.Matrix4().makeRotationFromQuaternion(q);
+ const e=mat.elements;
+ let touched=false,contactPoint=null;
+ for(const x of s.parts){
+   if(x.p.broken)continue;
+   const p=x.p;
+   p.mesh.position.copy(x.origin).sub(s.pivot).applyQuaternion(q).add(s.pivot);
+   p.mesh.quaternion.copy(q);
+   // World-space lowest vertex of the rotated box (not just its center).
+   const halfHeight=(Math.abs(e[1])*p.w+Math.abs(e[5])*p.h+Math.abs(e[9])*p.d)*.5;
+   // Ignore the footing that was already resting on the ground.
+   if(progress>.12&&x.origin.y-p.h*.5>.55&&p.mesh.position.y-halfHeight<=.06){
+     touched=true;
+     contactPoint=p.mesh.position.clone();
+     break;
+   }
  }
+ if(!touched&&progress<1)return;
+ // Freeze the falling building at its first actual contact with the ground.
+ // On impact its remaining connected pieces fracture into separate debris.
+ const impact=contactPoint||s.pivot;
+ collapse=null;
+ pending.clear();
+ for(const x of s.parts){
+   if(x.p.broken)continue;
+   x.p.mesh.position.copy(x.origin).sub(s.pivot).applyQuaternion(q).add(s.pivot);
+   x.p.mesh.quaternion.copy(q);
+ }
+ for(const x of s.parts)if(!x.p.broken)fracture(x.p,Math.max(2.4,1.2+angle*2));
+ spawnDust(impact.x,Math.max(.1,impact.y),impact.z,35,0xc4b7a6);
+ toast('地面に接触！ 衝撃で建物が粉々に崩れた！');
+ updateHud();saveGame();
 }
 function recompute(){if(collapse)return;let pillars=elements.filter(p=>!p.broken&&p.type==='pillar'),unsupported=[];
 for(let p of elements){if(p.broken)continue;if(p.type==='pillar'){p.supported=p.level===0||pillars.some(q=>q!==p&&q.level===p.level-1&&Math.abs(q.mesh.position.x-p.mesh.position.x)<.6&&Math.abs(q.mesh.position.z-p.mesh.position.z)<.6);if(!p.supported)unsupported.push(p);continue}
