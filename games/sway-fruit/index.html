@@ -17,6 +17,14 @@ button,select{border:1px solid #54738e;background:#213b54;padding:8px 12px;borde
 .end{position:absolute;inset:0;background:#14273dba;display:grid;place-content:center;text-align:center;padding:18px;gap:8px}.end[hidden]{display:none}.end strong{font-size:clamp(20px,5vw,38px)}.end b{font-size:clamp(26px,6vw,50px);color:#ffe09b}.end button{background:#247d70;border-color:#75daca;font-weight:800}
 .note{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;color:#bed4e9}.note p{margin:0}#status{color:#fbe2a0;font-weight:700}.fruit-guide ol{padding-left:20px;display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px}
 @media(max-width:740px){body{padding:8px}.playfield{width:100%;max-width:620px}.stats{gap:5px}.stat{padding:6px}.note{font-size:12px}.top h1{font-size:21px}}@media(max-width:380px){.stats{grid-template-columns:1fr 1fr}.stat b{font-size:20px}}
+/* Maritime presentation: metallic trim and instrument-style score panels. */
+body{background:radial-gradient(ellipse at 35% -10%,#29475a 0%,#101e30 55%,#0a1422 100%)}
+.top h1{color:#fff1d6;letter-spacing:.035em;font-weight:850;text-shadow:0 2px 8px #0006}.top small{letter-spacing:.12em;color:#b6cbd3}
+.top button,.levelbar select{background:linear-gradient(160deg,#304c60,#162c40);border-color:#708b91;box-shadow:inset 0 1px 0 #ffffff16,0 2px 7px #0003}
+.stat{background:linear-gradient(145deg,#2b465a,#12263a 78%);border:1px solid #516b78;box-shadow:inset 0 1px 0 #ffffff20,0 3px 8px #0003}.stat b{color:#fff1d7;text-shadow:0 2px 5px #0004}.stat span{letter-spacing:.06em;font-weight:650}
+.playfield{border:2px solid #a3a49a;box-shadow:0 0 0 3px #14283b,0 10px 35px #0007,inset 0 0 20px #0004;border-radius:13px}
+.mini-game-sidebar{background:linear-gradient(160deg,#253e50,#101e32 68%);border-color:#516d79;box-shadow:0 8px 24px #0004}.mini-side-tabs{background:#203749}.mini-side-tabs button[aria-selected=true]{background:linear-gradient(145deg,#346f7b,#255460);border-color:#9ec9c6}.mini-game-sidebar .mini-rank-dialog li{background:#1b3548}
+.end{background:linear-gradient(160deg,#0d263ecf,#081723e8)}.end b{color:#ffe1a1;text-shadow:0 2px 12px #0009}
 </style>
 </head>
 <body data-mini-layout="sway-fruit">
@@ -33,6 +41,6 @@ button,select{border:1px solid #54738e;background:#213b54;padding:8px 12px;borde
 </aside>
 </div>
 <script src="physics.js?v=waves2"></script>
-<script src="game.js?v=ship3"></script>
+<script src="game.js?v=deluxe4"></script>
 </body>
 </html>
