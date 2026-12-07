@@ -1198,25 +1198,30 @@ function updateCabCamera(){
  const direction=new THREE.Vector3(Math.sin(heading)*Math.cos(pitch),Math.sin(pitch),Math.cos(heading)*Math.cos(pitch));
  camera.position.copy(eye);camera.lookAt(eye.clone().add(direction));camera.updateMatrixWorld();
 }
-// A second camera at the end of the crane boom, looking along the cable.
-// Keep roll aligned with the crane rather than spinning with the iron ball.
+// A second camera mounted directly on the suspended iron ball.
+// Keep the horizon stable as the ball swings.
 function updateTipCamera(m,aspect=16/9){
- const anchor=m.lastAnchor||machinePose(m),heading=m.yaw+m.slew;
+ // Camera mounted on the surface of the iron ball itself, facing its motion.
+ // At low speed retain a stable heading rather than jittering at a turnaround.
+ const heading=m.yaw+m.slew;
  const ahead=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));
- const right=new THREE.Vector3(-Math.cos(heading),0,Math.sin(heading));
- tipCamera.position.copy(anchor).addScaledVector(ahead,-.55).addScaledVector(right,.30);
- tipCamera.position.y+=.50;
- const focus=m.ballPos.clone().addScaledVector(ahead,.35);focus.y=Math.max(.15,focus.y-.12);
- const direction=focus.clone().sub(tipCamera.position).normalize();
- const cameraRight=right.clone().addScaledVector(direction,-right.dot(direction));
- if(cameraRight.lengthSq()<.025)cameraRight.copy(new THREE.Vector3(0,1,0)).cross(direction);
- if(cameraRight.lengthSq()<.0001)cameraRight.set(1,0,0);
- cameraRight.normalize();
- tipCamera.up.crossVectors(cameraRight,direction).normalize();
- tipCamera.lookAt(focus);tipCamera.updateMatrixWorld();
- const span=Math.max(1.4,tipCamera.position.distanceTo(m.ballPos));
- const base=THREE.MathUtils.clamp(2*Math.atan(3.1/span)*180/Math.PI,28,76);
- tipCamera.fov=THREE.MathUtils.clamp(base*(machineView.tipOnly?machineView.tipZoom:1),22,92);
+ const velocity=m.ballVel.clone();
+ const horizontal=new THREE.Vector3(velocity.x,0,velocity.z);
+ if(!m.ballCameraDirection)m.ballCameraDirection=ahead.clone();
+ if(horizontal.length()>.65){
+  const desired=horizontal.normalize();
+  m.ballCameraDirection.lerp(desired,.20);
+  if(m.ballCameraDirection.lengthSq()<.05)m.ballCameraDirection.copy(desired);
+  m.ballCameraDirection.normalize();
+ }
+ const forward=m.ballCameraDirection.clone();
+ const down=THREE.MathUtils.clamp(velocity.y*.035,-.20,.16)-.06;
+ const direction=forward.clone().add(new THREE.Vector3(0,down,0)).normalize();
+ tipCamera.position.copy(m.ballPos).addScaledVector(forward,m.radius+.075);
+ tipCamera.position.y+=.08;
+ tipCamera.up.set(0,1,0);
+ tipCamera.lookAt(tipCamera.position.clone().add(direction));tipCamera.updateMatrixWorld();
+ tipCamera.fov=THREE.MathUtils.clamp(76*(machineView.tipOnly?machineView.tipZoom:1),38,105);
  tipCamera.aspect=Math.max(.25,aspect);tipCamera.updateProjectionMatrix();
 }
 function setTipOnly(active){
