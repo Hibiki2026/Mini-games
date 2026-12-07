@@ -18,7 +18,7 @@ setTimeout(function(){const n=document.getElementById('loading');if(n){n.innerHT
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import { createCampaign } from './architecture.js';
-const KEY='factory.demolitionMaster.curated.v1';
+const KEY='factory.demolitionMaster.curated.v2';
 function stageName(i){return campaign.stages[i]?.name||'全現場クリア'}
 function seededRandom(seed){
  let x=(seed*1664525+1013904223)>>>0;
@@ -65,8 +65,8 @@ const campaign=createCampaign(THREE,part,scene,m=>{scene.add(m);siteDecor.push(m
 save.unlocked=Math.max(0,Math.min(campaign.stages.length-1,save.unlocked));
 save.level=Math.max(0,Math.min(campaign.stages.length-1,save.level));
 stage=Math.min(stage,campaign.stages.length-1);
-function disposeSite(){if(advanceTimer)clearTimeout(advanceTimer);advanceTimer=null;motionBodies=[];supportOrder=[];supportDirty=true;pending.clear();falling=[];for(const m of siteDecor){scene.remove(m);m.material.dispose()}siteDecor=[];siteBuildings=[];for(const a of [...projectiles,...charges])scene.remove(a.mesh);projectiles=[];charges=[];for(const fx of blastEffects)scene.remove(fx.mesh);blastEffects=[];fineDustValue=0;fineDustCount=0;for(let p of elements){scene.remove(p.mesh);p.uniqueTexture?.dispose();p.mesh.material.dispose()}clearDebris();for(let d of dust)scene.remove(d.mesh);elements=[];rubble=[];dust=[];selected=null;total=0;removed=0;finished=false;earned=0}
-function saveGame(){if(!elements.length)return;let states=elements.map(p=>({broken:p.broken,hp:p.hp,x:p.mesh.position.x,y:p.mesh.position.y,z:p.mesh.position.z,q:p.mesh.quaternion.toArray(),falling:!!p.falling,velocity:p.body?.v.y||p.vy||0}));const debris=rubble.map(packDebris);const piles=packPiles();save.site={stage,layoutVersion,states,debris,piles,earned,finished,fineDustValue,fineDustCount,bodies:motionBodies.map(b=>({ids:b.parts.filter(p=>!p.broken).map(p=>p.id),v:b.v.toArray(),axis:b.axis.toArray(),omega:b.omega})),charges:charges.map(b=>({position:b.mesh.position.toArray(),attached:b.attached?.mesh?.userData?.part?elements.indexOf(b.attached):null}))};try{localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e){try{localStorage.removeItem('factory.demolitionMaster.v1');localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e2){return false}}}
+function disposeSite(){if(advanceTimer)clearTimeout(advanceTimer);advanceTimer=null;motionBodies=[];supportOrder=[];supportDirty=true;pending.clear();falling=[];for(const m of siteDecor){scene.remove(m);m.material.dispose()}siteDecor=[];siteBuildings=[];for(const a of [...projectiles,...charges])scene.remove(a.mesh);projectiles=[];charges=[];for(const fx of blastEffects)scene.remove(fx.mesh);blastEffects=[];fineDustValue=0;fineDustCount=0;for(let p of elements){scene.remove(p.mesh);p.uniqueTexture?.dispose();p.mesh.material.dispose()}clearDebris();for(let d of dust){scene.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose()}elements=[];rubble=[];dust=[];selected=null;total=0;removed=0;finished=false;earned=0}
+function saveGame(){if(!elements.length)return;let states=elements.map(p=>({broken:p.broken,hp:p.hp,x:p.mesh.position.x,y:p.mesh.position.y,z:p.mesh.position.z,q:p.mesh.quaternion.toArray(),falling:!!p.falling,velocity:p.body?.v.y||p.vy||0}));const debris=rubble.map(packDebris);const piles=packPiles();save.site={stage,layoutVersion,states,debris,piles,earned,finished,fineDustValue,fineDustCount,bodies:motionBodies.map(b=>({ids:b.parts.filter(p=>!p.broken).map(p=>p.id),v:b.v.toArray(),axis:b.axis.toArray(),omega:b.omega})),charges:charges.map(b=>({position:b.mesh.position.toArray(),attached:b.attached?.mesh?.userData?.part?elements.indexOf(b.attached):null}))};try{localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e){try{localStorage.removeItem('factory.demolitionMaster.v1');localStorage.removeItem('factory.demolitionMaster.curated.v1');localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e2){return false}}}
 function loadStage(i,resume=true){
  if(!Number.isInteger(i)||i<0||i>=campaign.stages.length||i>save.unlocked)return;
  const oldSite=resume&&save.site?.stage===i&&save.site.layoutVersion===3?save.site:null;
@@ -92,7 +92,7 @@ function debrisPrice(material){return material==='steel'?23:material==='wood'?12
 const MAX_ACTIVE_DEBRIS=7200,PILE_CAP=28000,PILE_CELL=1.25;
 const materials=['wood','concrete','steel','glass'];
 const pileCells=new Map(),delayedPiles=new Map();
-let pilesDirty=true,compactedAt=-1,simulationTime=0;
+let pilesDirty=true,compactedAt=-1,simulationTime=0,rubbleSurfaceCache=null,rubbleSurfaceFrame=-1;
 const fragmentGeometries={wood:GEO,steel:GEO,concrete:new THREE.IcosahedronGeometry(.63,0),glass:new THREE.IcosahedronGeometry(.64,0)};
 function makeDebrisBatch(material,capacity){
  const mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:material==='glass'?.27:material==='steel'?.58:.91,metalness:material==='steel'?.50:0,transparent:material==='glass',opacity:material==='glass'?.78:1});
@@ -103,7 +103,7 @@ const activeBatches=Object.fromEntries(materials.map(m=>[m,makeDebrisBatch(m,MAX
 const pileBatches=Object.fromEntries(materials.map(m=>[m,makeDebrisBatch(m,PILE_CAP)]));
 const colorTmp=new THREE.Color(),pileTransform=new THREE.Object3D();
 function clearDebris(){
- rubble=[];pileCells.clear();delayedPiles.clear();fineDustCount=0;fineDustValue=0;pilesDirty=true;compactedAt=-1;
+ rubble=[];pileCells.clear();delayedPiles.clear();fineDustCount=0;fineDustValue=0;pilesDirty=true;compactedAt=-1;rubbleSurfaceCache=null;rubbleSurfaceFrame=-1;
  for(const m of materials){activeBatches[m].count=0;pileBatches[m].count=0;}
 }
 function pileKey(pos,material,color){
@@ -131,7 +131,7 @@ function flushDelayedPiles(){
   delayedPiles.delete(key);pilesDirty=true;
  }
 }
-const rounded=n=>Math.round(n*1000)/1000;
+const rounded=n=>Math.round(n*10000)/10000;
 function packDebris(r){
  const m=r.mesh;return [...m.position.toArray(),...m.scale.toArray(),...r.v.toArray(),...m.quaternion.toArray(),materials.indexOf(r.material),r.color,r.mass,r.sleep||0].map(rounded);
 }
@@ -180,13 +180,17 @@ function spawnFragment(position,dimensions,material,velocity,rotation,mass,color
  const seed=(rubble.length*83+frame*31)%97;
  rubble.push({mesh:m,v:velocity,material,color,mass,sleep:0,rest:0,hit:false,light:rubble.length>=1800,spinX:(seed%9-4)*.65,spinZ:(seed%7-3)*.85});
 }
+function updateInstanceBuffer(b,count){
+ b.count=count;
+ if(count){if(b.instanceMatrix.clearUpdateRanges){b.instanceMatrix.clearUpdateRanges();b.instanceMatrix.addUpdateRange(0,count*16)}b.instanceMatrix.needsUpdate=true;if(b.instanceColor){if(b.instanceColor.clearUpdateRanges){b.instanceColor.clearUpdateRanges();b.instanceColor.addUpdateRange(0,count*3)}b.instanceColor.needsUpdate=true}}
+}
 function renderActiveDebris(){
  const counts={wood:0,concrete:0,steel:0,glass:0};
  for(const r of rubble){
   const batch=activeBatches[r.material],index=counts[r.material]++;
   r.mesh.updateMatrix();batch.setMatrixAt(index,r.mesh.matrix);batch.setColorAt(index,colorTmp.setHex(r.color));
  }
- for(const m of materials){const b=activeBatches[m];b.count=counts[m];b.instanceMatrix.needsUpdate=true;if(b.instanceColor)b.instanceColor.needsUpdate=true;}
+ for(const m of materials)updateInstanceBuffer(activeBatches[m],counts[m]);
 }
 function renderGroundPiles(){
  if(!pilesDirty)return;pilesDirty=false;
@@ -211,7 +215,7 @@ function renderGroundPiles(){
    const i=counts[material]++;batch.setMatrixAt(i,pileTransform.matrix);batch.setColorAt(i,colorTmp.setHex(p.color).multiplyScalar(.84+rnd()*.22));
   }
  }
- for(const m of materials){const b=pileBatches[m];b.count=counts[m];b.instanceMatrix.needsUpdate=true;if(b.instanceColor)b.instanceColor.needsUpdate=true;}
+ for(const m of materials)updateInstanceBuffer(pileBatches[m],counts[m]);
 }
 function fracture(p,force=1){
  if(p.broken)return;
@@ -268,7 +272,8 @@ function surfaceTop(r,x,z){
 function updateRubble(dt){
  simulationTime+=dt;flushDelayedPiles();
  if(!rubble.length){if(pilesDirty)renderGroundPiles();return}
- const near=rubbleSurfaces();
+ if(!rubbleSurfaceCache||frame-rubbleSurfaceFrame>=12){rubbleSurfaceCache=rubbleSurfaces();rubbleSurfaceFrame=frame}
+ const near=rubbleSurfaceCache;
  for(let j=0;j<rubble.length;j++){
   const r=rubble[j],m=r.mesh;
   if(r.light&&(j+frame)%2)continue;
@@ -533,7 +538,7 @@ $('camera-low').onclick=()=>focusHeight(.08);
 $('camera-all').onclick=()=>{
  const center=new THREE.Box3();
  for(const p of elements)if(!p.broken)center.expandByObject(p.mesh);
- if(!center.isEmpty())target.copy(center.getCenter(new THREE.Vector3()));
+ if(!center.isEmpty())target.copy(center.getCenter(new THREE.Vector3()));else target.copy(siteCenter);
  target.y=THREE.MathUtils.clamp(target.y,.5,siteHeight+8);
  const span=center.isEmpty()?siteRadius:Math.max(...center.getSize(new THREE.Vector3()).toArray(),siteRadius);
  dist=THREE.MathUtils.clamp(Math.max(span*1.5,fitDistance),minZoomDistance(),maxZoomDistance());
@@ -854,7 +859,7 @@ updateFalling(dt);
 if(supportDirty)recompute();
 updateRubble(dt);
 if(hudDirty&&frame%3===0){hudDirty=false;updateHud()}
-for(let i=dust.length-1;i>=0;i--){let d=dust[i];d.life-=dt;d.mesh.position.addScaledVector(d.v,dt);d.v.multiplyScalar(.985);d.mesh.scale.multiplyScalar(1+dt*.35);d.mesh.material.opacity=Math.max(0,d.life*.2);if(d.life<=0){scene.remove(d.mesh);dust.splice(i,1)}}
+for(let i=dust.length-1;i>=0;i--){let d=dust[i];d.life-=dt;d.mesh.position.addScaledVector(d.v,dt);d.v.multiplyScalar(.985);d.mesh.scale.multiplyScalar(1+dt*.35);d.mesh.material.opacity=Math.max(0,d.life*.2);if(d.life<=0){scene.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose();dust.splice(i,1)}}
 if(highlight)for(let p of elements)if(!p.broken&&p.type==='pillar')p.mesh.material.emissiveIntensity=.3+.25*Math.sin(frame*.07);
 let speed=dt*8;if(keys.w||keys.arrowup)target.z-=speed;if(keys.s||keys.arrowdown)target.z+=speed;if(keys.a||keys.arrowleft)target.x-=speed;if(keys.d||keys.arrowright)target.x+=speed;if(keys.q)target.y-=speed;if(keys.e)target.y+=speed;
 updateCamera();const size=view.getBoundingClientRect();if(renderer.domElement.width!==Math.round(size.width*renderer.getPixelRatio())||renderer.domElement.height!==Math.round(size.height*renderer.getPixelRatio())){renderer.setSize(size.width,size.height,false);camera.aspect=size.width/size.height;camera.updateProjectionMatrix()}renderer.render(scene,camera);
