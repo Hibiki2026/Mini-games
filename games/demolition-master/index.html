@@ -14,7 +14,7 @@ const TOOLS=[['🔨 手持ちハンマー',0,1.0,1.0],['⚒️ 電動ハンマ�
 const $=id=>document.getElementById(id);const view=$('view');
 let save;try{save=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
 if(!save)save={money:250,exp:0,level:0,owned:[0],tool:0,site:null,cleared:[]};
-let stage=save.level||0;let held=false,holding=0,highlight=false,downAt=0,changed=false,selected=null,drag=false,frame=0,rubble=[],elements=[],dust=[],total=0,removed=0,earned=0,finished=false;
+let collapse=null,advanceTimer=null,lastWarn=0;let stage=save.level||0;let held=false,holding=0,highlight=false,downAt=0,changed=false,selected=null,drag=false,frame=0,rubble=[],elements=[],dust=[],total=0,removed=0,earned=0,finished=false;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9cbbcf);scene.fog=new THREE.Fog(0x9cbbcf,45,110);
 const camera=new THREE.PerspectiveCamera(56,1,.1,180);let angle=.7,tilt=.42,dist=25,target=new THREE.Vector3(0,4,0);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;view.insertBefore(renderer.domElement,view.firstChild);
@@ -27,7 +27,7 @@ const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
 function rnd(a,b){return a+Math.random()*(b-a)}
 function makeBox(x,y,z,w,h,d,material){let m=new THREE.Mesh(GEO,new THREE.MeshStandardMaterial({color:MAT[material].color,roughness:material==='glass'?.16:.85,metalness:material==='steel'?.55:0,transparent:material==='glass',opacity:material==='glass'?.65:1}));m.scale.set(w,h,d);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
 function part(type,x,y,z,w,h,d,material,level){let mesh=makeBox(x,y,z,w,h,d,material);let obj={type,mesh,w,h,d,material,level,hp:MAT[material].tough*Math.max(.5,w*h*d*.23),max:0,broken:false,supported:true,parent:[],mass:MAT[material].weight*w*h*d};obj.max=obj.hp;mesh.userData.part=obj;elements.push(obj);return obj}
-function disposeSite(){for(let p of elements)scene.remove(p.mesh);for(let r of rubble)scene.remove(r.mesh);for(let d of dust)scene.remove(d.mesh);elements=[];rubble=[];dust=[];selected=null;total=0;removed=0;finished=false;earned=0}
+function disposeSite(){if(advanceTimer)clearTimeout(advanceTimer);advanceTimer=null;collapse=null;pending.clear();for(let p of elements)scene.remove(p.mesh);for(let r of rubble)scene.remove(r.mesh);for(let d of dust)scene.remove(d.mesh);elements=[];rubble=[];dust=[];selected=null;total=0;removed=0;finished=false;earned=0}
 function saveGame(){let states=elements.map(p=>({broken:p.broken,hp:p.hp}));let debris=rubble.slice(0,250).map(r=>({p:r.mesh.position.toArray(),s:r.mesh.scale.toArray(),m:r.material,v:r.v.toArray(),sleep:r.sleep}));save.site={stage,states,debris,earned,finished};localStorage.setItem(KEY,JSON.stringify(save))}
 function loadStage(i,resume=true){disposeSite();stage=i;let scale=1+Math.floor(i/4)*.25, floors=Math.min(12,[1,1,2,1,1,2,4,3,3,11,4,7][i]),cols=Math.min(5,[2,3,3,3,4,4,4,5,5,4,5,5][i]);let span=2.65*scale, len=(cols-1)*span;
 let material=i<=2?'wood':i<=4?'concrete':i===9?'steel':i===10?'steel':'concrete';
@@ -40,20 +40,49 @@ if(x<cols-1&&z<cols-1){let f=part('floor',xx+span/2,base+3.22*scale,zz+span/2,sp
 if((x===0||x===cols-1||z===0||z===cols-1)&& x<cols-1 && Math.random()>.22){let m= i<=2?'wood':Math.random()>.55?'glass':'concrete';let wall=part('wall',xx+span/2,base+1.63*scale,zz,span*.92,2.45*scale,.13*scale,m,floor);wall.grid=[floor,x,z];}
 }}
 total=elements.length;
+for(const p of elements)p.origin=p.mesh.position.clone();
 target.set(0,Math.min(10,floors*3.25*scale/2),0);dist=Math.max(15,cols*span*2.25);updateCamera();
 if(resume&&save.site?.stage===i){let st=save.site;elements.forEach((p,j)=>{if(st.states?.[j]){p.hp=st.states[j].hp;if(st.states[j].broken){p.broken=true;scene.remove(p.mesh);removed++}}});if(st.debris)st.debris.forEach(d=>{let m=makeBox(...d.p,...d.s,d.m);rubble.push({mesh:m,material:d.m,v:new THREE.Vector3(...d.v),sleep:d.sleep||0,mass:MAT[d.m].weight*d.s[0]*d.s[1]*d.s[2]})});earned=st.earned||0;finished=st.finished||false}
 updateHud();refreshTools();saveGame()}
 function spawnDust(x,y,z,count,color){if(dust.length>200)return;for(let i=0;i<count;i++){let size=rnd(.08,.27),m=new THREE.Mesh(new THREE.SphereGeometry(1,4,3),new THREE.MeshBasicMaterial({color,transparent:true,opacity:rnd(.25,.6),depthWrite:false}));m.position.set(x+rnd(-.8,.8),y+rnd(-.4,.4),z+rnd(-.8,.8));m.scale.setScalar(size);scene.add(m);dust.push({mesh:m,v:new THREE.Vector3(rnd(-2,2),rnd(.2,2),rnd(-2,2)),life:rnd(.5,1.8)})}}
 function fracture(p,force=1){if(p.broken)return;p.broken=true;p.hp=0;removed++;scene.remove(p.mesh);let chunks=p.material==='glass'?Math.min(30,Math.ceil(p.mass*9)):Math.min(21,Math.max(5,Math.ceil(p.mass*2.1)));let nx=Math.max(1,Math.ceil(Math.sqrt(chunks*p.w/Math.max(p.h,p.d)))),ny=Math.max(1,Math.ceil(Math.sqrt(chunks*p.h/Math.max(p.w,p.d)))),nz=Math.max(1,Math.ceil(chunks/(nx*ny)));let made=0;
 for(let ix=0;ix<nx;ix++)for(let iy=0;iy<ny;iy++)for(let iz=0;iz<nz;iz++){if(rubble.length>=480||made++>=chunks)break;let w=p.w/nx,h=p.h/ny,d=p.d/nz;if(Math.min(w,h,d)<.07)continue;let m=makeBox(p.mesh.position.x+(ix+.5)*w-p.w/2,p.mesh.position.y+(iy+.5)*h-p.h/2,p.mesh.position.z+(iz+.5)*d-p.d/2,w*.93,h*.93,d*.93,p.material);let vel=new THREE.Vector3(rnd(-1,1)*force,rnd(0,2)*force,rnd(-1,1)*force);rubble.push({mesh:m,v:vel,material:p.material,mass:MAT[p.material].weight*w*h*d,sleep:0,hit:false})}
-spawnDust(p.mesh.position.x,p.mesh.position.y,p.mesh.position.z,p.material==='concrete'?18:8,p.material==='wood'?0xcab090:0xc9c8c1);recompute();updateHud();saveGame()}
-function recompute(){let pillars=elements.filter(p=>!p.broken&&p.type==='pillar'),unsupported=[];
+spawnDust(p.mesh.position.x,p.mesh.position.y,p.mesh.position.z,p.material==='concrete'?18:8,p.material==='wood'?0xcab090:0xc9c8c1);checkCollapse();recompute();updateHud();saveGame()}
+function checkCollapse(){
+ if(collapse||finished)return;
+ const base=elements.filter(p=>p.type==='pillar'&&p.level===0);
+ const broken=base.filter(p=>p.broken),live=base.filter(p=>!p.broken);
+ if(broken.length<(base.length===4?3:Math.max(3,Math.ceil(base.length*.65)))||!live.length)return;
+ const pivot=new THREE.Vector3(),lost=new THREE.Vector3();
+ live.forEach(p=>pivot.add(p.origin));pivot.divideScalar(live.length);pivot.y=0;
+ broken.forEach(p=>lost.add(p.origin));lost.divideScalar(broken.length);
+ const toward=lost.sub(pivot).setY(0);
+ if(toward.lengthSq()<.01)toward.set(1,0,.3);
+ toward.normalize();
+ const axis=new THREE.Vector3(toward.z,0,-toward.x);
+ collapse={time:0,pivot,axis,parts:elements.filter(p=>!p.broken).map(p=>({p,origin:p.mesh.position.clone()}))};
+ held=false;selected=null;toast('支柱が折れた！ 建物が倒れる！');
+}
+function animateCollapse(dt){
+ if(!collapse)return;
+ const s=collapse;s.time+=dt;
+ const progress=Math.min(1,s.time/1.5);
+ const q=new THREE.Quaternion().setFromAxisAngle(s.axis,progress*progress*1.48);
+ for(const x of s.parts)if(!x.p.broken){x.p.mesh.position.copy(x.origin).sub(s.pivot).applyQuaternion(q).add(s.pivot);x.p.mesh.quaternion.copy(q)}
+ if(progress>=1){
+   collapse=null;pending.clear();
+   for(const x of s.parts)if(!x.p.broken)fracture(x.p,3);
+   spawnDust(s.pivot.x,.4,s.pivot.z,30,0xc4b7a6);
+   toast('建物が地面に激突！ 粉々になった！');updateHud();saveGame();
+ }
+}
+function recompute(){if(collapse)return;let pillars=elements.filter(p=>!p.broken&&p.type==='pillar'),unsupported=[];
 for(let p of elements){if(p.broken)continue;if(p.type==='pillar'){p.supported=p.level===0||pillars.some(q=>q!==p&&q.level===p.level-1&&Math.abs(q.mesh.position.x-p.mesh.position.x)<.6&&Math.abs(q.mesh.position.z-p.mesh.position.z)<.6);if(!p.supported)unsupported.push(p);continue}
 let anchors=pillars.filter(q=>q.level===p.level&&Math.abs(q.mesh.position.x-p.mesh.position.x)<p.w/2+1.1&&Math.abs(q.mesh.position.z-p.mesh.position.z)<p.d/2+1.1&&q.supported);
 p.supported=anchors.length>=(p.type==='floor'?2:1);if(!p.supported)unsupported.push(p)}
 for(let p of unsupported){p.hp-=p.max*.035;if(p.hp<=0){p.hp=0;pending.add(p)}}}
 const pending=new Set();
-function updateHud(){let progress=total?Math.round(removed/total*100):0;$('mission').textContent=NAMES[stage]+' / 現場 '+(stage+1);$('status').textContent='破壊済み '+removed+' / '+total+' 部材';$('bar').style.width=progress+'%';$('counts').textContent='解体 '+progress+'% ／ がれき '+rubble.length+'個';$('money').textContent='資金 ¥'+save.money.toLocaleString();$('company').textContent='会社 Lv.'+(1+Math.floor(save.exp/1000));$('stats').innerHTML='道具: <strong>'+TOOLS[save.tool][0]+'</strong><br>現場報酬: <strong>¥'+earned+'</strong><br>回収前がれき: <strong>'+rubble.length+'個</strong><br>作業進捗: <strong>'+progress+'%</strong>'}
+function updateHud(){let progress=total?Math.round(removed/total*100):0;$('mission').textContent=NAMES[stage]+' / 現場 '+(stage+1);$('status').textContent=progress===100&&rubble.length?'⚠️ 破壊100%！ がれきを回収してね':progress===100?'✅ 解体完了！ 次の現場へ':collapse?'⚠️ 倒壊中！':'破壊済み '+removed+' / '+total+' 部材';$('bar').style.width=progress+'%';$('counts').textContent='解体 '+progress+'% ／ がれき '+rubble.length+'個';$('money').textContent='資金 ¥'+save.money.toLocaleString();$('company').textContent='会社 Lv.'+(1+Math.floor(save.exp/1000));$('stats').innerHTML='道具: <strong>'+TOOLS[save.tool][0]+'</strong><br>現場報酬: <strong>¥'+earned+'</strong><br>回収前がれき: <strong>'+rubble.length+'個</strong><br>作業進捗: <strong>'+progress+'%</strong>'}
 function refreshTools(){let box=$('tools');box.replaceChildren();TOOLS.forEach((tool,i)=>{let b=document.createElement('button');b.textContent=tool[0]+(save.owned.includes(i)?'':' ¥'+tool[1]);b.classList.toggle('active',save.tool===i);b.onclick=()=>{if(!save.owned.includes(i)){if(save.money<tool[1])return toast('資金が足りない');save.money-=tool[1];save.owned.push(i)}save.tool=i;refreshTools();updateHud();saveGame()};box.appendChild(b)})}
 function toast(text){$('toast').textContent=text;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',1900)}
 function updateCamera(){camera.position.set(target.x+Math.sin(angle)*Math.cos(tilt)*dist,target.y+Math.sin(tilt)*dist,target.z+Math.cos(angle)*Math.cos(tilt)*dist);camera.lookAt(target)}
@@ -65,7 +94,23 @@ renderer.domElement.addEventListener('pointermove',e=>{e.preventDefault();let pr
 function endPointer(e){pointers.delete(e.pointerId);if(!pointers.size){held=false;lastTouch=null;saveGame()}}renderer.domElement.addEventListener('pointerup',endPointer);renderer.domElement.addEventListener('pointercancel',endPointer);renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();dist=THREE.MathUtils.clamp(dist*Math.exp(e.deltaY*.001),5,100)},{passive:false});
 let keys={};window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 for(let direction of ['left','right','up','down']){let b=$(direction);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[direction==='left'?'a':direction==='right'?'d':direction==='up'?'w':'s']=true});for(let event of ['pointerup','pointercancel','pointerleave'])b.addEventListener(event,()=>keys[direction==='left'?'a':direction==='right'?'d':direction==='up'?'w':'s']=false)}
-$('recycle').onclick=()=>{if(!rubble.length){toast('回収するがれきがない');return}let value=Math.round(rubble.reduce((s,r)=>s+r.mass*(r.material==='steel'?23:r.material==='wood'?12:r.material==='glass'?9:8),0));for(let r of rubble)scene.remove(r.mesh);rubble=[];save.money+=value;earned+=value;save.exp+=Math.round(value/4);if(removed===total&&!finished){finished=true;let bonus=450*(stage+1);save.money+=bonus;save.exp+=bonus;save.cleared=[...new Set([...save.cleared,stage])];toast('現場完了！ ボーナス ¥'+bonus)}else toast('分別・売却 ¥'+value);updateHud();saveGame()};
+function advanceIfClean(){
+ if(removed!==total||rubble.length||finished||advanceTimer)return;
+ finished=true;const bonus=450*(stage+1);
+ save.money+=bonus;save.exp+=bonus;save.cleared=[...new Set([...(save.cleared||[]),stage])];
+ updateHud();saveGame();
+ if(stage<NAMES.length-1){
+ toast('現場完了！ 次の現場へ進む！');
+ advanceTimer=setTimeout(()=>{advanceTimer=null;save.level=Math.max(save.level||0,stage+1);save.site=null;$('stage').value=stage+1;loadStage(stage+1,false)},1800);
+ }else toast('全12現場クリア！');
+}
+$('recycle').onclick=()=>{
+ if(!rubble.length){toast('回収するがれきがない');advanceIfClean();return}
+ const value=Math.round(rubble.reduce((s,r)=>s+r.mass*(r.material==='steel'?23:r.material==='wood'?12:r.material==='glass'?9:8),0));
+ for(const r of rubble)scene.remove(r.mesh);
+ rubble=[];save.money+=value;earned+=value;save.exp+=Math.round(value/4);
+ updateHud();saveGame();toast('回収・売却 ¥'+value);advanceIfClean();
+};
 $('highlight').onclick=()=>{highlight=!highlight;$('highlight').classList.toggle('active',highlight);for(let p of elements)if(!p.broken&&p.type==='pillar')p.mesh.material.emissive.setHex(highlight?0x694b08:0)};
 $('focus').onclick=()=>{angle=.7;tilt=.42;updateCamera()};
 $('save').onclick=()=>{saveGame();toast('現場を保存した')};
@@ -74,7 +119,7 @@ NAMES.forEach((name,i)=>{let opt=document.createElement('option');opt.value=i;op
 $('stage').value=stage;$('stage').onchange=e=>{saveGame();save.site=null;loadStage(+e.target.value,false)};
 const clock=new THREE.Clock();let previous=0;
 function tick(){requestAnimationFrame(tick);let dt=Math.min(.033,clock.getDelta());frame++;if(held&&selected&&!selected.broken&&pointers.size===1&&performance.now()-downAt>180)hit(selected,dt);
-if(frame%12===0){recompute();if(pending.size){let batch=[...pending].slice(0,5);batch.forEach(p=>{pending.delete(p);fracture(p,1.3)})}}
+animateCollapse(dt);if(frame%12===0&&!collapse){recompute();if(pending.size){let batch=[...pending].slice(0,5);batch.forEach(p=>{pending.delete(p);fracture(p,1.3)})}if(removed===total&&rubble.length&&performance.now()-lastWarn>7000){lastWarn=performance.now();toast('⚠️ 破壊100%！ がれきを回収してね')}if(removed===total&&!rubble.length)advanceIfClean()}
 for(let r of rubble){if(r.sleep>45)continue;r.v.y-=15*dt;r.mesh.position.addScaledVector(r.v,dt);r.mesh.rotation.x+=r.v.z*dt*.1;r.mesh.rotation.z+=r.v.x*dt*.12;let bottom=r.mesh.position.y-r.mesh.scale.y*.5;if(bottom<0){r.mesh.position.y=r.mesh.scale.y*.5;if(Math.abs(r.v.y)>4&&!r.hit){r.hit=true;spawnDust(r.mesh.position.x,.2,r.mesh.position.z,2,0xb8b5aa);let impact=Math.abs(r.v.y)*r.mass;for(let p of elements){if(p.broken)continue;if(Math.abs(p.mesh.position.x-r.mesh.position.x)<(p.w+r.mesh.scale.x)*.55&&Math.abs(p.mesh.position.z-r.mesh.position.z)<(p.d+r.mesh.scale.z)*.55&&p.mesh.position.y<r.mesh.position.y+2){p.hp-=impact*.4;if(p.hp<=0)pending.add(p)}}}r.v.y*=-.14;r.v.x*=.65;r.v.z*=.65;if(Math.abs(r.v.y)<.4&&Math.hypot(r.v.x,r.v.z)<.3)r.sleep++}else r.sleep=0}
 for(let i=dust.length-1;i>=0;i--){let d=dust[i];d.life-=dt;d.mesh.position.addScaledVector(d.v,dt);d.v.multiplyScalar(.985);d.mesh.scale.multiplyScalar(1+dt*.35);d.mesh.material.opacity=Math.max(0,d.life*.2);if(d.life<=0){scene.remove(d.mesh);dust.splice(i,1)}}
 if(highlight)for(let p of elements)if(!p.broken&&p.type==='pillar')p.mesh.material.emissiveIntensity=.3+.25*Math.sin(frame*.07);
