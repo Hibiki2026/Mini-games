@@ -14,11 +14,11 @@ else
 fi
 dist=factory-hub-dist
 mkdir -p "$dist/games"
-cp factory-collection/{index.html,hub.css,gashan-press.webp,scrap-works-cover.webp,pitagora-factory-cover.webp,transitions.css,transitions.js,launch-scene.js,press.css,press.js,cloth.css,cloth.js,deep-1000-cover.webp,demolition-master-cover.webp,mini-railway-cover.webp,workshop-new-scenes.js} "$dist/"
+cp factory-collection/{index.html,hub.css,gashan-press.webp,scrap-works-cover.webp,pitagora-factory-cover.webp,transitions.css,transitions.js,launch-scene.js,press.css,press.js,cloth.css,cloth.js,deep-1000-cover.webp,demolition-master-cover.webp,workshop-new-scenes.js} "$dist/"
 cp assets/thumbnails/scrap-works.svg "$dist/"
 cp games/deep-clean/thumbnail.jpg "$dist/deep-clean.jpg"
 cp -R "$stage/gashan-scrap-works" "$dist/games/gashan"
-cp -R games/{scrap-works,deep-clean,pitagora-factory,deep-1000,demolition-master,mini-railway} "$dist/games/"
+cp -R games/{scrap-works,deep-clean,pitagora-factory,deep-1000,demolition-master} "$dist/games/"
 # Supply the exact Three.js version SCRAP WORKS already uses via a local URL.
 base=https://raw.githubusercontent.com/mrdoob/three.js/r160
 target="$dist/games/scrap-works"
@@ -40,7 +40,3 @@ sed -i 's#https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js#./thr
 cp "$target/three.module.js" "$dist/games/demolition-master/three.module.js"
 cp "$target/THREE-LICENSE.txt" "$dist/games/demolition-master/THREE-LICENSE.txt"
 sed -i 's#https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js#./three.module.js#' "$dist/games/demolition-master/index.html"
-
-# Rail game: use pinned local Three.js to support reliable loading.
-cp "$target/three.module.js" "$dist/games/mini-railway/three.module.js"
-cp "$target/THREE-LICENSE.txt" "$dist/games/mini-railway/THREE-LICENSE.txt"
