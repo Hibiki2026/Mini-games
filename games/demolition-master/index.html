@@ -133,7 +133,7 @@ function applyCutaway(){
  for(const p of elements)p.mesh.visible=!p.broken&&(cutHeight===null||p.mesh.position.y<cutHeight)&&!worker.openDoors.has(p)&&!hideInteriorWall(p);
  for(const m of terrainMeshes)if(m.userData.terrainEdge)m.visible=cutHeight===null;
  $('camera-basement').hidden=!excavation;
- $('camera-basement').textContent=cutHeight===null?'▱ 地下を見る':'▱ 地下 B'+Math.max(1,basementLevel)+' / '+excavation.levels;
+ $('camera-basement').textContent=!excavation||cutHeight===null||!basementLevel?'▱ 地下を見る':'▱ 地下 B'+basementLevel+' / '+excavation.levels;
  $('machine-level').hidden=!excavation||!machine;
  renderer.shadowMap.needsUpdate=true;
 }
@@ -237,6 +237,8 @@ function loadStage(i,resume=true){
  for(const m of siteDecor){m.position.multiplyScalar(scale);m.scale.multiplyScalar(scale);}
 buildTerrain(info.excavation,scale);
 repairInitialJoints();
+// Append actual short joints for the stricter physical solver; legacy part IDs are retained.
+repairInitialJoints(CONTACT_GAP,true);
 total=elements.length;
 for(let k=0;k<elements.length;k++){const p=elements[k];p.id=k;p.origin=p.mesh.position.clone()}
 prepareSupports();
@@ -250,6 +252,7 @@ siteBottom=Math.min(0,bounds.min.y,excavation?-excavation.depth:0);siteTop=Math.
  fitDistance=Math.max(8,boundsSize.length()*.5/Math.sin(halfFov)*1.12);
  target.copy(siteCenter);dist=fitDistance;tilt=.31;angle=.68;updateCamera();
 if(oldSite){let st=oldSite;elements.forEach((p,j)=>{if(st.states?.[j]){p.hp=st.states[j].hp;if(Number.isFinite(st.states[j].y))p.mesh.position.y=st.states[j].y;if(Number.isFinite(st.states[j].x))p.mesh.position.x=st.states[j].x;if(Number.isFinite(st.states[j].z))p.mesh.position.z=st.states[j].z;if(Array.isArray(st.states[j].q))p.mesh.quaternion.fromArray(st.states[j].q);if(!st.states[j].broken&&st.states[j].chips?.length)restoreChips(p,st.states[j].chips);if(st.states[j].loose)p.forceLoose=true;if(Number.isFinite(st.states[j].strain))p.strain=st.states[j].strain;if(st.states[j].falling){p.falling=true;p.vy=st.states[j].velocity||0;falling.push(p)}if(st.states[j].broken){p.broken=true;scene.remove(p.mesh);removed++}}});if(Array.isArray(st.debris))st.debris.forEach(a=>restoreDebris(a,st.grainSize));restorePiles(st.piles,st.grainSize);restoreSettled(st.settled);earned=st.earned||0;finished=!!st.finished&&removed===total;if(Array.isArray(st.charges))for(const ch of st.charges.slice(0,16))restoreBomb(ch,true);if(Array.isArray(st.projectiles))for(const b of st.projectiles.slice(0,8))restoreBomb(b,false);if(Array.isArray(st.specialJobs))specialJobs=st.specialJobs.slice(0,16).filter(j=>bombTool(j.id)?.single&&Array.isArray(j.ids)).map(j=>({id:j.id,ids:j.ids.filter(id=>Number.isInteger(id)&&elements[id])}));}
+if(oldSite)for(const p of elements){if(p.strictJoint&&!oldSite.states?.[p.id]&&p.links.some(q=>q.broken||q.chips?.length)){p.broken=true;p.mass=0;p.hp=0;scene.remove(p.mesh);removed++}}
 restoreBodies(oldSite);
 supportDirty=true;recompute();updateHud();refreshTools();if(oldSite?.workerState?.active&&oldSite.machineState&&!machine&&save.owned.includes(oldSite.machineState.mode))newMachine(oldSite.machineState.mode);restoreMachine(oldSite?.machineState);restoreWorker(oldSite?.workerState);applyCutaway();showRemaining();saveGame()}
 function spawnDust(x,y,z,count,color){if(dust.length>=85)return;count=Math.min(count,85-dust.length);for(let i=0;i<count;i++){let size=rnd(.08,.27),m=new THREE.Mesh(new THREE.SphereGeometry(1,4,3),new THREE.MeshBasicMaterial({color,transparent:true,opacity:rnd(.25,.6),depthWrite:false}));m.position.set(x+rnd(-.8,.8),y+rnd(-.4,.4),z+rnd(-.8,.8));m.scale.setScalar(size);scene.add(m);dust.push({mesh:m,v:new THREE.Vector3(rnd(-2,2),rnd(.2,2),rnd(-2,2)),life:rnd(.5,1.8)})}}
@@ -393,10 +396,17 @@ function halfHeight(m){
  const q=m.quaternion,x=q.x,y=q.y,z=q.z,w=q.w;
  return (Math.abs(2*(x*y+z*w))*m.scale.x+Math.abs(1-2*(x*x+z*z))*m.scale.y+Math.abs(2*(y*z-x*w))*m.scale.z)*.5;
 }
+const concreteVertices=(()=>{const a=fragmentGeometries.concrete.attributes.position.array,out=[];for(let i=0;i<a.length;i+=3)if(!out.some(v=>Math.abs(v[0]-a[i])+Math.abs(v[1]-a[i+1])+Math.abs(v[2]-a[i+2])<1e-6))out.push([a[i],a[i+1],a[i+2]]);return out})();
+function fragmentHalfHeight(m,material){
+ if(material!=='concrete')return halfHeight(m);
+ const {x,y,z,w}=m.quaternion,a=2*(x*y+z*w)*m.scale.x,b=(1-2*(x*x+z*z))*m.scale.y,c=2*(y*z-x*w)*m.scale.z;
+ let h=0;for(const v of concreteVertices)h=Math.max(h,Math.abs(a*v[0]+b*v[1]+c*v[2]));return h;
+}
 function compactDebris(){
  for(let i=rubble.length-1;i>=0;i--){
   const r=rubble[i],m=r.mesh;
-  if(m.position.y-halfHeight(m)<=terrainFloor(m.position.x,m.position.z)+.06&&r.v.lengthSq()<.12&&(r.sleep>7||r.rest>1.15)){
+  if(m.position.y-fragmentHalfHeight(m,r.material)<=terrainFloor(m.position.x,m.position.z)+.025&&r.v.lengthSq()<.12&&(r.sleep>7||r.rest>1.15)){
+   m.position.y=terrainFloor(m.position.x,m.position.z)+fragmentHalfHeight(m,r.material);
    deposit(m.position,r.material,r.color,r.mass,r.grains);
    if(settledVisuals.length<MAX_SETTLED_EXACT)addExact({p:m.position.toArray(),s:m.scale.toArray(),q:m.quaternion.toArray(),material:r.material,color:r.color,mass:r.mass,grains:r.grains});
    activeGrainCount-=r.grains;
@@ -612,8 +622,13 @@ function syncAggregateVisuals(){
    if(excavation&&p.floor<0){x=THREE.MathUtils.clamp(x,excavation.minX+.035,excavation.maxX-.035);z=THREE.MathUtils.clamp(z,excavation.minZ+.035,excavation.maxZ-.035)}else if(inPit(x,z)){const q=excavation;const edges=[[Math.abs(x-q.minX),'x',q.minX-.05],[Math.abs(x-q.maxX),'x',q.maxX+.05],[Math.abs(z-q.minZ),'z',q.minZ-.05],[Math.abs(z-q.maxZ),'z',q.maxZ+.05]].sort((a,b)=>a[0]-b[0]);if(edges[0][1]==='x')x=edges[0][2];else z=edges[0][2]}
    const sx=unit*(.76+rand()*.5),sy=unit*(p.material==='glass'?.35+rand()*.2:.58+rand()*.5),sz=unit*(.80+rand()*.48);
    fragmentTransform.scale.set(sx,sy,sz);fragmentTransform.rotation.set((rand()-.5)*.9,rand()*Math.PI*2,(rand()-.5)*.9);
-   const half=halfHeight(fragmentTransform),k=Math.round(x/.24)+','+Math.round(z/.24),h=heights.get(k)??(p.floor??terrainFloor(x,z));
-   heights.set(k,h+half*1.55);
+   const half=fragmentHalfHeight(fragmentTransform,p.material),k=Math.floor(x/.16)+','+Math.floor(z/.16);
+   let h=terrainFloor(x,z);
+   // Stacked display shards only rest on overlapping footprints of other shards.
+   for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)for(const q of heights.get((Math.floor(x/.16)+dx)+','+(Math.floor(z/.16)+dz))||[]){
+    if(Math.hypot(x-q.x,z-q.z)<Math.min(unit,q.unit)*.45)h=Math.max(h,q.top);
+   }
+   let bucket=heights.get(k);if(!bucket)heights.set(k,bucket=[]);bucket.push({x,z,unit,top:h+half*1.72});
    const grains=Math.floor(remain/(count-i)),m=i===count-1?remainingMass:mass*grains/n;
    remain-=grains;remainingMass-=m;
    records.push({p:[x,h+half,z],s:[sx,sy,sz],q:fragmentTransform.quaternion.toArray(),material:p.material,color:p.color,mass:m,grains});
@@ -702,14 +717,14 @@ function updateRubble(dt){
   const sparse=r.light||rubble.length>1500;
   if(sparse&&(j+frame)%2)continue;
   const step=sparse?Math.min(.066,dt*2):dt;
-  let half=halfHeight(m),bottom=m.position.y-half;
+  let half=fragmentHalfHeight(m,r.material),bottom=m.position.y-half;
   if(r.sleep>12){
-   if(bottom<=terrainFloor(m.position.x,m.position.z)+.075)continue;
+   const terrain=terrainFloor(m.position.x,m.position.z);if(bottom<=terrain+.025){m.position.y=terrain+half;continue}
    let supported=false;
    for(const rec of near(m.position.x,m.position.z)){
     if(rec.p.broken||rec.p.falling&&!rec.p.body?.resting)continue;
     const top=surfaceTop(rec,m.position.x,m.position.z);
-    if(Math.abs(bottom-top)<.10){supported=true;break}
+    if(Math.abs(bottom-top)<.035){m.position.y=top+half;supported=true;break}
    }
    if(supported)continue;
    r.sleep=0;r.rest=0;r.v.y=-.1;
@@ -718,7 +733,7 @@ function updateRubble(dt){
   r.v.y=Math.max(-36,r.v.y-18*step);
   m.position.addScaledVector(r.v,step);
   if(r.sleep<3){m.rotation.x+=r.spinX*step;m.rotation.z+=r.spinZ*step;}
-  half=halfHeight(m);const nextBottom=m.position.y-half;
+  half=fragmentHalfHeight(m,r.material);const nextBottom=m.position.y-half;
   let floor=terrainFloor(m.position.x,m.position.z),contact=null;
   if(r.v.y<=0&&previousBottom>floor){
    for(const rec of near(m.position.x,m.position.z)){
@@ -805,7 +820,7 @@ function horizontalOverlap(a,b,extra=0){
 }
 // Abstract game support network. Loads can take alternative routes through intact members.
 // Geometry-based support network. Only actual nearby solid surfaces carry load.
-const CONTACT_GAP=.20;
+const CONTACT_GAP=.035;
 let groundDecor=null;
 function supportIslands(g){
  const seen=new Uint8Array(g.solid.length),out=[],[nx,ny,nz]=g.n,layer=nx*ny;
@@ -888,10 +903,10 @@ function partsTouch(p,q,gap=CONTACT_GAP){
  if(p.broken||q.broken||!nearBoxes(worldBox(p),worldBox(q),gap))return false;
  for(const a of partRegions(p))for(const b of partRegions(q))if(regionsTouch(a,b,gap))return true;return false;
 }
-function groundContact(n){
+function groundContact(n,gap=CONTACT_GAP){
  for(const b of n.boxes){
   const floor=terrainSupport(b.box),bottom=b.box.min.y;
-  if(bottom>=floor-.25&&bottom<=floor+(n.p.chips?.length ? .035:CONTACT_GAP))return true;
+  if(bottom>=floor-.25&&bottom<=floor+gap)return true;
  }
  if(!groundDecor){
   groundDecor=[];
@@ -902,27 +917,27 @@ function groundContact(n){
   }
  }
  if(n.box.min.y<-.25||n.box.min.y>1)return false;
- for(const b of n.boxes)for(const floor of groundDecor)if(b.box.min.y>=floor.max.y-.12&&b.box.min.y<=floor.max.y+CONTACT_GAP&&b.box.min.x<=floor.max.x+.02&&b.box.max.x>=floor.min.x-.02&&b.box.min.z<=floor.max.z+.02&&b.box.max.z>=floor.min.z-.02)return true;
+ for(const b of n.boxes)for(const floor of groundDecor)if(b.box.min.y>=floor.max.y-.12&&b.box.min.y<=floor.max.y+gap&&b.box.min.x<=floor.max.x+.02&&b.box.max.x>=floor.min.x-.02&&b.box.min.z<=floor.max.z+.02&&b.box.max.z>=floor.min.z-.02)return true;
  return false;
 }
-function physicalGraph(parts){
+function physicalGraph(parts,gap=CONTACT_GAP){
  const nodes=[],byPart=new Map(),cells=new Map(),step=4;
  const visit=(b,fn)=>{
-  for(let x=Math.floor((b.min.x-CONTACT_GAP)/step);x<=Math.floor((b.max.x+CONTACT_GAP)/step);x++)
-   for(let y=Math.floor((b.min.y-CONTACT_GAP)/step);y<=Math.floor((b.max.y+CONTACT_GAP)/step);y++)
-    for(let z=Math.floor((b.min.z-CONTACT_GAP)/step);z<=Math.floor((b.max.z+CONTACT_GAP)/step);z++)fn(x+','+y+','+z);
+  for(let x=Math.floor((b.min.x-gap)/step);x<=Math.floor((b.max.x+gap)/step);x++)
+   for(let y=Math.floor((b.min.y-gap)/step);y<=Math.floor((b.max.y+gap)/step);y++)
+    for(let z=Math.floor((b.min.z-gap)/step);z<=Math.floor((b.max.z+gap)/step);z++)fn(x+','+y+','+z);
  };
  for(const p of parts){
   const regions=partRegions(p);byPart.set(p,regions);
   for(const n of regions){
    n.edges=[];n.depth=Infinity;nodes.push(n);const candidates=new Set();
    visit(n.box,k=>{for(const q of cells.get(k)||[])candidates.add(q)});
-   for(const q of candidates){if(q.p!==p&&regionsTouch(n,q,(p.chips?.length||q.p.chips?.length)? .035:CONTACT_GAP)){n.edges.push(q);q.edges.push(n)}}
+   for(const q of candidates){if(q.p!==p&&regionsTouch(n,q,gap)){n.edges.push(q);q.edges.push(n)}}
    visit(n.box,k=>{let bucket=cells.get(k);if(!bucket)cells.set(k,bucket=[]);bucket.push(n)});
   }
  }
  const queue=[];
- for(const n of nodes)if(!n.p.forceLoose&&groundContact(n)){n.depth=0;queue.push(n)}
+ for(const n of nodes)if(!n.p.forceLoose&&groundContact(n,gap)){n.depth=0;queue.push(n)}
  for(let i=0;i<queue.length;i++)for(const q of queue[i].edges){
   if(Number.isFinite(q.depth)||q.p.forceLoose)continue;q.depth=queue[i].depth+1;queue.push(q);
  }
@@ -930,8 +945,8 @@ function physicalGraph(parts){
 }
 // Build actual connector geometry for legacy authored structures that had
 // open joints. No invisible connection is kept after a connector breaks.
-function repairInitialJoints(){
- let graph=physicalGraph(elements);
+function repairInitialJoints(gap=.20,extra=false){
+ let graph=physicalGraph(elements,gap);
  const stable=new Set(graph.nodes.filter(n=>Number.isFinite(n.depth)).map(n=>n.p));
  const loose=new Set(graph.nodes.filter(n=>!Number.isFinite(n.depth)));
  const groups=[];
@@ -958,7 +973,7 @@ function repairInitialJoints(){
   const center=a.clone().lerp(b,.5),p=part('beam',center.x,center.y,center.z,len+.14,width,width,material,0);
   p.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),delta.normalize());
   p.mesh.material.color.setHex(material==='wood'?0x91775a:0x83918e);p.fragmentColor=p.mesh.material.color.getHex();
-  p.links=other?[source,other]:[source];p.anchor=false;p.group=source.group;p.scenery=!!source.scenery;
+  p.links=other?[source,other]:[source];p.anchor=false;p.group=source.group;p.scenery=!!source.scenery;p.strictJoint=extra;
  }
  // Repair one short real joint per disconnected group. Prefer the actual
  // supporting pieces specified in the architectural design.
@@ -1045,13 +1060,16 @@ function splitMotionBodies(){
  }
 }
 function recompute(){
- if(!supportDirty)return;supportDirty=false;worker.grid=null;rubbleSurfaceCache=null;splitMotionBodies();
+ if(!supportDirty)return;supportDirty=false;worker.grid=null;rubbleSurfaceCache=null;
+ for(const p of elements){if(p.broken||!p.falling||!p.chips?.length)continue;const islands=partRegions(p);if(islands.length<2)continue;const keep=islands.reduce((a,b)=>(a.ids?.length||0)>=(b.ids?.length||0)?a:b);shedIslands(p,islands.filter(n=>n!==keep).flatMap(n=>n.ids||[]));}
+ splitMotionBodies();
  const fixed=elements.filter(p=>!p.broken&&!p.falling);
  const graph=physicalGraph(fixed);assignContactLinks(graph);
  let shed=false;
  for(const [p,regions] of graph.byPart){
-  if(p.supported&&regions.some(n=>!Number.isFinite(n.depth))){
-   const ids=regions.filter(n=>!Number.isFinite(n.depth)).flatMap(n=>n.ids||[]);
+  if(regions.length>1){
+   const keep=p.supported?null:regions.reduce((a,b)=>(a.ids?.length||0)>=(b.ids?.length||0)?a:b);
+   const ids=regions.filter(n=>!Number.isFinite(n.depth)&&n!==keep).flatMap(n=>n.ids||[]);
    if(ids.length){shedIslands(p,ids);shed=true}
   }
  }
