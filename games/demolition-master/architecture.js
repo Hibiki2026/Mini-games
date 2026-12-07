@@ -30,7 +30,7 @@ export function createCampaign(THREE, part, scene, addDecor) {
   }
   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;textures.set(kind,t);return t;
  }
- let group=0,decorMats=new Map(),plotCount=0;
+ let group=0,decorMats=new Map(),plotCount=0,propJobs=[];
  function D(x,y,z,w,h,d,color,geometry=GEO){
   if(!decorMats.has(color))decorMats.set(color,new THREE.MeshStandardMaterial({color,roughness:.93}));
   const m=new THREE.Mesh(geometry,decorMats.get(color));m.position.set(x,y,z);m.scale.set(w,h,d);m.receiveShadow=true;m.castShadow=h>.5;addDecor(m);return m;
@@ -83,7 +83,7 @@ export function createCampaign(THREE, part, scene, addDecor) {
   plotCount++;group++;
   const mat=opts.mat||'concrete',tex=opts.tex||'plaster',base=opts.base||.16;
   D(x,.075,z,w+.28,.15,d+.28,0xbdbfb1);
-  let prev=null,firstPosts=null,top=0,posts=[],decks=[];
+  let prev=null,firstPosts=null,top=0,posts=[],decks=[],previousPosts=[];
   for(let f=0;f<levels;f++){
    const y=base+f*h;posts=[];
    const positions=[[-1,-1],[1,-1],[-1,1],[1,1]];
@@ -91,7 +91,10 @@ export function createCampaign(THREE, part, scene, addDecor) {
    if(opts.core)positions.push([0,0]);
    for(const [sx,sz] of positions){
     const pw=sx===0&&sz===0&&opts.core?Math.min(w,d)*.17:mat==='wood'?.21:mat==='steel'?.25:.35;
-    posts.push(post(x+sx*(w/2-.14),z+sz*(d/2-.14),y,h,pw,mat,mat==='wood'?0x8c6746:0x7c8585,prev?[prev]:[],f===0));
+    const px=x+sx*(w/2-.14),pz=z+sz*(d/2-.14);
+    const aligned=previousPosts.filter(p=>Math.hypot(p.mesh.position.x-px,p.mesh.position.z-pz)<.48);
+    const q=post(px,pz,y,h,pw,mat,mat==='wood'?0x8c6746:0x7c8585,prev?[...aligned,prev]:[],f===0);
+    q.columnLink=aligned[0]||null;posts.push(q);
    }
    if(f===0)firstPosts=posts.slice();
    for(let side=0;side<4;side++){
@@ -114,7 +117,7 @@ export function createCampaign(THREE, part, scene, addDecor) {
     const table=P('floor',x+w*.23,y+.72,z+d*.15,1.0,.12,.65,'wood',0xa77a51,supports);
     for(const dx of [-.34,.34])for(const dz of [-.2,.2])P('pillar',x+w*.23+dx,y+.36,z+d*.15+dz,.085,.67,.085,'wood',0x8a6647,[table]);
    }
-   prev=floor(x,y+h,z,w,d,posts,opts.deckColor||0xdfdbce,mat==='wood'?'wood':'concrete');prev.minLinks=2;decks.push(prev);top=y+h+.1;
+   prev=floor(x,y+h,z,w,d,posts,opts.deckColor||0xdfdbce,mat==='wood'?'wood':'concrete');prev.minLinks=2;prev.isFrameDeck=true;decks.push(prev);top=y+h+.1;previousPosts=posts.slice();
   }
   if(opts.parapet)for(const s of [-1,1]){
    P('wall',x,top+.25,z+s*d/2,w,.45,.15,mat,accent,[prev]);P('wall',x+s*w/2,top+.25,z,.15,.45,d,mat,accent,[prev]);
@@ -166,12 +169,17 @@ export function createCampaign(THREE, part, scene, addDecor) {
  }
  function tower(x,z,w,d,n,glass,accent,shape='step'){
   plotCount++;group++;D(x,.09,z,w+.7,.18,d+.7,0xbec2b9);
-  let prev=null,first=null,top=0;
+  let prev=null,first=null,top=0,previousPosts=[];
   for(let f=0;f<n;f++){
    if(shape==='step'&&(f===Math.floor(n*.55)||f===Math.floor(n*.82))){w*=.78;d*=.84;}
    if(shape==='blade'&&f>=n-3){w*=.88;d*=.96}
    const y=.18+f*2.85,posts=[];
-   for(const [sx,sz] of [[0,0],[-1,-1],[1,-1],[-1,1],[1,1]])posts.push(post(x+sx*w*.44,z+sz*d*.44,y,2.85,sx===0?Math.min(w,d)*.21:.37,'concrete',0xb7c0be,prev?[prev]:[],!prev));
+   for(const [sx,sz] of [[0,0],[-1,-1],[1,-1],[-1,1],[1,1]]){
+    const px=x+sx*w*.44,pz=z+sz*d*.44;
+    const aligned=previousPosts.filter(p=>Math.hypot(p.mesh.position.x-px,p.mesh.position.z-pz)<.55);
+    const q=post(px,pz,y,2.85,sx===0?Math.min(w,d)*.21:.37,'concrete',0xb7c0be,prev?[...aligned,prev]:[],!prev);
+    q.columnLink=aligned[0]||null;posts.push(q);
+   }
    if(!first)first=posts;
    for(let side=0;side<4;side++){
     const len=side%2?d:w,bays=Math.max(2,Math.ceil(len/2.1));
@@ -182,7 +190,7 @@ export function createCampaign(THREE, part, scene, addDecor) {
      if(j===0)P('beam',px,y+1.43,pz,.075,2.67,.075,'steel',accent,[pane]);
     }
    }
-   prev=floor(x,y+2.85,z,w,d,posts,accent);prev.minLinks=2;top=y+2.95;
+   prev=floor(x,y+2.85,z,w,d,posts,accent);prev.minLinks=2;prev.isFrameDeck=true;top=y+2.95;previousPosts=posts.slice();
   }
   const crown=P('wall',x,top+.65,z,w*.58,1.3,d*.55,'steel',accent,[prev],false,null,'metal');
   P('pillar',x,top+1.85,z,.16,1.6,.16,'steel',0xe1e8e8,[crown]);
@@ -638,16 +646,45 @@ export function createCampaign(THREE, part, scene, addDecor) {
   }
   garden(x,z,4,4);
  }
- function tree(x,z,s=1,t=0){D(x,.85*s,z,.20*s,1.7*s,.20*s,0x806044,CYL);D(x,2*s,z,1.55*s,1.85*s,1.55*s,[0x4f8d4c,0x79a95b,0x91b95e,0xb6754c][t%4],SPHERE);D(x-.34*s,1.78*s,z+.17*s,.95*s,1.0*s,.95*s,0x6fa65c,SPHERE)}
- function car(x,z,color=0x4b85ad){D(x,.29,z,1.04,.44,2.0,color);D(x,.63,z-.1,.86,.36,1.04,0x436271);for(const dx of [-.53,.53])for(const dz of [-.66,.66]){const q=D(x+dx,.20,z+dz,.43,.14,.43,0x292f35,CYL);q.rotation.z=PI/2}D(x,.34,z+1,.70,.11,.06,0xf5e8bc);D(x,.32,z-1,.65,.12,.06,0xd14f3d)}
+ // Props are appended after the original structural meshes: old save indices stay stable.
+ function prop(fn){propJobs.push(fn)}
+ function Q(...args){const p=P(...args);p.scenery=true;return p}
+ function tree(x,z,s=1,t=0){prop(()=>{
+  group++;
+  const trunk=Q('pillar',x,.85*s,z,.22*s,1.7*s,.22*s,'wood',0x806044,[],true,CYL);
+  const branch=Q('beam',x-.18*s,1.36*s,z+.09*s,.12*s,.95*s,.12*s,'wood',0x8e6d49,[trunk],false,CYL);branch.mesh.rotation.z=.48;
+  const crown=Q('wall',x,2*s,z,1.55*s,1.85*s,1.55*s,'wood',[0x4f8d4c,0x79a95b,0x91b95e,0xb6754c][t%4],[trunk],false,SPHERE);
+  crown.shape='sphere';crown.mass*=.24;crown.hp*=.48;crown.max=crown.hp;
+  const leaf=Q('wall',x-.34*s,1.78*s,z+.17*s,.95*s,1.0*s,.95*s,'wood',0x6fa65c,[branch],false,SPHERE);
+  leaf.shape='sphere';leaf.mass*=.24;leaf.hp*=.48;leaf.max=leaf.hp;
+ })}
+ function car(x,z,color=0x4b85ad){prop(()=>{
+  group++;const wheels=[];
+  for(const dx of [-.53,.53])for(const dz of [-.66,.66]){
+   const p=Q('wall',x+dx,.20,z+dz,.43,.14,.43,'steel',0x292f35,[],true,CYL);p.mesh.rotation.z=PI/2;wheels.push(p);
+  }
+  const body=Q('wall',x,.31,z,1.04,.44,2.0,'steel',color,wheels);body.minLinks=2;
+  const roof=Q('floor',x,.80,z-.1,.86,.12,1.02,'steel',color,[body]);
+  for(const side of [-1,1]){
+   Q('wall',x+side*.40,.60,z-.1,.085,.36,.92,'glass',0x78a6b8,[body,roof]);
+   Q('wall',x,.60,z-.1+side*.49,.82,.35,.07,'glass',0x78a6b8,[body,roof]);
+   Q('wall',x+side*.52,.34,z-.12,.06,.32,.81,'steel',color,[body]);
+  }
+  Q('wall',x,.34,z+1,.70,.11,.06,'glass',0xf5e8bc,[body]);
+  Q('wall',x,.32,z-1,.65,.12,.06,'glass',0xd14f3d,[body]);
+ })}
  function roadZ(z,w,x=0){D(x,.012,z,w,.05,3.6,0x555d64);for(const s of [-1,1])D(x,.071,z+s*2.12,w,.14,.70,0xc7c6b8);for(let k=-w/2+2;k<w/2;k+=3.8)D(x+k,.043,z,1.55,.018,.07,0xf4e8ba)}
  function roadX(x,d,z=0){D(x,.014,z,3.6,.05,d,0x555d64);for(const s of [-1,1])D(x+s*2.12,.074,z,.70,.14,d,0xc7c6b8);for(let k=-d/2+2;k<d/2;k+=3.8)D(x,.045,z+k,.07,.018,1.55,0xf4e8ba)}
  function lawn(x,z,w,d,color=0x9dbb77){D(x,.006,z,w,.03,d,color)}
  function path(x,z,w,d){D(x,.038,z,w,.065,d,0xd3c9ad)}
  function parking(x,z,w,d){D(x,.027,z,w,.06,d,0x767f82);for(let k=-w/2+.4;k<w/2;k+=1.7)D(x+k,.067,z,.055,.02,d*.83,0xf2ebd8)}
  function water(x,z,w,d){D(x,.017,z,w,.05,d,0x519bb3);for(let k=-w/2+1;k<w/2;k+=2.6)D(x+k,.048,z+d*.17,.9,.012,.04,0x9ad2d9)}
- function fence(x,z,w){for(let k=0;k<=Math.ceil(w);k++){const xx=x-w/2+k*w/Math.ceil(w);D(xx,.46,z,.07,.92,.07,0x926f4e)}for(const y of [.30,.65])D(x,y,z,w,.095,.08,0xbc9a71)}
- function lamp(x,z){D(x,1.12,z,.09,2.24,.09,0x596c70,CYL);D(x,2.26,z,.34,.15,.31,0xf5e8bc)}
+ function fence(x,z,w){prop(()=>{
+  group++;const posts=[],n=Math.ceil(w);
+  for(let k=0;k<=n;k++)posts.push(Q('pillar',x-w/2+k*w/n,.46,z,.07,.92,.07,'wood',0x926f4e,[],true));
+  for(let k=0;k<n;k++)for(const y of [.30,.65])Q('beam',x-w/2+(k+.5)*w/n,y,z,w/n,.095,.08,'wood',0xbc9a71,[posts[k],posts[k+1]]);
+ })}
+ function lamp(x,z){prop(()=>{group++;const pole=Q('pillar',x,1.12,z,.09,2.24,.09,'steel',0x596c70,[],true,CYL);Q('wall',x,2.26,z,.34,.15,.31,'glass',0xf5e8bc,[pole]);})}
  function garden(x,z,w,d){lawn(x,z,w,d);for(let k=0;k<4;k++){const xx=x+(k-1.5)*w/5;D(xx,.16,z,.8,.25,.75,0x608f4f,SPHERE);D(xx,.30,z,.25,.12,.25,k%2?0xe5a044:0xc95e69,SPHERE)}}
  function court(x,z,w,d){D(x,.035,z,w,.06,d,0x91a68e);D(x,.073,z,.06,.02,d,0xf1ead7);for(const s of [-1,1]){D(x+s*w/2,.073,z,.055,.02,d,0xf1ead7);D(x,.073,z+s*d/2,w,.02,.055,0xf1ead7)}}
  const entry=(name,description,build)=>({name,description,build});
@@ -722,5 +759,5 @@ export function createCampaign(THREE, part, scene, addDecor) {
  entry('巨大都市・港湾と空港の再開発','管制塔、格納庫、物流ヤード、観覧車、ホテル、高層塔、浄水場と駅。',()=>{roadX(-10,74);roadX(10,74);roadZ(-10,74);roadZ(10,74);airportControl(-25,-23);industrial(0,-25,13,9,4.8,0xc4d6d5,0x658b9a,'arch','AIR');cargoStack(24,-24,[0xb86952,0x6494a9,0xd9b755],4);portalCrane(24,-17,12,8,0xd6a44c);observationWheel(-25,0,7.5);tower(0,0,8.2,7.4,12,0x80b7cb,0x527f94,'step');apartment(25,0,10,7,6,0xe3c9a4,0x749a9e,'hotel');raisedWaterTower(-25,24,2.8,10,0x5495aa);foldedStation(0,23,15,7);aquariumTank(25,24,5.0,5.3);water(35,0,9,74);parking(-24,12,8,3);car(-24,12,0xe0b963);for(const x of [-16,16])for(const z of [-16,16])tree(x,z,1.4);garden(0,15,6,3)})
 
  ];
- return {stages,build(index){if(!Number.isInteger(index)||index<0||index>=stages.length)throw Error('Invalid curated stage');group=0;plotCount=0;decorMats=new Map();stages[index].build();return {count:plotCount,name:stages[index].name,description:stages[index].description};}};
+ return {stages,build(index){if(!Number.isInteger(index)||index<0||index>=stages.length)throw Error('Invalid curated stage');group=0;plotCount=0;decorMats=new Map();propJobs=[];stages[index].build();for(const buildProp of propJobs)buildProp();propJobs=[];return {count:plotCount,name:stages[index].name,description:stages[index].description};}};
 }
