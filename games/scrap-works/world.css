@@ -56,3 +56,27 @@ button,a,textarea{font:inherit}button{cursor:pointer;color:#f0f0e5;background:#2
 @media(max-width:760px) and (orientation:landscape){#inventory-dock{max-width:calc(100vw - 430px)}}
 @media(max-width:620px) and (orientation:landscape){#actions .zoom{display:none}#inventory-dock{max-width:calc(100vw - 330px)}}
 @media(max-width:620px) and (orientation:portrait){#inventory-dock{width:calc(100vw - 16px);max-width:calc(100vw - 16px)}#hotbar{justify-content:safe center;min-height:74px}.hot-slot{flex-basis:72px}.hot-slot b{font-size:10px}#inventory-detail{text-align:center}}
+
+/* v6: one clear task, optional navigation, meaningful progress. */
+.mission-top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:3px}
+#mission{width:min(342px,calc(100vw - 24px));max-width:none;padding:10px 12px}
+#mission-step{font-size:10px;color:#e7d6a0;letter-spacing:0}
+#walk-to-goal{pointer-events:auto;min-height:30px;border-color:#bba56b;background:#32483f;color:#f2d8a0;font-size:11px;padding:5px 8px}
+#walk-to-goal:disabled{opacity:.45}
+#mission-title{font-size:16px;line-height:1.35}
+#mission-detail{font-size:12px}
+#goal-direction{font-size:11px;color:#e7c77c}
+#next-unlock{display:block;font-size:10px;line-height:1.35;color:#bed0c4;border-top:1px solid #64796a75;padding-top:6px;margin-top:6px}
+#job-progress{height:5px;border-radius:6px;overflow:hidden;background:#0c1c1f;margin-top:7px}
+#job-progress i{display:block;height:100%;background:#e7c376;border-radius:5px;transition:width .18s}
+#batch-indicator{position:absolute;right:12px;top:61px;z-index:6;pointer-events:none;width:min(190px,calc(100vw - 20px));padding:7px 9px;border:1px solid #81a28b;background:#17362fe8;border-radius:7px}
+#batch-indicator b{display:block;font-size:11px;font-weight:700;color:#b9dfb9;line-height:1.4}
+#batch-indicator>div{height:5px;border-radius:5px;background:#102821;overflow:hidden;margin-top:5px}
+#batch-fill{display:block;height:100%;background:#8dd4aa;border-radius:5px}
+#minimap:not([hidden]){top:126px}
+.contract-active{padding:11px 12px;border:1px solid #cfb477;border-radius:8px;background:#344333;margin-bottom:10px;color:#f2dda7;font-size:13px}
+.contract-active p{margin:6px 0}
+#toast{top:auto;bottom:calc(155px + env(safe-area-inset-bottom));max-width:min(530px,calc(100vw - 24px))}
+@media(max-width:760px){#mission{top:45px;width:min(283px,calc(100vw - 14px));padding:7px 9px}#mission-title{font-size:13px}#mission-detail{font-size:11px}#next-unlock{font-size:9px;padding-top:4px;margin-top:4px}#walk-to-goal{min-height:25px;font-size:10px;padding:4px 6px}#mission-step{font-size:9px}#batch-indicator{width:133px;top:46px;right:7px;padding:6px}#batch-indicator b{font-size:9px}#minimap:not([hidden]){top:110px}#toast{bottom:126px}}
+@media(max-width:620px) and (orientation:portrait){#mission{width:calc(100vw - 14px)}#batch-indicator{top:201px;width:139px}#minimap:not([hidden]){top:247px}#toast{bottom:calc(247px + env(safe-area-inset-bottom))}}
+@media(max-height:440px) and (orientation:landscape){#mission{padding:5px 8px;width:min(270px,calc(100vw - 14px))}#mission-title{font-size:12px}#mission-top{margin-bottom:0}#goal-direction{font-size:10px}#next-unlock{display:none}#job-progress{margin-top:3px}#batch-indicator{top:47px}#toast{bottom:111px}}

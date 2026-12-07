@@ -72,19 +72,20 @@ async function init(){
  const bench=target(group(scene,0,0,-6),'bench');
  for(const x of [-1.8,1.8])for(const z of [-.9,.9]){box(bench,.2,1.15,.2,M.dark,x,.575,z);box(bench,.38,.13,.38,M.metal,x,.1,z)}
  box(bench,4.4,.22,2.55,M.metal,0,1.2,0);box(bench,4.2,.055,2.33,0x486c66,0,1.34,0);box(bench,4.4,.22,.18,M.gold,0,1.15,1.2);box(bench,3.9,.35,.18,M.dark,0,.5,-1.05);
- const workGroup=group(bench,0,1.38,0);const benchLabel=sign(bench,['解体台'],0,2.95,-.1,.93);stationSigns.bench=benchLabel;obstacle(0,-6,4.35,2.5);
+ const liftVisual=group(bench),workGroup=group(bench,0,1.38,0);const benchLabel=sign(bench,['解体台'],0,2.95,-.1,.93);stationSigns.bench=benchLabel;obstacle(0,-6,4.35,2.5);
  const storage=target(group(scene,10,0,-6),'storage');box(storage,5.1,.24,3.25,M.dark,0,.12,0);
  for(let i=0;i<9;i++){const x=(i%3-1)*1.49,z=(Math.floor(i/3)-1)*.92,c=new THREE.Color(MAT[RAW[i]].color).getHex();box(storage,1.29,.65,.77,c,x,.55,z);box(storage,1.03,.075,.54,M.dark,x,.925,z);box(storage,1.12,.1,.66,c,x,.9,z);box(storage,.96,.075,.5,M.dark,x,.96,z);if(i%2===0)box(storage,.38,.08,.31,c,x-.15,.99,z)}
- const storageLabel=sign(storage,['部品置き場'],0,2.55,-.1,.93);stationSigns.storage=storageLabel;obstacle(10,-6,5.1,3.25);
+ const rackVisual=group(storage),storageLabel=sign(storage,['部品置き場'],0,2.55,-.1,.93);stationSigns.storage=storageLabel;obstacle(10,-6,5.1,3.25);
  const shop=target(group(scene,-10,0,7),'shop');box(shop,4.6,.23,3.1,M.dark,0,.12,0);box(shop,4.3,2.05,.28,0x69867b,0,1.15,1.35);box(shop,4.65,.16,3.35,0x46655e,0,2.34,0);for(const x of [-2.1,2.1])box(shop,.22,2.3,.22,M.dark,x,1.15,-1.35);box(shop,3.5,.9,.65,M.metal,0,.56,-.85);box(shop,3.65,.12,.74,M.gold,0,1.04,-.85);for(let i=0;i<5;i++){box(shop,.43,.3,.12,[M.gold,M.blue,M.green,M.orange,M.metal][i],(i-2)*.65,1.6,1.15)}stationSigns.shop=sign(shop,['能力・工具店'],0,3.2,0,.98);obstacle(-10,7,4.4,2.85);
  const processing=target(group(scene,0,0,7),'process');box(processing,5.3,.24,3.3,M.dark,0,.12,0);for(let i=0;i<3;i++){const x=(i-1)*1.64;box(processing,1.45,1.3,2.4,0x64837b,x,.78,0);box(processing,1.19,.85,.2,M.dark,x,.85,-1.23);for(let z=-.7;z<.8;z+=.4)cyl(processing,.17,.17,.08,M.metal,x,1.48,z);box(processing,.85,.12,.22,M.gold,x,.63,-1.38);box(processing,.2,.2,.11,mat(0x78c98f,.55,0x78c98f),x+.43,1.15,-1.38)}stationSigns.process=sign(processing,['加工機'],0,2.85,0,.93);obstacle(0,7,5.3,3.3);
- const shipping=target(group(scene,10,0,7),'shipping');box(shipping,5.3,.22,3.4,M.dark,0,.11,0);for(let i=0;i<5;i++){const x=-1.9+(i%3)*.8,z=-.7+Math.floor(i/3)*.9;box(shipping,.68,.64,.69,0x9b8053,x,.43,z);box(shipping,.7,.065,.71,0xc3a36d,x,.78,z)}box(shipping,1.66,.92,1.55,M.blue,1.18,.57,.2);box(shipping,.84,.7,1.2,M.gold,1.18,.55,-1.05);box(shipping,.68,.4,.08,M.glass,1.18,.77,-1.69);for(const z of [-1.05,.82])for(const x of [.35,2])cyl(shipping,.23,.23,.16,M.rubber,x,.26,z).rotation.z=Math.PI/2;stationSigns.shipping=sign(shipping,['出荷口'],0,2.7,0,.93);obstacle(10,7,5.3,3.4);
+ const shipping=target(group(scene,10,0,7),'shipping');box(shipping,5.3,.22,3.4,M.dark,0,.11,0);for(let i=0;i<5;i++){const x=-1.9+(i%3)*.8,z=-.7+Math.floor(i/3)*.9;box(shipping,.68,.64,.69,0x9b8053,x,.43,z);box(shipping,.7,.065,.71,0xc3a36d,x,.78,z)}box(shipping,1.66,.92,1.55,M.blue,1.18,.57,.2);box(shipping,.84,.7,1.2,M.gold,1.18,.55,-1.05);box(shipping,.68,.4,.08,M.glass,1.18,.77,-1.69);for(const z of [-1.05,.82])for(const x of [.35,2])cyl(shipping,.23,.23,.16,M.rubber,x,.26,z).rotation.z=Math.PI/2;const dispatchVisual=group(shipping);stationSigns.shipping=sign(shipping,['出荷口'],0,2.7,0,.93);obstacle(10,7,5.3,3.4);
  // Player and visible cargo. Camera movement is continuous and never teleports.
  const player=group(scene,S.worldPos.x,0,S.worldPos.z),skin=0xebba8c,shirt=0xda9d50,pants=0x385362,legs=[],arms=[];
  box(player,.53,.7,.34,shirt,0,1.02,0);box(player,.56,.09,.36,0xf1d69e,0,1.06,0);box(player,.39,.42,.39,skin,0,1.59,0);cyl(player,.24,.27,.17,M.gold,0,1.86,0);cyl(player,.29,.29,.04,0xf4d079,0,1.76,0);box(player,.08,.08,.035,M.dark,-.1,1.62,.2);box(player,.08,.08,.035,M.dark,.1,1.62,.2);
  for(const v of [-1,1]){const a=group(player,v*.35,1.25,0),l=group(player,v*.15,.65,0);box(a,.18,.35,.2,shirt,0,-.15,0);box(a,.16,.17,.17,skin,0,-.4,0);box(l,.21,.43,.23,pants,0,-.21,0);box(l,.24,.14,.36,M.dark,0,-.48,.05);arms.push(a);legs.push(l)}
  const cargo=group(player,0,1.28,-.34),carriedMesh=group(cargo);let highlight=null,workSig='',selectedSlot=null,modalType=null,held=false,heldBy=null,workSoundTime=0;
  const ring=new THREE.Mesh(new THREE.RingGeometry(.44,.51,40),new THREE.MeshBasicMaterial({color:0xf4d477,side:THREE.DoubleSide,transparent:true,opacity:.85}));ring.rotation.x=-Math.PI/2;ring.position.y=.045;player.add(ring);
+ const pathLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineDashedMaterial({color:0xffe49c,dashSize:.36,gapSize:.22,transparent:true,opacity:.88}));pathLine.visible=false;scene.add(pathLine);
  const goalRing=new THREE.Mesh(new THREE.RingGeometry(.65,.8,48),new THREE.MeshBasicMaterial({color:0xffd78a,side:THREE.DoubleSide,transparent:true,opacity:.75}));goalRing.rotation.x=-Math.PI/2;goalRing.position.y=.07;scene.add(goalRing);
  function clearGroup(g){while(g.children.length)g.remove(g.children[0])}
  function updateBench(){
@@ -153,29 +154,56 @@ async function init(){
   for(let i=0;i<D.length;i++){const q=junkPosition(i);junkGroups[i].label.visible=S.lv>=D[i].level&&worldDistance(p,q.x,q.z)<3.2}
  }
 
+ 
+ let facilitySig='';
+ function refreshFacilities(){
+  const sig=[S.lift,S.rack,S.dispatch].join(':');if(sig===facilitySig)return;facilitySig=sig;
+  clearGroup(liftVisual);clearGroup(rackVisual);clearGroup(dispatchVisual);
+  if(S.lift>1){for(const x of [-1.75,1.75]){cyl(liftVisual,.17,.17,.88,0x678e88,x,.61,0);cyl(liftVisual,.1,.1,.82,0xc1d5cd,x,.75,0)}
+   box(liftVisual,4.45,.12,.19,S.lift>=6?0xe6c16a:0x80baa0,0,1.24,-1.25);for(let i=0;i<Math.min(10,S.lift-1);i++)box(liftVisual,.18,.08,.04,0x9bd7a8,-1.8+i*.37,1.25,-1.35)
+  }
+  if(S.rack>1){for(const x of [-2.25,2.25])box(rackVisual,.11,1.65,.13,0x405c5b,x,.85,-1.45);box(rackVisual,4.65,.1,.62,0x76998a,0,1.43,-1.35);for(let i=0;i<Math.min(8,S.rack+1);i++)box(rackVisual,.43,.35,.48,[M.metal,M.gold,M.green][i%3],-1.95+i*.55,1.65,-1.35)}
+  if(S.dispatch>1){box(dispatchVisual,2.5,.14,.7,0x577c70,-1.05,1.0,-1.03);for(let i=0;i<8;i++)cyl(dispatchVisual,.11,.11,.65,0xa4b6ac,-2.1+i*.3,1.12,-1.03).rotation.x=Math.PI/2;for(let i=0;i<Math.min(6,S.dispatch-1);i++)box(dispatchVisual,.31,.3,.3,0xc5a269,-2.08+i*.38,1.35,-1.03)}
+ }
+ function updateBatchIndicator(){
+  const b=S.batch;$('batch-indicator').hidden=!b;if(!b)return;
+  $('batch-title').textContent='加工中：'+RECIPE[b.i].name+' · '+Math.ceil(b.remaining)+'秒';
+  $('batch-fill').style.width=(100*(1-b.remaining/b.total))+'%';
+ }
+ function missionUI(g){
+  const labels=['','1 / 6 廃品を拾う','2 / 6 台に置く','3 / 6 解体','4 / 6 部品を保管','5 / 6 出荷','6 / 6 強化'];
+  $('mission-step').textContent=labels[g.step]||'今やること';
+  $('mission-title').textContent=g.title;$('mission-detail').textContent=g.detail;
+  const next=D.find(d=>d.level>S.lv);
+  $('next-unlock').textContent=S.contract?'受注：'+D[S.contract.type].name+' · 報酬 ＋'+num(S.contract.reward):(next?'次の解放：'+next.name+' Lv.'+next.level+'（あと '+(next.level-S.lv)+' Lv.）':'全廃品解放済み');
+  const bar=$('job-progress');bar.hidden=!S.job;
+  if(S.job)bar.firstElementChild.style.width=(S.job.done.length/allParts(S.job).length*100)+'%';
+  updateBatchIndicator();
+ }
+
  function stateUI(){
   const g=worldGoal();$('stats').innerHTML='<div class="stat money"><small>コイン</small><b>◈ '+num(S.money)+'</b></div><div class="stat"><small>職人レベル</small><b>Lv.'+S.lv+'</b></div>';
-  $('mission-title').textContent=g.title;$('mission-detail').textContent=g.detail;
-  renderInventory();
+  missionUI(g);
+  renderInventory();refreshFacilities();
   updateBench();cargoUpdate();
   for(let i=0;i<D.length;i++){const u=S.lv>=D[i].level,j=junkGroups[i];j.g.visible=u;j.model.visible=u}updateWorldLabels();
   if(modalType)renderModal();updateNear(true)
  }
- const getGoal=()=>{const g=worldGoal();if(g.key==='junk'){const ids=D.map((_,i)=>i).filter(i=>S.lv>=D[i].level&&S.money>=D[i].fee);return junkPosition(ids[0]||0)}return WORLD_STATIONS[g.key]||WORLD_STATIONS.bench};
+ const getGoal=()=>{const g=worldGoal();return g.key==='junk'?junkPosition(g.type||0):(WORLD_STATIONS[g.key]||WORLD_STATIONS.bench)};
  let nearSig='',nearAction=null;
  function candidate(){
   const list=[];
-  if(!S.job&&!S.carryJob&&used()<cap())D.forEach((d,i)=>{if(S.lv>=d.level&&S.money>=d.fee&&nearJunk(i)){const p=junkPosition(i);list.push({key:'junk',i,name:d.name,detail:d.fee?'仕入れ ◈ '+d.fee:'無料で拾える',action:'拾う (E)',d:worldDistance(S.worldPos,p.x,p.z)})}});
+  if(!S.job&&!S.carryJob&&used()<cap())D.forEach((d,i)=>{if(S.lv>=d.level&&S.money>=d.fee&&nearJunk(i)){const p=junkPosition(i);list.push({key:'junk',i,name:d.name,detail:(S.contract?.type===i?CONDITIONS[S.contract.condition].name+' ・ 受注報酬 ＋'+num(S.contract.reward)+' ・ ':'')+(d.fee?'仕入れ ◈ '+d.fee:'無料で拾える'),action:'拾う (E)',d:worldDistance(S.worldPos,p.x,p.z)})}});
   for(const [key,p] of Object.entries(WORLD_STATIONS))if(nearWorld(key)){
    let v={key,name:p.name,d:worldDistance(S.worldPos,p.x,p.z)};
    if(key==='bench'){if(S.carryJob&&!S.job)Object.assign(v,{detail:'持っている廃品を台に置く',action:'廃品を置く (E)',kind:'install'});else if(S.job&&used()<cap()){const p=nextWorldPart();Object.assign(v,{detail:p?p.name+' · '+TOOLS[toolFor(p.kind)].name+' · '+S.job.done.length+'/'+allParts(S.job).length:'解体中',action:'分解（長押し E）',kind:'work'})}else Object.assign(v,{detail:S.job?'持ち物がいっぱい。部品置き場へ':'搬入口から廃品を運ぼう',action:'解体できない',disabled:true})}
    else if(key==='storage')Object.assign(v,{detail:S.tray.length?'部品 '+S.tray.length+' 個を保管':'持っている部品がありません',action:'部品を置く (E)',disabled:!S.tray.length});
-   else if(key==='shipping')Object.assign(v,{detail:'売却額 ◈ '+num(Object.keys(MAT).reduce((a,k)=>a+S.stock[k]*marketPrice(k),0)),action:'資源を出荷 (E)',disabled:!Object.values(S.stock).some(n=>n>0)});
+   else if(key==='shipping')Object.assign(v,{detail:'売却額 ◈ '+num(shippingValue()),action:'資源を出荷 (E)',disabled:shippingValue()<=0});
    else if(key==='shop')Object.assign(v,{detail:'持てる数・歩く速さ・工具を強化',action:'能力店を開く (E)'});
-   else Object.assign(v,{detail:'回収素材の加工・精製',action:'加工機を使う (E)'});
+   else Object.assign(v,{detail:S.batch?'加工中：'+RECIPE[S.batch.i].name:'回収素材の加工・精製',action:'加工機を使う (E)'});
    list.push(v)
   }
-  return list.sort((a,b)=>a.d-b.d)[0]||null
+  const g=worldGoal();return list.sort((a,b)=>{const pref=v=>v.key===g.key&&(v.key!=='junk'||v.i===g.type)&&!v.disabled?0:1;return pref(a)-pref(b)||a.d-b.d})[0]||null
  }
  function updateNear(force=false){
   nearAction=candidate();const n=nearAction,sig=n?[n.key,n.i,n.detail,n.action,n.disabled].join(':'):'none';
@@ -192,18 +220,20 @@ async function init(){
  }
  function stopHold(){held=false;heldBy=null}
  const priceFacility=k=>Math.round((k==='station'?240:310)*Math.pow(1.75,S[k]-1));
- function openModal(type){modalType=type;stopHold();keys.clear();resetStick();$('modal-back').hidden=false;renderModal()}
+ function openModal(type){modalType=type;cancelRoute();stopHold();keys.clear();resetStick();$('modal-back').hidden=false;renderModal()}
  function closeModal(){modalType=null;$('modal-back').hidden=true;stopHold();keys.clear();resetStick()}
  function renderModal(){
   const row=(title,detail,btn)=>'<div class="modal-row"><div><b>'+title+'</b><small>'+detail+'</small></div>'+btn+'</div>';
   const button=(attr,label,disabled=false)=>'<button class="primary" '+attr+' '+(disabled?'disabled':'')+'>'+label+'</button>';
   let h='';
   if(modalType==='shop'){
-   h='<div class="modal-kicker">PLAYER UPGRADE / 能力店</div><h2>自分を強化</h2><p>所持金 ◈ '+num(S.money)+' ・ 工場での作業を効率化しよう。</p><div class="modal-grid">'+[['capacity','持てる数',cap()+' 枠',(cap()+1)+' 枠'],['speed','歩く速さ',Math.round((1+(S.speed-1)*.15)*100)+'%',Math.round((1+S.speed*.15)*100)+'%']].map(([k,n,a,b])=>'<div class="ability"><small>Lv.'+S[k]+'</small><h3>'+n+'</h3><strong>'+a+'</strong><p>次：'+(S[k]>=20?'最大':b)+'</p>'+button('data-up="'+k+'"','強化 ◈ '+num(abilityPrice(k)),S[k]>=20||S.money<abilityPrice(k))+'</div>').join('')+'</div><h3>工具の強化・修理</h3>'+Object.keys(TOOLS).map(k=>row(TOOLS[k].name,'Lv.'+S.tools[k].lv+(k==='hand'?'':' ・ 耐久 '+S.tools[k].wear+'%'),'<div class="row-actions">'+button('data-up="'+k+'"','強化 ◈ '+num(upgradePrice(k)),S.tools[k].lv>=20||S.money<upgradePrice(k))+(k==='hand'?'':button('data-repair="'+k+'"','修理 ◈ '+num(repairPrice(k)),S.tools[k].wear===100||S.money<repairPrice(k)))+'</div>')).join('')+'<h3>工場設備</h3>'+[['station','加工速度'],['market','買取価格']].map(([k,n])=>row(n,'Lv.'+S[k],button('data-up="'+k+'"','強化 ◈ '+num(priceFacility(k)),S[k]>=20||S.money<priceFacility(k)))).join('')
+   h='<div class="modal-kicker">PLAYER UPGRADE / 能力店</div><h2>自分を強化</h2><p>所持金 ◈ '+num(S.money)+' ・ 工場での作業を効率化しよう。</p><div class="modal-grid">'+[['capacity','持てる数',cap()+' 枠',(cap()+1)+' 枠'],['speed','歩く速さ',Math.round((1+(S.speed-1)*.18)*100)+'%',Math.round((1+S.speed*.18)*100)+'%']].map(([k,n,a,b])=>'<div class="ability"><small>Lv.'+S[k]+'</small><h3>'+n+'</h3><strong>'+a+'</strong><p>次：'+(S[k]>=20?'最大':b)+'</p>'+button('data-up="'+k+'"','強化 ◈ '+num(abilityPrice(k)),S[k]>=20||S.money<abilityPrice(k))+'</div>').join('')+'</div><h3>工具の強化・修理</h3>'+Object.keys(TOOLS).map(k=>row(TOOLS[k].name,'Lv.'+S.tools[k].lv+(k==='hand'?'':' ・ 耐久 '+S.tools[k].wear+'%'),'<div class="row-actions">'+button('data-up="'+k+'"','強化 ◈ '+num(upgradePrice(k)),S.tools[k].lv>=20||S.money<upgradePrice(k))+(k==='hand'?'':button('data-repair="'+k+'"','修理 ◈ '+num(repairPrice(k)),S.tools[k].wear===100||S.money<repairPrice(k)))+'</div>')).join('')+'<h3>工場設備</h3>'+[['station','加工速度'],['market','買取価格']].map(([k,n])=>row(n,'Lv.'+S[k],button('data-up="'+k+'"','強化 ◈ '+num(priceFacility(k)),S[k]>=20||S.money<priceFacility(k)))).join('')+'<h3>工場を拡張する</h3>'+Object.entries(FACILITIES).map(([k,f])=>row(f.name,'Lv.'+S[k]+' ・ '+f.desc,button('data-up="'+k+'"','強化 ◈ '+num(facilityPrice(k)),S[k]>=12||S.money<facilityPrice(k)))).join('')
   }else if(modalType==='process'){
-   h='<div class="modal-kicker">工場 / 加工機</div><h2>素材を加工する</h2><p>必要な素材が置き場にあれば加工できる。</p>'+RECIPE.map((r,i)=>row(r.name,MAT[r.input].name+' '+S.stock[r.input]+'/'+r.n+' → '+MAT[r.out].name+' ×'+r.m+' ・ 工程 '+(S.process[i]||0)+'/'+r.steps,button('data-process="'+i+'"',S.lv<r.level?'Lv.'+r.level:'加工する',S.lv<r.level||S.stock[r.input]<r.n))).join('')
+   h='<div class="modal-kicker">工場 / 加工機</div><h2>素材を加工する</h2><p>開始後は機械が動くので、解体や運搬に戻れる。加工に使う素材は出荷されない。</p>'+(S.batch?'<div class="contract-active">加工中：'+RECIPE[S.batch.i].name+' · 残り '+Math.ceil(S.batch.remaining)+' 秒</div>':'')+RECIPE.map((r,i)=>row(r.name,MAT[r.input].name+' '+availableStock(r.input)+'/'+r.n+' → '+MAT[r.out].name+' ×'+r.m+' ・ 約 '+Math.ceil(Math.max(2,(r.steps-(S.process[i]||0))*1.6/S.station))+' 秒',button('data-process="'+i+'"',S.lv<r.level?'Lv.'+r.level:S.batch?'稼働中':'加工開始',!!S.batch||S.lv<r.level||availableStock(r.input)<r.n))).join('')
   }else if(modalType==='orders'){
-   const qs=makeOrders(S.orders.cycle,S.orders.level);h='<div class="modal-kicker">CONTRACTS</div><h2>依頼・実績</h2><h3>依頼セット '+(S.orders.cycle+1)+'</h3>'+qs.map(q=>{const n=q.kind==='mat'?S.stock[q.mat]:S.stats.jobs-S.orders.base;return row(q.kind==='mat'?MAT[q.mat].name+' ×'+q.n+' 納品':'廃品 '+q.n+' 台を解体',Math.min(n,q.n)+'/'+q.n+' ・ 報酬 ◈ '+num(q.reward),button('data-order="'+q.id+'"',S.orders.claimed.includes(q.id)?'達成済み':'受け取る',n<q.n||S.orders.claimed.includes(q.id)))}).join('')+button('data-renew','次の依頼へ',S.orders.claimed.length<3)+'<h3>解体図鑑</h3>'+D.map((d,i)=>row(d.name,'解放 Lv.'+d.level+' ・ 解体 '+(S.catalog[i]||0)+' 台','')).join('')+'<h3>実績</h3>'+ACH.map(([name,k,n])=>row(name,num(Math.min(S.stats[k],n))+'/'+num(n),S.stats[k]>=n?'達成':'')).join('')
+   const qs=makeOrders(S.orders.cycle,S.orders.level),active=S.contract;
+   const contractHTML=active?'<div class="contract-active"><b>'+D[active.type].name+' ・ '+CONDITIONS[active.condition].name+'</b><p>解体完了で通常報酬に ＋'+num(active.reward)+' コイン</p>'+button('data-contract-cancel','受注を取り消す',!!S.job||!!S.carryJob)+'</div>':contractOffers().map(c=>row(D[c.type].name+' ・ '+CONDITIONS[c.condition].name,'追加報酬 ＋'+num(c.reward)+' コイン · '+(c.condition===1?'難易度高め':c.condition===2?'レア部品が出やすい':'標準の解体'),button('data-contract="'+c.id+'"','受注する',!!S.job||!!S.carryJob||S.money<D[c.type].fee))).join('');
+   h='<div class="modal-kicker">CONTRACTS</div><h2>仕事を選ぶ</h2><p>特別受注 '+S.contractCount+' 件達成。期限なし・自由に挑戦できる。</p><h3>特別受注</h3>'+contractHTML+'<h3>素材納品・依頼セット '+(S.orders.cycle+1)+'</h3>'+qs.map(q=>{const n=q.kind==='mat'?availableStock(q.mat):S.stats.jobs-S.orders.base;return row(q.kind==='mat'?MAT[q.mat].name+' ×'+q.n+' 納品':'廃品 '+q.n+' 台を解体',Math.min(n,q.n)+'/'+q.n+' ・ 報酬 ◈ '+num(q.reward),button('data-order="'+q.id+'"',S.orders.claimed.includes(q.id)?'達成済み':'受け取る',n<q.n||S.orders.claimed.includes(q.id)))}).join('')+button('data-renew','次の依頼へ',S.orders.claimed.length<3)+'<h3>解体図鑑</h3>'+D.map((d,i)=>row(d.name,'解放 Lv.'+d.level+' ・ 解体 '+(S.catalog[i]||0)+' 台','')).join('')+'<h3>実績</h3>'+ACH.map(([name,k,n])=>row(name,num(Math.min(S.stats[k],n))+'/'+num(n),S.stats[k]>=n?'達成':'')).join('')
   }else{
    h='<div class="modal-kicker">DATA / SETTINGS</div><h2>設定・引き継ぎ</h2><p>作業ごとに自動保存されます。'+(saveWarning?'保存失敗：コードを控えてください。':'')+'</p><div class="settings-actions"><button data-sound>効果音 '+(S.sound?'ON':'OFF')+'</button><button data-camera>視点を初期化</button></div><h3>引き継ぎコード</h3><textarea id="save-export" readonly>'+encode()+'</textarea><button data-copy>コピー</button><h3>別の端末から引き継ぐ</h3><textarea id="save-import" placeholder="SW1. から始まるコード"></textarea><div class="settings-actions"><button class="primary" data-import>読み込む</button><button class="danger" data-reset>リセット</button><a href="legacy.html" style="color:#efcf8b">2D版</a></div>'
   }
@@ -211,7 +241,7 @@ async function init(){
  }
  $('modal-close').onclick=closeModal;$('modal-back').addEventListener('click',e=>{if(e.target===$('modal-back'))closeModal()});
  $('modal-content').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
-  if(d.up)worldUpgrade(d.up);else if(d.repair)worldRepair(d.repair);else if(d.process!==undefined)worldProcess(Number(d.process));else if(d.order)worldClaim(d.order);else if(d.renew!==undefined)worldRenew();else if(d.sound!==undefined){S.sound=!S.sound;notify('効果音 '+(S.sound?'ON':'OFF'))}else if(d.camera!==undefined){yaw=0;pitch=.88;distance=14.5;closeModal()}else if(d.copy!==undefined){const t=$('save-export');t.select();if(navigator.clipboard)navigator.clipboard.writeText(t.value).then(()=>toast('コピーした')).catch(()=>toast('選択したコードをコピーしてね'));else{try{document.execCommand('copy');toast('コピーした')}catch(_){toast('選択したコードをコピーしてね')}}}
+  if(d.contract!==undefined){if(worldAcceptContract(Number(d.contract)))closeModal()}else if(d.contractCancel!==undefined)worldCancelContract();else if(d.up)worldUpgrade(d.up);else if(d.repair)worldRepair(d.repair);else if(d.process!==undefined){if(worldProcess(Number(d.process)))closeModal()}else if(d.order)worldClaim(d.order);else if(d.renew!==undefined)worldRenew();else if(d.sound!==undefined){S.sound=!S.sound;notify('効果音 '+(S.sound?'ON':'OFF'))}else if(d.camera!==undefined){yaw=0;pitch=.88;distance=14.5;closeModal()}else if(d.copy!==undefined){const t=$('save-export');t.select();if(navigator.clipboard)navigator.clipboard.writeText(t.value).then(()=>toast('コピーした')).catch(()=>toast('選択したコードをコピーしてね'));else{try{document.execCommand('copy');toast('コピーした')}catch(_){toast('選択したコードをコピーしてね')}}}
   else if(d.import!==undefined){try{const code=$('save-import').value;if(confirm('引き継ぎデータに切り替える？')){worldImport(code);closeModal()}}catch(error){toast(error.message)}}else if(d.reset!==undefined&&confirm('すべての進行を消して最初からやり直す？')){worldReset();closeModal()}
  });
  $('orders-button').onclick=()=>openModal('orders');$('settings-button').onclick=()=>openModal('settings');$('map-toggle').onclick=()=>{const m=$('minimap');m.hidden=!m.hidden;$('map-toggle').setAttribute('aria-expanded',String(!m.hidden));$('map-toggle').classList.toggle('active',!m.hidden)};
@@ -226,10 +256,10 @@ async function init(){
  $('action-button').addEventListener('click',e=>{if(e.detail===0)doAction(nearAction)});
  window.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();return}if(modalType||e.target.closest?.('input,textarea'))return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','e'].includes(k)){e.preventDefault();keys.add(k);if(k==='e'&&!e.repeat)doAction(nearAction)}});
  window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys.delete(k);if(k==='e')stopHold()});
- window.addEventListener('blur',()=>{keys.clear();stopHold();resetStick()});
+ window.addEventListener('blur',()=>{keys.clear();stopHold();resetStick();cancelRoute()});
  $('zoom-in').onclick=()=>distance=Math.max(8,distance-2);$('zoom-out').onclick=()=>distance=Math.min(24,distance+2);
  const raycaster=new THREE.Raycaster(),mouse=new THREE.Vector2(),canvas=renderer.domElement;
- function rayHit(x,y){const r=canvas.getBoundingClientRect();mouse.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);raycaster.setFromCamera(mouse,camera);const hits=raycaster.intersectObjects(targets,true);for(const hit of hits){let o=hit.object;while(o&&!o.userData.hit)o=o.parent;if(o?.userData.hit)return o.userData.hit}return null}
+ function rayHit(x,y){const r=canvas.getBoundingClientRect();mouse.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);raycaster.setFromCamera(mouse,camera);const hits=raycaster.intersectObjects(targets.filter(g=>g.visible),true);for(const hit of hits){let o=hit.object;while(o&&!o.userData.hit)o=o.parent;if(o?.userData.hit)return o.userData.hit}return null}
  let camPointer=null,startX=0,startY=0,lastX=0,lastY=0,moved=false;
  canvas.addEventListener('pointerdown',e=>{if(modalType||e.button!==0)return;camPointer=e.pointerId;startX=lastX=e.clientX;startY=lastY=e.clientY;moved=false;canvas.setPointerCapture(e.pointerId)});
  canvas.addEventListener('pointermove',e=>{if(e.pointerId!==camPointer)return;if(Math.hypot(e.clientX-startX,e.clientY-startY)>6)moved=true;if(moved){yaw-=(e.clientX-lastX)*.006;pitch=clamp(pitch+(e.clientY-lastY)*.004,.58,1.35)}lastX=e.clientX;lastY=e.clientY});
@@ -244,24 +274,63 @@ async function init(){
  document.addEventListener('pointerup',e=>{if(!slotDrag||slotDrag.pid!==e.pointerId)return;const d=slotDrag;slotDrag=null;if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<18)return;const hit=rayHit(e.clientX,e.clientY);if(d.id==='job'&&hit?.key==='bench'){if(!worldInstall())toast('解体台の近くまで歩こう')}else if(d.id!=='job'&&hit?.key==='storage'){if(!worldDeposit(d.id))toast('置き場まで歩いて運ぼう')}});
  document.addEventListener('pointercancel',()=>slotDrag=null);
  function canWalk(x,z){return !obstacles.some(o=>Math.abs(x-o.x)<o.w/2+.25&&Math.abs(z-o.z)<o.d/2+.25)}
+ // Breadth-first navigation on a half-metre grid. Every step uses normal movement and collisions.
+ let route=null,routeGoal='';
+ function goalKey(){const g=worldGoal();return g.key+':'+(g.type??'')}
+ function atGoal(){const g=worldGoal();return g.key==='junk'?nearJunk(g.type||0):nearWorld(g.key)}
+ function clearRouteLine(){pathLine.visible=false}
+ function cancelRoute(){route=null;routeGoal='';clearRouteLine();$('walk-to-goal').textContent='目標へ歩く'}
+ function findRoute(start,target,radius){
+  const step=.5,W=61,H=45,minX=-15,minZ=-11,toIndex=(x,z)=>z*W+x,toPos=i=>({x:minX+(i%W)*step,z:minZ+Math.floor(i/W)*step});
+  let sx=clamp(Math.round((start.x-minX)/step),0,W-1),sz=clamp(Math.round((start.z-minZ)/step),0,H-1),origin=toIndex(sx,sz);
+  const prev=new Int32Array(W*H);prev.fill(-2);const queue=[origin];prev[origin]=-1;let found=-1;
+  for(let h=0;h<queue.length;h++){
+   const i=queue[h],q=toPos(i),x=i%W,z=Math.floor(i/W);
+   if(canWalk(q.x,q.z)&&Math.hypot(q.x-target.x,q.z-target.z)<=radius){found=i;break}
+   for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,nz=z+dz;if(nx<0||nx>=W||nz<0||nz>=H)continue;const n=toIndex(nx,nz);if(prev[n]!==-2)continue;const v=toPos(n);if(!canWalk(v.x,v.z))continue;prev[n]=i;queue.push(n)}
+  }
+  if(found<0)return null;const points=[];for(let i=found;i>=0;i=prev[i])points.push(toPos(i));points.reverse();return points
+ }
+ function redrawRoute(){
+  if(!route||!route.length){clearRouteLine();return}
+  const points=[S.worldPos,...route].map(q=>new THREE.Vector3(q.x,.11,q.z));pathLine.geometry.dispose();pathLine.geometry=new THREE.BufferGeometry().setFromPoints(points);pathLine.computeLineDistances();pathLine.visible=true
+ }
+ function startRoute(){
+  if(modalType)return;if(route){cancelRoute();return}if(atGoal()){toast('目標の近くにいるよ。作業ボタンを押そう');return}
+  const g=worldGoal();route=findRoute(S.worldPos,getGoal(),g.key==='junk'?1.85:3.15);
+  if(!route?.length){cancelRoute();toast('通路から手動で近づこう');return}
+  routeGoal=goalKey();stopHold();keys.clear();resetStick();$('walk-to-goal').textContent='移動を止める';redrawRoute()
+ }
+ $('walk-to-goal').onclick=startRoute;
+ function routeMove(dt){
+  if(!route)return null;
+  if(routeGoal!==goalKey()||atGoal()){cancelRoute();return false}
+  while(route.length&&Math.hypot(route[0].x-S.worldPos.x,route[0].z-S.worldPos.z)<.13){route.shift();redrawRoute()}
+  if(!route.length){cancelRoute();return false}
+  const p=route[0],dx=p.x-S.worldPos.x,dz=p.z-S.worldPos.z,len=Math.hypot(dx,dz),travel=Math.min(len,walkingSpeed()*dt);
+  const x=S.worldPos.x+dx/len*travel,z=S.worldPos.z+dz/len*travel;
+  if(!canWalk(x,z)){cancelRoute();toast('手動で通路へ移動しよう');return false}
+  worldPosition(x,z);player.rotation.y=Math.atan2(dx,dz);return true
+ }
  function move(dt){
   if(modalType)return false;
   let f=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)-sy;
   let r=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)+sx;
-  const len=Math.hypot(f,r);if(len<.05)return false;if(len>1){f/=len;r/=len}
-  const dx=-Math.sin(yaw)*f+Math.cos(yaw)*r,dz=-Math.cos(yaw)*f-Math.sin(yaw)*r;const speed=4.7*(1+(S.speed-1)*.15),x=clamp(S.worldPos.x+dx*speed*dt,-15.3,15.3),z=clamp(S.worldPos.z+dz*speed*dt,-11.3,11.3);
+  const len=Math.hypot(f,r);if(len<.05){const auto=routeMove(dt);return auto===true}if(route)cancelRoute();if(len>1){f/=len;r/=len}
+  const dx=-Math.sin(yaw)*f+Math.cos(yaw)*r,dz=-Math.cos(yaw)*f-Math.sin(yaw)*r;const speed=walkingSpeed(),x=clamp(S.worldPos.x+dx*speed*dt,-15.3,15.3),z=clamp(S.worldPos.z+dz*speed*dt,-11.3,11.3);
   let nx=S.worldPos.x,nz=S.worldPos.z;if(canWalk(x,nz))nx=x;if(canWalk(nx,z))nz=z;worldPosition(nx,nz);player.rotation.y=Math.atan2(dx,dz);return true
  }
  const follow=new THREE.Vector3(S.worldPos.x,.7,S.worldPos.z),camTarget=new THREE.Vector3(),camOffset=new THREE.Vector3();
  function cameraUpdate(dt){camTarget.set(S.worldPos.x,.7,S.worldPos.z);follow.lerp(camTarget,1-Math.exp(-dt*11));camOffset.set(Math.sin(yaw)*Math.cos(pitch)*distance,Math.sin(pitch)*distance+1.1,Math.cos(yaw)*Math.cos(pitch)*distance);camera.position.copy(follow).add(camOffset);camera.lookAt(follow)}
  let last=0,uiTime=0,saveTime=0;
  function frame(t){requestAnimationFrame(frame);const dt=last?Math.min(.05,(t-last)/1000):.016;last=t;
+  if(!modalType||modalType==='process')tickBatch(dt);
   const moving=move(dt);player.position.set(S.worldPos.x,0,S.worldPos.z);
   walkTime+=dt*10;for(let i=0;i<2;i++){const swing=moving?Math.sin(walkTime+i*Math.PI):0;legs[i].rotation.x=THREE.MathUtils.lerp(legs[i].rotation.x,swing*.58,.28);arms[i].rotation.x=THREE.MathUtils.lerp(arms[i].rotation.x,swing*-.36,.28)}
   if(held&&!modalType){if(!nearWorld('bench')||!S.job||used()>=cap()){stopHold()}else{const before=worldProgress,complete=worldWork(dt);if(highlight){highlight.rotation.y+=dt*4;highlight.position.y=Math.sin(t/100)*.025+worldProgress*.11}if(complete||worldProgress<before){if(used()>=cap()||!S.job)stopHold()}}}
   const target=getGoal(),p=S.worldPos;goalRing.position.set(target.x,.07,target.z);goalRing.material.opacity=.5+.27*Math.sin(t/250);const g=worldGoal();
   cameraUpdate(dt);
-  uiTime+=dt;saveTime+=dt;if(uiTime>.085){uiTime=0;updateNear();updateWorldLabels();$('mini-dot').style.left=((p.x+16)/32*100)+'%';$('mini-dot').style.top=((p.z+12)/24*100)+'%';const dx=target.x-p.x,dz=target.z-p.z;const side=dx*Math.cos(yaw)-dz*Math.sin(yaw),front=-dx*Math.sin(yaw)-dz*Math.cos(yaw);const arrow=Math.abs(side)>Math.abs(front)?(side>0?'→':'←'):(front>0?'↑':'↓');$('goal-direction').textContent=Math.hypot(dx,dz)<2?'目標の近くに到着':arrow+' 目標まで '+Math.ceil(Math.hypot(dx,dz))+' m'}
+  uiTime+=dt;saveTime+=dt;if(uiTime>.085){uiTime=0;updateNear();updateWorldLabels();updateBatchIndicator();$('walk-to-goal').disabled=!route&&atGoal();$('mini-dot').style.left=((p.x+16)/32*100)+'%';$('mini-dot').style.top=((p.z+12)/24*100)+'%';const dx=target.x-p.x,dz=target.z-p.z;const side=dx*Math.cos(yaw)-dz*Math.sin(yaw),front=-dx*Math.sin(yaw)-dz*Math.cos(yaw);const arrow=Math.abs(side)>Math.abs(front)?(side>0?'→':'←'):(front>0?'↑':'↓');$('goal-direction').textContent=Math.hypot(dx,dz)<2?'目標の近くに到着':arrow+' 目標まで '+Math.ceil(Math.hypot(dx,dz))+' m'}
   if(saveTime>3){saveTime=0;save()}
   renderer.render(scene,camera)
  }
