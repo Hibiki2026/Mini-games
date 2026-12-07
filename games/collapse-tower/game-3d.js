@@ -26,22 +26,44 @@ field.appendChild(backup);
 const bctx=backup.getContext('2d');
 let visibleWebGL=false,renderIssue='',lastErrorReport=0;
 function resizeBackup(){const w=Math.max(1,field.clientWidth),h=Math.max(1,field.clientHeight),d=Math.min(2,devicePixelRatio||1);backup.width=Math.round(w*d);backup.height=Math.round(h*d);bctx.setTransform(d,0,0,d,0,0);}
-function projectPoint(x,y,z){const v=new THREE.Vector3(x,y,z).project(camera);return {x:(v.x*.5+.5)*field.clientWidth,y:(-.5*v.y+.5)*field.clientHeight,z:v.z};}
+function screenProjection(x,y,z){
+ const w=Math.max(1,field.clientWidth),h=Math.max(1,field.clientHeight);
+ // Stable isometric projection: never crosses the camera's near plane.
+ const zoom=Math.min(w/8.6,h/8.5)*12.5/distance;
+ const ux=x*Math.cos(orbit)-z*Math.sin(orbit);
+ const depth=x*Math.sin(orbit)+z*Math.cos(orbit);
+ return {x:w*.5+ux*zoom,y:h*.70-(y-focusY+1.9)*zoom+depth*Math.sin(tilt)*zoom*.60,depth};
+}
 function projectedBox(x,y,z,w,h,d,color){
- const vertices=[];for(const X of [-1,1])for(const Y of [-1,1])for(const Z of [-1,1])vertices.push(projectPoint(x+X*w/2,y+Y*h/2,z+Z*d/2));
+ if(![x,y,z,w,h,d].every(Number.isFinite))return;
+ const verts=[];
+ for(const X of [-1,1])for(const Y of [-1,1])for(const Z of [-1,1])
+   verts.push(screenProjection(x+X*w/2,y+Y*h/2,z+Z*d/2));
  const faces=[[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]];
- const sorted=faces.map((face,i)=>({face,i,depth:face.reduce((n,k)=>n+vertices[k].z,0)/4})).sort((a,b)=>b.depth-a.depth);
- for(const {face,i} of sorted){bctx.beginPath();for(let j=0;j<4;j++){const p=vertices[face[j]];if(j===0)bctx.moveTo(p.x,p.y);else bctx.lineTo(p.x,p.y)}bctx.closePath();bctx.fillStyle=i===0?'#516b8a':i===1?'#90adbd':i===2?'#e9b46f':i===3?'#b37e52':i===4?'#f4c985':'#c78d57';if(color&&i!==0){bctx.fillStyle=color}bctx.fill();bctx.strokeStyle='#253246';bctx.lineWidth=1.4;bctx.stroke();}
+ const shades=['#526c8b','#a8c0d4','#ebb56a','#bd8b61','#f9d78c','#ca9568'];
+ const order=faces.map((face,i)=>({face,i,depth:face.reduce((v,k)=>v+verts[k].depth,0)/4})).sort((a,b)=>b.depth-a.depth);
+ for(const {face,i} of order){
+  bctx.beginPath();
+  for(let j=0;j<4;j++){const p=verts[face[j]];if(j)bctx.lineTo(p.x,p.y);else bctx.moveTo(p.x,p.y)}
+  bctx.closePath();bctx.fillStyle=color||shades[i];bctx.fill();
+  bctx.strokeStyle='#243447';bctx.lineWidth=1;bctx.stroke();
+ }
 }
 function renderBackup(){
- resizeBackup();const w=field.clientWidth,h=field.clientHeight;
- const sky=bctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#183961');sky.addColorStop(1,'#6590a4');bctx.fillStyle=sky;bctx.fillRect(0,0,w,h);
- bctx.fillStyle='#fff5';for(let i=0;i<26;i++){const x=(i*137.1)%Math.max(1,w),y=(i*81.7)%Math.max(1,h);bctx.fillRect(x,y,2,2)}
- projectedBox(0,-.32,0,4,.48,3,'#506988');
- const list=blocks.slice().sort((a,b)=>b.body.position.z-a.body.position.z);
- for(const entry of list){const p=entry.body.position;projectedBox(p.x,p.y,p.z,entry.w,entry.h,entry.d)}
- if(active)projectedBox(active.x,active.y,active.z,active.w,active.h,active.d,'#f8da8e');
- bctx.fillStyle='#ffffffbb';bctx.textAlign='center';bctx.font='bold 12px system-ui';bctx.fillText('3D物理演算・互換表示モード',w/2,h-92);
+ const w=Math.max(1,field.clientWidth),h=Math.max(1,field.clientHeight);
+ const d=Math.min(2,devicePixelRatio||1);
+ if(backup.width!==Math.round(w*d)||backup.height!==Math.round(h*d))resizeBackup();
+ bctx.clearRect(0,0,w,h);
+ const sky=bctx.createLinearGradient(0,0,0,h);
+ sky.addColorStop(0,'#152f52');sky.addColorStop(1,'#729cad');bctx.fillStyle=sky;bctx.fillRect(0,0,w,h);
+ bctx.fillStyle='#fff6';
+ for(let i=0;i<32;i++){const x=(i*137.1)%w,y=(i*81.7)%h;bctx.fillRect(x,y,2,2)}
+ projectedBox(0,-.32,0,4,.48,3,'#526d8b');
+ // Draw farthest blocks first. A fixed isometric projection prevents giant polygons.
+ const sorted=blocks.slice().sort((a,b)=>(b.body.position.x*Math.sin(orbit)+b.body.position.z*Math.cos(orbit))-(a.body.position.x*Math.sin(orbit)+a.body.position.z*Math.cos(orbit)));
+ for(const e of sorted){const p=e.body.position;projectedBox(p.x,p.y,p.z,e.w,e.h,e.d)}
+ if(active)projectedBox(active.x,active.y,active.z,active.w,active.h,active.d,'#f9d489');
+ bctx.fillStyle='#ffffffb9';bctx.textAlign='center';bctx.font='bold 12px system-ui';bctx.fillText('立体互換表示モード',w/2,h-92);
 }
 function reportError(e){
  const message=e?.message||String(e);renderIssue=message;console.error('Tower rendering error:',e);
@@ -96,7 +118,7 @@ window.addEventListener('error',e=>{if(e.error)reportError(e.error)});
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();visibleWebGL=false;backup.style.display='block';renderBackup()});
 canvas.addEventListener('webglcontextrestored',()=>{visibleWebGL=false});
 function frame(now){const dt=Math.min(.05,(now-prev)/1000);prev=now;acc+=dt;let steps=0;while(acc>=1/60&&steps++<4){update(1/60);acc-=1/60}if(active){ghost.visible=true;ghost.position.set(active.x,active.y,active.z);if(ghost.geometry.parameters.width!==active.w){ghost.geometry.dispose();ghost.geometry=new THREE.BoxGeometry(active.w,active.h,active.d);ghostEdges.geometry.dispose();ghostEdges.geometry=new THREE.EdgesGeometry(ghost.geometry)}}else ghost.visible=false;
-focusY+=(targetY-focusY)*.035;const angle=orbit,el=clamp(tilt,-.12,1.12);const sin=Math.sin(angle),cos=Math.cos(angle),h=Math.sin(el)*distance;camera.position.set(sin*Math.cos(el)*distance,focusY+h,cos*Math.cos(el)*distance);camera.lookAt(0,focusY,0);const height=Math.max(0,focusY-2);if(height>20){scene.background.set('#151936');scene.fog.color.set('#151936')}else{scene.background.set('#162d4c');scene.fog.color.set('#203c5f')}sun.position.y=Math.max(16,focusY+10);sun.target.position.y=focusY;sun.target.updateMatrixWorld();try{renderer.render(scene,camera);if(!visibleWebGL){const gl=renderer.getContext(),p=new Uint8Array(4);gl.readPixels(2,2,1,1,gl.RGBA,gl.UNSIGNED_BYTE,p);visibleWebGL=(p[0]+p[1]+p[2]>18)}if(visibleWebGL){bctx.clearRect(0,0,backup.width,backup.height);backup.style.display='none'}else{backup.style.display='block';renderBackup()}}catch(e){reportError(e);backup.style.display='block';renderBackup()}requestAnimationFrame(frame)}
+focusY+=(targetY-focusY)*.035;const angle=orbit,el=clamp(tilt,-.12,1.12);const sin=Math.sin(angle),cos=Math.cos(angle),h=Math.sin(el)*distance;camera.position.set(sin*Math.cos(el)*distance,focusY+h,cos*Math.cos(el)*distance);camera.lookAt(0,focusY,0);const height=Math.max(0,focusY-2);if(height>20){scene.background.set('#151936');scene.fog.color.set('#151936')}else{scene.background.set('#162d4c');scene.fog.color.set('#203c5f')}sun.position.y=Math.max(16,focusY+10);sun.target.position.y=focusY;sun.target.updateMatrixWorld();try{renderer.render(scene,camera);if(!visibleWebGL){const gl=renderer.getContext(),p=new Uint8Array(4);gl.readPixels(Math.max(0,Math.floor(canvas.width/2)),Math.max(0,Math.floor(canvas.height/2)),1,1,gl.RGBA,gl.UNSIGNED_BYTE,p);visibleWebGL=(p[0]+p[1]+p[2]>25)}if(visibleWebGL){bctx.clearRect(0,0,backup.width,backup.height);backup.style.display='none'}else{backup.style.display='block';renderBackup()}}catch(e){reportError(e);backup.style.display='block';renderBackup()}requestAnimationFrame(frame)}
 canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);zoomTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(zoomTouches.size===1)drag={x:e.clientX,y:e.clientY,moved:false};else drag=null});
 canvas.addEventListener('pointermove',e=>{if(!zoomTouches.has(e.pointerId))return;zoomTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(zoomTouches.size>=2){const a=[...zoomTouches.values()];const len=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(lastPinch)distance=clamp(distance*lastPinch/len,5,27);lastPinch=len;return}if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;orbit-=dx*.006;tilt=clamp(tilt+dy*.005,-.12,1.1);drag.x=e.clientX;drag.y=e.clientY});
 function release(e){if(!zoomTouches.has(e.pointerId))return;zoomTouches.delete(e.pointerId);lastPinch=null;if(drag&&!drag.moved&&zoomTouches.size===0)drop();drag=null}
