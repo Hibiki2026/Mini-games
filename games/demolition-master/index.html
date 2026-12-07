@@ -59,6 +59,57 @@ const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
 function rnd(a,b){return a+Math.random()*(b-a)}
 function makeBox(x,y,z,w,h,d,material){let m=new THREE.Mesh(GEO,new THREE.MeshStandardMaterial({color:MAT[material].color,roughness:material==='glass'?.16:.85,metalness:material==='steel'?.55:0,transparent:material==='glass',opacity:material==='glass'?.65:1}));m.scale.set(w,h,d);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
 function part(type,x,y,z,w,h,d,material,level){let mesh=makeBox(x,y,z,w,h,d,material);let obj={type,mesh,w,h,d,material,level,hp:MAT[material].tough*Math.max(.5,w*h*d*.23),max:0,broken:false,supported:true,parent:[],mass:MAT[material].weight*w*h*d};obj.max=obj.hp;mesh.userData.part=obj;elements.push(obj);return obj}
+function bay(cx,cz,base,w,level,mat){
+ const h=2.75,half=w/2;
+ for(const dx of [-half,half])for(const dz of [-half,half])part('pillar',cx+dx,base+h/2,cz+dz,.36,h,.36,mat,level);
+ for(const dz of [-half,half])part('beam',cx,base+h,cz+dz,w,.32,.28,mat,level);
+ for(const dx of [-half,half])part('beam',cx+dx,base+h,cz,.28,.32,w,mat,level);
+ part('floor',cx,base+h+.15,cz,w,.25,w,mat,level);
+}
+function tower(cx,cz,levels,width,mat,shape){
+ for(let f=0;f<levels;f++){
+ let w=width;if(shape==='spire')w=width*(1-.55*f/levels);
+ if(shape==='pyramid')w=Math.max(1.65,width*(1-f/(levels+.4)));
+ if(shape==='terrace')w=width*(1-.42*Math.floor(f/3)/Math.ceil(levels/3));
+ bay(cx,cz,2.95*f,w,f,mat);
+ }
+}
+function buildLandmark(i,rand){
+ const kind=(i-12)%8;
+ if(kind===0||kind===1)tower(0,0,kind===0?9:11,kind===0?7:5,'steel','spire');
+ else if(kind===2){
+  for(let k=-2;k<=2;k++){
+   bay(k*3.6,0,0,3.3,0,'concrete');
+   for(let j=0;j<5;j++){
+    const p=part('beam',k*3.6,4+Math.sin((j+1)*Math.PI/6)*2,(j-2)*1.15,3,.27,1.14,'concrete',0);
+    p.mesh.rotation.x=(j-2)*.14;
+   }
+  }
+ }else if(kind===3)tower(0,0,12,7.3,'steel','terrace');
+ else if(kind===4||kind===6){
+  const n=kind===4?12:16;
+  for(let f=0;f<(kind===4?4:3);f++)for(let j=0;j<n;j++){
+   const a=j*2*Math.PI/n,r=kind===4?8:10;
+   part('pillar',Math.cos(a)*r,f*2.95+1.35,Math.sin(a)*r,.48,2.7,.48,'concrete',f);
+   const b=part('beam',Math.cos(a)*r,f*2.95+2.75,Math.sin(a)*r,2.7,.3,.3,'concrete',f);
+   b.mesh.rotation.y=a+Math.PI/2;
+  }
+ }else if(kind===5)tower(0,0,8,11,'concrete','pyramid');
+ else for(let f=0;f<4;f++)for(let k=-4;k<=4;k++){
+  const x=k*2.5;
+  part('pillar',x,f*2.95+1.3,2,.4,2.6,.4,'steel',f);
+  part('beam',x,f*2.95+2.7,0,2.5,.3,5,'steel',f);
+ }
+}
+function buildCity(i,rand){
+ const tier=Math.floor((i-96)/32),dim=Math.min(4,3+Math.floor(tier/2));
+ for(let row=0;row<dim;row++)for(let col=0;col<dim;col++){
+  const x=(col-(dim-1)/2)*12,z=(row-(dim-1)/2)*12;
+  const n=Math.min(9,2+Math.floor(rand()*(3+Math.min(tier,4)))+((i-96)%3));
+  const material=rand()<.28?'steel':rand()<.65?'concrete':'wood';
+  tower(x,z,n,3.5+rand()*1.5,material,(row+col)%4===0?'spire':'plain');
+ }
+}
 function disposeSite(){if(advanceTimer)clearTimeout(advanceTimer);advanceTimer=null;collapse=null;pending.clear();falling=[];fineDustValue=0;fineDustCount=0;for(let p of elements)scene.remove(p.mesh);for(let r of rubble)scene.remove(r.mesh);for(let d of dust)scene.remove(d.mesh);elements=[];rubble=[];dust=[];selected=null;total=0;removed=0;finished=false;earned=0}
 function saveGame(){if(!elements.length)return;let states=elements.map(p=>({broken:p.broken,hp:p.hp,y:p.mesh.position.y,falling:!!p.falling,velocity:p.vy||0}));let debris=rubble.slice(0,1200).map(r=>({p:r.mesh.position.toArray(),s:r.mesh.scale.toArray(),m:r.material,v:r.v.toArray(),sleep:r.sleep}));save.site={stage,states,debris,earned,finished,fineDustValue,fineDustCount};localStorage.setItem(KEY,JSON.stringify(save))}
 function loadStage(i,resume=true){
@@ -66,8 +117,10 @@ function loadStage(i,resume=true){
  disposeSite();stage=i;
  const config=stageConfig(i),{floors,cols,scale,material}=config;
  const span=2.65*scale;
- const random=i<12?Math.random:seededRandom((i%2147483647)+13579);
-for(let floor=0;floor<floors;floor++){let base=floor*3.25*scale;
+ const random=seededRandom((i%2147483647)+13579);
+if(i>=96)buildCity(i,random);
+else if(i>=12)buildLandmark(i,random);
+else for(let floor=0;floor<floors;floor++){let base=floor*3.25*scale;
 for(let x=0;x<cols;x++)for(let z=0;z<cols;z++){let xx=(x-(cols-1)/2)*span,zz=(z-(cols-1)/2)*span;
 let c=part('pillar',xx,base+1.52*scale,zz,.48*scale,3.04*scale,.48*scale,material,floor);c.grid=[floor,x,z];
 if(x<cols-1){let b=part('beam',xx+span/2,base+3.02*scale,zz,span,.43*scale,.4*scale,material,floor);b.grid=[floor,x,z];}
@@ -77,7 +130,7 @@ if((x===0||x===cols-1||z===0||z===cols-1)&& x<cols-1 && random()>.22){let m= i<=
 }}
 total=elements.length;
 for(const p of elements)p.origin=p.mesh.position.clone();
-target.set(0,Math.min(9,floors*3.25*scale/2),0);dist=Math.max(15,cols*span*2.25);updateCamera();
+target.set(0,i>=12?7:Math.min(9,floors*3.25*scale/2),0);dist=i>=96?54:i>=12?36:Math.max(15,cols*span*2.25);updateCamera();
 if(resume&&save.site?.stage===i){let st=save.site;elements.forEach((p,j)=>{if(st.states?.[j]){p.hp=st.states[j].hp;if(Number.isFinite(st.states[j].y))p.mesh.position.y=st.states[j].y;if(st.states[j].falling){p.falling=true;p.vy=st.states[j].velocity||0;falling.push(p)}if(st.states[j].broken){p.broken=true;scene.remove(p.mesh);removed++}}});if(st.debris)st.debris.forEach(d=>{let m=makeBox(...d.p,...d.s,d.m);rubble.push({mesh:m,material:d.m,v:new THREE.Vector3(...d.v),sleep:d.sleep||0,mass:MAT[d.m].weight*d.s[0]*d.s[1]*d.s[2]})});earned=st.earned||0;finished=!!st.finished;fineDustValue=st.fineDustValue||0;fineDustCount=st.fineDustCount||0}
 updateHud();refreshTools();saveGame()}
 function spawnDust(x,y,z,count,color){if(dust.length>200)return;for(let i=0;i<count;i++){let size=rnd(.08,.27),m=new THREE.Mesh(new THREE.SphereGeometry(1,4,3),new THREE.MeshBasicMaterial({color,transparent:true,opacity:rnd(.25,.6),depthWrite:false}));m.position.set(x+rnd(-.8,.8),y+rnd(-.4,.4),z+rnd(-.8,.8));m.scale.setScalar(size);scene.add(m);dust.push({mesh:m,v:new THREE.Vector3(rnd(-2,2),rnd(.2,2),rnd(-2,2)),life:rnd(.5,1.8)})}}
