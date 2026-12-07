@@ -225,7 +225,8 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
   <button class="secondary" onclick="toggleTheme()">🌙 テーマ切替</button>
 </div>
 <div class="best-formation-controls">
-  <button id="bestFormationRestore" class="pink" onclick="restoreBestFormation()" disabled>↶ 一番良かった盤面に戻る</button>
+  <button id="undoMoveButton" class="secondary" onclick="undoOneMove()" disabled>↶ 1手戻る</button>
+  <button style="margin-top:6px" id="bestFormationRestore" class="pink" onclick="restoreBestFormation()" disabled>↶ 一番良かった盤面に戻る</button>
   <p id="bestFormationInfo" aria-live="off">良い盤面を自動保存します。</p>
   <p class="best-formation-note">最高得点ではなく、最大タイルと理想形への近さで保存します。</p>
 </div>
@@ -316,6 +317,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
     <h2 id="dialogTitle">GAME OVER</h2>
     <p id="dialogText">もう一度挑戦しよう！</p>
     <button onclick="newGame()">もう一度遊ぶ</button>
+    <button class="secondary" id="undoDialogButton" onclick="undoOneMove()" disabled>↶ 1手戻る</button>
     <button class="secondary" onclick="closeDialog()">続ける</button>
   </div>
 </div>
@@ -347,7 +349,7 @@ const AUTO_RUN_KEY='2048_autoplay_active_v1';
 const AUTO_SESSION_KEY='2048_autoplay_session_best_v1';
 const AUTO_RETRY_INTERVAL=600;
 const AUTO_MAX_REWIND_SCORE=4096;
-const auto={running:false,timer:null,history:[],pending:null,moves:0,rewinds:0,restarts:0,stalled:0,sessionBest:null,origin:null,checkpoints:[],backup:null,errors:0,storageWarning:false,rotation:0,paused:false,timerDue:0,watchdog:null,recoveries:0,shapeRejections:0,attemptsByBoard:new Map(),bestFormation:null,edgeMemory:[],edgeVisits:new Map(),edgeIdle:0,edgeFailures:0,edgeScore:0,edgeMax:0,edgeCooldown:0,edgeLast:''};
+const auto={running:false,timer:null,history:[],pending:null,moves:0,rewinds:0,restarts:0,stalled:0,sessionBest:null,origin:null,checkpoints:[],backup:null,errors:0,storageWarning:false,rotation:0,paused:false,timerDue:0,watchdog:null,recoveries:0,shapeRejections:0,attemptsByBoard:new Map(),bestFormation:null,edgeMemory:[],edgeVisits:new Map(),edgeIdle:0,edgeFailures:0,edgeScore:0,edgeMax:0,edgeCooldown:0,edgeLast:'',undoAvoid:null};
 
 const el=id=>document.getElementById(id);
 
@@ -418,6 +420,7 @@ function save(){
 
 function newGame(){
   if(auto.running){autoStatus('自動プレイ中：新規ゲームはストップ後に実行できます。');return;}
+  clearUndoMove();auto.undoAvoid=null;
   clearEdgeMemory();
   rememberBestFormation(takeSnapshot());
   autoAuth.cancel();
@@ -610,7 +613,7 @@ function calculateMove(board,direction){
   return {next,gained,changed,merges};
 }
 
-function move(direction,automatic=false,planned=null){
+function move(direction,automatic=false,planned=null,reviewFrame=null){
   if(automatic&&!auto.running)return false;
   if(!automatic&&auto.running)return false;
   if(!automatic&&!el('autoAuthForm').hidden)autoAuth.cancel();
@@ -634,12 +637,25 @@ function move(direction,automatic=false,planned=null){
     }
     if(spawns!==1||!hasLegalMove(planned.board))return false;
   }
-  const motion=traceTileMotion(old,direction);
-  mergedPositions=motion.flatMap((entry,i)=>entry?.sources.length===2?[[i>>2,i&3]]:[]);
-  previousGrid=old;
+  const before=takeSnapshot();
   grid=automatic?planned.board.map(row=>row.slice()):next;
   score+=gained;
   if(!automatic)addRandom();
+  // The move has now been applied to the real game state. Audit it before
+  // painting or writing any save; undo the complete move if a better branch exists.
+  if(automatic&&reviewFrame&&(reviewFrame.audits||0)<2){
+    const correction=geniusEngine.auditAutoMistake(before.grid,grid,planned,reviewFrame.choices,reviewFrame.tried);
+    if(correction){
+      restoreUndoState(before);
+      reviewFrame.audits=(reviewFrame.audits||0)+1;
+      reviewFrame.auditTrial=correction.trial;
+      reviewFrame.auditReason=correction.reason;
+      return false;
+    }
+  }
+  const motion=traceTileMotion(old,direction);
+  mergedPositions=motion.flatMap((entry,i)=>entry?.sources.length===2?[[i>>2,i&3]]:[]);
+  previousGrid=old;
 
   if(gained>0){
     el('message').textContent='✨ '+gained+' ポイント獲得！';
@@ -660,6 +676,8 @@ function move(direction,automatic=false,planned=null){
   }
 
   best=Math.max(best,score);
+  lastUndoMove={before,after:takeSnapshot(),direction,key:automatic?planned.key:null};
+  updateUndoUI();
   render(motion,automatic&&Number(el('autoSpeed').value)===5);
   // Keep the ordinary save playable during automatic recovery.
   if(!automatic||!over)save();
@@ -797,6 +815,7 @@ function preserveTransferBackup(...snapshots){
 // stale same-tab resume data, but keep the independent historical archive.
 function resetChosenRun(keepEdge=false){
   if(!keepEdge)clearEdgeMemory();
+  auto.undoAvoid=null;
   auto.sessionBest=null;auto.origin=null;auto.checkpoints=[];
   auto.history=[];auto.pending=null;auto.stalled=0;auto.rotation=0;
   auto.shapeRejections=0;auto.attemptsByBoard.clear();
@@ -806,6 +825,7 @@ function resetChosenRun(keepEdge=false){
   }catch(error){auto.storageWarning=true;}
 }
 function assignTransferSnapshot(data){
+  clearUndoMove();auto.undoAvoid=null;
   grid=data.grid.map(row=>row.slice());
   score=data.score;
   best=Math.max(best,data.best||0,score);
@@ -1492,6 +1512,62 @@ function planAutoTrial(board,choices,tried=[],rotation=0,random=Math.random){
   return {...chosen,attempts};
 }
 
+// Audit the actual resulting board, independently of its previous search
+// score. A rollback requires a concrete safer alternative, not mere regret.
+function inspectUndoOutcome(board){
+  const rows=autoEncode(board),tiles=board.flat(),max=Math.max(...tiles);
+  let anchor=0;
+  for(let i=0;i<16;i++)if(tiles[i]===max&&max){
+    const r=i>>2,c=i&3,edge=r===0||r===3||c===0||c===3;
+    if(edge)anchor=Math.max(anchor,(r===0||r===3)&&(c===0||c===3)?2:1);
+  }
+  let risk=1,tier=4;
+  const next=[];
+  for(const d of AUTO_DIRS){
+    const m=autoMoveRows(rows,d);
+    if(m){const p=spawnDeath(m.next);next.push({d,p});risk=Math.min(risk,p);}
+  }
+  for(const {d,p} of next)if(p<=risk+.02)tier=Math.min(tier,formationMoveGuard(rows,d).tier);
+  const layout=layoutDebt(rows);
+  return {max,anchor,risk,tier,debt:layout.debt,blockers:layout.blockers,quality:autoEvaluateRows(rows),dead:!next.length};
+}
+function auditAutoMistake(before,after,trial,choices,tried){
+  const a=inspectUndoOutcome(before),b=inspectUndoOutcome(after);
+  // Never roll back a successful maximum merge just for shape.
+  if(b.max>a.max&&!b.dead)return null;
+  const mature=a.max>=128;
+  const bad=b.dead||b.risk>a.risk+.02||mature&&(
+    b.anchor<a.anchor||b.blockers>a.blockers||
+    b.debt>=a.debt+8&&b.quality<a.quality-15||
+    b.tier>=2&&b.tier>a.tier);
+  if(!bad)return null;
+  const excluded=tried.includes(trial.key)?tried:tried.concat(trial.key);
+  const legal=choices.filter(d=>AUTO_DIRS.includes(d)&&autoMoveRows(autoEncode(before),d));
+  const alternatives=legal.filter(d=>d!==trial.direction);
+  // Compare a different direction first; only then consider a different spawn.
+  const candidates=[];
+  if(alternatives.length){
+    const t=planAutoTrial(before,alternatives,excluded,1,()=>.5);
+    if(t)candidates.push(t);
+  }
+  if(legal.includes(trial.direction)){
+    const t=planAutoTrial(before,[trial.direction],excluded,1,()=>.5);
+    if(t)candidates.push(t);
+  }
+  for(const t of candidates){
+    const c=inspectUndoOutcome(t.board);
+    if(c.dead||c.max<b.max||c.risk>b.risk+1e-8||t.tier>trial.tier)continue;
+    const safer=c.risk<b.risk-.02||b.dead;
+    const betterAnchor=c.anchor>b.anchor&&c.tier<=b.tier;
+    const betterLayout=c.anchor>=b.anchor&&c.tier<=b.tier&&
+      (c.blockers<b.blockers&&c.debt<=b.debt+1||c.debt<b.debt-4&&c.quality>b.quality+8);
+    const betterFollow=c.anchor>=b.anchor&&c.tier<b.tier&&c.debt<=b.debt+3;
+    if(safer||mature&&(betterAnchor||betterLayout||betterFollow))
+      return {trial:t,reason:safer?'詰みの危険':betterAnchor?'最大タイルの位置':betterFollow?'次の手の土台保護':'理想形の悪化'};
+  }
+  return null;
+}
+
 function rank(board,options={}){
   const rows=autoEncode(board);
   const roots=AUTO_DIRS.filter(d=>!options.directions||options.directions.includes(d)).map(direction=>({direction,m:autoMoveRows(rows,direction)})).filter(x=>x.m);
@@ -1615,7 +1691,7 @@ function rank(board,options={}){
   }
   return {directions:ranked.map(x=>x.direction),depth:completed,nodes,values:ranked.map(x=>Math.round(x.value*100)/100),protection:ranked.map(x=>Math.round(roots.find(r=>r.direction===x.direction).protection*100)/100),levels};
 }
-return {rank,autoEncode,autoDecode,autoMoveRows,autoMobility,autoEvaluateRows,protectionCost,bottomLayerScore,formationMoveGuard,formationRisk,guardMoves,retrySpawn,formationFor,snakeGoal,layoutDebt,planAutoTrial};
+return {rank,autoEncode,autoDecode,autoMoveRows,autoMobility,autoEvaluateRows,protectionCost,bottomLayerScore,formationMoveGuard,formationRisk,guardMoves,retrySpawn,formationFor,snakeGoal,layoutDebt,planAutoTrial,inspectUndoOutcome,auditAutoMistake};
 }
 const geniusEngine=createGeniusEngine();
 
@@ -1826,6 +1902,69 @@ function readBestFormation(){
 function sameFormationSnapshot(a,b){
   return !!a&&!!b&&a.score===b.score&&a.grid.every((row,r)=>row.every((v,c)=>v===b.grid[r][c]));
 }
+// One actual move, including its spawn and merge score, can be undone.
+let lastUndoMove=null;
+function restoreUndoState(s){
+  grid=s.grid.map(row=>row.slice());
+  score=s.score;
+  best=Math.max(best,s.best||0,score);
+  won=!!s.won;over=!!s.over;hasShownWin=!!s.hasShownWin;
+}
+function undoAvailable(){
+  return !!lastUndoMove&&sameFormationSnapshot(lastUndoMove.after,takeSnapshot())&&playableSnapshot(lastUndoMove.before);
+}
+function updateUndoUI(){
+  const disabled=!undoAvailable();
+  el('undoMoveButton').disabled=disabled;
+  el('undoDialogButton').disabled=disabled;
+}
+function clearUndoMove(){
+  lastUndoMove=null;
+  updateUndoUI();
+}
+function undoOneMove(){
+  if(!undoAvailable()){clearUndoMove();return;}
+  const record=lastUndoMove,before=takeSnapshot(),target=record.before,running=auto.running;
+  if(!preserveTransferBackup(before,readOrdinarySnapshot(),target)){
+    el('message').textContent='保存を保護できなかったため、取り消しませんでした。';return;
+  }
+  autoAuth.cancel();
+  autoSearch.cancel();
+  clearAutoTimer();clearManualMotion();
+  auto.running=false;
+  try{
+    assignTransferSnapshot(target);
+    save();
+  }catch(error){
+    assignTransferSnapshot(before);lastUndoMove=record;updateUndoUI();
+    auto.running=running;auto.storageWarning=true;
+    refreshTransferExport(true);
+    if(running){auto.paused=false;startAutoWatchdog();scheduleAuto();}
+    el('message').textContent='保存できなかったため、元の盤面を維持しました。';return;
+  }
+  // Keep historical high-score/formation archives, but do not let stop/reload
+  // silently reinstate the undone move. Keep tried outcomes and edge memory.
+  auto.history=[];auto.pending=null;auto.stalled=0;auto.shapeRejections=0;
+  auto.sessionBest=null;auto.origin=null;auto.checkpoints=[];
+  auto.undoAvoid=null;
+  try{sessionStorage.removeItem(AUTO_SESSION_KEY);sessionStorage.removeItem(AUTO_RUN_KEY);}catch(error){auto.storageWarning=true;}
+  auto.running=running;auto.paused=false;
+  if(running){
+    auto.origin=takeSnapshot();auto.sessionBest=auto.origin;auto.checkpoints=[auto.origin];
+    resetEdgeProgress(auto.origin);auto.edgeCooldown=8;auto.rotation=++auto.restarts;
+    if(record.key){
+      const tried=attemptsForBoard(target.grid);
+      if(!tried.includes(record.key))tried.push(record.key);
+    }
+    auto.undoAvoid={board:edgeBoardKey(target),direction:record.direction};
+    try{sessionStorage.setItem(AUTO_RUN_KEY,'1');sessionStorage.setItem(AUTO_SESSION_KEY,JSON.stringify(auto.origin));}catch(error){auto.storageWarning=true;}
+    checkpointAuto();startAutoWatchdog();scheduleAuto();
+    autoStatus('1手戻った盤面から自動プレイを継続中。');
+  }else autoStatus('1手前の盤面を復元しました。');
+  clearUndoMove();refreshTransferExport(true);
+  el('message').textContent='↶ 1手戻りました。';
+}
+
 function updateBestFormationUI(){
   const s=auto.bestFormation;
   el('bestFormationRestore').disabled=!s;
@@ -1910,6 +2049,7 @@ function initAuto(){
     if(playableSnapshot(s))auto.backup=s;
   }catch(error){}
   rememberBestFormation(takeSnapshot(),readOrdinarySnapshot(),auto.backup);
+  updateUndoUI();
   updateAutoBackupUI(true);
   el('autoCode').addEventListener('blur',()=>updateAutoBackupUI(true));
   el('transferExportCode').addEventListener('blur',()=>refreshTransferExport(true));
@@ -1965,6 +2105,7 @@ function checkpointAuto(){
 
 function applyAutoSnapshot(s){
   if(!playableSnapshot(s))throw Error('保存盤面が無効です。');
+  clearUndoMove();auto.undoAvoid=null;
   grid=s.grid.map(row=>row.slice());
   score=s.score;
   best=Math.max(best,s.best||0,score);
@@ -2419,7 +2560,12 @@ async function autoStep(){
       if(result.error)throw Error(result.error);
       // Never reintroduce excluded destructive moves through rewind or retry.
       const guard=geniusEngine.guardMoves(state.grid,result);
-      const choices=guard.choices.filter(d=>calculateMove(grid,d).changed);
+      let choices=guard.choices.filter(d=>calculateMove(grid,d).changed);
+      if(auto.undoAvoid&&auto.undoAvoid.board===edgeBoardKey(state)){
+        const different=choices.filter(d=>d!==auto.undoAvoid.direction);
+        if(different.length)choices=different;
+        auto.undoAvoid=null;
+      }
       if(!choices.length){recoverAuto();return;}
       if(auto.rotation&&choices.length>1){
         const bestValue=result.values?.[result.directions.indexOf(choices[0])];
@@ -2443,7 +2589,8 @@ async function autoStep(){
     // Keep thinking and drawing in parallel; only defer the visible move.
     const visualWait=motionRemaining();
     if(visualWait>0){auto.pending=frame;retryDelay=visualWait;return;}
-    let trial=geniusEngine.planAutoTrial(grid,frame.choices,frame.tried,frame.variation);
+    let trial=frame.auditTrial||geniusEngine.planAutoTrial(grid,frame.choices,frame.tried,frame.variation);
+    frame.auditTrial=null;
     if(!trial){
       // A guarded branch can exhaust all its spawn outcomes. Do not repeatedly
       // restore the same board without considering its other legal moves.
@@ -2467,8 +2614,14 @@ async function autoStep(){
     // move just to improve its appearance: the trial planner already compared
     // directions and spawn results. Backtracking is reserved for exhaustion.
     frame.tried.push(trial.key);
-    const moved=move(trial.direction,true,trial);
+    const moved=move(trial.direction,true,trial,frame);
     auto.stalled++;
+    if(!moved&&frame.auditTrial){
+      auto.pending=frame;
+      // Internal rollback: rejected outcomes never appear or overwrite a save.
+      el('autoThinking').textContent='AI：最善手を探索中…';
+      return;
+    }
     if(moved){auto.moves++;trackEdgeMove(takeSnapshot());}
     if(moved&&!over&&hasLegalMove(grid))checkpointAuto();
     else recoverAuto();
