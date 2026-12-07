@@ -70,8 +70,9 @@ function animateCollapse(dt){
  const q=new THREE.Quaternion().setFromAxisAngle(s.axis,progress*progress*1.48);
  for(const x of s.parts)if(!x.p.broken){x.p.mesh.position.copy(x.origin).sub(s.pivot).applyQuaternion(q).add(s.pivot);x.p.mesh.quaternion.copy(q)}
  if(progress>=1){
-   collapse=null;pending.clear();
+   s.time=0;pending.clear();
    for(const x of s.parts)if(!x.p.broken)fracture(x.p,3);
+   collapse=null;
    spawnDust(s.pivot.x,.4,s.pivot.z,30,0xc4b7a6);
    toast('建物が地面に激突！ 粉々になった！');updateHud();saveGame();
  }
