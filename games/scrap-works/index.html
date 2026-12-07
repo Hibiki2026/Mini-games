@@ -2,12 +2,16 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#17272a">
-<title>SCRAP WORKS | 3D解体工場</title><link rel="stylesheet" href="world.css?v=6">
+<title>SCRAP WORKS | 3D解体工場</title><link rel="stylesheet" href="world.css?v=7">
 </head>
 <body>
 <div id="scene" aria-label="3D工場"></div>
 <header id="hud"><div class="brand"><span class="brandmark">SW</span><div><b>SCRAP WORKS</b><small>解体リサイクル工場</small></div></div><div id="stats"></div><div class="hud-actions"><button id="map-toggle" aria-expanded="false" title="工場マップを表示">地図</button><button id="orders-button" title="特別受注・依頼・図鑑">受注</button><button id="settings-button" title="設定・引き継ぎ">⚙</button></div></header>
-<section id="mission"><div class="mission-top"><small id="mission-step">今やること</small><button id="walk-to-goal" title="目標まで実際に歩いて移動する">目標へ歩く</button></div><strong id="mission-title">工場を準備しています</strong><span id="mission-detail"></span><span id="goal-direction"></span><div id="job-progress" hidden><i></i></div><span id="next-unlock"></span></section>
+<section id="mission" aria-label="作業案内">
+  <div class="mission-objective"><small id="mission-step">今やること</small><strong id="mission-title">工場を準備しています</strong></div>
+  <div class="mission-info"><span id="mission-detail"></span><span id="goal-direction"></span><div id="job-progress" hidden><i></i></div><span id="next-unlock"></span></div>
+  <div class="mission-actions"><button id="walk-to-goal" title="現在の目標へ歩く">目標へ歩く</button><button id="travel-menu" aria-haspopup="dialog" title="行き先を自由に選ぶ">行き先を選ぶ</button></div>
+</section>
 <section id="inventory-dock" aria-label="持ち物"><div class="inventory-head"><b>持ち物 <span id="inventory-count">0 / 1</span></b><span id="inventory-status">空き枠あり</span></div><div id="hotbar" aria-label="持ち物の枠"></div><div id="inventory-detail" aria-live="polite"></div></section>
 <div id="minimap" hidden><div class="mini-label">工場マップ</div><div class="mini-floor"><i style="left:15%;top:24%">搬</i><i style="left:50%;top:24%">解</i><i style="left:81%;top:24%">置</i><i style="left:19%;top:80%">店</i><i style="left:50%;top:80%">加</i><i style="left:81%;top:80%">出</i><span id="mini-dot"></span></div></div>
 <div id="toast" role="status"></div><div id="batch-indicator" hidden><b id="batch-title"></b><div><i id="batch-fill"></i></div></div>
@@ -17,5 +21,5 @@
 <div id="actions"><button id="zoom-in" class="zoom" title="拡大">＋</button><button id="zoom-out" class="zoom" title="縮小">−</button><button id="action-button" disabled>近づいて作業 (E)</button></div>
 <div id="modal-back" hidden><section id="modal" role="dialog" aria-modal="true"><div id="modal-content"></div><button id="modal-close">閉じる</button></section></div>
 <div id="loading"><div class="load-logo">SW</div><h1>SCRAP WORKS</h1><p id="loading-message">3D工場を読み込み中…</p><a id="fallback-link" href="legacy.html" hidden>従来の2D工場を開く</a></div>
-<script src="world-core.js?v=6"></script><script type="module" src="world.js?v=6"></script>
+<script src="world-core.js?v=6"></script><script type="module" src="world.js?v=7"></script>
 </body></html>

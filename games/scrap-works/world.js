@@ -148,7 +148,7 @@ async function init(){
   bar.scrollLeft=scroll;inventoryDetail();
  }
  function updateWorldLabels(){
-  const goal=worldGoal().key,p=S.worldPos;
+  const goal=routeDestination?.key||worldGoal().key,p=S.worldPos;
   for(const [k,label] of Object.entries(stationSigns)){const st=WORLD_STATIONS[k];label.visible=k===goal||worldDistance(p,st.x,st.z)<5.8}
   yardSign.visible=goal==='junk'&&worldDistance(p,-11,-6.6)>4.5;
   for(let i=0;i<D.length;i++){const q=junkPosition(i);junkGroups[i].label.visible=S.lv>=D[i].level&&worldDistance(p,q.x,q.z)<3.2}
@@ -170,12 +170,20 @@ async function init(){
   $('batch-title').textContent='加工中：'+RECIPE[b.i].name+' · '+Math.ceil(b.remaining)+'秒';
   $('batch-fill').style.width=(100*(1-b.remaining/b.total))+'%';
  }
+
+ let guidanceSignature='';
+ function updateGuidance(g=worldGoal()){
+  const near=goalReady(),label=['','搬入','設置','解体','保管','出荷','強化'][g.step]||'作業';
+  const distant={1:'搬入口で廃品を拾う',2:'解体台へ廃品を運ぶ',3:'解体台で部品を外す',4:'部品を置き場へ運ぶ',5:'出荷口で素材を売る',6:'能力店で持ち物を増やす'};
+  const nearby={1:'「拾う」を押そう',2:'「廃品を置く」を押そう',3:'分解ボタンを長押し',4:'「部品を置く」を押そう',5:'「資源を出荷」を押そう',6:'能力店で持ち物を増やす'};
+  const title=(near?nearby:distant)[g.step]||g.title;
+  const sig=[label,title,g.detail].join('|');
+  if(sig!==guidanceSignature){guidanceSignature=sig;$('mission-step').textContent='今やること ／ '+label;$('mission-title').textContent=title;$('mission-detail').textContent=g.detail}
+ }
  function missionUI(g){
-  const labels=['','1 / 6 廃品を拾う','2 / 6 台に置く','3 / 6 解体','4 / 6 部品を保管','5 / 6 出荷','6 / 6 強化'];
-  $('mission-step').textContent=labels[g.step]||'今やること';
-  $('mission-title').textContent=g.title;$('mission-detail').textContent=g.detail;
+  updateGuidance(g);
   const next=D.find(d=>d.level>S.lv);
-  $('next-unlock').textContent=S.contract?'受注：'+D[S.contract.type].name+' · 報酬 ＋'+num(S.contract.reward):(next?'次の解放：'+next.name+' Lv.'+next.level+'（あと '+(next.level-S.lv)+' Lv.）':'全廃品解放済み');
+  $('next-unlock').textContent=S.contract?'受注：'+D[S.contract.type].name+' · 報酬 ＋'+num(S.contract.reward):(next?'次の解放：'+next.name+' Lv.'+next.level:'全廃品解放済み');
   const bar=$('job-progress');bar.hidden=!S.job;
   if(S.job)bar.firstElementChild.style.width=(S.job.done.length/allParts(S.job).length*100)+'%';
   updateBatchIndicator();
@@ -203,7 +211,10 @@ async function init(){
    else Object.assign(v,{detail:S.batch?'加工中：'+RECIPE[S.batch.i].name:'回収素材の加工・精製',action:'加工機を使う (E)'});
    list.push(v)
   }
-  const g=worldGoal();return list.sort((a,b)=>{const pref=v=>v.key===g.key&&(v.key!=='junk'||v.i===g.type)&&!v.disabled?0:1;return pref(a)-pref(b)||a.d-b.d})[0]||null
+  const g=worldGoal();
+  if(arrivalFocus&&!destinationInRange(arrivalFocus))arrivalFocus=null;
+  const match=(v,d)=>d&&v.key===d.key&&(v.key!=='junk'||v.i===d.type);
+  return list.sort((a,b)=>{const pref=v=>match(v,arrivalFocus)?0:match(v,g)&&!v.disabled?1:2;return pref(a)-pref(b)||a.d-b.d})[0]||null
  }
  function updateNear(force=false){
   nearAction=candidate();const n=nearAction,sig=n?[n.key,n.i,n.detail,n.action,n.disabled].join(':'):'none';
@@ -212,6 +223,7 @@ async function init(){
  }
  function doAction(n){
   if(!n||n.disabled||modalType)return;
+  if(route)cancelRoute();
   if(n.key==='junk'){worldPickup(n.i);return}
   if(n.key==='bench'){if(n.kind==='install')worldInstall();else if(n.kind==='work')held=true;return}
   if(n.key==='storage'){worldDeposit(selectedSlot&&selectedSlot!=='job'?selectedSlot:null);return}
@@ -220,13 +232,15 @@ async function init(){
  }
  function stopHold(){held=false;heldBy=null}
  const priceFacility=k=>Math.round((k==='station'?240:310)*Math.pow(1.75,S[k]-1));
- function openModal(type){modalType=type;cancelRoute();stopHold();keys.clear();resetStick();$('modal-back').hidden=false;renderModal()}
+ function openModal(type){modalType=type;if(type!=='travel')cancelRoute();stopHold();keys.clear();resetStick();$('modal-back').hidden=false;renderModal()}
  function closeModal(){modalType=null;$('modal-back').hidden=true;stopHold();keys.clear();resetStick()}
  function renderModal(){
   const row=(title,detail,btn)=>'<div class="modal-row"><div><b>'+title+'</b><small>'+detail+'</small></div>'+btn+'</div>';
   const button=(attr,label,disabled=false)=>'<button class="primary" '+attr+' '+(disabled?'disabled':'')+'>'+label+'</button>';
   let h='';
-  if(modalType==='shop'){
+  if(modalType==='travel'){
+   h=travelMenuHTML();
+  }else if(modalType==='shop'){
    h='<div class="modal-kicker">PLAYER UPGRADE / 能力店</div><h2>自分を強化</h2><p>所持金 ◈ '+num(S.money)+' ・ 工場での作業を効率化しよう。</p><div class="modal-grid">'+[['capacity','持てる数',cap()+' 枠',(cap()+1)+' 枠'],['speed','歩く速さ',Math.round((1+(S.speed-1)*.18)*100)+'%',Math.round((1+S.speed*.18)*100)+'%']].map(([k,n,a,b])=>'<div class="ability"><small>Lv.'+S[k]+'</small><h3>'+n+'</h3><strong>'+a+'</strong><p>次：'+(S[k]>=20?'最大':b)+'</p>'+button('data-up="'+k+'"','強化 ◈ '+num(abilityPrice(k)),S[k]>=20||S.money<abilityPrice(k))+'</div>').join('')+'</div><h3>工具の強化・修理</h3>'+Object.keys(TOOLS).map(k=>row(TOOLS[k].name,'Lv.'+S.tools[k].lv+(k==='hand'?'':' ・ 耐久 '+S.tools[k].wear+'%'),'<div class="row-actions">'+button('data-up="'+k+'"','強化 ◈ '+num(upgradePrice(k)),S.tools[k].lv>=20||S.money<upgradePrice(k))+(k==='hand'?'':button('data-repair="'+k+'"','修理 ◈ '+num(repairPrice(k)),S.tools[k].wear===100||S.money<repairPrice(k)))+'</div>')).join('')+'<h3>工場設備</h3>'+[['station','加工速度'],['market','買取価格']].map(([k,n])=>row(n,'Lv.'+S[k],button('data-up="'+k+'"','強化 ◈ '+num(priceFacility(k)),S[k]>=20||S.money<priceFacility(k)))).join('')+'<h3>工場を拡張する</h3>'+Object.entries(FACILITIES).map(([k,f])=>row(f.name,'Lv.'+S[k]+' ・ '+f.desc,button('data-up="'+k+'"','強化 ◈ '+num(facilityPrice(k)),S[k]>=12||S.money<facilityPrice(k)))).join('')
   }else if(modalType==='process'){
    h='<div class="modal-kicker">工場 / 加工機</div><h2>素材を加工する</h2><p>開始後は機械が動くので、解体や運搬に戻れる。加工に使う素材は出荷されない。</p>'+(S.batch?'<div class="contract-active">加工中：'+RECIPE[S.batch.i].name+' · 残り '+Math.ceil(S.batch.remaining)+' 秒</div>':'')+RECIPE.map((r,i)=>row(r.name,MAT[r.input].name+' '+availableStock(r.input)+'/'+r.n+' → '+MAT[r.out].name+' ×'+r.m+' ・ 約 '+Math.ceil(Math.max(2,(r.steps-(S.process[i]||0))*1.6/S.station))+' 秒',button('data-process="'+i+'"',S.lv<r.level?'Lv.'+r.level:S.batch?'稼働中':'加工開始',!!S.batch||S.lv<r.level||availableStock(r.input)<r.n))).join('')
@@ -241,20 +255,20 @@ async function init(){
  }
  $('modal-close').onclick=closeModal;$('modal-back').addEventListener('click',e=>{if(e.target===$('modal-back'))closeModal()});
  $('modal-content').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
-  if(d.contract!==undefined){if(worldAcceptContract(Number(d.contract)))closeModal()}else if(d.contractCancel!==undefined)worldCancelContract();else if(d.up)worldUpgrade(d.up);else if(d.repair)worldRepair(d.repair);else if(d.process!==undefined){if(worldProcess(Number(d.process)))closeModal()}else if(d.order)worldClaim(d.order);else if(d.renew!==undefined)worldRenew();else if(d.sound!==undefined){S.sound=!S.sound;notify('効果音 '+(S.sound?'ON':'OFF'))}else if(d.camera!==undefined){yaw=0;pitch=.88;distance=14.5;closeModal()}else if(d.copy!==undefined){const t=$('save-export');t.select();if(navigator.clipboard)navigator.clipboard.writeText(t.value).then(()=>toast('コピーした')).catch(()=>toast('選択したコードをコピーしてね'));else{try{document.execCommand('copy');toast('コピーした')}catch(_){toast('選択したコードをコピーしてね')}}}
+  if(d.travel!==undefined){const dest=makeDestination(d.travel,d.junkType===undefined?undefined:Number(d.junkType));closeModal();if(dest)startRoute(dest)}else if(d.travelStop!==undefined){cancelRoute();closeModal()}else if(d.contract!==undefined){if(worldAcceptContract(Number(d.contract)))closeModal()}else if(d.contractCancel!==undefined)worldCancelContract();else if(d.up)worldUpgrade(d.up);else if(d.repair)worldRepair(d.repair);else if(d.process!==undefined){if(worldProcess(Number(d.process)))closeModal()}else if(d.order)worldClaim(d.order);else if(d.renew!==undefined)worldRenew();else if(d.sound!==undefined){S.sound=!S.sound;notify('効果音 '+(S.sound?'ON':'OFF'))}else if(d.camera!==undefined){yaw=0;pitch=.88;distance=14.5;closeModal()}else if(d.copy!==undefined){const t=$('save-export');t.select();if(navigator.clipboard)navigator.clipboard.writeText(t.value).then(()=>toast('コピーした')).catch(()=>toast('選択したコードをコピーしてね'));else{try{document.execCommand('copy');toast('コピーした')}catch(_){toast('選択したコードをコピーしてね')}}}
   else if(d.import!==undefined){try{const code=$('save-import').value;if(confirm('引き継ぎデータに切り替える？')){worldImport(code);closeModal()}}catch(error){toast(error.message)}}else if(d.reset!==undefined&&confirm('すべての進行を消して最初からやり直す？')){worldReset();closeModal()}
  });
- $('orders-button').onclick=()=>openModal('orders');$('settings-button').onclick=()=>openModal('settings');$('map-toggle').onclick=()=>{const m=$('minimap');m.hidden=!m.hidden;$('map-toggle').setAttribute('aria-expanded',String(!m.hidden));$('map-toggle').classList.toggle('active',!m.hidden)};
+ $('travel-menu').onclick=()=>openModal('travel');$('orders-button').onclick=()=>openModal('orders');$('settings-button').onclick=()=>openModal('settings');$('map-toggle').onclick=()=>{const m=$('minimap');m.hidden=!m.hidden;$('map-toggle').setAttribute('aria-expanded',String(!m.hidden));$('map-toggle').classList.toggle('active',!m.hidden)};
  $('hotbar').addEventListener('click',e=>{const b=e.target.closest('[data-slot]');if(b){selectedSlot=selectedSlot===b.dataset.slot?null:b.dataset.slot;document.querySelectorAll('[data-slot]').forEach(el=>el.classList.toggle('selected',el.dataset.slot===selectedSlot));inventoryDetail()}});
  let yaw=0,pitch=.88,distance=14.5,walkTime=0,keys=new Set(),stickId=null,sx=0,sy=0;
  function resetStick(){stickId=null;sx=sy=0;$('knob').style.transform='translate(-50%,-50%)'}
  function stickMove(e){const r=$('stick').getBoundingClientRect(),m=r.width*.31;let x=(e.clientX-r.left-r.width/2)/m,y=(e.clientY-r.top-r.height/2)/m;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}sx=x;sy=y;$('knob').style.transform='translate(calc(-50% + '+x*m+'px),calc(-50% + '+y*m+'px))'}
- $('stick').addEventListener('pointerdown',e=>{if(modalType)return;e.preventDefault();stickId=e.pointerId;$('stick').setPointerCapture(e.pointerId);stickMove(e)});
+ $('stick').addEventListener('pointerdown',e=>{if(modalType)return;e.preventDefault();if(route)cancelRoute();arrivalFocus=null;stickId=e.pointerId;$('stick').setPointerCapture(e.pointerId);stickMove(e)});
  $('stick').addEventListener('pointermove',e=>{if(e.pointerId===stickId)stickMove(e)});for(const n of ['pointerup','pointercancel','lostpointercapture'])$('stick').addEventListener(n,e=>{if(e.pointerId===stickId)resetStick()});
  $('action-button').addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();heldBy=e.pointerId;try{$('action-button').setPointerCapture(e.pointerId)}catch(_){}doAction(nearAction)});
  for(const n of ['pointerup','pointercancel','lostpointercapture'])$('action-button').addEventListener(n,()=>stopHold());
  $('action-button').addEventListener('click',e=>{if(e.detail===0)doAction(nearAction)});
- window.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();return}if(modalType||e.target.closest?.('input,textarea'))return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','e'].includes(k)){e.preventDefault();keys.add(k);if(k==='e'&&!e.repeat)doAction(nearAction)}});
+ window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(modalType)closeModal();else if(route)cancelRoute();return}if(modalType||e.target.closest?.('input,textarea'))return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','e'].includes(k)){e.preventDefault();keys.add(k);if(k==='e'&&!e.repeat)doAction(nearAction);else if(k!=='e'){if(route)cancelRoute();arrivalFocus=null}}});
  window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys.delete(k);if(k==='e')stopHold()});
  window.addEventListener('blur',()=>{keys.clear();stopHold();resetStick();cancelRoute()});
  $('zoom-in').onclick=()=>distance=Math.max(8,distance-2);$('zoom-out').onclick=()=>distance=Math.min(24,distance+2);
@@ -263,8 +277,13 @@ async function init(){
  let camPointer=null,startX=0,startY=0,lastX=0,lastY=0,moved=false;
  canvas.addEventListener('pointerdown',e=>{if(modalType||e.button!==0)return;camPointer=e.pointerId;startX=lastX=e.clientX;startY=lastY=e.clientY;moved=false;canvas.setPointerCapture(e.pointerId)});
  canvas.addEventListener('pointermove',e=>{if(e.pointerId!==camPointer)return;if(Math.hypot(e.clientX-startX,e.clientY-startY)>6)moved=true;if(moved){yaw-=(e.clientX-lastX)*.006;pitch=clamp(pitch+(e.clientY-lastY)*.004,.58,1.35)}lastX=e.clientX;lastY=e.clientY});
- canvas.addEventListener('pointerup',e=>{if(e.pointerId!==camPointer)return;camPointer=null;if(moved)return;const hit=rayHit(e.clientX,e.clientY);if(!hit)return;if(hit.key==='junk'){if(!worldPickup(hit.i)){toast(nearJunk(hit.i)?(S.lv<D[hit.i].level?'Lv.'+D[hit.i].level+' で解放':'解体中、または持ち物がいっぱい'):'廃品の近くまで歩こう');sound('bad')}return}
-  if(!nearWorld(hit.key)){toast(WORLD_STATIONS[hit.key].name+' の近くまで歩こう');return}
+ canvas.addEventListener('pointerup',e=>{if(e.pointerId!==camPointer)return;camPointer=null;if(moved)return;const hit=rayHit(e.clientX,e.clientY);if(!hit)return;if(hit.key==='junk'){
+   if(!nearJunk(hit.i)){const dest=makeDestination('junk',hit.i);if(dest)startRoute(dest);return}
+   if(route)cancelRoute();arrivalFocus=makeDestination('junk',hit.i);
+   if(!worldPickup(hit.i)){toast(S.lv<D[hit.i].level?'Lv.'+D[hit.i].level+' で解放':'解体中、持ち物がいっぱい、または残高不足');sound('bad')}return
+  }
+  if(!nearWorld(hit.key)){const dest=makeDestination(hit.key);if(dest)startRoute(dest);return}
+  if(route)cancelRoute();arrivalFocus=makeDestination(hit.key);
   if(hit.key==='bench'){if(S.carryJob)worldInstall();else if(S.job&&used()<cap()){worldWork(.22);toast('分解ボタンまたは E を長押し')}else toast(S.job?'部品を置き場へ運ぼう':'搬入口で廃品を拾おう')}
   else if(hit.key==='storage')worldDeposit(selectedSlot&&selectedSlot!=='job'?selectedSlot:null);else if(hit.key==='shipping')worldSell();else openModal(hit.key)
  });canvas.addEventListener('pointercancel',()=>camPointer=null);canvas.addEventListener('wheel',e=>{e.preventDefault();distance=clamp(distance+e.deltaY*.013,8,24)},{passive:false});
@@ -274,49 +293,125 @@ async function init(){
  document.addEventListener('pointerup',e=>{if(!slotDrag||slotDrag.pid!==e.pointerId)return;const d=slotDrag;slotDrag=null;if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<18)return;const hit=rayHit(e.clientX,e.clientY);if(d.id==='job'&&hit?.key==='bench'){if(!worldInstall())toast('解体台の近くまで歩こう')}else if(d.id!=='job'&&hit?.key==='storage'){if(!worldDeposit(d.id))toast('置き場まで歩いて運ぼう')}});
  document.addEventListener('pointercancel',()=>slotDrag=null);
  function canWalk(x,z){return !obstacles.some(o=>Math.abs(x-o.x)<o.w/2+.25&&Math.abs(z-o.z)<o.d/2+.25)}
- // Breadth-first navigation on a half-metre grid. Every step uses normal movement and collisions.
- let route=null,routeGoal='';
- function goalKey(){const g=worldGoal();return g.key+':'+(g.type??'')}
- function atGoal(){const g=worldGoal();return g.key==='junk'?nearJunk(g.type||0):nearWorld(g.key)}
+
+ // A destination is independent of the recommended task. Moving never performs work automatically.
+ let route=null,routeDestination=null,arrivalFocus=null;
+ const TRAVEL_INFO={junk:'廃品を拾う',bench:'廃品を置く・分解する',storage:'部品を保管する',shop:'能力・工具を強化する',process:'素材を加工する',shipping:'素材を売却する'};
+ const TRAVEL_ORDER=['junk','bench','storage','process','shipping','shop'];
+ function recommendedJunk(){
+  const g=worldGoal();if(g.key==='junk')return g.type||0;
+  if(S.contract)return S.contract.type;
+  return D.reduce((best,d,i)=>d.level<=S.lv&&d.fee<=S.money?i:best,0)
+ }
+ function makeDestination(key,type){
+  if(key==='junk'){
+   const i=Number.isInteger(type)?type:recommendedJunk();
+   if(!D[i]||D[i].level>S.lv)return null;
+   return {key,type:i,point:junkPosition(i),name:'搬入口',detail:D[i].name,radius:1.85,range:2.35};
+  }
+  const st=WORLD_STATIONS[key];if(!st)return null;
+  return {key,point:{x:st.x,z:st.z},name:st.name,detail:TRAVEL_INFO[key],radius:3.15,range:3.5}
+ }
+ function goalDestination(){const g=worldGoal();return makeDestination(g.key,g.type)}
+ function destinationInRange(dest){return !!dest&&Math.hypot(S.worldPos.x-dest.point.x,S.worldPos.z-dest.point.z)<=dest.range}
+ function atGoal(){return destinationInRange(goalDestination())}
+ function goalReady(){const g=goalDestination();return destinationInRange(g)&&(!arrivalFocus||!destinationInRange(arrivalFocus)||(arrivalFocus.key===g.key&&(g.key!=='junk'||arrivalFocus.type===g.type)))}
  function clearRouteLine(){pathLine.visible=false}
- function cancelRoute(){route=null;routeGoal='';clearRouteLine();$('walk-to-goal').textContent='目標へ歩く'}
+ function cancelRoute(){
+  const wasMoving=!!route;route=null;routeDestination=null;clearRouteLine();
+  $('walk-to-goal').textContent='目標へ歩く';$('walk-to-goal').classList.remove('travelling');
+  if(wasMoving)save()
+ }
+ function segmentClear(a,b){
+  if(!canWalk(b.x,b.z))return false;
+  // Exact continuous segment/rectangle intersection, including narrow corners.
+  for(const o of obstacles){
+   let lo=0,hi=1,hit=true;
+   for(const [v,d,c,r] of [[a.x,b.x-a.x,o.x,o.w/2+.25],[a.z,b.z-a.z,o.z,o.d/2+.25]]){
+    const low=c-r+1e-8,high=c+r-1e-8;
+    if(Math.abs(d)<1e-12){if(v<low||v>high){hit=false;break}}
+    else{const t0=(low-v)/d,t1=(high-v)/d;lo=Math.max(lo,Math.min(t0,t1));hi=Math.min(hi,Math.max(t0,t1));if(lo>hi){hit=false;break}}
+   }
+   if(hit&&lo<=hi)return false
+  }
+  return true
+ }
  function findRoute(start,target,radius){
   const step=.5,W=61,H=45,minX=-15,minZ=-11,toIndex=(x,z)=>z*W+x,toPos=i=>({x:minX+(i%W)*step,z:minZ+Math.floor(i/W)*step});
-  let sx=clamp(Math.round((start.x-minX)/step),0,W-1),sz=clamp(Math.round((start.z-minZ)/step),0,H-1),origin=toIndex(sx,sz);
-  const prev=new Int32Array(W*H);prev.fill(-2);const queue=[origin];prev[origin]=-1;let found=-1;
+  const sx=clamp(Math.round((start.x-minX)/step),0,W-1),sz=clamp(Math.round((start.z-minZ)/step),0,H-1);
+  const prev=new Int32Array(W*H);prev.fill(-2);const queue=[];
+  // Seed the search from all nearby grid points that are actually reachable from the exact position.
+  for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++){
+   const x=sx+dx,z=sz+dz;if(x<0||x>=W||z<0||z>=H)continue;
+   const i=toIndex(x,z),q=toPos(i);if(!canWalk(q.x,q.z)||!segmentClear(start,q))continue;
+   queue.push(i)
+  }
+  queue.sort((a,b)=>{const x=toPos(a),y=toPos(b);return Math.hypot(x.x-start.x,x.z-start.z)-Math.hypot(y.x-start.x,y.z-start.z)});
+  for(const i of queue)prev[i]=-1;
+  let found=-1;
   for(let h=0;h<queue.length;h++){
    const i=queue[h],q=toPos(i),x=i%W,z=Math.floor(i/W);
-   if(canWalk(q.x,q.z)&&Math.hypot(q.x-target.x,q.z-target.z)<=radius){found=i;break}
-   for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,nz=z+dz;if(nx<0||nx>=W||nz<0||nz>=H)continue;const n=toIndex(nx,nz);if(prev[n]!==-2)continue;const v=toPos(n);if(!canWalk(v.x,v.z))continue;prev[n]=i;queue.push(n)}
+   if(Math.hypot(q.x-target.x,q.z-target.z)<=radius){found=i;break}
+   for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,nz=z+dz;if(nx<0||nx>=W||nz<0||nz>=H)continue;const n=toIndex(nx,nz);if(prev[n]!==-2)continue;const v=toPos(n);if(!canWalk(v.x,v.z)||!segmentClear(q,v))continue;prev[n]=i;queue.push(n)}
   }
-  if(found<0)return null;const points=[];for(let i=found;i>=0;i=prev[i])points.push(toPos(i));points.reverse();return points
+  if(found<0)return null;
+  const points=[];for(let i=found;i>=0;i=prev[i])points.push(toPos(i));points.reverse();
+  // Straighten the route only when the entire shortcut is clear.
+  const smooth=[];let anchor=start;
+  for(let i=0;i<points.length;){let j=points.length-1;while(j>i&&!segmentClear(anchor,points[j]))j--;smooth.push(points[j]);anchor=points[j];i=j+1}
+  return smooth
+ }
+ function remainingRoute(){
+  if(!route?.length)return 0;let last=S.worldPos,n=0;for(const q of route){n+=Math.hypot(q.x-last.x,q.z-last.z);last=q}return n
  }
  function redrawRoute(){
-  if(!route||!route.length){clearRouteLine();return}
+  if(!route?.length){clearRouteLine();return}
   const points=[S.worldPos,...route].map(q=>new THREE.Vector3(q.x,.11,q.z));pathLine.geometry.dispose();pathLine.geometry=new THREE.BufferGeometry().setFromPoints(points);pathLine.computeLineDistances();pathLine.visible=true
  }
- function startRoute(){
-  if(modalType)return;if(route){cancelRoute();return}if(atGoal()){toast('目標の近くにいるよ。作業ボタンを押そう');return}
-  const g=worldGoal();route=findRoute(S.worldPos,getGoal(),g.key==='junk'?1.85:3.15);
-  if(!route?.length){cancelRoute();toast('通路から手動で近づこう');return}
-  routeGoal=goalKey();stopHold();keys.clear();resetStick();$('walk-to-goal').textContent='移動を止める';redrawRoute()
+ function arrive(dest){
+  cancelRoute();arrivalFocus=dest;save();updateNear(true);updateGuidance();toast(dest.name+'に到着！ 作業は自分で行おう','good')
  }
- $('walk-to-goal').onclick=startRoute;
+ function startRoute(dest){
+  if(modalType||!dest)return false;cancelRoute();arrivalFocus=null;
+  if(destinationInRange(dest)){arrive(dest);return true}
+  const points=findRoute(S.worldPos,dest.point,dest.radius);
+  if(!points?.length){toast('通路から手動で近づこう');return false}
+  route=points;routeDestination=dest;stopHold();keys.clear();resetStick();
+  $('walk-to-goal').textContent='移動を止める';$('walk-to-goal').classList.add('travelling');redrawRoute();toast(dest.name+'まで自動で歩く');return true
+ }
+ $('walk-to-goal').onclick=()=>{if(route)cancelRoute();else startRoute(goalDestination())};
  function routeMove(dt){
-  if(!route)return null;
-  if(routeGoal!==goalKey()||atGoal()){cancelRoute();return false}
-  while(route.length&&Math.hypot(route[0].x-S.worldPos.x,route[0].z-S.worldPos.z)<.13){route.shift();redrawRoute()}
-  if(!route.length){cancelRoute();return false}
-  const p=route[0],dx=p.x-S.worldPos.x,dz=p.z-S.worldPos.z,len=Math.hypot(dx,dz),travel=Math.min(len,walkingSpeed()*dt);
-  const x=S.worldPos.x+dx/len*travel,z=S.worldPos.z+dz/len*travel;
-  if(!canWalk(x,z)){cancelRoute();toast('手動で通路へ移動しよう');return false}
-  worldPosition(x,z);player.rotation.y=Math.atan2(dx,dz);return true
+  if(!route||!routeDestination)return null;
+  const dest=routeDestination;
+  if(!route.length){if(destinationInRange(dest))arrive(dest);else cancelRoute();return false}
+  let travel=walkingSpeed()*dt,moving=false;
+  while(route.length&&travel>1e-7){
+   const p=route[0],dx=p.x-S.worldPos.x,dz=p.z-S.worldPos.z,len=Math.hypot(dx,dz);
+   if(len<1e-6){route.shift();continue}
+   const step=Math.min(len,travel),x=S.worldPos.x+dx/len*step,z=S.worldPos.z+dz/len*step;
+   if(!canWalk(x,z)||!segmentClear(S.worldPos,{x,z})){cancelRoute();toast('通路から手動で近づこう');return false}
+   worldPosition(x,z);player.rotation.y=Math.atan2(dx,dz);moving=true;travel-=step;
+   if(step>=len-1e-7)route.shift();else break
+  }
+  if(!route.length){if(destinationInRange(dest))arrive(dest);else cancelRoute()}
+  return moving
  }
+ function travelMenuHTML(){
+  const g=goalDestination(),current=routeDestination;
+  const dist=d=>Math.ceil(Math.hypot(S.worldPos.x-d.point.x,S.worldPos.z-d.point.z));
+  const list=TRAVEL_ORDER.map(k=>{
+   const d=makeDestination(k),recommended=d.key===g?.key&&(d.key!=='junk'||d.type===g.type);
+   return '<button class="travel-choice '+(recommended?'recommended':'')+'" data-travel="'+k+'" '+(k==='junk'?'data-junk-type="'+d.type+'"':'')+'><span><b>'+d.name+'</b><small>'+esc(d.detail)+'</small></span><span class="travel-distance">'+(recommended?'<em>次の作業</em>':'')+(destinationInRange(d)?'近くにいます':dist(d)+' m')+' <span>›</span></span></button>'
+  }).join('');
+  const junk=D.map((d,i)=>({d,i})).filter(v=>v.d.level<=S.lv).map(({d,i})=>'<button class="travel-junk" data-travel="junk" data-junk-type="'+i+'">'+esc(d.name)+' <small>'+(d.fee?'◈ '+num(d.fee):'無料')+'</small></button>').join('');
+  return '<div class="modal-kicker">工場内の移動</div><h2>行き先を選ぶ</h2><p>無料で目的地まで歩く。到着後の作業は手動。移動中もスティックやキーで中止できます。</p>'+(current?'<div class="contract-active">移動中：'+esc(current.name)+' <button data-travel-stop>停止</button></div>':'')+'<div class="travel-list">'+list+'</div><details class="travel-extra"><summary>搬入口の廃品を個別に選ぶ</summary><div class="travel-junk-list">'+junk+'</div></details><p class="muted">距離は現在地からの直線距離です。</p>'
+ }
+
  function move(dt){
   if(modalType)return false;
   let f=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)-sy;
   let r=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)+sx;
-  const len=Math.hypot(f,r);if(len<.05){const auto=routeMove(dt);return auto===true}if(route)cancelRoute();if(len>1){f/=len;r/=len}
+  const len=Math.hypot(f,r);if(len<.05){const auto=routeMove(dt);return auto===true}if(route)cancelRoute();arrivalFocus=null;if(len>1){f/=len;r/=len}
   const dx=-Math.sin(yaw)*f+Math.cos(yaw)*r,dz=-Math.cos(yaw)*f-Math.sin(yaw)*r;const speed=walkingSpeed(),x=clamp(S.worldPos.x+dx*speed*dt,-15.3,15.3),z=clamp(S.worldPos.z+dz*speed*dt,-11.3,11.3);
   let nx=S.worldPos.x,nz=S.worldPos.z;if(canWalk(x,nz))nx=x;if(canWalk(nx,z))nz=z;worldPosition(nx,nz);player.rotation.y=Math.atan2(dx,dz);return true
  }
@@ -328,12 +423,23 @@ async function init(){
   const moving=move(dt);player.position.set(S.worldPos.x,0,S.worldPos.z);
   walkTime+=dt*10;for(let i=0;i<2;i++){const swing=moving?Math.sin(walkTime+i*Math.PI):0;legs[i].rotation.x=THREE.MathUtils.lerp(legs[i].rotation.x,swing*.58,.28);arms[i].rotation.x=THREE.MathUtils.lerp(arms[i].rotation.x,swing*-.36,.28)}
   if(held&&!modalType){if(!nearWorld('bench')||!S.job||used()>=cap()){stopHold()}else{const before=worldProgress,complete=worldWork(dt);if(highlight){highlight.rotation.y+=dt*4;highlight.position.y=Math.sin(t/100)*.025+worldProgress*.11}if(complete||worldProgress<before){if(used()>=cap()||!S.job)stopHold()}}}
-  const target=getGoal(),p=S.worldPos;goalRing.position.set(target.x,.07,target.z);goalRing.material.opacity=.5+.27*Math.sin(t/250);const g=worldGoal();
+  const target=routeDestination?.point||getGoal(),p=S.worldPos,marker=route?.[route.length-1]||target;goalRing.position.set(marker.x,.07,marker.z);goalRing.material.opacity=.5+.27*Math.sin(t/250);
   cameraUpdate(dt);
-  uiTime+=dt;saveTime+=dt;if(uiTime>.085){uiTime=0;updateNear();updateWorldLabels();updateBatchIndicator();$('walk-to-goal').disabled=!route&&atGoal();$('mini-dot').style.left=((p.x+16)/32*100)+'%';$('mini-dot').style.top=((p.z+12)/24*100)+'%';const dx=target.x-p.x,dz=target.z-p.z;const side=dx*Math.cos(yaw)-dz*Math.sin(yaw),front=-dx*Math.sin(yaw)-dz*Math.cos(yaw);const arrow=Math.abs(side)>Math.abs(front)?(side>0?'→':'←'):(front>0?'↑':'↓');$('goal-direction').textContent=Math.hypot(dx,dz)<2?'目標の近くに到着':arrow+' 目標まで '+Math.ceil(Math.hypot(dx,dz))+' m'}
+  uiTime+=dt;saveTime+=dt;if(uiTime>.085){uiTime=0;updateNear();updateWorldLabels();updateBatchIndicator();updateGuidance();$('walk-to-goal').disabled=!route&&goalReady();$('mini-dot').style.left=((p.x+16)/32*100)+'%';$('mini-dot').style.top=((p.z+12)/24*100)+'%';const dx=target.x-p.x,dz=target.z-p.z;const side=dx*Math.cos(yaw)-dz*Math.sin(yaw),front=-dx*Math.sin(yaw)-dz*Math.cos(yaw);const arrow=Math.abs(side)>Math.abs(front)?(side>0?'→':'←'):(front>0?'↑':'↓');const status=$('goal-direction');status.classList.toggle('auto-walking',!!routeDestination);status.textContent=routeDestination?'自動移動中：'+routeDestination.name+' · 残り '+Math.ceil(remainingRoute())+' m':goalReady()?'作業場所に到着！':arrivalFocus&&destinationInRange(arrivalFocus)?'到着：'+arrivalFocus.name+' ／ 次の作業は案内を確認':arrow+' 目標まで 約 '+Math.ceil(Math.hypot(dx,dz))+' m';if(route)redrawRoute()}
   if(saveTime>3){saveTime=0;save()}
   renderer.render(scene,camera)
  }
- window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});window.addEventListener('pagehide',save);
- worldChanged=stateUI;stateUI();cameraUpdate(1);renderer.render(scene,camera);$('loading').hidden=true;requestAnimationFrame(frame);if(saveWarning)toast('保存データを確認できません。設定で引き継ぎを確認してね');
+ let viewWidth=0,viewHeight=0;
+ function syncViewport(){
+  const root=document.documentElement;
+  root.style.setProperty('--hud-bottom',Math.ceil($('hud').getBoundingClientRect().bottom+4)+'px');
+  const top=Math.ceil($('mission').getBoundingClientRect().bottom+4);
+  root.style.setProperty('--scene-top',Math.min(top,Math.max(0,innerHeight-100))+'px');
+  const view=$('scene'),w=Math.max(1,view.clientWidth),h=Math.max(1,view.clientHeight);
+  if(viewWidth!==w||viewHeight!==h){viewWidth=w;viewHeight=h;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
+ }
+ window.addEventListener('resize',syncViewport);window.visualViewport?.addEventListener('resize',syncViewport);
+ if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(syncViewport);observer.observe($('hud'));observer.observe($('mission'))}
+ window.addEventListener('pagehide',save);
+ worldChanged=stateUI;stateUI();syncViewport();cameraUpdate(1);renderer.render(scene,camera);$('loading').hidden=true;requestAnimationFrame(frame);if(saveWarning)toast('保存データを確認できません。設定で引き継ぎを確認してね');
 }

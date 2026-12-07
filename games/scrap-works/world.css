@@ -80,3 +80,39 @@ button,a,textarea{font:inherit}button{cursor:pointer;color:#f0f0e5;background:#2
 @media(max-width:760px){#mission{top:45px;width:min(283px,calc(100vw - 14px));padding:7px 9px}#mission-title{font-size:13px}#mission-detail{font-size:11px}#next-unlock{font-size:9px;padding-top:4px;margin-top:4px}#walk-to-goal{min-height:25px;font-size:10px;padding:4px 6px}#mission-step{font-size:9px}#batch-indicator{width:133px;top:46px;right:7px;padding:6px}#batch-indicator b{font-size:9px}#minimap:not([hidden]){top:110px}#toast{bottom:126px}}
 @media(max-width:620px) and (orientation:portrait){#mission{width:calc(100vw - 14px)}#batch-indicator{top:201px;width:139px}#minimap:not([hidden]){top:247px}#toast{bottom:calc(247px + env(safe-area-inset-bottom))}}
 @media(max-height:440px) and (orientation:landscape){#mission{padding:5px 8px;width:min(270px,calc(100vw - 14px))}#mission-title{font-size:12px}#mission-top{margin-bottom:0}#goal-direction{font-size:10px}#next-unlock{display:none}#job-progress{margin-top:3px}#batch-indicator{top:47px}#toast{bottom:111px}}
+
+/* v7: reserve a dedicated top rail for instructions, outside the rendered world. */
+#scene{position:absolute;inset:var(--scene-top,132px) 0 0;width:auto;height:auto;overflow:hidden}
+#scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hud{top:max(6px,env(safe-area-inset-top));left:10px;right:10px;gap:8px;flex-wrap:nowrap}
+#mission{position:absolute;inset:var(--hud-bottom,52px) 10px auto;transform:none;width:auto;min-width:0;max-width:none;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) auto;align-items:center;gap:10px 20px;padding:9px 13px;background:#142929;border:1px solid #849789;border-left:4px solid #f1c875;border-radius:8px;box-shadow:none;text-align:left;pointer-events:none}
+.mission-objective,.mission-info{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px}
+#mission-step{display:block;font-size:12px;font-weight:900;letter-spacing:.06em;color:#e9cb87;line-height:1.2}
+#mission-title{font-size:clamp(20px,2.25vw,30px);font-weight:900;line-height:1.2;margin:0;overflow-wrap:anywhere;color:#fff5dd}
+#mission-detail{display:block;font-size:13px;font-weight:650;color:#e0e9dd;line-height:1.25;margin:0;overflow-wrap:anywhere}
+#goal-direction{font-size:12px;font-weight:800;line-height:1.25;margin:0;color:#e9cb87;overflow-wrap:anywhere}
+#goal-direction.auto-walking{color:#a4e0bd}
+#next-unlock{font-size:10px;line-height:1.2;margin:0;padding:0;border:none;color:#a7beb1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#job-progress{height:4px;margin:1px 0 0;max-width:280px}
+.mission-actions{display:flex;align-items:center;gap:6px;pointer-events:auto}
+#walk-to-goal,#travel-menu{min-height:43px;white-space:nowrap;border-radius:6px;padding:7px 12px;font-size:13px;font-weight:850;touch-action:manipulation}
+#walk-to-goal{background:#eec77d;color:#20352e;border-color:#f3daa0}
+#walk-to-goal:hover:not(:disabled){background:#f8d89a}
+#walk-to-goal.travelling{background:#5f4237;color:#ffddba;border-color:#e4a687}
+#walk-to-goal:disabled{opacity:.48}
+#travel-menu{background:#28443f;border-color:#839f8b;color:#e9f0e5}
+#minimap:not([hidden]){top:calc(var(--scene-top,132px) + 8px);right:10px}
+#batch-indicator{top:calc(var(--scene-top,132px) + 8px);right:10px}
+#batch-indicator:not([hidden])~#minimap:not([hidden]){top:calc(var(--scene-top,132px) + 60px)}
+body:has(#batch-indicator:not([hidden])) #minimap:not([hidden]){top:calc(var(--scene-top,132px) + 57px)}
+.travel-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.travel-choice{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;min-width:0;min-height:74px;text-align:left;padding:10px;background:#29443e;border:1px solid #829c8c;border-radius:7px;touch-action:manipulation}
+.travel-choice>span:first-child{min-width:0}.travel-choice b{display:block;font-size:14px;line-height:1.3;color:#f5eee0}.travel-choice small{display:block;font-size:10px;line-height:1.35;color:#b4cdbd;margin-top:5px}
+.travel-choice.recommended{border:2px solid #e9c378;background:#464936;padding:9px}
+.travel-distance{display:flex;flex-direction:column;align-items:flex-end;gap:4px;white-space:nowrap;font-size:11px;color:#e6d7a4}.travel-distance em{font-size:9px;font-style:normal;color:#eecb83}.travel-distance>span{font-size:18px;line-height:1;color:#eac783}
+.travel-extra{margin-top:14px;border-top:1px solid #617a6e;padding-top:12px}.travel-extra summary{font-size:12px;color:#e6ce93;cursor:pointer}.travel-junk-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.travel-junk{font-size:11px;padding:7px 8px}.travel-junk small{color:#c7d5c4;font-size:10px}
+@media(max-width:1040px){#mission{gap:8px 12px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;padding:8px 10px}#mission-title{font-size:23px}#mission-detail{font-size:12px}#goal-direction{font-size:11px}#walk-to-goal,#travel-menu{font-size:12px;padding:6px 9px;min-height:40px}}
+@media(max-width:760px){#hud{top:max(5px,env(safe-area-inset-top));left:5px;right:5px;gap:4px}#mission{left:6px;right:6px;gap:4px 8px;padding:7px 8px;grid-template-columns:minmax(0,1fr) auto}#mission-title{font-size:20px;line-height:1.22}#mission-step{font-size:10px}#mission-info{grid-column:1;grid-row:2;display:flex;flex-direction:row;flex-wrap:wrap;gap:3px 7px;justify-content:flex-start}#mission-detail{font-size:11px;min-width:0}#goal-direction{font-size:11px}#next-unlock{display:none}#job-progress{flex:1 0 100%;max-width:none;margin:0}#mission .mission-actions{grid-column:2;grid-row:1 / span 2;flex-direction:column;align-items:stretch;gap:4px}#walk-to-goal,#travel-menu{min-height:33px;font-size:11px;padding:6px 8px}#minimap:not([hidden]),#batch-indicator{right:6px}}
+@media(max-width:620px) and (orientation:portrait){#mission{grid-template-columns:minmax(0,1fr) auto;padding:8px}#mission-title{font-size:20px}#mission-info{flex-direction:column;gap:3px}#goal-direction{font-size:11px}#walk-to-goal,#travel-menu{min-height:37px;font-size:11px;padding:7px 8px}#minimap:not([hidden]),#batch-indicator{top:calc(var(--scene-top,132px) + 6px)}body:has(#batch-indicator:not([hidden])) #minimap:not([hidden]){top:calc(var(--scene-top,132px) + 51px)}.travel-choice{padding:8px;min-height:67px}.travel-choice.recommended{padding:7px}.travel-choice b{font-size:12px}.travel-choice small{font-size:10px}.travel-distance{font-size:10px}}
+@media(max-height:440px) and (orientation:landscape){#mission{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:6px 10px;padding:5px 8px}#mission-title{font-size:19px}#mission-step{font-size:9px}#mission-info{grid-column:2;grid-row:1;flex-direction:column;gap:2px}#mission-detail{display:block;font-size:10px;line-height:1.15}#goal-direction{font-size:10px}#job-progress{flex:initial;height:3px}#next-unlock{display:none}#mission .mission-actions{grid-column:3;grid-row:1;flex-direction:row;align-items:center;gap:4px}#walk-to-goal,#travel-menu{min-height:32px;font-size:11px;padding:5px 7px}}
+@media(max-width:370px){#mission-title{font-size:18px}#mission-detail,#goal-direction{font-size:10px}#walk-to-goal,#travel-menu{font-size:10px;padding:5px 6px}.travel-choice{min-height:65px;gap:4px}.travel-choice b{font-size:11px}}
