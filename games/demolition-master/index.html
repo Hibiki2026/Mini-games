@@ -1641,7 +1641,7 @@ function resetMachinePosition(){
  const bounds=new THREE.Box3();for(const p of elements)if(!p.broken)bounds.expandByObject(p.mesh);
  const z=bounds.isEmpty()?siteCenter.z+siteRadius*.5:bounds.max.z;
  m.root.position.set(siteCenter.x,0,Math.max(z,excavation?.maxZ||-Infinity)+Math.cos(.66)*m.baseLength+2.2);m.yaw=Math.PI;m.slew=0;m.elev=.66;m.boomLength=m.baseLength;m.rope=m.mode===7?2.7:0;m.side=0;m.toolY=0;m.thrust=0;m.driveSpeed=0;m.driveGear=1;m.driveHeading=null;m.ropeNominal=2.7;
- const anchor=machinePose(m);m.lastAnchor=anchor.clone();m.ballPos.copy(anchor).add(new THREE.Vector3(0,-m.rope,0));m.ballPos.y=Math.max(terrainFloor(m.ballPos.x,m.ballPos.z)+m.radius+.08,m.ballPos.y);m.ballVel.set(0,0,0);m.ballContacts=new Map();m.lastBallHit=null;m.lastHead=m.mode===7?null:anchor.clone();m.rubbleMotion=null;m.cooldowns.clear();m.ramCooldowns?.clear();
+ const anchor=machinePose(m);m.lastAnchor=anchor.clone();m.ballPos.copy(anchor).add(new THREE.Vector3(0,-m.rope,0));m.ballPos.y=Math.max(terrainFloor(m.ballPos.x,m.ballPos.z)+m.radius+.08,m.ballPos.y);m.ballVel.set(0,0,0);m.ballContacts=new Map();m.lastBallHit=null;m.lastHead=m.mode===7?null:anchor.clone();m.rubbleMotion=null;m.cooldowns.clear();m.ramCooldowns?.clear();m.armCooldowns?.clear();
  m.head.position.copy(m.mode===7?m.ballPos:anchor);
  if(m.cable)positionCable(m,anchor);m.head.updateMatrixWorld(true);
 }
@@ -1836,6 +1836,72 @@ function screenGroundAxes(){
  const heading=machineView.active&&machine?cabHeading()+Math.PI:angle;
  return {right:new THREE.Vector3(Math.cos(heading),0,-Math.sin(heading)),up:new THREE.Vector3(-Math.sin(heading),0,-Math.cos(heading))};
 }
+// Test the occupied length of the boom, not just its endpoint.
+// These probes approximate the solid arm and the lattice crane envelope.
+function armFrame(m){
+ const end=machinePose(m),start=m.boom.getWorldPosition(new THREE.Vector3());
+ return {start,end};
+}
+function armCollision(m,from,to,damage=false){
+ const radius=m.mode===7?.32:m.mode===4?.23:.28;
+ const length=to.start.distanceTo(to.end),travel=Math.max(from.start.distanceTo(to.start),from.end.distanceTo(to.end));
+ if(travel<1e-6)return false;
+ const bounds=new THREE.Box3().setFromPoints([from.start,from.end,to.start,to.end]).expandByScalar(radius+.10);
+ const direction=to.end.clone().sub(to.start);
+ const candidates=[];
+ for(const p of elements){
+  if(p.broken)continue;
+  const broad=p.boundRadius??(p.boundRadius=Math.hypot(p.w,p.h,p.d)*.5);
+  const v=p.mesh.position;
+  if(v.x+broad<bounds.min.x||v.x-broad>bounds.max.x||v.y+broad<bounds.min.y||v.y-broad>bounds.max.y||v.z+broad<bounds.min.z||v.z-broad>bounds.max.z)continue;
+  const box=worldBox(p).expandByScalar(radius);
+  if(!box.intersectsBox(bounds))continue;
+  // Limit sampling to the part's longitudinal interval.
+  const t=THREE.MathUtils.clamp(v.clone().sub(to.start).dot(direction)/Math.max(1e-8,length*length),0,1);
+  const lo=Math.max(0,t-(broad+radius)/Math.max(.01,length)),hi=Math.min(1,t+(broad+radius)/Math.max(.01,length));
+  const count=Math.max(1,Math.ceil((hi-lo)*length/(radius*.85)));
+  let hit=null;
+  for(let i=0;i<=count;i++){
+   const u=THREE.MathUtils.lerp(lo,hi,i/count);
+   // Leave the head's own collision response to toolContacts.
+   if(m.mode!==7&&u*length>length-.32)continue;
+   const at=to.start.clone().lerp(to.end,u);
+   if(!box.containsPoint(at))continue;
+   const h=spherePartContact(p,at,radius);
+   if(!h||h.depth<.009)continue;
+   const old=from.start.clone().lerp(from.end,u),prior=spherePartContact(p,old,radius);
+   // Permit escape from an already intersecting saved pose.
+   if(prior&&h.depth<=prior.depth+.001)continue;
+   const motion=at.clone().sub(old),incoming=-motion.dot(h.normal);
+   if(incoming<.00005)continue;
+   if(!hit||h.depth>hit.depth)hit=h;
+  }
+  if(hit)candidates.push(hit);
+ }
+ if(!candidates.length)return false;
+ if(damage){
+  m.armCooldowns??=new Map();
+  for(const h of candidates.sort((a,b)=>b.depth-a.depth).slice(0,2)){
+   if(simulationTime-(m.armCooldowns.get(h.p)??-100)<.24)continue;
+   const mat=h.p.material==='steel'?.65:1;
+   if(chipAt(h.p,h.point,h.localNormal,.24*mat,.16*mat,.6))m.armCooldowns.set(h.p,simulationTime);
+  }
+ }
+ return true;
+}
+function tryArmPose(m,pose,damage=true){
+ const prev={slew:m.slew,elev:m.elev,len:m.boomLength},from=armFrame(m);
+ applyToolPose(m,pose);
+ const to=armFrame(m);
+ if(!armCollision(m,from,to,damage))return true;
+ applyToolPose(m,prev);machinePose(m);return false;
+}
+function tryMachineTranslation(m,next){
+ const old=m.root.position.clone(),from=armFrame(m);
+ m.root.position.copy(next);const to=armFrame(m);
+ if(!armCollision(m,from,to,true))return true;
+ m.root.position.copy(old);machinePose(m);return false;
+}
 function driveScreen(m,drive,dt,brake){
  const strength=brake?0:Math.min(1,Math.hypot(drive.x,drive.y));
  if(strength<.001){m.driveSpeed=0;m.driveHeading=null;return 0}
@@ -1853,12 +1919,12 @@ function driveScreen(m,drive,dt,brake){
  if(driveBoundaryOK(next,m.root.position)){
   let hits=chassisContacts(m,next,m.root.position);
   if(hits.length&&ramChassis(m,hits,direction,strength))hits=chassisContacts(m,next,m.root.position);
-  if(!hits.length){m.root.position.copy(next);moved=true}
+  if(!hits.length&&tryMachineTranslation(m,next))moved=true;
  }
  if(!moved&&Math.abs(drive.x)>.001&&Math.abs(drive.y)>.001){
   // Only slide along a component that the user actually requested.
   const sides=[axes.right.multiplyScalar(drive.x*speed*dt/strength),axes.up.multiplyScalar(drive.y*speed*dt/strength)].sort((a,b)=>b.lengthSq()-a.lengthSq());
-  for(const d of sides){const p=m.root.position.clone().add(d);if(canDrive(m,p)){m.root.position.copy(p);moved=true;break}}
+  for(const d of sides){const p=m.root.position.clone().add(d);if(canDrive(m,p)&&tryMachineTranslation(m,p)){moved=true;break}}
  }
  if(moved){
   const turn=THREE.MathUtils.clamp(signedAngle(facing-m.yaw),-dt*3.6,dt*3.6);
@@ -1902,7 +1968,7 @@ function moveToolTip(m,input,dt){
    const pose=candidate.y>=low-1e-6?solveToolPose(m,candidate):null;
    if(pose){lo=t;chosen=pose;if(t===1)break}else hi=t;
   }
-  if(chosen&&lo>.001){applyToolPose(m,chosen);point=machinePose(m)}
+  if(chosen&&lo>.001&&tryArmPose(m,chosen))point=machinePose(m);
  }
  return point;
 }
@@ -1910,10 +1976,8 @@ function adjustCrane(m,dt,brake){
  if(m.mode!==7||brake)return;
  const boom=craneAxis('boom-long','boom-short','r','f'),wire=craneAxis('rope-long','rope-short','t','g');
  if(boom){
-  const old=m.boomLength;
-  m.boomLength=THREE.MathUtils.clamp(old+boom*dt*3.6,m.baseLength*.60,boomLimit(m));
-  const pivot=machinePose(m);
-  if(pivot.y<m.root.position.y+m.radius+.88){m.boomLength=old;machinePose(m)}
+  const old=m.boomLength,len=THREE.MathUtils.clamp(old+boom*dt*3.6,m.baseLength*.60,boomLimit(m));
+  if(len!==old)tryArmPose(m,{slew:m.slew,elev:m.elev,len});
  }
  if(wire){
   // Do not bank unusable wire below the ground.
