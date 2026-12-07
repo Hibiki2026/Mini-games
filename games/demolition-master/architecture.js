@@ -681,7 +681,7 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
  function lawn(x,z,w,d,color=0x9dbb77){D(x,.006,z,w,.03,d,color)}
  function path(x,z,w,d){D(x,.038,z,w,.065,d,0xd3c9ad)}
  function parking(x,z,w,d){D(x,.027,z,w,.06,d,0x767f82);for(let k=-w/2+.4;k<w/2;k+=1.7)D(x+k,.067,z,.055,.02,d*.83,0xf2ebd8)}
- function water(x,z,w,d){D(x,.017,z,w,.05,d,0x519bb3);for(let k=-w/2+1;k<w/2;k+=2.6)D(x+k,.048,z+d*.17,.9,.012,.04,0x9ad2d9)}
+ function water(x,z,w,d){D(x,.017,z,w,.05,d,0x519bb3);for(let j=0;j<Math.ceil(d/2.3);j++){const zz=z-d/2+(j+.5)*d/Math.ceil(d/2.3);for(let k=-w/2+.65;k<w/2-.55;k+=2.2){const xx=x+k+Math.sin(j*1.7+k)*.22;D(xx,.048,zz,.85,.012,.075,0x9ad2d9)}}}
  function fence(x,z,w){prop(()=>{
   group++;const posts=[],n=Math.ceil(w);
   for(let k=0;k<=n;k++)posts.push(Q('pillar',x-w/2+k*w/n,.46,z,.07,.92,.07,'wood',0x926f4e,[],true));
@@ -864,7 +864,7 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
  entry('赤い屋根の地下倉庫付き住宅','二階建ての木造住宅。地下倉庫と室内の家具まで解体。',()=>{lawn(0,0,17,15);home(0,0,3.9,3.0,1,0xf2dfb8,0xb54b36,{h:2.15,rise:.85,porch:false,interior:false,bays:[2,1,1,1]});path(0,3.7,1.1,4.5);garden(-4,2.5,4,2);tree(5,-3,.9);fence(0,-5.4,13);roadZ(7,20)}),
  entry('庭付きの和風平屋','深い青の切妻屋根と縁側、庭石と植栽。',()=>{lawn(0,0,23,20);home(0,0,7.8,5.4,1,0xf5e7cf,0x3d6274,{rise:1.15,veranda:true,porch:false});path(1,6,1.3,5);garden(-5,4,5,3);tree(6,-5,1.3);tree(-7,-4,.9,2);fence(0,-8,19);roadZ(10,26)}),
  entry('赤レンガの小さな工房','レンガの外壁と大きな搬入口。',()=>{industrial(0,0,7.0,5.4,3.1,0xa95943,0x75828a,'brick','ATELIER');parking(0,5.2,8,2.6);car(3.1,5.2,0x527d9d);roadZ(8.3,25);tree(-6,-4,.9,3)}),
- entry('海辺のカフェ','緑の庇、ガラス窓、海沿いのテラス。',()=>{retail(0,0,8.8,5.8,1,0xf4dbac,0x398b76,'SEA  CAFE');path(0,4.8,10,3.4);for(const x of [-3,0,3]){D(x,.56,4.7,.95,.10,.95,0xb38455,CYL);D(x,.30,4.7,.13,.60,.13,0x766958);D(x,1.65,4.7,1.9,.20,1.9,0xe3b86b,CONE)}water(0,10,30,8);tree(-7,0,1.0);roadZ(-7,26)}),
+ entry('海辺のカフェ','緑の庇、ガラス窓、海沿いのテラス。',()=>{retail(0,0,8.8,5.8,1,0xf4dbac,0x398b76,'SEA  CAFE');path(0,4.8,10,3.4);for(const x of [-3,0,3]){D(x,.56,4.7,.95,.10,.95,0xb38455,CYL);D(x,.30,4.7,.13,.60,.13,0x766958);D(x,1.65,4.7,1.9,.20,1.9,0xe3b86b,CONE)}water(-17,0,12,30);tree(-7,0,1.0);roadZ(-7,26)}),
  entry('二階建ての青い洋館','玄関ポーチ、煙突と花壇、屋根の高さが違う離れ。',()=>{home(-1,0,7.0,6.1,2,0xe7d6b8,0x356d91,{chimney:true,rise:1.6});home(4.8,-1,3.7,3.7,1,0xe7d6b8,0x356d91,{porch:false,rise:.8,interior:false});garden(5.5,3.3,4,3);path(0,6.5,1.4,6);tree(-5,-4,1.5,2);fence(0,-6,17);roadZ(10,24)}),
  entry('市場のアーケード','曲面の色付き屋根と屋台の並ぶ通路。',()=>{arcade(0,0,12,5.8,3.1,0xe0b665,0x527b83,'market');path(0,0,14,7.0);roadZ(6,26);tree(-8,2,.9);lamp(8,4);car(7,-3,0xc66b48)}),
  entry('街の車庫','赤い看板、銀色のシャッター、工具倉庫。',()=>{industrial(0,0,10,6.8,3.8,0xe4dfd0,0xbe4f43,'gable','GARAGE');parking(0,6.1,13,3);car(-4,6.1,0xe5c76b);car(2,6.1,0x568aac);roadZ(10,28);lamp(7,7)}),
