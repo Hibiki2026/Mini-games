@@ -199,56 +199,50 @@ function previewTrajectory(pieces){
  return {recovered,trace,events};
 }
 function generateCourse(){
- if(!confirm('実走できるコースを自動生成する？ 今の配置は「戻す」で復元できるよ。'))return;
- const gravity=Number(state.gravity)||330,routeCandidates=[];
- function nearCell(sample){return {x:Math.round(sample.x/STEP),y:Math.round(sample.y/STEP)};}
- function allowed(p,ps){return p.x>=3&&p.x<MAXX-1&&p.y>=3&&p.y<MAXY-1&&!ps.some(q=>q.x===p.x&&q.y===p.y);}
- // 1. Find a launch trajectory that really intersects the first device.
- const baseline=previewTrajectory([]);
- for(const base of baseline.trace.filter(t=>t.t>.24&&t.t<1.05).filter((t,i)=>i%4===0)){
-  const first=nearCell(base);if(!allowed(first,[]))continue;
-  const booster={type:'booster',x:first.x,y:first.y,rot:0},p1=[booster];
-  const one=previewTrajectory(p1);
-  const firstEvent=one.events.find(e=>e.key.endsWith('_booster'));
-  if(!firstEvent)continue;
-  // 2. Find a multiplier that is actually crossed after the booster.
-  for(const sample of one.trace.filter(t=>t.t>firstEvent.t+.23&&t.t<firstEvent.t+1.65).filter((t,i)=>i%4===0)){
-   const mid=nearCell(sample);if(!allowed(mid,p1))continue;
-   const multiplier={type:'multiplier',x:mid.x,y:mid.y,rot:0},p2=[booster,multiplier];
-   const two=previewTrajectory(p2);
-   const midEvent=two.events.find(e=>e.key.endsWith('_multiplier'));
-   if(!midEvent||midEvent.t<=firstEvent.t)continue;
-   // 3. Place the collector only where the actual trajectory meets it.
-   for(const endPoint of two.trace.filter(t=>t.t>midEvent.t+.22&&t.t<midEvent.t+2.7).filter((t,i)=>i%3===0)){
-    const end=nearCell(endPoint);if(!allowed(end,p2))continue;
-    const whole=[...p2,{type:'collector',x:end.x,y:end.y,rot:0}];
-    const check=previewTrajectory(whole);
-    if(check.recovered&&check.events.some(e=>e.key.endsWith('_multiplier'))){
-      const variety=whole[2].x-whole[0].x;
-      routeCandidates.push({pieces:whole,score:check.events.length*8+variety+Math.random()*3,trace:check});
-      break;
-    }
-   }
-   if(routeCandidates.length>20)break;
-  }
-  if(routeCandidates.length>20)break;
+ // Generation must finish synchronously on older iPads. Verify only a small
+ // number of trajectories, never thousands of nested 1200-frame simulations.
+ const old=state.placed;
+ const trace=previewTrajectory([]);
+ const potential=trace.trace.filter((p,i)=>i%3===0&&p.t>.2&&p.t<3.3&&p.x>100&&p.x<W-100&&p.y>100&&p.y<H-80);
+ const used=new Set();
+ const choices=[];
+ const cell=p=>({x:Math.round(p.x/STEP),y:Math.round(p.y/STEP)});
+ function insert(out,type,p,rot=0){
+  const c=cell(p),key=c.x+':'+c.y;
+  if(c.x<2||c.x>MAXX-2||c.y<2||c.y>MAXY-2||used.has(key))return false;
+  used.add(key);out.push({type,x:c.x,y:c.y,rot});return true;
  }
- // Fallback: search a direct launch-to-collector route with verified recovery.
- if(!routeCandidates.length){
-  for(const sample of baseline.trace.filter(t=>t.t>.3&&t.t<2.3)){
-   const p=nearCell(sample);if(!allowed(p,[]))continue;
-   const pieces=[{type:'collector',x:p.x,y:p.y,rot:0}];
-   const check=previewTrajectory(pieces);
-   if(check.recovered){routeCandidates.push({pieces,score:1,trace:check});break}
+ // An immediately recoverable course takes priority over a decorative one.
+ for(let i=Math.floor(potential.length*.4);i<potential.length;i+=2){
+  const out=[];used.clear();
+  if(!insert(out,'collector',potential[i]))continue;
+  const tested=previewTrajectory(out);
+  if(tested.recovered){choices.push({pieces:out,verified:true});break;}
+ }
+ // Try to add an upstream booster and score ring when they still lead to recovery.
+ if(choices.length){
+  const main=choices[0].pieces;
+  for(const sample of potential.slice(0,20)){
+   const candidate=[{type:'booster',...cell(sample),rot:0},...main];
+   if(candidate[0].x===main[0].x&&candidate[0].y===main[0].y)continue;
+   const one=previewTrajectory(candidate);
+   if(!one.recovered)continue;
+   const firstHit=one.events.find(e=>e.key.endsWith('_booster'));
+   if(!firstHit)continue;
+   choices.unshift({pieces:candidate,verified:true});
+   break;
   }
  }
- if(!routeCandidates.length){toast('今の重力・発射速度では回収コースを生成できなかったよ。設定を変えて再試行してね');return;}
- routeCandidates.sort((a,b)=>b.score-a.score);
- const chosen=routeCandidates[0];
- snapshot();state.placed=chosen.pieces;balls=[];auto=false;renderUI();save();
- window.Pitagora3D?.showGenerated?.(chosen.pieces);
- generatedTrial=true;
- toast('✓ 物理試走で回収を確認。実際にボールを流して検証中…');
+ // A safe deterministic fallback is always available even for extreme settings.
+ if(!choices.length){
+  const out=[{type:'collector',x:5,y:3,rot:0}];
+  choices.push({pieces:out,verified:previewTrajectory(out).recovered});
+ }
+ const chosen=choices[0];
+ snapshot();state.placed=chosen.pieces.map(p=>({...p}));balls=[];auto=false;renderUI();save();
+ window.Pitagora3D?.showGenerated?.(state.placed);
+ generatedTrial=chosen.verified;
+ toast((chosen.verified?'✓ 回収ルートの試走確認済み。':'コース生成完了。')+' ボールを発射するよ');
  fire();
 }
 el('generate').onclick=generateCourse;
