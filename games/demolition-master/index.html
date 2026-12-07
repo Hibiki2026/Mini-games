@@ -106,7 +106,7 @@ save.level=Math.max(0,Math.min(save.level||0,save.unlocked));
 let layoutVersion=6,siteDecor=[],siteBuildings=[],motionBodies=[],supportOrder=[],supportDirty=true,hudDirty=false,advanceTimer=null,lastWarn=0;let stage=Math.min(save.site?.stage??save.level??0,save.unlocked);let held=false,holding=0,highlight=false,downAt=0,changed=false,selected=null,drag=false,frame=0,projectiles=[],charges=[],blastEffects=[],lastStrike=0,drillTime=0,rubble=[],falling=[],elements=[],dust=[],fineDustValue=0,fineDustCount=0,total=0,removed=0,earned=0,finished=false;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xb7d9f2);scene.fog=new THREE.Fog(0xb7d9f2,180,410);
 const camera=new THREE.PerspectiveCamera(54,1,.08,520);let angle=.7,tilt=.24,dist=25,target=new THREE.Vector3(0,4,0),siteHeight=8,siteRadius=10,siteCenter=new THREE.Vector3(0,4,0),fitDistance=25,siteBottom=0,siteTop=8;const CAMERA_MIN=-1.18,CAMERA_MAX=1.48;
-const machineView={active:false,yaw:0,pitch:.10,fov:72,exterior:null,tipOnly:false,tipZoom:1};
+const machineView={active:false,yaw:0,pitch:.10,fov:72,exterior:null,tipOnly:false,tipZoom:1,tipYaw:0,tipPitch:0};
 const tipCamera=new THREE.PerspectiveCamera(54,16/9,.06,520);
 let tipPreviewTarget=null,tipPreviewScene=null,tipPreviewOrtho=null,tipPreviewLast=-Infinity;
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.17;view.insertBefore(renderer.domElement,view.firstChild);
@@ -1350,36 +1350,31 @@ function updateTipCamera(m,aspect=16/9){
   const bounds=new THREE.Box3().setFromObject(m.head),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
   const extent=(Math.abs(forward.x)*size.x+Math.abs(forward.z)*size.z)*.5;
   tipCamera.position.copy(center).addScaledVector(forward,extent+.08);tipCamera.position.y=bounds.max.y+.08;
-  tipCamera.up.set(0,1,0);tipCamera.lookAt(tipCamera.position.clone().add(forward).add(new THREE.Vector3(0,-.48,0)));tipCamera.updateMatrixWorld();
+  aimTipCamera(heading,-.45);
   tipCamera.fov=THREE.MathUtils.clamp(76*(machineView.tipOnly?machineView.tipZoom:1),38,105);tipCamera.aspect=Math.max(.25,aspect);tipCamera.updateProjectionMatrix();return;
  }
  // Camera mounted on the surface of the iron ball itself, facing its motion.
  // At low speed retain a stable heading rather than jittering at a turnaround.
  const heading=m.yaw+m.slew;
  const ahead=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));
- const velocity=m.ballVel.clone();
- const horizontal=new THREE.Vector3(velocity.x,0,velocity.z);
- if(!m.ballCameraDirection)m.ballCameraDirection=ahead.clone();
- if(horizontal.length()>.65){
-  const desired=horizontal.normalize();
-  m.ballCameraDirection.lerp(desired,.20);
-  if(m.ballCameraDirection.lengthSq()<.05)m.ballCameraDirection.copy(desired);
-  m.ballCameraDirection.normalize();
- }
- const forward=m.ballCameraDirection.clone();
- const down=THREE.MathUtils.clamp(velocity.y*.035,-.20,.16)-.06;
- const direction=forward.clone().add(new THREE.Vector3(0,down,0)).normalize();
+ // Follow the iron ball position, but keep the heading tied to the rotating cab.
+ const forward=ahead;
  tipCamera.position.copy(m.ballPos).addScaledVector(forward,m.radius+.075);
  tipCamera.position.y+=.08;
- tipCamera.up.set(0,1,0);
- tipCamera.lookAt(tipCamera.position.clone().add(direction));tipCamera.updateMatrixWorld();
+ aimTipCamera(heading,-.06);
  tipCamera.fov=THREE.MathUtils.clamp(76*(machineView.tipOnly?machineView.tipZoom:1),38,105);
  tipCamera.aspect=Math.max(.25,aspect);tipCamera.updateProjectionMatrix();
+}
+function aimTipCamera(heading,pitch){
+ if(machineView.tipOnly){heading+=machineView.tipYaw;pitch+=machineView.tipPitch;}
+ pitch=THREE.MathUtils.clamp(pitch,-Math.PI/2+.001,Math.PI/2-.001);
+ const dir=new THREE.Vector3(Math.sin(heading)*Math.cos(pitch),Math.sin(pitch),Math.cos(heading)*Math.cos(pitch));
+ tipCamera.up.set(0,1,0);tipCamera.lookAt(tipCamera.position.clone().add(dir));tipCamera.updateMatrixWorld();
 }
 function setTipOnly(active){
  if(!machine||worker.active)return;
  if(active&&!machineView.active)setMachineView(true);
- machineView.tipOnly=!!active;tipPreviewLast=-Infinity;
+ machineView.tipOnly=!!active;machineView.tipYaw=0;machineView.tipPitch=0;tipPreviewLast=-Infinity;
  updateCabUI();updateCamera();
 }
 function prepareTipPreview(){
@@ -1424,7 +1419,7 @@ function updateCabUI(){
  b.classList.toggle('is-active',machineView.active);b.setAttribute('aria-pressed',String(machineView.active));
  const crane=!!machine,full=!!(crane&&machineView.active&&machineView.tipOnly),preview=!!(crane&&machineView.active&&!full);
  const tip=$('camera-tip');tip.hidden=!crane||worker.active;tip.textContent=full?'↩ 運転席に戻る':'◎ 先端カメラ';tip.classList.toggle('is-active',full);tip.setAttribute('aria-pressed',String(full));
- $('tip-preview-bar').querySelector('span').textContent=machine?.mode===7?'● 鉄球カメラ':machine?.mode===6?'● クラッシャーカメラ':'● バケットカメラ';$('tip-preview').hidden=!preview;$('cab-hint').hidden=!machineView.active;$('cab-hint').textContent=full?'先端カメラ　・　ピンチで拡大縮小':'運転席視点　・　ドラッグで見回す';
+ $('tip-preview-bar').querySelector('span').textContent=machine?.mode===7?'● 鉄球カメラ':machine?.mode===6?'● クラッシャーカメラ':'● バケットカメラ';$('tip-preview').hidden=!preview;$('cab-hint').hidden=!machineView.active;$('cab-hint').textContent=full?'先端カメラ　・　ドラッグで見回す／ピンチで拡大縮小':'運転席視点　・　ドラッグで見回す';
  view.classList.toggle('cab-mode',machineView.active);view.classList.toggle('tip-only-mode',full);view.classList.toggle('tip-preview-mode',preview);
 }
 function setMachineView(active,restored=null){
@@ -1436,7 +1431,7 @@ function setMachineView(active,restored=null){
   machineView.yaw=THREE.MathUtils.clamp(Number.isFinite(restored?.yaw)?restored.yaw:0,-1.45,1.45);
   machineView.pitch=THREE.MathUtils.clamp(Number.isFinite(restored?.pitch)?restored.pitch:(machine.mode===7?.25:.10),-1.10,1.22);
   machineView.fov=THREE.MathUtils.clamp(Number.isFinite(restored?.fov)?restored.fov:72,45,92);
-  machineView.active=true;machineView.tipOnly=!!restored?.tipOnly;machineView.tipZoom=THREE.MathUtils.clamp(Number.isFinite(restored?.tipZoom)?restored.tipZoom:1,.55,1.6);tipPreviewLast=-Infinity;
+  machineView.active=true;machineView.tipOnly=!!restored?.tipOnly;machineView.tipYaw=Number.isFinite(restored?.tipYaw)?restored.tipYaw:0;machineView.tipPitch=Number.isFinite(restored?.tipPitch)?restored.tipPitch:0;machineView.tipZoom=THREE.MathUtils.clamp(Number.isFinite(restored?.tipZoom)?restored.tipZoom:1,.55,1.6);tipPreviewLast=-Infinity;
   for(const glass of machine.cabGlass)glass.visible=false;
   camera.fov=machineView.fov;camera.near=.04;
  }else{
@@ -1448,9 +1443,9 @@ function setMachineView(active,restored=null){
  camera.updateProjectionMatrix();updateCabUI();updateCamera();
 }
 function lookInCab(dx,dy){
- if(machineView.tipOnly)return;
+ if(machineView.tipOnly){machineView.tipYaw=signedAngle(machineView.tipYaw-dx*.0058);machineView.tipPitch=THREE.MathUtils.clamp(machineView.tipPitch-dy*.0058,-1.05,1.05);updateCamera();return;}
  machineView.yaw=THREE.MathUtils.clamp(machineView.yaw-dx*.0058,-1.45,1.45);
- machineView.pitch=THREE.MathUtils.clamp(machineView.pitch+dy*.0058,-1.10,1.22);updateCamera();
+ machineView.pitch=THREE.MathUtils.clamp(machineView.pitch-dy*.0058,-1.10,1.22);updateCamera();
 }
 function zoomInCab(factor){
  if(machineView.tipOnly){machineView.tipZoom=THREE.MathUtils.clamp(machineView.tipZoom*factor,.55,1.6);return}
@@ -2114,7 +2109,7 @@ function syncMachine(){
 }
 function packMachine(){
  const m=machine;if(!m)return null;
- return {mode:m.mode,cameraView:machineView.active?{yaw:machineView.yaw,pitch:machineView.pitch,fov:machineView.fov,tipOnly:machineView.tipOnly,tipZoom:machineView.tipZoom}:null,p:m.root.position.toArray(),yaw:m.yaw,slew:m.slew,elev:m.elev,len:m.boomLength,rope:m.rope,ropeNominal:m.ropeNominal||2.7,side:0,toolY:0,thrust:0,ball:m.ballPos.toArray(),vel:m.ballVel.toArray()};
+ return {mode:m.mode,cameraView:machineView.active?{yaw:machineView.yaw,pitch:machineView.pitch,fov:machineView.fov,tipOnly:machineView.tipOnly,tipZoom:machineView.tipZoom,tipYaw:machineView.tipYaw,tipPitch:machineView.tipPitch}:null,p:m.root.position.toArray(),yaw:m.yaw,slew:m.slew,elev:m.elev,len:m.boomLength,rope:m.rope,ropeNominal:m.ropeNominal||2.7,side:0,toolY:0,thrust:0,ball:m.ballPos.toArray(),vel:m.ballVel.toArray()};
 }
 function restoreMachine(saved){
  const m=machine;if(!m||saved?.mode!==m.mode)return;
@@ -2282,7 +2277,7 @@ function signedAngle(a){return Math.atan2(Math.sin(a),Math.cos(a))}
 function screenGroundAxes(){
  if(machineView.active&&machine&&machineView.tipOnly){
   // Match the tip view's horizontal orientation, without relying on its downwards pitch.
-  const heading=machine.yaw+machine.slew;
+  const heading=machine.yaw+machine.slew+machineView.tipYaw;
   return {right:new THREE.Vector3(-Math.cos(heading),0,Math.sin(heading)),up:new THREE.Vector3(Math.sin(heading),0,Math.cos(heading))};
  }
  const heading=machineView.active&&machine?cabHeading()+Math.PI:angle;
