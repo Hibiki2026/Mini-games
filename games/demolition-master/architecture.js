@@ -60,13 +60,13 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
   if(kind==='solid'){return [make(0,base+h/2,w,h,mat,color,.18,tex)]}
   const door=kind==='door'||kind==='garage',big=kind==='shop'||kind==='glass',hole=w*(kind==='garage'?.82:door?.48:big?.84:kind==='wide'?.73:.56),bottom=door?0:big?.22:h*.31,top=door?h*.84:big?h*.91:h*.82,oh=top-bottom;
   const all=[make(-(w+hole)/4,base+h/2,(w-hole)/2,h,mat,color,.18,tex),make((w+hole)/4,base+h/2,(w-hole)/2,h,mat,color,.18,tex),make(0,base+bottom/2,hole,bottom,mat,color,.18,tex),make(0,base+(top+h)/2,hole,h-top,mat,color,.18,tex)];
-  all.push(make(0,base+bottom+oh/2,hole-.045,oh-.035,door?(kind==='garage'?'steel':'wood'):'glass',door?(kind==='garage'?0x9eabb0:0x74513c):0x86bcd5,.085,door?(kind==='garage'?'metal':'siding'):'glass'));
+  const closure=make(0,base+bottom+oh/2,hole-.045,oh-.035,door?(kind==='garage'?'steel':'wood'):'glass',door?(kind==='garage'?0x9eabb0:0x74513c):0x86bcd5,.085,door?(kind==='garage'?'metal':'siding'):'glass');if(closure&&door)closure.walkDoor=true;all.push(closure);
   if(!door){
    all.push(make(0,base+bottom+.025,hole,.055,'wood',trim,.20),make(0,base+top-.025,hole,.055,'wood',trim,.20));
    for(const s of [-1,1])all.push(make(s*(hole/2-.028),base+bottom+oh/2,.055,oh,'wood',trim,.20));
    if(hole>1)all.push(make(0,base+bottom+oh/2,.055,oh,'wood',trim,.18));
   }else if(kind==='door'){
-   const knob=make(hole*.33,base+oh*.49,.075,.075,'steel',0xd2b16c,.20);all.push(knob);
+   const knob=make(hole*.33,base+oh*.49,.075,.075,'steel',0xd2b16c,.20);if(knob)knob.walkDoor=true;all.push(knob);
   }
   return all.filter(Boolean);
  }
@@ -82,7 +82,7 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
  function flatShell(x,z,w,d,levels,h,wallColor,accent,opts={}){
   plotCount++;group++;
   const mat=opts.mat||'concrete',tex=opts.tex||'plaster',base=opts.base||.16;
-  P('floor',x,.075,z,w+.28,.15,d+.28,'concrete',0xbdbfb1,[],true);
+  P('floor',x,.075,z,w+.28,.15,d+.28,'concrete',0xbdbfb1,[],true).walkFloor=true;
   let prev=null,firstPosts=null,top=0,posts=[],decks=[],previousPosts=[];
   for(let f=0;f<levels;f++){
    const y=base+f*h;posts=[];
@@ -119,7 +119,7 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
     const table=P('floor',x+w*.23,y+.72,z+d*.15,1.0,.12,.65,'wood',0xa77a51,supports);
     for(const dx of [-.34,.34])for(const dz of [-.2,.2])P('pillar',x+w*.23+dx,y+.36,z+d*.15+dz,.085,.67,.085,'wood',0x8a6647,[table]);
    }
-   prev=floor(x,y+h,z,w,d,posts,opts.deckColor||0xdfdbce,mat==='wood'?'wood':'concrete');prev.minLinks=2;prev.isFrameDeck=true;decks.push(prev);top=y+h+.1;previousPosts=posts.slice();
+   prev=floor(x,y+h,z,w,d,posts,opts.deckColor||0xdfdbce,mat==='wood'?'wood':'concrete');prev.minLinks=2;prev.isFrameDeck=true;prev.walkFloor=true;decks.push(prev);top=y+h+.1;previousPosts=posts.slice();
   }
   if(opts.parapet)for(const s of [-1,1]){
    P('wall',x,top+.25,z+s*d/2,w,.45,.15,mat,accent,[prev]);P('wall',x+s*w/2,top+.25,z,.15,.45,d,mat,accent,[prev]);
@@ -170,7 +170,7 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
   return a;
  }
  function tower(x,z,w,d,n,glass,accent,shape='step'){
-  plotCount++;group++;P('floor',x,.09,z,w+.7,.18,d+.7,'concrete',0xbec2b9,[],true);
+  plotCount++;group++;P('floor',x,.09,z,w+.7,.18,d+.7,'concrete',0xbec2b9,[],true).walkFloor=true;
   let prev=null,first=null,top=0,previousPosts=[];
   for(let f=0;f<n;f++){
    if(shape==='step'&&(f===Math.floor(n*.55)||f===Math.floor(n*.82))){w*=.78;d*=.84;}
@@ -193,7 +193,7 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
     }
    }
    if(expanded&&f%2===0)furnishLevel(x,y+.10,z,w*.74,d*.72,prev?[prev]:posts,'office',f,false);
-   prev=floor(x,y+2.85,z,w,d,posts,accent);prev.minLinks=2;prev.isFrameDeck=true;top=y+2.95;previousPosts=posts.slice();
+   prev=floor(x,y+2.85,z,w,d,posts,accent);prev.minLinks=2;prev.isFrameDeck=true;prev.walkFloor=true;top=y+2.95;previousPosts=posts.slice();
   }
   const crown=P('wall',x,top+.65,z,w*.58,1.3,d*.55,'steel',accent,[prev],false,null,'metal');
   P('pillar',x,top+1.85,z,.16,1.6,.16,'steel',0xe1e8e8,[crown]);
@@ -781,7 +781,7 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
   for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
    const xx=x+(i+.5-nx/2)*w/nx,zz=z+(j+.5-nz/2)*d/nz;
    if(voidSpace&&Math.abs(xx-x)<voidSpace[0]/2&&Math.abs(zz-z)<voidSpace[1]/2)continue;
-   const a=P('floor',xx,y,zz,w/nx-.018,.30,d/nz-.018,'concrete',color,links,root);a.isFrameDeck=true;tiles.push(a);
+   const a=P('floor',xx,y,zz,w/nx-.018,.30,d/nz-.018,'concrete',color,links,root);a.isFrameDeck=true;a.walkFloor=true;tiles.push(a);
   }
   return tiles;
  }
@@ -842,7 +842,7 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
    const stairsX=x+w*.37,stairsZ=z-d*.32;
    const stringers=[];for(const side of [-1,1])stringers.push(beamBetween([stairsX+side*.40,y+.02,stairsZ-.23],[stairsX+side*.40,y+fh-.12,stairsZ+2.48],.25,'steel',0x7f8987,belowDeck));
    for(let j=0;j<9;j++){const yy=y+.14+(j+1)*(fh-.20)/9,zz=stairsZ+j*.28;
-    P('floor',stairsX,yy,zz,1.20,.20,.32,'concrete',0xb2b7af,stringers);}
+    P('floor',stairsX,yy,zz,1.20,.20,.32,'concrete',0xb2b7af,stringers).walkStair=true;}
    const yy=y+fh-.15;
    topDeck=slabTiles(x,yy,z,w,d,posts,accent,false,step,options.atrium&&f>=0&&f<above-1?[w*.25,d*.27]:null);
    belowDeck=topDeck;
