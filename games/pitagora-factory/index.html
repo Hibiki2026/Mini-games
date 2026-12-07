@@ -253,6 +253,7 @@ function generateCourse(){
 }
 el('generate').onclick=generateCourse;
 
-window.Pitagora3D={state,balls:()=>balls,place:(x,y,remove)=>editAt(x,y,remove),move:movePiece,canPlace:canPlaceAt,find:(x,y)=>find(x,y),getSelected:()=>selected,getAngle:()=>angle,toast};
+function loadPiecesSafely(pieces){if(!Array.isArray(pieces)||pieces.length>180||!pieces.every(validPiece))return false;snapshot();state.placed=pieces.map(p=>({...p}));balls=[];auto=false;renderUI();save();return true;}
+window.Pitagora3D={state,balls:()=>balls,place:(x,y,remove)=>editAt(x,y,remove),move:movePiece,loadPieces:loadPiecesSafely,canPlace:canPlaceAt,find:(x,y)=>find(x,y),getSelected:()=>selected,getAngle:()=>angle,toast};
 init();requestAnimationFrame(frame);setTimeout(()=>{if(api)refreshGallery()},700);
-</script><script type="module" src="three-view.js?v=3d-v7-art"></script></body></html>
+</script><script type="module" src="three-view.js?v=3d-v8-ipad-placement"></script></body></html>
