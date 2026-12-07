@@ -114,6 +114,8 @@ scene.add(new THREE.HemisphereLight(0xf1f9ff,0x7b9270,2.1));const light=new THRE
 const ground=new THREE.Mesh(new THREE.BoxGeometry(520,.5,520),new THREE.MeshStandardMaterial({color:0x729751,roughness:1}));ground.position.y=-.25;ground.receiveShadow=true;scene.add(ground);
 let excavation=null,terrainMeshes=[],cutHeight=null,basementLevel=0,remainingMode=false,remainingId=-1;
 const soilMat=new THREE.MeshStandardMaterial({color:0x94734f,roughness:1}),basementMat=new THREE.MeshStandardMaterial({color:0xa9a49b,roughness:.95});
+function waterAt(x,z,margin=0){return siteDecor.some(m=>m.material?.color?.getHex()===0x519bb3&&Math.abs(x-m.position.x)<=m.scale.x/2+margin&&Math.abs(z-m.position.z)<=m.scale.z/2+margin)}
+function dryLandNear(x,z,margin=0){for(let radius=0;radius<180;radius+=2){for(let j=0;j<24;j++){const a=j*Math.PI/12,xx=x+Math.cos(a)*radius,zz=z+Math.sin(a)*radius;if(!waterAt(xx,zz,margin)&&!inPit(xx,zz)&&!elements.some(p=>!p.broken&&worldBox(p).distanceToPoint(new THREE.Vector3(xx,1,zz))<margin+.4))return new THREE.Vector3(xx,0,zz)}}return new THREE.Vector3(x+200,0,z)}
 function inPit(x,z){return !!excavation&&x>=excavation.minX&&x<=excavation.maxX&&z>=excavation.minZ&&z<=excavation.maxZ}
 function terrainFloor(x,z){const p=excavation;return inPit(x,z)&&(!p.cover||x>=p.cover.minX&&x<=p.cover.maxX&&z>=p.cover.minZ&&z<=p.cover.maxZ)?-p.depth:0}
 function terrainSupport(box){const p=excavation;if(!p)return 0;const c=p.cover||p;return box.min.x>=c.minX-.03&&box.max.x<=c.maxX+.03&&box.min.z>=c.minZ-.03&&box.max.z<=c.maxZ+.03?-p.depth:0}
@@ -2071,7 +2073,7 @@ function resetMachinePosition(){
  const m=machine;if(!m)return;
  const bounds=new THREE.Box3();for(const p of elements)if(!p.broken)bounds.expandByObject(p.mesh);
  const z=bounds.isEmpty()?siteCenter.z+siteRadius*.5:bounds.max.z;
- m.root.position.set(siteCenter.x,0,Math.max(z,excavation?.maxZ||-Infinity)+Math.cos(.66)*m.baseLength+2.2);m.yaw=Math.PI;m.slew=0;m.elev=.66;m.boomLength=m.baseLength;m.rope=m.mode===7?2.7:0;m.side=0;m.toolY=0;m.thrust=0;m.driveSpeed=0;m.driveGear=1;m.driveHeading=null;m.ropeNominal=2.7;
+ m.root.position.set(siteCenter.x,0,Math.max(z,excavation?.maxZ||-Infinity)+Math.cos(.66)*m.baseLength+2.2);if(waterAt(m.root.position.x,m.root.position.z,1.6))m.root.position.copy(dryLandNear(m.root.position.x,m.root.position.z,1.8));m.yaw=Math.PI;m.slew=0;m.elev=.66;m.boomLength=m.baseLength;m.rope=m.mode===7?2.7:0;m.side=0;m.toolY=0;m.thrust=0;m.driveSpeed=0;m.driveGear=1;m.driveHeading=null;m.ropeNominal=2.7;
  const anchor=machinePose(m);m.lastAnchor=anchor.clone();m.ballPos.copy(anchor).add(new THREE.Vector3(0,-m.rope,0));m.ballPos.y=Math.max(terrainFloor(m.ballPos.x,m.ballPos.z)+m.radius+.08,m.ballPos.y);m.ballVel.set(0,0,0);m.ballContacts=new Map();m.lastBallHit=null;m.lastHead=m.mode===7?null:anchor.clone();m.rubbleMotion=null;m.cooldowns.clear();m.ramCooldowns?.clear();m.armCooldowns?.clear();
  m.head.position.copy(m.mode===7?m.ballPos:anchor);
  if(m.cable)positionCable(m,anchor);m.head.updateMatrixWorld(true);
@@ -2448,6 +2450,8 @@ function stepSwingBall(m,pivot,pivotVelocity,length,ropeRate,right,input,dt,brak
 }
 function updateMachine(dt){
  const m=machine;if(!m||dt<=0)return;
+ if(m.sink>0){m.sink+=dt;const drop=dt*3;m.root.position.y-=drop;m.head.position.y-=drop;m.ballPos.y-=drop;if(m.mode===7)positionCable(m,machinePose(m));if(m.sink>1.2){m.sink=0;resetMachinePosition();m.head.position.copy(m.mode===7?m.ballPos:m.lastAnchor);if(m.cable)positionCable(m,m.lastAnchor);saveGame();toast('重機を安全な陸地に戻した')}return;}
+ if(waterAt(m.root.position.x,m.root.position.z)){m.sink=.001;clearSticks();keys={};toast('重機が水没！ 陸地に戻ります');return;}
  const {drive,tool}=machineAxes(),brake=!!keys.b;
  const power=driveScreen(m,drive,dt,brake),tip=brake?{x:0,y:0}:tool;
  adjustCrane(m,dt,brake);
@@ -2594,7 +2598,7 @@ function safeWorkerSpot(x,z,height,span=2){
   const xx=x+dx,zz=z+dz,y=floorUnder(xx,zz,height+.10,height-span);
   if(!Number.isFinite(y))continue;
   const p=new THREE.Vector3(xx,y+.003,zz);
-  if(workerClear(p))return p;
+  if(workerClear(p)&&!waterAt(p.x,p.z,.3))return p;
  }return null;
 }
 function spawnWorkerSpot(m=null){
@@ -2611,7 +2615,7 @@ function spawnWorkerSpot(m=null){
  for(const x of [siteCenter.x,siteCenter.x+3,siteCenter.x-3]){
   const spot=safeWorkerSpot(x,z,.5,1);if(spot)return spot;
  }
- const x=siteCenter.x,z2=siteCenter.z+limit-1;return new THREE.Vector3(x,terrainFloor(x,z2),z2);
+ const x=siteCenter.x,z2=siteCenter.z+limit-1;return dryLandNear(x,z2,.6);
 }
 function createWorkerModel(){
  const root=new THREE.Group();scene.add(root);
@@ -2632,7 +2636,7 @@ function closeWalkDoors(){for(const p of worker.openDoors)if(!p.broken)p.mesh.vi
 function stopWorkerAction(){worker.action=false;worker.actionId=null;$('worker-action').classList.remove('pressed')}
 function resetWorker(){
  if(worker.active)setWorkerMode(false);
- worker.active=false;worker.vy=0;worker.grid=null;worker.grounded=false;worker.pos.set(0,0,0);closeWalkDoors();interiorMode=false;floorChoices=[];if(worker.model)worker.model.visible=false;updateFloorUI();
+ worker.active=false;worker.sink=0;worker.vy=0;worker.grid=null;worker.grounded=false;worker.pos.set(0,0,0);closeWalkDoors();interiorMode=false;floorChoices=[];if(worker.model)worker.model.visible=false;updateFloorUI();
 }
 function updateWorkerUI(){
  $('worker-panel').hidden=!worker.active;$('worker-reticle').hidden=!worker.active;
@@ -2724,6 +2728,7 @@ function updateWalkDoors(){
 }
 function updateWorker(dt){
  if(!worker.active)return;
+ if(worker.sink>0){worker.sink+=dt;worker.pos.y-=dt*2.2;if(worker.model)worker.model.position.copy(worker.pos);if(worker.sink>.85){worker.pos.copy(dryLandNear(worker.pos.x,worker.pos.z,.8));worker.sink=0;worker.vy=0;worker.grounded=true;closeWalkDoors();saveGame();toast('安全な陸地に戻った')}return;}
  const s=sticks.walk,key=(a,b)=>(keys[a]?1:0)-(keys[b]?1:0),input=s.id!==null?s:stickAxes(key('d','a'),key('w','s'));
  const forward=new THREE.Vector3(Math.sin(worker.yaw),0,Math.cos(worker.yaw)),right=new THREE.Vector3(-Math.cos(worker.yaw),0,Math.sin(worker.yaw));
  updateWalkDoors();
@@ -2751,6 +2756,7 @@ function updateWorker(dt){
  // Recover only if a collision places the player below the terrain, never suspend in air.
  const base=terrainFloor(worker.pos.x,worker.pos.z);
  if(worker.pos.y<base){worker.pos.y=base+.003;worker.vy=0;worker.grounded=true}
+ if(worker.pos.y<.12&&waterAt(worker.pos.x,worker.pos.z)){worker.sink=.001;clearSticks();keys={};toast('水没！ 陸地に戻ります');return;}
  if(worker.model){
   worker.model.position.copy(worker.pos);worker.model.rotation.y=worker.yaw;worker.model.visible=worker.third;
   worker.walkPhase+=moved?dt*10:0;
