@@ -220,8 +220,8 @@ save.level=Math.max(0,Math.min(campaign.stages.length-1,save.level));
 stage=Math.min(stage,campaign.stages.length-1);
 // Per-part coordinates are incompatible with the expanded geometry. Preserve company progress.
 if(save.site&&save.site.layoutVersion!==6){if(save.site.finished)stage=Math.min(save.level,save.unlocked);save.site=null;}
-function disposeSite(){resetWorker();groundDecor=null;clearTerrain();remainingMode=false;remainingId=-1;stressedCount=0;stressElapsed=0;removeMachine();if(advanceTimer)clearTimeout(advanceTimer);advanceTimer=null;motionBodies=[];supportOrder=[];supportDirty=true;pending.clear();falling=[];for(const m of siteDecor){scene.remove(m);m.material.dispose()}siteDecor=[];siteBuildings=[];for(const a of [...projectiles,...charges])scene.remove(a.mesh);projectiles=[];charges=[];for(const fx of blastEffects)scene.remove(fx.mesh);blastEffects=[];fineDustValue=0;fineDustCount=0;for(let p of elements){scene.remove(p.mesh);p.uniqueTexture?.dispose();p.chipGeometry?.dispose();p.mesh.material.dispose()}clearDebris();for(let d of dust){scene.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose()}elements=[];rubble=[];dust=[];selected=null;total=0;removed=0;finished=false;earned=0}
-function saveGame(){if(!elements.length)return;let states=elements.map(p=>({broken:p.broken,hp:p.hp,x:p.mesh.position.x,y:p.mesh.position.y,z:p.mesh.position.z,q:p.mesh.quaternion.toArray(),falling:!!p.falling,velocity:p.body?.v.y||p.vy||0,chips:p.chips?.length?p.chips:undefined,loose:p.forceLoose||undefined,strain:p.strain||undefined}));const debris=rubble.map(packDebris);const piles=packPiles();const settled=packSettled();save.site={stage,layoutVersion,grainSize:GRAIN_SIZE,machineState:packMachine(),workerState:packWorker(),states,debris,piles,settled,earned,finished,fineDustValue,fineDustCount,bodies:motionBodies.map(b=>({ids:b.parts.filter(p=>!p.broken).map(p=>p.id),v:b.v.toArray(),axis:b.axis.toArray(),omega:b.omega})),charges:charges.map(b=>({position:b.mesh.position.toArray(),attached:b.attached?.mesh?.userData?.part?elements.indexOf(b.attached):null}))};try{localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e){try{localStorage.removeItem('factory.demolitionMaster.v1');localStorage.removeItem('factory.demolitionMaster.curated.v1');localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e2){return false}}}
+function disposeSite(){resetWorker();groundDecor=null;clearTerrain();remainingMode=false;remainingId=-1;stressedCount=0;stressElapsed=0;removeMachine();if(advanceTimer)clearTimeout(advanceTimer);advanceTimer=null;motionBodies=[];supportOrder=[];supportDirty=true;pending.clear();falling=[];for(const m of siteDecor){scene.remove(m);m.material.dispose()}siteDecor=[];siteBuildings=[];for(const a of [...projectiles,...charges])removeBombMesh(a.mesh);projectiles=[];charges=[];specialJobs=[];for(const fx of blastEffects)scene.remove(fx.mesh);blastEffects=[];fineDustValue=0;fineDustCount=0;for(let p of elements){scene.remove(p.mesh);p.uniqueTexture?.dispose();p.chipGeometry?.dispose();p.mesh.material.dispose()}clearDebris();for(let d of dust){scene.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose()}elements=[];rubble=[];dust=[];selected=null;total=0;removed=0;finished=false;earned=0}
+function saveGame(){if(!elements.length)return;let states=elements.map(p=>({broken:p.broken,hp:p.hp,x:p.mesh.position.x,y:p.mesh.position.y,z:p.mesh.position.z,q:p.mesh.quaternion.toArray(),falling:!!p.falling,velocity:p.body?.v.y||p.vy||0,chips:p.chips?.length?p.chips:undefined,loose:p.forceLoose||undefined,strain:p.strain||undefined}));const debris=rubble.map(packDebris);const piles=packPiles();const settled=packSettled();save.site={stage,layoutVersion,grainSize:GRAIN_SIZE,machineState:packMachine(),workerState:packWorker(),states,debris,piles,settled,earned,finished,fineDustValue,fineDustCount,bodies:motionBodies.map(b=>({ids:b.parts.filter(p=>!p.broken).map(p=>p.id),v:b.v.toArray(),axis:b.axis.toArray(),omega:b.omega})),charges:charges.map(packBomb),projectiles:projectiles.map(packBomb),specialJobs:specialJobs.map(j=>({id:j.id,ids:j.ids.slice()}))};try{localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e){try{localStorage.removeItem('factory.demolitionMaster.v1');localStorage.removeItem('factory.demolitionMaster.curated.v1');localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e2){return false}}}
 function loadStage(i,resume=true){
  renderer.shadowMap.needsUpdate=true;
  if(!Number.isInteger(i)||i<0||i>=campaign.stages.length||i>save.unlocked)return;
@@ -249,7 +249,7 @@ siteBottom=Math.min(0,bounds.min.y,excavation?-excavation.depth:0);siteTop=Math.
  const halfFov=Math.min(camera.fov*Math.PI/360,Math.atan(Math.tan(camera.fov*Math.PI/360)*aspect));
  fitDistance=Math.max(8,boundsSize.length()*.5/Math.sin(halfFov)*1.12);
  target.copy(siteCenter);dist=fitDistance;tilt=.31;angle=.68;updateCamera();
-if(oldSite){let st=oldSite;elements.forEach((p,j)=>{if(st.states?.[j]){p.hp=st.states[j].hp;if(Number.isFinite(st.states[j].y))p.mesh.position.y=st.states[j].y;if(Number.isFinite(st.states[j].x))p.mesh.position.x=st.states[j].x;if(Number.isFinite(st.states[j].z))p.mesh.position.z=st.states[j].z;if(Array.isArray(st.states[j].q))p.mesh.quaternion.fromArray(st.states[j].q);if(!st.states[j].broken&&st.states[j].chips?.length)restoreChips(p,st.states[j].chips);if(st.states[j].loose)p.forceLoose=true;if(Number.isFinite(st.states[j].strain))p.strain=st.states[j].strain;if(st.states[j].falling){p.falling=true;p.vy=st.states[j].velocity||0;falling.push(p)}if(st.states[j].broken){p.broken=true;scene.remove(p.mesh);removed++}}});if(Array.isArray(st.debris))st.debris.forEach(a=>restoreDebris(a,st.grainSize));restorePiles(st.piles,st.grainSize);restoreSettled(st.settled);earned=st.earned||0;finished=!!st.finished&&removed===total;if(Array.isArray(st.charges))for(const ch of st.charges.slice(0,16)){const bomb=createBombMesh('sticky');bomb.position.fromArray(ch.position);let attached=Number.isInteger(ch.attached)?elements[ch.attached]:null;if(attached?.broken)attached=null;charges.push({mesh:bomb,attached,offset:attached?bomb.position.clone().sub(attached.mesh.position):null})}}
+if(oldSite){let st=oldSite;elements.forEach((p,j)=>{if(st.states?.[j]){p.hp=st.states[j].hp;if(Number.isFinite(st.states[j].y))p.mesh.position.y=st.states[j].y;if(Number.isFinite(st.states[j].x))p.mesh.position.x=st.states[j].x;if(Number.isFinite(st.states[j].z))p.mesh.position.z=st.states[j].z;if(Array.isArray(st.states[j].q))p.mesh.quaternion.fromArray(st.states[j].q);if(!st.states[j].broken&&st.states[j].chips?.length)restoreChips(p,st.states[j].chips);if(st.states[j].loose)p.forceLoose=true;if(Number.isFinite(st.states[j].strain))p.strain=st.states[j].strain;if(st.states[j].falling){p.falling=true;p.vy=st.states[j].velocity||0;falling.push(p)}if(st.states[j].broken){p.broken=true;scene.remove(p.mesh);removed++}}});if(Array.isArray(st.debris))st.debris.forEach(a=>restoreDebris(a,st.grainSize));restorePiles(st.piles,st.grainSize);restoreSettled(st.settled);earned=st.earned||0;finished=!!st.finished&&removed===total;if(Array.isArray(st.charges))for(const ch of st.charges.slice(0,16))restoreBomb(ch,true);if(Array.isArray(st.projectiles))for(const b of st.projectiles.slice(0,8))restoreBomb(b,false);if(Array.isArray(st.specialJobs))specialJobs=st.specialJobs.slice(0,16).filter(j=>bombTool(j.id)?.single&&Array.isArray(j.ids)).map(j=>({id:j.id,ids:j.ids.filter(id=>Number.isInteger(id)&&elements[id])}));}
 restoreBodies(oldSite);
 supportDirty=true;recompute();updateHud();refreshTools();if(oldSite?.workerState?.active&&oldSite.machineState&&!machine&&save.owned.includes(oldSite.machineState.mode))newMachine(oldSite.machineState.mode);restoreMachine(oldSite?.machineState);restoreWorker(oldSite?.workerState);applyCutaway();showRemaining();saveGame()}
 function spawnDust(x,y,z,count,color){if(dust.length>=85)return;count=Math.min(count,85-dust.length);for(let i=0;i<count;i++){let size=rnd(.08,.27),m=new THREE.Mesh(new THREE.SphereGeometry(1,4,3),new THREE.MeshBasicMaterial({color,transparent:true,opacity:rnd(.25,.6),depthWrite:false}));m.position.set(x+rnd(-.8,.8),y+rnd(-.4,.4),z+rnd(-.8,.8));m.scale.setScalar(size);scene.add(m);dust.push({mesh:m,v:new THREE.Vector3(rnd(-2,2),rnd(.2,2),rnd(-2,2)),life:rnd(.5,1.8)})}}
@@ -633,13 +633,13 @@ function renderGroundPiles(){
  for(const g of aggregateVisuals.values())for(const v of g.records)draw(v,.9);
  for(const m of materials)finishBatch(settledBatches[m],counts[m]);
 }
-function fracture(p,force=1){
+function fracture(p,force=1,sampleLimit=260){
  if(p.broken)return;
  if(!(p.mass>1e-10)){finishChippedPart(p);return}
  p.falling=false;p.broken=true;p.hp=0;removed++;scene.remove(p.mesh);
  const volume=p.mass/MAT[p.material].weight;
  // Sample the volume into small, widely distributed clouds; each cloud accounts for its fine grains.
- const cell=.255,count=Math.max(1,Math.min(260,Math.ceil(volume/(cell*cell*cell))));
+ const cell=.255,count=Math.max(1,Math.min(sampleLimit,Math.ceil(volume/(cell*cell*cell))));
  const density=Math.cbrt(count/Math.max(.0001,p.w*p.h*p.d));
  const nx=Math.max(1,Math.round(p.w*density)),ny=Math.max(1,Math.round(p.h*density)),nz=Math.max(1,Math.round(p.d*density));
  const points=[];
@@ -1238,7 +1238,7 @@ function updateFalling(dt){
 const pending=new Set();
 function updateBombPanel(){
  const count=charges.length;
- $('bomb-panel').hidden=!(save.tool===3||count>0);
+ $('bomb-panel').hidden=!(bombTool(save.tool)?.sticky||count>0);
  $('detonate').disabled=count===0;
  $('detonate').textContent=count?'💥 起爆する ('+count+'個)':'💥 起爆する';
  $('bomb-label').textContent='🧲 粘着爆弾　設置：'+count+'個';
@@ -1272,7 +1272,7 @@ function buyTool(i){
  if(save.money<TOOLS[i][1]){toast('資金が足りない');return false}
  if(b?.single&&stockOf(i)>=999){toast('所持数が上限です');return false}
  save.money-=TOOLS[i][1];
- if(b?.single)save.stock[i]=stockOf(i)+1;else if(!save.owned.includes(i))save.owned.push(i);
+ if(b?.single){if(!save.stock)save.stock={};save.stock[i]=stockOf(i)+1;}else if(!save.owned.includes(i))save.owned.push(i);
  return selectTool(i);
 }
 function refreshTools(){
@@ -1441,10 +1441,72 @@ $('camera-all').onclick=()=>{
  tilt=.28;angle=.7;updateCamera();
 };
 const mouse={x:0,y:0};function pick(x,y){let rect=renderer.domElement.getBoundingClientRect();pointer.set((x-rect.left)/rect.width*2-1,-(y-rect.top)/rect.height*2+1);ray.far=Infinity;ray.setFromCamera(pointer,camera);let hits=ray.intersectObjects(elements.filter(p=>!p.broken&&p.mesh.visible).map(p=>p.mesh));return hits[0]?.object?.userData?.part||null}
-const bombGeometry=new THREE.SphereGeometry(.19,12,8);
+// Fictional game-prop models rebuilt from the two concept silhouettes.
+const bombGeo={ball:new THREE.SphereGeometry(1,20,14),hex:new THREE.CylinderGeometry(1,1,1,6),round:new THREE.CylinderGeometry(1,1,1,20),box:GEO,ring:new THREE.TorusGeometry(1,.065,8,28)};
+const bombMats=new Map();
+function bombMaterial(color,metalness=.35){const key=color+':'+metalness;if(!bombMats.has(key))bombMats.set(key,new THREE.MeshStandardMaterial({color,roughness:.48,metalness}));return bombMats.get(key)}
 function createBombMesh(type){
- const mesh=new THREE.Mesh(bombGeometry,new THREE.MeshStandardMaterial({color:type==='sticky'?0x42d7cb:0xef6d45,roughness:.42,metalness:.35,emissive:type==='sticky'?0x067a73:0x873111,emissiveIntensity:.3}));
- mesh.castShadow=true;scene.add(mesh);return mesh;
+ const id=typeof type==='number'&&bombTool(type)?type:type==='sticky'?3:2,spec=bombTool(id),root=new THREE.Group();
+ const glow=new THREE.MeshStandardMaterial({color:spec.light,emissive:spec.light,emissiveIntensity:.85,roughness:.34,metalness:.20});
+ function add(geo,x,y,z,sx,sy,sz,color,rotation=null,lit=false){
+  const m=new THREE.Mesh(bombGeo[geo],lit?glow:bombMaterial(color));m.position.set(x,y,z);m.scale.set(sx,sy,sz);if(rotation)m.rotation.set(...rotation);root.add(m);return m;
+ }
+ const dark=0x303846,silver=0xadb9c3;
+ if(!spec.sticky){
+  add('ball',0,0,0,.26,.26,.26,spec.color);
+  add('round',0,0,0,.263,.084,.263,dark);
+  add('round',0,0,0,.269,.035,.269,spec.light,null,true);
+  for(const side of [-1,1]){
+   add('round',0,side*.235,0,.131,.057,.131,dark);
+   add('ring',0,side*.266,0,.091,.091,.091,spec.light,[Math.PI/2,0,0],true);
+   for(let k=0;k<4;k++){const t=k*Math.PI/2+.35;const p=add('box',Math.sin(t)*.231,side*.115,Math.cos(t)*.231,.125,.13,.057,dark);p.rotation.y=t;p.rotation.x=-side*.30}
+  }
+ }else{
+  add('hex',0,-.055,0,.31,.14,.31,dark);
+  add('hex',0,.024,0,.29,.16,.29,spec.color);
+  add('hex',0,.115,0,.218,.055,.218,silver);
+  add('hex',0,.148,0,.169,.025,.169,dark);
+  add('hex',0,.164,0,.105,.029,.105,spec.light,null,true);
+  for(let i=0;i<6;i++){
+   const t=(i+.5)*Math.PI/3;
+   const p=add('box',Math.sin(t)*.265,0,Math.cos(t)*.265,.125,.13,.055,dark);p.rotation.y=t;
+   add('round',Math.sin(t)*.24,.104,Math.cos(t)*.24,.047,.036,.047,silver);
+  }
+ }
+ root.scale.setScalar(1+(spec.tier||0)*.13);root.userData.bombId=id;root.userData.glow=glow;
+ scene.add(root);return root;
+}
+function removeBombMesh(mesh){scene.remove(mesh);mesh.userData.glow?.dispose()}
+function pulseBomb(mesh,energy){if(mesh.userData.glow)mesh.userData.glow.emissiveIntensity=energy}
+function packBomb(b){return {id:b.id??b.mesh.userData.bombId,p:b.mesh.position.toArray(),q:b.mesh.quaternion.toArray(),v:b.velocity?.toArray(),ttl:b.ttl,attached:b.attached?.id??null,local:b.local?.toArray(),localQ:b.localQ?.toArray()}}
+function restoreBomb(a,charge=false){
+ if(!a||!Array.isArray(a.p??a.position)||(a.p??a.position).length!==3||!(a.p??a.position).every(Number.isFinite))return;
+ const id=bombTool(a.id)?a.id:charge?3:2,spec=bombTool(id),mesh=createBombMesh(id);mesh.position.fromArray(a.p??a.position);
+ if(Array.isArray(a.q)&&a.q.length===4&&a.q.every(Number.isFinite))mesh.quaternion.fromArray(a.q).normalize();
+ let attached=charge&&Number.isInteger(a.attached)?elements[a.attached]:null;if(attached?.broken)attached=null;
+ const v=new THREE.Vector3();if(Array.isArray(a.v)&&a.v.length===3&&a.v.every(Number.isFinite))v.fromArray(a.v);
+ if(charge){
+  const local=attached?(Array.isArray(a.local)?new THREE.Vector3(...a.local):mesh.position.clone().sub(attached.mesh.position).applyQuaternion(attached.mesh.quaternion.clone().invert())):null;
+  const localQ=attached?(Array.isArray(a.localQ)?new THREE.Quaternion(...a.localQ):attached.mesh.quaternion.clone().invert().multiply(mesh.quaternion)):null;
+  charges.push({mesh,id,attached,local,localQ,velocity:v});
+ }else projectiles.push({mesh,id,velocity:v,sticky:spec.sticky,ttl:Math.max(.1,Math.min(5,a.ttl||3.5)),age:0});
+}
+let specialJobs=[];
+function queueSpecialBlast(center,id){
+ const spec=bombTool(id);if(!spec?.single)return;
+ // Purely fictional game effect: select a fraction of remaining destructible game objects.
+ const alive=elements.filter(p=>!p.broken);
+ alive.sort((a,b)=>a.mesh.position.distanceToSquared(center)-b.mesh.position.distanceToSquared(center));
+ const fraction=[0,.14,.47,.88][spec.tier],count=Math.max(1,Math.ceil(alive.length*fraction));
+ const ids=alive.slice(0,count).map(p=>p.id);
+ const r=Math.max(2,Math.min(12,siteRadius*.20*(spec.tier+1)));
+ explosionVisual(center,r);specialJobs.push({id,ids});hudDirty=true;saveGame();
+}
+function updateSpecialJobs(){
+ if(!specialJobs.length||frame%4!==0)return;
+ const job=specialJobs[0];let n=0;
+ while(job.ids.length&&n<12){const p=elements[job.ids.shift()];if(p&&!p.broken){fracture(p,.58,14);n++}}
+ if(!job.ids.length){specialJobs.shift();toast('特殊解体パルスの処理完了');saveGame()}
 }
 // Coarse local fracture cells. Visible open geometry, not a painted damage mark.
 function chipCenter(g,index){
@@ -1552,21 +1614,21 @@ function castAt(clientX,clientY){
  return hits[0]||null;
 }
 function throwBomb(x,y){
- const sticky=save.tool===3;
- if(projectiles.length>=8||charges.length>=16){toast('爆弾が多すぎる！ 先に起爆してね');return}
+ const id=save.tool,spec=bombTool(id);
+ if(!spec)return false;
+ if(spec.single&&stockOf(id)<1){toast('所持数が0個です。道具ショップで1個購入してね');return false}
+ if(projectiles.length>=8||charges.length>=16){toast('設置・飛行中の爆弾が多すぎる！');return false}
  const rect=renderer.domElement.getBoundingClientRect();
  pointer.set((x-rect.left)/rect.width*2-1,-(y-rect.top)/rect.height*2+1);
- ray.setFromCamera(pointer,camera);
- const dir=ray.ray.direction.clone();
- const start=camera.position.clone().addScaledVector(dir,1.6);
- // Throw toward the aimed component with gravity, not an instant remote HP change.
+ camera.updateMatrixWorld();ray.setFromCamera(pointer,camera);
+ const dir=ray.ray.direction.clone(),start=camera.position.clone().addScaledVector(dir,1.6);
  const hit=castAt(x,y),aim=hit?hit.point.clone():start.clone().addScaledVector(dir,Math.min(22,dist));
  const distance=start.distanceTo(aim),travel=Math.max(.28,Math.min(1.1,distance/24));
- const velocity=aim.clone().sub(start).divideScalar(travel);
- velocity.y+=9*travel*.5;
- const mesh=createBombMesh(sticky?'sticky':'impact');mesh.position.copy(start);
- projectiles.push({mesh,velocity,sticky,ttl:3.5,age:0});
- toast(sticky?'粘着爆弾を投げた！ 命中したら起爆ボタン':'衝突爆弾を投げた！');
+ const velocity=aim.clone().sub(start).divideScalar(travel);velocity.y+=9*travel*.5;
+ const mesh=createBombMesh(id);mesh.position.copy(start);
+ projectiles.push({mesh,id,velocity,sticky:spec.sticky,ttl:3.5,age:0});
+ if(spec.single){save.stock[id]=stockOf(id)-1;refreshTools();updateHud();$('target').textContent='使い切り・残り '+stockOf(id)+' 個 ｜ '+spec.desc}
+ saveGame();toast(spec.sticky?'設置型を投げた！ 命中したら起爆ボタン':'衝突型を投げた！');return true;
 }
 function explosionVisual(center,radius){
  const shell=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),new THREE.MeshBasicMaterial({color:0xffbd67,transparent:true,opacity:.42,depthWrite:false,side:THREE.DoubleSide}));
@@ -1581,7 +1643,7 @@ function explosionVisual(center,radius){
   spawnDust(center.x+Math.cos(phi)*rr,center.y+u*rr*.65,center.z+Math.sin(phi)*rr,1,i%4===0?0xf1a657:0xb6b2a8);
  }
 }
-function explodeAt(position,radius=2.35){
+function explodeAt(position,radius=2.35,power=1){
  const center=position.clone();
  explosionVisual(center,radius);
  // Only move pre-existing rubble. Freshly removed material gets one small
@@ -1603,8 +1665,8 @@ function explodeAt(position,radius=2.35){
   if(p.broken)continue;
   const material=p.material==='steel'?.68:p.material==='concrete'?.88:p.material==='glass'?1.18:1;
   const strength=Math.pow(t,1.45),sticky=radius>2.5?1.12:1;
-  const cut=(.15+.78*strength)*material*sticky;
-  const depth=(.09+.48*strength)*material*sticky;
+  const cut=(.15+.78*strength)*material*sticky*Math.sqrt(power);
+  const depth=(.09+.48*strength)*material*sticky*power;
   chipAt(p,hit.point,hit.localNormal,cut,depth,.46+.12*t);
  }
  supportDirty=true;hudDirty=true;updateHud();saveGame();
@@ -1618,50 +1680,55 @@ function updateBlastEffects(dt){
   fx.mesh.material.opacity=(fx.ring?.7:.38)*(1-t)*(1-t);
  }
 }
+function detonateBomb(b,position){
+ const spec=bombTool(b.id??b.mesh.userData.bombId)||BOMB_TOOLS[2];
+ removeBombMesh(b.mesh);
+ if(spec.single)queueSpecialBlast(position,spec===BOMB_TOOLS[b.id]?b.id:b.mesh.userData.bombId);
+ else explodeAt(position,spec.radius,spec.power);
+}
 function updateBombs(dt){
  for(let i=projectiles.length-1;i>=0;i--){
   const b=projectiles[i],prev=b.mesh.position.clone();
-  b.age+=dt;b.ttl-=dt;
-  b.velocity.y-=9*dt;
-  const delta=b.velocity.clone().multiplyScalar(dt);
-  const distance=delta.length(),heading=delta.clone().normalize();
-  ray.set(prev,heading);ray.far=distance+.22;
-  const hit=ray.intersectObjects(elements.filter(p=>!p.broken).map(p=>p.mesh),false)[0];
-  b.mesh.position.add(delta);
+  b.age+=dt;b.ttl-=dt;b.velocity.y-=9*dt;
+  const delta=b.velocity.clone().multiplyScalar(dt),distance=delta.length();
+  ray.set(prev,delta.clone().normalize());ray.far=distance+.22;
+  const sweep=new THREE.Box3().setFromPoints([prev,prev.clone().add(delta)]).expandByScalar(.30);
+  const targets=[];for(const p of elements){if(p.broken)continue;const broad=(p.boundRadius??(p.boundRadius=Math.hypot(p.w,p.h,p.d)*.5))+.4;if(sweep.distanceToPoint(p.mesh.position)>broad)continue;p.mesh.updateMatrixWorld(true);targets.push(p.mesh)}
+  const hit=ray.intersectObjects(targets,false)[0];b.mesh.position.add(delta);
   b.mesh.rotation.x+=dt*7;b.mesh.rotation.z+=dt*4;
   const groundLevel=terrainFloor(b.mesh.position.x,b.mesh.position.z),ground=b.mesh.position.y<=groundLevel+.19;
   if(hit||ground||b.ttl<=0){
-   const target=hit?.object?.userData?.part||null;
-   const pos=hit?hit.point.clone():b.mesh.position.clone();
-   if(ground)pos.y=groundLevel+.2;
-   projectiles.splice(i,1);
-   if(b.sticky&&b.ttl>0){
-    b.mesh.position.copy(pos);
-    const offset=target?pos.clone().sub(target.mesh.position):null;
-    b.mesh.material.emissiveIntensity=.8;
-    charges.push({mesh:b.mesh,attached:target,offset});
-    updateBombPanel();saveGame();
-    toast('粘着爆弾を設置！ 画面の赤い「起爆する」を押そう');
-   }else{
-    scene.remove(b.mesh);
-    explodeAt(pos,b.sticky?2.8:2.35);
-   }
+   const target=hit?.object?.userData?.part||null,pos=hit?hit.point.clone():b.mesh.position.clone();
+   if(ground&&!hit)pos.y=groundLevel+.18;projectiles.splice(i,1);
+   if(b.sticky){
+    const normal=hit?.face?.normal.clone().applyQuaternion(target.mesh.quaternion)||new THREE.Vector3(0,1,0);
+    b.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),normal);b.mesh.position.copy(pos).addScaledVector(normal,.08);
+    const local=target?b.mesh.position.clone().sub(target.mesh.position).applyQuaternion(target.mesh.quaternion.clone().invert()):null;
+    const localQ=target?target.mesh.quaternion.clone().invert().multiply(b.mesh.quaternion):null;
+    charges.push({mesh:b.mesh,id:b.id,attached:target,local,localQ,velocity:new THREE.Vector3()});
+    updateBombPanel();saveGame();toast('設置完了！ 赤い起爆ボタンで起爆');
+   }else detonateBomb(b,pos);
   }
  }
  for(const b of charges){
-  if(b.attached&&!b.attached.broken)b.mesh.position.copy(b.attached.mesh.position).add(b.offset);
-  else b.attached=null;
-  b.mesh.material.emissiveIntensity=.3+.4*Math.sin(performance.now()*.007);
+  if(b.attached&&!b.attached.broken){
+   const at=b.local.clone().applyQuaternion(b.attached.mesh.quaternion).add(b.attached.mesh.position);
+   // A charge detaches if the surface it was placed on was chipped away.
+   if(!spherePartContact(b.attached,at,.18)){b.attached=null;b.local=null;b.localQ=null}
+   else{b.mesh.position.copy(at);b.mesh.quaternion.copy(b.attached.mesh.quaternion).multiply(b.localQ)}
+  }else b.attached=null;
+  if(!b.attached){
+   const p=b.mesh.position,old=p.y;b.velocity.y-=15*dt;p.y+=b.velocity.y*dt;
+   const ground=terrainFloor(p.x,p.z)+.18;
+   if(p.y<=ground){p.y=ground;b.velocity.y=0;b.mesh.quaternion.identity()}
+  }
+  pulseBomb(b.mesh,.55+.4*Math.sin(performance.now()*.007));
  }
 }
 $('detonate').onclick=()=>{
- if(!charges.length)return;
- const items=charges.splice(0);
- const positions=items.map(b=>b.mesh.position.clone());
- for(const b of items)scene.remove(b.mesh);
- for(const pos of positions)explodeAt(pos,2.8);
- toast(positions.length+'個の爆弾を起爆！');
- updateHud();saveGame();
+ if(!charges.length)return;const items=charges.splice(0);
+ for(const b of items)detonateBomb(b,b.mesh.position.clone());
+ toast(items.length+'個の爆弾を起爆！');updateHud();saveGame();
 };
 function safeFocusPoint(point){
  // Reject way-off-site points: otherwise zooming toward the sky can move the whole site off-screen.
@@ -2374,7 +2441,7 @@ function goNextStage(){
  toast('新しい現場：'+stageName(next));
 }
 function advanceIfClean(){
- if(removed!==total||rubble.length!==0||fineDustCount!==0||advanceTimer||(finished&&stage+1>=campaign.stages.length))return;
+ if(removed!==total||rubble.length!==0||fineDustCount!==0||specialJobs.length||projectiles.length||charges.length||advanceTimer||(finished&&stage+1>=campaign.stages.length))return;
  if(!finished){
    finished=true;
    const alreadyCleared=(save.cleared||[]).includes(stage);
@@ -2421,7 +2488,7 @@ function adaptGraphics(raw){
  else if(fps>48){if(++perfFast>=4){next=Math.min(maxPixelRatio,old+.1);perfFast=0}}else perfFast=0;
  if(Math.abs(next-old)>.01)renderer.setPixelRatio(next);
 }
-function tick(){requestAnimationFrame(tick);const raw=clock.getDelta();adaptGraphics(raw);let dt=Math.min(.05,raw);frame++;processTouchGesture();if(held&&pointers.size===1&&performance.now()-downAt>160&&handTool(save.tool)?.hold)hit(selected,dt);updateMachine(dt);updateBombs(dt);updateBlastEffects(dt);
+function tick(){requestAnimationFrame(tick);const raw=clock.getDelta();adaptGraphics(raw);let dt=Math.min(.05,raw);frame++;processTouchGesture();if(held&&pointers.size===1&&performance.now()-downAt>160&&handTool(save.tool)?.hold)hit(selected,dt);updateMachine(dt);updateBombs(dt);updateSpecialJobs();updateBlastEffects(dt);
 if(supportDirty)recompute();updateStructuralStress(dt);if(frame%6===0){if(pending.size){let batch=[...pending].slice(0,24);batch.forEach(p=>{pending.delete(p);fracture(p,1.3)});recompute()}if(removed===total&&(rubble.length||fineDustCount)&&performance.now()-lastWarn>7000){lastWarn=performance.now();toast('⚠️ 破壊100%！ がれきを回収してね')}if(removed===total&&!rubble.length&&!fineDustCount)advanceIfClean()}
 updateFalling(dt);
 if(supportDirty)recompute();
