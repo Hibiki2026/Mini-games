@@ -2656,7 +2656,7 @@ function setWorkerMode(active,restored=null){
   let spot=null;
   if(Array.isArray(old)&&old.length===3&&old.every(Number.isFinite))spot=safeWorkerSpot(old[0],old[2],old[1]+.08,.6);
   worker.pos.copy(spot||spawnWorkerSpot(machine));
-  worker.yaw=Number.isFinite(restored?.yaw)?restored.yaw:Math.PI;worker.pitch=THREE.MathUtils.clamp(Number.isFinite(restored?.pitch)?restored.pitch:0,-1.20,1.20);worker.face=worker.yaw;
+  worker.yaw=Number.isFinite(restored?.yaw)?restored.yaw:Math.PI;worker.pitch=THREE.MathUtils.clamp(Number.isFinite(restored?.pitch)?restored.pitch:0,-Math.PI/2,Math.PI/2);worker.face=worker.yaw;
   camera.fov=74;camera.near=.035;
   if(!worker.model)worker.model=createWorkerModel();
   $('machine-panel').hidden=true;worker.model.visible=worker.third;
@@ -2676,7 +2676,7 @@ function workerDirection(){
  return new THREE.Vector3(Math.sin(worker.yaw)*Math.cos(worker.pitch),Math.sin(worker.pitch),Math.cos(worker.yaw)*Math.cos(worker.pitch))
 }
 function lookWorker(dx,dy){
- worker.yaw-=dx*.0058;worker.pitch=THREE.MathUtils.clamp(worker.pitch-dy*.0058,-1.20,1.20);updateWorkerCamera();
+ worker.yaw-=dx*.0058;worker.pitch=THREE.MathUtils.clamp(worker.pitch-dy*.0058,-Math.PI/2,Math.PI/2);updateWorkerCamera();
 }
 function workerEye(){return worker.pos.clone().add(new THREE.Vector3(0,1.60,0))}
 function workerAim(max=3.0){
@@ -2704,7 +2704,7 @@ function updateWorkerCamera(){
   }
   camera.position.addScaledVector(behind,dist/len);
  }
- camera.lookAt(eye.clone().addScaledVector(dir,4));camera.updateMatrixWorld();
+ if(!worker.third){const right=new THREE.Vector3(-Math.cos(worker.yaw),0,Math.sin(worker.yaw));const up=new THREE.Vector3().crossVectors(right,dir).normalize();const basis=new THREE.Matrix4().makeBasis(right,up,dir.clone().negate());camera.quaternion.setFromRotationMatrix(basis);}else camera.lookAt(eye.clone().addScaledVector(dir,4));camera.updateMatrixWorld();
 }
 function workerJump(){if(!worker.active||!worker.grounded)return;worker.vy=5.3;worker.grounded=false;}
 function workerStrike(){
