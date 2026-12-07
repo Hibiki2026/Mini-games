@@ -407,6 +407,237 @@ export function createCampaign(THREE, part, scene, addDecor) {
    }prev=row;
   }
  }
+ // Additional individually designed sites; all destructible components have explicit supports.
+ function stiltCabin(x,z,w,d,wall,roofColor){
+  group++;const supports=[];
+  for(const sx of [-1,1])for(const sz of [-1,1])supports.push(post(x+sx*w*.38,z+sz*d*.38,0,1.7,.28,'wood',0x99724d,[],true));
+  const deck=floor(x,1.70,z,w+.5,d+.5,supports,0xb28b61,'wood');
+  const a=flatShell(x,z,w,d,1,2.35,wall,roofColor,{mat:'wood',tex:'siding',base:1.82,interior:true});
+  for(const p of a.firstPosts){p.anchor=false;p.links=[deck]}
+  roof(x,z,a.top,w,d,1.25,roofColor,[a.deck],'wood',wall);
+  for(let k=0;k<7;k++)floor(x,1.65-k*.23,z+d/2+.40+k*.33,1.35,.43,[deck],0xb68c63,'wood');
+  return a;
+ }
+ function raisedWaterTower(x,z,r,h,color){
+  group++;plotCount++;const feet=[];
+  for(let k=0;k<6;k++){const a=k*PI/3;feet.push(post(x+Math.cos(a)*r*.84,z+Math.sin(a)*r*.84,0,h,.34,'steel',0x638794,[],true))}
+  for(let k=0;k<6;k++){const a=feet[k].mesh.position,b=feet[(k+1)%6].mesh.position;
+   for(const y of [h*.32,h*.64])beamBetween([a.x,y,a.z],[b.x,y,b.z],.20,'steel',0x78919b,[feet[k],feet[(k+1)%6]]);
+   beamBetween([a.x,.3,a.z],[b.x,h*.90,b.z],.14,'steel',0x657e89,[feet[k],feet[(k+1)%6]]);
+  }
+  const platform=P('floor',x,h+.1,z,r*2.12,.27,r*2.12,'concrete',0xb5c3c1,feet,false,CYL);
+  const vessel=P('wall',x,h+1.5,z,r*2,2.6,r*2,'steel',color,[platform],false,CYL,'metal');
+  P('floor',x,h+2.9,z,r*2.08,.25,r*2.08,'steel',0xe4e9df,[vessel],false,CYL);
+  P('wall',x,h+3.35,z,r*2.1,.70,r*2.1,'steel',0x75a8b7,[vessel],false,CONE);
+  return platform;
+ }
+ function radioDish(x,z,r,tilt=.45){
+  group++;plotCount++;
+  const base=P('wall',x,1.2,z,3.5,2.4,3.5,'concrete',0xc8c8b8,[],true,CYL);
+  const neck=post(x,z,2.4,4.1,1.2,'steel',0x7f969f,[base]);
+  const hub=P('wall',x,6.5,z,1.6,1.2,1.6,'steel',0xc5d2d2,[neck],false,CYL);
+  function point(rr,a){const yy=.13*rr*rr/r,zz=Math.sin(a)*rr;return [x+Math.cos(a)*rr,6.7+yy*Math.cos(tilt)-zz*Math.sin(tilt),z+yy*Math.sin(tilt)+zz*Math.cos(tilt)]}
+  for(let j=0;j<16;j++){
+   const a=j*PI/8,b=(j+1)*PI/8;
+   let link=hub;
+   for(let k=0;k<4;k++){
+    const r0=k*r/4,r1=(k+1)*r/4,A=point(r0,a),B=point(r1,a),C=point((r0+r1)/2,(a+b)/2);
+    const rib=beamBetween(A,B,.12,'steel',0x8da1a6,[link,hub]);
+    const p=P('floor',...C,Math.max(.18,2*PI*(r0+r1)*.5/16),.12,r/4+.12,'steel',j%4?0xdee5e0:0xc2d9df,[rib,hub]);p.mesh.rotation.y=-(a+b)/2+PI/2;p.mesh.rotateX(tilt+.15*k);link=rib;
+   }
+  }
+  const feed=post(x,z,6.65,3.3,.13,'steel',0x8b9da1,[hub]);
+  P('wall',x,10.1,z,.48,.55,.48,'steel',0xb9cad0,[feed],false,SPHERE);
+ }
+ function cargoStack(x,z,colors,levels=3){
+  group++;plotCount++;let prev=[];
+  for(let f=0;f<levels;f++){
+   const row=[];
+   for(let j=0;j<colors.length;j++){
+    if(f===levels-1&&j===colors.length-1)continue;
+    const xx=x+(j-(colors.length-1)/2)*2.35;
+    const links=f?prev.filter(p=>Math.abs(p.mesh.position.x-xx)<1.3):[];
+    const p=P('wall',xx,1.15+f*2.30,z,2.25,2.24,5.15,'steel',colors[(j+f)%colors.length],links,f===0,null,'metal');
+    for(const s of [-1,1])P('beam',xx+s*1.08,1.15+f*2.30,z+2.57,.065,2.17,.065,'steel',0x526568,[p]);
+    P('beam',xx,1.15+f*2.30,z+2.60,.075,1.95,.065,'steel',0x515f62,[p]);row.push(p);
+   }
+   prev=row;
+  }
+ }
+ function portalCrane(x,z,w,h,color){
+  group++;plotCount++;const p=[];
+  for(const s of [-1,1])for(const dz of [-1.25,1.25])p.push(post(x+s*w/2,z+dz,0,h,.40,'steel',color,[],true));
+  for(const dz of [-1.25,1.25])beamBetween([x-w/2,h,z+dz],[x+w/2,h,z+dz],.62,'steel',color,p);
+  const bridge=P('beam',x,h+.25,z,w+.8,.55,2.7,'steel',color,p);
+  const trolley=P('wall',x+w*.16,h-.44,z,1.4,.8,1.65,'steel',0x697e83,[bridge]);
+  beamBetween([x+w*.16,h-.85,z],[x+w*.16,h*.47,z],.10,'steel',0x58666a,[trolley]);
+  P('beam',x+w*.16,h*.45,z,1.55,.23,1.25,'steel',0xe0b65c,[trolley]);
+ }
+ function aFrame(x,z,w,d,skin,color){
+  group++;plotCount++;
+  const base=floor(x,.16,z,w,d,[],0xc7b8a2,'concrete',true),h=w*.72;
+  const ribs=[];
+  for(let j=0;j<5;j++){
+   const zz=z+(j/4-.5)*d;
+   for(const s of [-1,1])ribs.push(beamBetween([x+s*w/2,.25,zz],[x,h+.25,zz],.24,'wood',0x6b4938,[base]));
+  }
+  for(const s of [-1,1])for(let k=0;k<5;k++){
+   const p=P('floor',x+s*w*.25,h*.50+.22,z+(k+.5-2.5)*d/5,Math.hypot(w/2,h)+.3,.16,d/5+.04,'wood',color,ribs,false,null,'roof');p.mesh.rotation.z=-s*Math.atan2(h,w/2);
+  }
+  for(const s of [-1,1]){
+   const g=P('wall',x,h*.50+.22,z+s*d/2,w,h,.13,'glass',0xa2c8d3,ribs,false,TRI,'glass');
+   for(const sign of [-1,1])beamBetween([x+sign*w*.34,.25,z+s*d/2+.01],[x+sign*w*.12,h*.67,z+s*d/2+.01],.12,'wood',skin,[g]);
+  }
+  const loft=floor(x,h*.43,z,w*.50,d*.75,ribs,0xb89772,'wood');P('wall',x,.97,z+.45,1.25,1.45,.55,'wood',0x816655,[base]);
+  return loft;
+ }
+ function cathedral(x,z){
+  const a=flatShell(x,z-1,10,16,1,6,0xd8c5a4,0x7e6b5f,{mat:'concrete',tex:'brick',facade:(s,j,n)=>s===0?'door':s%2?'wide':'solid',bays:[3,5,3,5]});
+  roof(x,z-1,a.top,10,16,3.3,0x667a79,[a.deck],'wood',0xddc5a0);
+  for(const s of [-1,1]){
+   const t=flatShell(x+s*3.8,z+8,3.8,3.8,3,3.0,0xd5bfa0,0x6f736b,{tex:'brick',bays:[1,1,1,1],facade:(side,j,n,f)=>f===2?'wide':'solid'});
+   P('wall',x+s*3.8,t.top+1.6,z+8,4.3,3.2,4.3,'steel',0x6d807a,[t.deck],false,CONE,'roof');
+   for(let j=0;j<4;j++){
+    const zz=z-6+j*3.4,p=post(x+s*6.0,zz,0,3.8,.47,'concrete',0xcab18d,[],true);
+    beamBetween([x+s*6.0,3.8,zz],[x+s*4.85,5.7,zz],.46,'concrete',0xd4bc98,[p,...a.firstPosts]);
+   }
+  }
+  const rosette=P('wall',x,4.3,z+7.08,2.4,.12,2.4,'glass',0xb7d6e2,a.firstPosts,false,CYL,'glass');rosette.mesh.rotation.x=PI/2;
+  for(let k=0;k<8;k++){const q=k*PI/4;beamBetween([x,4.3,z+7.17],[x+Math.cos(q)*1.1,4.3+Math.sin(q)*1.1,z+7.17],.06,'steel',0x8b7764,[rosette]);}
+ }
+ function foldedStation(x,z,w,d){
+  group++;plotCount++;const posts=[],N=8;
+  for(let j=0;j<=N;j++)for(const s of [-1,1])posts.push(post(x+(j/N-.5)*w,z+s*d*.44,0,3.8,.22,'steel',0x697b84,[],true));
+  for(let j=0;j<N;j++){
+   const xx=x+(j+.5-N/2)*w/N,links=posts.slice(j*2,j*2+4),rise=j%2?1.85:1.05;
+   for(const s of [-1,1]){const p=P('floor',xx,3.9+rise*.5,z+s*d*.25,w/N+.06,.15,Math.hypot(d/2,rise),'steel',j%2?0xf4eddc:0xbad9df,links,false,null,j%2?'metal':'glass');p.mesh.rotation.x=s*Math.atan2(rise,d/2);}
+   P('wall',xx,.68,z, w/N-.2,1.0,.20,'steel',0xbccbd0,links);
+  }
+ }
+ function cantileverGallery(x,z){
+  group++;plotCount++;const roots=[];
+  for(const s of [-1,1])roots.push(post(x+s*1.35,z,0,6.8,.9,'concrete',0xd7d8cd,[],true));
+  const base=floor(x,2.15,z,5.0,6.0,roots,0xe5e0d1);
+  const wings=[[-3.5,4.1,0,10.5,5.5,0xd9be97],[3.4,7.1,.8,10.6,6,0xe7e7dd],[0,10.1,-.8,5.8,9,0x9cbdc5]];
+  let supports=[...roots,base];
+  for(const [dx,y,dz,w,d,color] of wings){
+   const deck=floor(x+dx,y,z+dz,w,d,supports,color);
+   for(const s of [-1,1]){
+    P('wall',x+dx,y+1.2,z+dz+s*d/2,w,2.4,.18,'glass',0x8cb6c7,[deck],false,null,'glass');
+    P('wall',x+dx+s*w/2,y+1.2,z+dz,.22,2.4,d,'concrete',color,[deck]);
+   }
+   const roof=floor(x+dx,y+2.42,z+dz,w+.1,d+.1,[deck],color);supports=[roof,...roots];
+  }
+ }
+ function aquariumTank(x,z,r,h){
+  group++;plotCount++;const foot=P('floor',x,.19,z,r*2.17,.38,r*2.17,'concrete',0xa8bcb6,[],true,CYL),posts=[];
+  for(let j=0;j<18;j++){const a=j*PI/9;posts.push(post(x+Math.cos(a)*r,z+Math.sin(a)*r,.38,h,.15,'steel',0x427889,[foot]))}
+  for(let j=0;j<18;j++){
+   const a=(j+.5)*PI/9,link=[foot,posts[j],posts[(j+1)%18]],pane=P('wall',x+Math.cos(a)*r,.38+h*.5,z+Math.sin(a)*r,2*r*Math.sin(PI/18)+.02,h-.10,.16,'glass',0x73b8c6,link,false,null,'glass');pane.mesh.rotation.y=-a-PI/2;
+   const cap=P('beam',x+Math.cos(a)*r,.38+h,z+Math.sin(a)*r,2*r*Math.sin(PI/18)+.10,.22,.30,'steel',0x456d7d,link);cap.mesh.rotation.y=-a-PI/2;
+  }
+  D(x,.45,z,r*1.95,.045,r*1.95,0x409fb8,CYL);
+  for(let j=0;j<7;j++){const a=j*2*PI/7;D(x+Math.cos(a)*r*.52,.63,z+Math.sin(a)*r*.52,.6,.36,.6,0x8b9f86,SPHERE)}
+ }
+ function slideTower(x,z){
+  group++;plotCount++;const posts=[];
+  for(const sx of [-1,1])for(const sz of [-1,1])posts.push(post(x+sx*1.6,z+sz*1.6,0,9.0,.29,'steel',0x648e9a,[],true));
+  const deck=floor(x,9.0,z,3.8,3.8,posts,0xf2c65d,'steel');
+  let prev=deck;
+  for(let j=0;j<26;j++){
+   const a=j*PI/8,r=3.1,xx=x+Math.cos(a)*r,zz=z+Math.sin(a)*r,y=8.8-j*.29;
+   const p=P('floor',xx,y,zz,1.35,.14,1.1,'steel',j%3?0x4baec0:0xf2cb62,[prev,...posts]);p.mesh.rotation.y=-a+PI/2;p.mesh.rotateX(.16);
+   for(const s of [-1,1]){const rail=P('wall',xx+Math.cos(a)*s*.53,y+.25,zz+Math.sin(a)*s*.53,.13,.50,1.1,'steel',0x3f92a7,[p]);rail.mesh.rotation.y=-a+PI/2;}
+   prev=p;
+  }
+ }
+ function rectangularStadium(x,z){
+  group++;plotCount++;court(x,z,18,11);
+  for(const side of [-1,1]){
+   const posts=[];
+   for(let j=0;j<9;j++)posts.push(post(x+(j-4)*2.5,z+side*9.0,0,6.5,.40,'concrete',0xc0c6bb,[],true));
+   for(let j=0;j<8;j++)for(let row=0;row<5;row++){
+    const yy=.65+row*.74,zz=z+side*(6.4+row*.65),xx=x+(j-3.5)*2.5;
+    const deck=floor(xx,yy,zz,2.52,.76,[posts[j],posts[j+1]],0xd4d4c9);
+    P('wall',xx,yy+.27,zz+side*.22,2.35,.29,.22,'steel',row%2?0x437fa4:0xd5b557,[deck]);
+   }
+   for(let j=0;j<8;j++){const p=P('floor',x+(j-3.5)*2.5,6.55,z+side*7.8,2.54,.20,4.7,'steel',0xdde1d8,[posts[j],posts[j+1]],false,null,'metal');p.mesh.rotation.x=side*.19;}
+  }
+  for(const sx of [-1,1])for(const sz of [-1,1]){
+   const p=post(x+sx*12,z+sz*10,0,10,.23,'steel',0x637985,[],true);
+   P('wall',x+sx*12,10,z+sz*10,1.45,.52,.25,'steel',0xeee1b8,[p]);
+  }
+ }
+ function observationWheel(x,z,r){
+  group++;plotCount++;
+  const feet=[];
+  for(const sx of [-1,1])for(const sz of [-1,1])feet.push(post(x+sx*r*.55,z+sz*1.5,0,.65,.7,'concrete',0xc4c2b4,[],true));
+  const yy=r+1.5,hub=P('wall',x,yy,z,.65,.65,1.6,'steel',0x677e8b,feet);
+  for(const p of feet){const a=p.mesh.position;beamBetween([a.x,.55,a.z],[x,yy,z],.32,'steel',0x6996a4,[p,hub])}
+  const rim=[],N=24;
+  for(let j=0;j<N;j++){const a=j*2*PI/N,b=(j+1)*2*PI/N;
+   const A=[x+Math.cos(a)*r,yy+Math.sin(a)*r,z],B=[x+Math.cos(b)*r,yy+Math.sin(b)*r,z];
+   rim.push(beamBetween(A,B,.18,'steel',0xe0d2a9,[hub]));
+   beamBetween([x,yy,z],A,.095,'steel',0x8ca9ae,[hub]);
+  }
+  for(let j=0;j<N;j+=2){const a=j*2*PI/N,xx=x+Math.cos(a)*r,y=yy+Math.sin(a)*r-.55,links=[rim[j],rim[(j+N-1)%N]];
+   const gondola=P('wall',xx,y,z,1.05,1.00,.85,'steel',[0xce7353,0x6ba8b5,0xd8b751,0x80a976][(j/2)%4],links);
+   P('wall',xx,y+.10,z+.44,.84,.55,.07,'glass',0xa5d0db,[gondola],false,null,'glass');
+  }
+ }
+ function airportControl(x,z){
+  group++;plotCount++;
+  const foot=P('wall',x,1.0,z,3.5,2,3.5,'concrete',0xc6ccc3,[],true,CYL);
+  let stem=foot;for(let f=0;f<5;f++)stem=P('wall',x,3.2+f*2.3,z,1.8,2.30,1.8,'concrete',0xe0ddd1,[stem],false,CYL);
+  const deck=P('floor',x,13.95,z,4.5,.4,4.5,'concrete',0x9baeb2,[stem],false,CYL);
+  for(let j=0;j<12;j++){const a=(j+.5)*PI/6,p=P('wall',x+Math.cos(a)*2.05,15.15,z+Math.sin(a)*2.05,1.12,2.2,.14,'glass',0x7aa8b9,[deck],false,null,'glass');p.mesh.rotation.y=-a-PI/2;}
+  const roof=P('floor',x,16.32,z,4.75,.25,4.75,'steel',0x778d95,[deck],false,CYL);
+  post(x,z,16.44,1.85,.12,'steel',0xd2d7d3,[roof]);
+ }
+ function tensileHall(x,z,w,d){
+  group++;plotCount++;const posts=[];
+  for(const sx of [-1,1])for(const sz of [-1,1])posts.push(post(x+sx*w*.44,z+sz*d*.43,0,9,.24,'steel',0x7b9ba4,[],true));
+  const low=P('beam',x,4.6,z,.48,.44,d*.74,'steel',0xa1b6b9,posts);
+  for(let j=0;j<10;j++){
+   const xx=x+(j+.5-5)*w/10;
+   for(let k=0;k<6;k++){
+    const zz=z+(k+.5-3)*d/6,fx=xx-x,fz=zz-z,yy=4.7+Math.abs(fx*fz)/(w*d)*13;
+    const p=P('floor',xx,yy,zz,w/10+.08,.12,d/6+.08,'steel',(j+k)%5===0?0xc7dfe0:0xf2eee0,[low,...posts]);p.mesh.rotation.x=-fx/(w*.5)*.37;p.mesh.rotation.z=fz/(d*.5)*.37;
+   }
+  }
+  for(const p of posts){const a=p.mesh.position;beamBetween([a.x,9,a.z],[x,4.8,z],.09,'steel',0x7e9ca5,[p,low]);}
+ }
+ function ceremonialGate(x,z){
+  group++;plotCount++;const posts=[];
+  for(const sx of [-1,1])for(const sz of [-1,1])posts.push(post(x+sx*4.1,z+sz*1.2,0,5.0,.7,'wood',0xa84c36,[],true));
+  for(const sz of [-1,1])P('beam',x,4.9,z+sz*1.2,10.5,.52,.57,'wood',0xaf4b32,posts);
+  const deck=floor(x,5.45,z,11.2,4.4,posts,0x95523b,'wood');roof(x,z,5.55,11.2,4.4,1.65,0x42686a,[deck],'wood',0xe6ccab);
+  for(const s of [-1,1]){
+   const p=P('beam',x+s*4.1,3.4,z,1.2,.28,2.9,'wood',0xa65d44,posts);P('wall',x+s*4.1,3.7,z+.8,.65,.45,.12,'wood',0xf1dbac,[p]);
+  }
+ }
+ function solarYard(x,z){
+  group++;plotCount++;
+  for(let a=0;a<5;a++)for(let b=0;b<4;b++){
+   const xx=x+(a-2)*3.3,zz=z+(b-1.5)*3.5,base=post(xx,zz,0,1.1,.17,'steel',0x627d87,[],true);
+   const frame=P('beam',xx,1.18,zz,2.7,.13,.15,'steel',0x8fadb4,[base]);
+   const panel=P('floor',xx,1.35,zz,2.8,.085,1.9,'glass',0x386a8e,[frame],false,null,'glass');panel.mesh.rotation.x=.33;
+   for(let i=-1;i<=1;i++){const p=P('beam',xx+i*.85,1.40,zz,.035,.035,1.88,'steel',0x9cb4b9,[panel]);p.mesh.rotation.x=.33;}
+  }
+ }
+ function skyBridgeTowers(x,z){
+  const a=tower(x-6.2,z,7.2,7.5,10,0x88bac9,0x527886,'blade'),b=tower(x+6.2,z,7.8,7.1,12,0xb1ccc9,0x6c9697,'step');
+  group++;plotCount++;const al=a.deck,bl=b.deck;
+  const piers=[];
+  for(const s of [-1,1])piers.push(post(x+s*2.6,z-.4,0,13.2,.52,'concrete',0xd6d5ca,[],true));
+  const bridgeDeck=floor(x,13.3,z,12.7,3.2,[...piers,al,bl],0xd9dfd5);
+  for(let j=0;j<6;j++){
+   const xx=x+(j-2.5)*2.1;
+   for(const s of [-1,1])P('wall',xx,14.55,z+s*1.60,2.11,2.35,.12,'glass',0x95c6cf,[bridgeDeck],false,null,'glass');
+   floor(xx,15.80,z,2.15,3.40,[bridgeDeck],0x94b0b4,'steel');
+  }
+  garden(x,z,4,4);
+ }
  function tree(x,z,s=1,t=0){D(x,.85*s,z,.20*s,1.7*s,.20*s,0x806044,CYL);D(x,2*s,z,1.55*s,1.85*s,1.55*s,[0x4f8d4c,0x79a95b,0x91b95e,0xb6754c][t%4],SPHERE);D(x-.34*s,1.78*s,z+.17*s,.95*s,1.0*s,.95*s,0x6fa65c,SPHERE)}
  function car(x,z,color=0x4b85ad){D(x,.29,z,1.04,.44,2.0,color);D(x,.63,z-.1,.86,.36,1.04,0x436271);for(const dx of [-.53,.53])for(const dz of [-.66,.66]){const q=D(x+dx,.20,z+dz,.43,.14,.43,0x292f35,CYL);q.rotation.z=PI/2}D(x,.34,z+1,.70,.11,.06,0xf5e8bc);D(x,.32,z-1,.65,.12,.06,0xd14f3d)}
  function roadZ(z,w,x=0){D(x,.012,z,w,.05,3.6,0x555d64);for(const s of [-1,1])D(x,.071,z+s*2.12,w,.14,.70,0xc7c6b8);for(let k=-w/2+2;k<w/2;k+=3.8)D(x+k,.043,z,1.55,.018,.07,0xf4e8ba)}
@@ -468,7 +699,28 @@ export function createCampaign(THREE, part, scene, addDecor) {
  entry('海港の物流地区','倉庫、曲面屋根の作業場とタンク群。',()=>{water(17,0,12,43);roadX(0,40);industrial(-8,-8,11,7,4,0xb2664d,0x657d87,'brick','CARGO');industrial(-8,8,12,7,4.2,0xd3e0dc,0x598aa0,'arch','DOCK');tank(7,-9,1.8,6,0xd6ac4c);tank(11,-9,1.6,4.8,0x4f90a9);retail(8,7,7,5,1,0xe0d8bb,0x4e7a74,'OFFICE');parking(8,12,10,3);roadZ(0,30)}),
  entry('学園キャンパス','校舎、体育館、温室、広い中庭。',()=>{roadZ(0,43);flatShell(-10,-7,12,6,3,2.9,0xece1ba,0x759c7d,{parapet:true,facade:()=> 'wide'});industrial(7,-7,13,8,4.0,0xe1e6df,0x648ba2,'arch','GYM');arcade(-9,8,10,6,2.8,0xb2c8b7,0x67917a,'station');court(8,8,12,8);tree(0,-12,1.6);tree(0,12,1.6,2);garden(-1,5,3,5)}),
  entry('高層オフィス街','異なる外形の三つの塔と商業広場。',()=>{roadX(0,46);roadZ(0,46);tower(-10,-10,8,7,10,0x82b7d2,0x426d88,'step');tower(10,-10,7.2,9,12,0x9ac6ba,0x407c74,'blade');apartment(-10,10,10,7,5,0xdac6a7,0x788598,'hotel');retail(10,10,11,8,2,0xf0e4c6,0x398e84,'CITY  PLAZA');for(const x of [-3,3])for(const z of [-14,14])tree(x,z,1.2)}),
- entry('最後の大都市再開発','住宅、商店、工場、橋、広場、劇場、高層塔が一つの街に。',()=>{roadX(-8,62);roadX(8,62);roadZ(-8,62);roadZ(8,62);home(-19,-19,7,5,2,0xe7ceb1,0x517b92,{chimney:true});retail(0,-19,10,6,2,0xf0d9af,0x3c8e7c,'GRAND  CAFE');industrial(19,-19,11,7,4,0xa96149,0x6a8594,'saw','WORKS');apartment(-19,0,10,6.5,5,0xe6c8a8,0x9c6955);ring(0,0,6,2,0xe4eced,0x5695b2,'dome');tower(19,0,8,7,11,0x80b7d2,0x47728a,'blade');arcade(-19,19,11,5.5,3,0xe4bb6d,0x54817d,'market');sails(0,19,11,7,0xf1e8d8,0x8db0be);lattice(19,19,3.4,8,0x947956,0x705d4e);for(const x of [-13,13])for(const z of [-13,13])tree(x,z,1.3);for(const x of [-5,5])lamp(x,12);parking(-23,12,6,3);car(-22,12,0x538ba8)})
+ entry('大都市再開発・中央地区','住宅、商店、工場、橋、広場、劇場、高層塔が一つの街に。',()=>{roadX(-8,62);roadX(8,62);roadZ(-8,62);roadZ(8,62);home(-19,-19,7,5,2,0xe7ceb1,0x517b92,{chimney:true});retail(0,-19,10,6,2,0xf0d9af,0x3c8e7c,'GRAND  CAFE');industrial(19,-19,11,7,4,0xa96149,0x6a8594,'saw','WORKS');apartment(-19,0,10,6.5,5,0xe6c8a8,0x9c6955);ring(0,0,6,2,0xe4eced,0x5695b2,'dome');tower(19,0,8,7,11,0x80b7d2,0x47728a,'blade');arcade(-19,19,11,5.5,3,0xe4bb6d,0x54817d,'market');sails(0,19,11,7,0xf1e8d8,0x8db0be);lattice(19,19,3.4,8,0x947956,0x705d4e);for(const x of [-13,13])for(const z of [-13,13])tree(x,z,1.3);for(const x of [-5,5])lamp(x,12);parking(-23,12,6,3);car(-22,12,0x538ba8)}),
+ entry('湖畔の高床集落','水辺に浮かぶ三つの高床住宅と木の通路。',()=>{water(0,0,34,27);stiltCabin(-8,-3,5.8,4.5,0xf2dfb6,0x397e88);stiltCabin(0,2,6.2,4.8,0xd4e3c2,0xaf6549);stiltCabin(8,-4,6,4.6,0xe3c4a4,0x567d91);path(0,9,25,2);lawn(0,14,34,5);for(const x of [-12,-4,4,12])tree(x,14,1.1)}),
+ entry('青い給水塔の浄水場','高い水タンク、配管、浄水棟、沈殿池。',()=>{raisedWaterTower(0,-3,2.7,10,0x5b9cb5);industrial(-8,2,8,6,3.3,0xe0e4d8,0x52899b,'gable','WATER');tank(7,-4,1.65,5,0xc0c9c6);water(8,5,8,5);path(0,8,24,2);roadZ(12,34);tree(-11,-7,1.1)}),
+ entry('山岳の巨大電波観測所','傾いたパラボラと観測機械棟。',()=>{radioDish(0,0,7.2,.44);flatShell(-10,5,7,4.6,2,2.8,0xd8dcd1,0x6d8896,{parapet:true,facade:()=> 'wide'});path(0,10,25,4);lawn(0,0,36,32,0x9fac8b);for(const [x,z] of [[-13,-10],[11,-8],[13,5]])tree(x,z,1.8,2);roadZ(15,40)}),
+ entry('穀物サイロの積み込み施設','色違いの大型サイロ、搬送用の架橋、穀物倉庫。',()=>{const a=tank(-6,-5,2.0,10.1,0xd0d5ca),b=tank(0,-5,2.2,12.0,0xa2b9b9),c=tank(6,-5,2.1,9.7,0xe2c783);const shed=industrial(0,4,15,7,4.7,0xbdc5bd,0x7f9aa1,'saw','GRAIN');beamBetween([-6,9.7,-5],[0,11.7,-5],.6,'steel',0x6d8b96,[a,b]);beamBetween([0,11.7,-5],[6,9.3,-5],.6,'steel',0x6d8b96,[b,c]);beamBetween([0,8,-5],[0,5.5,1],.48,'steel',0x8a9ea0,[b,shed.deck]);roadZ(11,40);parking(-10,8,5,2.6);car(-10,8,0xe1ba63)}),
+ entry('色とりどりの貨物ターミナル','コンテナの山、門型クレーン、海沿いの物流倉庫。',()=>{cargoStack(-9,-4,[0xb95b45,0x5087a0,0xd0a94d,0x769c76],3);cargoStack(8,4,[0x659ab1,0xd3c073,0xa75e50,0x9bb8b7],4);portalCrane(0,0,18,10,0xd9a340);industrial(-10,7,10,6,3.8,0xd6dbd1,0x6b8d9c,'arch','CARGO');water(19,0,10,38);roadZ(-13,40);parking(0,12,12,3);car(2,12,0x7a9f9a)}),
+ entry('雪山の三角屋根ロッジ','急勾配のAフレーム屋根、三角窓、雪の斜面。',()=>{lawn(0,0,34,30,0xe5e8e1);aFrame(-7,-2,8.0,8.8,0xb79169,0x677887);aFrame(6,-3,6.8,7.5,0xe3cfae,0x9a6554);home(5,7,5.2,4.2,1,0xddcfb7,0x526e79,{porch:false,interior:false});path(0,12,22,3);for(const [x,z] of [[-12,-8],[0,-10],[12,-8],[-12,6]]){D(x,.9,z,.2,1.8,.2,0x735747,CYL);D(x,2.7,z,2.1,3.5,2.1,0x63836e,CONE);D(x,3.5,z,1.4,2.2,1.4,0xdde9df,CONE)}}),
+ entry('双塔の石造大聖堂風ホール','長い身廊、二つの尖塔、色ガラスの丸窓と控え柱。',()=>{cathedral(0,0);path(0,12,17,6);garden(-9,7,4,4);garden(9,7,4,4);tree(-12,-4,1.4,3);tree(12,-4,1.4);roadZ(17,40);lamp(-7,13);lamp(7,13)}),
+ entry('折り紙屋根の鉄道駅','山折りの屋根が連なる開放的な駅と低層駅舎。',()=>{foldedStation(0,0,23,7);flatShell(-8,7,7,4,2,2.6,0xe4d8bc,0x739baa,{parapet:true,facade:()=> 'wide'});for(const z of [-5.5,-6.6,-8.5,-9.6])D(0,.08,z,32,.10,.08,0x555e65);for(let j=-15;j<16;j++)D(j,.045,-7.55,.13,.08,4.6,0x9b8c71);roadZ(12,38);tree(12,7,1.2);lamp(9,6)}),
+ entry('空中に突き出す美術館','高さの異なる箱型展示室、中央の太い支持柱。',()=>{cantileverGallery(0,0);path(0,0,25,23);water(-10,0,3.2,11);garden(10,6,3.6,5);D(-7,.8,7,1.3,1.6,1.3,0xd1a15e,SPHERE);tree(11,-8,1.2);roadZ(14,36)}),
+ entry('海洋水族館の巨大円筒水槽','円筒のガラス水槽、アーチ屋根の展示通路、受付棟。',()=>{aquariumTank(0,-2,5.8,6.0);aquariumTank(10,-3,2.7,4.3);arcade(-10,3,8,5,3.0,0xc6e0e2,0x4c899e,'station');retail(3,8,9,5,1,0xe3e9da,0x4d9bb0,'AQUARIUM');water(0,-12,35,6);path(0,3,24,5);roadZ(13,40);tree(13,7,1.2)}),
+ entry('大型ウォーターパーク','らせん滑り台、高いプール塔、カラフルな施設。',()=>{slideTower(-4,0);water(-4,5,9,6);water(7,0,8,11);retail(6,-9,10,5,1,0xf1d7a6,0x55a5aa,'SPLASH');path(0,0,25,23);for(const x of [-10,10])for(const z of [-5,5]){D(x,1.1,z,.12,2.2,.12,0x967d52);D(x,2.1,z,2.1,.34,2.1,0xe9bc59,CONE)}roadZ(14,36)}),
+ entry('屋根付きサッカー競技場','長方形のピッチ、段々の観客席、照明塔と観客用大屋根。',()=>{rectangularStadium(0,0);path(0,14,27,3);retail(-8,-14,8,4,1,0xe6d8b9,0x537e9d,'TICKETS');parking(6,-14,11,3);roadZ(18,46);for(const x of [-15,15])tree(x,3,1.4)}),
+ entry('湖畔の遊園地','大観覧車、ガラスの入園口、色付き屋台。',()=>{observationWheel(0,-2,8.0);arcade(-10,6,9,5,2.9,0xe2b75f,0x598f96,'market');retail(9,6,7,5,1,0xf1dfb5,0xb86e55,'PARK');water(0,-14,36,7);path(0,8,28,6);garden(0,4,5,3);for(const x of [-14,14])tree(x,-4,1.3);roadZ(14,40)}),
+ entry('国際空港のターミナル','航空管制塔、巨大な格納庫、長いガラスの搭乗棟。',()=>{airportControl(-13,-7);industrial(11,-8,15,11,5.0,0xc2d4d7,0x6899aa,'arch','HANGAR');foldedStation(0,6,25,7.5);flatShell(-3,13,17,5.8,2,3.5,0xdce4dd,0x6a9bb0,{mat:'steel',parapet:true,facade:()=> 'shop'});D(0,.018,-19,54,.05,6.5,0x626c70);for(let x=-24;x<24;x+=4)D(x,.05,-19,2.2,.02,.10,0xf0ebd6);roadZ(19,52);parking(15,14,10,4);car(15,14,0xb1a16b)}),
+ entry('波打つ大屋根の会議場','四本の高い柱と曲面の布風屋根、大きな広場。',()=>{tensileHall(0,0,21,16);flatShell(-13,5,7,5,2,3.1,0xe6ddd0,0x7fadb3,{mat:'steel',parapet:true,facade:()=> 'glass'});path(0,0,38,30);water(0,14,12,3);garden(-12,12,4,3);garden(12,12,4,3);roadZ(18,45)}),
+ entry('朱色の大山門と回廊','朱塗りの門、緑の瓦、左右の木造回廊と池の庭。',()=>{ceremonialGate(0,2);home(-9,-5,6,7,1,0xe8d8b6,0x456d69,{porch:false,veranda:true,interior:false});home(9,-5,6,7,1,0xe8d8b6,0x456d69,{porch:false,veranda:true,interior:false});lawn(0,0,32,29,0x99b57d);path(0,4,4,18);water(-8,5,5,4);garden(8,6,5,4);fence(0,-12,26);for(const [x,z] of [[-13,-2],[13,-3],[-6,11],[6,11]])tree(x,z,1.5,3)}),
+ entry('太陽光と研究棟のエネルギー基地','広い太陽光パネル畑、ガラス研究棟、青い貯蔵タンク。',()=>{solarYard(-6,-4);cantileverGallery(11,-4);tank(10,10,1.6,4.3,0x8db5be);retail(-6,11,12,5,1,0xe2e3d4,0x5f9696,'LAB');roadZ(17,46);roadX(2,34);parking(8,15,8,3);car(7,15,0x6a8fa1);tree(-17,10,1.2)}),
+ entry('空中庭園のツインタワー','異なる高さのガラス塔、空中連絡橋、街の庭園。',()=>{skyBridgeTowers(0,-2);retail(-10,10,9,5,1,0xe7d7b9,0x4f9998,'GARDEN');path(0,7,27,7);water(10,8,5,4);roadZ(15,40);for(const x of [-14,14])tree(x,-6,1.2)}),
+ entry('運河に囲まれた水上都市','運河を挟む高床住宅、アーチ橋、ホテル、商店街。',()=>{water(0,0,10,52);bridge(0,0,18,5,0x718e9e,'arch');stiltCabin(-10,-12,6,4.8,0xf2d7b0,0x4d8595);stiltCabin(10,-12,6,5,0xe5c0a6,0xa75f4d);crescent(-13,14);retail(13,12,10,8,2,0xe4e6ce,0x518d8d,'CANAL');roadX(-20,49);roadX(20,49);path(-13,0,6,5);path(13,0,6,5);for(const x of [-17,17])for(const z of [-18,5,19])tree(x,z,1.15)}),
+ entry('巨大都市・港湾と空港の再開発','管制塔、格納庫、物流ヤード、観覧車、ホテル、高層塔、浄水場と駅。',()=>{roadX(-10,74);roadX(10,74);roadZ(-10,74);roadZ(10,74);airportControl(-25,-23);industrial(0,-25,13,9,4.8,0xc4d6d5,0x658b9a,'arch','AIR');cargoStack(24,-24,[0xb86952,0x6494a9,0xd9b755],4);portalCrane(24,-17,12,8,0xd6a44c);observationWheel(-25,0,7.5);tower(0,0,8.2,7.4,12,0x80b7cb,0x527f94,'step');apartment(25,0,10,7,6,0xe3c9a4,0x749a9e,'hotel');raisedWaterTower(-25,24,2.8,10,0x5495aa);foldedStation(0,23,15,7);aquariumTank(25,24,5.0,5.3);water(35,0,9,74);parking(-24,12,8,3);car(-24,12,0xe0b963);for(const x of [-16,16])for(const z of [-16,16])tree(x,z,1.4);garden(0,15,6,3)})
+
  ];
  return {stages,build(index){if(!Number.isInteger(index)||index<0||index>=stages.length)throw Error('Invalid curated stage');group=0;plotCount=0;decorMats=new Map();stages[index].build();return {count:plotCount,name:stages[index].name,description:stages[index].description};}};
 }
