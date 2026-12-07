@@ -11,18 +11,19 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.m
 const KEY='factory.demolitionMaster.v1';
 const NAMES=['小さな物置','木造住宅','2階建て住宅','小規模店舗','倉庫','古い工場','集合住宅','立体駐車場','大型商業施設','高層ビル','工場プラント','巨大特殊建築物'];
 const DISTRICTS=['郊外','港湾','旧市街','工業団地','山岳','湾岸','中央区','新都心','空港周辺','地下街上部','再開発地区','未来都市'];
-const STAGE_COUNT=144;
+// Unbounded procedural campaign; only nearby stage labels are created, never an infinite list.
 const BASE_FLOORS=[1,1,2,1,1,2,4,3,3,11,4,7];
 const BASE_COLS=[2,3,3,3,4,4,4,5,5,4,5,5];
 const NAMES_ORIGINAL=NAMES.slice();
-for(let i=12;i<STAGE_COUNT;i++){
+function stageName(i){
+ if(i<12)return NAMES_ORIGINAL[i];
  const chapter=Math.floor(i/12),kind=i%12;
- NAMES.push(DISTRICTS[chapter]+'・'+NAMES_ORIGINAL[kind]+' '+['改修区画','老朽化現場','強化構造','大型現場'][chapter%4]);
+ return DISTRICTS[(chapter-1)%DISTRICTS.length]+' 第'+chapter+'地区・'+NAMES_ORIGINAL[kind]+' '+['改修区画','老朽化現場','強化構造','大型現場'][chapter%4];
 }
 function stageConfig(i){
  const chapter=Math.floor(i/12),kind=i%12;
  if(chapter===0)return {floors:BASE_FLOORS[kind],cols:BASE_COLS[kind],scale:1+Math.floor(i/4)*.25,material:i<=2?'wood':i<=4?'concrete':i===9||i===10?'steel':'concrete',variant:0};
- return {floors:Math.min(12,Math.max(1,BASE_FLOORS[kind]+Math.floor(chapter/3)+(chapter%3===2?1:0))),
+ return {floors:Math.min(12,Math.max(1,BASE_FLOORS[kind]+Math.min(12,Math.floor(chapter/3))+(chapter%3===2?1:0))),
    cols:Math.min(5,Math.max(2,BASE_COLS[kind]+(chapter%4===3?1:0))),
    scale:Math.min(1.9,1+.08*chapter+(kind%3)*.05),
    material:kind<=2&&chapter<=3?'wood':kind===9||kind===10||chapter%3===2?'steel':'concrete',
@@ -41,11 +42,11 @@ if(!Array.isArray(save.owned))save.owned=[0];
 if(!Array.isArray(save.cleared))save.cleared=[];
 // Legacy saves may have accessed advanced stages before the campaign was locked.
 // Preserve their already-reached stage, but never unlock new ones out of sequence.
-save.unlocked=Math.max(0,Math.min(STAGE_COUNT-1,Number.isInteger(save.unlocked)?save.unlocked:Math.max(save.level||0,save.site?.stage||0)));
+save.unlocked=Math.max(0,Number.isSafeInteger(save.unlocked)?save.unlocked:Math.max(save.level||0,save.site?.stage||0));
 save.level=Math.max(0,Math.min(save.level||0,save.unlocked));
 let collapse=null,advanceTimer=null,lastWarn=0;let stage=Math.min(save.site?.stage??save.level??0,save.unlocked);let held=false,holding=0,highlight=false,downAt=0,changed=false,selected=null,drag=false,frame=0,rubble=[],falling=[],elements=[],dust=[],fineDustValue=0,fineDustCount=0,total=0,removed=0,earned=0,finished=false;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9cbbcf);scene.fog=new THREE.Fog(0x9cbbcf,45,110);
-const camera=new THREE.PerspectiveCamera(56,1,.1,180);let angle=.7,tilt=.42,dist=25,target=new THREE.Vector3(0,4,0);
+const camera=new THREE.PerspectiveCamera(56,1,.1,180);let angle=.7,tilt=.22,dist=25,target=new THREE.Vector3(0,4,0);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;view.insertBefore(renderer.domElement,view.firstChild);
 scene.add(new THREE.HemisphereLight(0xe9f7ff,0x526072,2));const light=new THREE.DirectionalLight(0xfff4de,2.1);light.position.set(13,25,13);light.castShadow=true;light.shadow.mapSize.set(1024,1024);light.shadow.camera.left=-32;light.shadow.camera.right=32;light.shadow.camera.top=32;light.shadow.camera.bottom=-32;scene.add(light);
 const ground=new THREE.Mesh(new THREE.BoxGeometry(80,.5,80),new THREE.MeshStandardMaterial({color:0x777b72,roughness:1}));ground.position.y=-.3;ground.receiveShadow=true;scene.add(ground);
@@ -59,11 +60,11 @@ function part(type,x,y,z,w,h,d,material,level){let mesh=makeBox(x,y,z,w,h,d,mate
 function disposeSite(){if(advanceTimer)clearTimeout(advanceTimer);advanceTimer=null;collapse=null;pending.clear();falling=[];fineDustValue=0;fineDustCount=0;for(let p of elements)scene.remove(p.mesh);for(let r of rubble)scene.remove(r.mesh);for(let d of dust)scene.remove(d.mesh);elements=[];rubble=[];dust=[];selected=null;total=0;removed=0;finished=false;earned=0}
 function saveGame(){if(!elements.length)return;let states=elements.map(p=>({broken:p.broken,hp:p.hp,y:p.mesh.position.y,falling:!!p.falling,velocity:p.vy||0}));let debris=rubble.slice(0,1200).map(r=>({p:r.mesh.position.toArray(),s:r.mesh.scale.toArray(),m:r.material,v:r.v.toArray(),sleep:r.sleep}));save.site={stage,states,debris,earned,finished,fineDustValue,fineDustCount};localStorage.setItem(KEY,JSON.stringify(save))}
 function loadStage(i,resume=true){
- if(!Number.isInteger(i)||i<0||i>=STAGE_COUNT||i>save.unlocked){toast('🔒 前の現場をクリアすると解放されるよ');return}
+ if(!Number.isSafeInteger(i)||i<0||i>save.unlocked){toast('🔒 前の現場をクリアすると解放されるよ');return}
  disposeSite();stage=i;
  const config=stageConfig(i),{floors,cols,scale,material}=config;
  const span=2.65*scale;
- const random=i<12?Math.random:seededRandom(i+13579);
+ const random=i<12?Math.random:seededRandom((i%2147483647)+13579);
 for(let floor=0;floor<floors;floor++){let base=floor*3.25*scale;
 for(let x=0;x<cols;x++)for(let z=0;z<cols;z++){let xx=(x-(cols-1)/2)*span,zz=(z-(cols-1)/2)*span;
 let c=part('pillar',xx,base+1.52*scale,zz,.48*scale,3.04*scale,.48*scale,material,floor);c.grid=[floor,x,z];
@@ -74,7 +75,7 @@ if((x===0||x===cols-1||z===0||z===cols-1)&& x<cols-1 && random()>.22){let m= i<=
 }}
 total=elements.length;
 for(const p of elements)p.origin=p.mesh.position.clone();
-target.set(0,Math.min(13,floors*3.25*scale/2),0);dist=Math.max(15,cols*span*2.25);updateCamera();
+target.set(0,Math.min(9,floors*3.25*scale/2),0);dist=Math.max(15,cols*span*2.25);updateCamera();
 if(resume&&save.site?.stage===i){let st=save.site;elements.forEach((p,j)=>{if(st.states?.[j]){p.hp=st.states[j].hp;if(Number.isFinite(st.states[j].y))p.mesh.position.y=st.states[j].y;if(st.states[j].falling){p.falling=true;p.vy=st.states[j].velocity||0;falling.push(p)}if(st.states[j].broken){p.broken=true;scene.remove(p.mesh);removed++}}});if(st.debris)st.debris.forEach(d=>{let m=makeBox(...d.p,...d.s,d.m);rubble.push({mesh:m,material:d.m,v:new THREE.Vector3(...d.v),sleep:d.sleep||0,mass:MAT[d.m].weight*d.s[0]*d.s[1]*d.s[2]})});earned=st.earned||0;finished=!!st.finished;fineDustValue=st.fineDustValue||0;fineDustCount=st.fineDustCount||0}
 $('stage').value=stage;
 updateHud();refreshTools();saveGame()}
@@ -223,28 +224,36 @@ function updateFalling(dt){
 
 const pending=new Set();
 function updateHud(){refreshStageList();let progress=total?Math.round(removed/total*100):0;
-$('nextstage').hidden=!(removed===total&&rubble.length===0&&fineDustCount===0&&stage<NAMES.length-1);$('mission').textContent=NAMES[stage]+' / 現場 '+(stage+1);$('status').textContent=progress===100&&(rubble.length||fineDustCount)?'⚠️ 破壊100%！ がれきを回収してね':progress===100?'✅ 解体完了！ 次の現場へ':collapse?'⚠️ 倒壊中！':'破壊済み '+removed+' / '+total+' 部材';$('bar').style.width=progress+'%';$('counts').textContent='解体 '+progress+'% ／ がれき '+(rubble.length+fineDustCount)+'個';$('money').textContent='資金 ¥'+save.money.toLocaleString();$('company').textContent='会社 Lv.'+(1+Math.floor(save.exp/1000));$('stats').innerHTML='道具: <strong>'+TOOLS[save.tool][0]+'</strong><br>現場報酬: <strong>¥'+earned+'</strong><br>回収前がれき: <strong>'+(rubble.length+fineDustCount)+'個</strong><br>作業進捗: <strong>'+progress+'%</strong>'}
+$('nextstage').hidden=!(removed===total&&rubble.length===0&&fineDustCount===0&&stage<NAMES.length-1);$('mission').textContent=stageName(stage)+' / 現場 '+(stage+1);$('status').textContent=progress===100&&(rubble.length||fineDustCount)?'⚠️ 破壊100%！ がれきを回収してね':progress===100?'✅ 解体完了！ 次の現場へ':collapse?'⚠️ 倒壊中！':'破壊済み '+removed+' / '+total+' 部材';$('bar').style.width=progress+'%';$('counts').textContent='解体 '+progress+'% ／ がれき '+(rubble.length+fineDustCount)+'個';$('money').textContent='資金 ¥'+save.money.toLocaleString();$('company').textContent='会社 Lv.'+(1+Math.floor(save.exp/1000));$('stats').innerHTML='道具: <strong>'+TOOLS[save.tool][0]+'</strong><br>現場報酬: <strong>¥'+earned+'</strong><br>回収前がれき: <strong>'+(rubble.length+fineDustCount)+'個</strong><br>作業進捗: <strong>'+progress+'%</strong>'}
 function refreshStageList(){
- const options=$('stage').options;
- for(let i=0;i<options.length;i++){
-  const locked=i>save.unlocked;
-  options[i].disabled=locked;
-  options[i].textContent=(locked?'🔒 ':'')+(i+1)+'. '+NAMES[i]+(save.cleared.includes(i)?' ✓':'');
+ const select=$('stage');
+ const from=Math.max(0,stage-12),to=Math.max(stage+2,Math.min(save.unlocked+1,stage+15));
+ const oldValue=select.value;
+ select.replaceChildren();
+ // Show the first stage and a sliding window around the active stage, without huge DOM.
+ const indices=from>0?[0]:[];
+ for(let i=from;i<=to;i++)indices.push(i);
+ for(const i of indices){
+  const opt=document.createElement('option');
+  opt.value=i;opt.disabled=i>save.unlocked;
+  opt.textContent=(i>save.unlocked?'🔒 ':'')+(i+1)+'. '+stageName(i)+(save.cleared.includes(i)?' ✓':'');
+  select.appendChild(opt);
  }
+ select.value=String(stage);
 }
 function refreshTools(){let box=$('tools');box.replaceChildren();TOOLS.forEach((tool,i)=>{let b=document.createElement('button');b.textContent=tool[0]+(save.owned.includes(i)?'':' ¥'+tool[1]);b.classList.toggle('active',save.tool===i);b.onclick=()=>{if(!save.owned.includes(i)){if(save.money<tool[1])return toast('資金が足りない');save.money-=tool[1];save.owned.push(i)}save.tool=i;refreshTools();updateHud();saveGame()};box.appendChild(b)})}
 function toast(text){$('toast').textContent=text;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',1900)}
-function updateCamera(){camera.position.set(target.x+Math.sin(angle)*Math.cos(tilt)*dist,target.y+Math.sin(tilt)*dist,target.z+Math.cos(angle)*Math.cos(tilt)*dist);camera.lookAt(target)}
+function updateCamera(){camera.position.set(target.x+Math.sin(angle)*Math.cos(tilt)*dist,Math.max(.75,target.y+Math.sin(tilt)*dist),target.z+Math.cos(angle)*Math.cos(tilt)*dist);camera.lookAt(target)}
 const mouse={x:0,y:0};function pick(x,y){let rect=renderer.domElement.getBoundingClientRect();pointer.set((x-rect.left)/rect.width*2-1,-(y-rect.top)/rect.height*2+1);ray.setFromCamera(pointer,camera);let hits=ray.intersectObjects(elements.filter(p=>!p.broken).map(p=>p.mesh));return hits[0]?.object?.userData?.part||null}
 function hit(p,dt){if(!p)return;let tool=TOOLS[save.tool];let pow=tool[2];if(p.material==='steel'&&save.tool<=1)pow*=.18;if(p.material==='concrete'&&save.tool===0)pow*=.2;p.hp-=pow*dt*18;if(p.hp<=0)fracture(p,1+tool[3]*.3);else if(Math.random()<.19)spawnDust(p.mesh.position.x,p.mesh.position.y,p.mesh.position.z,1,0xb3a89c);if(save.tool===7&&p.hp<p.max*.8){for(let q of elements)if(!q.broken&&q!==p&&q.mesh.position.distanceTo(p.mesh.position)<3.5)q.hp-=dt*tool[2]*9}updateHud()}
 let pointers=new Map(),lastTouch=null;
 renderer.domElement.addEventListener('pointerdown',e=>{e.preventDefault();renderer.domElement.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});downAt=performance.now();changed=false;held=e.button!==2&&pointers.size===1;selected=pick(e.clientX,e.clientY);mouse.x=e.clientX;mouse.y=e.clientY});
-renderer.domElement.addEventListener('pointermove',e=>{e.preventDefault();let prev=pointers.get(e.pointerId);if(!prev)return;let dx=e.clientX-prev.x,dy=e.clientY-prev.y;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){let pts=[...pointers.values()];if(lastTouch){let distance=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);dist=THREE.MathUtils.clamp(dist+(lastTouch.distance-distance)*.035,6,90)}lastTouch={distance:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)};angle-=dx*.004;tilt=THREE.MathUtils.clamp(tilt+dy*.004,.08,1.45);held=false;changed=true}else if((e.buttons&2)!==0||(!selected&&Math.hypot(dx,dy)>0)||(e.pointerType==='touch'&&Math.hypot(dx,dy)>7&&performance.now()-downAt<180)){if(Math.hypot(dx,dy)>3)changed=true;angle-=dx*.006;tilt=THREE.MathUtils.clamp(tilt+dy*.005,.07,1.45);held=false}mouse.x=e.clientX;mouse.y=e.clientY});
+renderer.domElement.addEventListener('pointermove',e=>{e.preventDefault();let prev=pointers.get(e.pointerId);if(!prev)return;let dx=e.clientX-prev.x,dy=e.clientY-prev.y;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){let pts=[...pointers.values()];if(lastTouch){let distance=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);dist=THREE.MathUtils.clamp(dist+(lastTouch.distance-distance)*.035,6,90)}lastTouch={distance:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)};angle-=dx*.004;tilt=THREE.MathUtils.clamp(tilt+dy*.004,-.7,1.45);held=false;changed=true}else if((e.buttons&2)!==0||(!selected&&Math.hypot(dx,dy)>0)||(e.pointerType==='touch'&&Math.hypot(dx,dy)>7&&performance.now()-downAt<180)){if(Math.hypot(dx,dy)>3)changed=true;angle-=dx*.006;tilt=THREE.MathUtils.clamp(tilt+dy*.005,-.7,1.45);held=false}mouse.x=e.clientX;mouse.y=e.clientY});
 function endPointer(e){pointers.delete(e.pointerId);if(!pointers.size){held=false;lastTouch=null;saveGame()}}renderer.domElement.addEventListener('pointerup',endPointer);renderer.domElement.addEventListener('pointercancel',endPointer);renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();dist=THREE.MathUtils.clamp(dist*Math.exp(e.deltaY*.001),5,100)},{passive:false});
 let keys={};window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 for(let direction of ['left','right','up','down']){let b=$(direction);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[direction==='left'?'a':direction==='right'?'d':direction==='up'?'w':'s']=true});for(let event of ['pointerup','pointercancel','pointerleave'])b.addEventListener(event,()=>keys[direction==='left'?'a':direction==='right'?'d':direction==='up'?'w':'s']=false)}
 function goNextStage(){
- if(removed!==total||rubble.length!==0||fineDustCount!==0||stage>=NAMES.length-1)return;
+ if(removed!==total||rubble.length!==0||fineDustCount!==0||!Number.isSafeInteger(stage+1))return;
  const next=stage+1;
  if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null}
  save.level=Math.max(save.level||0,next);
@@ -252,7 +261,7 @@ function goNextStage(){
  save.site=null;
  $('stage').value=next;
  loadStage(next,false);
- toast('新しい現場：'+NAMES[next]);
+ toast('新しい現場：'+stageName(next));
 }
 function advanceIfClean(){
  if(removed!==total||rubble.length!==0||fineDustCount!==0||advanceTimer)return;
@@ -261,15 +270,15 @@ function advanceIfClean(){
    const bonus=450*(stage+1);
    save.money+=bonus;save.exp+=bonus;
    save.cleared=[...new Set([...(save.cleared||[]),stage])];
-   save.level=Math.max(save.level||0,Math.min(stage+1,NAMES.length-1));
-   save.unlocked=Math.max(save.unlocked,Math.min(stage+1,NAMES.length-1));
+   save.level=Math.max(save.level||0,stage+1);
+   save.unlocked=Math.max(save.unlocked,stage+1);
    updateHud();saveGame();
    toast('現場完了！ ボーナス ¥'+bonus);
  }
- if(stage<NAMES.length-1){
+ if(Number.isSafeInteger(stage+1)){
    // Resume safely even when the user closed the tab during the completion animation.
    advanceTimer=setTimeout(()=>{advanceTimer=null;goNextStage()},1800);
- }else toast('全144現場クリア！');
+ }else toast('これ以上のステージ番号を保存できないよ');
 }
 
 $('recycle').onclick=()=>{
@@ -290,7 +299,6 @@ $('resetall').onclick=()=>{
  $('stage').value=0;loadStage(0,false);
  toast('初期状態から再スタート！');
 };
-NAMES.forEach((name,i)=>{let opt=document.createElement('option');opt.value=i;opt.textContent=(i+1)+'. '+name;$('stage').appendChild(opt)});
 refreshStageList();
 $('stage').value=stage;
 $('stage').onchange=e=>{
