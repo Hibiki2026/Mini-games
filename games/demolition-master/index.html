@@ -230,7 +230,7 @@ function renderActiveDebris(){
  function cloud(x,y,z,color,seed,grainNumber,speed=0){
   colorTmp.setHex(color);
   const n=Math.min(GRAINS_PER_SAMPLE,Math.max(1,grainNumber));
-  const spread=Math.min(.24,.035+Math.cbrt(Math.max(1,grainNumber*GRAIN_VOLUME))*.72+speed*.0018);
+  const spread=Math.min(.24,.035+Math.cbrt(Math.max(GRAIN_VOLUME,grainNumber*GRAIN_VOLUME))*.72+speed*.0018);
   // Stable offsets avoid sparkling or jumping between frames.
   let state=(seed+1234567)>>>0;
   function rand(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}
