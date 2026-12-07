@@ -52,7 +52,7 @@
 </style></head><body><div id="app"><header><b>🏗️ ビル解体マスター</b><small>壊して、分別して、会社を育てる</small><span id="money">資金 ¥0</span><span id="company">会社 Lv.1</span></header><div id="main"><div id="view"><div id="loading">3D現場を準備中…</div><div id="hud"><strong id="mission">物置解体</strong><div id="status">部材を選んで長押しで解体</div><div id="progress"><div id="bar"></div></div><div id="counts"></div></div><div id="toast"></div><div id="cab-hint" hidden>運転席視点　・　ドラッグで見回す</div><div id="tip-preview" hidden><div id="tip-preview-bar"><span>● 鉄球カメラ</span><button id="tip-preview-expand" type="button" aria-label="鉄球カメラだけを表示">拡大 ⛶</button></div><div id="tip-preview-image"></div></div><div id="camera-tools"><button type="button" id="camera-worker">🚶 作業員</button><button type="button" id="camera-interior">▱ 内部表示</button><button type="button" id="camera-cab" title="重機の運転席と外部視点を切り替える" aria-pressed="false" hidden>🚜 運転席</button><button type="button" id="camera-tip" title="鉄球の先端カメラだけを表示する" aria-pressed="false" hidden>◎ 先端カメラ</button><button type="button" id="camera-top" title="建物の上を見る">⬆ 上を見る</button><button type="button" id="camera-all" title="建物全体を表示">▣ 全体</button><button type="button" id="camera-low" title="低い場所を見る">⬇ 下を見る</button><button type="button" id="camera-basement" hidden>▱ 地下を見る</button><button type="button" id="machine-level" hidden>🚜 地上 / 地下</button></div><div id="bomb-panel" hidden><div id="bomb-label">🧲 粘着爆弾　設置：0個</div><button type="button" id="detonate" disabled>💥 起爆する</button><div id="bomb-guide">建物をタップして投げる → くっついたら起爆</div></div><div id="machine-panel" hidden>
  <div class="machine-stick-wrap"><span class="machine-stick-label">車体</span><div id="drive-stick" class="machine-stick" role="group" aria-label="車体レバー：画面の上下左右へ移動" tabindex="0"><span class="stick-dir n">▲</span><span class="stick-dir s">▼</span><span class="stick-dir w">◀</span><span class="stick-dir e">▶</span><span id="drive-knob" class="stick-knob"></span></div><span class="machine-stick-hint">上下左右へ移動</span></div>
  <div id="crane-extension" hidden><div class="crane-line"><span>アーム</span><span id="boom-length">7.5 m</span></div><div class="crane-buttons"><button id="boom-short" type="button">縮める</button><button id="boom-long" type="button">伸ばす</button></div><div class="crane-line"><span>ワイヤー</span><span id="rope-length">2.7 m</span></div><div class="crane-buttons"><button id="rope-short" type="button">巻上げ</button><button id="rope-long" type="button">巻下げ</button></div><div class="crane-line"><span>鉄球の勢い</span><span id="swing-strength">弱</span></div><div class="swing-meter" role="meter" aria-label="鉄球の勢い" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="swing-meter-fill"></span></div><div id="swing-status">左右に振って加速</div></div><div class="machine-stick-wrap"><span id="tool-stick-label" class="machine-stick-label">先端工具</span><div id="tool-stick" class="machine-stick" role="group" aria-label="先端レバー：上下・左右" tabindex="0"><span class="stick-dir n">▲</span><span class="stick-dir s">▼</span><span class="stick-dir w">◀</span><span class="stick-dir e">▶</span><span id="tool-knob" class="stick-knob"></span></div><span class="machine-stick-hint">上下・左右</span></div>
-</div><div id="floor-panel" hidden><strong id="floor-title">建物の階</strong><select id="floor-select" aria-label="表示または移動する階"></select><button id="floor-go" type="button">この階を見る</button><span id="floor-caption">実際に残っている床から選択</span></div><div id="worker-reticle" hidden></div><div id="worker-panel" hidden><div class="machine-stick-wrap"><span class="machine-stick-label">歩く</span><div id="walk-stick" class="machine-stick" role="group" aria-label="作業員の移動レバー"><span class="stick-dir n">▲</span><span class="stick-dir s">▼</span><span class="stick-dir w">◀</span><span class="stick-dir e">▶</span><span id="walk-knob" class="stick-knob"></span></div><span class="machine-stick-hint">上下左右</span></div><div class="worker-actions"><button id="worker-board" type="button" hidden>🚜 乗る</button><button id="worker-view" type="button">三人称に切替</button><button id="worker-action" type="button">🔨<br>解体</button></div></div><div id="target">🔨 タップで叩く ｜ 🌀 長押しで穴あけ ｜ 💣 指を離して投げる</div><div id="controls"><button id="left">◀</button><button id="up">▲</button><button id="down">▼</button><button id="right">▶</button></div></div><aside><h3>現在の現場</h3><p id="stage-info"></p><p id="next-preview"></p><h3>道具</h3><div id="tool-shop-top"><select id="tool-category" aria-label="道具の種類"><option value="all">すべての道具</option><option value="owned">所持している道具</option><option value="hand">手工具</option><option value="bomb">通常爆弾</option><option value="machine">重機</option><option value="single">使い切り</option></select><small id="tool-collection"></small></div><div id="tools"></div><h3>作業</h3><div class="actions"><button id="recycle">🧹 がれきを回収・売却</button><button id="remaining-toggle">🔎 残りを表示</button><p id="remaining-count" style="margin:3px 0;color:#ffd18a;font-size:12px"></p><button id="remaining-next" hidden>🎯 次の残りへ移動</button><button id="highlight">🔍 支持部材を表示</button><button id="focus">🎯 建物を正面から見る</button><button id="nextstage" hidden>➡ 次の現場へ</button><button id="newsite">↻ 現場をやり直す</button><button id="resetall">⚠️ 最初から始める</button><button id="save">💾 保存する</button></div><h3>会社と現場</h3><div id="stats"></div><p>柱・梁・床は互いにつながっている。支えを失うと残った部材へ負荷が移り、限界を超えた部分が傾いたり崩れたりする。がれきは細かな立体の破片として落ち、地面に残る。車・木・柵・街灯も解体できる。</p><p id="help">PC: 空いている場所をドラッグで視点回転、右ドラッグで視点移動、ホイールでズーム、WASDで平行移動、Q/Eで高さ移動。重機選択時は左レバーで画面の方向へ走行・体当たり、右レバーで先端を直接上下左右に操作。PCではWASDと矢印キー。鉄球はR/Fでアーム伸縮、T/Gでワイヤー伸縮。重機の「運転席」（Vキー）で一人称に切替。運転席ではドラッグで見回し、ピンチ・ホイールで視野を調整。作業員モード: 左レバー/WASDで歩く、ドラッグで見回す、解体ボタンでハンマー・ドリル、階を選んで移動。重機に近づくと乗車できる。iPad: 1本指でドラッグすると画面を平行移動。2本指を同じ間隔でスワイプすると視点回転。指を広げると見たい場所へ拡大、閉じると縮小。タップ・長押しで解体。左の「上を見る」「全体」「下を見る」も利用できる。</p></aside></div></div>
+</div><div id="floor-panel" hidden><strong id="floor-title">建物の階</strong><select id="floor-select" aria-label="表示または移動する階"></select><button id="floor-go" type="button">この階を見る</button><span id="floor-caption">実際に残っている床から選択</span></div><div id="worker-reticle" hidden></div><div id="worker-panel" hidden><div class="machine-stick-wrap"><span class="machine-stick-label">歩く</span><div id="walk-stick" class="machine-stick" role="group" aria-label="作業員の移動レバー"><span class="stick-dir n">▲</span><span class="stick-dir s">▼</span><span class="stick-dir w">◀</span><span class="stick-dir e">▶</span><span id="walk-knob" class="stick-knob"></span></div><span class="machine-stick-hint">上下左右</span></div><div class="worker-actions"><button id="worker-board" type="button" hidden>🚜 乗る</button><button id="worker-view" type="button">三人称に切替</button><button id="worker-jump" type="button">↑ ジャンプ</button><button id="worker-action" type="button">🔨<br>解体</button></div></div><div id="target">🔨 タップで叩く ｜ 🌀 長押しで穴あけ ｜ 💣 指を離して投げる</div><div id="controls"><button id="left">◀</button><button id="up">▲</button><button id="down">▼</button><button id="right">▶</button></div></div><aside><h3>現在の現場</h3><p id="stage-info"></p><p id="next-preview"></p><div class="actions"><button id="recycle">🧹 がれきを回収・売却</button></div><h3>道具</h3><div id="tool-shop-top"><select id="tool-category" aria-label="道具の種類"><option value="all">すべての道具</option><option value="owned">所持している道具</option><option value="hand">手工具</option><option value="bomb">通常爆弾</option><option value="machine">重機</option><option value="single">使い切り</option></select><small id="tool-collection"></small></div><div id="tools"></div><h3>作業</h3><div class="actions"><button id="remaining-toggle">🔎 残りを表示</button><p id="remaining-count" style="margin:3px 0;color:#ffd18a;font-size:12px"></p><button id="remaining-next" hidden>🎯 次の残りへ移動</button><button id="highlight">🔍 支持部材を表示</button><button id="focus">🎯 建物を正面から見る</button><button id="nextstage" hidden>➡ 次の現場へ</button><button id="newsite">↻ 現場をやり直す</button><button id="resetall">⚠️ 最初から始める</button><button id="save">💾 保存する</button></div><h3>会社と現場</h3><div id="stats"></div><p>柱・梁・床は互いにつながっている。支えを失うと残った部材へ負荷が移り、限界を超えた部分が傾いたり崩れたりする。がれきは細かな立体の破片として落ち、地面に残る。車・木・柵・街灯も解体できる。</p><p id="help">PC: 空いている場所をドラッグで視点回転、右ドラッグで視点移動、ホイールでズーム、WASDで平行移動、Q/Eで高さ移動。重機選択時は左レバーで画面の方向へ走行・体当たり、右レバーで先端を直接上下左右に操作。PCではWASDと矢印キー。鉄球はR/Fでアーム伸縮、T/Gでワイヤー伸縮。重機の「運転席」（Vキー）で一人称に切替。運転席ではドラッグで見回し、ピンチ・ホイールで視野を調整。作業員モード: 左レバー/WASDで歩く、ドラッグで見回す、解体ボタンでハンマー・ドリル、階を選んで移動。重機に近づくと乗車できる。iPad: 1本指でドラッグすると画面を平行移動。2本指を同じ間隔でスワイプすると視点回転。指を広げると見たい場所へ拡大、閉じると縮小。タップ・長押しで解体。左の「上を見る」「全体」「下を見る」も利用できる。</p></aside></div></div>
 <script>
 window.addEventListener('error',function(e){const n=document.getElementById('loading');if(n){n.textContent='3D現場の起動に失敗しました。再読み込みしてね。';n.style.color='#ffbe95';}},true);
 setTimeout(function(){const n=document.getElementById('loading');if(n){n.innerHTML='3D現場の読み込みに失敗しました。<button onclick="location.reload()">再読み込み</button>';n.style.color='#ffbe95';}},12000);
@@ -1160,7 +1160,7 @@ function checkRestingSupports(){
   if(!b.resting)continue;
   for(const {p,q} of b.contacts){
    if(!actualRestContact(b,p,q))continue;
-   if(!q?.body){if(!grounded.has(b)){grounded.add(b);queue.push(b)}}else{
+   if(!q?.body){if(q&&!q.supported)continue;if(!grounded.has(b)){grounded.add(b);queue.push(b)}}else{
     let list=dependents.get(q.body);if(!list)dependents.set(q.body,list=[]);list.push(b);
    }
   }
@@ -1273,7 +1273,7 @@ function shopBombIcon(i){
 }
 function selectTool(i){
  if(!TOOLS[i]||!ownsTool(i))return false;
- if(worker.active&&bombTool(i))setWorkerMode(false);
+ if(worker.active&&bombTool(i)&&i>=22){toast("この道具は自由視点で使用してね");return false}
  if(handTool(i))worker.handTool=i;
  save.tool=i;held=false;refreshTools();updateHud();
  const hand=handTool(i),bomb=bombTool(i);
@@ -1633,14 +1633,14 @@ function castAt(clientX,clientY){
 }
 function throwBomb(x,y){
  const id=save.tool,spec=bombTool(id);
- if(!spec)return false;
+ if(!spec||worker.active&&id>=22)return false;
  if(spec.single&&stockOf(id)<1){toast('所持数が0個です。道具ショップで1個購入してね');return false}
  if(!spec.sticky&&projectiles.filter(b=>!b.sticky).length>=8){toast('飛行中の衝突爆弾が多すぎる！');return false}
  const rect=renderer.domElement.getBoundingClientRect();
  pointer.set((x-rect.left)/rect.width*2-1,-(y-rect.top)/rect.height*2+1);
  camera.updateMatrixWorld();ray.setFromCamera(pointer,camera);
- const dir=ray.ray.direction.clone(),start=camera.position.clone().addScaledVector(dir,1.6);
- const hit=castAt(x,y),aim=hit?hit.point.clone():start.clone().addScaledVector(dir,Math.min(22,dist));
+ const dir=worker.active?workerDirection():ray.ray.direction.clone(),start=worker.active?workerEye().addScaledVector(dir,.35):camera.position.clone().addScaledVector(dir,1.6);
+ const hit=worker.active?workerAim(18):castAt(x,y),aim=hit?hit.point.clone():start.clone().addScaledVector(dir,worker.active?12:Math.min(22,dist));
  const distance=start.distanceTo(aim),travel=Math.max(.28,Math.min(1.1,distance/24));
  const velocity=aim.clone().sub(start).divideScalar(travel);velocity.y+=9*travel*.5;
  const mesh=createBombMesh(id);mesh.position.copy(start);
@@ -2507,7 +2507,7 @@ function adaptGraphics(raw){
  if(Math.abs(next-old)>.01)renderer.setPixelRatio(next);
 }
 function tick(){requestAnimationFrame(tick);const raw=clock.getDelta();adaptGraphics(raw);let dt=Math.min(.05,raw);frame++;processTouchGesture();if(held&&pointers.size===1&&performance.now()-downAt>160&&handTool(save.tool)?.hold)hit(selected,dt);updateMachine(dt);updateBombs(dt);updateSpecialJobs();updateBlastEffects(dt);
-if(supportDirty)recompute();updateStructuralStress(dt);if(frame%6===0){if(pending.size){let batch=[...pending].slice(0,24);batch.forEach(p=>{pending.delete(p);fracture(p,1.3)});recompute()}if(removed===total&&(rubble.length||fineDustCount)&&performance.now()-lastWarn>7000){lastWarn=performance.now();toast('⚠️ 破壊100%！ がれきを回収してね')}if(removed===total&&!rubble.length&&!fineDustCount)advanceIfClean()}
+if(frame%120===0)supportDirty=true;if(supportDirty)recompute();updateStructuralStress(dt);if(frame%6===0){if(pending.size){let batch=[...pending].slice(0,24);batch.forEach(p=>{pending.delete(p);fracture(p,1.3)});recompute()}if(removed===total&&(rubble.length||fineDustCount)&&performance.now()-lastWarn>7000){lastWarn=performance.now();toast('⚠️ 破壊100%！ がれきを回収してね')}if(removed===total&&!rubble.length&&!fineDustCount)advanceIfClean()}
 updateFalling(dt);
 if(supportDirty)recompute();
 updateRubble(dt);updateWorker(dt);
@@ -2521,7 +2521,7 @@ updateCamera();const size=view.getBoundingClientRect();if(renderer.domElement.wi
 // On-foot exploration. Player feet are simulated against surviving geometry.
 const worker={active:false,third:false,handTool:0,pos:new THREE.Vector3(),yaw:Math.PI,pitch:0,vy:0,grounded:false,grid:null,gridFrame:-1,openDoors:new Set(),exterior:null,action:false,actionId:null,lastAction:-100,walkPhase:0,face:Math.PI,model:null,legs:[],arms:[]};
 let interiorMode=false,floorChoices=[];
-const WALK_RADIUS=.24,WALK_HEIGHT=1.75,WALK_STEP=.57;
+const WALK_RADIUS=.22,WALK_HEIGHT=1.75,WALK_STEP=.72;
 const walkRay=new THREE.Raycaster(),walkDown=new THREE.Vector3(0,-1,0);
 function getWorkerGrid(){
  if(!worker.grid||(motionBodies.some(b=>!b.resting)&&frame-worker.gridFrame>=5)){
@@ -2548,7 +2548,7 @@ function workerClear(pos){
  const r=WALK_RADIUS,bounds=new THREE.Box3(pos.clone().add(new THREE.Vector3(-r,.02,-r)),pos.clone().add(new THREE.Vector3(r,WALK_HEIGHT,r)));
  if(terrainFloor(pos.x,pos.z)>pos.y+.025)return false;
  for(const {p,box} of getWorkerGrid()(bounds)){
-  if(p.broken||p.walkDoor||box.max.y<=pos.y+.035||box.min.y>=pos.y+WALK_HEIGHT||!box.intersectsBox(bounds))continue;
+  if(p.broken||worker.openDoors.has(p)||box.max.y<=pos.y+.035||box.min.y>=pos.y+WALK_HEIGHT||!box.intersectsBox(bounds))continue;
   for(const h of [.29,.76,1.23,1.51]){
    const probe=pos.clone().add(new THREE.Vector3(0,h,0)),hit=spherePartContact(p,probe,r);
    if(hit&&hit.depth>.025)return false;
@@ -2607,7 +2607,7 @@ function updateWorkerUI(){
  $('camera-interior').hidden=worker.active||machineView.active;$('camera-interior').classList.toggle('active',interiorMode);
  view.classList.toggle('worker-mode',worker.active);
  $('worker-view').textContent=worker.third?'一人称に切替':'三人称に切替';
- $('worker-action').innerHTML=handTool(worker.handTool)?.hold?'🌀<br>穴あけ':'🔨<br>解体';
+ $('worker-action').innerHTML=bombTool(save.tool)&&save.tool<22?'💣<br>投げる':handTool(worker.handTool)?.hold?'🌀<br>穴あけ':'🔨<br>解体';
  $('worker-board').hidden=!worker.active||!machine||worker.pos.distanceTo(machine.root.position)>3.7||Math.abs(worker.pos.y-machine.root.position.y)>.75;
  if(worker.active)$('target').textContent='左レバー：歩く　画面ドラッグ：見回す　'+(handTool(worker.handTool)?.hold?'穴あけを長押し':'解体ボタンで叩く')+' ｜ 階を選択して移動';
  updateFloorUI();
@@ -2673,7 +2673,9 @@ function updateWorkerCamera(){
  }
  camera.lookAt(eye.clone().addScaledVector(dir,4));camera.updateMatrixWorld();
 }
+function workerJump(){if(!worker.active||!worker.grounded)return;worker.vy=5.3;worker.grounded=false;}
 function workerStrike(){
+ if(worker.active&&bombTool(save.tool)&&save.tool<22){if(simulationTime-worker.lastAction<.35)return;worker.lastAction=simulationTime;const rect=renderer.domElement.getBoundingClientRect();throwBomb(rect.left+rect.width/2,rect.top+rect.height/2);return;}
  const spec=handTool(worker.handTool)||HAND_TOOLS[0];
  if(!worker.active||simulationTime-worker.lastAction<spec.rate)return;
  const h=workerAim();if(!h)return;const p=h.object.userData.part;if(!p||p.broken)return;
@@ -2691,6 +2693,7 @@ function updateWorker(dt){
  if(!worker.active)return;
  const s=sticks.walk,key=(a,b)=>(keys[a]?1:0)-(keys[b]?1:0),input=s.id!==null?s:stickAxes(key('d','a'),key('w','s'));
  const forward=new THREE.Vector3(Math.sin(worker.yaw),0,Math.cos(worker.yaw)),right=new THREE.Vector3(-Math.cos(worker.yaw),0,Math.sin(worker.yaw));
+ updateWalkDoors();
  const delta=forward.multiplyScalar(input.y).addScaledVector(right,input.x).multiplyScalar(3.3*dt);
  let moved=false;
  for(const axis of ['x','z']){
@@ -2710,7 +2713,7 @@ function updateWorker(dt){
  }else{
   worker.grounded=false;worker.vy=Math.max(-24,worker.vy-16*dt);
   const next=prev+worker.vy*dt,floor=floorUnder(worker.pos.x,worker.pos.z,prev+.04,Math.max(siteBottom-1,next-.035));
-  if(Number.isFinite(floor)&&next<=floor+.003&&prev>=floor-.04){worker.pos.y=floor+.003;worker.vy=0;worker.grounded=true}else worker.pos.y=next;
+  if(Number.isFinite(floor)&&next<=floor+.003&&prev>=floor-.04){worker.pos.y=floor+.003;worker.vy=0;worker.grounded=true}else if(worker.vy>0&&!workerClear(new THREE.Vector3(worker.pos.x,next,worker.pos.z))){worker.vy=0;}else worker.pos.y=next;
  }
  // Recover only if a collision places the player below the terrain, never suspend in air.
  const base=terrainFloor(worker.pos.x,worker.pos.z);
@@ -2721,7 +2724,7 @@ function updateWorker(dt){
   const swing=moved&&worker.grounded?Math.sin(worker.walkPhase)*.48:0;
   for(let j=0;j<2;j++){worker.legs[j].rotation.x=swing*(j?1:-1);worker.arms[j].rotation.x=-swing*(j?1:-1)}
  }
- if(worker.action&&handTool(worker.handTool)?.hold||keys[' '])workerStrike();
+ if(worker.action&&!bombTool(save.tool)&&handTool(worker.handTool)?.hold)workerStrike();
  if(frame%4===0){updateWalkDoors();$('worker-reticle').classList.toggle('ready',!!workerAim());$('worker-board').hidden=!machine||worker.pos.distanceTo(machine.root.position)>3.7||Math.abs(worker.pos.y-machine.root.position.y)>.75}
 }
 function refreshFloorChoices(){
@@ -2799,7 +2802,7 @@ $('camera-interior').onclick=()=>{
 $('floor-select').addEventListener('pointerdown',refreshFloorChoices);
 $('floor-go').onclick=()=>worker.active?goWorkerFloor():showInteriorFloor();
 $('floor-select').addEventListener('change',()=>{if(interiorMode&&!worker.active)showInteriorFloor()});
-$('worker-board').onclick=boardMachine;
+$('worker-board').onclick=boardMachine;$('worker-jump').onclick=workerJump;
 $('worker-view').onclick=()=>{worker.third=!worker.third;if(worker.model)worker.model.visible=worker.third;updateWorkerUI();updateCamera();saveGame()};
 $('worker-action').addEventListener('pointerdown',e=>{
  if(!worker.active||worker.actionId!==null||e.button>0)return;
@@ -2809,6 +2812,7 @@ for(const type of ['pointerup','pointercancel','lostpointercapture'])$('worker-a
 bindStick('walk');
 window.addEventListener('keydown',e=>{
  if(!worker.active)return;
+ if(e.code==='Space'&&!e.repeat){e.preventDefault();workerJump();}if(e.key.toLowerCase()==='e'&&!e.repeat)workerStrike();
  if(e.key.toLowerCase()==='v'&&!e.repeat){e.preventDefault();$('worker-view').click()}
  if(e.key.toLowerCase()==='f'&&!e.repeat){e.preventDefault();boardMachine()}
 });
