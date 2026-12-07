@@ -14,7 +14,7 @@ else
 fi
 dist=factory-hub-dist
 mkdir -p "$dist/games"
-cp factory-collection/{index.html,hub.css,gashan-press.webp,scrap-works-cover.webp,pitagora-factory-cover.webp,transitions.css,transitions.js,launch-scene.js,press.css,press.js,cloth.css,cloth.js} "$dist/"
+cp factory-collection/{index.html,hub.css,gashan-press.webp,scrap-works-cover.webp,pitagora-factory-cover.webp,transitions.css,transitions.js,launch-scene.js,press.css,press.js,cloth.css,cloth.js,deep-1000-cover.webp,demolition-master-cover.webp,mini-railway-cover.webp,workshop-new-scenes.js} "$dist/"
 cp assets/thumbnails/scrap-works.svg "$dist/"
 cp games/deep-clean/thumbnail.jpg "$dist/deep-clean.jpg"
 cp -R "$stage/gashan-scrap-works" "$dist/games/gashan"
