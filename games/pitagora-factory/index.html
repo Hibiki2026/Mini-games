@@ -250,11 +250,9 @@ function generateCourse(){
  if(!best){best={pieces:[{type:'collector',x:5,y:3,rot:0}],verified:false};}
  snapshot();
  state.placed=best.pieces.map(p=>({...p}));
- balls=[];auto=false;renderUI();save();
+ balls=[];auto=false;generatedTrial=false;renderUI();save();
  window.Pitagora3D?.showGenerated?.(state.placed);
- generatedTrial=best.verified;
- toast(best.verified?'物理試走で回収できた装置を設置！ 自動で発射するよ':'発射地点の近くにコースを作ったよ');
- fire();
+ toast((best.verified?'物理試走で回収できる':'')+'3Dコースを配置したよ。道具を調整してから「ボールを流す」を押してね！');
 }
 el('generate').onclick=generateCourse;
 
