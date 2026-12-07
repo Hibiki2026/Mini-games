@@ -95,7 +95,6 @@ function animateCollapse(dt){
  // Freeze the falling building at its first actual contact with the ground.
  // On impact its remaining connected pieces fracture into separate debris.
  const impact=contactPoint||s.pivot;
- collapse=null;
  pending.clear();
  for(const x of s.parts){
    if(x.p.broken)continue;
@@ -103,6 +102,7 @@ function animateCollapse(dt){
    x.p.mesh.quaternion.copy(q);
  }
  for(const x of s.parts)if(!x.p.broken)fracture(x.p,Math.max(2.4,1.2+angle*2));
+ collapse=null;
  spawnDust(impact.x,Math.max(.1,impact.y),impact.z,35,0xc4b7a6);
  toast('地面に接触！ 衝撃で建物が粉々に崩れた！');
  updateHud();saveGame();
