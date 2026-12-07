@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><title>ビル解体マスター</title><style>
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}html,body{margin:0;height:100%;overflow:hidden;background:#101922;color:#f0f6fc;font-family:system-ui,-apple-system,sans-serif}button,select{font:inherit;color:inherit;background:#263d51;border:1px solid #52758d;border-radius:9px;padding:9px;cursor:pointer}button.active{background:#e3a849;color:#161d22;border-color:#ffc56a}button:disabled{opacity:.45}#app{height:100%;display:flex;flex-direction:column}header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 13px;background:#132434;border-bottom:1px solid #2b485d;z-index:3}header b{font-size:19px}header small{color:#aac3d2}#main{display:flex;flex:1;min-height:0}#view{position:relative;flex:1;min-width:0;touch-action:none;user-select:none;-webkit-user-select:none}#view canvas{display:block;width:100%;height:100%;touch-action:none}#hud{position:absolute;left:12px;top:12px;padding:10px 13px;background:#0c1923c9;border:1px solid #3d596b;border-radius:12px;pointer-events:none;max-width:270px;font-size:13px}#hud strong{display:block;font-size:17px}#target{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);background:#0c1923dd;padding:8px;border-radius:9px;max-width:95%;text-align:center;font-size:13px;pointer-events:none}aside{width:285px;max-width:42vw;overflow:auto;background:#132434;padding:13px;border-left:1px solid #35516a}aside h3{margin:10px 0 8px;font-size:15px}#tools{display:grid;grid-template-columns:1fr 1fr;gap:6px}#tools button{font-size:12px;padding:10px 5px}aside p{font-size:12px;color:#b8ceda;line-height:1.55}.actions{display:grid;gap:7px}.actions button{width:100%}#progress{height:11px;border-radius:8px;background:#33495b;overflow:hidden;margin-top:7px}#bar{height:100%;width:0%;background:#efb356;transition:width .2s}#toast{position:absolute;top:15%;left:50%;transform:translateX(-50%);background:#081927dd;padding:12px 20px;border-radius:12px;pointer-events:none;display:none;text-align:center}#controls{display:none;position:absolute;left:8px;bottom:55px;gap:5px}#controls button{background:#203f56c8;min-width:42px}#loading{position:absolute;inset:0;display:grid;place-items:center;background:#0d1923;z-index:9;padding:16px;text-align:center}label{font-size:13px;color:#c6dde9;display:block;margin:10px 0 4px}select{width:100%}#stats{font-size:13px;line-height:1.7}#stats strong{color:#ffc573}#help{font-size:12px;color:#a9c3d5;padding:4px 10px}@media(max-width:720px){header{padding:7px 8px;gap:7px}header b{font-size:15px}header small{font-size:11px}aside{width:162px;max-width:43vw;padding:7px}#tools{grid-template-columns:1fr}#tools button{padding:6px 3px}#hud{left:5px;top:6px;padding:7px;font-size:11px;max-width:200px}#hud strong{font-size:13px}#controls{display:flex}#help{display:none}#target{font-size:11px;bottom:5px}}
-</style></head><body><div id="app"><header><b>🏗️ ビル解体マスター</b><small>壊して、分別して、会社を育てる</small><span id="money">資金 ¥0</span><span id="company">会社 Lv.1</span></header><div id="main"><div id="view"><div id="loading">3D現場を準備中…</div><div id="hud"><strong id="mission">物置解体</strong><div id="status">部材を選んで長押しで解体</div><div id="progress"><div id="bar"></div></div><div id="counts"></div></div><div id="toast"></div><div id="target">タップして部材を選択 / 長押しで破壊・切断</div><div id="controls"><button id="left">◀</button><button id="up">▲</button><button id="down">▼</button><button id="right">▶</button></div></div><aside><label for="stage">解体現場</label><select id="stage"></select><h3>道具</h3><div id="tools"></div><h3>作業</h3><div class="actions"><button id="recycle">🧹 がれきを回収・売却</button><button id="highlight">🔍 支持部材を表示</button><button id="focus">🎯 建物を正面から見る</button><button id="nextstage" hidden>➡ 次の現場へ</button><button id="newsite">↻ 現場をやり直す</button><button id="resetall">⚠️ 最初から始める</button><button id="save">💾 保存する</button></div><h3>会社と現場</h3><div id="stats"></div><p>支持されている柱・梁・床は互いにつながっている。柱を破壊すると上部が支持を失い、落下して下層を砕く。破片は一つずつ物理更新され、粉じんとともに地面に残る。</p><p id="help">PC: 左ボタン長押しで破壊、右ドラッグで視点移動、ホイールでズーム、WASDで移動。iPad: 1本指長押しで破壊、2本指で視点・ピンチでズーム。</p></aside></div></div>
+</style></head><body><div id="app"><header><b>🏗️ ビル解体マスター</b><small>壊して、分別して、会社を育てる</small><span id="money">資金 ¥0</span><span id="company">会社 Lv.1</span></header><div id="main"><div id="view"><div id="loading">3D現場を準備中…</div><div id="hud"><strong id="mission">物置解体</strong><div id="status">部材を選んで長押しで解体</div><div id="progress"><div id="bar"></div></div><div id="counts"></div></div><div id="toast"></div><div id="target">タップして部材を選択 / 長押しで破壊・切断</div><div id="controls"><button id="left">◀</button><button id="up">▲</button><button id="down">▼</button><button id="right">▶</button></div></div><aside><h3>現在の現場</h3><p id="stage-info"></p><p id="next-preview"></p><h3>道具</h3><div id="tools"></div><h3>作業</h3><div class="actions"><button id="recycle">🧹 がれきを回収・売却</button><button id="highlight">🔍 支持部材を表示</button><button id="focus">🎯 建物を正面から見る</button><button id="nextstage" hidden>➡ 次の現場へ</button><button id="newsite">↻ 現場をやり直す</button><button id="resetall">⚠️ 最初から始める</button><button id="save">💾 保存する</button></div><h3>会社と現場</h3><div id="stats"></div><p>支持されている柱・梁・床は互いにつながっている。柱を破壊すると上部が支持を失い、落下して下層を砕く。破片は一つずつ物理更新され、粉じんとともに地面に残る。</p><p id="help">PC: 左ボタン長押しで破壊、右ドラッグで視点移動、ホイールでズーム、WASDで移動。iPad: 1本指長押しで破壊、2本指で視点・ピンチでズーム。</p></aside></div></div>
 <script>
 window.addEventListener('error',function(e){const n=document.getElementById('loading');if(n){n.textContent='3D現場の起動に失敗しました。再読み込みしてね。';n.style.color='#ffbe95';}},true);
 setTimeout(function(){const n=document.getElementById('loading');if(n){n.innerHTML='3D現場の読み込みに失敗しました。<button onclick="location.reload()">再読み込み</button>';n.style.color='#ffbe95';}},12000);
@@ -15,10 +15,12 @@ const DISTRICTS=['郊外','港湾','旧市街','工業団地','山岳','湾岸',
 const BASE_FLOORS=[1,1,2,1,1,2,4,3,3,11,4,7];
 const BASE_COLS=[2,3,3,3,4,4,4,5,5,4,5,5];
 const NAMES_ORIGINAL=NAMES.slice();
+const LANDMARKS=['エッフェル塔風 鉄骨タワー','東京スカイツリー風 電波塔','シドニー・オペラハウス風 劇場','ブルジュ・ハリファ風 超高層ビル','コロッセオ風 円形闘技場','ギザの大ピラミッド風 石造建築','巨大ドーム競技場','巨大橋梁'];
 function stageName(i){
  if(i<12)return NAMES_ORIGINAL[i];
- const chapter=Math.floor(i/12),kind=i%12;
- return DISTRICTS[(chapter-1)%DISTRICTS.length]+' 第'+chapter+'地区・'+NAMES_ORIGINAL[kind]+' '+['改修区画','老朽化現場','強化構造','大型現場'][chapter%4];
+ if(i<96){const n=i-12;return DISTRICTS[Math.floor(n/8)%DISTRICTS.length]+'・'+LANDMARKS[n%8]+' 第'+(Math.floor(n/8)+1)+'工区'}
+ const n=i-96,tier=Math.min(5,Math.floor(n/32));
+ return ['旧市街 再開発','港湾商業街','高層オフィス街','工業都市','未来都市','巨大メガシティ'][tier]+' 第'+(Math.floor(n/8)+1)+'街区';
 }
 function stageConfig(i){
  const chapter=Math.floor(i/12),kind=i%12;
@@ -36,7 +38,7 @@ function seededRandom(seed){
 const TOOLS=[['🔨 手持ちハンマー',0,1.0,1.0],['⚒️ 電動ハンマー',350,2.5,1.3],['🪚 コンクリートカッター',1100,4.0,1.6],['🚜 小型ショベル',2500,6,2],['🏗️ 大型ショベル',6500,10,2.4],['🦾 油圧クラッシャー',11000,16,3],['⚫ 解体鉄球',21000,23,3.5],['💥 爆破解体',70000,40,6]];
 const $=id=>document.getElementById(id);const view=$('view');
 let save;try{save=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
-const initialSave=()=>({money:250,exp:0,level:0,unlocked:0,owned:[0],tool:0,site:null,cleared:[]});
+const initialSave=()=>({money:250,exp:0,level:0,unlocked:0,owned:[0],tool:0,site:null,cleared:[],streak:0,bestStreak:0});
 if(!save||typeof save!=='object')save=initialSave();
 if(!Array.isArray(save.owned))save.owned=[0];
 if(!Array.isArray(save.cleared))save.cleared=[];
@@ -57,6 +59,57 @@ const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
 function rnd(a,b){return a+Math.random()*(b-a)}
 function makeBox(x,y,z,w,h,d,material){let m=new THREE.Mesh(GEO,new THREE.MeshStandardMaterial({color:MAT[material].color,roughness:material==='glass'?.16:.85,metalness:material==='steel'?.55:0,transparent:material==='glass',opacity:material==='glass'?.65:1}));m.scale.set(w,h,d);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
 function part(type,x,y,z,w,h,d,material,level){let mesh=makeBox(x,y,z,w,h,d,material);let obj={type,mesh,w,h,d,material,level,hp:MAT[material].tough*Math.max(.5,w*h*d*.23),max:0,broken:false,supported:true,parent:[],mass:MAT[material].weight*w*h*d};obj.max=obj.hp;mesh.userData.part=obj;elements.push(obj);return obj}
+function bay(cx,cz,base,w,level,mat){
+ const h=2.75,half=w/2;
+ for(const dx of [-half,half])for(const dz of [-half,half])part('pillar',cx+dx,base+h/2,cz+dz,.36,h,.36,mat,level);
+ for(const dz of [-half,half])part('beam',cx,base+h,cz+dz,w,.32,.28,mat,level);
+ for(const dx of [-half,half])part('beam',cx+dx,base+h,cz,.28,.32,w,mat,level);
+ part('floor',cx,base+h+.15,cz,w,.25,w,mat,level);
+}
+function tower(cx,cz,levels,width,mat,shape){
+ for(let f=0;f<levels;f++){
+ let w=width;if(shape==='spire')w=width*(1-.55*f/levels);
+ if(shape==='pyramid')w=Math.max(1.65,width*(1-f/(levels+.4)));
+ if(shape==='terrace')w=width*(1-.42*Math.floor(f/3)/Math.ceil(levels/3));
+ bay(cx,cz,2.95*f,w,f,mat);
+ }
+}
+function buildLandmark(i,rand){
+ const kind=(i-12)%8;
+ if(kind===0||kind===1)tower(0,0,kind===0?9:11,kind===0?7:5,'steel','spire');
+ else if(kind===2){
+  for(let k=-2;k<=2;k++){
+   bay(k*3.6,0,0,3.3,0,'concrete');
+   for(let j=0;j<5;j++){
+    const p=part('beam',k*3.6,4+Math.sin((j+1)*Math.PI/6)*2,(j-2)*1.15,3,.27,1.14,'concrete',0);
+    p.mesh.rotation.x=(j-2)*.14;
+   }
+  }
+ }else if(kind===3)tower(0,0,12,7.3,'steel','terrace');
+ else if(kind===4||kind===6){
+  const n=kind===4?12:16;
+  for(let f=0;f<(kind===4?4:3);f++)for(let j=0;j<n;j++){
+   const a=j*2*Math.PI/n,r=kind===4?8:10;
+   part('pillar',Math.cos(a)*r,f*2.95+1.35,Math.sin(a)*r,.48,2.7,.48,'concrete',f);
+   const b=part('beam',Math.cos(a)*r,f*2.95+2.75,Math.sin(a)*r,2.7,.3,.3,'concrete',f);
+   b.mesh.rotation.y=a+Math.PI/2;
+  }
+ }else if(kind===5)tower(0,0,8,11,'concrete','pyramid');
+ else for(let f=0;f<4;f++)for(let k=-4;k<=4;k++){
+  const x=k*2.5;
+  part('pillar',x,f*2.95+1.3,2,.4,2.6,.4,'steel',f);
+  part('beam',x,f*2.95+2.7,0,2.5,.3,5,'steel',f);
+ }
+}
+function buildCity(i,rand){
+ const tier=Math.floor((i-96)/32),dim=Math.min(4,3+Math.floor(tier/2));
+ for(let row=0;row<dim;row++)for(let col=0;col<dim;col++){
+  const x=(col-(dim-1)/2)*12,z=(row-(dim-1)/2)*12;
+  const n=Math.min(9,2+Math.floor(rand()*(3+Math.min(tier,4)))+((i-96)%3));
+  const material=rand()<.28?'steel':rand()<.65?'concrete':'wood';
+  tower(x,z,n,3.5+rand()*1.5,material,(row+col)%4===0?'spire':'plain');
+ }
+}
 function disposeSite(){if(advanceTimer)clearTimeout(advanceTimer);advanceTimer=null;collapse=null;pending.clear();falling=[];fineDustValue=0;fineDustCount=0;for(let p of elements)scene.remove(p.mesh);for(let r of rubble)scene.remove(r.mesh);for(let d of dust)scene.remove(d.mesh);elements=[];rubble=[];dust=[];selected=null;total=0;removed=0;finished=false;earned=0}
 function saveGame(){if(!elements.length)return;let states=elements.map(p=>({broken:p.broken,hp:p.hp,y:p.mesh.position.y,falling:!!p.falling,velocity:p.vy||0}));let debris=rubble.slice(0,1200).map(r=>({p:r.mesh.position.toArray(),s:r.mesh.scale.toArray(),m:r.material,v:r.v.toArray(),sleep:r.sleep}));save.site={stage,states,debris,earned,finished,fineDustValue,fineDustCount};localStorage.setItem(KEY,JSON.stringify(save))}
 function loadStage(i,resume=true){
@@ -64,8 +117,10 @@ function loadStage(i,resume=true){
  disposeSite();stage=i;
  const config=stageConfig(i),{floors,cols,scale,material}=config;
  const span=2.65*scale;
- const random=i<12?Math.random:seededRandom((i%2147483647)+13579);
-for(let floor=0;floor<floors;floor++){let base=floor*3.25*scale;
+ const random=seededRandom((i%2147483647)+13579);
+if(i>=96)buildCity(i,random);
+else if(i>=12)buildLandmark(i,random);
+else for(let floor=0;floor<floors;floor++){let base=floor*3.25*scale;
 for(let x=0;x<cols;x++)for(let z=0;z<cols;z++){let xx=(x-(cols-1)/2)*span,zz=(z-(cols-1)/2)*span;
 let c=part('pillar',xx,base+1.52*scale,zz,.48*scale,3.04*scale,.48*scale,material,floor);c.grid=[floor,x,z];
 if(x<cols-1){let b=part('beam',xx+span/2,base+3.02*scale,zz,span,.43*scale,.4*scale,material,floor);b.grid=[floor,x,z];}
@@ -75,9 +130,8 @@ if((x===0||x===cols-1||z===0||z===cols-1)&& x<cols-1 && random()>.22){let m= i<=
 }}
 total=elements.length;
 for(const p of elements)p.origin=p.mesh.position.clone();
-target.set(0,Math.min(9,floors*3.25*scale/2),0);dist=Math.max(15,cols*span*2.25);updateCamera();
+target.set(0,i>=12?7:Math.min(9,floors*3.25*scale/2),0);dist=i>=96?54:i>=12?36:Math.max(15,cols*span*2.25);updateCamera();
 if(resume&&save.site?.stage===i){let st=save.site;elements.forEach((p,j)=>{if(st.states?.[j]){p.hp=st.states[j].hp;if(Number.isFinite(st.states[j].y))p.mesh.position.y=st.states[j].y;if(st.states[j].falling){p.falling=true;p.vy=st.states[j].velocity||0;falling.push(p)}if(st.states[j].broken){p.broken=true;scene.remove(p.mesh);removed++}}});if(st.debris)st.debris.forEach(d=>{let m=makeBox(...d.p,...d.s,d.m);rubble.push({mesh:m,material:d.m,v:new THREE.Vector3(...d.v),sleep:d.sleep||0,mass:MAT[d.m].weight*d.s[0]*d.s[1]*d.s[2]})});earned=st.earned||0;finished=!!st.finished;fineDustValue=st.fineDustValue||0;fineDustCount=st.fineDustCount||0}
-$('stage').value=stage;
 updateHud();refreshTools();saveGame()}
 function spawnDust(x,y,z,count,color){if(dust.length>200)return;for(let i=0;i<count;i++){let size=rnd(.08,.27),m=new THREE.Mesh(new THREE.SphereGeometry(1,4,3),new THREE.MeshBasicMaterial({color,transparent:true,opacity:rnd(.25,.6),depthWrite:false}));m.position.set(x+rnd(-.8,.8),y+rnd(-.4,.4),z+rnd(-.8,.8));m.scale.setScalar(size);scene.add(m);dust.push({mesh:m,v:new THREE.Vector3(rnd(-2,2),rnd(.2,2),rnd(-2,2)),life:rnd(.5,1.8)})}}
 function fracture(p,force=1){if(p.broken)return;p.falling=false;p.broken=true;p.hp=0;removed++;scene.remove(p.mesh);// Use many smaller independent bodies instead of replacing a whole structural member with one block.
@@ -223,24 +277,8 @@ function updateFalling(dt){
 }
 
 const pending=new Set();
-function updateHud(){refreshStageList();let progress=total?Math.round(removed/total*100):0;
-$('nextstage').hidden=!(removed===total&&rubble.length===0&&fineDustCount===0&&Number.isSafeInteger(stage+1));$('mission').textContent=stageName(stage)+' / 現場 '+(stage+1);$('status').textContent=progress===100&&(rubble.length||fineDustCount)?'⚠️ 破壊100%！ がれきを回収してね':progress===100?'✅ 解体完了！ 次の現場へ':collapse?'⚠️ 倒壊中！':'破壊済み '+removed+' / '+total+' 部材';$('bar').style.width=progress+'%';$('counts').textContent='解体 '+progress+'% ／ がれき '+(rubble.length+fineDustCount)+'個';$('money').textContent='資金 ¥'+save.money.toLocaleString();$('company').textContent='会社 Lv.'+(1+Math.floor(save.exp/1000));$('stats').innerHTML='道具: <strong>'+TOOLS[save.tool][0]+'</strong><br>現場報酬: <strong>¥'+earned+'</strong><br>回収前がれき: <strong>'+(rubble.length+fineDustCount)+'個</strong><br>作業進捗: <strong>'+progress+'%</strong>'}
-function refreshStageList(){
- const select=$('stage');
- const from=Math.max(0,stage-12),to=Math.max(stage+2,Math.min(save.unlocked+1,stage+15));
- const oldValue=select.value;
- select.replaceChildren();
- // Show the first stage and a sliding window around the active stage, without huge DOM.
- const indices=from>0?[0]:[];
- for(let i=from;i<=to;i++)indices.push(i);
- for(const i of indices){
-  const opt=document.createElement('option');
-  opt.value=i;opt.disabled=i>save.unlocked;
-  opt.textContent=(i>save.unlocked?'🔒 ':'')+(i+1)+'. '+stageName(i)+(save.cleared.includes(i)?' ✓':'');
-  select.appendChild(opt);
- }
- select.value=String(stage);
-}
+function updateHud(){let progress=total?Math.round(removed/total*100):0;
+$('stage-info').textContent='STAGE '+(stage+1)+' ｜ '+stageName(stage);$('next-preview').textContent='次：'+stageName(stage+1);$('nextstage').hidden=!(removed===total&&rubble.length===0&&fineDustCount===0&&Number.isSafeInteger(stage+1));$('mission').textContent=stageName(stage)+' / 現場 '+(stage+1);$('status').textContent=progress===100&&(rubble.length||fineDustCount)?'⚠️ 破壊100%！ がれきを回収してね':progress===100?'✅ 解体完了！ 次の現場へ':collapse?'⚠️ 倒壊中！':'破壊済み '+removed+' / '+total+' 部材';$('bar').style.width=progress+'%';$('counts').textContent='解体 '+progress+'% ／ がれき '+(rubble.length+fineDustCount)+'個';$('money').textContent='資金 ¥'+save.money.toLocaleString();$('company').textContent='会社 Lv.'+(1+Math.floor(save.exp/1000));$('stats').innerHTML='道具: <strong>'+TOOLS[save.tool][0]+'</strong><br>現場報酬: <strong>¥'+earned+'</strong><br>回収前がれき: <strong>'+(rubble.length+fineDustCount)+'個</strong><br>作業進捗: <strong>'+progress+'%</strong>'}
 function refreshTools(){let box=$('tools');box.replaceChildren();TOOLS.forEach((tool,i)=>{let b=document.createElement('button');b.textContent=tool[0]+(save.owned.includes(i)?'':' ¥'+tool[1]);b.classList.toggle('active',save.tool===i);b.onclick=()=>{if(!save.owned.includes(i)){if(save.money<tool[1])return toast('資金が足りない');save.money-=tool[1];save.owned.push(i)}save.tool=i;refreshTools();updateHud();saveGame()};box.appendChild(b)})}
 function toast(text){$('toast').textContent=text;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',1900)}
 function updateCamera(){camera.position.set(target.x+Math.sin(angle)*Math.cos(tilt)*dist,Math.max(.75,target.y+Math.sin(tilt)*dist),target.z+Math.cos(angle)*Math.cos(tilt)*dist);camera.lookAt(target)}
@@ -259,7 +297,6 @@ function goNextStage(){
  save.level=Math.max(save.level||0,next);
  save.unlocked=Math.max(save.unlocked,next);
  save.site=null;
- $('stage').value=next;
  loadStage(next,false);
  toast('新しい現場：'+stageName(next));
 }
@@ -267,9 +304,10 @@ function advanceIfClean(){
  if(removed!==total||rubble.length!==0||fineDustCount!==0||advanceTimer)return;
  if(!finished){
    finished=true;
-   const bonus=450*(stage+1);
+   const bonus=Math.round(450*(stage+1)*(1+Math.min(.5,(save.streak||0)*.025)));
    save.money+=bonus;save.exp+=bonus;
    save.cleared=[...new Set([...(save.cleared||[]),stage])].slice(-500);
+   save.streak=(save.streak||0)+1;save.bestStreak=Math.max(save.bestStreak||0,save.streak);
    save.level=Math.max(save.level||0,stage+1);
    save.unlocked=Math.max(save.unlocked,stage+1);
    updateHud();saveGame();
@@ -296,18 +334,8 @@ $('nextstage').onclick=()=>{if(removed===total&&rubble.length===0&&fineDustCount
 $('resetall').onclick=()=>{
  if(!confirm('本当に最初から始める？ ビル解体マスターの資金・購入した道具・会社レベル・ステージ進行・現場のセーブをすべて消すよ。ほかの工場ゲームのセーブは消さない。'))return;
  save=initialSave();save.site=null;save.level=0;
- $('stage').value=0;loadStage(0,false);
+ loadStage(0,false);
  toast('初期状態から再スタート！');
-};
-refreshStageList();
-$('stage').value=stage;
-$('stage').onchange=e=>{
- const requested=Number(e.target.value);
- if(!Number.isInteger(requested)||requested>save.unlocked||requested<0){
-   $('stage').value=stage;toast('🔒 前の現場をクリアして解放しよう');return;
- }
- if(requested===stage)return;
- saveGame();save.site=null;loadStage(requested,false);
 };
 const clock=new THREE.Clock();let previous=0;
 function tick(){requestAnimationFrame(tick);let dt=Math.min(.033,clock.getDelta());frame++;if(held&&selected&&!selected.broken&&pointers.size===1&&performance.now()-downAt>180)hit(selected,dt);
