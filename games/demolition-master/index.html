@@ -168,7 +168,7 @@ save.level=Math.max(0,Math.min(campaign.stages.length-1,save.level));
 stage=Math.min(stage,campaign.stages.length-1);
 // Per-part coordinates are incompatible with the expanded geometry. Preserve company progress.
 if(save.site&&save.site.layoutVersion!==5){if(save.site.finished)stage=Math.min(save.level,save.unlocked);save.site=null;}
-function disposeSite(){clearTerrain();remainingMode=false;remainingId=-1;stressedCount=0;stressElapsed=0;removeMachine();if(advanceTimer)clearTimeout(advanceTimer);advanceTimer=null;motionBodies=[];supportOrder=[];supportDirty=true;pending.clear();falling=[];for(const m of siteDecor){scene.remove(m);m.material.dispose()}siteDecor=[];siteBuildings=[];for(const a of [...projectiles,...charges])scene.remove(a.mesh);projectiles=[];charges=[];for(const fx of blastEffects)scene.remove(fx.mesh);blastEffects=[];fineDustValue=0;fineDustCount=0;for(let p of elements){scene.remove(p.mesh);p.uniqueTexture?.dispose();p.chipGeometry?.dispose();p.mesh.material.dispose()}clearDebris();for(let d of dust){scene.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose()}elements=[];rubble=[];dust=[];selected=null;total=0;removed=0;finished=false;earned=0}
+function disposeSite(){groundDecor=null;clearTerrain();remainingMode=false;remainingId=-1;stressedCount=0;stressElapsed=0;removeMachine();if(advanceTimer)clearTimeout(advanceTimer);advanceTimer=null;motionBodies=[];supportOrder=[];supportDirty=true;pending.clear();falling=[];for(const m of siteDecor){scene.remove(m);m.material.dispose()}siteDecor=[];siteBuildings=[];for(const a of [...projectiles,...charges])scene.remove(a.mesh);projectiles=[];charges=[];for(const fx of blastEffects)scene.remove(fx.mesh);blastEffects=[];fineDustValue=0;fineDustCount=0;for(let p of elements){scene.remove(p.mesh);p.uniqueTexture?.dispose();p.chipGeometry?.dispose();p.mesh.material.dispose()}clearDebris();for(let d of dust){scene.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose()}elements=[];rubble=[];dust=[];selected=null;total=0;removed=0;finished=false;earned=0}
 function saveGame(){if(!elements.length)return;let states=elements.map(p=>({broken:p.broken,hp:p.hp,x:p.mesh.position.x,y:p.mesh.position.y,z:p.mesh.position.z,q:p.mesh.quaternion.toArray(),falling:!!p.falling,velocity:p.body?.v.y||p.vy||0,chips:p.chips?.length?p.chips:undefined,loose:p.forceLoose||undefined,strain:p.strain||undefined}));const debris=rubble.map(packDebris);const piles=packPiles();const settled=packSettled();save.site={stage,layoutVersion,grainSize:GRAIN_SIZE,machineState:packMachine(),states,debris,piles,settled,earned,finished,fineDustValue,fineDustCount,bodies:motionBodies.map(b=>({ids:b.parts.filter(p=>!p.broken).map(p=>p.id),v:b.v.toArray(),axis:b.axis.toArray(),omega:b.omega})),charges:charges.map(b=>({position:b.mesh.position.toArray(),attached:b.attached?.mesh?.userData?.part?elements.indexOf(b.attached):null}))};try{localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e){try{localStorage.removeItem('factory.demolitionMaster.v1');localStorage.removeItem('factory.demolitionMaster.curated.v1');localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e2){return false}}}
 function loadStage(i,resume=true){
  renderer.shadowMap.needsUpdate=true;
@@ -698,7 +698,7 @@ function prepareSupports(){
   p.forceLoose=false;p.strain=0;
  }
  for(const p of elements)for(const q of p.links){p.neighbors.push(q);q.neighbors.push(p)}
- calculateLoads(true);
+ const graph=physicalGraph(elements);assignContactLinks(graph);calculateLoads(true);
 }
 function createBody(parts,saved=null){
  parts=parts.filter(p=>!p.broken&&!p.body);
@@ -751,53 +751,200 @@ function horizontalOverlap(a,b,extra=0){
         Math.abs(a.mesh.position.z-b.mesh.position.z)*2<a.d+b.d+extra;
 }
 // Abstract game support network. Loads can take alternative routes through intact members.
-function liveLinks(p){return p.links.filter(q=>!q.broken&&!q.falling&&q.supported&&!q.forceLoose)}
-function supportsBalanced(p,live){
- if(!p.isFrameDeck||live.length<2||live.length>=3)return true;
- const x=p.origin.x,z=p.origin.z,margin=Math.max(.24,Math.min(p.w,p.d)*.18);
- let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
- for(const q of live){minX=Math.min(minX,q.origin.x-q.w*.5);maxX=Math.max(maxX,q.origin.x+q.w*.5);minZ=Math.min(minZ,q.origin.z-q.d*.5);maxZ=Math.max(maxZ,q.origin.z+q.d*.5)}
- return x>=minX-margin&&x<=maxX+margin&&z>=minZ-margin&&z<=maxZ+margin;
+// Geometry-based support network. Only actual nearby solid surfaces carry load.
+const CONTACT_GAP=.20;
+let groundDecor=null;
+function supportIslands(g){
+ const seen=new Uint8Array(g.solid.length),out=[],[nx,ny,nz]=g.n,layer=nx*ny;
+ for(let k=0;k<g.solid.length;k++){
+  if(!g.solid[k]||seen[k])continue;
+  const ids=[k];seen[k]=1;
+  const visit=i=>{if(g.solid[i]&&!seen[i]){seen[i]=1;ids.push(i)}};
+  for(let j=0;j<ids.length;j++){
+   const i=ids[j],x=i%nx,y=Math.floor(i/nx)%ny,z=Math.floor(i/layer);
+   if(x>0)visit(i-1);if(x<nx-1)visit(i+1);
+   if(y>0)visit(i-nx);if(y<ny-1)visit(i+nx);
+   if(z>0)visit(i-layer);if(z<nz-1)visit(i+layer);
+  }out.push(ids);
+ }return out;
 }
+function contactBox(p,local,half,axes){
+ const center=local.applyQuaternion(p.mesh.quaternion).add(p.mesh.position),e=new THREE.Vector3();
+ for(let i=0;i<3;i++){const v=axes[i],h=half[i];e.x+=Math.abs(v.x)*h;e.y+=Math.abs(v.y)*h;e.z+=Math.abs(v.z)*h}
+ return {center,half,axes,box:new THREE.Box3(center.clone().sub(e),center.clone().add(e))};
+}
+function partRegions(p){
+ const key=p.mesh.position.toArray().concat(p.mesh.quaternion.toArray(),p.chips?.length||0).join(',');
+ if(p.contactKey===key&&p.contactRegions)return p.contactRegions;
+ const axes=[new THREE.Vector3(1,0,0),new THREE.Vector3(0,1,0),new THREE.Vector3(0,0,1)].map(v=>v.applyQuaternion(p.mesh.quaternion));
+ const make=(center,half)=>contactBox(p,center,half,axes),g=p.chips?.length?p.chipGrid:null,out=[];
+ const add=(ids,boxes)=>{if(!boxes.length)return;const box=new THREE.Box3();for(const b of boxes)box.union(b.box);out.push({p,ids,boxes,box,edges:[],depth:Infinity,touch:new WeakMap()})};
+ if(g){
+  const [nx,ny,nz]=g.n,layer=nx*ny;
+  for(const ids of supportIslands(g)){
+   const used=new Uint8Array(g.solid.length);for(const id of ids)used[id]=1;
+   const boxes=[];
+   for(const id of ids){
+    if(!used[id])continue;
+    const x=id%nx,y=Math.floor(id/nx)%ny,z=Math.floor(id/layer);
+    let ex=x+1,ey=y+1,ez=z+1;
+    while(ex<nx&&used[(z*ny+y)*nx+ex])ex++;
+    outerY:while(ey<ny){for(let xx=x;xx<ex;xx++)if(!used[(z*ny+ey)*nx+xx])break outerY;ey++}
+    outerZ:while(ez<nz){for(let yy=y;yy<ey;yy++)for(let xx=x;xx<ex;xx++)if(!used[(ez*ny+yy)*nx+xx])break outerZ;ez++}
+    for(let zz=z;zz<ez;zz++)for(let yy=y;yy<ey;yy++)for(let xx=x;xx<ex;xx++)used[(zz*ny+yy)*nx+xx]=0;
+    const lo=[x,y,z],hi=[ex,ey,ez];
+    boxes.push(make(new THREE.Vector3(...lo.map((v,i)=>(v+hi[i])*.5*g.step[i]-g.size[i]*.5)),lo.map((v,i)=>(hi[i]-v)*g.step[i]*.5)));
+   }add(ids,boxes);
+  }
+ }else{
+  const boxes=[],w=p.w,h=p.h,d=p.d;
+  if(p.shape==='triangle'||p.shape==='cone'){
+   for(let i=0;i<6;i++){const k=1-i/6;boxes.push(make(new THREE.Vector3(0,((i+.5)/6-.5)*h,0),[w*k*.5,h/12,d*(p.shape==='cone'?k:1)*.5]))}
+  }else if(p.shape==='sphere'||p.shape==='cylinder'){
+   for(let i=0;i<5;i++){const x=(i+.5)/5-.5,r=Math.sqrt(Math.max(0,.25-Math.max(0,Math.abs(x)-.10)**2));boxes.push(make(new THREE.Vector3(x*w,0,0),[w/10,p.shape==='sphere'?h*r:h*.5,d*r]))}
+  }else boxes.push(make(new THREE.Vector3(),[w*.5,h*.5,d*.5]));
+  add(null,boxes);
+ }
+ p.contactKey=key;p.contactRegions=out;return out;
+}
+function nearBoxes(a,b,gap=CONTACT_GAP){
+ return a.min.x<=b.max.x+gap&&a.max.x+gap>=b.min.x&&a.min.y<=b.max.y+gap&&a.max.y+gap>=b.min.y&&a.min.z<=b.max.z+gap&&a.max.z+gap>=b.min.z;
+}
+function orientedContact(a,b,gap){
+ if(!nearBoxes(a.box,b.box,gap))return false;
+ const d=b.center.clone().sub(a.center);
+ function separated(axis){
+  const norm=axis.length();if(norm<1e-7)return false;
+  let reach=gap*norm;
+  for(let i=0;i<3;i++)reach+=a.half[i]*Math.abs(a.axes[i].dot(axis))+b.half[i]*Math.abs(b.axes[i].dot(axis));
+  return Math.abs(d.dot(axis))>reach+1e-7;
+ }
+ for(const v of a.axes)if(separated(v))return false;
+ for(const v of b.axes)if(separated(v))return false;
+ const cross=new THREE.Vector3();for(const x of a.axes)for(const y of b.axes)if(separated(cross.crossVectors(x,y)))return false;
+ return true;
+}
+function regionsTouch(a,b,gap=CONTACT_GAP){
+ if(!nearBoxes(a.box,b.box,gap))return false;
+ if(gap===CONTACT_GAP&&a.touch.has(b))return a.touch.get(b);
+ let found=false;
+ outer:for(const x of a.boxes)for(const y of b.boxes)if(orientedContact(x,y,gap)){found=true;break outer}
+ if(gap===CONTACT_GAP){a.touch.set(b,found);b.touch.set(a,found)}return found;
+}
+function partsTouch(p,q,gap=CONTACT_GAP){
+ if(p.broken||q.broken||!nearBoxes(worldBox(p),worldBox(q),gap))return false;
+ for(const a of partRegions(p))for(const b of partRegions(q))if(regionsTouch(a,b,gap))return true;return false;
+}
+function groundContact(n){
+ for(const b of n.boxes){
+  const floor=terrainSupport(b.box),bottom=b.box.min.y;
+  if(bottom>=floor-.25&&bottom<=floor+CONTACT_GAP)return true;
+ }
+ if(!groundDecor){
+  groundDecor=[];
+  for(const m of siteDecor){
+   if(m.position.y<-.25||m.position.y>.60||m.scale.x<.35||m.scale.z<.35)continue;
+   const box=new THREE.Box3().setFromObject(m);
+   if(box.min.y<=.22&&box.max.y<=.82&&terrainFloor(m.position.x,m.position.z)===0)groundDecor.push(box);
+  }
+ }
+ if(n.box.min.y<-.25||n.box.min.y>1)return false;
+ for(const b of n.boxes)for(const floor of groundDecor)if(b.box.min.y>=floor.max.y-.12&&b.box.min.y<=floor.max.y+CONTACT_GAP&&nearBoxes(b.box,floor,.02))return true;
+ return false;
+}
+function physicalGraph(parts){
+ const nodes=[],byPart=new Map(),cells=new Map(),step=4;
+ const visit=(b,fn)=>{
+  for(let x=Math.floor((b.min.x-CONTACT_GAP)/step);x<=Math.floor((b.max.x+CONTACT_GAP)/step);x++)
+   for(let y=Math.floor((b.min.y-CONTACT_GAP)/step);y<=Math.floor((b.max.y+CONTACT_GAP)/step);y++)
+    for(let z=Math.floor((b.min.z-CONTACT_GAP)/step);z<=Math.floor((b.max.z+CONTACT_GAP)/step);z++)fn(x+','+y+','+z);
+ };
+ for(const p of parts){
+  const regions=partRegions(p);byPart.set(p,regions);
+  for(const n of regions){
+   n.edges=[];n.depth=Infinity;nodes.push(n);const candidates=new Set();
+   visit(n.box,k=>{for(const q of cells.get(k)||[])candidates.add(q)});
+   for(const q of candidates){if(q.p!==p&&regionsTouch(n,q)){n.edges.push(q);q.edges.push(n)}}
+   visit(n.box,k=>{let bucket=cells.get(k);if(!bucket)cells.set(k,bucket=[]);bucket.push(n)});
+  }
+ }
+ const queue=[];
+ for(const n of nodes)if(!n.p.forceLoose&&groundContact(n)){n.depth=0;queue.push(n)}
+ for(let i=0;i<queue.length;i++)for(const q of queue[i].edges){
+  if(Number.isFinite(q.depth)||q.p.forceLoose)continue;q.depth=queue[i].depth+1;queue.push(q);
+ }
+ return {nodes,byPart};
+}
+function assignContactLinks(graph){
+ for(const [p,regions] of graph.byPart){
+  p.physicalDepth=Math.min(...regions.map(n=>n.depth));
+  p.physicalNeighbors=[...new Set(regions.flatMap(n=>n.edges.map(q=>q.p)))];
+  p.physicalLinks=[...new Set(regions.flatMap(n=>n.edges.filter(q=>q.depth<n.depth).map(q=>q.p)))];
+  p.supported=Number.isFinite(p.physicalDepth);
+ }
+}
+function liveLinks(p){return (p.physicalLinks||p.links).filter(q=>!q.broken&&q.supported&&!q.forceLoose&&(!q.falling||q.body?.resting))}
+function supportsBalanced(p,live){return true}
 function calculateLoads(initial=false){
- for(const p of elements)p.load=initial||(!p.broken&&!p.falling&&p.supported)?Math.max(0,p.mass):0;
- for(let i=supportOrder.length-1;i>=0;i--){
-  const p=supportOrder[i];if(!p.load||p.anchor)continue;
-  const links=initial?p.links:liveLinks(p);if(!links.length)continue;
-  // Prefer continuous columns, but floors can transfer the load to other intact columns.
-  const weights=links.map(q=>q===p.columnLink?4:1),sum=weights.reduce((s,n)=>s+n,0);
+ const parts=elements.filter(p=>!p.broken&&p.supported&&(!p.falling||p.body?.resting));
+ for(const p of elements)p.load=0;
+ for(const p of parts)p.load=Math.max(0,p.mass);
+ parts.sort((a,b)=>b.physicalDepth-a.physicalDepth);
+ for(const p of parts){
+  if(!p.load||p.physicalDepth===0)continue;
+  const links=liveLinks(p);if(!links.length)continue;
+  const weights=links.map(q=>q===p.columnLink?4:q.type==='pillar'?2:1),sum=weights.reduce((s,n)=>s+n,0);
   for(let j=0;j<links.length;j++)links[j].load+=p.load*weights[j]/sum;
  }
- if(initial)for(const p of elements)p.capacity=Math.max(.10,p.load*(p.type==='pillar'?1.80:2.25),p.mass*2.4);
+ if(initial)for(const p of elements)p.capacity=Math.max(.10,p.load*(p.type==='pillar'?2.5:3.0),p.mass*4);
+}
+function shedIslands(p,ids){
+ const g=p.chipGrid;if(!g||!ids.length)return;
+ const mass=g.baseMass/g.initial,q=p.mesh.quaternion.clone(),color=p.fragmentColor??p.mesh.material.color.getHex();
+ for(const id of ids){
+  if(!g.solid[id])continue;g.solid[id]=0;g.remaining--;p.chips.push(id);
+  const at=chipCenter(g,id).applyQuaternion(q).add(p.mesh.position),v=p.body?p.body.v.clone():new THREE.Vector3(0,-.12,0);
+  const size=Math.max(.035,Math.min(.145,Math.cbrt(mass/MAT[p.material].weight)));
+  spawnFragment(at,new THREE.Vector3(size,size*.84,size*.95),p.material,v,q,mass,color,Math.max(1,Math.round(mass/MAT[p.material].weight/GRAIN_VOLUME)));
+ }
+ p.mass=g.baseMass*g.remaining/g.initial;p.hp=Math.min(p.hp,p.max*g.remaining/g.initial);
+ if(!g.remaining)finishChippedPart(p);else rebuildChipMesh(p);
+ rubbleSurfaceCache=null;hudDirty=true;
 }
 function splitMotionBodies(){
  for(let i=motionBodies.length-1;i>=0;i--){
   const b=motionBodies[i],survivors=b.parts.filter(p=>!p.broken);
   if(!survivors.length){motionBodies.splice(i,1);continue}
-  if(survivors.length===b.parts.length)continue;
+  const signature=survivors.map(p=>p.id+':'+(p.chips?.length||0)).join(',');
+  if(b.connectSignature===signature)continue;b.connectSignature=signature;
   const remaining=new Set(survivors),groups=[];
-  while(remaining.size){const first=remaining.values().next().value,g=[first];remaining.delete(first);for(let j=0;j<g.length;j++)for(const q of g[j].neighbors)if(remaining.delete(q))g.push(q);groups.push(g)}
+  while(remaining.size){
+   const first=remaining.values().next().value,g=[first];remaining.delete(first);
+   for(let j=0;j<g.length;j++)for(const q of [...remaining])if(partsTouch(g[j],q)){remaining.delete(q);g.push(q)}
+   groups.push(g);
+  }
+  if(groups.length===1&&survivors.length===b.parts.length)continue;
   const saved={v:b.v.toArray(),axis:b.axis.toArray(),omega:b.omega};
-  motionBodies.splice(i,1);
-  for(const p of survivors)p.body=null;
-  for(const g of groups)createBody(g,saved);
+  motionBodies.splice(i,1);for(const p of survivors)p.body=null;for(const g of groups)createBody(g,saved);
  }
 }
 function recompute(){
- if(!supportDirty)return;
- supportDirty=false;splitMotionBodies();
- const loose=new Set();
- for(const p of supportOrder){
-  if(p.broken||p.falling){p.supported=false;continue}
-  const links=liveLinks(p);
-  // Losing a single support does not invalidate the whole floor or every floor above.
-  p.supported=!p.forceLoose&&(!!p.anchor||links.length>=(p.minLinks||1));
-  if(!p.supported)loose.add(p);
+ if(!supportDirty)return;supportDirty=false;splitMotionBodies();
+ const fixed=elements.filter(p=>!p.broken&&!p.falling);
+ const graph=physicalGraph(fixed);assignContactLinks(graph);
+ let shed=false;
+ for(const [p,regions] of graph.byPart){
+  if(p.supported&&regions.some(n=>!Number.isFinite(n.depth))){
+   const ids=regions.filter(n=>!Number.isFinite(n.depth)).flatMap(n=>n.ids||[]);
+   if(ids.length){shedIslands(p,ids);shed=true}
+  }
  }
+ if(shed){supportDirty=true;recompute();return}
+ const loose=new Set(fixed.filter(p=>!p.supported));
  while(loose.size){
-  const first=loose.values().next().value,group=[first];loose.delete(first);
-  for(let i=0;i<group.length;i++)for(const q of group[i].neighbors)if(loose.delete(q))group.push(q);
-  createBody(group);
+  const first=loose.values().next().value,g=[first];loose.delete(first);
+  for(let j=0;j<g.length;j++)for(const q of g[j].physicalNeighbors||[])if(loose.delete(q))g.push(q);
+  createBody(g);
  }
  calculateLoads();
 }
@@ -864,7 +1011,7 @@ function validRest(body){
   const a=worldBox(p);
   if(!q)return Math.abs(a.min.y-terrainSupport(a))<=.12;
   const b=worldBox(q);
-  return Math.abs(a.min.y-b.max.y)<.16&&a.max.x>b.min.x&&a.min.x<b.max.x&&a.max.z>b.min.z&&a.min.z<b.max.z;
+  return Math.abs(a.min.y-b.max.y)<.16&&partsTouch(p,q,.10);
  });
 }
 function updateFalling(dt){
@@ -901,6 +1048,7 @@ function updateFalling(dt){
     const horiz=after.max.x>other.min.x&&after.min.x<other.max.x&&after.max.z>other.min.z&&after.min.z<other.max.z;
     const crossed=horiz&&before.min.y>=other.max.y-.025&&after.min.y<=other.max.y&&after.max.y>=other.min.y;
     if(!crossed&&current<=Math.max(.035,prior+.012))continue;
+    if(!partsTouch(p,q,.09))continue;
     const strength=crossed?1+current:current;
     if(strength>score){score=strength;contact={p:q,vertical:crossed,lift:crossed?Math.max(0,other.max.y-after.min.y):0}}
    }
@@ -1179,13 +1327,7 @@ function restoreChips(p,indices){
 function finishChippedPart(p){
  if(p.broken)return;p.broken=true;p.falling=false;p.hp=0;p.mass=0;removed++;scene.remove(p.mesh);supportDirty=true;hudDirty=true;
 }
-function checkLocalSupport(p){
- const g=p.chipGrid;if(!g||p.broken)return;
- if((p.type==='pillar'||p.anchor&&p.h>1&&p.w>.3&&p.d>.3)&&g.n[1]>1){
-  const layers=new Uint16Array(g.n[1]);for(let k=0;k<g.solid.length;k++)if(g.solid[k])layers[Math.floor(k/g.n[0])%g.n[1]]++;
-  for(let y=0;y<layers.length;y++)if(g.layers[y]>0&&layers[y]===0){releasePart(p);break}
- }
-}
+function checkLocalSupport(p){supportDirty=true}
 function chipAt(p,point,normal,radius=.32,depth=.27,power=1){
  if(!p||p.broken||!point)return 0;
  const g=ensureChipGrid(p),local=point.clone().sub(p.mesh.position).applyQuaternion(p.mesh.quaternion.clone().invert());
