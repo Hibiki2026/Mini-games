@@ -82,7 +82,7 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
  function flatShell(x,z,w,d,levels,h,wallColor,accent,opts={}){
   plotCount++;group++;
   const mat=opts.mat||'concrete',tex=opts.tex||'plaster',base=opts.base||.16;
-  D(x,.075,z,w+.28,.15,d+.28,0xbdbfb1);
+  P('floor',x,.075,z,w+.28,.15,d+.28,'concrete',0xbdbfb1,[],true);
   let prev=null,firstPosts=null,top=0,posts=[],decks=[],previousPosts=[];
   for(let f=0;f<levels;f++){
    const y=base+f*h;posts=[];
@@ -111,7 +111,7 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
     }
    }
    if(expanded&&w>=4.5&&d>=3.6&&f<8){
-    furnishLevel(x,y+.12,z,w*.78,d*.78,prev?[prev]:firstPosts,opts.interior||mat==='wood'?'home':mat==='steel'?'factory':'office',f,false);
+    furnishLevel(x,y+.02,z,w*.78,d*.78,prev?[prev]:firstPosts,opts.interior||mat==='wood'?'home':mat==='steel'?'factory':'office',f,false);
    }else if(opts.interior&&w>3){
     const supports=prev?[prev]:firstPosts;
     P('wall',x+w*.14,y+h*.47,z-.2,.13,h*.91,d*.60,mat,0xf1e7d7,supports);
@@ -170,7 +170,7 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
   return a;
  }
  function tower(x,z,w,d,n,glass,accent,shape='step'){
-  plotCount++;group++;D(x,.09,z,w+.7,.18,d+.7,0xbec2b9);
+  plotCount++;group++;P('floor',x,.09,z,w+.7,.18,d+.7,'concrete',0xbec2b9,[],true);
   let prev=null,first=null,top=0,previousPosts=[];
   for(let f=0;f<n;f++){
    if(shape==='step'&&(f===Math.floor(n*.55)||f===Math.floor(n*.82))){w*=.78;d*=.84;}
@@ -829,7 +829,7 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
      P('wall',xx-w/divisions*.32,y+fh*.44,z+sign*d*.18,w/divisions*.36,fh*.89,.12,'concrete',0xd8d8cd,belowDeck);
     }
    }
-   furnishLevel(x,y+.12,z,w*.83,d*.81,belowDeck,roomKind,f+below,true);
+   furnishLevel(x,y+.02,z,w*.83,d*.81,belowDeck,roomKind,f+below,true);
    if(f<0&&roomKind==='parking'){
     for(let j=0;j<Math.min(4,Math.floor(w/4));j++){
      const xx=x+(j+.5-Math.min(4,Math.floor(w/4))/2)*3.6;
@@ -840,8 +840,9 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
    }
    // Service stair flight against a wall, with each tread a separate member.
    const stairsX=x+w*.37,stairsZ=z-d*.32;
+   const stringers=[];for(const side of [-1,1])stringers.push(beamBetween([stairsX+side*.40,y+.02,stairsZ-.23],[stairsX+side*.40,y+fh-.12,stairsZ+2.48],.25,'steel',0x7f8987,belowDeck));
    for(let j=0;j<9;j++){const yy=y+.14+(j+1)*(fh-.20)/9,zz=stairsZ+j*.28;
-    P('floor',stairsX,yy,zz,1.20,.20,.32,'concrete',0xb2b7af,posts);}
+    P('floor',stairsX,yy,zz,1.20,.20,.32,'concrete',0xb2b7af,stringers);}
    const yy=y+fh-.15;
    topDeck=slabTiles(x,yy,z,w,d,posts,accent,false,step,options.atrium&&f>=0&&f<above-1?[w*.25,d*.27]:null);
    belowDeck=topDeck;
