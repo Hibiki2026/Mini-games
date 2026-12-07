@@ -1037,7 +1037,7 @@ function newMachine(mode){
   for(const s of [-1,1])for(const yy of [-.19,.19])block(boom,s*.25,yy,baseLength/2,.115,.11,baseLength,paint);
   for(let j=0;j<=12;j++){
    const z=j*baseLength/12;block(boom,0,0,z,.60,.095,.11,frameColor);
-   for(const s of [-1,1]){const br=block(boom,s*.25,0,z,.09,.09,Math.min(.76,baseLength/12));br.rotation.x=(j%2?-.58:.58)}
+   for(const s of [-1,1]){const br=block(boom,s*.25,0,z,.09,.09,Math.min(.76,baseLength/12),frameColor);br.rotation.x=(j%2?-.58:.58)}
   }
  }else{
   block(boom,0,0,baseLength*.5,.34,.40,baseLength,paint);
@@ -1162,7 +1162,9 @@ function toolContacts(m,pos,vel,active){
  const radius=m.radius;
  const hits=[];
  for(const p of elements){
-  if(p.broken||Math.abs(p.mesh.position.x-pos.x)>p.w*.75+radius+1||Math.abs(p.mesh.position.y-pos.y)>p.h*.75+radius+1||Math.abs(p.mesh.position.z-pos.z)>p.d*.75+radius+1)continue;
+  if(p.broken)continue;
+  const broad=(p.boundRadius??(p.boundRadius=Math.hypot(p.w,p.h,p.d)*.5))+radius+.05;
+  if(p.mesh.position.distanceToSquared(pos)>broad*broad)continue;
   const contact=spherePartContact(p,pos,radius);if(contact)hits.push(contact);
  }
  hits.sort((a,b)=>b.depth-a.depth);
