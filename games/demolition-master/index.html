@@ -175,13 +175,43 @@ function packPiles(){
  return [...all.values()].map(p=>[p.x,p.z,materials.indexOf(p.material),p.color,rounded(p.mass),p.n]);
 }
 function packSettled(){
- return settledVisuals.map(v=>[...v.p,...v.s,...v.q,materials.indexOf(v.material),v.color].map((n,i)=>i>=10?n:Math.round(n*10000)/10000));
+ return settledVisuals.map(v=>[...v.p,...v.s,...v.q,materials.indexOf(v.material),v.color,rounded(v.mass),v.grains].map((n,i)=>i>=10?n:Math.round(n*10000)/10000));
 }
+function settledKey(v){return pileKey({x:v.p[0],z:v.p[2]},v.material,v.color)}
 function restoreSettled(items){
  if(!Array.isArray(items))return;
+ const groups=new Map();
  for(const a of items.slice(0,MAX_SETTLED_EXACT)){
-  if(!Array.isArray(a)||a.length!==12||!a.every(Number.isFinite)||!materials[a[10]]||a.slice(3,6).some(n=>n<=0||n>.4))continue;
-  settledVisuals.push({p:a.slice(0,3),s:a.slice(3,6),q:a.slice(6,10),material:materials[a[10]],color:a[11]});
+  if(!Array.isArray(a)||a.length<12||!a.slice(0,12).every(Number.isFinite)||!materials[a[10]]||a.slice(3,6).some(n=>n<=0||n>.4))continue;
+  const v={p:a.slice(0,3),s:a.slice(3,6),q:a.slice(6,10),material:materials[a[10]],color:a[11],mass:a[12],grains:a[13]};
+  const key=settledKey(v);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(v);
+ }
+ for(const [key,records] of groups){
+  const p=pileCells.get(key);if(!p||p.mass<=0||p.n<1)continue;
+  const list=records.slice(0,p.n);
+  const known=list.every(v=>Number.isFinite(v.mass)&&v.mass>0&&Number.isSafeInteger(v.grains)&&v.grains>0);
+  const sm=known?list.reduce((s,v)=>s+v.mass,0):0,sn=known?list.reduce((s,v)=>s+v.grains,0):0;
+  if(known&&sn<=p.n&&sm<=p.mass+1e-6&&(sn===p.n||sm<p.mass)){
+   const scale=sn===p.n?p.mass/sm:Math.min(1,p.mass/sm);
+   for(const v of list){v.mass*=scale;settledVisuals.push(v)}
+   continue;
+  }
+  // Legacy visual-only saves: apportion existing material, never create extra material.
+  const weights=list.map(v=>Number.isFinite(v.mass)&&v.mass>0?v.mass:v.s[0]*v.s[1]*v.s[2]*MAT[v.material].weight*(v.material==='concrete'?.63:1));
+  let sum=weights.reduce((s,n)=>s+n,0);
+  if(sum<=0)continue;
+  const desired=Math.min(1,sum/p.mass);
+  let n=Math.max(list.length,Math.min(p.n,Math.round(p.n*desired)));
+  if(desired<.999&&p.n>list.length)n=Math.min(n,p.n-1);
+  let mass=n===p.n?p.mass:Math.min(sum,p.mass*.999999);
+  let remaining=n,remainingMass=mass,remainingWeight=sum;
+  for(let i=0;i<list.length;i++){
+   const v=list[i],last=i===list.length-1,w=weights[i];
+   v.grains=last?remaining:Math.max(1,Math.min(remaining-(list.length-i-1),Math.round(remaining*w/remainingWeight)));
+   v.mass=last?remainingMass:remainingMass*w/remainingWeight;
+   remaining-=v.grains;remainingMass-=v.mass;remainingWeight-=w;
+   settledVisuals.push(v);
+  }
  }
  pilesDirty=true;
 }
@@ -210,7 +240,7 @@ function compactDebris(){
   const r=rubble[i],m=r.mesh;
   if(m.position.y-halfHeight(m)<=.06&&(r.sleep>7||r.rest>1.15)){
    deposit(m.position,r.material,r.color,r.mass,r.grains);
-   if(settledVisuals.length<MAX_SETTLED_EXACT)settledVisuals.push({p:m.position.toArray(),s:m.scale.toArray(),q:m.quaternion.toArray(),material:r.material,color:r.color});
+   if(settledVisuals.length<MAX_SETTLED_EXACT)settledVisuals.push({p:m.position.toArray(),s:m.scale.toArray(),q:m.quaternion.toArray(),material:r.material,color:r.color,mass:r.mass,grains:r.grains});
    activeGrainCount-=r.grains;
    rubble[i]=rubble[rubble.length-1];rubble.pop();
   }
@@ -233,6 +263,142 @@ function spawnFragment(position,dimensions,material,velocity,rotation,mass,color
  const seed=(rubble.length*83+frame*31)%9973;
  rubble.push({mesh:m,v:velocity,material,color,mass,grains,seed,sleep:0,rest:0,hit:false,light:rubble.length>=1800,spinX:(seed%9-4)*.65,spinZ:(seed%7-3)*.85});
  activeGrainCount+=grains;
+}
+// Resting fragments stay movable: transfer their existing material from the ground
+// pile back to the active solver. The total amount and recycling value are conserved.
+function takeFromPile(p,mass,n){
+ if(!p||p.mass<=0||p.n<=0||!(mass>0)||!(n>0))return null;
+ n=Math.min(p.n,Math.max(1,Math.round(n)));
+ mass=n===p.n?p.mass:Math.min(mass,p.mass*(1-1e-12));
+ p.mass-=mass;p.n-=n;p.volume=p.mass/MAT[p.material].weight;
+ fineDustCount=Math.max(0,fineDustCount-n);
+ fineDustValue=Math.max(0,fineDustValue-mass*debrisPrice(p.material));
+ if(!p.n)pileCells.delete(p.key);
+ pilesDirty=true;return {mass,n};
+}
+function kickActiveRubble(force,maxSpeed=24){
+ let count=0;
+ for(const r of rubble){
+  const hit=force(r.mesh.position);if(!hit)continue;
+  r.v.add(hit.velocity).clampLength(0,maxSpeed);
+  r.sleep=0;r.rest=0;r.hit=false;r.spinX+=rnd(-3.5,3.5);r.spinZ+=rnd(-3.5,3.5);
+  count++;
+ }
+ return count;
+}
+function wakeSettledRubble(force,budget=220){
+ if(!pileCells.size||budget<=0)return 0;
+ // Never compact while transferring records; otherwise their indices can change.
+ if(rubble.length>=MAX_ACTIVE_DEBRIS&&compactedAt!==frame)compactDebris();
+ compactedAt=frame;
+ let count=0;
+ for(let i=settledVisuals.length-1;i>=0&&count<budget;i--){
+  const v=settledVisuals[i],pos=new THREE.Vector3(...v.p),hit=force(pos);
+  if(!hit)continue;
+  const p=pileCells.get(settledKey(v)),amount=takeFromPile(p,v.mass,v.grains);
+  if(!amount)continue;
+  settledVisuals[i]=settledVisuals[settledVisuals.length-1];settledVisuals.pop();
+  const size=new THREE.Vector3(...v.s),q=new THREE.Quaternion(...v.q).normalize();
+  pos.y=Math.max(pos.y,.07);
+  spawnFragment(pos,size,v.material,hit.velocity.clone(),q,amount.mass,v.color,amount.n);count++;
+ }
+ // Deep/overflow piles have aggregate material too. Only withdraw the portion
+ // not reserved by the exact resting fragments that remain visible.
+ const reserved=new Map();
+ for(const v of settledVisuals){
+  const key=settledKey(v),r=reserved.get(key)||{mass:0,n:0};
+  r.mass+=v.mass;r.n+=v.grains;reserved.set(key,r);
+ }
+ const cells=[...pileCells.values()];
+ for(const p of cells){
+  if(count>=budget)break;
+  const r=reserved.get(p.key)||{mass:0,n:0};
+  const freeMass=Math.max(0,p.mass-r.mass),freeN=Math.max(0,p.n-r.n);
+  if(freeMass<1e-9||!freeN)continue;
+  const x=p.x*PILE_CELL,z=p.z*PILE_CELL,spots=[];
+  for(const [dx,dz] of [[0,0],[-.40,0],[.40,0],[0,-.40],[0,.40],[-.32,-.32],[.32,.32]]){
+   const pos=new THREE.Vector3(x+dx,.09,z+dz),hit=force(pos);if(hit)spots.push({pos,hit});
+  }
+  if(!spots.length)continue;
+  const fraction=Math.min(1,Math.max(...spots.map(s=>s.hit.fraction??1))*Math.min(1,spots.length/3));
+  const n=Math.max(1,Math.min(freeN,Math.round(freeN*fraction)));
+  const amount=takeFromPile(p,freeMass*n/freeN,n);if(!amount)continue;
+  const samples=Math.min(budget-count,amount.n,18,Math.max(1,Math.ceil(amount.mass/MAT[p.material].weight/.004)));
+  let remaining=amount.n;
+  for(let j=0;j<samples;j++){
+   const spot=spots[j%spots.length],pos=spot.pos.clone().add(new THREE.Vector3(rnd(-.15,.15),rnd(.02,.12),rnd(-.15,.15)));
+   const grainN=Math.floor(remaining/(samples-j));remaining-=grainN;
+   const mass=amount.mass*grainN/amount.n,size=rnd(.065,.14);
+   const q=new THREE.Quaternion().setFromEuler(fragmentTransform.rotation.set(rnd(-1,1),rnd(-Math.PI,Math.PI),rnd(-1,1)));
+   const v=spot.hit.velocity.clone().multiplyScalar(rnd(.72,1.12));
+   spawnFragment(pos,new THREE.Vector3(size,size*rnd(.62,1),size*rnd(.8,1.3)),p.material,v,q,mass,p.color,grainN);count++;
+  }
+ }
+ if(count)hudDirty=true;
+ return count;
+}
+function disturbRubble(force,budget,maxSpeed){
+ const active=kickActiveRubble(force,maxSpeed);
+ const settled=wakeSettledRubble(force,budget);
+ return active+settled;
+}
+function blastRubble(center,radius){
+ // Game-only radial impulse: even settled piles are lifted and scattered again.
+ return disturbRubble(pos=>{
+  const v=pos.clone().sub(center),d=v.length(),reach=radius*1.7;
+  if(d>=reach)return null;
+  const strength=1-d/reach;
+  if(d<.02)v.set(rnd(-1,1),1,rnd(-1,1));
+  v.normalize();v.y=Math.max(.24,v.y+.32);
+  v.multiplyScalar(strength*Math.min(24,9+radius*2));
+  return {velocity:v,fraction:Math.min(1,strength*1.4)};
+ },720,28);
+}
+function machineRubble(m,dt){
+ if(!rubble.length&&!pileCells.size){m.rubbleMotion=null;return}
+ const now={root:m.root.position.clone(),yaw:m.yaw,head:m.head.position.clone()};
+ if(!m.rubbleMotion){m.rubbleMotion={...now,time:simulationTime};return}
+ const old=m.rubbleMotion,elapsed=simulationTime-old.time;
+ if(elapsed<.095)return;
+ m.rubbleMotion={...now,time:simulationTime};
+ const motion=now.root.clone().sub(old.root),yawDelta=now.yaw-old.yaw,headMove=now.head.clone().sub(old.head);
+ const driving=motion.lengthSq()>.0001||Math.abs(yawDelta)>.012;
+ const working=headMove.lengthSq()>.0007;
+ if(!driving&&!working)return;
+ const velocity=motion.clone().divideScalar(elapsed),headVel=headMove.clone().divideScalar(elapsed),omega=yawDelta/elapsed;
+ const scale=m.mode===4?.84:m.mode===5?1.18:m.mode===6?1.08:1.30;
+ const trail=driving?[0,.5,1].map(t=>({pos:old.root.clone().lerp(now.root,t),yaw:old.yaw+yawDelta*t})):[];
+ const headLength=headMove.lengthSq();
+ const force=pos=>{
+  let result=null;
+  if(driving&&pos.y<.73){
+   for(const sample of trail){
+    const rx=pos.x-sample.pos.x,rz=pos.z-sample.pos.z,co=Math.cos(sample.yaw),si=Math.sin(sample.yaw);
+    const x=rx*co-rz*si,z=rx*si+rz*co;
+    // Contact only under either track and the leading edge, not across the whole site.
+    if(Math.abs(Math.abs(x)-.92*scale)>.42*scale+.08||Math.abs(z)>1.45*scale+.12)continue;
+    const sign=x<0?-1:1,side=new THREE.Vector3(co*sign,0,-si*sign);
+    const tangent=new THREE.Vector3(velocity.x+omega*rz,0,velocity.z-omega*rx);
+    const speed=tangent.length();if(speed<.10)continue;
+    const v=tangent.multiplyScalar(.78).addScaledVector(side,.55+Math.min(1.8,speed*.48));
+    v.y=.36+Math.min(.85,speed*.19);
+    result={velocity:v,fraction:.38};
+   }
+  }
+  if(working){
+   const t=THREE.MathUtils.clamp(pos.clone().sub(old.head).dot(headMove)/headLength,0,1),near=old.head.clone().addScaledVector(headMove,t);
+   const radial=pos.clone().sub(near),d=radial.length(),reach=m.radius+.18;
+   if(d<reach){
+    const s=1-d/reach;
+    if(d<.001)radial.set(0,1,0);else radial.normalize();
+    const v=headVel.clone().multiplyScalar(.58).addScaledVector(radial,1.2+s*2.4);
+    v.y=Math.max(.55,v.y+.45);v.clampLength(0,10);
+    if(!result||v.lengthSq()>result.velocity.lengthSq())result={velocity:v,fraction:.52};
+   }
+  }
+  return result;
+ };
+ disturbRubble(force,Math.max(0,Math.min(115,MAX_ACTIVE_DEBRIS-rubble.length+32)),10);
 }
 function renderActiveDebris(){
  const counts={wood:0,concrete:0,steel:0,glass:0};
@@ -878,16 +1044,7 @@ function explodeAt(position,radius=4.8){
   else if(p.supported&&proximity>.6)releasePart(p);
  }
  for(const p of impacted)if(!p.broken)fracture(p,2.6);
- for(const r of rubble){
-  const v=r.mesh.position.clone().sub(center);
-  const d=v.length();
-  if(d>=radius*1.7)continue;
-  const kick=(1-d/(radius*1.7))*Math.min(28,10+radius*2);
-  if(d<.02)v.set(rnd(-1,1),1,rnd(-1,1));
-  v.normalize();v.y+=.25;
-  r.v.addScaledVector(v,kick);
-  r.sleep=0;r.rest=0;r.hit=false;
- }
+ blastRubble(center,radius);
  updateHud();saveGame();
 }
 function updateBlastEffects(dt){
@@ -1179,7 +1336,7 @@ function resetMachinePosition(){
  const bounds=new THREE.Box3();for(const p of elements)if(!p.broken)bounds.expandByObject(p.mesh);
  const z=bounds.isEmpty()?siteCenter.z+siteRadius*.5:bounds.max.z;
  m.root.position.set(siteCenter.x,0,z+Math.cos(.66)*m.baseLength+2.2);m.yaw=Math.PI;m.slew=0;m.elev=.66;m.boomLength=m.baseLength;m.rope=m.mode===7?2.7:0;m.side=0;m.toolY=0;m.thrust=0;m.driveSpeed=0;
- const anchor=machinePose(m);m.lastAnchor=anchor.clone();m.ballPos.copy(anchor).add(new THREE.Vector3(0,-m.rope,0));m.ballPos.y=Math.max(m.radius+.08,m.ballPos.y);m.ballVel.set(0,0,0);m.lastHead=null;m.cooldowns.clear();
+ const anchor=machinePose(m);m.lastAnchor=anchor.clone();m.ballPos.copy(anchor).add(new THREE.Vector3(0,-m.rope,0));m.ballPos.y=Math.max(m.radius+.08,m.ballPos.y);m.ballVel.set(0,0,0);m.lastHead=null;m.rubbleMotion=null;m.cooldowns.clear();
  m.head.position.copy(m.mode===7?m.ballPos:anchor);
  if(m.cable)positionCable(m,anchor);m.head.updateMatrixWorld(true);
 }
@@ -1209,7 +1366,7 @@ function restoreMachine(saved){
  m.lastAnchor=machinePose(m);
  if(Array.isArray(saved.ball)&&saved.ball.every(Number.isFinite))m.ballPos.fromArray(saved.ball);else m.ballPos.copy(m.lastAnchor).add(new THREE.Vector3(0,-m.rope,0));
  if(Array.isArray(saved.vel)&&saved.vel.every(Number.isFinite))m.ballVel.fromArray(saved.vel);
- m.head.position.copy(m.mode===7?m.ballPos:m.lastAnchor);if(m.cable)positionCable(m,m.lastAnchor);m.lastHead=null;
+ m.head.position.copy(m.mode===7?m.ballPos:m.lastAnchor);if(m.cable)positionCable(m,m.lastAnchor);m.lastHead=null;m.rubbleMotion=null;
 }
 function positionCable(m,anchor){
  const d=m.ballPos.clone().sub(anchor),length=Math.max(.01,d.length());
@@ -1332,6 +1489,7 @@ function updateMachine(dt){
   m.lastHead=pos.clone();
  }
  m.lastAnchor=anchor.clone();
+ machineRubble(m,dt);
 }
 bindStick('drive');bindStick('tool');
 window.addEventListener('blur',()=>{clearSticks();keys={}});
