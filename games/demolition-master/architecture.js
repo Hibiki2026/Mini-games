@@ -30,7 +30,7 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
   }
   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;textures.set(kind,t);return t;
  }
- let group=0,decorMats=new Map(),plotCount=0,propJobs=[],detailBoost=false;
+ let group=0,decorMats=new Map(),plotCount=0,propJobs=[],detailBoost=false,excavation=null;
  function D(x,y,z,w,h,d,color,geometry=GEO){
   if(!decorMats.has(color))decorMats.set(color,new THREE.MeshStandardMaterial({color,roughness:.93}));
   const m=new THREE.Mesh(geometry,decorMats.get(color));m.position.set(x,y,z);m.scale.set(w,h,d);m.receiveShadow=true;m.castShadow=h>.5;addDecor(m);return m;
@@ -82,7 +82,7 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
  function flatShell(x,z,w,d,levels,h,wallColor,accent,opts={}){
   plotCount++;group++;
   const mat=opts.mat||'concrete',tex=opts.tex||'plaster',base=opts.base||.16;
-  D(x,.075,z,w+.28,.15,d+.28,0xbdbfb1);
+  P('floor',x,.075,z,w+.28,.15,d+.28,'concrete',0xbdbfb1,[],true);
   let prev=null,firstPosts=null,top=0,posts=[],decks=[],previousPosts=[];
   for(let f=0;f<levels;f++){
    const y=base+f*h;posts=[];
@@ -110,7 +110,9 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
      }
     }
    }
-   if(opts.interior&&w>3){
+   if(expanded&&w>=4.5&&d>=3.6&&f<8){
+    furnishLevel(x,y+.02,z,w*.78,d*.78,prev?[prev]:firstPosts,opts.interior||mat==='wood'?'home':mat==='steel'?'factory':'office',f,false);
+   }else if(opts.interior&&w>3){
     const supports=prev?[prev]:firstPosts;
     P('wall',x+w*.14,y+h*.47,z-.2,.13,h*.91,d*.60,mat,0xf1e7d7,supports);
     const sofa=P('wall',x-w*.25,y+.45,z-d*.24,1.15,.9,.62,'wood',0x64917b,supports);
@@ -168,7 +170,7 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
   return a;
  }
  function tower(x,z,w,d,n,glass,accent,shape='step'){
-  plotCount++;group++;D(x,.09,z,w+.7,.18,d+.7,0xbec2b9);
+  plotCount++;group++;P('floor',x,.09,z,w+.7,.18,d+.7,'concrete',0xbec2b9,[],true);
   let prev=null,first=null,top=0,previousPosts=[];
   for(let f=0;f<n;f++){
    if(shape==='step'&&(f===Math.floor(n*.55)||f===Math.floor(n*.82))){w*=.78;d*=.84;}
@@ -190,6 +192,7 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
      if(j===0)P('beam',px,y+1.43,pz,.075,2.67,.075,'steel',accent,[pane]);
     }
    }
+   if(expanded&&f%2===0)furnishLevel(x,y+.10,z,w*.74,d*.72,prev?[prev]:posts,'office',f,false);
    prev=floor(x,y+2.85,z,w,d,posts,accent);prev.minLinks=2;prev.isFrameDeck=true;top=y+2.95;previousPosts=posts.slice();
   }
   const crown=P('wall',x,top+.65,z,w*.58,1.3,d*.55,'steel',accent,[prev],false,null,'metal');
@@ -737,9 +740,128 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
    }
   }
  }
+ // Furnished structures with true below-grade coordinates and independent load-bearing slabs.
+ function furniture(kind,x,y,z,support,color=0x8ba6a5){
+  const F=(dx,dy,dz,w,h,d,mat,col,links=support)=>{const p=P('wall',x+dx,y+dy,z+dz,w,h,d,mat,col,links);p.scenery=true;return p};
+  const legs=(w,d,h,col=0x7f7970)=>{const a=[];for(const dx of [-w/2+.08,w/2-.08])for(const dz of [-d/2+.08,d/2-.08])a.push(F(dx,h/2,dz,.10,h,.10,'wood',col));return a};
+  const desk=()=>{const a=legs(1.45,.72,.67);const top=F(0,.71,0,1.52,.10,.80,'wood',0xb38b60,a);F(.34,.82,-.18,.38,.12,.27,'steel',0x344650,[top]);F(.34,1.05,-.23,.49,.34,.065,'glass',0x78b1c4,[top]);return top};
+  if(kind==='office'||kind==='lab'){const p=desk();F(-.42,.82,.08,.28,.10,.23,'wood',0xede6d1,[p]);}
+  else if(kind==='bed'){const base=F(0,.19,0,1.65,.38,2.14,'wood',0x88644c);const mattress=F(0,.47,0,1.61,.18,2.02,'wood',0xe8dec7,[base]);F(0,.63,-.67,1.36,.13,.47,'wood',0xf7f0e4,[mattress]);F(0,.76,-1.04,1.65,.76,.12,'wood',0x9e7452,[base]);}
+  else if(kind==='sofa'||kind==='bench'){const a=F(0,.24,0,1.80,.48,.76,'wood',color);F(0,.72,-.32,1.80,.58,.16,'wood',color,[a]);if(kind==='sofa')for(const sign of [-1,1])F(sign*.83,.59,0,.15,.28,.76,'wood',color,[a]);}
+  else if(kind==='shelf'||kind==='rack'||kind==='server'){const h=kind==='server'?2.05:1.78,w=kind==='server'?.82:1.20,d=kind==='server'?.85:.46,mat=kind==='shelf'?'wood':'steel';
+   const ends=[];for(const sign of [-1,1])ends.push(F(sign*(w/2-.055),h/2,0,.11,h,d,mat,color));
+   for(let i=0;i<4;i++){const sh=F(0,.10+i*(h-.15)/3,0,w,.10,d,mat,color,ends);if(i<3)for(let j=0;j<2;j++)F((j-.5)*w*.39,.29+i*(h-.15)/3,0,w*.32,.27,d*.72,kind==='server'?'steel':'wood',kind==='server'?0x3d515c:[0xb65b4c,0x669db2,0xd4be73][(i+j)%3],[sh]);}
+  }
+  else if(kind==='table'||kind==='class'){const w=kind==='class'?1.10:1.65,d=kind==='class'?.60:.94,a=legs(w,d,.69);F(0,.73,0,w,.09,d,'wood',color,a);}
+  else if(kind==='chair'){const a=legs(.48,.48,.42,0x636e70);const seat=F(0,.46,0,.50,.08,.50,'wood',color,a);F(0,.73,-.22,.48,.48,.10,'wood',color,[seat]);}
+  else if(kind==='kitchen'||kind==='counter'){const base=F(0,.44,0,2.1,.88,.64,'wood',color);const top=F(0,.91,0,2.18,.10,.70,'steel',0xd2d5cc,[base]);F(.64,1.0,0,.52,.06,.42,'steel',0x6f888f,[top]);F(-.65,1.05,-.12,.45,.18,.29,'wood',0xaebcca,[top]);}
+  else if(kind==='machine'){const base=F(0,.32,0,1.65,.64,1.10,'steel',0x6c8588);F(-.32,.99,0,.86,.70,1.02,'steel',color,[base]);F(.49,.82,0,.64,.36,.90,'steel',0xb1bfc0,[base]);F(-.30,1.39,.42,.48,.11,.13,'glass',0x71c8d6,[base]);}
+  else if(kind==='crate'){const base=F(0,.36,0,.90,.72,.82,'wood',0xc39a66);F(0,.82,0,.83,.20,.78,'wood',0xa97a4f,[base]);}
+  else if(kind==='locker'){const a=F(0,.91,0,1.05,1.82,.46,'steel',color);for(const dx of [-.34,0,.34])F(dx,.94,.24,.30,1.70,.045,'steel',0x9db3b7,[a]);}
+  else if(kind==='display'){const a=F(0,.38,0,1.28,.76,.90,'wood',color);F(0,1.02,0,1.18,.51,.80,'glass',0x98cbd4,[a]);}
+ }
+ function furnishLevel(x,y,z,w,d,support,kind,f=0,dense=false){
+  const rows=Math.min(dense?3:2,Math.max(1,Math.floor(d/4))),cols=Math.min(dense?5:2,Math.max(1,Math.floor(w/4)));
+  const schemes={
+   home:['sofa','table','bed','kitchen','shelf','chair'],hotel:['bed','shelf','chair','office'],office:['office','chair','shelf','sofa'],
+   school:['class','chair','shelf','class'],shop:['counter','display','shelf','counter'],hospital:['bed','locker','lab','chair'],
+   factory:['machine','rack','crate','machine'],library:['shelf','table','shelf','chair'],server:['server','server','rack','lab'],
+   theater:['bench','bench','bench','bench'],station:['bench','counter','locker','bench'],parking:['crate','locker','machine','crate'],
+   storage:['rack','crate','rack','crate'],sports:['locker','bench','locker','bench']
+  };
+  const list=schemes[kind]||schemes.office;
+  for(let a=0;a<cols;a++)for(let b=0;b<rows;b++){
+   const xx=x+(a+.5-cols/2)*w/(cols+0.3),zz=z+(b+.5-rows/2)*d/(rows+.3);
+   const type=list[(a+b*cols+f)%list.length];
+   furniture(type,xx,y,zz,support,[0x7397aa,0xb28a68,0x83a88d,0xc49f71][(a+b+f)%4]);
+  }
+ }
+ function slabTiles(x,y,z,w,d,links,color=0xc8c7ba,root=false,step=5.5,voidSpace=null){
+  const nx=Math.max(1,Math.ceil(w/step)),nz=Math.max(1,Math.ceil(d/step)),tiles=[];
+  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
+   const xx=x+(i+.5-nx/2)*w/nx,zz=z+(j+.5-nz/2)*d/nz;
+   if(voidSpace&&Math.abs(xx-x)<voidSpace[0]/2&&Math.abs(zz-z)<voidSpace[1]/2)continue;
+   const a=P('floor',xx,y,zz,w/nx-.018,.30,d/nz-.018,'concrete',color,links,root);a.isFrameDeck=true;tiles.push(a);
+  }
+  return tiles;
+ }
+ function complex(x,z,w,d,above,below,kind,skin,accent,options={}){
+  group++;plotCount++;
+  const h=options.h||3.25,bh=3.20,base=-below*bh,step=options.span||5.5;
+  if(below){
+   const extent={minX:x-w/2-5,maxX:x+w/2+5,minZ:z-d/2-5,maxZ:z+d/2+5,depth:below*bh+.34};
+   if(!excavation)excavation=extent;else{excavation.minX=Math.min(extent.minX,excavation.minX);excavation.maxX=Math.max(extent.maxX,excavation.maxX);excavation.minZ=Math.min(extent.minZ,excavation.minZ);excavation.maxZ=Math.max(extent.maxZ,excavation.maxZ);excavation.depth=Math.max(extent.depth,excavation.depth)}
+  }
+  const foundation=slabTiles(x,base-.19,z,w,d,[],0x989b95,true,step);
+  let belowDeck=foundation,topDeck=foundation;
+  for(let f=-below;f<above;f++){
+   const y=f<0?f*bh:f*h,fh=f<0?bh:h;
+   const nx=Math.max(2,Math.ceil(w/step)),nz=Math.max(2,Math.ceil(d/step)),posts=[];
+   for(let a=0;a<=nx;a++)for(let b=0;b<=nz;b++){
+    if(a>0&&a<nx&&b>0&&b<nz&&options.atrium&&Math.abs(a-nx/2)<1&&Math.abs(b-nz/2)<1)continue;
+    const xx=x+(a/nx-.5)*(w-.50),zz=z+(b/nz-.5)*(d-.50);
+    const p=post(xx,zz,y-.04,fh,.38+(above>6?.12:0),'concrete',f<0?0xa0aaa4:0xc3c6bc,belowDeck,false);posts.push(p);
+   }
+   for(let side=0;side<4;side++){
+    const len=side%2?d:w,n=Math.ceil(len/(options.bay||3.4));
+    for(let j=0;j<n;j++){
+     const u=(j+.5-n/2)*len/n,xx=x+(side===1?w/2:side===3?-w/2:u),zz=z+(side===0?d/2:side===2?-d/2:u);
+     const links=posts.slice().sort((a,b)=>a.mesh.position.distanceToSquared(new THREE.Vector3(xx,y,zz))-b.mesh.position.distanceToSquared(new THREE.Vector3(xx,y,zz))).slice(0,3);
+     if(f<0){panel(xx,zz,y-.035,len/n-.02,fh-.12,side,'concrete',f===-1?0x9ba9a4:0xb8b9a8,links,'solid','plaster');}
+     else if(options.open&&side===0&&f===0&&j%2===0){P('beam',xx,y+fh-.28,zz,len/n-.03,.46,.35,'steel',accent,links)}
+     else {
+      // Glass bands, stone piers, and distinct ground-floor entrances.
+      const type=f===0&&side===0&&j===Math.floor(n/2)?'door':options.glass?'shop':kind==='factory'&&side===0?'garage':f%3===2?'wide':options.facade||'window';
+      panel(xx,zz,y-.03,len/n-.018,fh-.07,side,options.mat||'concrete',f%3===1?new THREE.Color(skin).multiplyScalar(.92).getHex():skin,links,type,options.tex||'plaster',accent);
+     }
+    }
+   }
+   // Independent rooms: circulation corridor, paired rooms, and interior partitions.
+   const roomKind=f<0?(options.basementKinds?.[f+below]||'storage'):kind;
+   if(!['parking','factory','theater','station'].includes(roomKind)){
+    const divisions=Math.min(4,Math.max(1,Math.floor(w/5)));
+    for(let j=1;j<divisions;j++){
+     const xx=x+(j/divisions-.5)*w;
+     for(const sign of [-1,1])P('wall',xx,y+fh*.44,z+sign*d*.32,.14,fh*.89,d*.32,'concrete',f<0?0xc1c8b6:0xede4d4,belowDeck);
+    }
+    for(const sign of [-1,1])for(let j=0;j<divisions;j++){
+     const xx=x+(j+.5-divisions/2)*w/divisions;
+     P('wall',xx-w/divisions*.32,y+fh*.44,z+sign*d*.18,w/divisions*.36,fh*.89,.12,'concrete',0xd8d8cd,belowDeck);
+    }
+   }
+   furnishLevel(x,y+.02,z,w*.83,d*.81,belowDeck,roomKind,f+below,true);
+   if(f<0&&roomKind==='parking'){
+    for(let j=0;j<Math.min(4,Math.floor(w/4));j++){
+     const xx=x+(j+.5-Math.min(4,Math.floor(w/4))/2)*3.6;
+     const body=P('wall',xx,y+.54,z-d*.29,1.72,.58,3.25,'steel',[0x739bab,0xb8644f,0xdbb96b,0x99aaa1][j],belowDeck);
+     P('wall',xx,y+1.05,z-d*.29,1.40,.49,1.75,'glass',0x87b7c4,[body],false,null,'glass');
+     for(const sx of [-1,1])for(const sz of [-1,1]){const wh=P('wall',xx+sx*.85,y+.31,z-d*.29+sz*.96,.61,.26,.61,'steel',0x33393d,[body],false,CYL);wh.mesh.rotation.z=PI/2;}
+    }
+   }
+   // Service stair flight against a wall, with each tread a separate member.
+   const stairsX=x+w*.37,stairsZ=z-d*.32;
+   const stringers=[];for(const side of [-1,1])stringers.push(beamBetween([stairsX+side*.40,y+.02,stairsZ-.23],[stairsX+side*.40,y+fh-.12,stairsZ+2.48],.25,'steel',0x7f8987,belowDeck));
+   for(let j=0;j<9;j++){const yy=y+.14+(j+1)*(fh-.20)/9,zz=stairsZ+j*.28;
+    P('floor',stairsX,yy,zz,1.20,.20,.32,'concrete',0xb2b7af,stringers);}
+   const yy=y+fh-.15;
+   topDeck=slabTiles(x,yy,z,w,d,posts,accent,false,step,options.atrium&&f>=0&&f<above-1?[w*.25,d*.27]:null);
+   belowDeck=topDeck;
+  }
+  if(options.roof==='gable')roof(x,z,above*h,w,d,Math.min(3.4,w*.21),accent,topDeck,options.mat||'wood',skin);
+  else {
+   for(const side of [-1,1]){P('wall',x,above*h+.27,z+side*d/2,w,.54,.18,'concrete',accent,topDeck);P('wall',x+side*w/2,above*h+.27,z,.18,.54,d,'concrete',accent,topDeck);}
+   for(let i=0;i<Math.min(4,Math.ceil(w/7));i++){
+    const xx=x+(i+.5-Math.min(4,Math.ceil(w/7))/2)*3.0;
+    const p=P('wall',xx,above*h+.65,z-d*.28,1.85,1.12,1.24,'steel',0x82979d,topDeck,false,null,'metal');
+    P('beam',xx,above*h+1.22,z-d*.28,1.5,.10,.12,'steel',0x596f77,[p]);
+   }
+  }
+  if(options.label)sign(x,above*h-.65,z+d/2+.13,Math.min(w*.70,9),.64,topDeck,options.label,'#345465');
+  return {deck:topDeck,top:above*h};
+ }
  const entry=(name,description,build)=>({name,description,build});
  const stages=[
- entry('赤い屋根の庭の物置','白い木壁、瓦屋根、小さな窓、庭の小道。',()=>{lawn(0,0,17,15);home(0,0,3.9,3.0,1,0xf2dfb8,0xb54b36,{h:2.15,rise:.85,porch:false,interior:false,bays:[2,1,1,1]});path(0,3.7,1.1,4.5);garden(-4,2.5,4,2);tree(5,-3,.9);fence(0,-5.4,13);roadZ(7,20)}),
+ entry('赤い屋根の地下倉庫付き住宅','二階建ての木造住宅。地下倉庫と室内の家具まで解体。',()=>{lawn(0,0,17,15);home(0,0,3.9,3.0,1,0xf2dfb8,0xb54b36,{h:2.15,rise:.85,porch:false,interior:false,bays:[2,1,1,1]});path(0,3.7,1.1,4.5);garden(-4,2.5,4,2);tree(5,-3,.9);fence(0,-5.4,13);roadZ(7,20)}),
  entry('庭付きの和風平屋','深い青の切妻屋根と縁側、庭石と植栽。',()=>{lawn(0,0,23,20);home(0,0,7.8,5.4,1,0xf5e7cf,0x3d6274,{rise:1.15,veranda:true,porch:false});path(1,6,1.3,5);garden(-5,4,5,3);tree(6,-5,1.3);tree(-7,-4,.9,2);fence(0,-8,19);roadZ(10,26)}),
  entry('赤レンガの小さな工房','レンガの外壁と大きな搬入口。',()=>{industrial(0,0,7.0,5.4,3.1,0xa95943,0x75828a,'brick','ATELIER');parking(0,5.2,8,2.6);car(3.1,5.2,0x527d9d);roadZ(8.3,25);tree(-6,-4,.9,3)}),
  entry('海辺のカフェ','緑の庇、ガラス窓、海沿いのテラス。',()=>{retail(0,0,8.8,5.8,1,0xf4dbac,0x398b76,'SEA  CAFE');path(0,4.8,10,3.4);for(const x of [-3,0,3]){D(x,.56,4.7,.95,.10,.95,0xb38455,CYL);D(x,.30,4.7,.13,.60,.13,0x766958);D(x,1.65,4.7,1.9,.20,1.9,0xe3b86b,CONE)}water(0,10,30,8);tree(-7,0,1.0);roadZ(-7,26)}),
@@ -807,7 +929,20 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
  entry('空中庭園のツインタワー','異なる高さのガラス塔、空中連絡橋、街の庭園。',()=>{skyBridgeTowers(0,-2);retail(-10,10,9,5,1,0xe7d7b9,0x4f9998,'GARDEN');path(0,7,27,7);water(10,8,5,4);roadZ(15,40);for(const x of [-14,14])tree(x,-6,1.2)}),
  entry('運河に囲まれた水上都市','運河を挟む高床住宅、アーチ橋、ホテル、商店街。',()=>{water(0,0,10,52);bridge(0,0,18,5,0x718e9e,'arch');stiltCabin(-10,-12,6,4.8,0xf2d7b0,0x4d8595);stiltCabin(10,-12,6,5,0xe5c0a6,0xa75f4d);crescent(-13,14);retail(13,12,10,8,2,0xe4e6ce,0x518d8d,'CANAL');roadX(-20,49);roadX(20,49);path(-13,0,6,5);path(13,0,6,5);for(const x of [-17,17])for(const z of [-18,5,19])tree(x,z,1.15)}),
  entry('巨大都市・港湾と空港の再開発','管制塔、格納庫、物流ヤード、観覧車、ホテル、高層塔、浄水場と駅。',()=>{roadX(-10,74);roadX(10,74);roadZ(-10,74);roadZ(10,74);airportControl(-25,-23);industrial(0,-25,13,9,4.8,0xc4d6d5,0x658b9a,'arch','AIR');cargoStack(24,-24,[0xb86952,0x6494a9,0xd9b755],4);portalCrane(24,-17,12,8,0xd6a44c);observationWheel(-25,0,7.5);tower(0,0,8.2,7.4,12,0x80b7cb,0x527f94,'step');apartment(25,0,10,7,6,0xe3c9a4,0x749a9e,'hotel');raisedWaterTower(-25,24,2.8,10,0x5495aa);foldedStation(0,23,15,7);aquariumTank(25,24,5.0,5.3);water(35,0,9,74);parking(-24,12,8,3);car(-24,12,0xe0b963);for(const x of [-16,16])for(const z of [-16,16])tree(x,z,1.4);garden(0,15,6,3)})
+,
+ entry('地下二階の市庁舎','地上5階・地下2階。執務室、窓口、会議室、文書保管庫。',()=>{complex(0,0,24,18,5,2,'office',0xe4ddc6,0x839a98,{label:'CITY HALL',basementKinds:['storage','parking'],span:6.2});}),
+ entry('総合医療センター','地上6階の病棟と診療棟。病室・診察机・地下設備と駐車場。',()=>{complex(0,0,30,19,6,2,'hospital',0xe8e5d8,0x76a6a8,{label:'MEDICAL CENTER',glass:true,basementKinds:['factory','parking'],span:6.8,h:3.5});}),
+ entry('地下ライブホールと劇場','観客席、舞台裏の倉庫、地下リハーサル室。',()=>{complex(0,0,27,23,2,1,'theater',0xc8af96,0x8b5e55,{label:'GRAND THEATRE',h:5.0,atrium:true,basementKinds:['storage'],span:6.3});}),
+ entry('三層地下鉄ターミナル','地下3層の駅ビル。改札階、待合室、設備区画と地上オフィス。',()=>{complex(0,0,40,19,3,3,'station',0xdce3db,0x63949d,{label:'METRO TERMINAL',h:3.8,glass:true,basementKinds:['factory','station','shop'],span:7.5});}),
+ entry('大型立体物流センター','4階建ての大規模倉庫。パレット、棚、荷捌き場と地下機械室。',()=>{complex(0,0,38,26,4,1,'factory',0xc8d5d2,0x678da0,{label:'LOGISTICS',h:4.5,open:true,mat:'steel',tex:'metal',basementKinds:['factory'],span:7.5,bay:4.5});}),
+ entry('高級グランドホテル','地上8階の客室とロビー、地下2階のサービス設備。ベッドや家具付き。',()=>{complex(0,0,24,20,8,2,'hotel',0xe5cbb1,0x9b745b,{label:'GRAND HOTEL',basementKinds:['storage','parking'],span:6.2,facade:'wide'});}),
+ entry('吹き抜けの中央図書館','地上4階の本棚と閲覧室、中央アトリウム、地下書庫。',()=>{complex(0,0,30,24,4,2,'library',0xd9d4c2,0x6a9b99,{label:'CENTRAL LIBRARY',atrium:true,glass:true,basementKinds:['storage','library'],span:7,h:3.8});}),
+ entry('地下設備を備えたデータセンター','機器ラック、サーバー室、地下電源設備と冷却機械室。',()=>{complex(0,0,32,23,4,2,'server',0xb9c8ce,0x4b7387,{label:'DATA CAMPUS',mat:'steel',tex:'metal',facade:'solid',basementKinds:['factory','server'],span:7,h:3.8});}),
+ entry('巨大屋内スポーツセンター','体育館を囲む観覧室と地下ロッカー・用具庫。',()=>{complex(0,0,36,28,2,1,'sports',0xd9decf,0x83a59a,{label:'SPORTS ARENA',h:5.0,roof:'gable',atrium:true,basementKinds:['sports'],span:8});}),
+ entry('地下食品街の大型百貨店','地上6階の売り場と地下2階の食品売り場、バックヤード。',()=>{complex(0,0,38,29,6,2,'shop',0xe4d6bd,0xae7c58,{label:'DEPARTMENT STORE',glass:true,atrium:true,basementKinds:['storage','shop'],span:7.4,h:3.8});}),
+ entry('連絡橋のある超大型複合ビル','二つの高さの異なるオフィス棟と共有の地下階、空中連絡橋。',()=>{const a=complex(-13,0,22,20,8,2,'office',0xa6c8d0,0x658b9b,{glass:true,span:7,basementKinds:['parking','shop']});const b=complex(13,0,21,19,6,2,'hotel',0xd6d7c4,0x8f9f8d,{glass:true,span:7,basementKinds:['storage','station']});group++;const links=[...a.deck,...b.deck];const deck=P('floor',0,18.8,0,5.8,.32,5.2,'concrete',0xaebabb,links);for(const s of [-1,1])P('wall',0,20.15,s*2.6,5.8,2.4,.16,'glass',0x89bac9,[deck],false,null,'glass');P('floor',0,21.45,0,5.8,.26,5.4,'steel',0x6d8997,[deck]);}),
+ entry('巨大中央駅・地下都市','全長約50mの駅舎、地下3階の商業・設備フロアと大屋根。',()=>{complex(0,0,52,32,5,3,'station',0xdfe3d7,0x648e9d,{label:'CENTRAL STATION',glass:true,atrium:true,basementKinds:['factory','station','shop'],span:8.5,bay:4.8,h:4.2});})
 
  ];
- return {stages,build(index){if(!Number.isInteger(index)||index<0||index>=stages.length)throw Error('Invalid curated stage');group=0;plotCount=0;decorMats=new Map();propJobs=[];detailBoost=expanded&&index<43;stages[index].build();if(expanded)expandedAnnex(index);for(const buildProp of propJobs)buildProp();propJobs=[];return {count:plotCount,name:stages[index].name,description:stages[index].description};}};
+ return {stages,build(index){if(!Number.isInteger(index)||index<0||index>=stages.length)throw Error('Invalid curated stage');group=0;plotCount=0;decorMats=new Map();propJobs=[];excavation=null;detailBoost=expanded&&index<43;if(expanded&&index===0){complex(0,0,10.5,8.2,2,1,'home',0xf0dfbf,0xb54b36,{h:2.8,roof:'gable',mat:'wood',tex:'siding',basementKinds:['storage'],span:4.6});}else{stages[index].build();if(expanded)expandedAnnex(index)}for(const buildProp of propJobs)buildProp();propJobs=[];return {count:plotCount,name:stages[index].name,description:stages[index].description,excavation};}};
 }
