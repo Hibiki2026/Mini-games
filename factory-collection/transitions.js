@@ -17,6 +17,54 @@ const effects = new Map([
   ['demolition-master', modelCollapse], ['mini-railway', railwayLaunch]
 ]);
 const links = new Map([...document.querySelectorAll('a.play[data-game]')].map(link => [link.dataset.game, link]));
+
+// Count launches from the lobby only, not reloads or hash navigation.
+const launchPrefix = 'workshop03:launches:v1:';
+const launchTotal = document.querySelector('#hub-launch-total');
+const launchCounts = new Map();
+const launchBadges = new Map();
+const countFormat = new Intl.NumberFormat('ja-JP');
+function syncLaunchCounts() {
+  for (const key of links.keys()) {
+    try {
+      const value = Number(localStorage.getItem(launchPrefix + key));
+      if (!Number.isSafeInteger(value) || value < 0) continue;
+      launchCounts.set(key, Math.max(value, launchCounts.get(key) || 0));
+    } catch { /* A blocked storage area must not stop game launches. */ }
+  }
+}
+function showLaunchCounts() {
+  let total = 0;
+  for (const [key, badge] of launchBadges) {
+    const value = launchCounts.get(key) || 0;
+    badge.textContent = '起動 ' + countFormat.format(value) + '回';
+    total += value;
+  }
+  launchTotal.textContent = countFormat.format(total) + '回';
+}
+function countLaunch(key) {
+  syncLaunchCounts();
+  const value = Math.min(Number.MAX_SAFE_INTEGER, (launchCounts.get(key) || 0) + 1);
+  launchCounts.set(key, value);
+  try { localStorage.setItem(launchPrefix + key, String(value)); } catch { /* In-memory fallback. */ }
+  showLaunchCounts();
+}
+for (const [key, link] of links) {
+  const badge = document.createElement('span');
+  badge.className = 'hub-launch-badge';
+  link.closest('.card').append(badge);
+  launchBadges.set(key, badge);
+}
+syncLaunchCounts();
+showLaunchCounts();
+launchTotal.parentElement.hidden = false;
+window.addEventListener('storage', event => {
+  if (!event.key || event.key.startsWith(launchPrefix)) {
+    syncLaunchCounts();
+    showLaunchCounts();
+  }
+});
+
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 let session = null;
 let savedScroll = 0;
@@ -161,11 +209,19 @@ function syncRoute() {
 
 for (const [key, link] of links) {
   link.addEventListener('click', event => {
-    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+      if (!event.altKey) countLaunch(key);
+      return;
+    }
     event.preventDefault();
     if (session) return;
     history.pushState({workshopLaunch:true}, '', '#play/' + key);
     start(key, {animate:true, origin:link});
+    countLaunch(key);
+  });
+  link.addEventListener("auxclick", event => {
+    if (!event.defaultPrevented && event.button === 1) countLaunch(key);
   });
 }
 back.addEventListener('click', () => {
