@@ -17,71 +17,9 @@ setTimeout(function(){const n=document.getElementById('loading');if(n){n.innerHT
 </script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-const KEY='factory.demolitionMaster.v1';
-const NAMES=['小さな物置','木造住宅','2階建て住宅','小規模店舗','倉庫','古い工場','集合住宅','立体駐車場','大型商業施設','高層ビル','工場プラント','巨大特殊建築物'];
-const DISTRICTS=['郊外','港湾','旧市街','工業団地','山岳','湾岸','中央区','新都心','空港周辺','地下街上部','再開発地区','未来都市'];
-// Unbounded procedural campaign; only nearby stage labels are created, never an infinite list.
-const BASE_FLOORS=[1,1,2,1,1,2,4,3,3,11,4,7];
-const BASE_COLS=[2,3,3,3,4,4,4,5,5,4,5,5];
-const NAMES_ORIGINAL=NAMES.slice();
-const LANDMARKS=['エッフェル塔風 鉄骨タワー','東京スカイツリー風 電波塔','シドニー・オペラハウス風 劇場','ブルジュ・ハリファ風 超高層ビル','コロッセオ風 円形闘技場','ギザの大ピラミッド風 石造建築','巨大ドーム競技場','巨大橋梁'];
-function legacyStageName(i){
- if(i<12)return NAMES_ORIGINAL[i];
- if(i<96){const n=i-12;return DISTRICTS[Math.floor(n/8)%DISTRICTS.length]+'・'+LANDMARKS[n%8]+' 第'+(Math.floor(n/8)+1)+'工区'}
- const n=i-96,tier=Math.min(5,Math.floor(n/32));
- return ['旧市街 再開発','港湾商業街','高層オフィス街','工業都市','未来都市','巨大メガシティ'][tier]+' 第'+(Math.floor(n/8)+1)+'街区';
-}
-const ARCH=[
- ['小さな木造物置','wood',1,1,1,'rect','plain','gable'],
- ['木造平屋住宅','wood',1,2,2,'rect','window','gable'],
- ['二階建て住宅','wood',2,2,1,'rect','window','gable'],
- ['コンビニ風店舗','steel',1,3,2,'rect','shop','flat'],
- ['大型倉庫','steel',1,3,2,'rect','industrial','saw'],
- ['古いレンガ風工場','concrete',2,3,2,'L','industrial','saw'],
- ['集合住宅','concrete',4,3,1,'rect','balcony','flat'],
- ['立体駐車場','concrete',3,2,2,'rect','open','flat'],
- ['大型商業施設','steel',3,3,2,'L','shop','flat'],
- ['ガラス張り高層ビル','steel',10,2,2,'terrace','glass','flat'],
- ['工場プラント','steel',3,3,1,'rect','industrial','saw'],
- ['巨大ドーム施設','steel',3,2,2,'dome','open','flat'],
- ['細長いアパート','wood',3,3,1,'rect','balcony','gable'],
- ['学校校舎風','concrete',3,3,2,'U','window','flat'],
- ['病院風施設','concrete',5,3,2,'L','window','flat'],
- ['低層複合オフィス','steel',5,3,2,'terrace','glass','flat'],
- ['タワーマンション','concrete',9,2,2,'terrace','balcony','flat'],
- ['ビジネスホテル','concrete',7,1,3,'rect','window','flat'],
- ['鉄骨配送センター','steel',2,3,3,'rect','industrial','saw'],
- ['市場アーケード','wood',2,3,1,'rect','shop','gable'],
- ['美術館風建築','concrete',2,3,2,'U','glass','flat'],
- ['郊外の大型店舗','steel',2,3,2,'rect','shop','flat'],
- ['立体展示ホール','steel',3,3,2,'rect','glass','saw'],
- ['住宅団地棟','concrete',6,3,1,'rect','balcony','flat'],
- ['段状展望ビル','steel',9,3,2,'terrace','glass','flat'],
- ['円形競技場','concrete',3,2,2,'ring','open','flat'],
- ['鉄骨展望塔','steel',10,1,1,'spire','open','flat'],
- ['石造段状建築','concrete',5,3,3,'terrace','plain','flat'],
- ['長大橋梁風施設','steel',2,3,1,'bridge','open','flat'],
- ['複合劇場','concrete',3,3,2,'L','glass','gable']
-];
-function profileFor(i){
- if(i<12)return ARCH[i];
- if(i%7===5)return ARCH[25+(Math.floor(i/7)%5)];
- return ARCH[12+((i-12)*7+Math.floor(i/5))%18];
-}
-function stageName(i){
- if(i===stage&&layoutVersion===1)return legacyStageName(i);
- if(i>=96)return ['旧市街再開発','商業街区','住宅団地','工業地区','高層ビル群','複合都市'][Math.min(5,Math.floor((i-96)/24))]+' 第'+(i-95)+'現場';
- return profileFor(i)[0]+(i>=12?'・第'+(i-11)+'工区':'');
-}
-function stageConfig(i){
- const chapter=Math.floor(i/12),kind=i%12;
- if(chapter===0)return {floors:BASE_FLOORS[kind],cols:BASE_COLS[kind],scale:1+Math.floor(i/4)*.25,material:i<=2?'wood':i<=4?'concrete':i===9||i===10?'steel':'concrete',variant:0};
- return {floors:Math.min(12,Math.max(1,BASE_FLOORS[kind]+Math.min(12,Math.floor(chapter/3))+(chapter%3===2?1:0))),
-   cols:Math.min(5,Math.max(2,BASE_COLS[kind]+(chapter%4===3?1:0))),
-   scale:Math.min(1.9,1+.08*chapter+(kind%3)*.05),
-   material:kind<=2&&chapter<=3?'wood':kind===9||kind===10||chapter%3===2?'steel':'concrete',
-   variant:chapter};
-}
+import { createCampaign } from './architecture.js';
+const KEY='factory.demolitionMaster.curated.v2';
+function stageName(i){return campaign.stages[i]?.name||'全現場クリア'}
 function seededRandom(seed){
  let x=(seed*1664525+1013904223)>>>0;
  return ()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296};
@@ -97,13 +35,13 @@ if(!Array.isArray(save.cleared))save.cleared=[];
 // Preserve their already-reached stage, but never unlock new ones out of sequence.
 save.unlocked=Math.max(0,Number.isSafeInteger(save.unlocked)?save.unlocked:Math.max(save.level||0,save.site?.stage||0));
 save.level=Math.max(0,Math.min(save.level||0,save.unlocked));
-let layoutVersion=2,siteDecor=[],siteBuildings=[],motionBodies=[],supportOrder=[],supportDirty=true,advanceTimer=null,lastWarn=0;let stage=Math.min(save.site?.stage??save.level??0,save.unlocked);let held=false,holding=0,highlight=false,downAt=0,changed=false,selected=null,drag=false,frame=0,projectiles=[],charges=[],blastEffects=[],lastStrike=0,drillTime=0,rubble=[],falling=[],elements=[],dust=[],fineDustValue=0,fineDustCount=0,total=0,removed=0,earned=0,finished=false;
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9cbbcf);scene.fog=new THREE.Fog(0x9cbbcf,100,260);
-const camera=new THREE.PerspectiveCamera(56,1,.08,300);let angle=.7,tilt=.24,dist=25,target=new THREE.Vector3(0,4,0),siteHeight=8,siteRadius=10;const CAMERA_MIN=-1.18,CAMERA_MAX=1.48;
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;view.insertBefore(renderer.domElement,view.firstChild);
-scene.add(new THREE.HemisphereLight(0xe9f7ff,0x526072,2));const light=new THREE.DirectionalLight(0xfff4de,2.1);light.position.set(13,25,13);light.castShadow=true;light.shadow.mapSize.set(1024,1024);light.shadow.camera.left=-32;light.shadow.camera.right=32;light.shadow.camera.top=32;light.shadow.camera.bottom=-32;scene.add(light);
-const ground=new THREE.Mesh(new THREE.BoxGeometry(80,.5,80),new THREE.MeshStandardMaterial({color:0x777b72,roughness:1}));ground.position.y=-.3;ground.receiveShadow=true;scene.add(ground);
-const grid=new THREE.GridHelper(80,80,0x596b68,0x596b68);grid.position.y=.005;grid.material.transparent=true;grid.material.opacity=.25;scene.add(grid);
+let layoutVersion=3,siteDecor=[],siteBuildings=[],motionBodies=[],supportOrder=[],supportDirty=true,hudDirty=false,advanceTimer=null,lastWarn=0;let stage=Math.min(save.site?.stage??save.level??0,save.unlocked);let held=false,holding=0,highlight=false,downAt=0,changed=false,selected=null,drag=false,frame=0,projectiles=[],charges=[],blastEffects=[],lastStrike=0,drillTime=0,rubble=[],falling=[],elements=[],dust=[],fineDustValue=0,fineDustCount=0,total=0,removed=0,earned=0,finished=false;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xb7d9f2);scene.fog=new THREE.Fog(0xb7d9f2,145,300);
+const camera=new THREE.PerspectiveCamera(54,1,.08,380);let angle=.7,tilt=.24,dist=25,target=new THREE.Vector3(0,4,0),siteHeight=8,siteRadius=10,siteCenter=new THREE.Vector3(0,4,0),fitDistance=25;const CAMERA_MIN=-1.18,CAMERA_MAX=1.48;
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.17;view.insertBefore(renderer.domElement,view.firstChild);
+scene.add(new THREE.HemisphereLight(0xf1f9ff,0x7b9270,2.1));const light=new THREE.DirectionalLight(0xfff4de,2.1);light.position.set(-24,42,28);light.castShadow=true;light.shadow.mapSize.set(1024,1024);light.shadow.camera.left=-46;light.shadow.camera.right=46;light.shadow.camera.top=46;light.shadow.camera.bottom=-46;light.shadow.bias=-.0003;light.shadow.normalBias=.03;scene.add(light);
+const ground=new THREE.Mesh(new THREE.BoxGeometry(240,.5,240),new THREE.MeshStandardMaterial({color:0x729751,roughness:1}));ground.position.y=-.3;ground.receiveShadow=true;scene.add(ground);
+const grid=new THREE.GridHelper(80,80,0x596b68,0x596b68);grid.position.y=.005;grid.material.transparent=true;grid.material.opacity=0;scene.add(grid);
 const MAT={wood:{color:0xa67846,tough:17,weight:1.1},concrete:{color:0xaab1b4,tough:54,weight:3.2},steel:{color:0x557c93,tough:78,weight:2.8},glass:{color:0x84d5e9,tough:8,weight:.6}};
 const GEO=new THREE.BoxGeometry(1,1,1);
 function surfaceTexture(kind){
@@ -123,373 +61,265 @@ const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
 function rnd(a,b){return a+Math.random()*(b-a)}
 function makeBox(x,y,z,w,h,d,material){let m=new THREE.Mesh(GEO,new THREE.MeshStandardMaterial({color:MAT[material].color,map:surfaces[material]||null,roughness:material==='glass'?.12:material==='steel'?.42:.88,metalness:material==='steel'?.65:0,transparent:material==='glass',opacity:material==='glass'?.72:1}));m.scale.set(w,h,d);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
 function part(type,x,y,z,w,h,d,material,level){let mesh=makeBox(x,y,z,w,h,d,material);let obj={type,mesh,w,h,d,material,level,hp:MAT[material].tough*Math.max(.5,w*h*d*.23),max:0,broken:false,supported:true,parent:[],mass:MAT[material].weight*w*h*d};obj.max=obj.hp;mesh.userData.part=obj;elements.push(obj);return obj}
-function bay(cx,cz,base,w,level,mat){
- const h=2.75,half=w/2;
- for(const dx of [-half,half])for(const dz of [-half,half])part('pillar',cx+dx,base+h/2,cz+dz,.36,h,.36,mat,level);
- for(const dz of [-half,half])part('beam',cx,base+h,cz+dz,w,.32,.28,mat,level);
- for(const dx of [-half,half])part('beam',cx+dx,base+h,cz,.28,.32,w,mat,level);
- part('floor',cx,base+h+.15,cz,w,.25,w,mat,level);
-}
-function tower(cx,cz,levels,width,mat,shape){
- for(let f=0;f<levels;f++){
- let w=width;if(shape==='spire')w=width*(1-.55*f/levels);
- if(shape==='pyramid')w=Math.max(1.65,width*(1-f/(levels+.4)));
- if(shape==='terrace')w=width*(1-.42*Math.floor(f/3)/Math.ceil(levels/3));
- bay(cx,cz,2.95*f,w,f,mat);
- }
-}
-function buildLandmark(i,rand){
- const kind=(i-12)%8;
- if(kind===0||kind===1)tower(0,0,kind===0?9:11,kind===0?7:5,'steel','spire');
- else if(kind===2){
-  for(let k=-2;k<=2;k++){
-   bay(k*3.6,0,0,3.3,0,'concrete');
-   for(let j=0;j<5;j++){
-    const p=part('beam',k*3.6,4+Math.sin((j+1)*Math.PI/6)*2,(j-2)*1.15,3,.27,1.14,'concrete',0);
-    p.mesh.rotation.x=(j-2)*.14;
-   }
-  }
- }else if(kind===3)tower(0,0,12,7.3,'steel','terrace');
- else if(kind===4||kind===6){
-  const n=kind===4?12:16;
-  for(let f=0;f<(kind===4?4:3);f++)for(let j=0;j<n;j++){
-   const a=j*2*Math.PI/n,r=kind===4?8:10;
-   part('pillar',Math.cos(a)*r,f*2.95+1.35,Math.sin(a)*r,.48,2.7,.48,'concrete',f);
-   const b=part('beam',Math.cos(a)*r,f*2.95+2.75,Math.sin(a)*r,2.7,.3,.3,'concrete',f);
-   b.mesh.rotation.y=a+Math.PI/2;
-  }
- }else if(kind===5)tower(0,0,8,11,'concrete','pyramid');
- else for(let f=0;f<4;f++)for(let k=-4;k<=4;k++){
-  const x=k*2.5;
-  part('pillar',x,f*2.95+1.3,2,.4,2.6,.4,'steel',f);
-  part('beam',x,f*2.95+2.7,0,2.5,.3,5,'steel',f);
- }
-}
-function buildCity(i,rand){
- const tier=Math.floor((i-96)/32),dim=Math.min(4,3+Math.floor(tier/2));
- for(let row=0;row<dim;row++)for(let col=0;col<dim;col++){
-  const x=(col-(dim-1)/2)*12,z=(row-(dim-1)/2)*12;
-  const n=Math.min(9,2+Math.floor(rand()*(3+Math.min(tier,4)))+((i-96)%3));
-  const material=rand()<.28?'steel':rand()<.65?'concrete':'wood';
-  tower(x,z,n,3.5+rand()*1.5,material,(row+col)%4===0?'spire':'plain');
- }
-}
-// All architectural details below are fictional destructible game meshes, not engineering models.
-function archPart(type,x,y,z,w,h,d,mat,level,links=[],color=null,group=0,root=false){
- const p=part(type,x,y,z,w,h,d,mat,level);
- p.links=links.filter(Boolean);p.anchor=root;p.group=group;
- if(color!==null)p.mesh.material.color.setHex(color);
- return p;
-}
-function decorBox(x,y,z,w,h,d,color){
- const m=new THREE.Mesh(GEO,new THREE.MeshStandardMaterial({color,roughness:.95}));
- m.position.set(x,y,z);m.scale.set(w,h,d);m.receiveShadow=true;scene.add(m);siteDecor.push(m);return m;
-}
-function decorateSite(i,random){
- const width=i>=96?76:Math.max(22,siteRadius+12);
- decorBox(0,-.033,0,width,.035,width,0x747a70);
- if(i>=96){
-  const nx=Math.floor((i-96)/24)>=3?4:3,nz=3,gap=16;
-  const roadsX=Array.from({length:nx-1},(_,k)=>(k+1-nx/2)*gap);
-  const roadsZ=Array.from({length:nz-1},(_,k)=>(k+1-nz/2)*gap);
-  for(const x of roadsX){
-   decorBox(x,.006,0,3.4,.045,width,0x353d45);
-   for(let t=-width/2+2;t<width/2;t+=4)decorBox(x,.037,t,.08,.02,1.6,0xe8dca7);
-   for(const side of [-1,1])decorBox(x+side*2.1,.055,0,.72,.11,width,0xa6aba6);
-  }
-  for(const z of roadsZ){
-   decorBox(0,.008,z,width,.045,3.4,0x353d45);
-   for(let t=-width/2+2;t<width/2;t+=4)decorBox(t,.039,z,1.6,.02,.08,0xe8dca7);
-   for(const side of [-1,1])decorBox(0,.057,z+side*2.1,width,.11,.72,0xa6aba6);
-  }
-  for(let row=0;row<nz;row++)for(let col=0;col<nx;col++){
-   const x=(col-(nx-1)/2)*gap,z=(row-(nz-1)/2)*gap;
-   // Parks, parking markings, and shipping yards remain non-target site scenery.
-   decorBox(x,.012,z+5.8,8,.035,2.3,0x555d63);
-   for(let k=-3;k<=3;k+=2)decorBox(x+k,.043,z+5.8,.06,.018,2.1,0xdad8c8);
-   if((row+col)%3===0){
-    decorBox(x-5.6,.5,z-3,.19,1,.19,0x765b46);
-    const crown=decorBox(x-5.6,1.45,z-3,1.35,1.3,1.3,0x536c4e);
-    crown.rotation.y=.7;
-   }else if((row+col)%3===1){
-    decorBox(x+5.4,.48,z-2.8,1.25,.96,2.5,0x9d784f);
-    decorBox(x+5.4,.48,z+.2,1.25,.96,2.5,0x687b83);
-   }else{
-    decorBox(x+.7,.29,z+5.8,1.0,.53,1.9,0x446a85);
-    decorBox(x+.7,.68,z+5.65,.85,.33,.96,0x9baab1);
-   }
-  }
- }else{
-  decorBox(0,.015,-width*.42,width,.05,3,0x3b4248);
-  for(let x=-width/2+2;x<width/2;x+=3.4)decorBox(x,.049,-width*.42,1.5,.02,.07,0xe5dfc9);
-  for(let k=0;k<7;k++){
-   let x=-width*.46+k*width*.15;
-   decorBox(x,.48,width*.45,.09,.95,.09,0xd49b35);
-   if(k<6)decorBox(x+width*.075,.5,width*.45,width*.14,.07,.07,0xdeb963);
-  }
- }
-}
-function buildBlock(profile,cx,cz,random,group,city=false){
- const [name,mat,baseFloors,baseX,baseZ,form,facade,roof]=profile;
- const count=city?Math.min(7,Math.max(1,Math.round(baseFloors*.65+random()*2))):baseFloors;
- const nx=city?Math.min(2,baseX):baseX,nz=city?Math.min(2,baseZ):baseZ;
- const sx=(city?2.4:2.6)+random()*.75,sz=(city?2.4:2.65)+random()*.75;
- const fh=facade==='industrial'?3.5:facade==='shop'?3.15:2.65+random()*.35;
- const col=mat==='steel'?.25:mat==='wood'?.28:.40;
- const palette=mat==='wood'?[0xbb926d,0xdbc2a1,0xa67951]:[0xc6c4ba,0x999d9c,0xd4c9b4,0xb1a596,0x8697a0];
- const skin=palette[Math.floor(random()*palette.length)];
- const xAt=x=>cx+(x-nx/2)*sx,zAt=z=>cz+(z-nz/2)*sz;
- let prevPosts=new Map(),prevDecks=new Map(),lastDecks=[];
- const key=(x,z)=>x+','+z;
- const adjacent=(map,x,z)=>[[x,z],[x-1,z],[x,z-1],[x-1,z-1]].map(([a,b])=>map.get(key(a,b))).filter(Boolean);
- for(let f=0;f<count;f++){
-  let cells=[];
-  for(let x=0;x<nx;x++)for(let z=0;z<nz;z++){
-   if(form==='L'&&nx>1&&nz>1&&x===nx-1&&z===nz-1)continue;
-   if(form==='U'&&nx>=3&&x===1&&z===nz-1)continue;
-   if(form==='terrace'&&f>=Math.ceil(count*.60)&&nx>1&&x===nx-1)continue;
-   cells.push([x,z]);
-  }
-  const occupied=new Set(cells.map(([x,z])=>key(x,z)));
-  const posts=new Map(),decks=new Map(),y=f*fh;
-  function post(x,z){
-   const k=key(x,z);if(posts.has(k))return posts.get(k);
-   const links=f===0?[]:[prevPosts.get(k),...adjacent(prevDecks,x,z)];
-   const p=archPart('pillar',xAt(x),y+fh*.5,zAt(z),col,fh-.08,col,mat,f,links,mat==='steel'?0x53636d:null,group,f===0);
-   posts.set(k,p);return p;
-  }
-  for(const [x,z] of cells){
-   const pp=[post(x,z),post(x+1,z),post(x,z+1),post(x+1,z+1)];
-   const deck=archPart('floor',xAt(x)+sx/2,y+fh-.04,zAt(z)+sz/2,sx,.22,sz,mat==='steel'?'concrete':mat,f,pp,skin,group);
-   deck.minLinks=2;decks.set(key(x,z),deck);
-   const edges=[
-    [x-1,z, xAt(x),zAt(z)+sz/2,.18,sz,[pp[0],pp[2]]],
-    [x+1,z,xAt(x+1),zAt(z)+sz/2,.18,sz,[pp[1],pp[3]]],
-    [x,z-1,xAt(x)+sx/2,zAt(z),sx,.18,[pp[0],pp[1]]],
-    [x,z+1,xAt(x)+sx/2,zAt(z+1),sx,.18,[pp[2],pp[3]]]
-   ];
-   for(const [ex,ez,xx,zz,w,d,links] of edges){
-    if(occupied.has(key(ex,ez)))continue;
-    archPart('beam',xx,y+fh-.22,zz,w,.3,d,mat,f,links,null,group);
-    if(facade==='open')continue;
-    const supports=[...links,deck],glazed=facade==='glass'||facade==='shop'||facade==='balcony'||facade==='window';
-    if(glazed){
-     const sill=facade==='shop'?.16:facade==='glass'?.30:.78;
-     archPart('wall',xx,y+sill/2+.03,zz,w,sill,d,mat==='wood'?'wood':'concrete',f,supports,skin,group);
-     const top=fh-.38,windowH=Math.max(.35,top-sill);
-     const glass=archPart('wall',xx,y+sill+windowH*.5,zz,w*.92,windowH,d*.92,'glass',f,supports,facade==='glass'?0x70a5bd:0x85b1c2,group);
-     if(!city||facade==='glass')archPart('beam',xx,y+sill+windowH*.5,zz,.09,windowH,.09,'steel',f,[glass,...links],0x53656e,group);
-     archPart('beam',xx,y+top+.10,zz,w,.2,d,mat,f,supports,skin,group);
-     if(facade==='shop'&&f===0&&ez===z+1){archPart('wall',xx,y+fh-.38,zz+.13,w*.85,.34,.10,'steel',f,supports,0xc69c5b,group);}
-     if(facade==='balcony'&&f>0&&ez===z+1){
-      const balcony=archPart('floor',xx,y+.13,zz+.49,w,.20,1.0,'concrete',f,supports,0xc8c7bd,group);
-      archPart('wall',xx,y+.64,zz+.98,w,.82,.09,'steel',f,[balcony],0x65717b,group);
-     }
-    }else{
-     const panel=archPart('wall',xx,y+fh*.46,zz,w,fh*.78,d,mat==='wood'?'wood':'concrete',f,supports,skin,group);
-     if(facade==='industrial')panel.mesh.material.color.setHex(0x9a9e94);
-    }
-   }
-  }
-  prevPosts=posts;prevDecks=decks;lastDecks=[...decks.values()];
- }
- const top=count*fh;
- if(roof==='gable'||roof==='saw'){
-  for(let x=0;x<nx;x++)for(let z=0;z<nz;z++){
-   const support=prevDecks.get(key(x,z));if(!support)continue;
-   for(const sign of [-1,1]){
-    const slope=archPart('floor',xAt(x)+sx/2+sign*sx*.25,top+.36,zAt(z)+sz/2,sx*.58,.16,sz,mat==='wood'?'wood':'steel',count,[support],roof==='gable'?0x73524b:0x68757e,group);
-    slope.mesh.rotation.z=-sign*.36;
-   }
-  }
- }else if(lastDecks.length&&facade!=='open'){
-  const support=lastDecks[Math.floor(lastDecks.length/2)];
-  archPart('wall',support.mesh.position.x,top+.44,support.mesh.position.z,.85,.85,.8,'steel',count,[support],0x777f82,group);
- }
-}
-function buildSpecial(profile,cx,cz,random,group){
- const [,mat,floors,,,form]=profile;
- if(form==='ring'||form==='dome'){
-  const n=form==='ring'?16:12,r=form==='ring'?8:6;
-  let previous=[];
-  for(let f=0;f<3;f++){
-   const row=[];
-   for(let j=0;j<n;j++){
-    const a=j*Math.PI*2/n;
-    row.push(archPart('pillar',cx+Math.cos(a)*r,f*2.6+1.3,cz+Math.sin(a)*r,.42,2.6,.42,mat,f,previous.length?[previous[j]]:[],null,group,f===0));
-   }
-   for(let j=0;j<n;j++){
-    const a=(j+.5)*Math.PI*2/n;
-    const b=archPart('beam',cx+Math.cos(a)*r,f*2.6+2.5,cz+Math.sin(a)*r,2*r*Math.sin(Math.PI/n),.32,.35,mat,f,[row[j],row[(j+1)%n]],null,group);
-    b.mesh.rotation.y=-a-Math.PI/2;
-    if(form==='ring'){
-     const s=archPart('floor',cx+Math.cos(a)*(r-1),f*2.6+2.26,cz+Math.sin(a)*(r-1),2.8,.18,2.1,'concrete',f,[row[j],row[(j+1)%n]],0xb9b4a8,group);
-     s.mesh.rotation.y=-a-Math.PI/2;
-    }
-   }
-   previous=row;
-  }
-  if(form==='dome'){
-   for(let j=0;j<n;j++){
-    const a=j*Math.PI*2/n;let link=previous[j];
-    for(let k=0;k<4;k++){
-     const rr=r*(1-(k+.5)/4);
-     const p=archPart('floor',cx+Math.cos(a)*rr,8+Math.sin((k+.5)/4*Math.PI/2)*3,cz+Math.sin(a)*rr,2.3,.19,1.65,'steel',3,[link],0x8babb6,group);
-     p.mesh.rotation.y=-a;p.mesh.rotation.z=.25*(4-k);link=p;
-    }
-   }
-  }
- }else if(form==='spire'){
-  let previous=[];
-  for(let f=0;f<floors;f++){
-   const r=2.6*(1-.73*f/floors),row=[];
-   for(let j=0;j<4;j++){
-    const a=j*Math.PI/2+Math.PI/4;
-    row.push(archPart('pillar',cx+Math.cos(a)*r,f*2.8+1.4,cz+Math.sin(a)*r,.29,2.8,.29,'steel',f,previous.length?[previous[j]]:[],0x6a7980,group,f===0));
-   }
-   for(let j=0;j<4;j++){
-    const a=row[j].mesh.position,b=row[(j+1)%4].mesh.position;
-    const span=Math.hypot(b.x-a.x,b.z-a.z);
-    const beam=archPart('beam',(a.x+b.x)/2,f*2.8+2.65,(a.z+b.z)/2,span,.24,.24,'steel',f,[row[j],row[(j+1)%4]],null,group);
-    beam.mesh.rotation.y=-Math.atan2(b.z-a.z,b.x-a.x);
-   }
-   if(f%3===0)archPart('floor',cx,f*2.8+2.8,cz,r*1.7,.23,r*1.7,'steel',f,row,0x647d86,group);
-   previous=row;
-  }
- }else if(form==='bridge'){
-  const posts=[];
-  for(let x=-4;x<=4;x+=2)for(const z of [-2,2])posts.push(archPart('pillar',cx+x*2.2,2.3,cz+z,.55,4.6,.55,'concrete',0,[],null,group,true));
-  for(let j=0;j<5;j++){
-   const x=cx+(j-2)*4.4,links=posts.slice(j*2,j*2+2);
-   const deck=archPart('floor',x,4.6,cz,4.4,.33,4.5,'concrete',0,links,0x777d80,group);
-   for(const z of [-2.2,2.2])archPart('beam',x,5.1,cz+z,4.4,.40,.20,'steel',1,[deck],0x5c737f,group);
-  }
- }else buildBlock(profile,cx,cz,random,group);
-}
-function buildArchitecture(i,random){
- if(i<96){
-  const profile=profileFor(i);
-  siteBuildings=[profile[0]];
-  if(['ring','dome','spire','bridge'].includes(profile[5]))buildSpecial(profile,0,0,random,0);
-  else buildBlock(profile,0,0,random,0);
- }else{
-  const tier=Math.floor((i-96)/24),nx=tier>=3?4:3,nz=3;
-  const pool=tier<2?[1,2,3,4,6,12,19,23]:tier<4?[5,7,8,13,14,18,21,22]:[9,15,16,17,20,24,23,22];
-  for(let z=0;z<nz;z++)for(let x=0;x<nx;x++){
-   const profile=ARCH[pool[Math.floor(random()*pool.length)]];
-   const g=siteBuildings.length;siteBuildings.push(profile[0]);
-   buildBlock(profile,(x-(nx-1)/2)*16,(z-(nz-1)/2)*16,random,g,true);
-  }
- }
-}
-function disposeSite(){if(advanceTimer)clearTimeout(advanceTimer);advanceTimer=null;motionBodies=[];supportOrder=[];supportDirty=true;pending.clear();falling=[];for(const m of siteDecor){scene.remove(m);m.material.dispose()}siteDecor=[];siteBuildings=[];for(const a of [...projectiles,...charges])scene.remove(a.mesh);projectiles=[];charges=[];for(const fx of blastEffects)scene.remove(fx.mesh);blastEffects=[];fineDustValue=0;fineDustCount=0;for(let p of elements)scene.remove(p.mesh);for(let r of rubble)scene.remove(r.mesh);for(let d of dust)scene.remove(d.mesh);elements=[];rubble=[];dust=[];selected=null;total=0;removed=0;finished=false;earned=0}
-function saveGame(){if(!elements.length)return;let states=elements.map(p=>({broken:p.broken,hp:p.hp,x:p.mesh.position.x,y:p.mesh.position.y,z:p.mesh.position.z,q:p.mesh.quaternion.toArray(),falling:!!p.falling,velocity:p.body?.v.y||p.vy||0}));let debris=rubble.slice(0,1100).map(r=>({p:r.mesh.position.toArray(),s:r.mesh.scale.toArray(),m:r.material,v:r.v.toArray(),sleep:r.sleep,rest:r.rest||0}));save.site={stage,layoutVersion,states,debris,earned,finished,fineDustValue,fineDustCount,bodies:motionBodies.map(b=>({ids:b.parts.filter(p=>!p.broken).map(p=>p.id),v:b.v.toArray(),axis:b.axis.toArray(),omega:b.omega})),charges:charges.map(b=>({position:b.mesh.position.toArray(),attached:b.attached?.mesh?.userData?.part?elements.indexOf(b.attached):null}))};localStorage.setItem(KEY,JSON.stringify(save))}
+const campaign=createCampaign(THREE,part,scene,m=>{scene.add(m);siteDecor.push(m)});
+save.unlocked=Math.max(0,Math.min(campaign.stages.length-1,save.unlocked));
+save.level=Math.max(0,Math.min(campaign.stages.length-1,save.level));
+stage=Math.min(stage,campaign.stages.length-1);
+function disposeSite(){if(advanceTimer)clearTimeout(advanceTimer);advanceTimer=null;motionBodies=[];supportOrder=[];supportDirty=true;pending.clear();falling=[];for(const m of siteDecor){scene.remove(m);m.material.dispose()}siteDecor=[];siteBuildings=[];for(const a of [...projectiles,...charges])scene.remove(a.mesh);projectiles=[];charges=[];for(const fx of blastEffects)scene.remove(fx.mesh);blastEffects=[];fineDustValue=0;fineDustCount=0;for(let p of elements){scene.remove(p.mesh);p.uniqueTexture?.dispose();p.mesh.material.dispose()}clearDebris();for(let d of dust){scene.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose()}elements=[];rubble=[];dust=[];selected=null;total=0;removed=0;finished=false;earned=0}
+function saveGame(){if(!elements.length)return;let states=elements.map(p=>({broken:p.broken,hp:p.hp,x:p.mesh.position.x,y:p.mesh.position.y,z:p.mesh.position.z,q:p.mesh.quaternion.toArray(),falling:!!p.falling,velocity:p.body?.v.y||p.vy||0}));const debris=rubble.map(packDebris);const piles=packPiles();save.site={stage,layoutVersion,states,debris,piles,earned,finished,fineDustValue,fineDustCount,bodies:motionBodies.map(b=>({ids:b.parts.filter(p=>!p.broken).map(p=>p.id),v:b.v.toArray(),axis:b.axis.toArray(),omega:b.omega})),charges:charges.map(b=>({position:b.mesh.position.toArray(),attached:b.attached?.mesh?.userData?.part?elements.indexOf(b.attached):null}))};try{localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e){try{localStorage.removeItem('factory.demolitionMaster.v1');localStorage.removeItem('factory.demolitionMaster.curated.v1');localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e2){return false}}}
 function loadStage(i,resume=true){
- if(!Number.isSafeInteger(i)||i<0||i>save.unlocked){toast('🔒 前の現場をクリアすると解放されるよ');return}
- const oldSite=resume&&save.site?.stage===i?save.site:null;
- disposeSite();stage=i;layoutVersion=oldSite?(oldSite.layoutVersion||1):2;
- // Preserve even partial HP changes in legacy sites; upgrade by choosing replay or by advancing.
-
- const config=stageConfig(i),{floors,cols,scale,material}=config;
- const span=2.65*scale;
- const random=seededRandom((i%2147483647)+13579);
-if(layoutVersion===2)buildArchitecture(i,random);
-else if(i>=96)buildCity(i,random);
-else if(i>=12)buildLandmark(i,random);
-else for(let floor=0;floor<floors;floor++){let base=floor*3.25*scale;
-for(let x=0;x<cols;x++)for(let z=0;z<cols;z++){let xx=(x-(cols-1)/2)*span,zz=(z-(cols-1)/2)*span;
-let c=part('pillar',xx,base+1.52*scale,zz,.48*scale,3.04*scale,.48*scale,material,floor);c.grid=[floor,x,z];
-if(x<cols-1){let b=part('beam',xx+span/2,base+3.02*scale,zz,span,.43*scale,.4*scale,material,floor);b.grid=[floor,x,z];}
-if(z<cols-1){let b=part('beam',xx,base+3.02*scale,zz+span/2,.4*scale,.43*scale,span,material,floor);b.grid=[floor,x,z];}
-if(x<cols-1&&z<cols-1){let f=part('floor',xx+span/2,base+3.22*scale,zz+span/2,span,.22*scale,span,material,floor);f.grid=[floor,x,z];}
-if((x===0||x===cols-1||z===0||z===cols-1)&& x<cols-1 && random()>.22){let m= i<=2?'wood':random()>.55?'glass':'concrete';let wall=part('wall',xx+span/2,base+1.63*scale,zz,span*.92,2.45*scale,.13*scale,m,floor);wall.grid=[floor,x,z];}
-}}
+ if(!Number.isInteger(i)||i<0||i>=campaign.stages.length||i>save.unlocked)return;
+ const oldSite=resume&&save.site?.stage===i&&save.site.layoutVersion===3?save.site:null;
+ disposeSite();stage=i;layoutVersion=3;
+ const info=campaign.build(i);siteBuildings=Array(info.count).fill(info.name);
 total=elements.length;
 for(let k=0;k<elements.length;k++){const p=elements[k];p.id=k;p.origin=p.mesh.position.clone()}
 prepareSupports();
 const bounds=new THREE.Box3();
 for(const p of elements)bounds.expandByObject(p.mesh);
 const boundsSize=bounds.getSize(new THREE.Vector3()),boundsCenter=bounds.getCenter(new THREE.Vector3());
-siteHeight=Math.max(3,boundsSize.y);siteRadius=Math.max(5,boundsSize.x,boundsSize.z);if(layoutVersion===2)decorateSite(i,random);
-target.set(boundsCenter.x,Math.max(1,Math.min(siteHeight*.45,13)),boundsCenter.z);
-dist=Math.max(13,Math.max(siteRadius*1.7,siteHeight*1.18));
-tilt=.25;angle=.7;updateCamera();
-if(resume&&save.site?.stage===i){let st=save.site;elements.forEach((p,j)=>{if(st.states?.[j]){p.hp=st.states[j].hp;if(Number.isFinite(st.states[j].y))p.mesh.position.y=st.states[j].y;if(Number.isFinite(st.states[j].x))p.mesh.position.x=st.states[j].x;if(Number.isFinite(st.states[j].z))p.mesh.position.z=st.states[j].z;if(Array.isArray(st.states[j].q))p.mesh.quaternion.fromArray(st.states[j].q);if(st.states[j].falling){p.falling=true;p.vy=st.states[j].velocity||0;falling.push(p)}if(st.states[j].broken){p.broken=true;scene.remove(p.mesh);removed++}}});if(st.debris)st.debris.forEach(d=>{let m=makeBox(...d.p,...d.s,d.m);rubble.push({mesh:m,material:d.m,v:new THREE.Vector3(...d.v),sleep:0,rest:d.rest||0,mass:MAT[d.m].weight*d.s[0]*d.s[1]*d.s[2]})});earned=st.earned||0;finished=!!st.finished;fineDustValue=st.fineDustValue||0;fineDustCount=st.fineDustCount||0;if(Array.isArray(st.charges))for(const ch of st.charges.slice(0,16)){const bomb=createBombMesh('sticky');bomb.position.fromArray(ch.position);let attached=Number.isInteger(ch.attached)?elements[ch.attached]:null;if(attached?.broken)attached=null;charges.push({mesh:bomb,attached,offset:attached?bomb.position.clone().sub(attached.mesh.position):null})}}
+siteHeight=Math.max(3,boundsSize.y);siteRadius=Math.max(5,boundsSize.x,boundsSize.z);siteCenter.copy(boundsCenter);
+ const rect=view.getBoundingClientRect(),aspect=Math.max(.40,rect.width/Math.max(1,rect.height));
+ const halfFov=Math.min(camera.fov*Math.PI/360,Math.atan(Math.tan(camera.fov*Math.PI/360)*aspect));
+ fitDistance=Math.max(8,boundsSize.length()*.5/Math.sin(halfFov)*1.12);
+ target.copy(siteCenter);dist=fitDistance;tilt=.31;angle=.68;updateCamera();
+if(oldSite){let st=oldSite;elements.forEach((p,j)=>{if(st.states?.[j]){p.hp=st.states[j].hp;if(Number.isFinite(st.states[j].y))p.mesh.position.y=st.states[j].y;if(Number.isFinite(st.states[j].x))p.mesh.position.x=st.states[j].x;if(Number.isFinite(st.states[j].z))p.mesh.position.z=st.states[j].z;if(Array.isArray(st.states[j].q))p.mesh.quaternion.fromArray(st.states[j].q);if(st.states[j].falling){p.falling=true;p.vy=st.states[j].velocity||0;falling.push(p)}if(st.states[j].broken){p.broken=true;scene.remove(p.mesh);removed++}}});if(Array.isArray(st.debris))st.debris.forEach(restoreDebris);restorePiles(st.piles);earned=st.earned||0;finished=!!st.finished;if(Array.isArray(st.charges))for(const ch of st.charges.slice(0,16)){const bomb=createBombMesh('sticky');bomb.position.fromArray(ch.position);let attached=Number.isInteger(ch.attached)?elements[ch.attached]:null;if(attached?.broken)attached=null;charges.push({mesh:bomb,attached,offset:attached?bomb.position.clone().sub(attached.mesh.position):null})}}
 restoreBodies(oldSite);
 supportDirty=true;recompute();updateHud();refreshTools();saveGame()}
 function spawnDust(x,y,z,count,color){if(dust.length>200)return;for(let i=0;i<count;i++){let size=rnd(.08,.27),m=new THREE.Mesh(new THREE.SphereGeometry(1,4,3),new THREE.MeshBasicMaterial({color,transparent:true,opacity:rnd(.25,.6),depthWrite:false}));m.position.set(x+rnd(-.8,.8),y+rnd(-.4,.4),z+rnd(-.8,.8));m.scale.setScalar(size);scene.add(m);dust.push({mesh:m,v:new THREE.Vector3(rnd(-2,2),rnd(.2,2),rnd(-2,2)),life:rnd(.5,1.8)})}}
 function debrisPrice(material){return material==='steel'?23:material==='wood'?12:material==='glass'?9:8}
-const MAX_VISIBLE_DEBRIS=1100;
+// GPU-instanced rubble: thousands of moving shards plus volume-preserving settled piles.
+const MAX_ACTIVE_DEBRIS=7200,PILE_CAP=28000,PILE_CELL=1.25;
+const materials=['wood','concrete','steel','glass'];
+const pileCells=new Map(),delayedPiles=new Map();
+let pilesDirty=true,compactedAt=-1,simulationTime=0,rubbleSurfaceCache=null,rubbleSurfaceFrame=-1;
+const fragmentGeometries={wood:GEO,steel:GEO,concrete:new THREE.IcosahedronGeometry(.63,0),glass:new THREE.IcosahedronGeometry(.64,0)};
+function makeDebrisBatch(material,capacity){
+ const mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:material==='glass'?.27:material==='steel'?.58:.91,metalness:material==='steel'?.50:0,transparent:material==='glass',opacity:material==='glass'?.78:1});
+ const m=new THREE.InstancedMesh(fragmentGeometries[material],mat,capacity);
+ m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.count=0;m.frustumCulled=false;m.castShadow=false;m.receiveShadow=true;scene.add(m);return m;
+}
+const activeBatches=Object.fromEntries(materials.map(m=>[m,makeDebrisBatch(m,MAX_ACTIVE_DEBRIS)]));
+const pileBatches=Object.fromEntries(materials.map(m=>[m,makeDebrisBatch(m,PILE_CAP)]));
+const colorTmp=new THREE.Color(),pileTransform=new THREE.Object3D();
+function clearDebris(){
+ rubble=[];pileCells.clear();delayedPiles.clear();fineDustCount=0;fineDustValue=0;pilesDirty=true;compactedAt=-1;rubbleSurfaceCache=null;rubbleSurfaceFrame=-1;
+ for(const m of materials){activeBatches[m].count=0;pileBatches[m].count=0;}
+}
+function pileKey(pos,material,color){
+ const limit=siteRadius*.75+28;
+ const x=Math.round(THREE.MathUtils.clamp(pos.x,siteCenter.x-limit,siteCenter.x+limit)/PILE_CELL);
+ const z=Math.round(THREE.MathUtils.clamp(pos.z,siteCenter.z-limit,siteCenter.z+limit)/PILE_CELL);
+ return [x,z,material,color].join(':');
+}
+function deposit(pos,material,color,mass,n=1,delay=0){
+ const key=pileKey(pos,material,color);
+ const [x,z]=key.split(':').map(Number),volume=mass/MAT[material].weight;
+ const destination=delay>0?delayedPiles:pileCells;
+ const timedKey=delay>0?key+':'+Math.ceil((simulationTime+delay)*4):key;
+ let item=destination.get(timedKey);
+ if(!item){item={key,x,z,material,color,volume:0,mass:0,n:0,due:simulationTime+delay};destination.set(timedKey,item);}
+ item.volume+=volume;item.mass+=mass;item.n+=n;
+ fineDustCount+=n;fineDustValue+=mass*debrisPrice(material);
+ if(delay<=0)pilesDirty=true;
+}
+function flushDelayedPiles(){
+ for(const [key,p] of delayedPiles){
+  if(p.due>simulationTime)continue;
+  const old=pileCells.get(p.key);
+  if(old){old.volume+=p.volume;old.mass+=p.mass;old.n+=p.n}else pileCells.set(p.key,{...p});
+  delayedPiles.delete(key);pilesDirty=true;
+ }
+}
+const rounded=n=>Math.round(n*10000)/10000;
+function packDebris(r){
+ const m=r.mesh;return [...m.position.toArray(),...m.scale.toArray(),...r.v.toArray(),...m.quaternion.toArray(),materials.indexOf(r.material),r.color,r.mass,r.sleep||0].map(rounded);
+}
+function packPiles(){
+ const all=new Map();for(const p of [...pileCells.values(),...delayedPiles.values()]){
+  const old=all.get(p.key);if(old){old.volume+=p.volume;old.mass+=p.mass;old.n+=p.n}else all.set(p.key,{...p});
+ }
+ return [...all.values()].map(p=>[p.x,p.z,materials.indexOf(p.material),p.color,rounded(p.mass),p.n]);
+}
+function restorePiles(items){
+ if(!Array.isArray(items))return;
+ for(const a of items)if(Array.isArray(a)&&a.length===6&&materials[a[2]]&&a[4]>0&&a[5]>0){
+  deposit(new THREE.Vector3(a[0]*PILE_CELL,0,a[1]*PILE_CELL),materials[a[2]],a[3],a[4],a[5]);
+ }
+}
+function restoreDebris(a){
+ if(!Array.isArray(a)||a.length<17||!materials[a[13]])return;
+ const q=new THREE.Quaternion(a[9],a[10],a[11],a[12]).normalize();
+ spawnFragment(new THREE.Vector3(a[0],a[1],a[2]),new THREE.Vector3(a[3],a[4],a[5]),materials[a[13]],new THREE.Vector3(a[6],a[7],a[8]),q,a[15],a[14]);
+ if(rubble.length)rubble[rubble.length-1].sleep=a[16]||0;
+}
+function halfHeight(m){
+ const q=m.quaternion,x=q.x,y=q.y,z=q.z,w=q.w;
+ return (Math.abs(2*(x*y+z*w))*m.scale.x+Math.abs(1-2*(x*x+z*z))*m.scale.y+Math.abs(2*(y*z-x*w))*m.scale.z)*.5;
+}
 function compactDebris(){
- // An inactive shard becomes a ground-level salvage deposit, not lost material.
- // Keeping a visual simulation budget is essential on iPad; it is NOT a destruction limit.
- let retired=0;
- for(let i=rubble.length-1;i>=0&&rubble.length>MAX_VISIBLE_DEBRIS*.76;i--){
-  const r=rubble[i];
-  if(r.mesh.position.y-r.mesh.scale.y*.5<=.12&&(r.sleep>8||r.rest>1.8)){
-   fineDustValue+=r.mass*debrisPrice(r.material);fineDustCount++;
-   scene.remove(r.mesh);rubble.splice(i,1);retired++;
+ for(let i=rubble.length-1;i>=0;i--){
+  const r=rubble[i],m=r.mesh;
+  if(m.position.y-halfHeight(m)<=.06&&(r.sleep>7||r.rest>1.15)){
+   deposit(m.position,r.material,r.color,r.mass);
+   rubble[i]=rubble[rubble.length-1];rubble.pop();
   }
  }
- return retired;
 }
-function spawnFragment(position,dimensions,material,velocity,rotation,mass){
- if(rubble.length>=MAX_VISIBLE_DEBRIS)compactDebris();
- if(rubble.length>=MAX_VISIBLE_DEBRIS){
-  fineDustValue+=mass*debrisPrice(material);fineDustCount++;
+function spawnFragment(position,dimensions,material,velocity,rotation,mass,color=MAT[material].color){
+ if(rubble.length>=MAX_ACTIVE_DEBRIS&&compactedAt!==frame){compactedAt=frame;compactDebris()}
+ if(rubble.length>=MAX_ACTIVE_DEBRIS){
+  // At extreme load, preserve every shard's volume as a visible landing pile.
+  // The active shower still contains thousands of animated fragments.
+  const fall=Math.max(.12,Math.min(2.6,(velocity.y+Math.sqrt(velocity.y*velocity.y+36*Math.max(0,position.y)))/18));
+  const landing=position.clone().addScaledVector(velocity,fall*.68);
+  deposit(landing,material,color,mass,1,fall);
   return;
  }
- const m=makeBox(position.x,position.y,position.z,dimensions.x,dimensions.y,dimensions.z,material);
- m.quaternion.copy(rotation);
- rubble.push({mesh:m,v:velocity,material,mass,sleep:0,rest:0,hit:false});
+ const m=new THREE.Object3D();m.position.copy(position);m.scale.copy(dimensions);m.quaternion.copy(rotation);
+ const seed=(rubble.length*83+frame*31)%97;
+ rubble.push({mesh:m,v:velocity,material,color,mass,sleep:0,rest:0,hit:false,light:rubble.length>=1800,spinX:(seed%9-4)*.65,spinZ:(seed%7-3)*.85});
+}
+function updateInstanceBuffer(b,count){
+ b.count=count;
+ if(count){if(b.instanceMatrix.clearUpdateRanges){b.instanceMatrix.clearUpdateRanges();b.instanceMatrix.addUpdateRange(0,count*16)}b.instanceMatrix.needsUpdate=true;if(b.instanceColor){if(b.instanceColor.clearUpdateRanges){b.instanceColor.clearUpdateRanges();b.instanceColor.addUpdateRange(0,count*3)}b.instanceColor.needsUpdate=true}}
+}
+function renderActiveDebris(){
+ const counts={wood:0,concrete:0,steel:0,glass:0};
+ for(const r of rubble){
+  const batch=activeBatches[r.material],index=counts[r.material]++;
+  r.mesh.updateMatrix();batch.setMatrixAt(index,r.mesh.matrix);batch.setColorAt(index,colorTmp.setHex(r.color));
+ }
+ for(const m of materials)updateInstanceBuffer(activeBatches[m],counts[m]);
+}
+function renderGroundPiles(){
+ if(!pilesDirty)return;pilesDirty=false;
+ const counts={wood:0,concrete:0,steel:0,glass:0};
+ const wanted={wood:0,concrete:0,steel:0,glass:0};
+ for(const p of pileCells.values())wanted[p.material]+=Math.max(1,Math.min(p.n,Math.ceil(p.volume/.018),160));
+ for(const p of pileCells.values()){
+  const material=p.material,batch=pileBatches[material];
+  const ideal=Math.max(1,Math.min(p.n,Math.ceil(p.volume/.018),160));
+  const n=Math.max(1,Math.floor(ideal*Math.min(1,(PILE_CAP-64)/Math.max(1,wanted[material]))));
+  const unit=Math.max(.065,Math.cbrt(p.volume/n));
+  const height=Math.max(unit*.6,p.volume/(PILE_CELL*PILE_CELL*.69));
+  const rnd=seededRandom((p.x*73856093^p.z*19349663^p.color)>>>0);
+  for(let j=0;j<n&&counts[material]<PILE_CAP;j++){
+   const px=(rnd()-.5)*PILE_CELL,pz=(rnd()-.5)*PILE_CELL;
+   const u=(j+.5)/n,layer=Math.pow(u,1.7)*height,spread=1-.30*Math.min(1,layer/Math.max(height,.1));
+   const scaleX=material==='steel'||material==='wood'?unit*(.68+rnd()*.55):unit*(.83+rnd()*.36);
+   const scaleY=material==='glass'?unit*.33:unit*(.69+rnd()*.38);
+   const scaleZ=material==='steel'||material==='wood'?unit*(1.25+rnd()*.65):unit*(.8+rnd()*.4);
+   pileTransform.position.set(p.x*PILE_CELL+px*spread,Math.max(scaleY*.42,layer+scaleY*.35),p.z*PILE_CELL+pz*spread);
+   pileTransform.scale.set(scaleX,scaleY,scaleZ);pileTransform.rotation.set((rnd()-.5)*1.1,rnd()*Math.PI*2,(rnd()-.5)*1.1);pileTransform.updateMatrix();
+   const i=counts[material]++;batch.setMatrixAt(i,pileTransform.matrix);batch.setColorAt(i,colorTmp.setHex(p.color).multiplyScalar(.84+rnd()*.22));
+  }
+ }
+ for(const m of materials)updateInstanceBuffer(pileBatches[m],counts[m]);
 }
 function fracture(p,force=1){
  if(p.broken)return;
- p.falling=false;p.broken=true;p.hp=0;removed++;
- scene.remove(p.mesh);
- const maxChunks=p.material==='glass'?180:p.material==='concrete'?140:p.material==='steel'?50:95;
- const count=Math.min(maxChunks,Math.max(30,Math.ceil(p.mass*12)));
- const density=Math.cbrt(count/Math.max(.001,p.w*p.h*p.d));
- const elongated=p.material==='steel'?.65:p.material==='wood'?.83:1;
- const nx=Math.max(1,Math.round(p.w*density)),ny=Math.max(1,Math.round(p.h*density*elongated)),nz=Math.max(1,Math.round(p.d*density));
- const w=p.w/nx,h=p.h/ny,d=p.d/nz;
- const mass=MAT[p.material].weight*w*h*d;
- const pos=p.mesh.position.clone(),orientation=p.mesh.quaternion.clone();
+ p.falling=false;p.broken=true;p.hp=0;removed++;scene.remove(p.mesh);
+ const volume=p.mass/MAT[p.material].weight;
+ const cell=p.material==='glass'?.17:p.material==='concrete'?.24:p.material==='wood'?.22:.28;
+ const count=Math.max(3,Math.min(p.material==='steel'?210:480,Math.ceil(volume/(cell*cell*cell))));
+ const density=Math.cbrt(count/Math.max(.0001,p.w*p.h*p.d));
+ const nx=Math.max(1,Math.round(p.w*density)),ny=Math.max(1,Math.round(p.h*density)),nz=Math.max(1,Math.round(p.d*density));
+ const w=p.w/nx,h=p.h/ny,d=p.d/nz,points=[];
  for(let ix=0;ix<nx;ix++)for(let iy=0;iy<ny;iy++)for(let iz=0;iz<nz;iz++){
-  const local=new THREE.Vector3((ix+.5)*w-p.w/2,(iy+.5)*h-p.h/2,(iz+.5)*d-p.d/2).applyQuaternion(orientation);
-  const origin=pos.clone().add(local);
-  const spread=new THREE.Vector3(rnd(-1,1),rnd(.1,1.1),rnd(-1,1)).multiplyScalar(Math.min(6,force*1.4));if(p.body)spread.add(p.body.v).addScaledVector(new THREE.Vector3().crossVectors(p.body.axis,origin.clone().sub(p.body.center)),p.body.omega);
-  spawnFragment(origin,new THREE.Vector3(w*.91,h*.91,d*.91),p.material,spread,orientation,mass);
+  const x=(ix+.5)/nx-.5,y=(iy+.5)/ny-.5,z=(iz+.5)/nz-.5;
+  if(p.shape==='triangle'&&Math.abs(x)>(.5-y)*.5+.5/nx)continue;
+  if(p.shape==='cylinder'&&x*x+z*z>.26)continue;
+  if(p.shape==='cone'&&x*x+z*z>Math.pow((.5-y)*.5+.5/nx,2))continue;
+  points.push(new THREE.Vector3(x*p.w,y*p.h,z*p.d));
  }
- spawnDust(pos.x,pos.y,pos.z,p.material==='concrete'?18:9,p.material==='wood'?0xcab090:0xc9c8c1);
- supportDirty=true;updateHud();
- // Routine autosave handles intermediate large collapses without repeated huge JSON writes.
+ if(!points.length)points.push(new THREE.Vector3());
+ const mass=p.mass/points.length,pos=p.mesh.position.clone(),q=p.mesh.quaternion.clone(),color=p.fragmentColor??p.mesh.material.color.getHex();
+ for(const local of points){
+  const origin=local.applyQuaternion(q).add(pos);
+  const spread=new THREE.Vector3(rnd(-1,1),rnd(.15,1.1),rnd(-1,1)).multiplyScalar(Math.min(8,force*1.65));
+  if(p.body)spread.add(p.body.v).addScaledVector(new THREE.Vector3().crossVectors(p.body.axis,origin.clone().sub(p.body.center)),p.body.omega);
+  spawnFragment(origin,new THREE.Vector3(w*.91,h*.91,d*.91),p.material,spread,q,mass,color);
+ }
+ spawnDust(pos.x,pos.y,pos.z,Math.min(22,6+Math.ceil(volume*2.5)),p.material==='concrete'?0xc7c3b8:p.material==='wood'?0xd0b490:0xd4d6d4);
+ supportDirty=true;hudDirty=true;
 }
-
-// Game physics: dependency graph, connected falling bodies and contact-triggered fracture.
-// No countdown, destroyed-column threshold, or pre-scripted whole-building animation.
-function prepareSupports(){
- if(layoutVersion!==2){
-  const postsByLevel=new Map(),decksByLevel=new Map();
-  for(const p of elements){
-   p.links=[];p.anchor=false;
-   const map=p.type==='pillar'?postsByLevel:p.type==='floor'?decksByLevel:null;
-   if(map){if(!map.has(p.level))map.set(p.level,[]);map.get(p.level).push(p)}
+// A spatial hash of fixed surfaces avoids a full rubble x building nested loop.
+function rubbleSurfaces(){
+ const cells=new Map(),step=4,down=new THREE.Vector3(0,-1,0);
+ for(const p of elements){
+  if(p.broken||p.falling||(p.type!=='floor'&&p.type!=='beam'))continue;
+  const box=worldBox(p),inv=p.mesh.quaternion.clone().invert(),dir=down.clone().applyQuaternion(inv);
+  const r={p,box,inv,dir};
+  for(let x=Math.floor(box.min.x/step);x<=Math.floor(box.max.x/step);x++)for(let z=Math.floor(box.min.z/step);z<=Math.floor(box.max.z/step);z++){
+   const key=x+','+z;if(!cells.has(key))cells.set(key,[]);cells.get(key).push(r);
   }
-  for(const p of elements){
-   if(p.type==='pillar'){
-    p.anchor=p.level===0;
-    if(!p.anchor){
-     p.links=(postsByLevel.get(p.level-1)||[]).filter(q=>Math.abs(q.origin.x-p.origin.x)<.85&&Math.abs(q.origin.z-p.origin.z)<.85);
-     if(!p.links.length)p.links=(decksByLevel.get(p.level-1)||[]).filter(q=>Math.abs(q.origin.x-p.origin.x)<q.w/2+.7&&Math.abs(q.origin.z-p.origin.z)<q.d/2+.7);
-    }
-   }else{
-    p.links=(postsByLevel.get(p.level)||[]).filter(q=>Math.abs(q.origin.x-p.origin.x)<p.w/2+1.05&&Math.abs(q.origin.z-p.origin.z)<p.d/2+1.05);
-    p.minLinks=p.type==='floor'?Math.min(2,Math.max(1,p.links.length)):1;
+ }
+ return (x,z)=>cells.get(Math.floor(x/step)+','+Math.floor(z/step))||[];
+}
+function surfaceTop(r,x,z){
+ if(x<r.box.min.x-.035||x>r.box.max.x+.035||z<r.box.min.z-.035||z>r.box.max.z+.035)return -Infinity;
+ const y=r.box.max.y+.04,local=new THREE.Vector3(x,y,z).sub(r.p.mesh.position).applyQuaternion(r.inv);
+ let lo=0,hi=1e5;
+ for(const [axis,h] of [['x',r.p.w/2],['y',r.p.h/2],['z',r.p.d/2]]){
+  const d=r.dir[axis],a=local[axis];
+  if(Math.abs(d)<1e-8){if(Math.abs(a)>h+.035)return -Infinity;continue}
+  let t1=(-h-a)/d,t2=(h-a)/d;if(t1>t2){const tmp=t1;t1=t2;t2=tmp}
+  lo=Math.max(lo,t1);hi=Math.min(hi,t2);if(lo>hi)return -Infinity;
+ }
+ return y-lo;
+}
+function updateRubble(dt){
+ simulationTime+=dt;flushDelayedPiles();
+ if(!rubble.length){if(pilesDirty)renderGroundPiles();return}
+ if(!rubbleSurfaceCache||frame-rubbleSurfaceFrame>=12){rubbleSurfaceCache=rubbleSurfaces();rubbleSurfaceFrame=frame}
+ const near=rubbleSurfaceCache;
+ for(let j=0;j<rubble.length;j++){
+  const r=rubble[j],m=r.mesh;
+  if(r.light&&(j+frame)%2)continue;
+  const step=r.light?Math.min(.066,dt*2):dt;
+  let half=halfHeight(m),bottom=m.position.y-half;
+  if(r.sleep>12){
+   if(bottom<=.075)continue;
+   let supported=false;
+   for(const rec of near(m.position.x,m.position.z)){
+    if(rec.p.broken||rec.p.falling)continue;
+    const top=surfaceTop(rec,m.position.x,m.position.z);
+    if(Math.abs(bottom-top)<.10){supported=true;break}
+   }
+   if(supported)continue;
+   r.sleep=0;r.rest=0;r.v.y=-.1;
+  }
+  const previousBottom=bottom;
+  r.v.y=Math.max(-36,r.v.y-18*step);
+  m.position.addScaledVector(r.v,step);
+  if(r.sleep<3){m.rotation.x+=r.spinX*step;m.rotation.z+=r.spinZ*step;}
+  half=halfHeight(m);const nextBottom=m.position.y-half;
+  let floor=0,contact=null;
+  if(r.v.y<=0&&previousBottom>0){
+   for(const rec of near(m.position.x,m.position.z)){
+    if(rec.p.broken||rec.p.falling)continue;
+    const top=surfaceTop(rec,m.position.x,m.position.z);
+    if(top>floor&&top<=previousBottom+.12&&top>=nextBottom-.06){floor=top;contact=rec.p;}
    }
   }
+  if(nextBottom<=floor+.005){
+   m.position.y=floor+half;
+   const speed=Math.abs(r.v.y);
+   if(contact&&speed>1.2)impactStructural(contact,speed*r.mass,m.position);
+   if(speed>5&&!r.hit&&!r.light)spawnDust(m.position.x,m.position.y,m.position.z,1,0xb9b3a6);
+   r.hit=true;r.v.y=speed>1.4?Math.min(2.4,speed*.11):0;r.v.x*=.56;r.v.z*=.56;r.spinX*=.45;r.spinZ*=.45;
+   if(Math.abs(r.v.y)<.25&&Math.hypot(r.v.x,r.v.z)<.25)r.sleep++;
+   r.rest+=step;
+  }else{r.sleep=0;r.rest=0}
+  if(m.position.y<-2){m.position.y=half;r.v.set(0,0,0);r.sleep=20;}
  }
- supportOrder=layoutVersion===2?elements.slice():elements.slice().sort((a,b)=>a.level-b.level||(a.type==='pillar'?0:1)-(b.type==='pillar'?0:1));
+ if(frame%18===0)compactDebris();
+ renderActiveDebris();
+ if(pilesDirty&&(frame%5===0||rubble.length===0))renderGroundPiles();
+}
+function prepareSupports(){
+ supportOrder=elements.slice();
  for(const p of elements){
   p.links=p.links||[];p.neighbors=[];
   // Original pivot shape is kept even if an old save restores a displaced part.
@@ -674,8 +504,8 @@ function updateBombPanel(){
  $('bomb-label').textContent='🧲 粘着爆弾　設置：'+count+'個';
  $('bomb-guide').textContent=count?'赤いボタンで設置済みの爆弾をまとめて起爆':'建物をタップして投げる → くっついたら起爆';
 }
-function updateHud(){updateBombPanel();let progress=total?Math.round(removed/total*100):0;
-$('stage-info').textContent='STAGE '+(stage+1)+' ｜ '+stageName(stage)+(siteBuildings.length>1?' ／ '+siteBuildings.length+'棟':'');$('next-preview').textContent='次：'+stageName(stage+1);$('nextstage').hidden=!(removed===total&&rubble.length===0&&fineDustCount===0&&Number.isSafeInteger(stage+1));$('mission').textContent=stageName(stage)+' / 現場 '+(stage+1);$('status').textContent=progress===100&&(rubble.length||fineDustCount)?'⚠️ 破壊100%！ がれきを回収してね':progress===100?'✅ 解体完了！ 次の現場へ':motionBodies.length?'⚠️ 倒壊中！':'破壊済み '+removed+' / '+total+' 部材';$('bar').style.width=progress+'%';$('counts').textContent='解体 '+progress+'% ／ がれき '+(rubble.length+fineDustCount)+'個 (表示 '+rubble.length+'個)';$('money').textContent='資金 ¥'+save.money.toLocaleString();$('company').textContent='会社 Lv.'+(1+Math.floor(save.exp/1000));$('stats').innerHTML='道具: <strong>'+TOOLS[save.tool][0]+'</strong><br>現場報酬: <strong>¥'+earned+'</strong><br>回収前がれき: <strong>'+(rubble.length+fineDustCount)+'個</strong><br>作業進捗: <strong>'+progress+'%</strong>'}
+function updateHud(){hudDirty=false;updateBombPanel();let progress=total?Math.floor(removed/total*100):0;
+$('stage-info').textContent='STAGE '+(stage+1)+' / '+campaign.stages.length+' ｜ '+stageName(stage);$('next-preview').textContent=campaign.stages[stage].description+(stage+1<campaign.stages.length?' ｜ 次：'+stageName(stage+1):' ｜ 最終現場');$('nextstage').hidden=!(removed===total&&rubble.length===0&&fineDustCount===0&&stage+1<campaign.stages.length);$('mission').textContent=stageName(stage)+' / 現場 '+(stage+1);$('status').textContent=progress===100&&(rubble.length||fineDustCount)?'⚠️ 破壊100%！ がれきを回収してね':progress===100?(stage+1>=campaign.stages.length?'🏆 全現場制覇！':'✅ 解体完了！ 次の現場へ'):motionBodies.length?'⚠️ 倒壊中！':'破壊済み '+removed+' / '+total+' 部材';$('bar').style.width=progress+'%';$('counts').textContent='解体 '+progress+'% ／ がれき '+(rubble.length+fineDustCount).toLocaleString()+'個';$('money').textContent='資金 ¥'+save.money.toLocaleString();$('company').textContent='会社 Lv.'+(1+Math.floor(save.exp/1000));$('stats').innerHTML='道具: <strong>'+TOOLS[save.tool][0]+'</strong><br>現場報酬: <strong>¥'+earned+'</strong><br>回収前がれき: <strong>'+(rubble.length+fineDustCount)+'個</strong><br>作業進捗: <strong>'+progress+'%</strong>'}
 function refreshTools(){
  const box=$('tools');box.replaceChildren();
  TOOLS.forEach((tool,i)=>{
@@ -708,10 +538,10 @@ $('camera-low').onclick=()=>focusHeight(.08);
 $('camera-all').onclick=()=>{
  const center=new THREE.Box3();
  for(const p of elements)if(!p.broken)center.expandByObject(p.mesh);
- if(!center.isEmpty())target.copy(center.getCenter(new THREE.Vector3()));
+ if(!center.isEmpty())target.copy(center.getCenter(new THREE.Vector3()));else target.copy(siteCenter);
  target.y=THREE.MathUtils.clamp(target.y,.5,siteHeight+8);
  const span=center.isEmpty()?siteRadius:Math.max(...center.getSize(new THREE.Vector3()).toArray(),siteRadius);
- dist=THREE.MathUtils.clamp(span*1.8,minZoomDistance(),180);
+ dist=THREE.MathUtils.clamp(Math.max(span*1.5,fitDistance),minZoomDistance(),maxZoomDistance());
  tilt=.28;angle=.7;updateCamera();
 };
 const mouse={x:0,y:0};function pick(x,y){let rect=renderer.domElement.getBoundingClientRect();pointer.set((x-rect.left)/rect.width*2-1,-(y-rect.top)/rect.height*2+1);ray.far=Infinity;ray.setFromCamera(pointer,camera);let hits=ray.intersectObjects(elements.filter(p=>!p.broken).map(p=>p.mesh));return hits[0]?.object?.userData?.part||null}
@@ -881,7 +711,8 @@ function safeFocusPoint(point){
  bounds.expandByScalar(padding);
  return point.clone().clamp(bounds.min,bounds.max);
 }
-function minZoomDistance(){return Math.max(7,Math.min(14,siteRadius*.24))}
+function minZoomDistance(){return Math.max(4.8,Math.min(9,siteRadius*.18))}
+function maxZoomDistance(){return Math.min(235,Math.max(30,fitDistance*1.85))}
 function zoomAnchorAt(x,y){
  const rect=renderer.domElement.getBoundingClientRect();
  const ndc=new THREE.Vector2((x-rect.left)/rect.width*2-1,-(y-rect.top)/rect.height*2+1);
@@ -910,35 +741,28 @@ function panScreen(dx,dy){
  const scale=2*dist*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/Math.max(1,renderer.domElement.clientHeight);
  target.addScaledVector(right,-dx*scale).addScaledVector(up,dy*scale);
  const lim=Math.max(12,siteRadius*.85+10);
- target.x=THREE.MathUtils.clamp(target.x,-lim,lim);
- target.z=THREE.MathUtils.clamp(target.z,-lim,lim);
+ target.x=THREE.MathUtils.clamp(target.x,siteCenter.x-lim,siteCenter.x+lim);
+ target.z=THREE.MathUtils.clamp(target.z,siteCenter.z-lim,siteCenter.z+lim);
  updateCamera();
 }
 function processTouchGesture(){
  if(pointers.size!==2||!lastTouch)return;
  const now=touchPair(),g=lastTouch;if(!now)return;
- const dx=now.x-g.x,dy=now.y-g.y,dd=now.d-g.d;
- const pan=Math.hypot(dx,dy),pinch=Math.abs(dd)*.5;
- if(!g.mode){
-  if(Math.max(pan,pinch)<3.5)return;
-  g.mode=pinch>pan*1.15?'zoom':'pan';
-  if(g.mode==='zoom')g.anchor=zoomAnchorAt(now.x,now.y);
+ const dx=now.x-g.x,dy=now.y-g.y,dd=now.d-g.d,pan=Math.hypot(dx,dy);
+ // Continuous two-finger pan and pinch. No mode lock or delayed gesture switching.
+ if(!g.anchor)g.anchor=zoomAnchorAt(g.x,g.y);
+ const old=dist,ratio=Math.pow(g.d/now.d,1.16);
+ dist=THREE.MathUtils.clamp(old*ratio,minZoomDistance(),maxZoomDistance());
+ if(dist<old){
+  target.addScaledVector(g.anchor.clone().sub(target),Math.min(.30,(1-dist/old)*.92));
+ }else if(dist>old&&dist>fitDistance*.76){
+  target.addScaledVector(siteCenter.clone().sub(target),Math.min(.25,(dist-old)/Math.max(4,fitDistance)*1.2));
  }
- // Classify using a full animation frame, not the alternating single-finger events.
- const other=g.mode==='pan'?pinch>Math.max(3.5,pan*1.8):pan>Math.max(5,pinch*2.2);
- g.switchCount=other?(g.switchCount||0)+1:0;
- if(g.switchCount>=3){
-  g.mode=g.mode==='pan'?'zoom':'pan';g.switchCount=0;
-  if(g.mode==='zoom')g.anchor=zoomAnchorAt(now.x,now.y);
- }
- if(g.mode==='pan')panScreen(dx,dy);
- else{
-  const old=dist;
-  dist=THREE.MathUtils.clamp(old*g.d/now.d,minZoomDistance(),185);
-  if(dist<old)target.addScaledVector((g.anchor||target).clone().sub(target),Math.min(.22,(1-dist/old)*.8));
-  updateCamera();
- }
- Object.assign(g,now);
+ const weight=pan>0?1-.80*Math.min(1,Math.abs(dd)/(pan*2+1)):0;
+ if(pan>.02)panScreen(dx*weight,dy*weight);
+ if(pan>Math.abs(dd)*1.8&&pan>1)g.anchor=zoomAnchorAt(now.x,now.y);
+ if(dist>=fitDistance*1.20&&dist>old)target.lerp(siteCenter,.16);
+ updateCamera();Object.assign(g,now);
 }
 renderer.domElement.addEventListener('pointerdown',e=>{
  e.preventDefault();renderer.domElement.setPointerCapture(e.pointerId);
@@ -977,12 +801,12 @@ renderer.domElement.addEventListener('pointerup',endPointer);
 renderer.domElement.addEventListener('pointercancel',endPointer);
 renderer.domElement.addEventListener('lostpointercapture',e=>{if(pointers.has(e.pointerId))endPointer(e)});
 renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
-renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();const old=dist;dist=THREE.MathUtils.clamp(old*Math.exp(e.deltaY*.001),minZoomDistance(),185);if(dist<old)target.addScaledVector(zoomAnchorAt(e.clientX,e.clientY).sub(target),(1-dist/old)*.8);updateCamera()},{passive:false});
+renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();const old=dist;dist=THREE.MathUtils.clamp(old*Math.exp(e.deltaY*.001),minZoomDistance(),maxZoomDistance());if(dist<old)target.addScaledVector(zoomAnchorAt(e.clientX,e.clientY).sub(target),(1-dist/old)*.8);updateCamera()},{passive:false});
 
 let keys={};window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 for(let direction of ['left','right','up','down']){let b=$(direction);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[direction==='left'?'a':direction==='right'?'d':direction==='up'?'w':'s']=true});for(let event of ['pointerup','pointercancel','pointerleave'])b.addEventListener(event,()=>keys[direction==='left'?'a':direction==='right'?'d':direction==='up'?'w':'s']=false)}
 function goNextStage(){
- if(removed!==total||rubble.length!==0||fineDustCount!==0||!Number.isSafeInteger(stage+1))return;
+ if(removed!==total||rubble.length!==0||fineDustCount!==0||stage+1>=campaign.stages.length)return;
  const next=stage+1;
  if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null}
  save.level=Math.max(save.level||0,next);
@@ -992,34 +816,34 @@ function goNextStage(){
  toast('新しい現場：'+stageName(next));
 }
 function advanceIfClean(){
- if(removed!==total||rubble.length!==0||fineDustCount!==0||advanceTimer)return;
+ if(removed!==total||rubble.length!==0||fineDustCount!==0||advanceTimer||(finished&&stage+1>=campaign.stages.length))return;
  if(!finished){
    finished=true;
    const bonus=Math.round(450*(stage+1)*(1+Math.min(.5,(save.streak||0)*.025)));
    save.money+=bonus;save.exp+=bonus;
    save.cleared=[...new Set([...(save.cleared||[]),stage])].slice(-500);
    save.streak=(save.streak||0)+1;save.bestStreak=Math.max(save.bestStreak||0,save.streak);
-   save.level=Math.max(save.level||0,stage+1);
-   save.unlocked=Math.max(save.unlocked,stage+1);
+   save.level=Math.max(save.level||0,Math.min(stage+1,campaign.stages.length-1));
+   save.unlocked=Math.max(save.unlocked,Math.min(stage+1,campaign.stages.length-1));
    updateHud();saveGame();
    toast('現場完了！ ボーナス ¥'+bonus);
  }
- if(Number.isSafeInteger(stage+1)){
+ if(stage+1<campaign.stages.length){
    // Resume safely even when the user closed the tab during the completion animation.
    advanceTimer=setTimeout(()=>{advanceTimer=null;goNextStage()},1800);
- }else toast('これ以上のステージ番号を保存できないよ');
+ }else {toast('全'+campaign.stages.length+'現場を完全制覇！');updateHud();}
 }
 
 $('recycle').onclick=()=>{
  if(!rubble.length&&!fineDustCount){toast('回収するがれきがない');advanceIfClean();return}
  const value=Math.round(fineDustValue+rubble.reduce((s,r)=>s+r.mass*(r.material==='steel'?23:r.material==='wood'?12:r.material==='glass'?9:8),0));
- for(const r of rubble)scene.remove(r.mesh);
+ clearDebris();
  rubble=[];fineDustCount=0;fineDustValue=0;save.money+=value;earned+=value;save.exp+=Math.round(value/4);
  updateHud();saveGame();toast('回収・売却 ¥'+value);advanceIfClean();
 };
 $('highlight').onclick=()=>{highlight=!highlight;$('highlight').classList.toggle('active',highlight);for(let p of elements)if(!p.broken&&p.type==='pillar')p.mesh.material.emissive.setHex(highlight?0x694b08:0)};
 $('focus').onclick=()=>$('camera-all').click();
-$('save').onclick=()=>{saveGame();toast('現場を保存した')};
+$('save').onclick=()=>toast(saveGame()?'現場を保存した':'保存容量不足：がれきを回収してから保存してね');
 $('newsite').onclick=()=>{if(confirm('現在の現場を最初からやり直す？ 現場の破壊状態とがれきは消えるよ。会社資金と道具は残る。')){save.site=null;loadStage(stage,false)}};
 $('nextstage').onclick=()=>{if(removed===total&&rubble.length===0&&fineDustCount===0){advanceIfClean();goNextStage()}else toast('解体100%とがれき0個が必要だよ')};
 $('resetall').onclick=()=>{
@@ -1033,54 +857,9 @@ function tick(){requestAnimationFrame(tick);let dt=Math.min(.033,clock.getDelta(
 if(supportDirty)recompute();if(frame%6===0){if(pending.size){let batch=[...pending].slice(0,24);batch.forEach(p=>{pending.delete(p);fracture(p,1.3)});recompute()}if(removed===total&&(rubble.length||fineDustCount)&&performance.now()-lastWarn>7000){lastWarn=performance.now();toast('⚠️ 破壊100%！ がれきを回収してね')}if(removed===total&&!rubble.length&&!fineDustCount)advanceIfClean()}
 updateFalling(dt);
 if(supportDirty)recompute();
-// Dynamic debris: always gravity-test and validate the support underneath.
-const fixedSurfaces=elements.filter(p=>!p.broken&&!p.falling&&(p.type==='floor'||p.type==='beam'));
-for(const r of rubble){
- const m=r.mesh,half=m.scale.y*.5;
- let support=0;
- const x=m.position.x,z=m.position.z;
- if(m.position.y-half>.01||r.sleep>0){
-  for(const p of fixedSurfaces){
-   const top=p.mesh.position.y+p.h*.5;
-   if(top>support&&top<=m.position.y+half+.12&&
-      Math.abs(x-p.mesh.position.x)<(p.w+m.scale.x)*.48&&
-      Math.abs(z-p.mesh.position.z)<(p.d+m.scale.z)*.48)support=top;
-  }
- }
- const bottom=m.position.y-half;
- // Sleeping debris on a destroyed floor must immediately wake and fall.
- if(r.sleep>0&&bottom>support+.14){r.sleep=0;r.rest=0;r.v.y=Math.min(r.v.y,-.1)}
- if(r.sleep>15&&bottom<=support+.14){r.rest+=dt;continue}
- r.v.y=Math.max(-36,r.v.y-18*dt);
- const previousBottom=bottom;
- m.position.addScaledVector(r.v,dt);
- let nextBottom=m.position.y-half;
- let collision=null,hitLevel=0;
- if(r.v.y<=0&&previousBottom>0){
-  for(const p of fixedSurfaces){
-   const top=p.mesh.position.y+p.h*.5;
-   if(top<=hitLevel||top>previousBottom+.04||top<nextBottom-.04)continue;
-   if(Math.abs(m.position.x-p.mesh.position.x)<(p.w+m.scale.x)*.48&&
-      Math.abs(m.position.z-p.mesh.position.z)<(p.d+m.scale.z)*.48){hitLevel=top;collision=p}
-  }
- }
- const floorLevel=collision?hitLevel:0;
- if(nextBottom<=floorLevel+.005){
-  m.position.y=floorLevel+half;
-  const impactSpeed=Math.abs(r.v.y),impulse=impactSpeed*r.mass;
-  if(collision&&impactSpeed>1)impactStructural(collision,impulse,m.position);
-  if(impactSpeed>4&&!r.hit)spawnDust(m.position.x,m.position.y,m.position.z,2,0xc5bcb0);
-  r.hit=true;
-  r.v.y=impactSpeed>1.5?Math.min(impactSpeed*.12,2.3):0;
-  r.v.x*=.56;r.v.z*=.56;
-  if(Math.abs(r.v.y)<.25&&Math.hypot(r.v.x,r.v.z)<.3)r.sleep++;
-  r.rest+=dt;
- }else{r.rest=0;r.sleep=0}
- if(m.position.y<-4){m.position.y=half;r.v.set(0,0,0);r.sleep=20}
-}
-if(frame%180===0&&rubble.length>MAX_VISIBLE_DEBRIS*.84)compactDebris();
-
-for(let i=dust.length-1;i>=0;i--){let d=dust[i];d.life-=dt;d.mesh.position.addScaledVector(d.v,dt);d.v.multiplyScalar(.985);d.mesh.scale.multiplyScalar(1+dt*.35);d.mesh.material.opacity=Math.max(0,d.life*.2);if(d.life<=0){scene.remove(d.mesh);dust.splice(i,1)}}
+updateRubble(dt);
+if(hudDirty&&frame%3===0){hudDirty=false;updateHud()}
+for(let i=dust.length-1;i>=0;i--){let d=dust[i];d.life-=dt;d.mesh.position.addScaledVector(d.v,dt);d.v.multiplyScalar(.985);d.mesh.scale.multiplyScalar(1+dt*.35);d.mesh.material.opacity=Math.max(0,d.life*.2);if(d.life<=0){scene.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose();dust.splice(i,1)}}
 if(highlight)for(let p of elements)if(!p.broken&&p.type==='pillar')p.mesh.material.emissiveIntensity=.3+.25*Math.sin(frame*.07);
 let speed=dt*8;if(keys.w||keys.arrowup)target.z-=speed;if(keys.s||keys.arrowdown)target.z+=speed;if(keys.a||keys.arrowleft)target.x-=speed;if(keys.d||keys.arrowright)target.x+=speed;if(keys.q)target.y-=speed;if(keys.e)target.y+=speed;
 updateCamera();const size=view.getBoundingClientRect();if(renderer.domElement.width!==Math.round(size.width*renderer.getPixelRatio())||renderer.domElement.height!==Math.round(size.height*renderer.getPixelRatio())){renderer.setSize(size.width,size.height,false);camera.aspect=size.width/size.height;camera.updateProjectionMatrix()}renderer.render(scene,camera);
