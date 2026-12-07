@@ -18,52 +18,79 @@ const effects = new Map([
 ]);
 const links = new Map([...document.querySelectorAll('a.play[data-game]')].map(link => [link.dataset.game, link]));
 
-// Count launches from the lobby only, not reloads or hash navigation.
-const launchPrefix = 'workshop03:launches:v1:';
+// Counts are shared via the dedicated Apps Script deployment, never browser-local.
+const endpoint = (() => {
+  try {
+    const url = new URL(document.querySelector('meta[name="workshop-counter-endpoint"]').content);
+    return url.origin === 'https://script.google.com' && /^\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url.pathname) && !url.search && !url.hash ? url : null;
+  } catch { return null; }
+})();
 const launchTotal = document.querySelector('#hub-launch-total');
-const launchCounts = new Map();
 const launchBadges = new Map();
 const countFormat = new Intl.NumberFormat('ja-JP');
-function syncLaunchCounts() {
-  for (const key of links.keys()) {
-    try {
-      const value = Number(localStorage.getItem(launchPrefix + key));
-      if (!Number.isSafeInteger(value) || value < 0) continue;
-      launchCounts.set(key, Math.max(value, launchCounts.get(key) || 0));
-    } catch { /* A blocked storage area must not stop game launches. */ }
-  }
+let readingCounts = false;
+let followupCounts = false;
+let readSerial = 0;
+let nextRefresh = 0;
+function renderSharedCounts(data) {
+  if (data?.version !== 1 || !data.ok || !data.counts) return;
+  const counts = [...links.keys()].map(key => data.counts[key]);
+  if (!counts.every(value => Number.isSafeInteger(value) && value >= 0)) return;
+  [...launchBadges.values()].forEach((badge, i) => {
+    badge.textContent = '起動 ' + countFormat.format(counts[i]) + '回';
+    badge.hidden = false;
+  });
+  launchTotal.textContent = countFormat.format(counts.reduce((a, b) => a + b, 0)) + '回';
 }
-function showLaunchCounts() {
-  let total = 0;
-  for (const [key, badge] of launchBadges) {
-    const value = launchCounts.get(key) || 0;
-    badge.textContent = '起動 ' + countFormat.format(value) + '回';
-    total += value;
+function refreshSharedCounts() {
+  if (!endpoint) return;
+  if (readingCounts) { followupCounts = true; return; }
+  readingCounts = true;
+  const cb = 'workshopCounts_' + Date.now() + '_' + (++readSerial);
+  const url = new URL(endpoint);
+  url.searchParams.set('callback', cb);
+  const script = document.createElement('script');
+  function finish(data) {
+    clearTimeout(timer);
+    delete window[cb];
+    script.remove();
+    readingCounts = false;
+    renderSharedCounts(data);
+    if (followupCounts) { followupCounts = false; refreshSharedCounts(); }
   }
-  launchTotal.textContent = countFormat.format(total) + '回';
+  const timer = setTimeout(finish, 9000);
+  window[cb] = finish;
+  script.onerror = finish;
+  script.src = url.href;
+  document.head.append(script);
+}
+function queueCountRefresh() {
+  clearTimeout(nextRefresh);
+  nextRefresh = setTimeout(refreshSharedCounts, 1800);
 }
 function countLaunch(key) {
-  syncLaunchCounts();
-  const value = Math.min(Number.MAX_SAFE_INTEGER, (launchCounts.get(key) || 0) + 1);
-  launchCounts.set(key, value);
-  try { localStorage.setItem(launchPrefix + key, String(value)); } catch { /* In-memory fallback. */ }
-  showLaunchCounts();
+  if (!endpoint) return;
+  fetch(endpoint.href, {
+    method: 'POST', mode: 'no-cors', credentials: 'omit', keepalive: true,
+    headers: {'Content-Type': 'text/plain;charset=UTF-8'},
+    body: JSON.stringify({version: 1, game: key})
+  }).then(queueCountRefresh, queueCountRefresh);
 }
-for (const [key, link] of links) {
-  const badge = document.createElement('span');
-  badge.className = 'hub-launch-badge';
-  link.closest('.card').append(badge);
-  launchBadges.set(key, badge);
-}
-syncLaunchCounts();
-showLaunchCounts();
-launchTotal.parentElement.hidden = false;
-window.addEventListener('storage', event => {
-  if (!event.key || event.key.startsWith(launchPrefix)) {
-    syncLaunchCounts();
-    showLaunchCounts();
+if (endpoint) {
+  for (const [key, link] of links) {
+    const badge = document.createElement('span');
+    badge.className = 'hub-launch-badge';
+    badge.hidden = true;
+    link.closest('.card').append(badge);
+    launchBadges.set(key, badge);
   }
-});
+  launchTotal.parentElement.hidden = false;
+  refreshSharedCounts();
+  window.addEventListener('pageshow', event => { if (event.persisted) refreshSharedCounts(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refreshSharedCounts();
+  });
+}
 
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 let session = null;
@@ -196,6 +223,7 @@ function showLobby(focus = true) {
   window.scrollTo(0, savedScroll);
   previous.frame.remove();
   if (focus) previous.link.focus({preventScroll:true});
+  if (endpoint) queueCountRefresh();
 }
 
 function syncRoute() {
