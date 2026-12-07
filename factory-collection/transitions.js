@@ -1,6 +1,7 @@
 import { press } from './press.js?v=1';
 import { cloth } from './cloth.js?v=1';
 import { collapseTower, pitagoraMarble } from './launch-scene.js?v=pitagora-spring';
+import { mineShaft, modelCollapse, railwayLaunch } from './workshop-new-scenes.js?v=1';
 
 const lobby = document.querySelector('#hub-lobby');
 const player = document.querySelector('#hub-player');
@@ -12,7 +13,8 @@ const direct = document.querySelector('#hub-direct');
 const title = document.querySelector('#hub-game-title');
 const effects = new Map([
   ['gashan', press], ['scrap-works', dismantle], ['deep-clean', cloth],
-  ['pitagora-factory', pitagoraMarble]
+  ['pitagora-factory', pitagoraMarble], ['deep-1000', mineShaft],
+  ['demolition-master', modelCollapse], ['mini-railway', railwayLaunch]
 ]);
 const links = new Map([...document.querySelectorAll('a.play[data-game]')].map(link => [link.dataset.game, link]));
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
