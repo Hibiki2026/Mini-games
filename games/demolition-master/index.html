@@ -2218,7 +2218,7 @@ function ballImpactProfile(speed,material){
  const e=THREE.MathUtils.clamp((speed*speed-1.35*1.35)/(8*8-1.35*1.35),0,1.65);
  if(e<=0)return null;
  const resistance=material==='steel'?.71:material==='concrete'?.87:material==='glass'?1.15:1;
- return {energy:e,cut:(.22+1.48*Math.sqrt(e))*resistance,depth:(.12+1.05*e)*resistance,power:.88+.85*Math.min(1,e)};
+ return {energy:e,cut:(.26+1.85*Math.sqrt(e))*resistance,depth:(.16+1.35*e)*resistance,power:1.05+1.1*Math.min(1,e)};
 }
 function toolContacts(m,pos,vel,active,dt=0){
  const radius=m.radius,hits=[],ball=m.mode===7;
@@ -2260,8 +2260,8 @@ function toolContacts(m,pos,vel,active,dt=0){
     // Push outside the remaining geometry and spend momentum in the impact.
     pos.addScaledVector(h.normal,Math.min(h.depth+.008,.62));
     if(incoming>0)vel.addScaledVector(h.normal,incoming*(chipped?1.025:1.06));
-    if(chipped)vel.multiplyScalar(.96);
-   }else if(chipped)vel.multiplyScalar(.91);
+    if(chipped)vel.multiplyScalar(.985);
+   }else if(chipped)vel.multiplyScalar(.97);
   }else{
    const incoming=Math.max(0,-vel.dot(h.normal));
    if((incoming>.65||active)&&simulationTime-last>.12){
@@ -2359,7 +2359,7 @@ function driveScreen(m,drive,dt,brake){
   m.driveHeading=heading;m.driveGear=Math.cos(signedAngle(heading-m.yaw))<-.30?-1:1;
  }
  const facing=heading+(m.driveGear<0?Math.PI:0);
- const speed=(m.mode===4?3.1:m.mode===7?1.65:2.7)*strength;
+ const speed=(m.mode===4?3.1:m.mode===7?1.25:2.7)*strength;
  m.driveSpeed=speed;
  const delta=direction.clone().multiplyScalar(speed*dt),next=m.root.position.clone().add(delta);
  let moved=false;
@@ -2400,7 +2400,7 @@ function applyToolPose(m,pose){m.slew=signedAngle(pose.slew);m.elev=pose.elev;m.
 function moveToolTip(m,input,dt){
  const current=machinePose(m);
  if(Math.hypot(input.x,input.y)<.001)return current;
- const axes=screenGroundAxes(),speed=m.mode===4?2.7:m.mode===7?2.4:3.5;
+ const axes=screenGroundAxes(),speed=m.mode===4?2.7:m.mode===7?1.35:3.5;
  const low=m.root.position.y+(m.mode===7?m.radius+.88:m.radius+.10);
  const horizontal=axes.right.multiplyScalar(input.x*speed*dt);
  const vertical=new THREE.Vector3(0,input.y*speed*dt,0);
@@ -2439,11 +2439,11 @@ function stepSwingBall(m,pivot,pivotVelocity,length,ropeRate,right,input,dt,brak
  const radial=m.ballPos.clone().sub(pivot);
  if(radial.lengthSq()<1e-8)radial.set(0,-1,0);
  radial.normalize();
- const force=right.clone().multiplyScalar(brake?0:input*1.8);
+ const force=right.clone().multiplyScalar(brake?0:input*.75);
  force.addScaledVector(radial,-force.dot(radial));
  m.ballVel.addScaledVector(force,dt);
  m.ballVel.y-=9.81*dt;
- m.ballVel.multiplyScalar(Math.exp(-(brake?3.2:.055)*dt));
+ m.ballVel.multiplyScalar(Math.exp(-(brake?1.65:.025)*dt));
  m.ballVel.clampLength(0,16);
  m.ballPos.addScaledVector(m.ballVel,dt);
  // The cable can pull but cannot push: it is allowed to slacken on contact.
