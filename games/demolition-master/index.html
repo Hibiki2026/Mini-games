@@ -35,7 +35,7 @@ function seededRandom(seed){
 const TOOLS=[['🔨 手持ちハンマー',0,1.0,1.0],['⚒️ 電動ハンマー',350,2.5,1.3],['🪚 コンクリートカッター',1100,4.0,1.6],['🚜 小型ショベル',2500,6,2],['🏗️ 大型ショベル',6500,10,2.4],['🦾 油圧クラッシャー',11000,16,3],['⚫ 解体鉄球',21000,23,3.5],['💥 爆破解体',70000,40,6]];
 const $=id=>document.getElementById(id);const view=$('view');
 let save;try{save=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
-const initialSave=()=>({money:250,exp:0,level:0,owned:[0],tool:0,site:null,cleared:[]});
+const initialSave=()=>({money:250,exp:0,level:0,unlocked:0,owned:[0],tool:0,site:null,cleared:[]});
 if(!save||typeof save!=='object')save=initialSave();
 if(!Array.isArray(save.owned))save.owned=[0];
 if(!Array.isArray(save.cleared))save.cleared=[];
