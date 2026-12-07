@@ -1,5 +1,4 @@
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import * as CANNON from 'https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js';
+export function start3D(THREE,CANNON){
 const $=id=>document.getElementById(id);
 const KEY='collapse_tower_v1';
 const field=$('field'),canvas=$('scene'),notice=$('notice');
@@ -81,3 +80,5 @@ $('import').onclick=()=>{try{const s=$('code').value.trim();if(!s.startsWith('CT
 try{const data=JSON.parse(localStorage.getItem(KEY));if(data){readRecord(data);if(data.run?.running!==false)load(data);else reset()}else reset()}catch(e){reset()}stats();
 window.addEventListener('pagehide',save);
 requestAnimationFrame(frame);
+ 
+}
