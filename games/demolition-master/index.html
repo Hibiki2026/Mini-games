@@ -1759,8 +1759,25 @@ function updateBombs(dt){
 }
 $('detonate').onclick=()=>{
  if(!charges.length)return;const items=charges.splice(0);
- for(const b of items)detonateBomb(b,b.mesh.position.clone());
- toast(items.length+'個の爆弾を起爆！');updateHud();saveGame();
+ const ordinary=[],special=[];
+ for(const b of items){const spec=bombTool(b.id)||BOMB_TOOLS[2];if(spec.single)special.push(b);else ordinary.push({b,spec,pos:b.mesh.position.clone()});}
+ // Arcade combo: nearby game pieces share one larger stylized effect.
+ // Keep groups local rather than chaining across the entire map.
+ let combos=0;
+ while(ordinary.length){
+  const first=ordinary.shift(),group=[first];
+  for(let i=ordinary.length-1;i>=0;i--)if(ordinary[i].pos.distanceToSquared(first.pos)<=9)group.push(...ordinary.splice(i,1));
+  if(group.length===1){detonateBomb(first.b,first.pos);continue;}
+  const center=new THREE.Vector3();let radius=0,power=0;
+  for(const g of group){center.add(g.pos);radius=Math.max(radius,g.spec.radius);power=Math.max(power,g.spec.power);removeBombMesh(g.b.mesh);}
+  center.divideScalar(group.length);
+  const tier=group.length>=10?3:group.length>=5?2:1;
+  const bonus=[1,1.35,1.75,2.2][tier];
+  explodeAt(center,radius*bonus,power*[1,1.2,1.45,1.75][tier]);
+  combos++;
+ }
+ for(const b of special)detonateBomb(b,b.mesh.position.clone());
+ toast(items.length+'個の爆弾を起爆！'+(combos?' '+combos+'連結コンボ！':''));updateHud();saveGame();
 };
 function safeFocusPoint(point){
  // Reject way-off-site points: otherwise zooming toward the sky can move the whole site off-screen.
