@@ -102,7 +102,7 @@ function snapshot(){history.push(JSON.stringify(state.placed));if(history.length
 function editAt(x,y,remove=false){if(x<1||x>MAXX||y<1||y>MAXY)return;let idx=find(x,y);if(remove||erase){if(idx<0)return;snapshot();const t=typeById[state.placed[idx].type];state.placed.splice(idx,1);toast('装置を撤去した');}
 else if(idx>=0){snapshot();state.placed[idx].rot=(state.placed[idx].rot+1)%4;toast('装置を回転した');}
 else{const t=typeById[selected];if(!t)return;if(state.placed.length>=180){toast('装置の上限は180個');return;}snapshot();state.placed.push({type:selected,x,y,rot:angle});toast(t.name+'を設置した');}
-renderUI();save();}
+renderUI();save();window.Pitagora3D?.refreshScene?.();}
 function fire(){if(balls.length>=65){toast('ボールがいっぱい！');return;}balls.push({x:80,y:80,vx:Number(state.launchSpeed)||230,vy:4,r:8,combo:0,mult:1,life:0,hit:{},lastPortal:0,hue:serial++%8});state.runs++;pulse(80,80,'#71f9f5',7);}
 function gain(v,b){if(probeMode){b.combo++;return;}let money=Math.max(1,Math.round(v*(1+state.power*.2)*b.mult));state.coins+=money;state.total+=money;b.combo++;state.best=Math.max(state.best,b.combo);pulse(b.x,b.y,'#ffd66b',5);if(b.combo%8===0)toast('🔥 '+b.combo+' COMBO！ +'+fmt(money));}
 function pulse(x,y,color,count=6){if(probeMode)return;for(let i=0;i<count&&particles.length<230;i++){let a=Math.random()*Math.PI*2,v=25+Math.random()*85;particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.5+Math.random()*.45,color})}}
@@ -145,7 +145,18 @@ function frame(t){if(!last)last=t;let dt=Math.min(.035,(t-last)/1000);last=t;whi
 function point(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top,gx:Math.round((e.clientX-r.left)/r.width*W/STEP),gy:Math.round((e.clientY-r.top)/r.height*H/STEP)}}
 let dragStart=null;canvas.addEventListener('pointerdown',e=>{e.preventDefault();dragStart=point(e);canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointerup',e=>{e.preventDefault();const p=point(e);if(!dragStart)return;editAt(p.gx,p.gy,e.button===2);dragStart=null;});canvas.addEventListener('pointermove',e=>{const p=point(e);hover=p.gx>=1&&p.gx<=MAXX&&p.gy>=1&&p.gy<=MAXY?{x:p.gx,y:p.gy}:null});canvas.addEventListener('pointerleave',()=>hover=null);canvas.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;if(e.key.toLowerCase()==='r'){angle=(angle+1)%4;toast('設置角度 '+angle*90+'°');}else if(e.key===' '){e.preventDefault();fire();}else if(e.key==='Escape'){erase=false;renderUI();}});
-el('launch').onclick=()=>{fire();renderUI()};el('auto').onclick=()=>{auto=!auto;autoClock=0;renderUI();toast(auto?'自動運転を開始！':'自動運転停止')};el('rotate').onclick=()=>{angle=(angle+1)%4;toast('設置角度 '+angle*90+'°')};el('erase').onclick=()=>{erase=!erase;renderUI()};el('undo').onclick=()=>{if(!history.length)return;state.placed=JSON.parse(history.pop());renderUI();save()};el('clearballs').onclick=()=>{balls=[];renderUI()};el('reset').onclick=()=>{if(!confirm('床に置いた道具とボールを全部消して、まっさらな工房にする？\\n※「戻す」で装置の配置は復元できます。'))return;snapshot();state.placed=[];balls=[];particles=[];auto=false;autoClock=0;generatedTrial=false;erase=false;renderUI();save();toast('床をまっさらにしたよ。「戻す」で道具を復元できる');window.Pitagora3D?.showCleared?.();};
+el('launch').onclick=()=>{fire();renderUI()};el('auto').onclick=()=>{auto=!auto;autoClock=0;renderUI();toast(auto?'自動運転を開始！':'自動運転停止')};el('rotate').onclick=()=>{angle=(angle+1)%4;toast('設置角度 '+angle*90+'°')};el('erase').onclick=()=>{erase=!erase;renderUI()};el('undo').onclick=()=>{if(!history.length)return;state.placed.splice(0,state.placed.length,...JSON.parse(history.pop()));renderUI();save();window.Pitagora3D?.refreshScene?.()};el('clearballs').onclick=()=>{balls=[];renderUI()};function clearWorkshop(){
+ snapshot();
+ state.placed.splice(0,state.placed.length);
+ balls.splice(0,balls.length);
+ particles.splice(0,particles.length);
+ auto=false;autoClock=0;generatedTrial=false;erase=false;
+ renderUI();save();
+ window.Pitagora3D?.clearScene?.();
+ window.Pitagora3D?.showCleared?.();
+ toast('工房をまっさらにしたよ。取り消すときは「↶ 戻す」');
+}
+el('reset').onclick=clearWorkshop;
 const modal=el('modal');function show(title,desc,content=''){el('modalTitle').textContent=title;el('modalDesc').textContent=desc;el('modalBody').innerHTML=content;modal.showModal();}el('modalClose').onclick=()=>modal.close();
 el('guide').onclick=()=>show('遊び方','1. 左の盤面に装置を置こう。2. 「ボールを流す」で試運転。3. ボールの動きを工夫して連鎖を楽しもう。4. すべての装置を自由に設置して工房を大きくしよう。','<p>タップで設置・回転、Rキーで設置角度を変更。ボールは重力で落下するよ。工房を公開すると、他のプレイヤーが遊べる！</p>');
 function layout(){return state.placed.map(p=>[types.findIndex(t=>t.id===p.type),p.x,p.y,p.rot]);}
@@ -162,7 +173,7 @@ el('publish').onclick=()=>{show('🌏 自分の工房を公開','公開すると
 async function refreshGallery(){const box=el('gallery');box.textContent='工房を探しています…';try{const res=await jsonp({action:'list',q:el('search').value.trim()});if(!res.ok)throw Error(res.error||'取得失敗');box.textContent='';if(!res.items?.length){box.textContent='まだ工房はないよ。最初の作品を公開しよう！';return;}for(const item of res.items){const btn=document.createElement('button');btn.className='galleryCard';const strong=document.createElement('strong');strong.textContent=item.name;const sm=document.createElement('small');sm.textContent='作者 '+item.author+' · '+item.count+'装置 · '+item.date;btn.append(strong,sm);btn.onclick=async()=>{if(!confirm('「'+item.name+'」を読み込みますか？ 現在の設計を上書きします。'))return;try{const work=await jsonp({action:'get',id:item.id});if(!work.ok)throw Error(work.error);applyCode(work.code)}catch(e){alert(e.message)}};box.append(btn);}}catch(e){box.textContent=e.message;}}
 el('refresh').onclick=refreshGallery;el('search').addEventListener('keydown',e=>{if(e.key==='Enter')refreshGallery()});
 function canPlaceAt(x,y,except=-1){return Number.isInteger(x)&&Number.isInteger(y)&&x>=1&&x<=MAXX&&y>=1&&y<=MAXY&&(find(x,y)<0||find(x,y)===except);}
-function movePiece(fromX,fromY,toX,toY){const index=find(fromX,fromY);if(index<0||!canPlaceAt(toX,toY,index))return false;if(fromX===toX&&fromY===toY)return true;snapshot();state.placed[index].x=toX;state.placed[index].y=toY;renderUI();save();toast('装置を移動した');return true;}
+function movePiece(fromX,fromY,toX,toY){const index=find(fromX,fromY);if(index<0||!canPlaceAt(toX,toY,index))return false;if(fromX===toX&&fromY===toY)return true;snapshot();state.placed[index].x=toX;state.placed[index].y=toY;renderUI();save();window.Pitagora3D?.refreshScene?.();toast('装置を移動した');return true;}
 
 // Simulate using the SAME act() and collideSegment() routines as live balls.
 // It never writes to a save or awards currency. These traces are also used to
@@ -249,14 +260,14 @@ function generateCourse(){
  }
  if(!best){best={pieces:[{type:'collector',x:5,y:3,rot:0}],verified:false};}
  snapshot();
- state.placed=best.pieces.map(p=>({...p}));
- balls=[];auto=false;generatedTrial=false;renderUI();save();
+ state.placed.splice(0,state.placed.length,...best.pieces.map(p=>({...p})));
+ balls=[];auto=false;generatedTrial=false;renderUI();save();window.Pitagora3D?.refreshScene?.();
  window.Pitagora3D?.showGenerated?.(state.placed);
  toast((best.verified?'物理試走で回収できる':'')+'3Dコースを配置したよ。道具を調整してから「ボールを流す」を押してね！');
 }
 el('generate').onclick=generateCourse;
 
-function loadPiecesSafely(pieces){if(!Array.isArray(pieces)||pieces.length>180||!pieces.every(validPiece))return false;snapshot();state.placed=pieces.map(p=>({...p}));balls=[];auto=false;renderUI();save();return true;}
+function loadPiecesSafely(pieces){if(!Array.isArray(pieces)||pieces.length>180||!pieces.every(validPiece))return false;snapshot();state.placed.splice(0,state.placed.length,...pieces.map(p=>({...p})));balls=[];auto=false;renderUI();save();window.Pitagora3D?.refreshScene?.();return true;}
 window.Pitagora3D={state,balls:()=>balls,place:(x,y,remove)=>editAt(x,y,remove),move:movePiece,loadPieces:loadPiecesSafely,canPlace:canPlaceAt,find:(x,y)=>find(x,y),getSelected:()=>selected,getAngle:()=>angle,toast};
 init();requestAnimationFrame(frame);setTimeout(()=>{if(api)refreshGallery()},700);
 </script><script type="module" src="three-view.js?v=3d-v9-ipad-placement-generator-20261207"></script></body></html>
