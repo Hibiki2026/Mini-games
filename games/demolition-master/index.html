@@ -109,7 +109,7 @@ const camera=new THREE.PerspectiveCamera(54,1,.08,520);let angle=.7,tilt=.24,dis
 const machineView={active:false,yaw:0,pitch:.10,fov:72,exterior:null,tipOnly:false,tipZoom:1,tipYaw:0,tipPitch:0};
 const tipCamera=new THREE.PerspectiveCamera(54,16/9,.06,520);
 let tipPreviewTarget=null,tipPreviewScene=null,tipPreviewOrtho=null,tipPreviewLast=-Infinity;
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.17;view.insertBefore(renderer.domElement,view.firstChild);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.17;view.insertBefore(renderer.domElement,view.firstChild);renderer.domElement.tabIndex=0;renderer.domElement.style.outline='none';renderer.domElement.setAttribute('aria-label','ゲーム画面・キーボード操作');
 scene.add(new THREE.HemisphereLight(0xf1f9ff,0x7b9270,2.1));const light=new THREE.DirectionalLight(0xfff4de,2.1);light.position.set(-24,42,28);light.castShadow=true;light.shadow.mapSize.set(1024,1024);light.shadow.camera.left=-46;light.shadow.camera.right=46;light.shadow.camera.top=46;light.shadow.camera.bottom=-46;light.shadow.bias=-.0003;light.shadow.normalBias=.03;scene.add(light);
 const ground=new THREE.Mesh(new THREE.BoxGeometry(520,.5,520),new THREE.MeshStandardMaterial({color:0x729751,roughness:1}));ground.position.y=-.25;ground.receiveShadow=true;scene.add(ground);
 let excavation=null,terrainMeshes=[],cutHeight=null,basementLevel=0,remainingMode=false,remainingId=-1;
@@ -1866,7 +1866,7 @@ function processTouchGesture(){
  updateCamera();Object.assign(g,now);
 }
 renderer.domElement.addEventListener('pointerdown',e=>{
- e.preventDefault();renderer.domElement.setPointerCapture(e.pointerId);
+ e.preventDefault();focusGame();renderer.domElement.setPointerCapture(e.pointerId);
  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,touch:e.pointerType==='touch'||e.pointerType==='pen'});
  if(pointers.size>=2){
   wasMultiTouch=true;held=false;selected=null;changed=true;
@@ -2495,12 +2495,13 @@ function updateMachine(dt){
  machineRubble(m,dt);
 }
 bindStick('drive');bindStick('tool');bindCraneControls();
+function focusGame(){if(document.hidden)return;const el=document.activeElement;if(el&&(/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)||el.isContentEditable))return;renderer.domElement.focus({preventScroll:true});}
 function resetInputState(){clearSticks();keys={};held=false;holding=0;drag=false;changed=false;pointers.clear();if(machine){machine.driveSpeed=0;machine.driveHeading=null;}}
 window.addEventListener('blur',resetInputState);
-window.addEventListener('focus',resetInputState);
+window.addEventListener('focus',()=>{resetInputState();focusGame()});
 window.addEventListener('pagehide',resetInputState);
-window.addEventListener('pageshow',resetInputState);
-document.addEventListener('visibilitychange',resetInputState);
+window.addEventListener('pageshow',()=>{resetInputState();focusGame()});
+document.addEventListener('visibilitychange',()=>{resetInputState();if(!document.hidden)focusGame()});
 function goNextStage(){
  if(removed!==total||rubble.length!==0||fineDustCount!==0||specialJobs.length||projectiles.length||charges.length||stage+1>=campaign.stages.length)return;
  const next=stage+1;
@@ -2873,5 +2874,5 @@ window.addEventListener('keydown',e=>{
  if(e.key.toLowerCase()==='f'&&!e.repeat){e.preventDefault();boardMachine()}
 });
 
-loadStage(stage,true);$('loading').remove();tick();setInterval(saveGame,10000);window.addEventListener('pagehide',saveGame);
+loadStage(stage,true);$('loading').remove();focusGame();requestAnimationFrame(focusGame);tick();setInterval(saveGame,10000);window.addEventListener('pagehide',saveGame);
 </script></body></html>
