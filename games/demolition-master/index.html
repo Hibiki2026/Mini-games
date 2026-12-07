@@ -11,7 +11,7 @@
 #detonate{width:100%;background:#ed352b;color:white;border:2px solid #ffb2a0;border-radius:11px;font-size:19px;font-weight:900;padding:13px 10px;min-height:54px;box-shadow:0 4px 0 #7b201b;touch-action:manipulation}
 #detonate:disabled{background:#344957;border-color:#56707d;box-shadow:none;color:#aebfc8;cursor:default;opacity:1}
 #bomb-guide{font-size:11px;margin-top:7px;color:#d2e6ed;line-height:1.35}#controls{display:none;position:absolute;left:8px;bottom:55px;gap:5px}#controls button{background:#203f56c8;min-width:42px}#loading{position:absolute;inset:0;display:grid;place-items:center;background:#0d1923;z-index:9;padding:16px;text-align:center}label{font-size:13px;color:#c6dde9;display:block;margin:10px 0 4px}select{width:100%}#stats{font-size:13px;line-height:1.7}#stats strong{color:#ffc573}#help{font-size:12px;color:#a9c3d5;padding:4px 10px}@media(max-width:720px){header{padding:7px 8px;gap:7px}header b{font-size:15px}header small{font-size:11px}aside{width:162px;max-width:43vw;padding:7px}#camera-tools{left:5px;gap:4px}#camera-tools button{min-width:66px;padding:8px 5px;font-size:11px}#bomb-panel{right:7px;bottom:55px;max-width:60%;min-width:160px;padding:7px}#detonate{font-size:16px;min-height:47px;padding:8px}#bomb-label{font-size:12px}#bomb-guide{font-size:10px}#tools{grid-template-columns:1fr}#tools button{padding:6px 3px}#hud{left:5px;top:6px;padding:7px;font-size:11px;max-width:200px}#hud strong{font-size:13px}#controls{display:flex}#help{display:none}#target{font-size:11px;bottom:5px}}
-</style></head><body><div id="app"><header><b>🏗️ ビル解体マスター</b><small>壊して、分別して、会社を育てる</small><span id="money">資金 ¥0</span><span id="company">会社 Lv.1</span></header><div id="main"><div id="view"><div id="loading">3D現場を準備中…</div><div id="hud"><strong id="mission">物置解体</strong><div id="status">部材を選んで長押しで解体</div><div id="progress"><div id="bar"></div></div><div id="counts"></div></div><div id="toast"></div><div id="camera-tools"><button type="button" id="camera-top" title="建物の上を見る">⬆ 上を見る</button><button type="button" id="camera-all" title="建物全体を表示">▣ 全体</button><button type="button" id="camera-low" title="低い場所を見る">⬇ 下を見る</button></div><div id="bomb-panel" hidden><div id="bomb-label">🧲 粘着爆弾　設置：0個</div><button type="button" id="detonate" disabled>💥 起爆する</button><div id="bomb-guide">建物をタップして投げる → くっついたら起爆</div></div><div id="machine-panel" hidden><div id="machine-title"><span id="machine-status">重機操作</span><button id="machine-focus" type="button">重機を見る</button><button id="machine-return" type="button">戻す</button></div><div id="machine-groups"><section><small>走行・車体</small><button id="mc-forward">▲ 前進</button><button id="mc-back">▼ 後退</button><button id="mc-left">↶ 左旋回</button><button id="mc-right">↷ 右旋回</button><small>運転席</small><button id="mc-slewleft">左回転</button><button id="mc-slewright">右回転</button></section><section><small>アーム</small><button id="mc-up">⬆ 上げる</button><button id="mc-down">⬇ 下げる</button><button id="mc-extend">伸ばす</button><button id="mc-retract">縮める</button><button id="mc-wireup">巻き上げ</button><button id="mc-wiredown">巻き下げ</button></section><section><small id="machine-work-label">鉄球を揺らす</small><button id="mc-push">前に振る</button><button id="mc-pull">後ろに振る</button><button id="mc-swingleft">左に振る</button><button id="mc-swingright">右に振る</button><small>長押しで操作</small><button id="mc-brake" style="grid-column:span 2">■ 停止</button></section></div></div><div id="target">🔨 タップで叩く ｜ 🌀 長押しで穴あけ ｜ 💣 指を離して投げる</div><div id="controls"><button id="left">◀</button><button id="up">▲</button><button id="down">▼</button><button id="right">▶</button></div></div><aside><h3>現在の現場</h3><p id="stage-info"></p><p id="next-preview"></p><h3>道具</h3><div id="tools"></div><h3>作業</h3><div class="actions"><button id="recycle">🧹 がれきを回収・売却</button><button id="highlight">🔍 支持部材を表示</button><button id="focus">🎯 建物を正面から見る</button><button id="nextstage" hidden>➡ 次の現場へ</button><button id="newsite">↻ 現場をやり直す</button><button id="resetall">⚠️ 最初から始める</button><button id="save">💾 保存する</button></div><h3>会社と現場</h3><div id="stats"></div><p>支持されている柱・梁・床は互いにつながっている。柱を破壊すると上部が支持を失い、落下して下層を砕く。がれきは細かな立体の破片として落ち、地面に残る。車・木・柵・街灯も解体できる。</p><p id="help">PC: 空いている場所をドラッグで視点回転、右ドラッグで視点移動、ホイールでズーム、WASDで平行移動、Q/Eで高さ移動。重機選択時はWASDで走行、J/Lで旋回、I/Kでアーム、U/Oで伸縮、↑↓でワイヤー、F/Hで左右、Space/Rで前後、Bで停止。iPad: 1本指でドラッグすると画面を平行移動。2本指を同じ間隔でスワイプすると視点回転。指を広げると見たい場所へ拡大、閉じると縮小。タップ・長押しで解体。左の「上を見る」「全体」「下を見る」も利用できる。</p></aside></div></div>
+</style></head><body><div id="app"><header><b>🏗️ ビル解体マスター</b><small>壊して、分別して、会社を育てる</small><span id="money">資金 ¥0</span><span id="company">会社 Lv.1</span></header><div id="main"><div id="view"><div id="loading">3D現場を準備中…</div><div id="hud"><strong id="mission">物置解体</strong><div id="status">部材を選んで長押しで解体</div><div id="progress"><div id="bar"></div></div><div id="counts"></div></div><div id="toast"></div><div id="camera-tools"><button type="button" id="camera-top" title="建物の上を見る">⬆ 上を見る</button><button type="button" id="camera-all" title="建物全体を表示">▣ 全体</button><button type="button" id="camera-low" title="低い場所を見る">⬇ 下を見る</button></div><div id="bomb-panel" hidden><div id="bomb-label">🧲 粘着爆弾　設置：0個</div><button type="button" id="detonate" disabled>💥 起爆する</button><div id="bomb-guide">建物をタップして投げる → くっついたら起爆</div></div><div id="machine-panel" hidden><div id="machine-title"><span id="machine-status">重機操作</span><button id="machine-focus" type="button">重機を見る</button><button id="machine-return" type="button">戻す</button></div><div id="machine-groups"><section><small>走行・車体</small><button id="mc-forward">▲ 前進</button><button id="mc-back">▼ 後退</button><button id="mc-left">↶ 左旋回</button><button id="mc-right">↷ 右旋回</button><small>運転席</small><button id="mc-slewleft">左回転</button><button id="mc-slewright">右回転</button></section><section><small>アーム</small><button id="mc-up">⬆ 上げる</button><button id="mc-down">⬇ 下げる</button><button id="mc-extend">伸ばす</button><button id="mc-retract">縮める</button><button id="mc-wireup">巻き上げ</button><button id="mc-wiredown">巻き下げ</button></section><section><small id="machine-work-label">鉄球を揺らす</small><button id="mc-push">前に振る</button><button id="mc-pull">後ろに振る</button><button id="mc-swingleft">左に振る</button><button id="mc-swingright">右に振る</button><small>長押しで操作</small><button id="mc-brake" style="grid-column:span 2">■ 停止</button></section></div></div><div id="target">🔨 タップで叩く ｜ 🌀 長押しで穴あけ ｜ 💣 指を離して投げる</div><div id="controls"><button id="left">◀</button><button id="up">▲</button><button id="down">▼</button><button id="right">▶</button></div></div><aside><h3>現在の現場</h3><p id="stage-info"></p><p id="next-preview"></p><h3>道具</h3><div id="tools"></div><h3>作業</h3><div class="actions"><button id="recycle">🧹 がれきを回収・売却</button><button id="highlight">🔍 支持部材を表示</button><button id="focus">🎯 建物を正面から見る</button><button id="nextstage" hidden>➡ 次の現場へ</button><button id="newsite">↻ 現場をやり直す</button><button id="resetall">⚠️ 最初から始める</button><button id="save">💾 保存する</button></div><h3>会社と現場</h3><div id="stats"></div><p>柱・梁・床は互いにつながっている。支えを失うと残った部材へ負荷が移り、限界を超えた部分が傾いたり崩れたりする。がれきは細かな立体の破片として落ち、地面に残る。車・木・柵・街灯も解体できる。</p><p id="help">PC: 空いている場所をドラッグで視点回転、右ドラッグで視点移動、ホイールでズーム、WASDで平行移動、Q/Eで高さ移動。重機選択時はWASDで走行、J/Lで旋回、I/Kでアーム、U/Oで伸縮、↑↓でワイヤー、F/Hで左右、Space/Rで前後、Bで停止。iPad: 1本指でドラッグすると画面を平行移動。2本指を同じ間隔でスワイプすると視点回転。指を広げると見たい場所へ拡大、閉じると縮小。タップ・長押しで解体。左の「上を見る」「全体」「下を見る」も利用できる。</p></aside></div></div>
 <script>
 window.addEventListener('error',function(e){const n=document.getElementById('loading');if(n){n.textContent='3D現場の起動に失敗しました。再読み込みしてね。';n.style.color='#ffbe95';}},true);
 setTimeout(function(){const n=document.getElementById('loading');if(n){n.innerHTML='3D現場の読み込みに失敗しました。<button onclick="location.reload()">再読み込み</button>';n.style.color='#ffbe95';}},12000);
@@ -66,8 +66,8 @@ const campaign=createCampaign(THREE,part,scene,m=>{scene.add(m);siteDecor.push(m
 save.unlocked=Math.max(0,Math.min(campaign.stages.length-1,save.unlocked));
 save.level=Math.max(0,Math.min(campaign.stages.length-1,save.level));
 stage=Math.min(stage,campaign.stages.length-1);
-function disposeSite(){removeMachine();if(advanceTimer)clearTimeout(advanceTimer);advanceTimer=null;motionBodies=[];supportOrder=[];supportDirty=true;pending.clear();falling=[];for(const m of siteDecor){scene.remove(m);m.material.dispose()}siteDecor=[];siteBuildings=[];for(const a of [...projectiles,...charges])scene.remove(a.mesh);projectiles=[];charges=[];for(const fx of blastEffects)scene.remove(fx.mesh);blastEffects=[];fineDustValue=0;fineDustCount=0;for(let p of elements){scene.remove(p.mesh);p.uniqueTexture?.dispose();p.chipGeometry?.dispose();p.mesh.material.dispose()}clearDebris();for(let d of dust){scene.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose()}elements=[];rubble=[];dust=[];selected=null;total=0;removed=0;finished=false;earned=0}
-function saveGame(){if(!elements.length)return;let states=elements.map(p=>({broken:p.broken,hp:p.hp,x:p.mesh.position.x,y:p.mesh.position.y,z:p.mesh.position.z,q:p.mesh.quaternion.toArray(),falling:!!p.falling,velocity:p.body?.v.y||p.vy||0,chips:p.chips?.length?p.chips:undefined,loose:p.forceLoose||undefined}));const debris=rubble.map(packDebris);const piles=packPiles();const settled=packSettled();save.site={stage,layoutVersion,grainSize:GRAIN_SIZE,machineState:packMachine(),states,debris,piles,settled,earned,finished,fineDustValue,fineDustCount,bodies:motionBodies.map(b=>({ids:b.parts.filter(p=>!p.broken).map(p=>p.id),v:b.v.toArray(),axis:b.axis.toArray(),omega:b.omega})),charges:charges.map(b=>({position:b.mesh.position.toArray(),attached:b.attached?.mesh?.userData?.part?elements.indexOf(b.attached):null}))};try{localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e){try{localStorage.removeItem('factory.demolitionMaster.v1');localStorage.removeItem('factory.demolitionMaster.curated.v1');localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e2){return false}}}
+function disposeSite(){stressedCount=0;stressElapsed=0;removeMachine();if(advanceTimer)clearTimeout(advanceTimer);advanceTimer=null;motionBodies=[];supportOrder=[];supportDirty=true;pending.clear();falling=[];for(const m of siteDecor){scene.remove(m);m.material.dispose()}siteDecor=[];siteBuildings=[];for(const a of [...projectiles,...charges])scene.remove(a.mesh);projectiles=[];charges=[];for(const fx of blastEffects)scene.remove(fx.mesh);blastEffects=[];fineDustValue=0;fineDustCount=0;for(let p of elements){scene.remove(p.mesh);p.uniqueTexture?.dispose();p.chipGeometry?.dispose();p.mesh.material.dispose()}clearDebris();for(let d of dust){scene.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose()}elements=[];rubble=[];dust=[];selected=null;total=0;removed=0;finished=false;earned=0}
+function saveGame(){if(!elements.length)return;let states=elements.map(p=>({broken:p.broken,hp:p.hp,x:p.mesh.position.x,y:p.mesh.position.y,z:p.mesh.position.z,q:p.mesh.quaternion.toArray(),falling:!!p.falling,velocity:p.body?.v.y||p.vy||0,chips:p.chips?.length?p.chips:undefined,loose:p.forceLoose||undefined,strain:p.strain||undefined}));const debris=rubble.map(packDebris);const piles=packPiles();const settled=packSettled();save.site={stage,layoutVersion,grainSize:GRAIN_SIZE,machineState:packMachine(),states,debris,piles,settled,earned,finished,fineDustValue,fineDustCount,bodies:motionBodies.map(b=>({ids:b.parts.filter(p=>!p.broken).map(p=>p.id),v:b.v.toArray(),axis:b.axis.toArray(),omega:b.omega})),charges:charges.map(b=>({position:b.mesh.position.toArray(),attached:b.attached?.mesh?.userData?.part?elements.indexOf(b.attached):null}))};try{localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e){try{localStorage.removeItem('factory.demolitionMaster.v1');localStorage.removeItem('factory.demolitionMaster.curated.v1');localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e2){return false}}}
 function loadStage(i,resume=true){
  if(!Number.isInteger(i)||i<0||i>=campaign.stages.length||i>save.unlocked)return;
  const oldSite=resume&&save.site?.stage===i&&save.site.layoutVersion===3?save.site:null;
@@ -84,7 +84,7 @@ siteHeight=Math.max(3,boundsSize.y);siteRadius=Math.max(5,boundsSize.x,boundsSiz
  const halfFov=Math.min(camera.fov*Math.PI/360,Math.atan(Math.tan(camera.fov*Math.PI/360)*aspect));
  fitDistance=Math.max(8,boundsSize.length()*.5/Math.sin(halfFov)*1.12);
  target.copy(siteCenter);dist=fitDistance;tilt=.31;angle=.68;updateCamera();
-if(oldSite){let st=oldSite;elements.forEach((p,j)=>{if(st.states?.[j]){p.hp=st.states[j].hp;if(Number.isFinite(st.states[j].y))p.mesh.position.y=st.states[j].y;if(Number.isFinite(st.states[j].x))p.mesh.position.x=st.states[j].x;if(Number.isFinite(st.states[j].z))p.mesh.position.z=st.states[j].z;if(Array.isArray(st.states[j].q))p.mesh.quaternion.fromArray(st.states[j].q);if(!st.states[j].broken&&st.states[j].chips?.length)restoreChips(p,st.states[j].chips);if(st.states[j].loose)p.forceLoose=true;if(st.states[j].falling){p.falling=true;p.vy=st.states[j].velocity||0;falling.push(p)}if(st.states[j].broken){p.broken=true;scene.remove(p.mesh);removed++}}});if(Array.isArray(st.debris))st.debris.forEach(a=>restoreDebris(a,st.grainSize));restorePiles(st.piles,st.grainSize);restoreSettled(st.settled);earned=st.earned||0;finished=!!st.finished&&removed===total;if(Array.isArray(st.charges))for(const ch of st.charges.slice(0,16)){const bomb=createBombMesh('sticky');bomb.position.fromArray(ch.position);let attached=Number.isInteger(ch.attached)?elements[ch.attached]:null;if(attached?.broken)attached=null;charges.push({mesh:bomb,attached,offset:attached?bomb.position.clone().sub(attached.mesh.position):null})}}
+if(oldSite){let st=oldSite;elements.forEach((p,j)=>{if(st.states?.[j]){p.hp=st.states[j].hp;if(Number.isFinite(st.states[j].y))p.mesh.position.y=st.states[j].y;if(Number.isFinite(st.states[j].x))p.mesh.position.x=st.states[j].x;if(Number.isFinite(st.states[j].z))p.mesh.position.z=st.states[j].z;if(Array.isArray(st.states[j].q))p.mesh.quaternion.fromArray(st.states[j].q);if(!st.states[j].broken&&st.states[j].chips?.length)restoreChips(p,st.states[j].chips);if(st.states[j].loose)p.forceLoose=true;if(Number.isFinite(st.states[j].strain))p.strain=st.states[j].strain;if(st.states[j].falling){p.falling=true;p.vy=st.states[j].velocity||0;falling.push(p)}if(st.states[j].broken){p.broken=true;scene.remove(p.mesh);removed++}}});if(Array.isArray(st.debris))st.debris.forEach(a=>restoreDebris(a,st.grainSize));restorePiles(st.piles,st.grainSize);restoreSettled(st.settled);earned=st.earned||0;finished=!!st.finished&&removed===total;if(Array.isArray(st.charges))for(const ch of st.charges.slice(0,16)){const bomb=createBombMesh('sticky');bomb.position.fromArray(ch.position);let attached=Number.isInteger(ch.attached)?elements[ch.attached]:null;if(attached?.broken)attached=null;charges.push({mesh:bomb,attached,offset:attached?bomb.position.clone().sub(attached.mesh.position):null})}}
 restoreBodies(oldSite);
 supportDirty=true;recompute();updateHud();refreshTools();restoreMachine(oldSite?.machineState);saveGame()}
 function spawnDust(x,y,z,count,color){if(dust.length>200)return;for(let i=0;i<count;i++){let size=rnd(.08,.27),m=new THREE.Mesh(new THREE.SphereGeometry(1,4,3),new THREE.MeshBasicMaterial({color,transparent:true,opacity:rnd(.25,.6),depthWrite:false}));m.position.set(x+rnd(-.8,.8),y+rnd(-.4,.4),z+rnd(-.8,.8));m.scale.setScalar(size);scene.add(m);dust.push({mesh:m,v:new THREE.Vector3(rnd(-2,2),rnd(.2,2),rnd(-2,2)),life:rnd(.5,1.8)})}}
@@ -316,7 +316,7 @@ function fracture(p,force=1){
 function rubbleSurfaces(){
  const cells=new Map(),step=4,down=new THREE.Vector3(0,-1,0);
  for(const p of elements){
-  if(p.broken||p.falling||(p.type!=='floor'&&p.type!=='beam'))continue;
+  if(p.broken||p.falling&&!p.body?.resting||(p.type!=='floor'&&p.type!=='beam'))continue;
   const box=worldBox(p),inv=p.mesh.quaternion.clone().invert(),dir=down.clone().applyQuaternion(inv);
   const r={p,box,inv,dir};
   for(let x=Math.floor(box.min.x/step);x<=Math.floor(box.max.x/step);x++)for(let z=Math.floor(box.min.z/step);z<=Math.floor(box.max.z/step);z++){
@@ -352,7 +352,7 @@ function updateRubble(dt){
    if(bottom<=.075)continue;
    let supported=false;
    for(const rec of near(m.position.x,m.position.z)){
-    if(rec.p.broken||rec.p.falling)continue;
+    if(rec.p.broken||rec.p.falling&&!rec.p.body?.resting)continue;
     const top=surfaceTop(rec,m.position.x,m.position.z);
     if(Math.abs(bottom-top)<.10){supported=true;break}
    }
@@ -367,7 +367,7 @@ function updateRubble(dt){
   let floor=0,contact=null;
   if(r.v.y<=0&&previousBottom>0){
    for(const rec of near(m.position.x,m.position.z)){
-    if(rec.p.broken||rec.p.falling)continue;
+    if(rec.p.broken||rec.p.falling&&!rec.p.body?.resting)continue;
     const top=surfaceTop(rec,m.position.x,m.position.z);
     if(top>floor&&top<=previousBottom+.12&&top>=nextBottom-.06){floor=top;contact=rec.p;}
    }
@@ -392,9 +392,10 @@ function prepareSupports(){
  for(const p of elements){
   p.links=p.links||[];p.neighbors=[];
   // Original pivot shape is kept even if an old save restores a displaced part.
-  p.forceLoose=false;
+  p.forceLoose=false;p.strain=0;
  }
  for(const p of elements)for(const q of p.links){p.neighbors.push(q);q.neighbors.push(p)}
+ calculateLoads(true);
 }
 function createBody(parts,saved=null){
  parts=parts.filter(p=>!p.broken&&!p.body);
@@ -415,7 +416,7 @@ function createBody(parts,saved=null){
  const axis=new THREE.Vector3(lever.z,0,-lever.x);
  if(axis.lengthSq()<1e-5)axis.set(1,0,.35);axis.normalize();
  const omega=Math.min(1.4,lever.length()*.32);
- const body={parts,center,mass,axis,v:new THREE.Vector3(0,-.15,0),omega};
+ const body={parts,center,mass,axis,v:new THREE.Vector3(0,-.15,0),omega,resting:false,contacts:[],quiet:0};
  if(saved){
   if(Array.isArray(saved.v))body.v.fromArray(saved.v);
   if(Array.isArray(saved.axis))body.axis.fromArray(saved.axis).normalize();
@@ -446,38 +447,89 @@ function horizontalOverlap(a,b,extra=0){
  return Math.abs(a.mesh.position.x-b.mesh.position.x)*2<a.w+b.w+extra&&
         Math.abs(a.mesh.position.z-b.mesh.position.z)*2<a.d+b.d+extra;
 }
+// Abstract game support network. Loads can take alternative routes through intact members.
+function liveLinks(p){return p.links.filter(q=>!q.broken&&!q.falling&&q.supported&&!q.forceLoose)}
 function supportsBalanced(p,live){
- // When a virtual slab loses a side of its contacts, it can rotate instead of floating.
- if(p.type!=='floor'||p.minLinks!==2||p.links.length<3||live.length===p.links.length)return true;
- const x=p.origin.x,z=p.origin.z,margin=.17;
+ if(!p.isFrameDeck||live.length<2||live.length>=3)return true;
+ const x=p.origin.x,z=p.origin.z,margin=Math.max(.24,Math.min(p.w,p.d)*.18);
  let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
  for(const q of live){minX=Math.min(minX,q.origin.x-q.w*.5);maxX=Math.max(maxX,q.origin.x+q.w*.5);minZ=Math.min(minZ,q.origin.z-q.d*.5);maxZ=Math.max(maxZ,q.origin.z+q.d*.5)}
  return x>=minX-margin&&x<=maxX+margin&&z>=minZ-margin&&z<=maxZ+margin;
 }
+function calculateLoads(initial=false){
+ for(const p of elements)p.load=initial||(!p.broken&&!p.falling&&p.supported)?Math.max(0,p.mass):0;
+ for(let i=supportOrder.length-1;i>=0;i--){
+  const p=supportOrder[i];if(!p.load||p.anchor)continue;
+  const links=initial?p.links:liveLinks(p);if(!links.length)continue;
+  // Prefer continuous columns, but floors can transfer the load to other intact columns.
+  const weights=links.map(q=>q===p.columnLink?4:1),sum=weights.reduce((s,n)=>s+n,0);
+  for(let j=0;j<links.length;j++)links[j].load+=p.load*weights[j]/sum;
+ }
+ if(initial)for(const p of elements)p.capacity=Math.max(.10,p.load*(p.type==='pillar'?1.80:2.25),p.mass*2.4);
+}
+function splitMotionBodies(){
+ for(let i=motionBodies.length-1;i>=0;i--){
+  const b=motionBodies[i],survivors=b.parts.filter(p=>!p.broken);
+  if(!survivors.length){motionBodies.splice(i,1);continue}
+  if(survivors.length===b.parts.length)continue;
+  const remaining=new Set(survivors),groups=[];
+  while(remaining.size){const first=remaining.values().next().value,g=[first];remaining.delete(first);for(let j=0;j<g.length;j++)for(const q of g[j].neighbors)if(remaining.delete(q))g.push(q);groups.push(g)}
+  const saved={v:b.v.toArray(),axis:b.axis.toArray(),omega:b.omega};
+  motionBodies.splice(i,1);
+  for(const p of survivors)p.body=null;
+  for(const g of groups)createBody(g,saved);
+ }
+}
 function recompute(){
  if(!supportDirty)return;
- supportDirty=false;
+ supportDirty=false;splitMotionBodies();
  const loose=new Set();
  for(const p of supportOrder){
   if(p.broken||p.falling){p.supported=false;continue}
-  const links=p.links.filter(q=>!q.broken&&!q.falling&&q.supported);
-  p.supported=!p.forceLoose&&(!!p.anchor||(links.length>=(p.minLinks||1)&&supportsBalanced(p,links)));
+  const links=liveLinks(p);
+  // Losing a single support does not invalidate the whole floor or every floor above.
+  p.supported=!p.forceLoose&&(!!p.anchor||links.length>=(p.minLinks||1));
   if(!p.supported)loose.add(p);
  }
- // Each disconnected connected component moves together until an actual contact breaks it.
  while(loose.size){
   const first=loose.values().next().value,group=[first];loose.delete(first);
   for(let i=0;i<group.length;i++)for(const q of group[i].neighbors)if(loose.delete(q))group.push(q);
   createBody(group);
  }
+ calculateLoads();
 }
+let stressElapsed=0,stressedCount=0;
+function updateStructuralStress(dt){
+ stressElapsed+=dt;if(stressElapsed<.12)return;
+ const step=stressElapsed;stressElapsed=0;let stressed=0;
+ for(const p of elements){
+  if(p.broken||p.falling||!p.supported||p.scenery||!['pillar','floor','beam'].includes(p.type))continue;
+  const fraction=p.chipGrid?p.chipGrid.remaining/p.chipGrid.initial:1;
+  const capacity=Math.max(.025,p.capacity*(.60+.40*fraction));
+  const overload=Math.max(0,p.load/capacity-1);
+  const links=liveLinks(p);
+  const unbalanced=!!p.isFrameDeck&&!supportsBalanced(p,links);
+  if(overload>.04||unbalanced){
+   stressed++;
+   // Incremental damage instead of an automatic whole-building collapse.
+   p.strain=Math.min(2,p.strain+step*(Math.min(1.5,overload)*.38+(unbalanced?.23:0)));
+   p.hp-=p.max*step*(Math.min(1.6,overload)*.075+(unbalanced?.045:0));
+   if(p.hp<=0)pending.add(p);
+   else if(p.isFrameDeck&&p.strain>1.25)releasePart(p);
+  }else p.strain=Math.max(0,p.strain-step*.20);
+ }
+ if(stressed!==stressedCount){stressedCount=stressed;hudDirty=true}
+}
+function wakeBody(b){if(b){b.resting=false;b.quiet=0;b.contacts=[]}}
 function impactStructural(p,impulse,at){
- if(!p||p.broken||p.falling)return;
- p.hp-=Math.max(0,impulse)*.7;
- if(impulse>5)spawnDust(at.x,Math.max(0,at.y),at.z,Math.min(8,Math.round(impulse/6)),0xbeb9af);
+ if(!p||p.broken||!Number.isFinite(impulse))return;
+ if(impulse>.55)wakeBody(p.body);
+ p.hp-=Math.max(0,impulse)*.55;
+ if(impulse>5)spawnDust(at.x,Math.max(0,at.y),at.z,Math.min(6,Math.round(impulse/7)),0xbeb9af);
  if(p.hp<=0)pending.add(p);
 }
 function worldBox(p){
+ if(p.chipGeometry?.boundingBox){p.mesh.updateMatrix();return p.chipGeometry.boundingBox.clone().applyMatrix4(p.mesh.matrix)}
  const r=new THREE.Matrix4().makeRotationFromQuaternion(p.mesh.quaternion).elements;
  const h=new THREE.Vector3((Math.abs(r[0])*p.w+Math.abs(r[4])*p.h+Math.abs(r[8])*p.d)/2,(Math.abs(r[1])*p.w+Math.abs(r[5])*p.h+Math.abs(r[9])*p.d)/2,(Math.abs(r[2])*p.w+Math.abs(r[6])*p.h+Math.abs(r[10])*p.d)/2);
  return new THREE.Box3(p.mesh.position.clone().sub(h),p.mesh.position.clone().add(h));
@@ -490,7 +542,7 @@ function contactGrid(){
     for(let z=Math.floor(box.min.z/cell);z<=Math.floor(box.max.z/cell);z++)fn(x+','+y+','+z);
  };
  for(const p of elements){
-  if(p.broken||p.falling)continue;
+  if(p.broken)continue;
   const box=worldBox(p),record={p,box};
   visit(box,k=>{let list=cells.get(k);if(!list)cells.set(k,list=[]);list.push(record)});
  }
@@ -502,65 +554,90 @@ function overlapDepth(a,b){
  const z=Math.min(a.max.z,b.max.z)-Math.max(a.min.z,b.min.z);
  return Math.max(0,Math.min(x,y,z));
 }
+function validRest(body){
+ if(!body.contacts.length)return false;
+ return body.contacts.every(({p,q})=>{
+  if(p.broken||p.body!==body||q&&(q.broken||q.body&&!q.body.resting))return false;
+  const a=worldBox(p);
+  if(!q)return a.min.y<=.12;
+  const b=worldBox(q);
+  return Math.abs(a.min.y-b.max.y)<.16&&a.max.x>b.min.x&&a.min.x<b.max.x&&a.max.z>b.min.z&&a.min.z<b.max.z;
+ });
+}
 function updateFalling(dt){
  if(!motionBodies.length)return;
  const query=contactGrid();
  for(let i=motionBodies.length-1;i>=0;i--){
-  const body=motionBodies[i];
-  body.parts=body.parts.filter(p=>!p.broken);
-  if(!body.parts.length){motionBodies.splice(i,1);continue}
+  const body=motionBodies[i],parts=body.parts.filter(p=>!p.broken);
+  if(!parts.length){motionBodies.splice(i,1);continue}
+  if(body.resting){
+   if(validRest(body))continue;
+   wakeBody(body);
+  }
   body.v.y=Math.max(-36,body.v.y-15*dt);
-  const delta=body.v.clone().multiplyScalar(dt);
-  const rotation=new THREE.Quaternion().setFromAxisAngle(body.axis,body.omega*dt);
+  const delta=body.v.clone().multiplyScalar(dt),rotation=new THREE.Quaternion().setFromAxisAngle(body.axis,body.omega*dt);
   const beforeCenter=body.center.clone();body.center.add(delta);
   const hits=[];
-  for(const p of body.parts){
+  for(const p of parts){
    const before=worldBox(p);
-   p.mesh.position.sub(beforeCenter).applyQuaternion(rotation).add(body.center);
-   p.mesh.quaternion.premultiply(rotation);
+   p.mesh.position.sub(beforeCenter).applyQuaternion(rotation).add(body.center);p.mesh.quaternion.premultiply(rotation);
    const after=worldBox(p);
    let contact=null,score=0;
-   if(after.min.y<=0&&after.min.y<before.min.y-.0001){
-    p.mesh.position.y-=after.min.y;
-    contact={ground:true};score=1;
-   }else{
-    const sweep=before.clone().union(after);
-    for(const rec of query(sweep)){
-     if(rec.p.broken||rec.p.falling)continue;
-     const prior=overlapDepth(before,rec.box),current=overlapDepth(after,rec.box);
-     const crossed=before.min.y>=rec.box.max.y-.025&&after.min.y<=rec.box.max.y&&after.max.y>=rec.box.min.y&&after.max.x>rec.box.min.x&&after.min.x<rec.box.max.x&&after.max.z>rec.box.min.z&&after.min.z<rec.box.max.z;
-     if(crossed||current>Math.max(.035,prior+.012)){
-      const strength=crossed?1+current:current;
-      if(strength>score){score=strength;contact=rec}
-     }
-    }
+   if(after.min.y<0&&after.min.y<=before.min.y+.002){contact={ground:true,vertical:true,lift:-after.min.y};score=1+contact.lift}
+   const sweep=before.clone().union(after);
+   for(const rec of query(sweep)){
+    const q=rec.p;if(q===p||q.broken||q.body===body)continue;
+    const other=q.body?worldBox(q):rec.box;
+    const prior=overlapDepth(before,other),current=overlapDepth(after,other);
+    const horiz=after.max.x>other.min.x&&after.min.x<other.max.x&&after.max.z>other.min.z&&after.min.z<other.max.z;
+    const crossed=horiz&&before.min.y>=other.max.y-.025&&after.min.y<=other.max.y&&after.max.y>=other.min.y;
+    if(!crossed&&current<=Math.max(.035,prior+.012))continue;
+    const strength=crossed?1+current:current;
+    if(strength>score){score=strength;contact={p:q,vertical:crossed,lift:crossed?Math.max(0,other.max.y-after.min.y):0}}
    }
    if(contact){
     const spin=new THREE.Vector3().crossVectors(body.axis,p.mesh.position.clone().sub(body.center)).multiplyScalar(body.omega);
-    const speed=body.v.clone().add(spin).length();
-    hits.push({p,contact,speed});
+    const v=body.v.clone().add(spin);
+    if(contact.p?.body)v.sub(contact.p.body.v);
+    hits.push({p,contact,speed:v.length()});
    }
   }
-  if(hits.length){
-   // Only the pieces which actually collide shatter. Other pieces continue under gravity.
-   const bodyMass=body.parts.reduce((s,p)=>s+p.mass,0);
-   for(const hit of hits){
-    const {p,contact,speed}=hit;if(p.broken)continue;
-    const impulse=speed*Math.max(p.mass,bodyMass*.22/hits.length);
+  if(!hits.length){body.quiet=0;continue}
+  const mass=parts.reduce((sum,p)=>sum+p.mass,0),contacts=[];
+  let lift=0,side=false,largestSpeed=0;
+  for(const {p,contact,speed} of hits){
+   if(p.broken)continue;
+   largestSpeed=Math.max(largestSpeed,speed);
+   if(speed>1.15){
+    const impulse=speed*Math.max(p.mass,mass*.12/Math.max(1,hits.length));
     if(contact.p)impactStructural(contact.p,impulse,p.mesh.position);
-    fracture(p,Math.max(1.2,Math.min(4,speed*.24)));
+    // Gentle contacts preserve the part; a substantial collision can fracture it.
+    const shock=Math.max(0,speed-2.5)*(p.material==='glass'?.25:p.material==='wood'?.12:.105);
+    p.hp-=Math.min(p.max*1.6,p.max*shock+impulse*.46);
+    if(p.hp<=0){fracture(p,Math.max(1,Math.min(3.5,speed*.22)));continue}
    }
-   body.v.multiplyScalar(.84);
-   body.omega*=.82;
-   // Recenter the remaining group without teleporting any member.
-   body.parts=body.parts.filter(p=>!p.broken);
-   if(!body.parts.length){motionBodies.splice(i,1);continue}
-   body.center.set(0,0,0);body.mass=0;
-   for(const p of body.parts){body.center.addScaledVector(p.mesh.position,p.mass);body.mass+=p.mass}
-   body.center.divideScalar(Math.max(.01,body.mass));
+   if(contact.p?.broken||contact.p&&pending.has(contact.p))continue;
+   if(contact.vertical){
+    lift=Math.max(lift,contact.lift);contacts.push({p,q:contact.p||null});
+   }else side=true;
   }
-  // A group already below the floor in an old save still cannot hover there.
-  for(const p of body.parts)if(p.mesh.position.y<-3&&!p.broken)fracture(p,1.5);
+  const alive=parts.filter(p=>!p.broken);if(!alive.length)continue;
+  if(contacts.length){
+   for(const p of alive)p.mesh.position.y+=lift+.002;
+   body.center.y+=lift+.002;
+   body.v.y=body.v.y<0?Math.min(1.25,-body.v.y*.10):body.v.y*.35;
+   body.v.x*=.58;body.v.z*=.58;body.omega*=.47;
+   const stable=contacts.every(k=>!k.q?.body||k.q.body.resting);
+   body.quiet=stable&&largestSpeed<1.7&&Math.abs(body.omega)<.25?body.quiet+1:0;
+   if(body.quiet>=2){body.resting=true;body.v.set(0,0,0);body.omega=0;body.contacts=contacts}
+  }else if(side){
+   // Rewind the angular step on an obstructed side; allow the piece to slide down.
+   const inv=rotation.clone().invert();
+   for(const p of alive){p.mesh.position.sub(body.center).applyQuaternion(inv).add(beforeCenter).addScaledVector(delta,.65);p.mesh.quaternion.premultiply(inv)}
+   body.center.copy(beforeCenter).addScaledVector(delta,.65);body.omega*=.35;body.v.x*=.4;body.v.z*=.4;
+  }else{body.v.multiplyScalar(.90);body.omega*=.82}
+  if(alive.length!==parts.length)supportDirty=true;
+  for(const p of alive)if(p.mesh.position.y<-3&&!p.broken)fracture(p,1.5);
  }
 }
 
@@ -574,7 +651,7 @@ function updateBombPanel(){
  $('bomb-guide').textContent=count?'赤いボタンで設置済みの爆弾をまとめて起爆':'建物をタップして投げる → くっついたら起爆';
 }
 function updateHud(){hudDirty=false;updateBombPanel();const partial=elements.reduce((n,p)=>n+(!p.broken&&p.chipGrid?1-p.chipGrid.remaining/p.chipGrid.initial:0),0);let progress=total?Math.min(removed===total?100:99,Math.floor((removed+partial)/total*100)):0;
-$('stage-info').textContent='STAGE '+(stage+1)+' / '+campaign.stages.length+' ｜ '+stageName(stage);$('next-preview').textContent=campaign.stages[stage].description+(stage+1<campaign.stages.length?' ｜ 次：'+stageName(stage+1):' ｜ 最終現場');$('nextstage').hidden=!(removed===total&&rubble.length===0&&fineDustCount===0&&stage+1<campaign.stages.length);$('mission').textContent=stageName(stage)+' / 現場 '+(stage+1);$('status').textContent=progress===100&&(rubble.length||fineDustCount)?'⚠️ 破壊100%！ がれきを回収してね':progress===100?(stage+1>=campaign.stages.length?'🏆 全現場制覇！':'✅ 解体完了！ 次の現場へ'):motionBodies.length?'⚠️ 倒壊中！':'破壊済み '+removed+' / '+total+' 部材';$('bar').style.width=progress+'%';$('counts').textContent='解体 '+progress+'% ／ がれき 約'+grainCount().toLocaleString()+'個';$('money').textContent='資金 ¥'+save.money.toLocaleString();$('company').textContent='会社 Lv.'+(1+Math.floor(save.exp/1000));$('stats').innerHTML='道具: <strong>'+TOOLS[save.tool][0]+'</strong><br>現場報酬: <strong>¥'+earned+'</strong><br>回収前がれき: <strong>約'+grainCount().toLocaleString()+'個</strong><br>作業進捗: <strong>'+progress+'%</strong>'}
+$('stage-info').textContent='STAGE '+(stage+1)+' / '+campaign.stages.length+' ｜ '+stageName(stage);$('next-preview').textContent=campaign.stages[stage].description+(stage+1<campaign.stages.length?' ｜ 次：'+stageName(stage+1):' ｜ 最終現場');$('nextstage').hidden=!(removed===total&&rubble.length===0&&fineDustCount===0&&stage+1<campaign.stages.length);$('mission').textContent=stageName(stage)+' / 現場 '+(stage+1);$('status').textContent=progress===100&&(rubble.length||fineDustCount)?'⚠️ 破壊100%！ がれきを回収してね':progress===100?(stage+1>=campaign.stages.length?'🏆 全現場制覇！':'✅ 解体完了！ 次の現場へ'):motionBodies.some(b=>!b.resting)?'⚠️ 倒壊中！':stressedCount?'⚠️ 負荷が集中：'+stressedCount+' 部材':'破壊済み '+removed+' / '+total+' 部材';$('bar').style.width=progress+'%';$('counts').textContent='解体 '+progress+'% ／ がれき 約'+grainCount().toLocaleString()+'個';$('money').textContent='資金 ¥'+save.money.toLocaleString();$('company').textContent='会社 Lv.'+(1+Math.floor(save.exp/1000));$('stats').innerHTML='道具: <strong>'+TOOLS[save.tool][0]+'</strong><br>現場報酬: <strong>¥'+earned+'</strong><br>回収前がれき: <strong>約'+grainCount().toLocaleString()+'個</strong><br>作業進捗: <strong>'+progress+'%</strong>'}
 function refreshTools(){
  const box=$('tools');box.replaceChildren();
  TOOLS.forEach((tool,i)=>{
@@ -700,6 +777,7 @@ function chipAt(p,point,normal,radius=.32,depth=.27,power=1){
  }
  if(!removedCells.length&&closest>=0&&nearest<=(radius+depth+halfDiagonal)**2)removedCells.push(closest);
  if(!removedCells.length)return 0;
+ wakeBody(p.body);
  const mass=g.baseMass/g.initial,color=p.fragmentColor??p.mesh.material.color.getHex(),q=p.mesh.quaternion.clone(),worldNormal=n.clone().applyQuaternion(q);
  for(const id of removedCells){
   g.solid[id]=0;g.remaining--;p.chips.push(id);
@@ -1266,7 +1344,7 @@ $('resetall').onclick=()=>{
 };
 const clock=new THREE.Clock();let previous=0;
 function tick(){requestAnimationFrame(tick);let dt=Math.min(.033,clock.getDelta());frame++;processTouchGesture();if(held&&pointers.size===1&&performance.now()-downAt>160&&save.tool===1)hit(selected,dt);updateMachine(dt);updateBombs(dt);updateBlastEffects(dt);
-if(supportDirty)recompute();if(frame%6===0){if(pending.size){let batch=[...pending].slice(0,24);batch.forEach(p=>{pending.delete(p);fracture(p,1.3)});recompute()}if(removed===total&&(rubble.length||fineDustCount)&&performance.now()-lastWarn>7000){lastWarn=performance.now();toast('⚠️ 破壊100%！ がれきを回収してね')}if(removed===total&&!rubble.length&&!fineDustCount)advanceIfClean()}
+if(supportDirty)recompute();updateStructuralStress(dt);if(frame%6===0){if(pending.size){let batch=[...pending].slice(0,24);batch.forEach(p=>{pending.delete(p);fracture(p,1.3)});recompute()}if(removed===total&&(rubble.length||fineDustCount)&&performance.now()-lastWarn>7000){lastWarn=performance.now();toast('⚠️ 破壊100%！ がれきを回収してね')}if(removed===total&&!rubble.length&&!fineDustCount)advanceIfClean()}
 updateFalling(dt);
 if(supportDirty)recompute();
 updateRubble(dt);
