@@ -1903,7 +1903,7 @@ renderer.domElement.addEventListener('lostpointercapture',e=>{if(pointers.has(e.
 renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
 renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();if(worker.active)return;if(machineView.active&&machine){zoomInCab(Math.exp(e.deltaY*.0008));return}const old=dist;dist=THREE.MathUtils.clamp(old*Math.exp(e.deltaY*.001),minZoomDistance(),maxZoomDistance());if(dist<old)target.addScaledVector(zoomAnchorAt(e.clientX,e.clientY).sub(target),(1-dist/old)*.8);updateCamera()},{passive:false});
 
-let keys={};window.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='c'&&machine&&!worker.active&&!e.repeat){e.preventDefault();setTipOnly(!machineView.tipOnly);saveGame();return}if(e.key.toLowerCase()==='v'&&machine&&!worker.active&&!e.repeat){e.preventDefault();setMachineView(!machineView.active);saveGame();return}keys[e.key.toLowerCase()]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let keys={};window.addEventListener('keydown',e=>{if(document.hidden||e.repeat&&!keys[e.key.toLowerCase()])return;if(e.key.toLowerCase()==='c'&&machine&&!worker.active&&!e.repeat){e.preventDefault();setTipOnly(!machineView.tipOnly);saveGame();return}if(e.key.toLowerCase()==='v'&&machine&&!worker.active&&!e.repeat){e.preventDefault();setMachineView(!machineView.active);saveGame();return}keys[e.key.toLowerCase()]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 for(let direction of ['left','right','up','down']){let b=$(direction);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[direction==='left'?'a':direction==='right'?'d':direction==='up'?'w':'s']=true});for(let event of ['pointerup','pointercancel','pointerleave'])b.addEventListener(event,()=>keys[direction==='left'?'a':direction==='right'?'d':direction==='up'?'w':'s']=false)}
 // Operable game machines: a tracked chassis, independent turret, telescoping boom,
 // and either a contact tool or a gravity-driven suspended game ball.
@@ -2482,8 +2482,12 @@ function updateMachine(dt){
  machineRubble(m,dt);
 }
 bindStick('drive');bindStick('tool');bindCraneControls();
-window.addEventListener('blur',()=>{clearSticks();keys={}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){clearSticks();keys={}}});
+function resetInputState(){clearSticks();keys={};held=false;holding=0;drag=false;changed=false;pointers.clear();if(machine){machine.driveSpeed=0;machine.driveHeading=null;}}
+window.addEventListener('blur',resetInputState);
+window.addEventListener('focus',resetInputState);
+window.addEventListener('pagehide',resetInputState);
+window.addEventListener('pageshow',resetInputState);
+document.addEventListener('visibilitychange',resetInputState);
 function goNextStage(){
  if(removed!==total||rubble.length!==0||fineDustCount!==0||specialJobs.length||projectiles.length||charges.length||stage+1>=campaign.stages.length)return;
  const next=stage+1;
