@@ -8,13 +8,13 @@
 #resetDialog h2{font-size:20px;margin-bottom:10px}#resetDialog p{line-height:1.7}#resetDialog menu{display:flex;gap:12px;justify-content:flex-end;margin:20px 0 0;padding:0}#resetDialog .danger{background:#9c3041;border-color:#ff7486}#resetDialog .safe{background:#276b61;border-color:#68d6bd}
 #status{display:block;margin-top:4px;line-height:1.5}#note{transition:border-color .18s,box-shadow .18s}#note.preview-ok{border-color:#6df0b0;box-shadow:0 0 18px #44f8a344}#note.preview-bad{border-color:#f66b6b;box-shadow:0 0 18px #fa434344}
 </style></head><body>
-<div class="hud"><span class="pill">🚂 ミニ鉄道王国</span><span class="pill">💰 <span id="cash"></span></span><span class="pill">🚉 <span id="stations"></span>駅</span><span class="pill">🚆 <span id="trains"></span>編成</span><span class="pill">📈 <span id="profit"></span></span></div>
+<div class="hud"><span class="pill">🚂 ミニ鉄道王国</span><span class="pill">💰 <span id="cash"></span></span><span class="pill">🚉 <span id="stations"></span>駅</span><span class="pill">🚆 <span id="trains"></span>編成</span><span class="pill">📈 <span id="profit"></span></span><span class="pill">🏙 <span id="population">0</span>人</span></div>
 <div id="note"><strong id="guide">まず駅をつなごう</strong><div id="alert"></div><small id="status">線路ツールを選び、地面をドラッグして敷設</small></div>
 <aside id="panel"><h2 id="panelTitle">会社の管理</h2><div id="details"></div></aside>
 <dialog id="resetDialog" aria-labelledby="resetHeading"><h2 id="resetHeading">⚠ 鉄道会社をリセットする？</h2><p>線路、駅、列車、資金、街の発展、運行データがすべて消えるよ。<strong>この操作は取り消せない。</strong></p><menu><button class="safe" id="resetCancel">キャンセル</button><button class="danger" id="resetConfirm">すべて消して最初から</button></menu></dialog>
 <div id="speed"><button id="pause">⏸ 一時停止</button><button id="fast">▶ 1倍速</button></div>
 <canvas id="map" width="260" height="260"></canvas>
-<nav class="toolbar" id="toolbar"><button data-tool="view" class="active">✋ 視点</button><button data-tool="track">🛤 線路</button><button data-tool="station">🚉 駅</button><button data-tool="train">🚆 列車購入</button><button data-tool="signal">🚦 信号</button><button data-tool="erase">🗑 撤去</button><button id="manager">🏢 経営</button><button id="save">💾 保存</button><button id="reset">🔄 初期化</button><button onclick="location.href='../../'">↩ 工場へ</button></nav>
+<nav class="toolbar" id="toolbar"><button data-tool="view" class="active">✋ 視点</button><button data-tool="track">🛤 線路</button><button data-tool="station">🚉 駅</button><button data-tool="train">🚆 列車購入</button><button data-tool="signal">🚦 信号</button><button data-tool="erase">🗑 撤去</button><button id="manager">🏢 経営</button><button id="cityManager">🏙 街・目標</button><button id="save">💾 保存</button><button id="reset">🔄 初期化</button><button onclick="location.href='../../'">↩ 工場へ</button></nav>
 <script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -31,7 +31,76 @@ const trees=new THREE.Group();scene.add(trees);
 let seed=61;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
 for(let i=0;i<220;i++){let x=(rnd()-.5)*250,z=(rnd()-.5)*250;if(Math.abs(x)<20&&Math.abs(z)<20)continue;const t=new THREE.Group();t.position.set(x,0,z);cube(t,.5,2,.5,sleep,0,1,0);const crown=new THREE.Mesh(new THREE.ConeGeometry(1.8,5,6),mat(i%3?'#397844':'#2b6843'));crown.position.y=4;t.add(crown);trees.add(t)}
 const water=new THREE.Mesh(new THREE.PlaneGeometry(32,300),new THREE.MeshStandardMaterial({color:'#4c9abc',transparent:true,opacity:.84,roughness:.25}));water.rotation.x=-Math.PI/2;water.position.set(-68,.05,0);scene.add(water);
-const state={cash:6500,tracks:[],stations:[],trains:[],signals:[],income:0,cost:0,minute:0,expansion:0};
+
+/* Living towns: procedural 3D buildings, stable positions and persistent growth. */
+const CITY_SITES=[
+ {id:'central',name:'中央市',x:-25,z:30,type:'city',population:1050},
+ {id:'sakura',name:'さくら町',x:34,z:-36,type:'housing',population:320},
+ {id:'industrial',name:'工業港',x:53,z:43,type:'industry',population:410},
+ {id:'resort',name:'湖畔リゾート',x:-40,z:-48,type:'resort',population:190},
+ {id:'hills',name:'緑ヶ丘',x:68,z:-22,type:'housing',population:240}
+];
+const townGroups=new Map();
+const townColors={wall:['#ece4d2','#e3bfa6','#b1c3cb','#bbc8a9','#cdd4de'],roof:['#884f4a','#577387','#6c7e6e'],glass:'#6cb3d3',street:'#65737b',side:'#aab3a8',asphalt:'#505e64',grass:'#7ba17a'};
+const cityMaterialMap=new Map();const cityMat=(c)=>{if(!cityMaterialMap.has(c))cityMaterialMap.set(c,mat(c));return cityMaterialMap.get(c)};
+const townRandom=seed=>{let n=seed>>>0;return()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296)};
+const populationOf=c=>Math.round(c.population*(1+Math.min(7,Number(state.cityGrowth?.[c.id]||0))*.3));
+function closeToRail(p,d=6){for(const t of state.tracks){let dx=t.b.x-t.a.x,dz=t.b.z-t.a.z,k=Math.max(0,Math.min(1,((p.x-t.a.x)*dx+(p.z-t.a.z)*dz)/Math.max(1,dx*dx+dz*dz)));if(Math.hypot(p.x-(t.a.x+dx*k),p.z-(t.a.z+dz*k))<d)return true}return state.stations.some(s=>dist(p,s)<d)}
+function rebuildTown(c){
+ let old=townGroups.get(c.id);if(old){scene.remove(old);old.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
+ let g=new THREE.Group();scene.add(g);townGroups.set(c.id,g);
+ const rand=townRandom(c.x*3701+c.z*251+13),growth=Number(state.cityGrowth?.[c.id]||0),size=c.type==='city'?3:2,cell=10;
+ for(let i=-size;i<=size;i++){cube(g,cell*(size*2+1),.045,2.4,cityMat(townColors.street),c.x,.04,c.z+i*cell-5);cube(g,2.4,.045,cell*(size*2+1),cityMat(townColors.street),c.x+i*cell-5,.04,c.z)}
+ const lots=[];
+ for(let ix=-size;ix<size;ix++)for(let iz=-size;iz<size;iz++)lots.push({ix,iz,order:rand()});
+ lots.sort((a,b)=>a.order-b.order);
+ const count=Math.min(lots.length,Math.round(lots.length*(.45+Math.min(7,growth)*.075)));
+ let built=0;
+ for(const lot of lots){
+ if(built>=count)break;
+ const x=c.x+(lot.ix+.12)*cell,z=c.z+(lot.iz+.12)*cell;
+ if(Math.abs(x+68)<18||closeToRail({x,z},7))continue;
+ built++;
+ const high=c.type==='city'?6+rand()*9+growth*2.5:c.type==='industry'?3+rand()*4+growth*.55:c.type==='resort'?2+rand()*5+growth*.75:1.8+rand()*3+growth*.42;
+ const w=c.type==='industry'?7:5.5+rand()*1.6,depth=5+rand()*1.8;
+ cube(g,8.5,.12,8.5,cityMat(townColors.side),x,.09,z);
+ const color=cityMat(townColors.wall[Math.floor(rand()*townColors.wall.length)]);
+ cube(g,w,high,depth,color,x,high/2+.17,z);
+ if(c.type==='housing'){const roof=new THREE.Mesh(new THREE.ConeGeometry(w*.7,1.5,4),cityMat(townColors.roof[Math.floor(rand()*3)]));roof.rotation.y=Math.PI/4;roof.position.set(x,high+.85,z);g.add(roof)}
+ else cube(g,w+.35,.3,depth+.35,cityMat(townColors.roof[Math.floor(rand()*3)]),x,high+.29,z);
+ const floors=Math.min(14,Math.floor(high/2.2));
+ for(let f=0;f<floors;f++)for(let j=-1;j<=1;j++){
+ cube(g,.9,.84,.06,cityMat(townColors.glass),x+j*w*.25,1.5+f*2.1,z+depth/2+.035);
+ cube(g,.06,.84,.85,cityMat(townColors.glass),x+w/2+.035,1.5+f*2.1,z+j*depth*.23);
+ }
+ if(c.type==='industry'&&rand()>.4){cube(g,.8,high*.9,.8,cityMat('#a27d73'),x+w*.26,high*.55,z-depth*.25)}
+ if(c.type==='city'&&high>14){cube(g,.18,3,.18,cityMat('#586573'),x,high+1.5,z)}
+ }
+}
+function redrawCities(){CITY_SITES.forEach(rebuildTown)}
+function townForStation(s){return CITY_SITES.reduce((best,c)=>{let d=dist(s,c);return d<best.d?{c,d}:best},{c:null,d:1e9})}
+const MISSIONS=[
+ {title:'🚉 はじめての駅',goal:'駅を1つ建設',target:1,reward:500,progress:()=>state.stations.length},
+ {title:'🏘 まちを結ぶ',goal:'駅を2つ建設',target:2,reward:800,progress:()=>state.stations.length},
+ {title:'🚆 初運行',goal:'列車を1編成購入',target:1,reward:400,progress:()=>state.trains.length},
+ {title:'🎫 最初の乗客',goal:'駅で5回運賃を受け取る',target:5,reward:700,progress:()=>state.deliveries||0},
+ {title:'🚄 地域を広げる',goal:'駅を4つ建設',target:4,reward:1600,progress:()=>state.stations.length},
+ {title:'🏙 鉄道会社の成長',goal:'輸送を30回達成',target:30,reward:2800,progress:()=>state.deliveries||0},
+ {title:'🌐 鉄道王国',goal:'駅を8つ建設',target:8,reward:5000,progress:()=>state.stations.length}
+];
+function availableMissions(){return MISSIONS.map((m,i)=>({...m,i,done:state.missionsClaimed?.includes(i),current:Math.min(m.target,m.progress())}))}
+function claimMissions(){let collected=[];for(let m of availableMissions()){if(!m.done&&m.current>=m.target){state.cash+=m.reward;state.missionsClaimed.push(m.i);collected.push(m.title+' +'+m.reward+'円')}}if(collected.length){notify('🎉 '+collected.join(' / '));save()}showCityManager()}
+function showCityManager(){
+ selectedTrain=null;$('panelTitle').textContent='🏙 街の発展・目標';
+ const towns=CITY_SITES.map(c=>{let connected=state.stations.some(s=>dist(s,c)<34);
+ return '<div style="padding:6px 0;border-bottom:1px solid #4a6a77"><b>'+c.name+'</b>　'+populationOf(c).toLocaleString()+'人 <small>'+(connected?'🚉 駅へのアクセスあり':'🚧 近くに駅を建てよう')+'</small><br><small>発展レベル '+Number(state.cityGrowth[c.id]||0).toFixed(1)+'</small></div>'}).join('');
+ const tasks=availableMissions().map(m=>'<div style="padding:8px 0;border-bottom:1px solid #365465"><b>'+m.title+'</b><br><small>'+m.goal+'　'+m.current+'/'+m.target+'</small>　'+(m.done?'✅ 受取済':m.current>=m.target?'<b>🎁 受取可能</b>':'報酬 '+m.reward+'円')+'</div>').join('');
+ $('details').innerHTML='<p>駅を近くに建てて、列車で乗客を運ぶと街が大きくなる！街が育つほど運賃も増える。</p><h3>🏘 地域の成長</h3>'+towns+'<h3>🎯 鉄道会社のミッション</h3>'+tasks+'<button class="wide" id="claimReward">🎁 達成報酬を受け取る</button>';
+ $('claimReward').onclick=claimMissions;
+}
+function growNearbyTown(s){const found=townForStation(s);if(!found.c||found.d>37)return;let c=found.c,old=Number(state.cityGrowth[c.id]||0);state.cityGrowth[c.id]=Math.min(7,old+.035);if(Math.floor(old*2)!==Math.floor(state.cityGrowth[c.id]*2)){rebuildTown(c);notify('🏙 '+c.name+'が発展！ 人口 '+populationOf(c)+'人')}}
+
+const state={cash:6500,tracks:[],stations:[],trains:[],signals:[],income:0,cost:0,minute:0,expansion:0,cityGrowth:{},missionsClaimed:[],deliveries:0};
 const visuals={tracks:new Map(),stations:new Map(),trains:new Map(),signals:new Map()};let nextId=1;
 const maxId=()=>nextId++;const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const point=(x,z)=>({x:Math.round(x/2)*2,z:Math.round(z/2)*2});
@@ -51,12 +120,12 @@ function route(start,end){const graph=new Map();for(const t of state.tracks){for
 function addTrack(a,b){if(dist(a,b)<2)return false;if(state.tracks.some(t=>(at(t.a,a)&&at(t.b,b))||(at(t.b,a)&&at(t.a,b))))return false;let cost=Math.ceil(dist(a,b)*9);if(state.cash<cost){notify('資金不足：線路は '+cost+'円');return false}let t={id:maxId(),a,b};state.tracks.push(t);state.cash-=cost;paintTrack(t);return true}
 function autoLay(a,b){let length=dist(a,b);if(length<4){notify('もう少し長くドラッグして');return}if(!valid(a)||!valid(b)){notify('建設可能な範囲外です');return}const points=layoutPoints(a,b),cost=previewCost(points);if(cost>state.cash){notify('資金不足：'+cost+'円必要');return}let built=0;for(let i=1;i<points.length;i++)if(addTrack(points[i-1],points[i]))built++;notify(built?'🛤 '+built+'区間を敷設した（'+cost+'円）':'すでに線路があります');save()}
 function notify(s){$('status').textContent=s}
-function addStation(p){if(state.cash<600)return notify('駅の建設に600円必要');if(state.stations.some(s=>dist(p,s)<10))return notify('近くに駅があります');let track=nearestTrack(p,7);if(!track.t)return notify('駅は線路の近くに建ててね');let s={id:maxId(),x:p.x,z:p.z,name:'第'+(state.stations.length+1)+'駅',population:75+Math.floor(rnd()*110),trackId:track.t.id};state.stations.push(s);state.cash-=600;paintStation(s);notify(s.name+' 開業！');save()}
+function addStation(p){if(state.cash<600)return notify('駅の建設に600円必要');if(state.stations.some(s=>dist(p,s)<10))return notify('近くに駅があります');let track=nearestTrack(p,7);if(!track.t)return notify('駅は線路の近くに建ててね');let s={id:maxId(),x:p.x,z:p.z,name:'第'+(state.stations.length+1)+'駅',population:75+Math.floor(rnd()*110),trackId:track.t.id};state.stations.push(s);state.cash-=600;paintStation(s);let nearby=townForStation(s);if(nearby.c&&nearby.d<38)notify('🚉 '+nearby.c.name+'の最寄り駅が開業！');else notify(s.name+' 開業！');save()}
 function addTrain(){let t=state.tracks[0];if(!t)return notify('先に線路を敷いてね');if(state.cash<1000)return notify('列車の購入には1000円必要');let v={id:maxId(),type:state.trains.length%5,edge:t.id,from:t.a,to:t.b,t:0,speed:0,station:null,earn:0,waiting:0};state.trains.push(v);state.cash-=1000;paintTrain(v);selectedTrain=v.id;showTrain(v);save()}
 function addSignal(p){let near=nearestTrack(p,5);if(!near.t)return notify('信号は線路のそばに設置');if(state.cash<100)return notify('信号は100円');let s={id:maxId(),x:near.q.x,z:near.q.z,edge:near.t.id};state.signals.push(s);state.cash-=100;paintSignal(s);save()}
 function erase(p){let s=state.stations.find(s=>dist(s,p)<5);if(s){state.stations=state.stations.filter(x=>x!==s);scene.remove(visuals.stations.get(s.id));visuals.stations.delete(s.id);state.cash+=300;save();return notify('駅を撤去（300円返金）')}let n=nearestTrack(p,3);if(n.t){if(state.trains.some(t=>t.edge===n.t.id))return notify('列車がいる線路は撤去できない');state.tracks=state.tracks.filter(x=>x.id!==n.t.id);scene.remove(visuals.tracks.get(n.t.id));visuals.tracks.delete(n.t.id);state.cash+=Math.floor(dist(n.t.a,n.t.b)*4);save();notify('線路を撤去')}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){notify('保存領域を確認してね')}}
-function restore(){try{let data=JSON.parse(localStorage.getItem(KEY));if(!data)return;for(let k of Object.keys(state))if(data[k]!==undefined)state[k]=data[k];for(let t of state.tracks)paintTrack(t);for(let s of state.stations)paintStation(s);for(let s of state.signals)paintSignal(s);for(let t of state.trains)paintTrain(t);nextId=Math.max(1,...[...state.tracks,...state.stations,...state.trains,...state.signals].map(x=>x.id+1))}catch(e){notify('保存データを読めませんでした')}}
+function restore(){try{let data=JSON.parse(localStorage.getItem(KEY));if(!data)return;for(let k of Object.keys(state))if(data[k]!==undefined)state[k]=data[k];for(let t of state.tracks)paintTrack(t);for(let s of state.stations)paintStation(s);for(let s of state.signals)paintSignal(s);for(let t of state.trains)paintTrain(t);state.cityGrowth=state.cityGrowth||{};state.missionsClaimed=state.missionsClaimed||[];state.deliveries=state.deliveries||0;nextId=Math.max(1,...[...state.tracks,...state.stations,...state.trains,...state.signals].map(x=>x.id+1))}catch(e){notify('保存データを読めませんでした')}}
 function showManager(){selectedTrain=null;$('panelTitle').textContent='🏢 鉄道会社の経営';$('details').innerHTML='<p>駅と駅を線路で結び、列車を走らせて収益を増やそう。</p><h3>📊 月間の累計収支</h3><p>運賃・貨物収益 '+Math.floor(state.income)+'円<br>運行・線路維持費 '+Math.floor(state.cost)+'円</p><h3>建設費</h3><p>線路 9円/m　駅 600円　列車 1000円　信号 100円</p><h3>操作</h3><p>PC：視点ツールでドラッグ、ホイールでズーム。線路はドラッグ敷設。<br>iPad：線路は1本指、視点移動は2本指、ピンチでズーム。</p><p>駅は線路から7m以内に設置。列車を選ぶと追跡・運行設定ができる。</p>'}
 function showTrain(t){$('panelTitle').textContent='🚆 列車 '+t.id;let stationOpts=state.stations.map(s=>'<option value="'+s.id+'" '+(t.station===s.id?'selected':'')+'>'+s.name+'</option>').join('');$('details').innerHTML='<p>収益 '+Math.floor(t.earn)+'円　速度 '+Math.round(t.speed*12)+'km/h</p><label>次に向かう駅 <select id="dest"><option value="">自動運行</option>'+stationOpts+'</select></label><button id="follow">🚆 追跡カメラ</button><button id="cab">🎥 先頭カメラ</button><button id="release">🗺 通常視点</button><p>自動運行は接続済み線路を走行し、駅に停車すると運賃が入る。前方の区間にほかの列車がいる場合は停止する。</p>';const dest=$('dest');dest.value=t.station||'';dest.onchange=()=>{t.station=Number(dest.value)||null;save()};$('follow').onclick=()=>{follow=true;cab=false};$('cab').onclick=()=>{follow=true;cab=true};$('release').onclick=()=>{follow=false;cab=false}}
 function choose(p){let train=state.trains.find(t=>{let g=visuals.trains.get(t.id);return g&&Math.hypot(g.position.x-p.x,g.position.z-p.z)<4});if(train){selectedTrain=train.id;showTrain(train);return}showManager()}
@@ -75,20 +144,20 @@ renderer.domElement.addEventListener('pointerup',e=>{touches.delete(e.pointerId)
 renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();zoom=THREE.MathUtils.clamp(zoom*Math.exp(e.deltaY*.001),17,240)},{passive:false});
 renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
 for(const b of document.querySelectorAll('[data-tool]'))b.onclick=()=>{tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b));if(tool==='train')addTrain();else notify(tool==='track'?'地面をドラッグすると線路を敷設':tool==='station'?'線路の近くをタップして駅を建設':tool==='view'?'地面をドラッグして視点移動':tool==='signal'?'線路の上をタップ':'撤去する線路・駅をタップ')};
-$('manager').onclick=showManager;$('save').onclick=()=>{save();notify('保存したよ')};$('reset').onclick=()=>{$('resetDialog').showModal()};$('resetCancel').onclick=()=>{$('resetDialog').close()};$('resetConfirm').onclick=()=>{localStorage.removeItem(KEY);location.reload()};$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'▶ 再開':'⏸ 一時停止'};$('fast').onclick=()=>{mult=mult===1?2:mult===2?4:1;$('fast').textContent='▶ '+mult+'倍速'};
+$('manager').onclick=showManager;$('cityManager').onclick=showCityManager;$('save').onclick=()=>{save();notify('保存したよ')};$('reset').onclick=()=>{$('resetDialog').showModal()};$('resetCancel').onclick=()=>{$('resetDialog').close()};$('resetConfirm').onclick=()=>{localStorage.removeItem(KEY);location.reload()};$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'▶ 再開':'⏸ 一時停止'};$('fast').onclick=()=>{mult=mult===1?2:mult===2?4:1;$('fast').textContent='▶ '+mult+'倍速'};
 function updateTrain(t,dt){let edge=state.tracks.find(x=>x.id===t.edge);if(!edge)return;let loc=visuals.trains.get(t.id);if(!loc)return;
 const currentEnd=t.to||edge.b;const occupied=state.trains.some(other=>other!==t&&other.edge===t.edge&&Math.abs(other.t-t.t)<.38);
 if(t.waiting>0)t.waiting-=dt;let goal=occupied||t.waiting>0?0:(t.type===3?4:7);t.speed+=(goal-t.speed)*Math.min(1,dt*1.5);t.t=Math.min(1,(t.t||0)+t.speed*dt/Math.max(.1,dist(t.from||edge.a,currentEnd)));
 let a=t.from||edge.a,b=currentEnd,x=a.x+(b.x-a.x)*t.t,z=a.z+(b.z-a.z)*t.t;loc.position.set(x,Math.sin(state.minute*6+t.id)*.015,z);const heading=-Math.atan2(b.z-a.z,b.x-a.x);let delta=Math.atan2(Math.sin(heading-loc.rotation.y),Math.cos(heading-loc.rotation.y));loc.rotation.y+=delta*Math.min(1,dt*9);loc.rotation.z=Math.sin(state.minute*5+t.id)*.003* Math.min(1,t.speed/7);
 if(t.t<1)return;
 t.t=0;t.speed=0;
-for(let s of state.stations){let near=nearestTrack(s,8);if(near.t?.id===edge.id||dist(s,b)<7){t.waiting=2.3;let gain=Math.round((s.population||90)*.22);state.cash+=gain;state.income+=gain;t.earn+=gain;s.population=Math.min(2000,s.population+.15)}}
+for(let s of state.stations){let near=nearestTrack(s,8);if(near.t?.id===edge.id||dist(s,b)<7){t.waiting=2.3;let town=townForStation(s);let gain=Math.round((s.population||90)*.22*(town.c&&town.d<37?1+Math.min(7,Number(state.cityGrowth[town.c.id]||0))*.25:1));state.cash+=gain;state.income+=gain;t.earn+=gain;state.deliveries=(state.deliveries||0)+1;s.population=Math.min(2000,s.population+.15);growNearbyTown(s)}}
 let options=tracksAt(b).filter(x=>x.id!==edge.id);if(!options.length)options=tracksAt(b);if(!options.length){t.waiting=3;return}
 if(t.station){let dest=state.stations.find(s=>s.id===t.station);if(dest){let best=options.map(x=>{let end=at(x.a,b)?x.b:x.a;let n=nearestTrack(dest,8);return {x,end,path:n.t?route(end,n.t.a)||route(end,n.t.b):null}}).filter(x=>x.path).sort((a,b)=>a.path.length-b.path.length);if(best.length)options=[best[0].x]}}
 let next=options.find(o=>!state.trains.some(u=>u!==t&&u.edge===o.id));if(!next){t.waiting=.7;return}t.edge=next.id;t.from={x:b.x,z:b.z};t.to=at(next.a,b)?next.b:next.a;
 }
 function update(dt){let cost=(state.tracks.reduce((s,t)=>s+dist(t.a,t.b),0)*.00035+state.trains.length*.006+state.stations.length*.001)*dt;state.cash-=cost;state.cost+=cost;state.minute+=dt;for(let t of state.trains)updateTrain(t,dt);for(let s of state.signals){let g=visuals.signals.get(s.id);if(g){let blocked=state.trains.some(t=>t.edge===s.edge&&t.t<.9);g.children.at(-1).material=blocked?red:mat('#63dd70')}}}
-let last=performance.now(),autosave=0;function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.06);last=now;if(!paused){for(let i=0;i<mult;i++)update(dt)}if(follow&&selectedTrain){let g=visuals.trains.get(selectedTrain);if(g){target.copy(g.position);if(cab){let dir=new THREE.Vector3(1,0,0).applyQuaternion(g.quaternion);camera.position.copy(g.position).add(new THREE.Vector3(0,2.4,0));camera.lookAt(g.position.clone().addScaledVector(dir,18).add(new THREE.Vector3(0,1,0)))} }}if(!cab){const r=zoom;camera.position.set(target.x+Math.sin(angle)*r*Math.cos(tilt),r*Math.sin(tilt),target.z+Math.cos(angle)*r*Math.cos(tilt));camera.lookAt(target)}renderer.render(scene,camera);$('cash').textContent=Math.floor(state.cash).toLocaleString()+'円';$('stations').textContent=state.stations.length;$('trains').textContent=state.trains.length;$('profit').textContent=(state.income-state.cost>=0?'+':'')+Math.floor(state.income-state.cost)+'円';$('guide').textContent=state.tracks.length===0?'① 線路を敷こう':state.stations.length<2?'② 駅を2つ建てよう':state.trains.length===0?'③ 列車を購入しよう':'🚆 鉄道網を発展させよう';$('alert').textContent=state.trains.length>1?'複数列車：同一区間の接近を監視中':'';if(++autosave%900===0)save();drawMap()}
+let last=performance.now(),autosave=0;function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.06);last=now;if(!paused){for(let i=0;i<mult;i++)update(dt)}if(follow&&selectedTrain){let g=visuals.trains.get(selectedTrain);if(g){target.copy(g.position);if(cab){let dir=new THREE.Vector3(1,0,0).applyQuaternion(g.quaternion);camera.position.copy(g.position).add(new THREE.Vector3(0,2.4,0));camera.lookAt(g.position.clone().addScaledVector(dir,18).add(new THREE.Vector3(0,1,0)))} }}if(!cab){const r=zoom;camera.position.set(target.x+Math.sin(angle)*r*Math.cos(tilt),r*Math.sin(tilt),target.z+Math.cos(angle)*r*Math.cos(tilt));camera.lookAt(target)}renderer.render(scene,camera);$('cash').textContent=Math.floor(state.cash).toLocaleString()+'円';$('stations').textContent=state.stations.length;$('trains').textContent=state.trains.length;$('profit').textContent=(state.income-state.cost>=0?'+':'')+Math.floor(state.income-state.cost)+'円';$('population').textContent=CITY_SITES.reduce((n,c)=>n+populationOf(c),0).toLocaleString();$('guide').textContent=state.tracks.length===0?'① 線路を敷こう':state.stations.length<2?'② 駅を2つ建てよう':state.trains.length===0?'③ 列車を購入しよう':'🚆 鉄道網を発展させよう';$('alert').textContent=state.trains.length>1?'複数列車：同一区間の接近を監視中':'';if(++autosave%900===0)save();drawMap()}
 function drawMap(){const c=$('map'),ctx=c.getContext('2d'),sz=c.width;ctx.clearRect(0,0,sz,sz);ctx.fillStyle='#355b49';ctx.fillRect(0,0,sz,sz);const xy=p=>[(p.x+150)/300*sz,(p.z+150)/300*sz];ctx.strokeStyle='#e8e0c0';ctx.lineWidth=2;for(let t of state.tracks){ctx.beginPath();ctx.moveTo(...xy(t.a));ctx.lineTo(...xy(t.b));ctx.stroke()}for(let s of state.stations){ctx.fillStyle='#f8c85e';ctx.beginPath();ctx.arc(...xy(s),5,0,Math.PI*2);ctx.fill()}for(let t of state.trains){let g=visuals.trains.get(t.id);if(!g)continue;ctx.fillStyle='#ff7567';ctx.beginPath();ctx.arc(...xy(g.position),3,0,Math.PI*2);ctx.fill()}}
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});addEventListener('pagehide',save);restore();showManager();requestAnimationFrame(loop);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});addEventListener('pagehide',save);restore();redrawCities();showCityManager();requestAnimationFrame(loop);
 </script></body></html>
