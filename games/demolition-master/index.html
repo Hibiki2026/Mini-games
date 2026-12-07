@@ -4,14 +4,30 @@
 #camera-tools{position:absolute;top:52%;left:9px;transform:translateY(-50%);display:grid;gap:6px;z-index:5;pointer-events:auto}
 #camera-tools button{padding:9px 8px;font-size:12px;font-weight:800;min-width:82px;background:#132e43df;border:1px solid #83a8be;box-shadow:0 3px 10px #0005;touch-action:manipulation}
 #camera-tools button:active{background:#416885}
-#machine-panel{position:absolute;left:10px;right:10px;bottom:48px;z-index:6;max-width:640px;margin:auto;border:1px solid #8ca1a9;background:#102433e8;border-radius:13px;padding:7px;box-shadow:0 4px 20px #0006;touch-action:none}#machine-panel[hidden]{display:none!important}#machine-title{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:800;gap:5px;margin-bottom:5px;color:#ffe0a2}#machine-title button{padding:4px 7px;font-size:11px}#machine-groups{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}#machine-groups section{min-width:0;background:#1a3347;border-radius:8px;padding:5px;display:grid;grid-template-columns:1fr 1fr;gap:4px}#machine-groups small{grid-column:span 2;color:#c9deeb;font-size:10px;text-align:center}#machine-groups button{min-width:0;padding:7px 2px;font-size:11px;font-weight:750;border-color:#64879c;touch-action:none}#machine-groups button.pressed{background:#e0a748;color:#16222b;border-color:#ffe2a2}#view.machine-mode #controls{display:none}#view.machine-mode #bomb-panel{top:85px;bottom:auto;max-width:40%}@media(max-width:720px){#machine-panel{left:4px;right:4px;bottom:36px;padding:5px}#machine-groups{gap:3px}#machine-groups section{gap:2px;padding:3px}#machine-groups button{font-size:10px;padding:6px 1px}#machine-title{font-size:10px}}
+#machine-panel{position:absolute;left:12px;right:12px;bottom:42px;z-index:6;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;gap:10px;user-select:none}
+#machine-panel[hidden]{display:none!important}
+.machine-stick-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;color:#f5f8fa;text-shadow:0 1px 4px #000c}
+.machine-stick-label{font-size:13px;font-weight:800;line-height:1.1}
+.machine-stick-hint{font-size:10px;font-weight:600;color:#e0eaf0;line-height:1.1}
+.machine-stick{width:clamp(88px,15vw,122px);aspect-ratio:1;position:relative;border-radius:50%;border:2px solid #dae4ed92;background:radial-gradient(circle,#375369aa 0%,#142a3cd9 73%,#101e2bea 100%);box-shadow:0 3px 12px #0005,inset 0 0 0 6px #ffffff0b;pointer-events:auto;touch-action:none;cursor:grab;overflow:hidden}
+.machine-stick:active{cursor:grabbing}
+.machine-stick:focus-visible{outline:2px solid #ffd792;outline-offset:3px}
+.stick-dir{position:absolute;line-height:1;font-size:12px;font-weight:bold;color:#c4d4dc;pointer-events:none}
+.stick-dir.n{left:50%;top:7px;transform:translateX(-50%)}.stick-dir.s{left:50%;bottom:7px;transform:translateX(-50%)}.stick-dir.w{left:7px;top:50%;transform:translateY(-50%)}.stick-dir.e{right:7px;top:50%;transform:translateY(-50%)}
+.stick-knob{position:absolute;left:50%;top:50%;width:39%;height:39%;border-radius:50%;transform:translate(-50%,-50%);background:linear-gradient(145deg,#f9d78a,#cc9031);border:2px solid #ffe5b3;box-shadow:0 3px 9px #0008;pointer-events:none}
+.machine-stick.is-active .stick-knob{background:linear-gradient(145deg,#ffe8ad,#eab04c)}
+#view.machine-mode #controls{display:none}#view.machine-mode #bomb-panel{top:85px;bottom:auto;max-width:40%}
+@media(max-width:720px){#machine-panel{left:5px;right:5px;bottom:34px;gap:4px}.machine-stick{width:clamp(72px,18vw,104px)}.machine-stick-label{font-size:11px}.machine-stick-hint{font-size:9px}.stick-dir{font-size:10px}}
 #bomb-panel{position:absolute;right:14px;bottom:74px;z-index:6;min-width:198px;max-width:48%;background:#112535e8;border:2px solid #ff745f;border-radius:15px;padding:9px 11px;box-shadow:0 6px 22px #0008;text-align:center;pointer-events:auto}
 #bomb-panel[hidden]{display:none!important}
 #bomb-label{font-weight:800;font-size:14px;margin-bottom:7px;color:#fff0d7}
 #detonate{width:100%;background:#ed352b;color:white;border:2px solid #ffb2a0;border-radius:11px;font-size:19px;font-weight:900;padding:13px 10px;min-height:54px;box-shadow:0 4px 0 #7b201b;touch-action:manipulation}
 #detonate:disabled{background:#344957;border-color:#56707d;box-shadow:none;color:#aebfc8;cursor:default;opacity:1}
 #bomb-guide{font-size:11px;margin-top:7px;color:#d2e6ed;line-height:1.35}#controls{display:none;position:absolute;left:8px;bottom:55px;gap:5px}#controls button{background:#203f56c8;min-width:42px}#loading{position:absolute;inset:0;display:grid;place-items:center;background:#0d1923;z-index:9;padding:16px;text-align:center}label{font-size:13px;color:#c6dde9;display:block;margin:10px 0 4px}select{width:100%}#stats{font-size:13px;line-height:1.7}#stats strong{color:#ffc573}#help{font-size:12px;color:#a9c3d5;padding:4px 10px}@media(max-width:720px){header{padding:7px 8px;gap:7px}header b{font-size:15px}header small{font-size:11px}aside{width:162px;max-width:43vw;padding:7px}#camera-tools{left:5px;gap:4px}#camera-tools button{min-width:66px;padding:8px 5px;font-size:11px}#bomb-panel{right:7px;bottom:55px;max-width:60%;min-width:160px;padding:7px}#detonate{font-size:16px;min-height:47px;padding:8px}#bomb-label{font-size:12px}#bomb-guide{font-size:10px}#tools{grid-template-columns:1fr}#tools button{padding:6px 3px}#hud{left:5px;top:6px;padding:7px;font-size:11px;max-width:200px}#hud strong{font-size:13px}#controls{display:flex}#help{display:none}#target{font-size:11px;bottom:5px}}
-</style></head><body><div id="app"><header><b>🏗️ ビル解体マスター</b><small>壊して、分別して、会社を育てる</small><span id="money">資金 ¥0</span><span id="company">会社 Lv.1</span></header><div id="main"><div id="view"><div id="loading">3D現場を準備中…</div><div id="hud"><strong id="mission">物置解体</strong><div id="status">部材を選んで長押しで解体</div><div id="progress"><div id="bar"></div></div><div id="counts"></div></div><div id="toast"></div><div id="camera-tools"><button type="button" id="camera-top" title="建物の上を見る">⬆ 上を見る</button><button type="button" id="camera-all" title="建物全体を表示">▣ 全体</button><button type="button" id="camera-low" title="低い場所を見る">⬇ 下を見る</button></div><div id="bomb-panel" hidden><div id="bomb-label">🧲 粘着爆弾　設置：0個</div><button type="button" id="detonate" disabled>💥 起爆する</button><div id="bomb-guide">建物をタップして投げる → くっついたら起爆</div></div><div id="machine-panel" hidden><div id="machine-title"><span id="machine-status">重機操作</span><button id="machine-focus" type="button">重機を見る</button><button id="machine-return" type="button">戻す</button></div><div id="machine-groups"><section><small>走行・車体</small><button id="mc-forward">▲ 前進</button><button id="mc-back">▼ 後退</button><button id="mc-left">↶ 左旋回</button><button id="mc-right">↷ 右旋回</button><small>運転席</small><button id="mc-slewleft">左回転</button><button id="mc-slewright">右回転</button></section><section><small>アーム</small><button id="mc-up">⬆ 上げる</button><button id="mc-down">⬇ 下げる</button><button id="mc-extend">伸ばす</button><button id="mc-retract">縮める</button><button id="mc-wireup">巻き上げ</button><button id="mc-wiredown">巻き下げ</button></section><section><small id="machine-work-label">鉄球を揺らす</small><button id="mc-push">前に振る</button><button id="mc-pull">後ろに振る</button><button id="mc-swingleft">左に振る</button><button id="mc-swingright">右に振る</button><small>長押しで操作</small><button id="mc-brake" style="grid-column:span 2">■ 停止</button></section></div></div><div id="target">🔨 タップで叩く ｜ 🌀 長押しで穴あけ ｜ 💣 指を離して投げる</div><div id="controls"><button id="left">◀</button><button id="up">▲</button><button id="down">▼</button><button id="right">▶</button></div></div><aside><h3>現在の現場</h3><p id="stage-info"></p><p id="next-preview"></p><h3>道具</h3><div id="tools"></div><h3>作業</h3><div class="actions"><button id="recycle">🧹 がれきを回収・売却</button><button id="highlight">🔍 支持部材を表示</button><button id="focus">🎯 建物を正面から見る</button><button id="nextstage" hidden>➡ 次の現場へ</button><button id="newsite">↻ 現場をやり直す</button><button id="resetall">⚠️ 最初から始める</button><button id="save">💾 保存する</button></div><h3>会社と現場</h3><div id="stats"></div><p>柱・梁・床は互いにつながっている。支えを失うと残った部材へ負荷が移り、限界を超えた部分が傾いたり崩れたりする。がれきは細かな立体の破片として落ち、地面に残る。車・木・柵・街灯も解体できる。</p><p id="help">PC: 空いている場所をドラッグで視点回転、右ドラッグで視点移動、ホイールでズーム、WASDで平行移動、Q/Eで高さ移動。重機選択時はWASDで走行、J/Lで旋回、I/Kでアーム、U/Oで伸縮、↑↓でワイヤー、F/Hで左右、Space/Rで前後、Bで停止。iPad: 1本指でドラッグすると画面を平行移動。2本指を同じ間隔でスワイプすると視点回転。指を広げると見たい場所へ拡大、閉じると縮小。タップ・長押しで解体。左の「上を見る」「全体」「下を見る」も利用できる。</p></aside></div></div>
+</style></head><body><div id="app"><header><b>🏗️ ビル解体マスター</b><small>壊して、分別して、会社を育てる</small><span id="money">資金 ¥0</span><span id="company">会社 Lv.1</span></header><div id="main"><div id="view"><div id="loading">3D現場を準備中…</div><div id="hud"><strong id="mission">物置解体</strong><div id="status">部材を選んで長押しで解体</div><div id="progress"><div id="bar"></div></div><div id="counts"></div></div><div id="toast"></div><div id="camera-tools"><button type="button" id="camera-top" title="建物の上を見る">⬆ 上を見る</button><button type="button" id="camera-all" title="建物全体を表示">▣ 全体</button><button type="button" id="camera-low" title="低い場所を見る">⬇ 下を見る</button></div><div id="bomb-panel" hidden><div id="bomb-label">🧲 粘着爆弾　設置：0個</div><button type="button" id="detonate" disabled>💥 起爆する</button><div id="bomb-guide">建物をタップして投げる → くっついたら起爆</div></div><div id="machine-panel" hidden>
+ <div class="machine-stick-wrap"><span class="machine-stick-label">車体</span><div id="drive-stick" class="machine-stick" role="group" aria-label="車体レバー：前後移動・旋回" tabindex="0"><span class="stick-dir n">▲</span><span class="stick-dir s">▼</span><span class="stick-dir w">↶</span><span class="stick-dir e">↷</span><span id="drive-knob" class="stick-knob"></span></div><span class="machine-stick-hint">前後・旋回</span></div>
+ <div class="machine-stick-wrap"><span id="tool-stick-label" class="machine-stick-label">先端工具</span><div id="tool-stick" class="machine-stick" role="group" aria-label="先端レバー：上下・左右" tabindex="0"><span class="stick-dir n">▲</span><span class="stick-dir s">▼</span><span class="stick-dir w">◀</span><span class="stick-dir e">▶</span><span id="tool-knob" class="stick-knob"></span></div><span class="machine-stick-hint">上下・左右</span></div>
+</div><div id="target">🔨 タップで叩く ｜ 🌀 長押しで穴あけ ｜ 💣 指を離して投げる</div><div id="controls"><button id="left">◀</button><button id="up">▲</button><button id="down">▼</button><button id="right">▶</button></div></div><aside><h3>現在の現場</h3><p id="stage-info"></p><p id="next-preview"></p><h3>道具</h3><div id="tools"></div><h3>作業</h3><div class="actions"><button id="recycle">🧹 がれきを回収・売却</button><button id="highlight">🔍 支持部材を表示</button><button id="focus">🎯 建物を正面から見る</button><button id="nextstage" hidden>➡ 次の現場へ</button><button id="newsite">↻ 現場をやり直す</button><button id="resetall">⚠️ 最初から始める</button><button id="save">💾 保存する</button></div><h3>会社と現場</h3><div id="stats"></div><p>柱・梁・床は互いにつながっている。支えを失うと残った部材へ負荷が移り、限界を超えた部分が傾いたり崩れたりする。がれきは細かな立体の破片として落ち、地面に残る。車・木・柵・街灯も解体できる。</p><p id="help">PC: 空いている場所をドラッグで視点回転、右ドラッグで視点移動、ホイールでズーム、WASDで平行移動、Q/Eで高さ移動。重機選択時は左レバーで走行・旋回、右レバーで先端を上下左右に操作。PCではWASDと矢印キー。iPad: 1本指でドラッグすると画面を平行移動。2本指を同じ間隔でスワイプすると視点回転。指を広げると見たい場所へ拡大、閉じると縮小。タップ・長押しで解体。左の「上を見る」「全体」「下を見る」も利用できる。</p></aside></div></div>
 <script>
 window.addEventListener('error',function(e){const n=document.getElementById('loading');if(n){n.textContent='3D現場の起動に失敗しました。再読み込みしてね。';n.style.color='#ffbe95';}},true);
 setTimeout(function(){const n=document.getElementById('loading');if(n){n.innerHTML='3D現場の読み込みに失敗しました。<button onclick="location.reload()">再読み込み</button>';n.style.color='#ffbe95';}},12000);
@@ -661,7 +677,7 @@ function refreshTools(){
   b.onclick=()=>{
    if(!save.owned.includes(i)){if(save.money<tool[1])return toast('資金が足りない');save.money-=tool[1];save.owned.push(i)}
    save.tool=i;held=false;refreshTools();updateHud();
-   $('target').textContent=i===0?'🔨 タップした場所だけ削り、穴を広げる':i===1?'🌀 長押しで高速穴あけ。押した場所だけ連続で削る':i===2?'💣 画面をタップすると投げる。接触した場所で起爆':i===3?'🧲 画面をタップして投げ、くっつけたら赤い起爆ボタン': '重機を操縦して先端を建物に接触させる';
+   $('target').textContent=i===0?'🔨 タップした場所だけ削り、穴を広げる':i===1?'🌀 長押しで高速穴あけ。押した場所だけ連続で削る':i===2?'💣 画面をタップすると投げる。接触した場所で起爆':i===3?'🧲 画面をタップして投げ、くっつけたら赤い起爆ボタン': '左レバーで車体、右レバーで先端を操作';
    saveGame();
   };
   box.appendChild(b);
@@ -1042,19 +1058,55 @@ for(let direction of ['left','right','up','down']){let b=$(direction);b.addEvent
 // Operable game machines: a tracked chassis, independent turret, telescoping boom,
 // and either a contact tool or a gravity-driven suspended game ball.
 let machine=null;
-const machineHeld=new Set();
-const machineBindings={forward:'w',back:'s',left:'a',right:'d',slewleft:'j',slewright:'l',up:'i',down:'k',extend:'u',retract:'o',wireup:'arrowup',wiredown:'arrowdown',push:' ',pull:'r',swingleft:'f',swingright:'h',brake:'b'};
 const machineCylinder=new THREE.CylinderGeometry(.5,.5,1,12),machineSphere=new THREE.SphereGeometry(1,20,14);
-function machineInput(k){return machineHeld.has(k)||!!keys[machineBindings[k]]}
+const sticks={drive:{x:0,y:0,id:null},tool:{x:0,y:0,id:null}};
+function stickAxes(x,y){
+ const magnitude=Math.hypot(x,y);if(magnitude<=.09)return {x:0,y:0};
+ const strength=(Math.min(1,magnitude)-.09)/.91;
+ return {x:x/magnitude*strength,y:y/magnitude*strength};
+}
+function showStick(name,x,y){
+ const pad=$(name+'-stick'),knob=$(name+'-knob'),rect=pad.getBoundingClientRect();
+ const reach=Math.max(0,Math.min(rect.width,rect.height)*.30);
+ knob.style.transform='translate(-50%,-50%) translate('+x*reach+'px,'+-y*reach+'px)';
+}
+function releaseStick(name,id=null){
+ const s=sticks[name];if(id!==null&&s.id!==id)return;
+ const previous=s.id;s.id=null;s.x=0;s.y=0;showStick(name,0,0);
+ const pad=$(name+'-stick');pad.classList.remove('is-active');
+ if(previous!==null&&pad.hasPointerCapture?.(previous))pad.releasePointerCapture(previous);
+}
+function clearSticks(){releaseStick('drive');releaseStick('tool')}
+function bindStick(name){
+ const s=sticks[name],pad=$(name+'-stick');
+ function move(e){
+  if(s.id!==e.pointerId)return;
+  e.preventDefault();e.stopPropagation();
+  const rect=pad.getBoundingClientRect(),reach=Math.max(1,Math.min(rect.width,rect.height)*.30);
+  let x=(e.clientX-rect.left-rect.width*.5)/reach,y=-(e.clientY-rect.top-rect.height*.5)/reach;
+  const mag=Math.hypot(x,y);if(mag>1){x/=mag;y/=mag}
+  Object.assign(s,stickAxes(x,y));showStick(name,x,y);
+ }
+ pad.addEventListener('pointerdown',e=>{
+  if(!machine||s.id!==null||e.button>0)return;
+  e.preventDefault();e.stopPropagation();s.id=e.pointerId;
+  pad.setPointerCapture(e.pointerId);pad.classList.add('is-active');move(e);
+ });
+ pad.addEventListener('pointermove',move);
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(type,e=>{if(s.id!==e.pointerId)return;e.stopPropagation();releaseStick(name,e.pointerId)});
+}
+function machineAxes(){
+ const key=(positive,negative)=>(keys[positive]?1:0)-(keys[negative]?1:0);
+ const combine=(s,x,y)=>s.id!==null?{x:s.x,y:s.y}:stickAxes(x,y);
+ return {drive:combine(sticks.drive,key('d','a'),key('w','s')),tool:combine(sticks.tool,key('arrowright','arrowleft'),key('arrowup','arrowdown'))};
+}
 function removeMachine(){
  if(machine){
   for(const m of [machine.root,machine.head,machine.cable])if(m)scene.remove(m);
   for(const m of machine.mats.values())m.dispose();
   machine=null;
  }
- machineHeld.clear();
- for(const name of Object.keys(machineBindings))$('mc-'+name).classList.remove('pressed');
- $('machine-panel').hidden=true;view.classList.remove('machine-mode');
+ clearSticks();$('machine-panel').hidden=true;view.classList.remove('machine-mode');
 }
 function newMachine(mode){
  const root=new THREE.Group(),upper=new THREE.Group(),boom=new THREE.Group(),tip=new THREE.Object3D(),head=new THREE.Group(),mats=new Map();
@@ -1142,13 +1194,8 @@ function syncMachine(){
  if(!active){if(machine)removeMachine();return}
  if(!machine||machine.mode!==mode){removeMachine();newMachine(mode);focusMachine()}
  $('machine-panel').hidden=false;view.classList.add('machine-mode');
- const ball=mode===7;
- $('machine-work-label').textContent=ball?'鉄球を揺らす':'先端工具の操作';
- $('mc-push').textContent=ball?'前に振る':'押し込む';$('mc-pull').textContent=ball?'後ろに振る':'引き戻す';
- $('mc-swingleft').textContent=ball?'左に振る':'工具を左へ';$('mc-swingright').textContent=ball?'右に振る':'工具を右へ';
- $('mc-wireup').textContent=ball?'巻き上げ':'工具を上へ';$('mc-wiredown').textContent=ball?'巻き下げ':'工具を下へ';
- $('machine-status').textContent=TOOLS[mode][0]+' ｜ 操縦モード';
- $('target').textContent='操作ボタンを長押しして重機を操縦。1本指移動・2本指回転・ピンチも使える。';
+ $('tool-stick-label').textContent=mode===7?'鉄球':'先端工具';
+ $('target').textContent='左レバー：車体を動かす　右レバー：'+(mode===7?'鉄球を上下左右に振る':'先端を上下左右に動かす')+'。';
 }
 function packMachine(){
  const m=machine;if(!m)return null;
@@ -1158,7 +1205,7 @@ function restoreMachine(saved){
  const m=machine;if(!m||saved?.mode!==m.mode)return;
  if(Array.isArray(saved.p)&&saved.p.length===3&&saved.p.every(Number.isFinite))m.root.position.fromArray(saved.p);
  for(const [key,old] of [['yaw','yaw'],['slew','slew'],['elev','elev'],['boomLength','len'],['rope','rope'],['side','side'],['toolY','toolY'],['thrust','thrust']])if(Number.isFinite(saved[old]))m[key]=saved[old];
- m.elev=THREE.MathUtils.clamp(m.elev,-.15,1.32);m.boomLength=THREE.MathUtils.clamp(m.boomLength,m.baseLength*.75,m.mode===7?23:12);m.rope=THREE.MathUtils.clamp(m.rope,.8,9);
+ m.elev=THREE.MathUtils.clamp(m.elev,-.15,1.32);m.boomLength=THREE.MathUtils.clamp(m.boomLength,m.baseLength*.75,m.mode===7?23:m.mode===4?6:m.mode===5?10:16);m.rope=THREE.MathUtils.clamp(m.rope,.8,9);
  m.lastAnchor=machinePose(m);
  if(Array.isArray(saved.ball)&&saved.ball.every(Number.isFinite))m.ballPos.fromArray(saved.ball);else m.ballPos.copy(m.lastAnchor).add(new THREE.Vector3(0,-m.rope,0));
  if(Array.isArray(saved.vel)&&saved.vel.every(Number.isFinite))m.ballVel.fromArray(saved.vel);
@@ -1236,20 +1283,27 @@ function toolContacts(m,pos,vel,active){
 }
 function updateMachine(dt){
  const m=machine;if(!m||dt<=0)return;
- const signed=(a,b)=>(machineInput(a)?1:0)-(machineInput(b)?1:0);
- const brake=machineInput('brake');
- const drive=brake?0:signed('forward','back'),turn=brake?0:signed('right','left');
+ const {drive,tool}=machineAxes(),brake=!!keys.b;
+ const power=brake?0:drive.y,turn=brake?0:drive.x,tipX=brake?0:tool.x,tipY=brake?0:tool.y;
  const speed=m.mode===4?3.1:m.mode===7?2.2:2.7;
- m.driveSpeed=THREE.MathUtils.lerp(m.driveSpeed,drive*speed,Math.min(1,dt*(brake?14:5)));
+ m.driveSpeed=THREE.MathUtils.lerp(m.driveSpeed,power*speed,Math.min(1,dt*(power===0?12:5)));
+ if(Math.abs(m.driveSpeed)<.015&&power===0)m.driveSpeed=0;
  m.yaw+=turn*dt*1.02;
  const ahead=new THREE.Vector3(Math.sin(m.yaw),0,Math.cos(m.yaw)),next=m.root.position.clone().addScaledVector(ahead,m.driveSpeed*dt);
  if(canDrive(m,next))m.root.position.copy(next);else m.driveSpeed=0;
  if(!brake){
-  m.slew+=signed('slewright','slewleft')*dt*.82;
-  m.elev=THREE.MathUtils.clamp(m.elev+signed('up','down')*dt*.52,-.14,1.34);
-  const max=m.mode===7?23:m.mode===4?6:m.mode===5?10:12;
-  m.boomLength=THREE.MathUtils.clamp(m.boomLength+signed('extend','retract')*dt*2.0,m.baseLength*.76,max);
-  if(m.mode===7)m.rope=THREE.MathUtils.clamp(m.rope+signed('wiredown','wireup')*dt*1.7,.85,9);
+  m.slew+=tipX*dt*.90;
+  const max=m.mode===7?23:m.mode===4?6:m.mode===5?10:16;
+  // One vertical lever coordinates the boom and its extension automatically.
+  if(tipY>0){
+   m.elev=Math.min(1.29,m.elev+tipY*dt*.65);
+   if(m.elev>.78)m.boomLength=Math.min(max,m.boomLength+tipY*dt*2.5);
+   if(m.mode===7)m.rope=Math.max(1.1,m.rope-tipY*dt*.55);
+  }else if(tipY<0){
+   m.elev=Math.max(-.14,m.elev+tipY*dt*.65);
+   if(m.boomLength>m.baseLength&&m.elev>.35)m.boomLength=Math.max(m.baseLength,m.boomLength+tipY*dt*2.5);
+   if(m.mode===7)m.rope=Math.min(5,m.rope-tipY*dt*.55);
+  }
  }
  const anchor=machinePose(m),forward=new THREE.Vector3(Math.sin(m.yaw+m.slew),0,Math.cos(m.yaw+m.slew)),right=new THREE.Vector3(forward.z,0,-forward.x);
  if(m.mode===7){
@@ -1259,7 +1313,7 @@ function updateMachine(dt){
    const pivot=start.clone().lerp(anchor,(j+1)/count);
    if(brake)m.ballVel.multiplyScalar(Math.exp(-6*step));
    m.ballVel.y-=13*step;
-   if(!brake)m.ballVel.addScaledVector(forward,signed('push','pull')*step*11).addScaledVector(right,signed('swingright','swingleft')*step*11);
+   if(!brake)m.ballVel.addScaledVector(forward,tipY*step*5.5).addScaledVector(right,tipX*step*6.5);
    m.ballVel.multiplyScalar(Math.pow(.992,step*60));
    m.ballVel.clampLength(0,18);m.ballPos.addScaledVector(m.ballVel,step);
    const rope=m.ballPos.clone().sub(pivot);if(rope.lengthSq()<.0001)rope.set(0,-1,0);
@@ -1270,30 +1324,18 @@ function updateMachine(dt){
   }
   m.head.position.copy(m.ballPos);positionCable(m,anchor);
  }else{
-  if(!brake){
-   m.thrust=THREE.MathUtils.clamp(m.thrust+signed('push','pull')*dt*1.75,-.45,1.45);
-   m.side=THREE.MathUtils.clamp(m.side+signed('swingright','swingleft')*dt*1.25,-1.25,1.25);
-   m.toolY=THREE.MathUtils.clamp(m.toolY+signed('wireup','wiredown')*dt*1.15,-1.6,1.5);
-  }
   const pos=anchor.clone().addScaledVector(forward,m.thrust).addScaledVector(right,m.side);pos.y=Math.max(m.radius+.08,pos.y+m.toolY);
   const vel=m.lastHead?pos.clone().sub(m.lastHead).divideScalar(dt):new THREE.Vector3();
-  const active=!brake&&(machineInput('push')||machineInput('pull')||machineInput('wiredown')||machineInput('wireup')||vel.length()>.55);
+  const active=!brake&&(Math.hypot(tipX,tipY)>.08||Math.abs(power)>.08||vel.length()>.55);
   toolContacts(m,pos,vel,active);m.head.position.copy(pos);m.head.rotation.y=m.yaw+m.slew;
-  if(m.jaws)for(let j=0;j<m.jaws.length;j++)m.jaws[j].rotation.z=(j===0?-1:1)*(machineInput('push')?.08:.36);
+  if(m.jaws)for(let j=0;j<m.jaws.length;j++)m.jaws[j].rotation.z=(j===0?-1:1)*(active?.08:.36);
   m.lastHead=pos.clone();
  }
  m.lastAnchor=anchor.clone();
- if(frame%8===0)$('machine-status').textContent=TOOLS[m.mode][0]+' ｜ '+(m.mode===7?'球速 '+m.ballVel.length().toFixed(1)+'m/s':'アーム '+m.boomLength.toFixed(1)+'m');
 }
-for(const action of Object.keys(machineBindings)){
- const button=$('mc-'+action);
- const release=()=>{machineHeld.delete(action);button.classList.remove('pressed')};
- button.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();button.setPointerCapture(e.pointerId);machineHeld.add(action);button.classList.add('pressed')});
- for(const name of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(name,release);
-}
-window.addEventListener('blur',()=>{machineHeld.clear();keys={};for(const action of Object.keys(machineBindings))$('mc-'+action).classList.remove('pressed')});
-$('machine-focus').onclick=focusMachine;
-$('machine-return').onclick=()=>{resetMachinePosition();focusMachine();saveGame()};
+bindStick('drive');bindStick('tool');
+window.addEventListener('blur',()=>{clearSticks();keys={}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearSticks();keys={}}});
 function goNextStage(){
  if(removed!==total||rubble.length!==0||fineDustCount!==0||stage+1>=campaign.stages.length)return;
  const next=stage+1;
