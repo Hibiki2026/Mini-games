@@ -199,50 +199,61 @@ function previewTrajectory(pieces){
  return {recovered,trace,events};
 }
 function generateCourse(){
- // Generation must finish synchronously on older iPads. Verify only a small
- // number of trajectories, never thousands of nested 1200-frame simulations.
- const old=state.placed;
- const trace=previewTrajectory([]);
- const potential=trace.trace.filter((p,i)=>i%3===0&&p.t>.2&&p.t<3.3&&p.x>100&&p.x<W-100&&p.y>100&&p.y<H-80);
- const used=new Set();
- const choices=[];
+ const baseline=previewTrajectory([]);
+ const sample=(tr,start,end,skip)=>tr.trace.filter((p,i)=>i%skip===0&&p.t>start&&p.t<end&&p.x>90&&p.x<W-80&&p.y>90&&p.y<H-60);
  const cell=p=>({x:Math.round(p.x/STEP),y:Math.round(p.y/STEP)});
- function insert(out,type,p,rot=0){
-  const c=cell(p),key=c.x+':'+c.y;
-  if(c.x<2||c.x>MAXX-2||c.y<2||c.y>MAXY-2||used.has(key))return false;
-  used.add(key);out.push({type,x:c.x,y:c.y,rot});return true;
+ const valid=(p,all)=>p.x>=2&&p.x<MAXX&&p.y>=2&&p.y<MAXY&&!all.some(q=>q.x===p.x&&q.y===p.y);
+ let best=null;
+ let trials=0;
+ // Three-device course: actual collisions must be booster -> multiplier -> collector.
+ const starts=sample(baseline,.18,1.3,4).slice(0,12);
+ outer:for(const st of starts){
+  const booster={type:'booster',...cell(st),rot:0};if(!valid(booster,[]))continue;
+  const first=previewTrajectory([booster]);trials++;
+  const firstHit=first.events.find(e=>e.key.endsWith('_booster'));if(!firstHit)continue;
+  const middles=sample(first,firstHit.t+.15,firstHit.t+2.2,4).slice(0,14);
+  for(const mp of middles){
+   const mid={type:'multiplier',...cell(mp),rot:0};if(!valid(mid,[booster]))continue;
+   const second=previewTrajectory([booster,mid]);trials++;
+   const secondHit=second.events.find(e=>e.key.endsWith('_multiplier')&&e.t>firstHit.t);
+   if(!secondHit)continue;
+   for(const ep of sample(second,secondHit.t+.1,secondHit.t+2.8,3).slice(0,15)){
+    const end={type:'collector',...cell(ep),rot:0};if(!valid(end,[booster,mid]))continue;
+    const pieces=[booster,mid,end],test=previewTrajectory(pieces);trials++;
+    if(test.recovered){best={pieces,verified:true};break outer;}
+   }
+   if(trials>110)break outer;
+  }
+  if(trials>110)break;
  }
- // An immediately recoverable course takes priority over a decorative one.
- for(let i=Math.floor(potential.length*.4);i<potential.length;i+=2){
-  const out=[];used.clear();
-  if(!insert(out,'collector',potential[i]))continue;
-  const tested=previewTrajectory(out);
-  if(tested.recovered){choices.push({pieces:out,verified:true});break;}
- }
- // Try to add an upstream booster and score ring when they still lead to recovery.
- if(choices.length){
-  const main=choices[0].pieces;
-  for(const sample of potential.slice(0,20)){
-   const candidate=[{type:'booster',...cell(sample),rot:0},...main];
-   if(candidate[0].x===main[0].x&&candidate[0].y===main[0].y)continue;
-   const one=previewTrajectory(candidate);
-   if(!one.recovered)continue;
-   const firstHit=one.events.find(e=>e.key.endsWith('_booster'));
-   if(!firstHit)continue;
-   choices.unshift({pieces:candidate,verified:true});
-   break;
+ // A two-device verified route is better than a decorative non-working course.
+ if(!best){
+  for(const st of starts){
+   const booster={type:'booster',...cell(st),rot:0};if(!valid(booster,[]))continue;
+   const first=previewTrajectory([booster]);
+   const h=first.events.find(e=>e.key.endsWith('_booster'));if(!h)continue;
+   for(const ep of sample(first,h.t+.13,h.t+3.4,3).slice(0,18)){
+    const end={type:'collector',...cell(ep),rot:0};if(!valid(end,[booster]))continue;
+    const pieces=[booster,end];
+    if(previewTrajectory(pieces).recovered){best={pieces,verified:true};break;}
+   }
+   if(best)break;
   }
  }
- // A safe deterministic fallback is always available even for extreme settings.
- if(!choices.length){
-  const out=[{type:'collector',x:5,y:3,rot:0}];
-  choices.push({pieces:out,verified:previewTrajectory(out).recovered});
+ // Safety-net: direct collector placed on verified baseline trajectory.
+ if(!best){
+  for(const ep of sample(baseline,.3,2.8,3)){
+   const end={type:'collector',...cell(ep),rot:0};if(!valid(end,[]))continue;
+   if(previewTrajectory([end]).recovered){best={pieces:[end],verified:true};break;}
+  }
  }
- const chosen=choices[0];
- snapshot();state.placed=chosen.pieces.map(p=>({...p}));balls=[];auto=false;renderUI();save();
+ if(!best){best={pieces:[{type:'collector',x:5,y:3,rot:0}],verified:false};}
+ snapshot();
+ state.placed=best.pieces.map(p=>({...p}));
+ balls=[];auto=false;renderUI();save();
  window.Pitagora3D?.showGenerated?.(state.placed);
- generatedTrial=chosen.verified;
- toast((chosen.verified?'✓ 回収ルートの試走確認済み。':'コース生成完了。')+' ボールを発射するよ');
+ generatedTrial=best.verified;
+ toast(best.verified?'物理試走で回収できた装置を設置！ 自動で発射するよ':'発射地点の近くにコースを作ったよ');
  fire();
 }
 el('generate').onclick=generateCourse;
