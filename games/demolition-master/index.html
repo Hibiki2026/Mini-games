@@ -27,7 +27,7 @@
 </style></head><body><div id="app"><header><b>🏗️ ビル解体マスター</b><small>壊して、分別して、会社を育てる</small><span id="money">資金 ¥0</span><span id="company">会社 Lv.1</span></header><div id="main"><div id="view"><div id="loading">3D現場を準備中…</div><div id="hud"><strong id="mission">物置解体</strong><div id="status">部材を選んで長押しで解体</div><div id="progress"><div id="bar"></div></div><div id="counts"></div></div><div id="toast"></div><div id="camera-tools"><button type="button" id="camera-top" title="建物の上を見る">⬆ 上を見る</button><button type="button" id="camera-all" title="建物全体を表示">▣ 全体</button><button type="button" id="camera-low" title="低い場所を見る">⬇ 下を見る</button></div><div id="bomb-panel" hidden><div id="bomb-label">🧲 粘着爆弾　設置：0個</div><button type="button" id="detonate" disabled>💥 起爆する</button><div id="bomb-guide">建物をタップして投げる → くっついたら起爆</div></div><div id="machine-panel" hidden>
  <div class="machine-stick-wrap"><span class="machine-stick-label">車体</span><div id="drive-stick" class="machine-stick" role="group" aria-label="車体レバー：画面の上下左右へ移動" tabindex="0"><span class="stick-dir n">▲</span><span class="stick-dir s">▼</span><span class="stick-dir w">◀</span><span class="stick-dir e">▶</span><span id="drive-knob" class="stick-knob"></span></div><span class="machine-stick-hint">上下左右へ移動</span></div>
  <div class="machine-stick-wrap"><span id="tool-stick-label" class="machine-stick-label">先端工具</span><div id="tool-stick" class="machine-stick" role="group" aria-label="先端レバー：上下・左右" tabindex="0"><span class="stick-dir n">▲</span><span class="stick-dir s">▼</span><span class="stick-dir w">◀</span><span class="stick-dir e">▶</span><span id="tool-knob" class="stick-knob"></span></div><span class="machine-stick-hint">上下・左右</span></div>
-</div><div id="target">🔨 タップで叩く ｜ 🌀 長押しで穴あけ ｜ 💣 指を離して投げる</div><div id="controls"><button id="left">◀</button><button id="up">▲</button><button id="down">▼</button><button id="right">▶</button></div></div><aside><h3>現在の現場</h3><p id="stage-info"></p><p id="next-preview"></p><h3>道具</h3><div id="tools"></div><h3>作業</h3><div class="actions"><button id="recycle">🧹 がれきを回収・売却</button><button id="highlight">🔍 支持部材を表示</button><button id="focus">🎯 建物を正面から見る</button><button id="nextstage" hidden>➡ 次の現場へ</button><button id="newsite">↻ 現場をやり直す</button><button id="resetall">⚠️ 最初から始める</button><button id="save">💾 保存する</button></div><h3>会社と現場</h3><div id="stats"></div><p>柱・梁・床は互いにつながっている。支えを失うと残った部材へ負荷が移り、限界を超えた部分が傾いたり崩れたりする。がれきは細かな立体の破片として落ち、地面に残る。車・木・柵・街灯も解体できる。</p><p id="help">PC: 空いている場所をドラッグで視点回転、右ドラッグで視点移動、ホイールでズーム、WASDで平行移動、Q/Eで高さ移動。重機選択時は左レバーで画面の方向へ走行、右レバーで先端を上下左右に操作。PCではWASDと矢印キー。iPad: 1本指でドラッグすると画面を平行移動。2本指を同じ間隔でスワイプすると視点回転。指を広げると見たい場所へ拡大、閉じると縮小。タップ・長押しで解体。左の「上を見る」「全体」「下を見る」も利用できる。</p></aside></div></div>
+</div><div id="target">🔨 タップで叩く ｜ 🌀 長押しで穴あけ ｜ 💣 指を離して投げる</div><div id="controls"><button id="left">◀</button><button id="up">▲</button><button id="down">▼</button><button id="right">▶</button></div></div><aside><h3>現在の現場</h3><p id="stage-info"></p><p id="next-preview"></p><h3>道具</h3><div id="tools"></div><h3>作業</h3><div class="actions"><button id="recycle">🧹 がれきを回収・売却</button><button id="highlight">🔍 支持部材を表示</button><button id="focus">🎯 建物を正面から見る</button><button id="nextstage" hidden>➡ 次の現場へ</button><button id="newsite">↻ 現場をやり直す</button><button id="resetall">⚠️ 最初から始める</button><button id="save">💾 保存する</button></div><h3>会社と現場</h3><div id="stats"></div><p>柱・梁・床は互いにつながっている。支えを失うと残った部材へ負荷が移り、限界を超えた部分が傾いたり崩れたりする。がれきは細かな立体の破片として落ち、地面に残る。車・木・柵・街灯も解体できる。</p><p id="help">PC: 空いている場所をドラッグで視点回転、右ドラッグで視点移動、ホイールでズーム、WASDで平行移動、Q/Eで高さ移動。重機選択時は左レバーで画面の方向へ走行、右レバーで先端を直接上下左右に操作。PCではWASDと矢印キー。iPad: 1本指でドラッグすると画面を平行移動。2本指を同じ間隔でスワイプすると視点回転。指を広げると見たい場所へ拡大、閉じると縮小。タップ・長押しで解体。左の「上を見る」「全体」「下を見る」も利用できる。</p></aside></div></div>
 <script>
 window.addEventListener('error',function(e){const n=document.getElementById('loading');if(n){n.textContent='3D現場の起動に失敗しました。再読み込みしてね。';n.style.color='#ffbe95';}},true);
 setTimeout(function(){const n=document.getElementById('loading');if(n){n.innerHTML='3D現場の読み込みに失敗しました。<button onclick="location.reload()">再読み込み</button>';n.style.color='#ffbe95';}},12000);
@@ -1357,8 +1357,8 @@ function resetMachinePosition(){
  const m=machine;if(!m)return;
  const bounds=new THREE.Box3();for(const p of elements)if(!p.broken)bounds.expandByObject(p.mesh);
  const z=bounds.isEmpty()?siteCenter.z+siteRadius*.5:bounds.max.z;
- m.root.position.set(siteCenter.x,0,z+Math.cos(.66)*m.baseLength+2.2);m.yaw=Math.PI;m.slew=0;m.elev=.66;m.boomLength=m.baseLength;m.rope=m.mode===7?2.7:0;m.side=0;m.toolY=0;m.thrust=0;m.driveSpeed=0;m.driveGear=1;
- const anchor=machinePose(m);m.lastAnchor=anchor.clone();m.ballPos.copy(anchor).add(new THREE.Vector3(0,-m.rope,0));m.ballPos.y=Math.max(m.radius+.08,m.ballPos.y);m.ballVel.set(0,0,0);m.lastHead=null;m.rubbleMotion=null;m.cooldowns.clear();
+ m.root.position.set(siteCenter.x,0,z+Math.cos(.66)*m.baseLength+2.2);m.yaw=Math.PI;m.slew=0;m.elev=.66;m.boomLength=m.baseLength;m.rope=m.mode===7?2.7:0;m.side=0;m.toolY=0;m.thrust=0;m.driveSpeed=0;m.driveGear=1;m.driveHeading=null;m.ropeNominal=2.7;
+ const anchor=machinePose(m);m.lastAnchor=anchor.clone();m.ballPos.copy(anchor).add(new THREE.Vector3(0,-m.rope,0));m.ballPos.y=Math.max(m.radius+.08,m.ballPos.y);m.ballVel.set(0,0,0);m.lastHead=m.mode===7?null:anchor.clone();m.rubbleMotion=null;m.cooldowns.clear();
  m.head.position.copy(m.mode===7?m.ballPos:anchor);
  if(m.cable)positionCable(m,anchor);m.head.updateMatrixWorld(true);
 }
@@ -1374,35 +1374,43 @@ function syncMachine(){
  if(!machine||machine.mode!==mode){removeMachine();newMachine(mode);focusMachine()}
  $('machine-panel').hidden=false;view.classList.add('machine-mode');
  $('tool-stick-label').textContent=mode===7?'鉄球':'先端工具';
- $('target').textContent='左レバー：画面の方向に移動　右レバー：'+(mode===7?'鉄球を上下左右に振る':'先端を上下左右に動かす')+'。';
+ $('target').textContent='左レバー：車体を画面方向に移動　右レバー：'+(mode===7?'アームを上下左右に移動して鉄球を揺らす':'先端を直接上下左右に動かす')+'。';
 }
 function packMachine(){
  const m=machine;if(!m)return null;
- return {mode:m.mode,p:m.root.position.toArray(),yaw:m.yaw,slew:m.slew,elev:m.elev,len:m.boomLength,rope:m.rope,side:m.side,toolY:m.toolY,thrust:m.thrust,ball:m.ballPos.toArray(),vel:m.ballVel.toArray()};
+ return {mode:m.mode,p:m.root.position.toArray(),yaw:m.yaw,slew:m.slew,elev:m.elev,len:m.boomLength,rope:m.rope,ropeNominal:m.ropeNominal||2.7,side:0,toolY:0,thrust:0,ball:m.ballPos.toArray(),vel:m.ballVel.toArray()};
 }
 function restoreMachine(saved){
  const m=machine;if(!m||saved?.mode!==m.mode)return;
  if(Array.isArray(saved.p)&&saved.p.length===3&&saved.p.every(Number.isFinite))m.root.position.fromArray(saved.p);
  for(const [key,old] of [['yaw','yaw'],['slew','slew'],['elev','elev'],['boomLength','len'],['rope','rope'],['side','side'],['toolY','toolY'],['thrust','thrust']])if(Number.isFinite(saved[old]))m[key]=saved[old];
- m.elev=THREE.MathUtils.clamp(m.elev,-.15,1.32);m.boomLength=THREE.MathUtils.clamp(m.boomLength,m.baseLength*.75,m.mode===7?23:m.mode===4?6:m.mode===5?10:16);m.rope=THREE.MathUtils.clamp(m.rope,.8,9);
+ m.elev=THREE.MathUtils.clamp(m.elev,-.65,1.32);m.boomLength=THREE.MathUtils.clamp(m.boomLength,m.baseLength*.60,boomLimit(m));m.rope=THREE.MathUtils.clamp(m.rope,.8,9);
+ m.ropeNominal=THREE.MathUtils.clamp(Number.isFinite(saved.ropeNominal)?saved.ropeNominal:Math.max(2.7,m.rope),.8,5);
+ m.side=0;m.toolY=0;m.thrust=0;m.driveHeading=null;m.driveSpeed=0;
  m.lastAnchor=machinePose(m);m.driveGear=1;
  if(Array.isArray(saved.ball)&&saved.ball.every(Number.isFinite))m.ballPos.fromArray(saved.ball);else m.ballPos.copy(m.lastAnchor).add(new THREE.Vector3(0,-m.rope,0));
  if(Array.isArray(saved.vel)&&saved.vel.every(Number.isFinite))m.ballVel.fromArray(saved.vel);
- m.head.position.copy(m.mode===7?m.ballPos:m.lastAnchor);if(m.cable)positionCable(m,m.lastAnchor);m.lastHead=null;m.rubbleMotion=null;
+ m.head.position.copy(m.mode===7?m.ballPos:m.lastAnchor);m.head.rotation.y=m.mode===7?0:m.yaw+m.slew;if(m.cable)positionCable(m,m.lastAnchor);m.lastHead=m.mode===7?null:m.lastAnchor.clone();m.rubbleMotion=null;
 }
 function positionCable(m,anchor){
  const d=m.ballPos.clone().sub(anchor),length=Math.max(.01,d.length());
  m.cable.position.copy(anchor).addScaledVector(d,.5);m.cable.scale.set(.055,length,.055);m.cable.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
 }
 function canDrive(m,pos){
- const limit=siteRadius*.85+26;
- if(Math.abs(pos.x-siteCenter.x)>limit||Math.abs(pos.z-siteCenter.z)>limit)return false;
+ const limit=siteRadius*.85+26,from=m.root.position;
  const radius=m.mode===4?.72:1.02;
+ const boundary=v=>Math.max(0,Math.abs(v.x-siteCenter.x)-limit,Math.abs(v.z-siteCenter.z)-limit);
+ if(boundary(pos)>boundary(from)+1e-6)return false;
  for(const p of elements){
-  if(p.broken||p.falling||Math.abs(pos.x-p.mesh.position.x)>p.w*.75+radius+1||Math.abs(pos.z-p.mesh.position.z)>p.d*.75+radius+1)continue;
+  if(p.broken||p.falling)continue;
+  const broad=(p.boundRadius??(p.boundRadius=Math.hypot(p.w,p.h,p.d)*.5))+radius+1.5;
+  if(Math.abs(pos.x-p.mesh.position.x)>broad||Math.abs(pos.z-p.mesh.position.z)>broad)continue;
   const b=worldBox(p);
   if(b.min.y>1.3||b.max.y<.15)continue;
-  if(pos.x>b.min.x-radius&&pos.x<b.max.x+radius&&pos.z>b.min.z-radius&&pos.z<b.max.z+radius)return false;
+  const penetration=v=>Math.max(0,Math.min(v.x-b.min.x+radius,b.max.x+radius-v.x,v.z-b.min.z+radius,b.max.z+radius-v.z));
+  const next=penetration(pos),old=penetration(from);
+  // If a saved position overlaps something, the vehicle can still drive out of it.
+  if(next>1e-5&&(old<=1e-5||next>old+1e-5))return false;
  }
  return true;
 }
@@ -1465,74 +1473,105 @@ function screenGroundAxes(){
  return {right:new THREE.Vector3(Math.cos(angle),0,-Math.sin(angle)),up:new THREE.Vector3(-Math.sin(angle),0,-Math.cos(angle))};
 }
 function driveScreen(m,drive,dt,brake){
- const strength=brake?0:Math.min(1,Math.hypot(drive.x,drive.y)),speed=m.mode===4?3.1:m.mode===7?2.2:2.7;
- let desired=0;
- if(strength>.001){
-  const axes=screenGroundAxes(),v=axes.right.multiplyScalar(drive.x).addScaledVector(axes.up,drive.y);
-  const wanted=Math.atan2(v.x,v.z),diff=signedAngle(wanted-m.yaw);
-  const gear=Math.abs(diff)>Math.PI*.5+.08?-1:Math.abs(diff)<Math.PI*.5-.08?1:(m.driveGear||1);
-  m.driveGear=gear;
-  const targetYaw=wanted+(gear<0?Math.PI:0),error=signedAngle(targetYaw-m.yaw);
-  m.yaw+=THREE.MathUtils.clamp(error,-dt*2.6,dt*2.6);
-  const aligned=Math.max(0,Math.cos(signedAngle(targetYaw-m.yaw)));
-  desired=gear*speed*strength*aligned*aligned;
+ const strength=brake?0:Math.min(1,Math.hypot(drive.x,drive.y));
+ if(strength<.001){m.driveSpeed=0;m.driveHeading=null;return 0}
+ const axes=screenGroundAxes(),direction=axes.right.clone().multiplyScalar(drive.x).addScaledVector(axes.up,drive.y).normalize();
+ const heading=Math.atan2(direction.x,direction.z);
+ // Select front/back only when a new direction is requested. Never flip while held.
+ if(m.driveHeading==null||Math.abs(signedAngle(heading-m.driveHeading))>Math.PI*.42){
+  m.driveHeading=heading;m.driveGear=Math.cos(signedAngle(heading-m.yaw))<-.30?-1:1;
  }
- if(m.driveSpeed*desired<0)m.driveSpeed=0;
- m.driveSpeed=THREE.MathUtils.lerp(m.driveSpeed,desired,Math.min(1,dt*(strength?7:16)));
- if(!strength&&Math.abs(m.driveSpeed)<.025)m.driveSpeed=0;
- if(m.driveSpeed){
-  const next=m.root.position.clone().addScaledVector(new THREE.Vector3(Math.sin(m.yaw),0,Math.cos(m.yaw)),m.driveSpeed*dt);
-  if(canDrive(m,next))m.root.position.copy(next);else m.driveSpeed=0;
+ const facing=heading+(m.driveGear<0?Math.PI:0);
+ const speed=(m.mode===4?3.1:m.mode===7?2.2:2.7)*strength;
+ m.driveSpeed=speed;
+ const delta=direction.clone().multiplyScalar(speed*dt),next=m.root.position.clone().add(delta);
+ let moved=false;
+ if(canDrive(m,next)){m.root.position.copy(next);moved=true}
+ else if(Math.abs(drive.x)>.001&&Math.abs(drive.y)>.001){
+  // Only slide along a component that the user actually requested.
+  const sides=[axes.right.multiplyScalar(drive.x*speed*dt/strength),axes.up.multiplyScalar(drive.y*speed*dt/strength)].sort((a,b)=>b.lengthSq()-a.lengthSq());
+  for(const d of sides){const p=m.root.position.clone().add(d);if(canDrive(m,p)){m.root.position.copy(p);moved=true;break}}
  }
- return strength;
+ if(moved){
+  const turn=THREE.MathUtils.clamp(signedAngle(facing-m.yaw),-dt*3.6,dt*3.6);
+  m.yaw+=turn;
+  // Driving must not unexpectedly turn the upper arm.
+  m.slew-=turn;
+ }else m.driveSpeed=0;
+ return moved?strength:0;
 }
-function slewTowardScreen(m,input,dt){
- if(Math.abs(input)<.001)return;
- const goal=angle+Math.sign(input)*Math.PI*.5,error=signedAngle(goal-m.yaw-m.slew),step=Math.abs(input)*dt*1.1;
- m.slew+=THREE.MathUtils.clamp(error,-step,step);
+function boomLimit(m){return m.mode===7?23:m.mode===4?6:m.mode===5?10:16}
+function solveToolPose(m,point){
+ // Inverse kinematics for the existing telescopic arm, including its actual pivot offset.
+ const x=point.x-m.root.position.x,z=point.z-m.root.position.z;
+ const y=point.y-m.root.position.y-m.upper.position.y-m.boom.position.y;
+ const ox=m.boom.position.x,oz=m.boom.position.z,r2=x*x+z*z;
+ if(r2<ox*ox+1e-8)return null;
+ const along=Math.sqrt(r2-ox*ox),horizontal=along-oz;
+ if(horizontal<.025)return null;
+ const len=Math.hypot(horizontal,y),elev=Math.atan2(y,horizontal);
+ const min=m.baseLength*.60,max=boomLimit(m);
+ if(len<min-1e-5||len>max+1e-5||elev<-.65||elev>1.32)return null;
+ const heading=Math.atan2(x,z)-Math.atan2(ox,along);
+ return {slew:m.slew+signedAngle(heading-m.yaw-m.slew),elev,len};
+}
+function applyToolPose(m,pose){m.slew=pose.slew;m.elev=pose.elev;m.boomLength=pose.len}
+function moveToolTip(m,input,dt){
+ const current=machinePose(m);
+ if(Math.hypot(input.x,input.y)<.001)return current;
+ const axes=screenGroundAxes(),speed=m.mode===4?2.7:m.mode===7?4.2:3.5;
+ const low=m.mode===7?m.radius+.88:m.radius+.10;
+ const horizontal=axes.right.multiplyScalar(input.x*speed*dt);
+ const vertical=new THREE.Vector3(0,input.y*speed*dt,0);
+ // A requested movement can stop at a mechanical limit, but cannot reverse.
+ // Solve each requested axis independently so one limit does not block the other.
+ let point=current;
+ for(const step of [horizontal,vertical]){
+  if(step.lengthSq()<1e-12)continue;
+  let lo=0,hi=1,chosen=null;
+  for(let i=0;i<11;i++){
+   const t=i===0?1:(lo+hi)/2,candidate=point.clone().addScaledVector(step,t);
+   const pose=candidate.y>=low-1e-6?solveToolPose(m,candidate):null;
+   if(pose){lo=t;chosen=pose;if(t===1)break}else hi=t;
+  }
+  if(chosen&&lo>.001){applyToolPose(m,chosen);point=machinePose(m)}
+ }
+ return point;
 }
 function updateMachine(dt){
  const m=machine;if(!m||dt<=0)return;
  const {drive,tool}=machineAxes(),brake=!!keys.b;
- const power=driveScreen(m,drive,dt,brake),tipX=brake?0:tool.x,tipY=brake?0:tool.y;
- const screen=screenGroundAxes();
- if(!brake){
-  slewTowardScreen(m,tipX,dt);
-  const max=m.mode===7?23:m.mode===4?6:m.mode===5?10:16;
-  // One vertical lever coordinates the boom and its extension automatically.
-  if(tipY>0){
-   m.elev=Math.min(1.29,m.elev+tipY*dt*.65);
-   if(m.elev>.78)m.boomLength=Math.min(max,m.boomLength+tipY*dt*2.5);
-   if(m.mode===7)m.rope=Math.max(1.1,m.rope-tipY*dt*.55);
-  }else if(tipY<0){
-   m.elev=Math.max(-.14,m.elev+tipY*dt*.65);
-   if(m.boomLength>m.baseLength&&m.elev>.35)m.boomLength=Math.max(m.baseLength,m.boomLength+tipY*dt*2.5);
-   if(m.mode===7)m.rope=Math.min(5,m.rope-tipY*dt*.55);
-  }
- }
- const anchor=machinePose(m),forward=new THREE.Vector3(Math.sin(m.yaw+m.slew),0,Math.cos(m.yaw+m.slew)),right=new THREE.Vector3(forward.z,0,-forward.x);
+ const power=driveScreen(m,drive,dt,brake),tip=brake?{x:0,y:0}:tool;
+ const screen=screenGroundAxes(),anchor=moveToolTip(m,tip,dt);
  if(m.mode===7){
   const start=m.lastAnchor||anchor,anchorV=anchor.clone().sub(start).divideScalar(dt);
   const count=Math.max(1,Math.ceil(dt/.012)),step=dt/count;
+  const oldRope=m.rope,desiredRope=Math.min(m.ropeNominal||2.7,Math.max(.8,anchor.y-m.radius-.08));
+  m.rope=desiredRope;
   for(let j=0;j<count;j++){
-   const pivot=start.clone().lerp(anchor,(j+1)/count);
-   if(brake)m.ballVel.multiplyScalar(Math.exp(-6*step));
+   const t=(j+1)/count,pivot=start.clone().lerp(anchor,t);
+   const ropeLength=THREE.MathUtils.lerp(oldRope,desiredRope,t);
+   if(brake)m.ballVel.multiplyScalar(Math.exp(-7*step));
    m.ballVel.y-=13*step;
-   if(!brake)m.ballVel.addScaledVector(screen.up,tipY*step*3.4).addScaledVector(screen.right,tipX*step*6.5);
-   m.ballVel.multiplyScalar(Math.pow(.992,step*60));
+   // Sideways motion of the crane creates a real pendulum swing. The stick
+   // never adds a hidden forward/back impulse while raising or lowering.
+   if(!brake)m.ballVel.addScaledVector(screen.right,tip.x*step*2.2);
+   m.ballVel.multiplyScalar(Math.exp(-.52*step));
    m.ballVel.clampLength(0,18);m.ballPos.addScaledVector(m.ballVel,step);
    const rope=m.ballPos.clone().sub(pivot);if(rope.lengthSq()<.0001)rope.set(0,-1,0);
-   rope.normalize();m.ballPos.copy(pivot).addScaledVector(rope,m.rope);
-   const radial=m.ballVel.clone().sub(anchorV).dot(rope);m.ballVel.addScaledVector(rope,-radial);
-   if(m.ballPos.y<m.radius+.06){m.ballPos.y=m.radius+.06;if(m.ballVel.y<0)m.ballVel.y*=-.18;m.ballVel.x*=.92;m.ballVel.z*=.92}
+   rope.normalize();m.ballPos.copy(pivot).addScaledVector(rope,ropeLength);
+   const radial=m.ballVel.clone().sub(anchorV).dot(rope)-(desiredRope-oldRope)/dt;
+   m.ballVel.addScaledVector(rope,-radial);
+   if(m.ballPos.y<m.radius+.06){m.ballPos.y=m.radius+.06;if(m.ballVel.y<0)m.ballVel.y*=-.15;m.ballVel.x*=.91;m.ballVel.z*=.91}
    toolContacts(m,m.ballPos,m.ballVel,false);
   }
   m.head.position.copy(m.ballPos);positionCable(m,anchor);
  }else{
-  const pos=anchor.clone().addScaledVector(forward,m.thrust).addScaledVector(right,m.side);pos.y=Math.max(m.radius+.08,pos.y+m.toolY);
+  const pos=anchor;
   const vel=m.lastHead?pos.clone().sub(m.lastHead).divideScalar(dt):new THREE.Vector3();
-  const active=!brake&&(Math.hypot(tipX,tipY)>.08||Math.abs(power)>.08||vel.length()>.55);
-  toolContacts(m,pos,vel,active);m.head.position.copy(pos);m.head.rotation.y=m.yaw+m.slew;
+  const active=!brake&&(Math.hypot(tip.x,tip.y)>.08||power>.08||vel.length()>.55);
+  if(active||vel.lengthSq()>.002)toolContacts(m,pos,vel,active);
+  m.head.position.copy(pos);m.head.rotation.y=m.yaw+m.slew;
   if(m.jaws)for(let j=0;j<m.jaws.length;j++)m.jaws[j].rotation.z=(j===0?-1:1)*(active?.08:.36);
   m.lastHead=pos.clone();
  }
