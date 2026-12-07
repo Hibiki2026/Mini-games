@@ -2488,6 +2488,7 @@ function goNextStage(){
  save.unlocked=Math.max(save.unlocked,next);
  save.site=null;
  loadStage(next,false);
+ setWorkerMode(true);saveGame();
  toast('新しい現場：'+stageName(next));
 }
 function advanceIfClean(){
