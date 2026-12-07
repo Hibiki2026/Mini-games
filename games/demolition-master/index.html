@@ -4,10 +4,10 @@
 #camera-tools{position:absolute;top:52%;left:9px;transform:translateY(-50%);display:grid;gap:6px;z-index:5;pointer-events:auto}
 #camera-tools button{padding:9px 8px;font-size:12px;font-weight:800;min-width:82px;background:#132e43df;border:1px solid #83a8be;box-shadow:0 3px 10px #0005;touch-action:manipulation}
 #camera-tools button:active{background:#416885}
-#camera-cab[hidden]{display:none!important}#camera-cab{background:#795a29!important;border-color:#f3d695!important;color:#fff5df}#camera-cab.is-active{background:#d9a74d!important;color:#142333;border-color:#ffe3a5!important}#view.cab-mode #camera-top,#view.cab-mode #camera-low{display:none}#cab-hint{position:absolute;top:12px;left:50%;transform:translateX(-50%);pointer-events:none;z-index:4;color:#f8f5ed;font-size:11px;font-weight:750;white-space:nowrap;background:#152a39bd;border:1px solid #b3cbd766;border-radius:20px;padding:5px 10px}#cab-hint[hidden]{display:none!important}@media(max-width:720px){#cab-hint{font-size:9px;top:8px;padding:4px 7px}}
+#camera-cab[hidden],#camera-tip[hidden],#tip-preview[hidden]{display:none!important}#camera-tip.is-active{background:#d9a74d!important;color:#142333;border-color:#ffe3a5!important}#tip-preview{position:absolute;right:10px;top:40px;width:clamp(130px,32%,250px);z-index:5;border:1px solid #c2d1dc;border-radius:9px;box-shadow:0 3px 12px #0007;overflow:hidden;background:transparent;pointer-events:none}#tip-preview-bar{display:flex;align-items:center;justify-content:space-between;background:#172b3be8;padding:4px 5px;font-size:11px;font-weight:800;gap:3px;white-space:nowrap;color:#f3f6f8}#tip-preview-bar button{pointer-events:auto;padding:4px 6px;font-size:10px;background:#38556b;border-color:#9db5c6;touch-action:manipulation}#tip-preview-image{width:100%;aspect-ratio:16/9;pointer-events:none}#view.tip-preview-mode #bomb-panel{top:auto;bottom:210px}#view.tip-only-mode #cab-hint{background:#152a39e0}@media(max-width:720px){#tip-preview{right:5px;top:35px;width:clamp(105px,36%,190px)}#tip-preview-bar{font-size:9px;padding:3px}#tip-preview-bar button{font-size:9px;padding:3px}#view.tip-preview-mode #bomb-panel{bottom:160px}}#camera-cab{background:#795a29!important;border-color:#f3d695!important;color:#fff5df}#camera-cab.is-active{background:#d9a74d!important;color:#142333;border-color:#ffe3a5!important}#view.cab-mode #camera-top,#view.cab-mode #camera-low{display:none}#cab-hint{position:absolute;top:12px;left:50%;transform:translateX(-50%);pointer-events:none;z-index:4;color:#f8f5ed;font-size:11px;font-weight:750;white-space:nowrap;background:#152a39bd;border:1px solid #b3cbd766;border-radius:20px;padding:5px 10px}#cab-hint[hidden]{display:none!important}@media(max-width:720px){#cab-hint{font-size:9px;top:8px;padding:4px 7px}}
 #machine-panel{position:absolute;left:12px;right:12px;bottom:42px;z-index:6;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;gap:10px;user-select:none}
 #machine-panel[hidden]{display:none!important}
-#crane-extension{align-self:flex-end;display:grid;gap:5px;padding:7px;border:1px solid #b7c8d277;border-radius:12px;background:#152838df;pointer-events:auto;touch-action:none;color:#f1f6fa;min-width:108px;max-width:190px;flex:0 1 170px;box-shadow:0 3px 12px #0005}#crane-extension[hidden]{display:none!important}.crane-line{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11px;font-weight:700}.crane-buttons{display:grid;grid-template-columns:1fr 1fr;gap:4px}.crane-buttons button{padding:8px 3px;font-size:12px;white-space:nowrap;border:1px solid #8da9ba;border-radius:7px;touch-action:none;user-select:none;background:#31546a;color:#fff}.crane-buttons button.pressed{background:#d8a344;color:#17222a}@media(max-width:720px){#crane-extension{padding:4px;gap:3px;min-width:94px;max-width:150px;flex-basis:126px}.crane-line{font-size:10px}.crane-buttons button{font-size:10px;padding:7px 2px}}
+#crane-extension{align-self:flex-end;display:grid;gap:5px;padding:7px;border:1px solid #b7c8d277;border-radius:12px;background:#152838df;pointer-events:auto;touch-action:none;color:#f1f6fa;min-width:108px;max-width:190px;flex:0 1 170px;box-shadow:0 3px 12px #0005}#crane-extension[hidden]{display:none!important}.swing-meter{height:6px;border-radius:6px;background:#09151f;overflow:hidden;border:1px solid #91aabd55}.swing-meter>span{display:block;height:100%;width:0;background:linear-gradient(90deg,#80c8ae,#e3c06b,#ef9761);border-radius:5px;transition:width .10s linear}#swing-status{font-size:10px;color:#e9d7a9;font-weight:700;text-align:center;min-height:12px}.crane-line{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11px;font-weight:700}.crane-buttons{display:grid;grid-template-columns:1fr 1fr;gap:4px}.crane-buttons button{padding:8px 3px;font-size:12px;white-space:nowrap;border:1px solid #8da9ba;border-radius:7px;touch-action:none;user-select:none;background:#31546a;color:#fff}.crane-buttons button.pressed{background:#d8a344;color:#17222a}@media(max-width:720px){#crane-extension{padding:4px;gap:3px;min-width:94px;max-width:150px;flex-basis:126px}.crane-line{font-size:10px}.crane-buttons button{font-size:10px;padding:7px 2px}}
 .machine-stick-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;color:#f5f8fa;text-shadow:0 1px 4px #000c}
 .machine-stick-label{font-size:13px;font-weight:800;line-height:1.1}
 .machine-stick-hint{font-size:10px;font-weight:600;color:#e0eaf0;line-height:1.1}
@@ -26,9 +26,9 @@
 #detonate{width:100%;background:#ed352b;color:white;border:2px solid #ffb2a0;border-radius:11px;font-size:19px;font-weight:900;padding:13px 10px;min-height:54px;box-shadow:0 4px 0 #7b201b;touch-action:manipulation}
 #detonate:disabled{background:#344957;border-color:#56707d;box-shadow:none;color:#aebfc8;cursor:default;opacity:1}
 #bomb-guide{font-size:11px;margin-top:7px;color:#d2e6ed;line-height:1.35}#controls{display:none;position:absolute;left:8px;bottom:55px;gap:5px}#controls button{background:#203f56c8;min-width:42px}#loading{position:absolute;inset:0;display:grid;place-items:center;background:#0d1923;z-index:9;padding:16px;text-align:center}label{font-size:13px;color:#c6dde9;display:block;margin:10px 0 4px}select{width:100%}#stats{font-size:13px;line-height:1.7}#stats strong{color:#ffc573}#help{font-size:12px;color:#a9c3d5;padding:4px 10px}@media(max-width:720px){header{padding:7px 8px;gap:7px}header b{font-size:15px}header small{font-size:11px}aside{width:162px;max-width:43vw;padding:7px}#camera-tools{left:5px;gap:4px}#camera-tools button{min-width:66px;padding:8px 5px;font-size:11px}#bomb-panel{right:7px;bottom:55px;max-width:60%;min-width:160px;padding:7px}#detonate{font-size:16px;min-height:47px;padding:8px}#bomb-label{font-size:12px}#bomb-guide{font-size:10px}#tools{grid-template-columns:1fr}#tools button{padding:6px 3px}#hud{left:5px;top:6px;padding:7px;font-size:11px;max-width:200px}#hud strong{font-size:13px}#controls{display:flex}#help{display:none}#target{font-size:11px;bottom:5px}}
-</style></head><body><div id="app"><header><b>🏗️ ビル解体マスター</b><small>壊して、分別して、会社を育てる</small><span id="money">資金 ¥0</span><span id="company">会社 Lv.1</span></header><div id="main"><div id="view"><div id="loading">3D現場を準備中…</div><div id="hud"><strong id="mission">物置解体</strong><div id="status">部材を選んで長押しで解体</div><div id="progress"><div id="bar"></div></div><div id="counts"></div></div><div id="toast"></div><div id="cab-hint" hidden>運転席視点　・　ドラッグで見回す</div><div id="camera-tools"><button type="button" id="camera-cab" title="重機の運転席と外部視点を切り替える" aria-pressed="false" hidden>🚜 運転席</button><button type="button" id="camera-top" title="建物の上を見る">⬆ 上を見る</button><button type="button" id="camera-all" title="建物全体を表示">▣ 全体</button><button type="button" id="camera-low" title="低い場所を見る">⬇ 下を見る</button></div><div id="bomb-panel" hidden><div id="bomb-label">🧲 粘着爆弾　設置：0個</div><button type="button" id="detonate" disabled>💥 起爆する</button><div id="bomb-guide">建物をタップして投げる → くっついたら起爆</div></div><div id="machine-panel" hidden>
+</style></head><body><div id="app"><header><b>🏗️ ビル解体マスター</b><small>壊して、分別して、会社を育てる</small><span id="money">資金 ¥0</span><span id="company">会社 Lv.1</span></header><div id="main"><div id="view"><div id="loading">3D現場を準備中…</div><div id="hud"><strong id="mission">物置解体</strong><div id="status">部材を選んで長押しで解体</div><div id="progress"><div id="bar"></div></div><div id="counts"></div></div><div id="toast"></div><div id="cab-hint" hidden>運転席視点　・　ドラッグで見回す</div><div id="tip-preview" hidden><div id="tip-preview-bar"><span>● 鉄球カメラ</span><button id="tip-preview-expand" type="button" aria-label="鉄球カメラだけを表示">拡大 ⛶</button></div><div id="tip-preview-image"></div></div><div id="camera-tools"><button type="button" id="camera-cab" title="重機の運転席と外部視点を切り替える" aria-pressed="false" hidden>🚜 運転席</button><button type="button" id="camera-tip" title="鉄球の先端カメラだけを表示する" aria-pressed="false" hidden>◎ 先端カメラ</button><button type="button" id="camera-top" title="建物の上を見る">⬆ 上を見る</button><button type="button" id="camera-all" title="建物全体を表示">▣ 全体</button><button type="button" id="camera-low" title="低い場所を見る">⬇ 下を見る</button></div><div id="bomb-panel" hidden><div id="bomb-label">🧲 粘着爆弾　設置：0個</div><button type="button" id="detonate" disabled>💥 起爆する</button><div id="bomb-guide">建物をタップして投げる → くっついたら起爆</div></div><div id="machine-panel" hidden>
  <div class="machine-stick-wrap"><span class="machine-stick-label">車体</span><div id="drive-stick" class="machine-stick" role="group" aria-label="車体レバー：画面の上下左右へ移動" tabindex="0"><span class="stick-dir n">▲</span><span class="stick-dir s">▼</span><span class="stick-dir w">◀</span><span class="stick-dir e">▶</span><span id="drive-knob" class="stick-knob"></span></div><span class="machine-stick-hint">上下左右へ移動</span></div>
- <div id="crane-extension" hidden><div class="crane-line"><span>アーム</span><span id="boom-length">7.5 m</span></div><div class="crane-buttons"><button id="boom-short" type="button">縮める</button><button id="boom-long" type="button">伸ばす</button></div><div class="crane-line"><span>ワイヤー</span><span id="rope-length">2.7 m</span></div><div class="crane-buttons"><button id="rope-short" type="button">巻上げ</button><button id="rope-long" type="button">巻下げ</button></div></div><div class="machine-stick-wrap"><span id="tool-stick-label" class="machine-stick-label">先端工具</span><div id="tool-stick" class="machine-stick" role="group" aria-label="先端レバー：上下・左右" tabindex="0"><span class="stick-dir n">▲</span><span class="stick-dir s">▼</span><span class="stick-dir w">◀</span><span class="stick-dir e">▶</span><span id="tool-knob" class="stick-knob"></span></div><span class="machine-stick-hint">上下・左右</span></div>
+ <div id="crane-extension" hidden><div class="crane-line"><span>アーム</span><span id="boom-length">7.5 m</span></div><div class="crane-buttons"><button id="boom-short" type="button">縮める</button><button id="boom-long" type="button">伸ばす</button></div><div class="crane-line"><span>ワイヤー</span><span id="rope-length">2.7 m</span></div><div class="crane-buttons"><button id="rope-short" type="button">巻上げ</button><button id="rope-long" type="button">巻下げ</button></div><div class="crane-line"><span>鉄球の勢い</span><span id="swing-strength">弱</span></div><div class="swing-meter" role="meter" aria-label="鉄球の勢い" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="swing-meter-fill"></span></div><div id="swing-status">左右に振って加速</div></div><div class="machine-stick-wrap"><span id="tool-stick-label" class="machine-stick-label">先端工具</span><div id="tool-stick" class="machine-stick" role="group" aria-label="先端レバー：上下・左右" tabindex="0"><span class="stick-dir n">▲</span><span class="stick-dir s">▼</span><span class="stick-dir w">◀</span><span class="stick-dir e">▶</span><span id="tool-knob" class="stick-knob"></span></div><span class="machine-stick-hint">上下・左右</span></div>
 </div><div id="target">🔨 タップで叩く ｜ 🌀 長押しで穴あけ ｜ 💣 指を離して投げる</div><div id="controls"><button id="left">◀</button><button id="up">▲</button><button id="down">▼</button><button id="right">▶</button></div></div><aside><h3>現在の現場</h3><p id="stage-info"></p><p id="next-preview"></p><h3>道具</h3><div id="tools"></div><h3>作業</h3><div class="actions"><button id="recycle">🧹 がれきを回収・売却</button><button id="highlight">🔍 支持部材を表示</button><button id="focus">🎯 建物を正面から見る</button><button id="nextstage" hidden>➡ 次の現場へ</button><button id="newsite">↻ 現場をやり直す</button><button id="resetall">⚠️ 最初から始める</button><button id="save">💾 保存する</button></div><h3>会社と現場</h3><div id="stats"></div><p>柱・梁・床は互いにつながっている。支えを失うと残った部材へ負荷が移り、限界を超えた部分が傾いたり崩れたりする。がれきは細かな立体の破片として落ち、地面に残る。車・木・柵・街灯も解体できる。</p><p id="help">PC: 空いている場所をドラッグで視点回転、右ドラッグで視点移動、ホイールでズーム、WASDで平行移動、Q/Eで高さ移動。重機選択時は左レバーで画面の方向へ走行・体当たり、右レバーで先端を直接上下左右に操作。PCではWASDと矢印キー。鉄球はR/Fでアーム伸縮、T/Gでワイヤー伸縮。重機の「運転席」（Vキー）で一人称に切替。運転席ではドラッグで見回し、ピンチ・ホイールで視野を調整。iPad: 1本指でドラッグすると画面を平行移動。2本指を同じ間隔でスワイプすると視点回転。指を広げると見たい場所へ拡大、閉じると縮小。タップ・長押しで解体。左の「上を見る」「全体」「下を見る」も利用できる。</p></aside></div></div>
 <script>
 window.addEventListener('error',function(e){const n=document.getElementById('loading');if(n){n.textContent='3D現場の起動に失敗しました。再読み込みしてね。';n.style.color='#ffbe95';}},true);
@@ -57,7 +57,9 @@ save.level=Math.max(0,Math.min(save.level||0,save.unlocked));
 let layoutVersion=4,siteDecor=[],siteBuildings=[],motionBodies=[],supportOrder=[],supportDirty=true,hudDirty=false,advanceTimer=null,lastWarn=0;let stage=Math.min(save.site?.stage??save.level??0,save.unlocked);let held=false,holding=0,highlight=false,downAt=0,changed=false,selected=null,drag=false,frame=0,projectiles=[],charges=[],blastEffects=[],lastStrike=0,drillTime=0,rubble=[],falling=[],elements=[],dust=[],fineDustValue=0,fineDustCount=0,total=0,removed=0,earned=0,finished=false;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xb7d9f2);scene.fog=new THREE.Fog(0xb7d9f2,180,410);
 const camera=new THREE.PerspectiveCamera(54,1,.08,520);let angle=.7,tilt=.24,dist=25,target=new THREE.Vector3(0,4,0),siteHeight=8,siteRadius=10,siteCenter=new THREE.Vector3(0,4,0),fitDistance=25;const CAMERA_MIN=-1.18,CAMERA_MAX=1.48;
-const machineView={active:false,yaw:0,pitch:.10,fov:72,exterior:null};
+const machineView={active:false,yaw:0,pitch:.10,fov:72,exterior:null,tipOnly:false,tipZoom:1};
+const tipCamera=new THREE.PerspectiveCamera(54,16/9,.06,520);
+let tipPreviewTarget=null,tipPreviewScene=null,tipPreviewOrtho=null,tipPreviewLast=-Infinity;
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.17;view.insertBefore(renderer.domElement,view.firstChild);
 scene.add(new THREE.HemisphereLight(0xf1f9ff,0x7b9270,2.1));const light=new THREE.DirectionalLight(0xfff4de,2.1);light.position.set(-24,42,28);light.castShadow=true;light.shadow.mapSize.set(1024,1024);light.shadow.camera.left=-46;light.shadow.camera.right=46;light.shadow.camera.top=46;light.shadow.camera.bottom=-46;light.shadow.bias=-.0003;light.shadow.normalBias=.03;scene.add(light);
 const ground=new THREE.Mesh(new THREE.BoxGeometry(360,.5,360),new THREE.MeshStandardMaterial({color:0x729751,roughness:1}));ground.position.y=-.3;ground.receiveShadow=true;scene.add(ground);
@@ -902,11 +904,76 @@ function updateCabCamera(){
  const direction=new THREE.Vector3(Math.sin(heading)*Math.cos(pitch),Math.sin(pitch),Math.cos(heading)*Math.cos(pitch));
  camera.position.copy(eye);camera.lookAt(eye.clone().add(direction));camera.updateMatrixWorld();
 }
+// A second camera at the end of the crane boom, looking along the cable.
+// Keep roll aligned with the crane rather than spinning with the iron ball.
+function updateTipCamera(m,aspect=16/9){
+ const anchor=m.lastAnchor||machinePose(m),heading=m.yaw+m.slew;
+ const ahead=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));
+ const right=new THREE.Vector3(-Math.cos(heading),0,Math.sin(heading));
+ tipCamera.position.copy(anchor).addScaledVector(ahead,-.55).addScaledVector(right,.30);
+ tipCamera.position.y+=.50;
+ const focus=m.ballPos.clone().addScaledVector(ahead,.35);focus.y=Math.max(.15,focus.y-.12);
+ const direction=focus.clone().sub(tipCamera.position).normalize();
+ const cameraRight=right.clone().addScaledVector(direction,-right.dot(direction));
+ if(cameraRight.lengthSq()<.025)cameraRight.copy(new THREE.Vector3(0,1,0)).cross(direction);
+ if(cameraRight.lengthSq()<.0001)cameraRight.set(1,0,0);
+ cameraRight.normalize();
+ tipCamera.up.crossVectors(cameraRight,direction).normalize();
+ tipCamera.lookAt(focus);tipCamera.updateMatrixWorld();
+ const span=Math.max(1.4,tipCamera.position.distanceTo(m.ballPos));
+ const base=THREE.MathUtils.clamp(2*Math.atan(3.1/span)*180/Math.PI,28,76);
+ tipCamera.fov=THREE.MathUtils.clamp(base*(machineView.tipOnly?machineView.tipZoom:1),22,92);
+ tipCamera.aspect=Math.max(.25,aspect);tipCamera.updateProjectionMatrix();
+}
+function setTipOnly(active){
+ if(!machine||machine.mode!==7)return;
+ if(active&&!machineView.active)setMachineView(true);
+ machineView.tipOnly=!!active;tipPreviewLast=-Infinity;
+ updateCabUI();updateCamera();
+}
+function prepareTipPreview(){
+ if(tipPreviewTarget)return;
+ // One shared WebGL context and a small cached offscreen image.
+ tipPreviewTarget=new THREE.WebGLRenderTarget(320,180,{depthBuffer:true,stencilBuffer:false});
+ tipPreviewScene=new THREE.Scene();tipPreviewOrtho=new THREE.OrthographicCamera(-1,1,1,-1,0,2);
+ tipPreviewOrtho.position.z=1;
+ const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({map:tipPreviewTarget.texture,depthTest:false,depthWrite:false}));
+ quad.frustumCulled=false;tipPreviewScene.add(quad);
+}
+function renderMachineView(size){
+ const m=machine,crane=machineView.active&&m?.mode===7;
+ if(crane&&machineView.tipOnly){
+  updateTipCamera(m,size.width/Math.max(1,size.height));renderer.render(scene,tipCamera);return;
+ }
+ renderer.render(scene,camera);
+ if(!crane)return;
+ const r=$('tip-preview-image').getBoundingClientRect(),v=view.getBoundingClientRect();
+ if(r.width<2||r.height<2)return;
+ prepareTipPreview();
+ const now=performance.now(),interval=renderer.getPixelRatio()<.96?125:84;
+ if(now-tipPreviewLast>=interval){
+  updateTipCamera(m,16/9);
+  const previous=renderer.getRenderTarget();
+  renderer.setRenderTarget(tipPreviewTarget);
+  renderer.render(scene,tipCamera);
+  renderer.setRenderTarget(previous);
+  tipPreviewLast=now;
+ }
+ // Composite only the small image; the control and border are ordinary DOM.
+ const prevClear=renderer.autoClear;
+ renderer.autoClear=false;
+ renderer.setViewport(r.left-v.left,v.bottom-r.bottom,r.width,r.height);
+ renderer.render(tipPreviewScene,tipPreviewOrtho);
+ renderer.setViewport(0,0,size.width,size.height);renderer.autoClear=prevClear;
+}
 function updateCabUI(){
  const b=$('camera-cab');
  b.hidden=!machine;b.textContent=machineView.active?'↩ 外から見る':'🚜 運転席';
  b.classList.toggle('is-active',machineView.active);b.setAttribute('aria-pressed',String(machineView.active));
- $('cab-hint').hidden=!machineView.active;view.classList.toggle('cab-mode',machineView.active);
+ const crane=machine?.mode===7,full=!!(crane&&machineView.active&&machineView.tipOnly),preview=!!(crane&&machineView.active&&!full);
+ const tip=$('camera-tip');tip.hidden=!crane;tip.textContent=full?'↩ 運転席に戻る':'◎ 先端カメラ';tip.classList.toggle('is-active',full);tip.setAttribute('aria-pressed',String(full));
+ $('tip-preview').hidden=!preview;$('cab-hint').hidden=!machineView.active;$('cab-hint').textContent=full?'鉄球カメラ　・　ピンチで拡大縮小':'運転席視点　・　ドラッグで見回す';
+ view.classList.toggle('cab-mode',machineView.active);view.classList.toggle('tip-only-mode',full);view.classList.toggle('tip-preview-mode',preview);
 }
 function setMachineView(active,restored=null){
  active=!!(active&&machine);
@@ -916,28 +983,32 @@ function setMachineView(active,restored=null){
   machineView.yaw=THREE.MathUtils.clamp(Number.isFinite(restored?.yaw)?restored.yaw:0,-1.45,1.45);
   machineView.pitch=THREE.MathUtils.clamp(Number.isFinite(restored?.pitch)?restored.pitch:(machine.mode===7?.25:.10),-1.10,1.22);
   machineView.fov=THREE.MathUtils.clamp(Number.isFinite(restored?.fov)?restored.fov:72,45,92);
-  machineView.active=true;
+  machineView.active=true;machineView.tipOnly=machine.mode===7&&!!restored?.tipOnly;machineView.tipZoom=THREE.MathUtils.clamp(Number.isFinite(restored?.tipZoom)?restored.tipZoom:1,.55,1.6);tipPreviewLast=-Infinity;
   for(const glass of machine.cabGlass)glass.visible=false;
   camera.fov=machineView.fov;camera.near=.04;
  }else{
   if(machine)for(const glass of machine.cabGlass)glass.visible=true;
-  const old=machineView.exterior;machineView.active=false;machineView.exterior=null;
+  const old=machineView.exterior;machineView.active=false;machineView.exterior=null;machineView.tipOnly=false;machineView.tipZoom=1;tipPreviewLast=-Infinity;
   if(old){target.copy(old.target);angle=old.angle;tilt=old.tilt;dist=old.dist;camera.fov=old.fov;camera.near=old.near}
   else{camera.fov=54;camera.near=.08}
  }
  camera.updateProjectionMatrix();updateCabUI();updateCamera();
 }
 function lookInCab(dx,dy){
+ if(machineView.tipOnly)return;
  machineView.yaw=THREE.MathUtils.clamp(machineView.yaw-dx*.0058,-1.45,1.45);
  machineView.pitch=THREE.MathUtils.clamp(machineView.pitch+dy*.0058,-1.10,1.22);updateCamera();
 }
 function zoomInCab(factor){
+ if(machineView.tipOnly){machineView.tipZoom=THREE.MathUtils.clamp(machineView.tipZoom*factor,.55,1.6);return}
  machineView.fov=THREE.MathUtils.clamp(machineView.fov*factor,45,92);
  camera.fov=machineView.fov;camera.updateProjectionMatrix();
 }
 $('camera-cab').onclick=()=>{if(machine){setMachineView(!machineView.active);saveGame()}};
+$('camera-tip').onclick=()=>{setTipOnly(!machineView.tipOnly);saveGame()};
+$('tip-preview-expand').onclick=()=>{setTipOnly(true);saveGame()};
 function updateCamera(){
- if(machineView.active&&machine){updateCabCamera();return}
+ if(machineView.active&&machine){updateCabCamera();if(machineView.tipOnly&&machine.mode===7)updateTipCamera(machine,tipCamera.aspect);return}
  target.y=THREE.MathUtils.clamp(target.y,.15,Math.max(siteHeight+8,12));
  const y=target.y+Math.sin(tilt)*dist;
  camera.position.set(target.x+Math.sin(angle)*Math.cos(tilt)*dist,Math.max(.35,y),target.z+Math.cos(angle)*Math.cos(tilt)*dist);
@@ -1317,7 +1388,7 @@ renderer.domElement.addEventListener('lostpointercapture',e=>{if(pointers.has(e.
 renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
 renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();if(machineView.active&&machine){zoomInCab(Math.exp(e.deltaY*.0008));return}const old=dist;dist=THREE.MathUtils.clamp(old*Math.exp(e.deltaY*.001),minZoomDistance(),maxZoomDistance());if(dist<old)target.addScaledVector(zoomAnchorAt(e.clientX,e.clientY).sub(target),(1-dist/old)*.8);updateCamera()},{passive:false});
 
-let keys={};window.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='v'&&machine&&!e.repeat){e.preventDefault();setMachineView(!machineView.active);saveGame();return}keys[e.key.toLowerCase()]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let keys={};window.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='c'&&machine?.mode===7&&!e.repeat){e.preventDefault();setTipOnly(!machineView.tipOnly);saveGame();return}if(e.key.toLowerCase()==='v'&&machine&&!e.repeat){e.preventDefault();setMachineView(!machineView.active);saveGame();return}keys[e.key.toLowerCase()]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 for(let direction of ['left','right','up','down']){let b=$(direction);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[direction==='left'?'a':direction==='right'?'d':direction==='up'?'w':'s']=true});for(let event of ['pointerup','pointercancel','pointerleave'])b.addEventListener(event,()=>keys[direction==='left'?'a':direction==='right'?'d':direction==='up'?'w':'s']=false)}
 // Operable game machines: a tracked chassis, independent turret, telescoping boom,
 // and either a contact tool or a gravity-driven suspended game ball.
@@ -1346,6 +1417,11 @@ function showCraneLengths(m){
  if(!m||m.mode!==7)return;
  $('boom-length').textContent=m.boomLength.toFixed(1)+' m';
  $('rope-length').textContent=m.rope.toFixed(1)+' m';
+ const speed=m.ballVel.length(),strength=THREE.MathUtils.clamp(speed*speed/64,0,1);
+ const power=$('swing-strength'),fill=$('swing-meter-fill'),status=$('swing-status');
+ power.textContent=strength>.72?'強':strength>.24?'中':'弱';
+ fill.style.width=Math.round(strength*100)+'%';fill.parentElement?.setAttribute('aria-valuenow',String(Math.round(strength*100)));
+ status.textContent=m.lastBallHit&&simulationTime-m.lastBallHit.time<.9?m.lastBallHit.label:speed>6.8?'勢い十分！':speed>2.5?'振り子で加速中':'左右に振って加速';
 }
 function stickAxes(x,y){
  const magnitude=Math.hypot(x,y);if(magnitude<=.09)return {x:0,y:0};
@@ -1482,7 +1558,7 @@ function resetMachinePosition(){
  const bounds=new THREE.Box3();for(const p of elements)if(!p.broken)bounds.expandByObject(p.mesh);
  const z=bounds.isEmpty()?siteCenter.z+siteRadius*.5:bounds.max.z;
  m.root.position.set(siteCenter.x,0,z+Math.cos(.66)*m.baseLength+2.2);m.yaw=Math.PI;m.slew=0;m.elev=.66;m.boomLength=m.baseLength;m.rope=m.mode===7?2.7:0;m.side=0;m.toolY=0;m.thrust=0;m.driveSpeed=0;m.driveGear=1;m.driveHeading=null;m.ropeNominal=2.7;
- const anchor=machinePose(m);m.lastAnchor=anchor.clone();m.ballPos.copy(anchor).add(new THREE.Vector3(0,-m.rope,0));m.ballPos.y=Math.max(m.radius+.08,m.ballPos.y);m.ballVel.set(0,0,0);m.lastHead=m.mode===7?null:anchor.clone();m.rubbleMotion=null;m.cooldowns.clear();m.ramCooldowns?.clear();
+ const anchor=machinePose(m);m.lastAnchor=anchor.clone();m.ballPos.copy(anchor).add(new THREE.Vector3(0,-m.rope,0));m.ballPos.y=Math.max(m.radius+.08,m.ballPos.y);m.ballVel.set(0,0,0);m.ballContacts=new Map();m.lastBallHit=null;m.lastHead=m.mode===7?null:anchor.clone();m.rubbleMotion=null;m.cooldowns.clear();m.ramCooldowns?.clear();
  m.head.position.copy(m.mode===7?m.ballPos:anchor);
  if(m.cable)positionCable(m,anchor);m.head.updateMatrixWorld(true);
 }
@@ -1499,11 +1575,11 @@ function syncMachine(){
  if(!machine||machine.mode!==mode){removeMachine();newMachine(mode);focusMachine()}
  $('machine-panel').hidden=false;$('crane-extension').hidden=mode!==7;showCraneLengths(machine);view.classList.add('machine-mode');updateCabUI();
  $('tool-stick-label').textContent=mode===7?'鉄球':'先端工具';
- $('target').textContent='左レバー：車体移動・体当たりで解体　右レバー：'+(mode===7?'アームを上下左右に移動。中央のボタンでアームとワイヤーを伸縮':'先端を直接上下左右に動かす')+'。';
+ $('target').textContent='左レバー：車体移動・体当たりで解体　右レバー：'+(mode===7?'左右に振って鉄球に勢いをつける。速い衝突ほど強く壊れる。中央で伸縮':'先端を直接上下左右に動かす')+'。';
 }
 function packMachine(){
  const m=machine;if(!m)return null;
- return {mode:m.mode,cameraView:machineView.active?{yaw:machineView.yaw,pitch:machineView.pitch,fov:machineView.fov}:null,p:m.root.position.toArray(),yaw:m.yaw,slew:m.slew,elev:m.elev,len:m.boomLength,rope:m.rope,ropeNominal:m.ropeNominal||2.7,side:0,toolY:0,thrust:0,ball:m.ballPos.toArray(),vel:m.ballVel.toArray()};
+ return {mode:m.mode,cameraView:machineView.active?{yaw:machineView.yaw,pitch:machineView.pitch,fov:machineView.fov,tipOnly:machineView.tipOnly,tipZoom:machineView.tipZoom}:null,p:m.root.position.toArray(),yaw:m.yaw,slew:m.slew,elev:m.elev,len:m.boomLength,rope:m.rope,ropeNominal:m.ropeNominal||2.7,side:0,toolY:0,thrust:0,ball:m.ballPos.toArray(),vel:m.ballVel.toArray()};
 }
 function restoreMachine(saved){
  const m=machine;if(!m||saved?.mode!==m.mode)return;
@@ -1514,7 +1590,8 @@ function restoreMachine(saved){
  m.side=0;m.toolY=0;m.thrust=0;m.driveHeading=null;m.driveSpeed=0;
  m.lastAnchor=machinePose(m);m.driveGear=1;
  if(Array.isArray(saved.ball)&&saved.ball.every(Number.isFinite))m.ballPos.fromArray(saved.ball);else m.ballPos.copy(m.lastAnchor).add(new THREE.Vector3(0,-m.rope,0));
- if(Array.isArray(saved.vel)&&saved.vel.every(Number.isFinite))m.ballVel.fromArray(saved.vel);
+ if(Array.isArray(saved.vel)&&saved.vel.every(Number.isFinite))m.ballVel.fromArray(saved.vel).clampLength(0,16);
+ m.ballContacts=new Map();m.lastBallHit=null;
  m.head.position.copy(m.mode===7?m.ballPos:m.lastAnchor);m.head.rotation.y=m.mode===7?0:m.yaw+m.slew;if(m.cable)positionCable(m,m.lastAnchor);m.lastHead=m.mode===7?null:m.lastAnchor.clone();m.rubbleMotion=null;showCraneLengths(m);
  if(saved.cameraView&&typeof saved.cameraView==='object')setMachineView(true,saved.cameraView);
 }
@@ -1606,9 +1683,15 @@ function spherePartContact(p,center,radius){
  }
  return {p,point:hit.point.clone().applyQuaternion(q).add(p.mesh.position),localNormal:hit.normal,normal:hit.normal.clone().applyQuaternion(q),depth:radius-hit.distance};
 }
-function toolContacts(m,pos,vel,active){
- const radius=m.radius;
- const hits=[];
+// Game impact strength depends on the normal component of relative velocity.
+function ballImpactProfile(speed,material){
+ const e=THREE.MathUtils.clamp((speed*speed-1.35*1.35)/(8*8-1.35*1.35),0,1.65);
+ if(e<=0)return null;
+ const resistance=material==='steel'?.71:material==='concrete'?.87:material==='glass'?1.15:1;
+ return {energy:e,cut:(.14+.98*Math.sqrt(e))*resistance,depth:(.07+.65*e)*resistance,power:.58+.55*Math.min(1,e)};
+}
+function toolContacts(m,pos,vel,active,dt=0){
+ const radius=m.radius,hits=[],ball=m.mode===7;
  for(const p of elements){
   if(p.broken)continue;
   const broad=(p.boundRadius??(p.boundRadius=Math.hypot(p.w,p.h,p.d)*.5))+radius+.05;
@@ -1616,23 +1699,57 @@ function toolContacts(m,pos,vel,active){
   const contact=spherePartContact(p,pos,radius);if(contact)hits.push(contact);
  }
  hits.sort((a,b)=>b.depth-a.depth);
- for(const h of hits.slice(0,3)){
-  const incoming=Math.max(0,-vel.dot(h.normal)),speed=vel.length(),last=m.cooldowns.get(h.p)||-100;
-  if((incoming>.65||active&&m.mode!==7)&&simulationTime-last>.12){
-   const force=m.mode===7?Math.min(2.7,1.15+incoming*.14):m.mode===4?1.2:m.mode===5?1.55:1.9;
-   const cut=m.mode===7?Math.min(1.12,.42+incoming*.07):m.mode===4?.40:m.mode===5?.62:.72;
-   const depth=m.mode===7?Math.min(1.15,.30+incoming*.075):m.mode===4?.32:m.mode===5?.50:.58;
-   if(chipAt(h.p,h.point,h.localNormal,cut,depth,force)>0)m.cooldowns.set(h.p,simulationTime);
+ let contacts=null;
+ if(ball){
+  contacts=m.ballContacts||(m.ballContacts=new Map());
+  const current=new Set(hits.map(h=>h.p));
+  // An ongoing contact is not another swing. Require a real separation before
+  // allowing another strike, even if the solver jitters against a wall.
+  for(const [p,age] of contacts){
+   if(p.broken||!current.has(p)&&age+dt>.065)contacts.delete(p);
+   else contacts.set(p,current.has(p)?0:age+dt);
   }
-  if(m.mode===7){
-   if(!h.p.broken)pos.addScaledVector(h.normal,Math.min(h.depth+.008,.52));
-   if(vel.dot(h.normal)<0)vel.addScaledVector(h.normal,-vel.dot(h.normal)*1.30);
+ }
+ for(const h of hits.slice(0,3)){
+  const p=h.p;if(p.broken)continue;
+  const last=m.cooldowns.get(p)??-100;
+  if(ball){
+   const surfaceVelocity=p.body?p.body.v.clone().add(new THREE.Vector3().crossVectors(p.body.axis,h.point.clone().sub(p.body.center)).multiplyScalar(p.body.omega)):new THREE.Vector3();
+   const incoming=Math.max(0,-vel.clone().sub(surfaceVelocity).dot(h.normal));
+   const fresh=!contacts.has(p);contacts.set(p,0);
+   const profile=ballImpactProfile(incoming,p.material);
+   let chipped=0;
+   if(fresh&&profile&&simulationTime-last>.20){
+    chipped=chipAt(p,h.point,h.localNormal,profile.cut,profile.depth,profile.power);
+    if(chipped){
+     m.cooldowns.set(p,simulationTime);
+     m.lastBallHit={time:simulationTime,label:profile.energy>.70?'強打！':profile.energy>.24?'ヒット！':'軽い衝突'};
+    }
+   }
+   if(!p.broken){
+    // Push outside the remaining geometry and spend momentum in the impact.
+    pos.addScaledVector(h.normal,Math.min(h.depth+.008,.62));
+    if(incoming>0)vel.addScaledVector(h.normal,incoming*(chipped?1.12:1.20));
+    if(chipped)vel.multiplyScalar(.88);
+   }else if(chipped)vel.multiplyScalar(.70);
+  }else{
+   const incoming=Math.max(0,-vel.dot(h.normal));
+   if((incoming>.65||active)&&simulationTime-last>.12){
+    const force=m.mode===4?1.2:m.mode===5?1.55:1.9;
+    const cut=m.mode===4?.40:m.mode===5?.62:.72,depth=m.mode===4?.32:m.mode===5?.50:.58;
+    if(chipAt(p,h.point,h.localNormal,cut,depth,force)>0)m.cooldowns.set(p,simulationTime);
+   }
   }
  }
  return hits.length;
 }
 function signedAngle(a){return Math.atan2(Math.sin(a),Math.cos(a))}
 function screenGroundAxes(){
+ if(machineView.active&&machine?.mode===7&&machineView.tipOnly){
+  // Match the tip view's horizontal orientation, without relying on its downwards pitch.
+  const heading=machine.yaw+machine.slew;
+  return {right:new THREE.Vector3(-Math.cos(heading),0,Math.sin(heading)),up:new THREE.Vector3(Math.sin(heading),0,Math.cos(heading))};
+ }
  const heading=machineView.active&&machine?cabHeading()+Math.PI:angle;
  return {right:new THREE.Vector3(Math.cos(heading),0,-Math.sin(heading)),up:new THREE.Vector3(-Math.sin(heading),0,-Math.cos(heading))};
 }
@@ -1721,6 +1838,34 @@ function adjustCrane(m,dt,brake){
   m.ropeNominal=THREE.MathUtils.clamp(Math.min(m.ropeNominal||2.7,max)+wire*dt*2.4,.8,max);
  }
 }
+function stepSwingBall(m,pivot,pivotVelocity,length,ropeRate,right,input,dt,brake){
+ // Keep the suspended ball's momentum. Side input does work on the actual
+ // tangential motion, so a well-timed reversal adds speed and a poorly timed
+ // reversal slows it down. There is no stored combo or automatic damage bonus.
+ const radial=m.ballPos.clone().sub(pivot);
+ if(radial.lengthSq()<1e-8)radial.set(0,-1,0);
+ radial.normalize();
+ const force=right.clone().multiplyScalar(brake?0:input*4.4);
+ force.addScaledVector(radial,-force.dot(radial));
+ m.ballVel.addScaledVector(force,dt);
+ m.ballVel.y-=13*dt;
+ m.ballVel.multiplyScalar(Math.exp(-(brake?7:.16)*dt));
+ m.ballVel.clampLength(0,16);
+ m.ballPos.addScaledVector(m.ballVel,dt);
+ // The cable can pull but cannot push: it is allowed to slacken on contact.
+ const rope=m.ballPos.clone().sub(pivot),distance=rope.length();
+ if(distance>=length-1e-6){
+  if(distance<1e-8)rope.set(0,-1,0);else rope.divideScalar(distance);
+  if(distance>length)m.ballPos.copy(pivot).addScaledVector(rope,length);
+  const outward=m.ballVel.clone().sub(pivotVelocity).dot(rope)-ropeRate;
+  if(outward>0)m.ballVel.addScaledVector(rope,-outward);
+ }
+ if(m.ballPos.y<m.radius+.06){
+  m.ballPos.y=m.radius+.06;
+  if(m.ballVel.y<0)m.ballVel.y*=-.12;
+  m.ballVel.x*=Math.exp(-5*dt);m.ballVel.z*=Math.exp(-5*dt);
+ }
+}
 function updateMachine(dt){
  const m=machine;if(!m||dt<=0)return;
  const {drive,tool}=machineAxes(),brake=!!keys.b;
@@ -1729,25 +1874,14 @@ function updateMachine(dt){
  const screen=screenGroundAxes(),anchor=moveToolTip(m,tip,dt);
  if(m.mode===7){
   const start=m.lastAnchor||anchor,anchorV=anchor.clone().sub(start).divideScalar(dt);
-  const count=Math.max(1,Math.ceil(dt/.012)),step=dt/count;
+  const count=Math.max(1,Math.ceil(dt/(1/120))),step=dt/count;
   const oldRope=m.rope,desiredRope=Math.min(m.ropeNominal||2.7,Math.max(.8,anchor.y-m.radius-.08));
   m.rope=desiredRope;
   for(let j=0;j<count;j++){
    const t=(j+1)/count,pivot=start.clone().lerp(anchor,t);
    const ropeLength=THREE.MathUtils.lerp(oldRope,desiredRope,t);
-   if(brake)m.ballVel.multiplyScalar(Math.exp(-7*step));
-   m.ballVel.y-=13*step;
-   // Sideways motion of the crane creates a real pendulum swing. The stick
-   // never adds a hidden forward/back impulse while raising or lowering.
-   if(!brake)m.ballVel.addScaledVector(screen.right,tip.x*step*2.2);
-   m.ballVel.multiplyScalar(Math.exp(-.52*step));
-   m.ballVel.clampLength(0,18);m.ballPos.addScaledVector(m.ballVel,step);
-   const rope=m.ballPos.clone().sub(pivot);if(rope.lengthSq()<.0001)rope.set(0,-1,0);
-   rope.normalize();m.ballPos.copy(pivot).addScaledVector(rope,ropeLength);
-   const radial=m.ballVel.clone().sub(anchorV).dot(rope)-(desiredRope-oldRope)/dt;
-   m.ballVel.addScaledVector(rope,-radial);
-   if(m.ballPos.y<m.radius+.06){m.ballPos.y=m.radius+.06;if(m.ballVel.y<0)m.ballVel.y*=-.15;m.ballVel.x*=.91;m.ballVel.z*=.91}
-   toolContacts(m,m.ballPos,m.ballVel,false);
+   stepSwingBall(m,pivot,anchorV,ropeLength,(desiredRope-oldRope)/dt,screen.right,tip.x,step,brake);
+   toolContacts(m,m.ballPos,m.ballVel,false,step);
   }
   m.head.position.copy(m.ballPos);positionCable(m,anchor);if(frame%4===0)showCraneLengths(m);
  }else{
@@ -1833,7 +1967,7 @@ for(let i=dust.length-1;i>=0;i--){let d=dust[i];d.life-=dt;d.mesh.position.addSc
 if(highlight)for(let p of elements)if(!p.broken&&p.type==='pillar')p.mesh.material.emissiveIntensity=.3+.25*Math.sin(frame*.07);
 let speed=dt*8;if(!machine){if(keys.w||keys.arrowup)target.z-=speed;if(keys.s||keys.arrowdown)target.z+=speed;if(keys.a||keys.arrowleft)target.x-=speed;if(keys.d||keys.arrowright)target.x+=speed}if(machineView.active&&machine){const pitchInput=(keys.e?1:0)-(keys.q?1:0);if(pitchInput)machineView.pitch=THREE.MathUtils.clamp(machineView.pitch+pitchInput*dt,-1.10,1.22)}else{if(keys.q)target.y-=speed;if(keys.e)target.y+=speed;}
 if(frame%5===0&&(machine||motionBodies.some(b=>!b.resting)||supportDirty||hudDirty)||frame%45===0)renderer.shadowMap.needsUpdate=true;
-updateCamera();const size=view.getBoundingClientRect();if(renderer.domElement.width!==Math.floor(size.width*renderer.getPixelRatio())||renderer.domElement.height!==Math.floor(size.height*renderer.getPixelRatio())){renderer.setSize(size.width,size.height,false);camera.aspect=size.width/size.height;camera.updateProjectionMatrix()}renderer.render(scene,camera);
+updateCamera();const size=view.getBoundingClientRect();if(renderer.domElement.width!==Math.floor(size.width*renderer.getPixelRatio())||renderer.domElement.height!==Math.floor(size.height*renderer.getPixelRatio())){renderer.setSize(size.width,size.height,false);camera.aspect=size.width/size.height;camera.updateProjectionMatrix()}renderMachineView(size);
 }
 loadStage(stage,true);$('loading').remove();tick();setInterval(saveGame,10000);window.addEventListener('pagehide',saveGame);
 </script></body></html>
