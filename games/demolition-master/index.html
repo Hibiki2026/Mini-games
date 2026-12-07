@@ -11,7 +11,7 @@
 #detonate{width:100%;background:#ed352b;color:white;border:2px solid #ffb2a0;border-radius:11px;font-size:19px;font-weight:900;padding:13px 10px;min-height:54px;box-shadow:0 4px 0 #7b201b;touch-action:manipulation}
 #detonate:disabled{background:#344957;border-color:#56707d;box-shadow:none;color:#aebfc8;cursor:default;opacity:1}
 #bomb-guide{font-size:11px;margin-top:7px;color:#d2e6ed;line-height:1.35}#controls{display:none;position:absolute;left:8px;bottom:55px;gap:5px}#controls button{background:#203f56c8;min-width:42px}#loading{position:absolute;inset:0;display:grid;place-items:center;background:#0d1923;z-index:9;padding:16px;text-align:center}label{font-size:13px;color:#c6dde9;display:block;margin:10px 0 4px}select{width:100%}#stats{font-size:13px;line-height:1.7}#stats strong{color:#ffc573}#help{font-size:12px;color:#a9c3d5;padding:4px 10px}@media(max-width:720px){header{padding:7px 8px;gap:7px}header b{font-size:15px}header small{font-size:11px}aside{width:162px;max-width:43vw;padding:7px}#camera-tools{left:5px;gap:4px}#camera-tools button{min-width:66px;padding:8px 5px;font-size:11px}#bomb-panel{right:7px;bottom:55px;max-width:60%;min-width:160px;padding:7px}#detonate{font-size:16px;min-height:47px;padding:8px}#bomb-label{font-size:12px}#bomb-guide{font-size:10px}#tools{grid-template-columns:1fr}#tools button{padding:6px 3px}#hud{left:5px;top:6px;padding:7px;font-size:11px;max-width:200px}#hud strong{font-size:13px}#controls{display:flex}#help{display:none}#target{font-size:11px;bottom:5px}}
-</style></head><body><div id="app"><header><b>🏗️ ビル解体マスター</b><small>壊して、分別して、会社を育てる</small><span id="money">資金 ¥0</span><span id="company">会社 Lv.1</span></header><div id="main"><div id="view"><div id="loading">3D現場を準備中…</div><div id="hud"><strong id="mission">物置解体</strong><div id="status">部材を選んで長押しで解体</div><div id="progress"><div id="bar"></div></div><div id="counts"></div></div><div id="toast"></div><div id="camera-tools"><button type="button" id="camera-top" title="建物の上を見る">⬆ 上を見る</button><button type="button" id="camera-all" title="建物全体を表示">▣ 全体</button><button type="button" id="camera-low" title="低い場所を見る">⬇ 下を見る</button></div><div id="bomb-panel" hidden><div id="bomb-label">🧲 粘着爆弾　設置：0個</div><button type="button" id="detonate" disabled>💥 起爆する</button><div id="bomb-guide">建物をタップして投げる → くっついたら起爆</div></div><div id="machine-panel" hidden><div id="machine-title"><span id="machine-status">重機操作</span><button id="machine-focus" type="button">重機を見る</button><button id="machine-return" type="button">戻す</button></div><div id="machine-groups"><section><small>走行・車体</small><button id="mc-forward">▲ 前進</button><button id="mc-back">▼ 後退</button><button id="mc-left">↶ 左旋回</button><button id="mc-right">↷ 右旋回</button><small>運転席</small><button id="mc-slewleft">左回転</button><button id="mc-slewright">右回転</button></section><section><small>アーム</small><button id="mc-up">⬆ 上げる</button><button id="mc-down">⬇ 下げる</button><button id="mc-extend">伸ばす</button><button id="mc-retract">縮める</button><button id="mc-wireup">巻き上げ</button><button id="mc-wiredown">巻き下げ</button></section><section><small id="machine-work-label">鉄球を揺らす</small><button id="mc-push">前に振る</button><button id="mc-pull">後ろに振る</button><button id="mc-swingleft">左に振る</button><button id="mc-swingright">右に振る</button><small>長押しで操作</small><button id="mc-brake" style="grid-column:span 2">■ 停止</button></section></div></div><div id="target">🔨 タップで叩く ｜ 🌀 長押しで穴あけ ｜ 💣 指を離して投げる</div><div id="controls"><button id="left">◀</button><button id="up">▲</button><button id="down">▼</button><button id="right">▶</button></div></div><aside><h3>現在の現場</h3><p id="stage-info"></p><p id="next-preview"></p><h3>道具</h3><div id="tools"></div><h3>作業</h3><div class="actions"><button id="recycle">🧹 がれきを回収・売却</button><button id="highlight">🔍 支持部材を表示</button><button id="focus">🎯 建物を正面から見る</button><button id="nextstage" hidden>➡ 次の現場へ</button><button id="newsite">↻ 現場をやり直す</button><button id="resetall">⚠️ 最初から始める</button><button id="save">💾 保存する</button></div><h3>会社と現場</h3><div id="stats"></div><p>支持されている柱・梁・床は互いにつながっている。柱を破壊すると上部が支持を失い、落下して下層を砕く。破片は細かい粒のグループとして物理更新され、地面に堆積する。</p><p id="help">PC: 空いている場所をドラッグで視点回転、右ドラッグで視点移動、ホイールでズーム、WASDで平行移動、Q/Eで高さ移動。重機選択時はWASDで走行、J/Lで旋回、I/Kでアーム、U/Oで伸縮、↑↓でワイヤー、F/Hで左右、Space/Rで前後、Bで停止。iPad: 1本指でドラッグすると画面を平行移動。2本指を同じ間隔でスワイプすると視点回転。指を広げると見たい場所へ拡大、閉じると縮小。タップ・長押しで解体。左の「上を見る」「全体」「下を見る」も利用できる。</p></aside></div></div>
+</style></head><body><div id="app"><header><b>🏗️ ビル解体マスター</b><small>壊して、分別して、会社を育てる</small><span id="money">資金 ¥0</span><span id="company">会社 Lv.1</span></header><div id="main"><div id="view"><div id="loading">3D現場を準備中…</div><div id="hud"><strong id="mission">物置解体</strong><div id="status">部材を選んで長押しで解体</div><div id="progress"><div id="bar"></div></div><div id="counts"></div></div><div id="toast"></div><div id="camera-tools"><button type="button" id="camera-top" title="建物の上を見る">⬆ 上を見る</button><button type="button" id="camera-all" title="建物全体を表示">▣ 全体</button><button type="button" id="camera-low" title="低い場所を見る">⬇ 下を見る</button></div><div id="bomb-panel" hidden><div id="bomb-label">🧲 粘着爆弾　設置：0個</div><button type="button" id="detonate" disabled>💥 起爆する</button><div id="bomb-guide">建物をタップして投げる → くっついたら起爆</div></div><div id="machine-panel" hidden><div id="machine-title"><span id="machine-status">重機操作</span><button id="machine-focus" type="button">重機を見る</button><button id="machine-return" type="button">戻す</button></div><div id="machine-groups"><section><small>走行・車体</small><button id="mc-forward">▲ 前進</button><button id="mc-back">▼ 後退</button><button id="mc-left">↶ 左旋回</button><button id="mc-right">↷ 右旋回</button><small>運転席</small><button id="mc-slewleft">左回転</button><button id="mc-slewright">右回転</button></section><section><small>アーム</small><button id="mc-up">⬆ 上げる</button><button id="mc-down">⬇ 下げる</button><button id="mc-extend">伸ばす</button><button id="mc-retract">縮める</button><button id="mc-wireup">巻き上げ</button><button id="mc-wiredown">巻き下げ</button></section><section><small id="machine-work-label">鉄球を揺らす</small><button id="mc-push">前に振る</button><button id="mc-pull">後ろに振る</button><button id="mc-swingleft">左に振る</button><button id="mc-swingright">右に振る</button><small>長押しで操作</small><button id="mc-brake" style="grid-column:span 2">■ 停止</button></section></div></div><div id="target">🔨 タップで叩く ｜ 🌀 長押しで穴あけ ｜ 💣 指を離して投げる</div><div id="controls"><button id="left">◀</button><button id="up">▲</button><button id="down">▼</button><button id="right">▶</button></div></div><aside><h3>現在の現場</h3><p id="stage-info"></p><p id="next-preview"></p><h3>道具</h3><div id="tools"></div><h3>作業</h3><div class="actions"><button id="recycle">🧹 がれきを回収・売却</button><button id="highlight">🔍 支持部材を表示</button><button id="focus">🎯 建物を正面から見る</button><button id="nextstage" hidden>➡ 次の現場へ</button><button id="newsite">↻ 現場をやり直す</button><button id="resetall">⚠️ 最初から始める</button><button id="save">💾 保存する</button></div><h3>会社と現場</h3><div id="stats"></div><p>柱・梁・床は互いにつながっている。支えを失うと残った部材へ負荷が移り、限界を超えた部分が傾いたり崩れたりする。がれきは細かな立体の破片として落ち、地面に残る。車・木・柵・街灯も解体できる。</p><p id="help">PC: 空いている場所をドラッグで視点回転、右ドラッグで視点移動、ホイールでズーム、WASDで平行移動、Q/Eで高さ移動。重機選択時はWASDで走行、J/Lで旋回、I/Kでアーム、U/Oで伸縮、↑↓でワイヤー、F/Hで左右、Space/Rで前後、Bで停止。iPad: 1本指でドラッグすると画面を平行移動。2本指を同じ間隔でスワイプすると視点回転。指を広げると見たい場所へ拡大、閉じると縮小。タップ・長押しで解体。左の「上を見る」「全体」「下を見る」も利用できる。</p></aside></div></div>
 <script>
 window.addEventListener('error',function(e){const n=document.getElementById('loading');if(n){n.textContent='3D現場の起動に失敗しました。再読み込みしてね。';n.style.color='#ffbe95';}},true);
 setTimeout(function(){const n=document.getElementById('loading');if(n){n.innerHTML='3D現場の読み込みに失敗しました。<button onclick="location.reload()">再読み込み</button>';n.style.color='#ffbe95';}},12000);
@@ -66,8 +66,8 @@ const campaign=createCampaign(THREE,part,scene,m=>{scene.add(m);siteDecor.push(m
 save.unlocked=Math.max(0,Math.min(campaign.stages.length-1,save.unlocked));
 save.level=Math.max(0,Math.min(campaign.stages.length-1,save.level));
 stage=Math.min(stage,campaign.stages.length-1);
-function disposeSite(){removeMachine();if(advanceTimer)clearTimeout(advanceTimer);advanceTimer=null;motionBodies=[];supportOrder=[];supportDirty=true;pending.clear();falling=[];for(const m of siteDecor){scene.remove(m);m.material.dispose()}siteDecor=[];siteBuildings=[];for(const a of [...projectiles,...charges])scene.remove(a.mesh);projectiles=[];charges=[];for(const fx of blastEffects)scene.remove(fx.mesh);blastEffects=[];fineDustValue=0;fineDustCount=0;for(let p of elements){scene.remove(p.mesh);p.uniqueTexture?.dispose();p.chipGeometry?.dispose();p.mesh.material.dispose()}clearDebris();for(let d of dust){scene.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose()}elements=[];rubble=[];dust=[];selected=null;total=0;removed=0;finished=false;earned=0}
-function saveGame(){if(!elements.length)return;let states=elements.map(p=>({broken:p.broken,hp:p.hp,x:p.mesh.position.x,y:p.mesh.position.y,z:p.mesh.position.z,q:p.mesh.quaternion.toArray(),falling:!!p.falling,velocity:p.body?.v.y||p.vy||0,chips:p.chips?.length?p.chips:undefined,loose:p.forceLoose||undefined}));const debris=rubble.map(packDebris);const piles=packPiles();save.site={stage,layoutVersion,grainSize:GRAIN_SIZE,machineState:packMachine(),states,debris,piles,earned,finished,fineDustValue,fineDustCount,bodies:motionBodies.map(b=>({ids:b.parts.filter(p=>!p.broken).map(p=>p.id),v:b.v.toArray(),axis:b.axis.toArray(),omega:b.omega})),charges:charges.map(b=>({position:b.mesh.position.toArray(),attached:b.attached?.mesh?.userData?.part?elements.indexOf(b.attached):null}))};try{localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e){try{localStorage.removeItem('factory.demolitionMaster.v1');localStorage.removeItem('factory.demolitionMaster.curated.v1');localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e2){return false}}}
+function disposeSite(){stressedCount=0;stressElapsed=0;removeMachine();if(advanceTimer)clearTimeout(advanceTimer);advanceTimer=null;motionBodies=[];supportOrder=[];supportDirty=true;pending.clear();falling=[];for(const m of siteDecor){scene.remove(m);m.material.dispose()}siteDecor=[];siteBuildings=[];for(const a of [...projectiles,...charges])scene.remove(a.mesh);projectiles=[];charges=[];for(const fx of blastEffects)scene.remove(fx.mesh);blastEffects=[];fineDustValue=0;fineDustCount=0;for(let p of elements){scene.remove(p.mesh);p.uniqueTexture?.dispose();p.chipGeometry?.dispose();p.mesh.material.dispose()}clearDebris();for(let d of dust){scene.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose()}elements=[];rubble=[];dust=[];selected=null;total=0;removed=0;finished=false;earned=0}
+function saveGame(){if(!elements.length)return;let states=elements.map(p=>({broken:p.broken,hp:p.hp,x:p.mesh.position.x,y:p.mesh.position.y,z:p.mesh.position.z,q:p.mesh.quaternion.toArray(),falling:!!p.falling,velocity:p.body?.v.y||p.vy||0,chips:p.chips?.length?p.chips:undefined,loose:p.forceLoose||undefined,strain:p.strain||undefined}));const debris=rubble.map(packDebris);const piles=packPiles();const settled=packSettled();save.site={stage,layoutVersion,grainSize:GRAIN_SIZE,machineState:packMachine(),states,debris,piles,settled,earned,finished,fineDustValue,fineDustCount,bodies:motionBodies.map(b=>({ids:b.parts.filter(p=>!p.broken).map(p=>p.id),v:b.v.toArray(),axis:b.axis.toArray(),omega:b.omega})),charges:charges.map(b=>({position:b.mesh.position.toArray(),attached:b.attached?.mesh?.userData?.part?elements.indexOf(b.attached):null}))};try{localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e){try{localStorage.removeItem('factory.demolitionMaster.v1');localStorage.removeItem('factory.demolitionMaster.curated.v1');localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e2){return false}}}
 function loadStage(i,resume=true){
  if(!Number.isInteger(i)||i<0||i>=campaign.stages.length||i>save.unlocked)return;
  const oldSite=resume&&save.site?.stage===i&&save.site.layoutVersion===3?save.site:null;
@@ -84,7 +84,7 @@ siteHeight=Math.max(3,boundsSize.y);siteRadius=Math.max(5,boundsSize.x,boundsSiz
  const halfFov=Math.min(camera.fov*Math.PI/360,Math.atan(Math.tan(camera.fov*Math.PI/360)*aspect));
  fitDistance=Math.max(8,boundsSize.length()*.5/Math.sin(halfFov)*1.12);
  target.copy(siteCenter);dist=fitDistance;tilt=.31;angle=.68;updateCamera();
-if(oldSite){let st=oldSite;elements.forEach((p,j)=>{if(st.states?.[j]){p.hp=st.states[j].hp;if(Number.isFinite(st.states[j].y))p.mesh.position.y=st.states[j].y;if(Number.isFinite(st.states[j].x))p.mesh.position.x=st.states[j].x;if(Number.isFinite(st.states[j].z))p.mesh.position.z=st.states[j].z;if(Array.isArray(st.states[j].q))p.mesh.quaternion.fromArray(st.states[j].q);if(!st.states[j].broken&&st.states[j].chips?.length)restoreChips(p,st.states[j].chips);if(st.states[j].loose)p.forceLoose=true;if(st.states[j].falling){p.falling=true;p.vy=st.states[j].velocity||0;falling.push(p)}if(st.states[j].broken){p.broken=true;scene.remove(p.mesh);removed++}}});if(Array.isArray(st.debris))st.debris.forEach(a=>restoreDebris(a,st.grainSize));restorePiles(st.piles,st.grainSize);earned=st.earned||0;finished=!!st.finished;if(Array.isArray(st.charges))for(const ch of st.charges.slice(0,16)){const bomb=createBombMesh('sticky');bomb.position.fromArray(ch.position);let attached=Number.isInteger(ch.attached)?elements[ch.attached]:null;if(attached?.broken)attached=null;charges.push({mesh:bomb,attached,offset:attached?bomb.position.clone().sub(attached.mesh.position):null})}}
+if(oldSite){let st=oldSite;elements.forEach((p,j)=>{if(st.states?.[j]){p.hp=st.states[j].hp;if(Number.isFinite(st.states[j].y))p.mesh.position.y=st.states[j].y;if(Number.isFinite(st.states[j].x))p.mesh.position.x=st.states[j].x;if(Number.isFinite(st.states[j].z))p.mesh.position.z=st.states[j].z;if(Array.isArray(st.states[j].q))p.mesh.quaternion.fromArray(st.states[j].q);if(!st.states[j].broken&&st.states[j].chips?.length)restoreChips(p,st.states[j].chips);if(st.states[j].loose)p.forceLoose=true;if(Number.isFinite(st.states[j].strain))p.strain=st.states[j].strain;if(st.states[j].falling){p.falling=true;p.vy=st.states[j].velocity||0;falling.push(p)}if(st.states[j].broken){p.broken=true;scene.remove(p.mesh);removed++}}});if(Array.isArray(st.debris))st.debris.forEach(a=>restoreDebris(a,st.grainSize));restorePiles(st.piles,st.grainSize);restoreSettled(st.settled);earned=st.earned||0;finished=!!st.finished&&removed===total;if(Array.isArray(st.charges))for(const ch of st.charges.slice(0,16)){const bomb=createBombMesh('sticky');bomb.position.fromArray(ch.position);let attached=Number.isInteger(ch.attached)?elements[ch.attached]:null;if(attached?.broken)attached=null;charges.push({mesh:bomb,attached,offset:attached?bomb.position.clone().sub(attached.mesh.position):null})}}
 restoreBodies(oldSite);
 supportDirty=true;recompute();updateHud();refreshTools();restoreMachine(oldSite?.machineState);saveGame()}
 function spawnDust(x,y,z,count,color){if(dust.length>200)return;for(let i=0;i<count;i++){let size=rnd(.08,.27),m=new THREE.Mesh(new THREE.SphereGeometry(1,4,3),new THREE.MeshBasicMaterial({color,transparent:true,opacity:rnd(.25,.6),depthWrite:false}));m.position.set(x+rnd(-.8,.8),y+rnd(-.4,.4),z+rnd(-.8,.8));m.scale.setScalar(size);scene.add(m);dust.push({mesh:m,v:new THREE.Vector3(rnd(-2,2),rnd(.2,2),rnd(-2,2)),life:rnd(.5,1.8)})}}
@@ -92,56 +92,36 @@ function debrisPrice(material){return material==='steel'?23:material==='wood'?12
 // GPU-instanced rubble: thousands of moving shards plus volume-preserving settled piles.
 // Sand-scale rendering. A light physical sample represents many individual fine grains.
 // Dynamic particles and settled surfaces share the same conserved material accounting.
-const MAX_ACTIVE_DEBRIS=4000,MAX_OVERFLOW_VISUAL=1200,GRAINS_PER_SAMPLE=3,PILE_CELL=1.25;
+// Fine three-dimensional rubble, including after it comes to rest.
+const MAX_ACTIVE_DEBRIS=4800,MAX_OVERFLOW_VISUAL=1600,MAX_SETTLED_EXACT=7000,PILE_RENDER_LIMIT=26000,PILE_CELL=1.25;
 const GRAIN_SIZE=.095,GRAIN_VOLUME=GRAIN_SIZE**3;
 const materials=['wood','concrete','steel','glass'];
 const pileCells=new Map(),delayedPiles=new Map();
-let pilesDirty=true,compactedAt=-1,simulationTime=0,rubbleSurfaceCache=null,rubbleSurfaceFrame=-1,activeGrainCount=0,overflowVisual=[],overflowCursor=0;
-const colorTmp=new THREE.Color();
-const grainCanvas=document.createElement('canvas');grainCanvas.width=grainCanvas.height=16;
-const grainCtx=grainCanvas.getContext('2d');
-grainCtx.fillStyle='#fff';grainCtx.beginPath();grainCtx.moveTo(5,1);grainCtx.lineTo(12,2);grainCtx.lineTo(15,7);grainCtx.lineTo(12,13);grainCtx.lineTo(5,15);grainCtx.lineTo(1,11);grainCtx.lineTo(1,5);grainCtx.closePath();grainCtx.fill();
-grainCtx.fillStyle='#b4ada1';grainCtx.beginPath();grainCtx.moveTo(1,11);grainCtx.lineTo(7,12);grainCtx.lineTo(12,7);grainCtx.lineTo(15,7);grainCtx.lineTo(12,13);grainCtx.lineTo(5,15);grainCtx.closePath();grainCtx.fill();
-const grainTexture=new THREE.CanvasTexture(grainCanvas);
-grainTexture.colorSpace=THREE.SRGBColorSpace;
-const sandCanvas=document.createElement('canvas');sandCanvas.width=sandCanvas.height=128;
-const sandCtx=sandCanvas.getContext('2d'),sandRand=seededRandom(9817);
-sandCtx.fillStyle='#d9d5c9';sandCtx.fillRect(0,0,128,128);
-for(let i=0;i<16000;i++){
- const k=Math.floor(135+sandRand()*120);
- sandCtx.fillStyle='rgb('+k+','+Math.max(0,k-3)+','+Math.max(0,k-9)+')';
- sandCtx.fillRect(Math.floor(sandRand()*128),Math.floor(sandRand()*128),1+sandRand()*1.4,1+sandRand()*1.4);
+let pilesDirty=true,compactedAt=-1,simulationTime=0,rubbleSurfaceCache=null,rubbleSurfaceFrame=-1,activeGrainCount=0,overflowVisual=[],overflowCursor=0,settledVisuals=[];
+const colorTmp=new THREE.Color(),fragmentTransform=new THREE.Object3D();
+const fragmentGeometries={wood:GEO,concrete:new THREE.IcosahedronGeometry(.62,0),steel:GEO,glass:GEO};
+function fragmentBatch(material,capacity){
+ const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:material==='steel'?.57:material==='glass'?.29:.93,metalness:material==='steel'?.50:0,flatShading:material==='concrete'});
+ const mesh=new THREE.InstancedMesh(fragmentGeometries[material],m,capacity);
+ mesh.count=0;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.castShadow=false;scene.add(mesh);return mesh;
 }
-const sandTexture=new THREE.CanvasTexture(sandCanvas);sandTexture.colorSpace=THREE.SRGBColorSpace;sandTexture.wrapS=sandTexture.wrapT=THREE.RepeatWrapping;sandTexture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-function grainPoints(capacity,size){
- const geometry=new THREE.BufferGeometry();
- const pos=new THREE.BufferAttribute(new Float32Array(capacity*3),3),col=new THREE.BufferAttribute(new Float32Array(capacity*3),3);
- pos.setUsage(THREE.DynamicDrawUsage);col.setUsage(THREE.DynamicDrawUsage);
- geometry.setAttribute('position',pos);geometry.setAttribute('color',col);geometry.setDrawRange(0,0);
- const material=new THREE.PointsMaterial({size,vertexColors:true,map:grainTexture,alphaTest:.48,transparent:false,sizeAttenuation:true});
- const mesh=new THREE.Points(geometry,material);mesh.frustumCulled=false;scene.add(mesh);
- return {mesh,pos,col,capacity};
-}
-const flyingGrains=grainPoints((MAX_ACTIVE_DEBRIS+MAX_OVERFLOW_VISUAL)*GRAINS_PER_SAMPLE,.081);
-const groundGrains=grainPoints(18000,.058);
-const sandGround=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,map:sandTexture,roughness:1,metalness:0,side:THREE.DoubleSide}));
-sandGround.receiveShadow=true;sandGround.frustumCulled=false;scene.add(sandGround);
-function setPointCount(batch,n){
- batch.mesh.geometry.setDrawRange(0,n);
- if(n)for(const attr of [batch.pos,batch.col]){
-  if(attr.clearUpdateRanges){attr.clearUpdateRanges();attr.addUpdateRange(0,n*3)}
-  attr.needsUpdate=true;
+const movingBatches=Object.fromEntries(materials.map(m=>[m,fragmentBatch(m,MAX_ACTIVE_DEBRIS+MAX_OVERFLOW_VISUAL)]));
+const settledBatches=Object.fromEntries(materials.map(m=>[m,fragmentBatch(m,PILE_RENDER_LIMIT)]));
+function finishBatch(mesh,count){
+ mesh.count=count;
+ if(!count)return;
+ for(const [attr,n] of [[mesh.instanceMatrix,count*16],[mesh.instanceColor,count*3]]){
+  if(!attr)continue;if(attr.clearUpdateRanges){attr.clearUpdateRanges();attr.addUpdateRange(0,n)}attr.needsUpdate=true;
  }
 }
-function putGrain(batch,i,x,y,z,r,g,b){
- batch.pos.setXYZ(i,x,y,z);batch.col.setXYZ(i,r,g,b);
+function drawFragment(batch,index,transform,color,shade=1){
+ transform.updateMatrix();batch.setMatrixAt(index,transform.matrix);batch.setColorAt(index,colorTmp.setHex(color).multiplyScalar(shade));
 }
 function grainCount(){return activeGrainCount+fineDustCount}
 function clearDebris(){
  rubble=[];pileCells.clear();delayedPiles.clear();overflowVisual=[];overflowCursor=0;
  activeGrainCount=0;fineDustCount=0;fineDustValue=0;pilesDirty=true;compactedAt=-1;rubbleSurfaceCache=null;rubbleSurfaceFrame=-1;
- setPointCount(flyingGrains,0);setPointCount(groundGrains,0);
- sandGround.geometry.dispose();sandGround.geometry=new THREE.BufferGeometry();
+ settledVisuals=[];for(const m of materials){movingBatches[m].count=0;settledBatches[m].count=0;}
 }
 function pileKey(pos,material,color){
  const limit=siteRadius*.75+28;
@@ -178,6 +158,17 @@ function packPiles(){
  }
  return [...all.values()].map(p=>[p.x,p.z,materials.indexOf(p.material),p.color,rounded(p.mass),p.n]);
 }
+function packSettled(){
+ return settledVisuals.map(v=>[...v.p,...v.s,...v.q,materials.indexOf(v.material),v.color].map((n,i)=>i>=10?n:Math.round(n*10000)/10000));
+}
+function restoreSettled(items){
+ if(!Array.isArray(items))return;
+ for(const a of items.slice(0,MAX_SETTLED_EXACT)){
+  if(!Array.isArray(a)||a.length!==12||!a.every(Number.isFinite)||!materials[a[10]]||a.slice(3,6).some(n=>n<=0||n>.4))continue;
+  settledVisuals.push({p:a.slice(0,3),s:a.slice(3,6),q:a.slice(6,10),material:materials[a[10]],color:a[11]});
+ }
+ pilesDirty=true;
+}
 function restorePiles(items,oldSize){
  if(!Array.isArray(items))return;
  for(const a of items)if(Array.isArray(a)&&a.length===6&&materials[a[2]]&&a[4]>0&&a[5]>0){
@@ -189,7 +180,7 @@ function restoreDebris(a,oldSize){
  const q=new THREE.Quaternion(a[9],a[10],a[11],a[12]).normalize();
  const n=oldSize===GRAIN_SIZE&&Number.isSafeInteger(a[17])&&a[17]>0?a[17]:Math.max(1,Math.round(a[15]/MAT[materials[a[13]]].weight/GRAIN_VOLUME));
  const size=new THREE.Vector3(a[3],a[4],a[5]);
- size.clampScalar(.035,.13);
+ size.clampScalar(.035,.18);
  const previous=rubble.length;
  spawnFragment(new THREE.Vector3(a[0],a[1],a[2]),size,materials[a[13]],new THREE.Vector3(a[6],a[7],a[8]),q,a[15],a[14],n);
  if(rubble.length>previous)rubble[rubble.length-1].sleep=a[16]||0;
@@ -203,6 +194,7 @@ function compactDebris(){
   const r=rubble[i],m=r.mesh;
   if(m.position.y-halfHeight(m)<=.06&&(r.sleep>7||r.rest>1.15)){
    deposit(m.position,r.material,r.color,r.mass,r.grains);
+   if(settledVisuals.length<MAX_SETTLED_EXACT)settledVisuals.push({p:m.position.toArray(),s:m.scale.toArray(),q:m.quaternion.toArray(),material:r.material,color:r.color});
    activeGrainCount-=r.grains;
    rubble[i]=rubble[rubble.length-1];rubble.pop();
   }
@@ -216,7 +208,7 @@ function spawnFragment(position,dimensions,material,velocity,rotation,mass,color
   const fall=Math.max(.12,(velocity.y+Math.sqrt(velocity.y*velocity.y+36*Math.max(0,position.y)))/18);
   const landing=position.clone().addScaledVector(velocity,fall*.68);landing.y=0;
   deposit(landing,material,color,mass,grains,fall);
-  const v={start:position.clone(),landing,vy:velocity.y,time:simulationTime,duration:fall,color,seed:((frame+1)*191+(overflowVisual.length+overflowCursor)*73)>>>0,grains};
+  const v={start:position.clone(),landing,vy:velocity.y,time:simulationTime,duration:fall,color,material,dimensions:dimensions.clone(),rotation:rotation.clone(),seed:((frame+1)*191+(overflowVisual.length+overflowCursor)*73)>>>0,grains};
   if(overflowVisual.length<MAX_OVERFLOW_VISUAL)overflowVisual.push(v);
   else overflowVisual[overflowCursor++%MAX_OVERFLOW_VISUAL]=v;
   return;
@@ -227,86 +219,66 @@ function spawnFragment(position,dimensions,material,velocity,rotation,mass,color
  activeGrainCount+=grains;
 }
 function renderActiveDebris(){
- let index=0;
- function cloud(x,y,z,color,seed,grainNumber,speed=0){
-  colorTmp.setHex(color);
-  const n=Math.min(GRAINS_PER_SAMPLE,Math.max(1,grainNumber));
-  const spread=Math.min(.24,.035+Math.cbrt(Math.max(GRAIN_VOLUME,grainNumber*GRAIN_VOLUME))*.72+speed*.0018);
-  // Stable offsets avoid sparkling or jumping between frames.
-  let state=(seed+1234567)>>>0;
-  function rand(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}
-  for(let k=0;k<n&&index<flyingGrains.capacity;k++){
-   const dx=(rand()-.5)*spread,dy=(rand()-.5)*spread,dz=(rand()-.5)*spread,shade=.83+rand()*.30;
-   putGrain(flyingGrains,index++,x+dx,Math.max(.02,y+dy),z+dz,colorTmp.r*shade,colorTmp.g*shade,colorTmp.b*shade);
-  }
- }
- for(const r of rubble){const p=r.mesh.position;cloud(p.x,p.y,p.z,r.color,r.seed,r.grains,Math.abs(r.v.y))}
+ const counts={wood:0,concrete:0,steel:0,glass:0};
+ for(const r of rubble)drawFragment(movingBatches[r.material],counts[r.material]++,r.mesh,r.color,.92+(r.seed%19)*.009);
  for(let i=overflowVisual.length-1;i>=0;i--){
   const v=overflowVisual[i],t=simulationTime-v.time;
   if(t>=v.duration){overflowVisual[i]=overflowVisual[overflowVisual.length-1];overflowVisual.pop();continue}
-  const u=t/v.duration,x=v.start.x+(v.landing.x-v.start.x)*u,z=v.start.z+(v.landing.z-v.start.z)*u;
-  const y=Math.max(.02,v.start.y+v.vy*t-9*t*t);
-  cloud(x,y,z,v.color,v.seed,v.grains,Math.abs(v.vy-18*t));
+  const u=t/v.duration;
+  fragmentTransform.position.copy(v.start).lerp(v.landing,u);
+  fragmentTransform.position.y=Math.max(v.dimensions.y*.5,v.start.y+v.vy*t-9*t*t);
+  fragmentTransform.scale.copy(v.dimensions);fragmentTransform.quaternion.copy(v.rotation);
+  fragmentTransform.rotateX(t*(v.seed%8-4));fragmentTransform.rotateZ(t*(v.seed%6-3));
+  drawFragment(movingBatches[v.material],counts[v.material]++,fragmentTransform,v.color);
  }
- setPointCount(flyingGrains,index);
+ for(const m of materials)finishBatch(movingBatches[m],counts[m]);
 }
 function renderGroundPiles(){
  if(!pilesDirty)return;pilesDirty=false;
- // Build an angle-softened continuous pile from all material volumes, not giant display cubes.
- const step=.48,packing=.66,plots=new Map();
+ const counts={wood:0,concrete:0,steel:0,glass:0},represented=new Map(),heights=new Map(),cellStep=.20;
+ const slot=(x,z)=>Math.round(x/cellStep)+','+Math.round(z/cellStep);
+ // The physical fragments keep their actual landing coordinates and rotations.
+ for(const v of settledVisuals){
+  fragmentTransform.position.fromArray(v.p);fragmentTransform.scale.fromArray(v.s);fragmentTransform.quaternion.fromArray(v.q).normalize();
+  drawFragment(settledBatches[v.material],counts[v.material]++,fragmentTransform,v.color);
+  const key=pileKey(fragmentTransform.position,v.material,v.color);
+  represented.set(key,(represented.get(key)||0)+v.s[0]*v.s[1]*v.s[2]*(v.material==='concrete'?.63:1));
+  const k=slot(v.p[0],v.p[2]);heights.set(k,Math.max(heights.get(k)||0,v.p[1]+halfHeight(fragmentTransform)));
+ }
+ const plots=[];
+ let totalWanted=0;
  for(const p of pileCells.values()){
-  const key=p.x+','+p.z;
-  let plot=plots.get(key);if(!plot){plot={x:p.x*PILE_CELL,z:p.z*PILE_CELL,v:0,r:0,g:0,b:0};plots.set(key,plot)}
-  colorTmp.setHex(p.color);plot.v+=p.volume;plot.r+=colorTmp.r*p.volume;plot.g+=colorTmp.g*p.volume;plot.b+=colorTmp.b*p.volume;
+  const volume=Math.max(0,p.volume-(represented.get(p.key)||0));
+  if(volume<1e-8)continue;
+  const wanted=Math.max(1,Math.min(950,Math.ceil(volume/.0021)));
+  totalWanted+=wanted;plots.push({p,volume,wanted});
  }
- const nodes=new Map(),key=(x,z)=>x+','+z;
- for(const p of plots.values()){
-  if(!(p.v>0))continue;
-  // Radius increases for a larger volume. Spread makes the pile settle as a broad mound.
-  const radius=Math.min(5.8,.88+Math.cbrt(p.v/packing)*.85),r2=radius*radius;
-  const cx=Math.round(p.x/step),cz=Math.round(p.z/step),lim=Math.ceil(radius/step)+1;
-  const weights=[];let sum=0;
-  for(let x=cx-lim;x<=cx+lim;x++)for(let z=cz-lim;z<=cz+lim;z++){
-   const d2=(x*step-p.x)**2+(z*step-p.z)**2;if(d2>=r2)continue;
-   const w=Math.pow(1-d2/r2,1.55);weights.push([x,z,w]);sum+=w;
-  }
-  const scale=p.v/(packing*step*step*Math.max(sum,1e-8));
-  for(const [x,z,w] of weights){
-   const k=key(x,z);let node=nodes.get(k);if(!node){node={x,z,h:0,r:0,g:0,b:0};nodes.set(k,node)}
-   const h=w*scale;node.h+=h;node.r+=p.r/p.v*h;node.g+=p.g/p.v*h;node.b+=p.b/p.v*h;
-  }
- }
- const positions=[],colors=[],uv=[],indices=[],vertices=new Map(),quads=new Map();
- for(const n of nodes.values())for(const dx of [-1,0])for(const dz of [-1,0])quads.set(key(n.x+dx,n.z+dz),[n.x+dx,n.z+dz]);
- function vertex(x,z){
-  const k=key(x,z);if(vertices.has(k))return vertices.get(k);
-  const node=nodes.get(k),h=node?.h||0;
-  const nr=node?node.r/Math.max(h,1e-9):.28,ng=node?node.g/Math.max(h,1e-9):.24,nb=node?node.b/Math.max(h,1e-9):.19;
-  const shade=.94+(((Math.imul(x,73856093)^Math.imul(z,19349663))>>>0)%101)/1000;
-  const i=positions.length/3;vertices.set(k,i);
-  positions.push(x*step,.038+h,z*step);colors.push(nr*shade,ng*shade,nb*shade);uv.push(x*step*.75,z*step*.75);return i;
- }
- for(const [x,z] of quads.values()){
-  const a=vertex(x,z),b=vertex(x+1,z),c=vertex(x+1,z+1),d=vertex(x,z+1);
-  indices.push(a,d,b,b,d,c);
- }
- const geo=new THREE.BufferGeometry();
- geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();
- sandGround.geometry.dispose();sandGround.geometry=geo;
- // Small surface grains reinforce the fine texture close up; the textured mesh fills distant gaps.
- let count=0;const perNode=Math.max(1,Math.min(8,Math.floor(groundGrains.capacity/Math.max(1,nodes.size))));
- const rand=seededRandom(6319);
- for(const n of nodes.values()){
-  if(n.h<.014)continue;
-  for(let j=0;j<perNode&&count<groundGrains.capacity;j++){
-   const u=rand(),v=rand(),a=n.h,b=nodes.get(key(n.x+1,n.z))?.h||0,d=nodes.get(key(n.x,n.z+1))?.h||0,e=nodes.get(key(n.x+1,n.z+1))?.h||0;
-   const h=u+v<=1?a+(b-a)*u+(d-a)*v:e+(d-e)*(1-u)+(b-e)*(1-v);
-   if(h<.012)continue;
-   const tint=.72+rand()*.55,denom=Math.max(n.h,1e-9);
-   putGrain(groundGrains,count++,(n.x+u)*step,.05+h,(n.z+v)*step,n.r/denom*tint,n.g/denom*tint,n.b/denom*tint);
+ const budget=Math.max(0,PILE_RENDER_LIMIT-settledVisuals.length),factor=Math.min(1,budget/Math.max(1,totalWanted));
+ let drawn=settledVisuals.length;
+ for(const {p,volume,wanted} of plots){
+  if(drawn>=PILE_RENDER_LIMIT)break;
+  const n=Math.min(PILE_RENDER_LIMIT-drawn,Math.max(1,Math.round(wanted*factor)));
+  const unit=Math.max(.06,Math.min(.26,Math.cbrt(volume/n)));
+  const rand=seededRandom((p.x*73856093^p.z*19349663^p.color)>>>0);
+  const reach=Math.min(3.1,.64+Math.cbrt(volume)*.48);
+  for(let j=0;j<n;j++){
+   let x=0,z=0,h=Infinity,k='';
+   // Pick the lowest of nearby positions, creating a loose heap of separate angular fragments.
+   for(let trial=0;trial<5;trial++){
+    const theta=rand()*Math.PI*2,r=Math.sqrt(rand())*reach;
+    const xx=p.x*PILE_CELL+Math.cos(theta)*r,zz=p.z*PILE_CELL+Math.sin(theta)*r,key=slot(xx,zz),y=heights.get(key)||0;
+    if(y<h){x=xx;z=zz;h=y;k=key}
+   }
+   const m=p.material;
+   const sx=unit*(.72+rand()*.55),sy=unit*(m==='glass'?.30+rand()*.20:.58+rand()*.55),sz=unit*(m==='wood'||m==='steel'?1.2+rand()*.65:.72+rand()*.55);
+   fragmentTransform.scale.set(sx,sy,sz);fragmentTransform.rotation.set((rand()-.5)*.9,rand()*Math.PI*2,(rand()-.5)*.9);
+   const half=halfHeight(fragmentTransform);
+   fragmentTransform.position.set(x,h+half,z);
+   heights.set(k,h+half*1.65);
+   drawFragment(settledBatches[m],counts[m]++,fragmentTransform,p.color,.78+rand()*.34);drawn++;
   }
  }
- setPointCount(groundGrains,count);
+ for(const m of materials)finishBatch(settledBatches[m],counts[m]);
 }
 function fracture(p,force=1){
  if(p.broken)return;
@@ -323,6 +295,7 @@ function fracture(p,force=1){
   if(p.shape==='triangle'&&Math.abs(x)>(.5-y)*.5+.5/nx)continue;
   if(p.shape==='cylinder'&&x*x+z*z>.26)continue;
   if(p.shape==='cone'&&x*x+z*z>Math.pow((.5-y)*.5+.5/nx,2))continue;
+  if(p.shape==='sphere'&&x*x+y*y+z*z>.27)continue;
   if(!solidAtNormalized(p,x,y,z))continue;
   points.push(new THREE.Vector3(x*p.w,y*p.h,z*p.d));
  }
@@ -333,7 +306,7 @@ function fracture(p,force=1){
   const origin=points[i].applyQuaternion(q).add(pos);
   const spread=new THREE.Vector3(rnd(-1,1),rnd(.15,1.1),rnd(-1,1)).multiplyScalar(Math.min(8,force*1.65));
   if(p.body)spread.add(p.body.v).addScaledVector(new THREE.Vector3().crossVectors(p.body.axis,origin.clone().sub(p.body.center)),p.body.omega);
-  const size=rnd(.055,.105);
+  const size=rnd(.065,.14);
   spawnFragment(origin,new THREE.Vector3(size,size*rnd(.72,1.12),size*rnd(.78,1.20)),p.material,spread,q,mass,color,grainBase+(i<extra?1:0));
  }
  spawnDust(pos.x,pos.y,pos.z,Math.min(24,7+Math.ceil(volume*2.8)),p.material==='concrete'?0xc7c3b8:p.material==='wood'?0xd0b490:0xd4d6d4);
@@ -343,7 +316,7 @@ function fracture(p,force=1){
 function rubbleSurfaces(){
  const cells=new Map(),step=4,down=new THREE.Vector3(0,-1,0);
  for(const p of elements){
-  if(p.broken||p.falling||(p.type!=='floor'&&p.type!=='beam'))continue;
+  if(p.broken||p.falling&&!p.body?.resting||(p.type!=='floor'&&p.type!=='beam'))continue;
   const box=worldBox(p),inv=p.mesh.quaternion.clone().invert(),dir=down.clone().applyQuaternion(inv);
   const r={p,box,inv,dir};
   for(let x=Math.floor(box.min.x/step);x<=Math.floor(box.max.x/step);x++)for(let z=Math.floor(box.min.z/step);z<=Math.floor(box.max.z/step);z++){
@@ -379,7 +352,7 @@ function updateRubble(dt){
    if(bottom<=.075)continue;
    let supported=false;
    for(const rec of near(m.position.x,m.position.z)){
-    if(rec.p.broken||rec.p.falling)continue;
+    if(rec.p.broken||rec.p.falling&&!rec.p.body?.resting)continue;
     const top=surfaceTop(rec,m.position.x,m.position.z);
     if(Math.abs(bottom-top)<.10){supported=true;break}
    }
@@ -394,7 +367,7 @@ function updateRubble(dt){
   let floor=0,contact=null;
   if(r.v.y<=0&&previousBottom>0){
    for(const rec of near(m.position.x,m.position.z)){
-    if(rec.p.broken||rec.p.falling)continue;
+    if(rec.p.broken||rec.p.falling&&!rec.p.body?.resting)continue;
     const top=surfaceTop(rec,m.position.x,m.position.z);
     if(top>floor&&top<=previousBottom+.12&&top>=nextBottom-.06){floor=top;contact=rec.p;}
    }
@@ -419,9 +392,10 @@ function prepareSupports(){
  for(const p of elements){
   p.links=p.links||[];p.neighbors=[];
   // Original pivot shape is kept even if an old save restores a displaced part.
-  p.forceLoose=false;
+  p.forceLoose=false;p.strain=0;
  }
  for(const p of elements)for(const q of p.links){p.neighbors.push(q);q.neighbors.push(p)}
+ calculateLoads(true);
 }
 function createBody(parts,saved=null){
  parts=parts.filter(p=>!p.broken&&!p.body);
@@ -442,7 +416,7 @@ function createBody(parts,saved=null){
  const axis=new THREE.Vector3(lever.z,0,-lever.x);
  if(axis.lengthSq()<1e-5)axis.set(1,0,.35);axis.normalize();
  const omega=Math.min(1.4,lever.length()*.32);
- const body={parts,center,mass,axis,v:new THREE.Vector3(0,-.15,0),omega};
+ const body={parts,center,mass,axis,v:new THREE.Vector3(0,-.15,0),omega,resting:false,contacts:[],quiet:0};
  if(saved){
   if(Array.isArray(saved.v))body.v.fromArray(saved.v);
   if(Array.isArray(saved.axis))body.axis.fromArray(saved.axis).normalize();
@@ -473,38 +447,89 @@ function horizontalOverlap(a,b,extra=0){
  return Math.abs(a.mesh.position.x-b.mesh.position.x)*2<a.w+b.w+extra&&
         Math.abs(a.mesh.position.z-b.mesh.position.z)*2<a.d+b.d+extra;
 }
+// Abstract game support network. Loads can take alternative routes through intact members.
+function liveLinks(p){return p.links.filter(q=>!q.broken&&!q.falling&&q.supported&&!q.forceLoose)}
 function supportsBalanced(p,live){
- // When a virtual slab loses a side of its contacts, it can rotate instead of floating.
- if(p.type!=='floor'||p.minLinks!==2||p.links.length<3||live.length===p.links.length)return true;
- const x=p.origin.x,z=p.origin.z,margin=.17;
+ if(!p.isFrameDeck||live.length<2||live.length>=3)return true;
+ const x=p.origin.x,z=p.origin.z,margin=Math.max(.24,Math.min(p.w,p.d)*.18);
  let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
  for(const q of live){minX=Math.min(minX,q.origin.x-q.w*.5);maxX=Math.max(maxX,q.origin.x+q.w*.5);minZ=Math.min(minZ,q.origin.z-q.d*.5);maxZ=Math.max(maxZ,q.origin.z+q.d*.5)}
  return x>=minX-margin&&x<=maxX+margin&&z>=minZ-margin&&z<=maxZ+margin;
 }
+function calculateLoads(initial=false){
+ for(const p of elements)p.load=initial||(!p.broken&&!p.falling&&p.supported)?Math.max(0,p.mass):0;
+ for(let i=supportOrder.length-1;i>=0;i--){
+  const p=supportOrder[i];if(!p.load||p.anchor)continue;
+  const links=initial?p.links:liveLinks(p);if(!links.length)continue;
+  // Prefer continuous columns, but floors can transfer the load to other intact columns.
+  const weights=links.map(q=>q===p.columnLink?4:1),sum=weights.reduce((s,n)=>s+n,0);
+  for(let j=0;j<links.length;j++)links[j].load+=p.load*weights[j]/sum;
+ }
+ if(initial)for(const p of elements)p.capacity=Math.max(.10,p.load*(p.type==='pillar'?1.80:2.25),p.mass*2.4);
+}
+function splitMotionBodies(){
+ for(let i=motionBodies.length-1;i>=0;i--){
+  const b=motionBodies[i],survivors=b.parts.filter(p=>!p.broken);
+  if(!survivors.length){motionBodies.splice(i,1);continue}
+  if(survivors.length===b.parts.length)continue;
+  const remaining=new Set(survivors),groups=[];
+  while(remaining.size){const first=remaining.values().next().value,g=[first];remaining.delete(first);for(let j=0;j<g.length;j++)for(const q of g[j].neighbors)if(remaining.delete(q))g.push(q);groups.push(g)}
+  const saved={v:b.v.toArray(),axis:b.axis.toArray(),omega:b.omega};
+  motionBodies.splice(i,1);
+  for(const p of survivors)p.body=null;
+  for(const g of groups)createBody(g,saved);
+ }
+}
 function recompute(){
  if(!supportDirty)return;
- supportDirty=false;
+ supportDirty=false;splitMotionBodies();
  const loose=new Set();
  for(const p of supportOrder){
   if(p.broken||p.falling){p.supported=false;continue}
-  const links=p.links.filter(q=>!q.broken&&!q.falling&&q.supported);
-  p.supported=!p.forceLoose&&(!!p.anchor||(links.length>=(p.minLinks||1)&&supportsBalanced(p,links)));
+  const links=liveLinks(p);
+  // Losing a single support does not invalidate the whole floor or every floor above.
+  p.supported=!p.forceLoose&&(!!p.anchor||links.length>=(p.minLinks||1));
   if(!p.supported)loose.add(p);
  }
- // Each disconnected connected component moves together until an actual contact breaks it.
  while(loose.size){
   const first=loose.values().next().value,group=[first];loose.delete(first);
   for(let i=0;i<group.length;i++)for(const q of group[i].neighbors)if(loose.delete(q))group.push(q);
   createBody(group);
  }
+ calculateLoads();
 }
+let stressElapsed=0,stressedCount=0;
+function updateStructuralStress(dt){
+ stressElapsed+=dt;if(stressElapsed<.12)return;
+ const step=stressElapsed;stressElapsed=0;let stressed=0;
+ for(const p of elements){
+  if(p.broken||p.falling||!p.supported||p.scenery||!['pillar','floor','beam'].includes(p.type))continue;
+  const fraction=p.chipGrid?p.chipGrid.remaining/p.chipGrid.initial:1;
+  const capacity=Math.max(.025,p.capacity*(.60+.40*fraction));
+  const overload=Math.max(0,p.load/capacity-1);
+  const links=liveLinks(p);
+  const unbalanced=!!p.isFrameDeck&&!supportsBalanced(p,links);
+  if(overload>.04||unbalanced){
+   stressed++;
+   // Incremental damage instead of an automatic whole-building collapse.
+   p.strain=Math.min(2,p.strain+step*(Math.min(1.5,overload)*.38+(unbalanced?.23:0)));
+   p.hp-=p.max*step*(Math.min(1.6,overload)*.075+(unbalanced?.045:0));
+   if(p.hp<=0)pending.add(p);
+   else if(p.isFrameDeck&&p.strain>1.25)releasePart(p);
+  }else p.strain=Math.max(0,p.strain-step*.20);
+ }
+ if(stressed!==stressedCount){stressedCount=stressed;hudDirty=true}
+}
+function wakeBody(b){if(b){b.resting=false;b.quiet=0;b.contacts=[]}}
 function impactStructural(p,impulse,at){
- if(!p||p.broken||p.falling)return;
- p.hp-=Math.max(0,impulse)*.7;
- if(impulse>5)spawnDust(at.x,Math.max(0,at.y),at.z,Math.min(8,Math.round(impulse/6)),0xbeb9af);
+ if(!p||p.broken||!Number.isFinite(impulse))return;
+ if(impulse>.55)wakeBody(p.body);
+ p.hp-=Math.max(0,impulse)*.55;
+ if(impulse>5)spawnDust(at.x,Math.max(0,at.y),at.z,Math.min(6,Math.round(impulse/7)),0xbeb9af);
  if(p.hp<=0)pending.add(p);
 }
 function worldBox(p){
+ if(p.chipGeometry?.boundingBox){p.mesh.updateMatrix();return p.chipGeometry.boundingBox.clone().applyMatrix4(p.mesh.matrix)}
  const r=new THREE.Matrix4().makeRotationFromQuaternion(p.mesh.quaternion).elements;
  const h=new THREE.Vector3((Math.abs(r[0])*p.w+Math.abs(r[4])*p.h+Math.abs(r[8])*p.d)/2,(Math.abs(r[1])*p.w+Math.abs(r[5])*p.h+Math.abs(r[9])*p.d)/2,(Math.abs(r[2])*p.w+Math.abs(r[6])*p.h+Math.abs(r[10])*p.d)/2);
  return new THREE.Box3(p.mesh.position.clone().sub(h),p.mesh.position.clone().add(h));
@@ -517,7 +542,7 @@ function contactGrid(){
     for(let z=Math.floor(box.min.z/cell);z<=Math.floor(box.max.z/cell);z++)fn(x+','+y+','+z);
  };
  for(const p of elements){
-  if(p.broken||p.falling)continue;
+  if(p.broken)continue;
   const box=worldBox(p),record={p,box};
   visit(box,k=>{let list=cells.get(k);if(!list)cells.set(k,list=[]);list.push(record)});
  }
@@ -529,65 +554,90 @@ function overlapDepth(a,b){
  const z=Math.min(a.max.z,b.max.z)-Math.max(a.min.z,b.min.z);
  return Math.max(0,Math.min(x,y,z));
 }
+function validRest(body){
+ if(!body.contacts.length)return false;
+ return body.contacts.every(({p,q})=>{
+  if(p.broken||p.body!==body||q&&(q.broken||q.body&&!q.body.resting))return false;
+  const a=worldBox(p);
+  if(!q)return a.min.y<=.12;
+  const b=worldBox(q);
+  return Math.abs(a.min.y-b.max.y)<.16&&a.max.x>b.min.x&&a.min.x<b.max.x&&a.max.z>b.min.z&&a.min.z<b.max.z;
+ });
+}
 function updateFalling(dt){
  if(!motionBodies.length)return;
  const query=contactGrid();
  for(let i=motionBodies.length-1;i>=0;i--){
-  const body=motionBodies[i];
-  body.parts=body.parts.filter(p=>!p.broken);
-  if(!body.parts.length){motionBodies.splice(i,1);continue}
+  const body=motionBodies[i],parts=body.parts.filter(p=>!p.broken);
+  if(!parts.length){motionBodies.splice(i,1);continue}
+  if(body.resting){
+   if(validRest(body))continue;
+   wakeBody(body);
+  }
   body.v.y=Math.max(-36,body.v.y-15*dt);
-  const delta=body.v.clone().multiplyScalar(dt);
-  const rotation=new THREE.Quaternion().setFromAxisAngle(body.axis,body.omega*dt);
+  const delta=body.v.clone().multiplyScalar(dt),rotation=new THREE.Quaternion().setFromAxisAngle(body.axis,body.omega*dt);
   const beforeCenter=body.center.clone();body.center.add(delta);
   const hits=[];
-  for(const p of body.parts){
+  for(const p of parts){
    const before=worldBox(p);
-   p.mesh.position.sub(beforeCenter).applyQuaternion(rotation).add(body.center);
-   p.mesh.quaternion.premultiply(rotation);
+   p.mesh.position.sub(beforeCenter).applyQuaternion(rotation).add(body.center);p.mesh.quaternion.premultiply(rotation);
    const after=worldBox(p);
    let contact=null,score=0;
-   if(after.min.y<=0&&after.min.y<before.min.y-.0001){
-    p.mesh.position.y-=after.min.y;
-    contact={ground:true};score=1;
-   }else{
-    const sweep=before.clone().union(after);
-    for(const rec of query(sweep)){
-     if(rec.p.broken||rec.p.falling)continue;
-     const prior=overlapDepth(before,rec.box),current=overlapDepth(after,rec.box);
-     const crossed=before.min.y>=rec.box.max.y-.025&&after.min.y<=rec.box.max.y&&after.max.y>=rec.box.min.y&&after.max.x>rec.box.min.x&&after.min.x<rec.box.max.x&&after.max.z>rec.box.min.z&&after.min.z<rec.box.max.z;
-     if(crossed||current>Math.max(.035,prior+.012)){
-      const strength=crossed?1+current:current;
-      if(strength>score){score=strength;contact=rec}
-     }
-    }
+   if(after.min.y<0&&after.min.y<=before.min.y+.002){contact={ground:true,vertical:true,lift:-after.min.y};score=1+contact.lift}
+   const sweep=before.clone().union(after);
+   for(const rec of query(sweep)){
+    const q=rec.p;if(q===p||q.broken||q.body===body)continue;
+    const other=q.body?worldBox(q):rec.box;
+    const prior=overlapDepth(before,other),current=overlapDepth(after,other);
+    const horiz=after.max.x>other.min.x&&after.min.x<other.max.x&&after.max.z>other.min.z&&after.min.z<other.max.z;
+    const crossed=horiz&&before.min.y>=other.max.y-.025&&after.min.y<=other.max.y&&after.max.y>=other.min.y;
+    if(!crossed&&current<=Math.max(.035,prior+.012))continue;
+    const strength=crossed?1+current:current;
+    if(strength>score){score=strength;contact={p:q,vertical:crossed,lift:crossed?Math.max(0,other.max.y-after.min.y):0}}
    }
    if(contact){
     const spin=new THREE.Vector3().crossVectors(body.axis,p.mesh.position.clone().sub(body.center)).multiplyScalar(body.omega);
-    const speed=body.v.clone().add(spin).length();
-    hits.push({p,contact,speed});
+    const v=body.v.clone().add(spin);
+    if(contact.p?.body)v.sub(contact.p.body.v);
+    hits.push({p,contact,speed:v.length()});
    }
   }
-  if(hits.length){
-   // Only the pieces which actually collide shatter. Other pieces continue under gravity.
-   const bodyMass=body.parts.reduce((s,p)=>s+p.mass,0);
-   for(const hit of hits){
-    const {p,contact,speed}=hit;if(p.broken)continue;
-    const impulse=speed*Math.max(p.mass,bodyMass*.22/hits.length);
+  if(!hits.length){body.quiet=0;continue}
+  const mass=parts.reduce((sum,p)=>sum+p.mass,0),contacts=[];
+  let lift=0,side=false,largestSpeed=0;
+  for(const {p,contact,speed} of hits){
+   if(p.broken)continue;
+   largestSpeed=Math.max(largestSpeed,speed);
+   if(speed>1.15){
+    const impulse=speed*Math.max(p.mass,mass*.12/Math.max(1,hits.length));
     if(contact.p)impactStructural(contact.p,impulse,p.mesh.position);
-    fracture(p,Math.max(1.2,Math.min(4,speed*.24)));
+    // Gentle contacts preserve the part; a substantial collision can fracture it.
+    const shock=Math.max(0,speed-2.5)*(p.material==='glass'?.25:p.material==='wood'?.12:.105);
+    p.hp-=Math.min(p.max*1.6,p.max*shock+impulse*.46);
+    if(p.hp<=0){fracture(p,Math.max(1,Math.min(3.5,speed*.22)));continue}
    }
-   body.v.multiplyScalar(.84);
-   body.omega*=.82;
-   // Recenter the remaining group without teleporting any member.
-   body.parts=body.parts.filter(p=>!p.broken);
-   if(!body.parts.length){motionBodies.splice(i,1);continue}
-   body.center.set(0,0,0);body.mass=0;
-   for(const p of body.parts){body.center.addScaledVector(p.mesh.position,p.mass);body.mass+=p.mass}
-   body.center.divideScalar(Math.max(.01,body.mass));
+   if(contact.p?.broken||contact.p&&pending.has(contact.p))continue;
+   if(contact.vertical){
+    lift=Math.max(lift,contact.lift);contacts.push({p,q:contact.p||null});
+   }else side=true;
   }
-  // A group already below the floor in an old save still cannot hover there.
-  for(const p of body.parts)if(p.mesh.position.y<-3&&!p.broken)fracture(p,1.5);
+  const alive=parts.filter(p=>!p.broken);if(!alive.length)continue;
+  if(contacts.length){
+   for(const p of alive)p.mesh.position.y+=lift+.002;
+   body.center.y+=lift+.002;
+   body.v.y=body.v.y<0?Math.min(1.25,-body.v.y*.10):body.v.y*.35;
+   body.v.x*=.58;body.v.z*=.58;body.omega*=.47;
+   const stable=contacts.every(k=>!k.q?.body||k.q.body.resting);
+   body.quiet=stable&&largestSpeed<1.7&&Math.abs(body.omega)<.25?body.quiet+1:0;
+   if(body.quiet>=2){body.resting=true;body.v.set(0,0,0);body.omega=0;body.contacts=contacts}
+  }else if(side){
+   // Rewind the angular step on an obstructed side; allow the piece to slide down.
+   const inv=rotation.clone().invert();
+   for(const p of alive){p.mesh.position.sub(body.center).applyQuaternion(inv).add(beforeCenter).addScaledVector(delta,.65);p.mesh.quaternion.premultiply(inv)}
+   body.center.copy(beforeCenter).addScaledVector(delta,.65);body.omega*=.35;body.v.x*=.4;body.v.z*=.4;
+  }else{body.v.multiplyScalar(.90);body.omega*=.82}
+  if(alive.length!==parts.length)supportDirty=true;
+  for(const p of alive)if(p.mesh.position.y<-3&&!p.broken)fracture(p,1.5);
  }
 }
 
@@ -601,7 +651,7 @@ function updateBombPanel(){
  $('bomb-guide').textContent=count?'赤いボタンで設置済みの爆弾をまとめて起爆':'建物をタップして投げる → くっついたら起爆';
 }
 function updateHud(){hudDirty=false;updateBombPanel();const partial=elements.reduce((n,p)=>n+(!p.broken&&p.chipGrid?1-p.chipGrid.remaining/p.chipGrid.initial:0),0);let progress=total?Math.min(removed===total?100:99,Math.floor((removed+partial)/total*100)):0;
-$('stage-info').textContent='STAGE '+(stage+1)+' / '+campaign.stages.length+' ｜ '+stageName(stage);$('next-preview').textContent=campaign.stages[stage].description+(stage+1<campaign.stages.length?' ｜ 次：'+stageName(stage+1):' ｜ 最終現場');$('nextstage').hidden=!(removed===total&&rubble.length===0&&fineDustCount===0&&stage+1<campaign.stages.length);$('mission').textContent=stageName(stage)+' / 現場 '+(stage+1);$('status').textContent=progress===100&&(rubble.length||fineDustCount)?'⚠️ 破壊100%！ がれきを回収してね':progress===100?(stage+1>=campaign.stages.length?'🏆 全現場制覇！':'✅ 解体完了！ 次の現場へ'):motionBodies.length?'⚠️ 倒壊中！':'破壊済み '+removed+' / '+total+' 部材';$('bar').style.width=progress+'%';$('counts').textContent='解体 '+progress+'% ／ がれき 約'+grainCount().toLocaleString()+'粒';$('money').textContent='資金 ¥'+save.money.toLocaleString();$('company').textContent='会社 Lv.'+(1+Math.floor(save.exp/1000));$('stats').innerHTML='道具: <strong>'+TOOLS[save.tool][0]+'</strong><br>現場報酬: <strong>¥'+earned+'</strong><br>回収前がれき: <strong>約'+grainCount().toLocaleString()+'粒</strong><br>作業進捗: <strong>'+progress+'%</strong>'}
+$('stage-info').textContent='STAGE '+(stage+1)+' / '+campaign.stages.length+' ｜ '+stageName(stage);$('next-preview').textContent=campaign.stages[stage].description+(stage+1<campaign.stages.length?' ｜ 次：'+stageName(stage+1):' ｜ 最終現場');$('nextstage').hidden=!(removed===total&&rubble.length===0&&fineDustCount===0&&stage+1<campaign.stages.length);$('mission').textContent=stageName(stage)+' / 現場 '+(stage+1);$('status').textContent=progress===100&&(rubble.length||fineDustCount)?'⚠️ 破壊100%！ がれきを回収してね':progress===100?(stage+1>=campaign.stages.length?'🏆 全現場制覇！':'✅ 解体完了！ 次の現場へ'):motionBodies.some(b=>!b.resting)?'⚠️ 倒壊中！':stressedCount?'⚠️ 負荷が集中：'+stressedCount+' 部材':'破壊済み '+removed+' / '+total+' 部材';$('bar').style.width=progress+'%';$('counts').textContent='解体 '+progress+'% ／ がれき 約'+grainCount().toLocaleString()+'個';$('money').textContent='資金 ¥'+save.money.toLocaleString();$('company').textContent='会社 Lv.'+(1+Math.floor(save.exp/1000));$('stats').innerHTML='道具: <strong>'+TOOLS[save.tool][0]+'</strong><br>現場報酬: <strong>¥'+earned+'</strong><br>回収前がれき: <strong>約'+grainCount().toLocaleString()+'個</strong><br>作業進捗: <strong>'+progress+'%</strong>'}
 function refreshTools(){
  const box=$('tools');box.replaceChildren();
  TOOLS.forEach((tool,i)=>{
@@ -727,13 +777,14 @@ function chipAt(p,point,normal,radius=.32,depth=.27,power=1){
  }
  if(!removedCells.length&&closest>=0&&nearest<=(radius+depth+halfDiagonal)**2)removedCells.push(closest);
  if(!removedCells.length)return 0;
+ wakeBody(p.body);
  const mass=g.baseMass/g.initial,color=p.fragmentColor??p.mesh.material.color.getHex(),q=p.mesh.quaternion.clone(),worldNormal=n.clone().applyQuaternion(q);
  for(const id of removedCells){
   g.solid[id]=0;g.remaining--;p.chips.push(id);
   const at=chipCenter(g,id).applyQuaternion(q).add(p.mesh.position);
   const velocity=new THREE.Vector3(rnd(-.8,.8),rnd(.15,1.1),rnd(-.8,.8)).addScaledVector(worldNormal,.85*power).multiplyScalar(Math.min(2.7,power));
   if(p.body)velocity.add(p.body.v);
-  const size=Math.min(.11,Math.cbrt(mass/MAT[p.material].weight));
+  const size=Math.max(.035,Math.min(.145,Math.cbrt(mass/MAT[p.material].weight)));
   spawnFragment(at,new THREE.Vector3(size,size*.84,size*.95),p.material,velocity,q,mass,color,Math.max(1,Math.round(mass/MAT[p.material].weight/GRAIN_VOLUME)));
  }
  p.mass=g.baseMass*g.remaining/g.initial;
@@ -1257,10 +1308,11 @@ function advanceIfClean(){
  if(removed!==total||rubble.length!==0||fineDustCount!==0||advanceTimer||(finished&&stage+1>=campaign.stages.length))return;
  if(!finished){
    finished=true;
-   const bonus=Math.round(450*(stage+1)*(1+Math.min(.5,(save.streak||0)*.025)));
+   const alreadyCleared=(save.cleared||[]).includes(stage);
+   const bonus=alreadyCleared?0:Math.round(450*(stage+1)*(1+Math.min(.5,(save.streak||0)*.025)));
    save.money+=bonus;save.exp+=bonus;
    save.cleared=[...new Set([...(save.cleared||[]),stage])].slice(-500);
-   save.streak=(save.streak||0)+1;save.bestStreak=Math.max(save.bestStreak||0,save.streak);
+   save.streak=(save.streak||0)+(alreadyCleared?0:1);save.bestStreak=Math.max(save.bestStreak||0,save.streak);
    save.level=Math.max(save.level||0,Math.min(stage+1,campaign.stages.length-1));
    save.unlocked=Math.max(save.unlocked,Math.min(stage+1,campaign.stages.length-1));
    updateHud();saveGame();
@@ -1292,7 +1344,7 @@ $('resetall').onclick=()=>{
 };
 const clock=new THREE.Clock();let previous=0;
 function tick(){requestAnimationFrame(tick);let dt=Math.min(.033,clock.getDelta());frame++;processTouchGesture();if(held&&pointers.size===1&&performance.now()-downAt>160&&save.tool===1)hit(selected,dt);updateMachine(dt);updateBombs(dt);updateBlastEffects(dt);
-if(supportDirty)recompute();if(frame%6===0){if(pending.size){let batch=[...pending].slice(0,24);batch.forEach(p=>{pending.delete(p);fracture(p,1.3)});recompute()}if(removed===total&&(rubble.length||fineDustCount)&&performance.now()-lastWarn>7000){lastWarn=performance.now();toast('⚠️ 破壊100%！ がれきを回収してね')}if(removed===total&&!rubble.length&&!fineDustCount)advanceIfClean()}
+if(supportDirty)recompute();updateStructuralStress(dt);if(frame%6===0){if(pending.size){let batch=[...pending].slice(0,24);batch.forEach(p=>{pending.delete(p);fracture(p,1.3)});recompute()}if(removed===total&&(rubble.length||fineDustCount)&&performance.now()-lastWarn>7000){lastWarn=performance.now();toast('⚠️ 破壊100%！ がれきを回収してね')}if(removed===total&&!rubble.length&&!fineDustCount)advanceIfClean()}
 updateFalling(dt);
 if(supportDirty)recompute();
 updateRubble(dt);
