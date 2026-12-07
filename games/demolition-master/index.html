@@ -97,7 +97,7 @@ if(!Array.isArray(save.cleared))save.cleared=[];
 // Preserve their already-reached stage, but never unlock new ones out of sequence.
 save.unlocked=Math.max(0,Number.isSafeInteger(save.unlocked)?save.unlocked:Math.max(save.level||0,save.site?.stage||0));
 save.level=Math.max(0,Math.min(save.level||0,save.unlocked));
-let layoutVersion=2,siteDecor=[],siteBuildings=[],collapse=null,advanceTimer=null,lastWarn=0;let stage=Math.min(save.site?.stage??save.level??0,save.unlocked);let held=false,holding=0,highlight=false,downAt=0,changed=false,selected=null,drag=false,frame=0,projectiles=[],charges=[],blastEffects=[],lastStrike=0,drillTime=0,rubble=[],falling=[],elements=[],dust=[],fineDustValue=0,fineDustCount=0,total=0,removed=0,earned=0,finished=false;
+let layoutVersion=2,siteDecor=[],siteBuildings=[],motionBodies=[],supportOrder=[],supportDirty=true,advanceTimer=null,lastWarn=0;let stage=Math.min(save.site?.stage??save.level??0,save.unlocked);let held=false,holding=0,highlight=false,downAt=0,changed=false,selected=null,drag=false,frame=0,projectiles=[],charges=[],blastEffects=[],lastStrike=0,drillTime=0,rubble=[],falling=[],elements=[],dust=[],fineDustValue=0,fineDustCount=0,total=0,removed=0,earned=0,finished=false;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9cbbcf);scene.fog=new THREE.Fog(0x9cbbcf,100,260);
 const camera=new THREE.PerspectiveCamera(56,1,.08,300);let angle=.7,tilt=.24,dist=25,target=new THREE.Vector3(0,4,0),siteHeight=8,siteRadius=10;const CAMERA_MIN=-1.18,CAMERA_MAX=1.48;
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;view.insertBefore(renderer.domElement,view.firstChild);
@@ -382,8 +382,8 @@ function buildArchitecture(i,random){
   }
  }
 }
-function disposeSite(){if(advanceTimer)clearTimeout(advanceTimer);advanceTimer=null;collapse=null;pending.clear();falling=[];for(const m of siteDecor){scene.remove(m);m.material.dispose()}siteDecor=[];siteBuildings=[];for(const a of [...projectiles,...charges])scene.remove(a.mesh);projectiles=[];charges=[];for(const fx of blastEffects)scene.remove(fx.mesh);blastEffects=[];fineDustValue=0;fineDustCount=0;for(let p of elements)scene.remove(p.mesh);for(let r of rubble)scene.remove(r.mesh);for(let d of dust)scene.remove(d.mesh);elements=[];rubble=[];dust=[];selected=null;total=0;removed=0;finished=false;earned=0}
-function saveGame(){if(!elements.length)return;let states=elements.map(p=>({broken:p.broken,hp:p.hp,y:p.mesh.position.y,falling:!!p.falling,velocity:p.vy||0}));let debris=rubble.slice(0,1100).map(r=>({p:r.mesh.position.toArray(),s:r.mesh.scale.toArray(),m:r.material,v:r.v.toArray(),sleep:r.sleep,rest:r.rest||0}));save.site={stage,layoutVersion,states,debris,earned,finished,fineDustValue,fineDustCount,charges:charges.map(b=>({position:b.mesh.position.toArray(),attached:b.attached?.mesh?.userData?.part?elements.indexOf(b.attached):null}))};localStorage.setItem(KEY,JSON.stringify(save))}
+function disposeSite(){if(advanceTimer)clearTimeout(advanceTimer);advanceTimer=null;motionBodies=[];supportOrder=[];supportDirty=true;pending.clear();falling=[];for(const m of siteDecor){scene.remove(m);m.material.dispose()}siteDecor=[];siteBuildings=[];for(const a of [...projectiles,...charges])scene.remove(a.mesh);projectiles=[];charges=[];for(const fx of blastEffects)scene.remove(fx.mesh);blastEffects=[];fineDustValue=0;fineDustCount=0;for(let p of elements)scene.remove(p.mesh);for(let r of rubble)scene.remove(r.mesh);for(let d of dust)scene.remove(d.mesh);elements=[];rubble=[];dust=[];selected=null;total=0;removed=0;finished=false;earned=0}
+function saveGame(){if(!elements.length)return;let states=elements.map(p=>({broken:p.broken,hp:p.hp,x:p.mesh.position.x,y:p.mesh.position.y,z:p.mesh.position.z,q:p.mesh.quaternion.toArray(),falling:!!p.falling,velocity:p.body?.v.y||p.vy||0}));let debris=rubble.slice(0,1100).map(r=>({p:r.mesh.position.toArray(),s:r.mesh.scale.toArray(),m:r.material,v:r.v.toArray(),sleep:r.sleep,rest:r.rest||0}));save.site={stage,layoutVersion,states,debris,earned,finished,fineDustValue,fineDustCount,bodies:motionBodies.map(b=>({ids:b.parts.filter(p=>!p.broken).map(p=>p.id),v:b.v.toArray(),axis:b.axis.toArray(),omega:b.omega})),charges:charges.map(b=>({position:b.mesh.position.toArray(),attached:b.attached?.mesh?.userData?.part?elements.indexOf(b.attached):null}))};localStorage.setItem(KEY,JSON.stringify(save))}
 function loadStage(i,resume=true){
  if(!Number.isSafeInteger(i)||i<0||i>save.unlocked){toast('🔒 前の現場をクリアすると解放されるよ');return}
  const oldSite=resume&&save.site?.stage===i?save.site:null;
@@ -405,7 +405,8 @@ if(x<cols-1&&z<cols-1){let f=part('floor',xx+span/2,base+3.22*scale,zz+span/2,sp
 if((x===0||x===cols-1||z===0||z===cols-1)&& x<cols-1 && random()>.22){let m= i<=2?'wood':random()>.55?'glass':'concrete';let wall=part('wall',xx+span/2,base+1.63*scale,zz,span*.92,2.45*scale,.13*scale,m,floor);wall.grid=[floor,x,z];}
 }}
 total=elements.length;
-for(const p of elements)p.origin=p.mesh.position.clone();
+for(let k=0;k<elements.length;k++){const p=elements[k];p.id=k;p.origin=p.mesh.position.clone()}
+prepareSupports();
 const bounds=new THREE.Box3();
 for(const p of elements)bounds.expandByObject(p.mesh);
 const boundsSize=bounds.getSize(new THREE.Vector3()),boundsCenter=bounds.getCenter(new THREE.Vector3());
@@ -413,8 +414,9 @@ siteHeight=Math.max(3,boundsSize.y);siteRadius=Math.max(5,boundsSize.x,boundsSiz
 target.set(boundsCenter.x,Math.max(1,Math.min(siteHeight*.45,13)),boundsCenter.z);
 dist=Math.max(13,Math.max(siteRadius*1.7,siteHeight*1.18));
 tilt=.25;angle=.7;updateCamera();
-if(resume&&save.site?.stage===i){let st=save.site;elements.forEach((p,j)=>{if(st.states?.[j]){p.hp=st.states[j].hp;if(Number.isFinite(st.states[j].y))p.mesh.position.y=st.states[j].y;if(st.states[j].falling){p.falling=true;p.vy=st.states[j].velocity||0;falling.push(p)}if(st.states[j].broken){p.broken=true;scene.remove(p.mesh);removed++}}});if(st.debris)st.debris.forEach(d=>{let m=makeBox(...d.p,...d.s,d.m);rubble.push({mesh:m,material:d.m,v:new THREE.Vector3(...d.v),sleep:0,rest:d.rest||0,mass:MAT[d.m].weight*d.s[0]*d.s[1]*d.s[2]})});earned=st.earned||0;finished=!!st.finished;fineDustValue=st.fineDustValue||0;fineDustCount=st.fineDustCount||0;if(Array.isArray(st.charges))for(const ch of st.charges.slice(0,16)){const bomb=createBombMesh('sticky');bomb.position.fromArray(ch.position);let attached=Number.isInteger(ch.attached)?elements[ch.attached]:null;if(attached?.broken)attached=null;charges.push({mesh:bomb,attached,offset:attached?bomb.position.clone().sub(attached.mesh.position):null})}}
-updateHud();refreshTools();saveGame()}
+if(resume&&save.site?.stage===i){let st=save.site;elements.forEach((p,j)=>{if(st.states?.[j]){p.hp=st.states[j].hp;if(Number.isFinite(st.states[j].y))p.mesh.position.y=st.states[j].y;if(Number.isFinite(st.states[j].x))p.mesh.position.x=st.states[j].x;if(Number.isFinite(st.states[j].z))p.mesh.position.z=st.states[j].z;if(Array.isArray(st.states[j].q))p.mesh.quaternion.fromArray(st.states[j].q);if(st.states[j].falling){p.falling=true;p.vy=st.states[j].velocity||0;falling.push(p)}if(st.states[j].broken){p.broken=true;scene.remove(p.mesh);removed++}}});if(st.debris)st.debris.forEach(d=>{let m=makeBox(...d.p,...d.s,d.m);rubble.push({mesh:m,material:d.m,v:new THREE.Vector3(...d.v),sleep:0,rest:d.rest||0,mass:MAT[d.m].weight*d.s[0]*d.s[1]*d.s[2]})});earned=st.earned||0;finished=!!st.finished;fineDustValue=st.fineDustValue||0;fineDustCount=st.fineDustCount||0;if(Array.isArray(st.charges))for(const ch of st.charges.slice(0,16)){const bomb=createBombMesh('sticky');bomb.position.fromArray(ch.position);let attached=Number.isInteger(ch.attached)?elements[ch.attached]:null;if(attached?.broken)attached=null;charges.push({mesh:bomb,attached,offset:attached?bomb.position.clone().sub(attached.mesh.position):null})}}
+restoreBodies(oldSite);
+supportDirty=true;recompute();updateHud();refreshTools();saveGame()}
 function spawnDust(x,y,z,count,color){if(dust.length>200)return;for(let i=0;i<count;i++){let size=rnd(.08,.27),m=new THREE.Mesh(new THREE.SphereGeometry(1,4,3),new THREE.MeshBasicMaterial({color,transparent:true,opacity:rnd(.25,.6),depthWrite:false}));m.position.set(x+rnd(-.8,.8),y+rnd(-.4,.4),z+rnd(-.8,.8));m.scale.setScalar(size);scene.add(m);dust.push({mesh:m,v:new THREE.Vector3(rnd(-2,2),rnd(.2,2),rnd(-2,2)),life:rnd(.5,1.8)})}}
 function debrisPrice(material){return material==='steel'?23:material==='wood'?12:material==='glass'?9:8}
 const MAX_VISIBLE_DEBRIS=1100;
@@ -456,140 +458,210 @@ function fracture(p,force=1){
  for(let ix=0;ix<nx;ix++)for(let iy=0;iy<ny;iy++)for(let iz=0;iz<nz;iz++){
   const local=new THREE.Vector3((ix+.5)*w-p.w/2,(iy+.5)*h-p.h/2,(iz+.5)*d-p.d/2).applyQuaternion(orientation);
   const origin=pos.clone().add(local);
-  const spread=new THREE.Vector3(rnd(-1,1),rnd(.1,1.1),rnd(-1,1)).multiplyScalar(Math.min(6,force*1.4));
+  const spread=new THREE.Vector3(rnd(-1,1),rnd(.1,1.1),rnd(-1,1)).multiplyScalar(Math.min(6,force*1.4));if(p.body)spread.add(p.body.v).addScaledVector(new THREE.Vector3().crossVectors(p.body.axis,origin.clone().sub(p.body.center)),p.body.omega);
   spawnFragment(origin,new THREE.Vector3(w*.91,h*.91,d*.91),p.material,spread,orientation,mass);
  }
  spawnDust(pos.x,pos.y,pos.z,p.material==='concrete'?18:9,p.material==='wood'?0xcab090:0xc9c8c1);
- checkCollapse();recompute();updateHud();
+ supportDirty=true;updateHud();
  // Routine autosave handles intermediate large collapses without repeated huge JSON writes.
 }
 
-function checkCollapse(){
- if(collapse||finished||layoutVersion===2&&stage!==0)return;
- const base=elements.filter(p=>p.type==='pillar'&&p.level===0);
- const broken=base.filter(p=>p.broken),live=base.filter(p=>!p.broken);
- if(broken.length<(base.length===4?3:Math.max(3,Math.ceil(base.length*.65)))||!live.length)return;
- const pivot=new THREE.Vector3(),lost=new THREE.Vector3();
- live.forEach(p=>pivot.add(p.origin));pivot.divideScalar(live.length);pivot.y=0;
- broken.forEach(p=>lost.add(p.origin));lost.divideScalar(broken.length);
- const toward=lost.sub(pivot).setY(0);
- if(toward.lengthSq()<.01)toward.set(1,0,.3);
- toward.normalize();
- const axis=new THREE.Vector3(toward.z,0,-toward.x);
- collapse={time:0,pivot,axis,parts:elements.filter(p=>!p.broken).map(p=>({p,origin:p.mesh.position.clone()}))};
- held=false;selected=null;toast('支柱が折れた！ 建物が倒れる！');
-}
-function animateCollapse(dt){
- if(!collapse)return;
- const s=collapse;
- s.time+=dt;
- const progress=Math.min(1,s.time/1.65);
- const angle=progress*progress*1.55;
- const q=new THREE.Quaternion().setFromAxisAngle(s.axis,angle);
- const mat=new THREE.Matrix4().makeRotationFromQuaternion(q);
- const e=mat.elements;
- let touched=false,contactPoint=null;
- for(const x of s.parts){
-   if(x.p.broken)continue;
-   const p=x.p;
-   p.mesh.position.copy(x.origin).sub(s.pivot).applyQuaternion(q).add(s.pivot);
-   p.mesh.quaternion.copy(q);
-   // World-space lowest vertex of the rotated box (not just its center).
-   const halfHeight=(Math.abs(e[1])*p.w+Math.abs(e[5])*p.h+Math.abs(e[9])*p.d)*.5;
-   // Ignore the footing that was already resting on the ground.
-   if(progress>.12&&x.origin.y-p.h*.5>.55&&p.mesh.position.y-halfHeight<=.06){
-     touched=true;
-     contactPoint=p.mesh.position.clone();
-     break;
+// Game physics: dependency graph, connected falling bodies and contact-triggered fracture.
+// No countdown, destroyed-column threshold, or pre-scripted whole-building animation.
+function prepareSupports(){
+ if(layoutVersion!==2){
+  const postsByLevel=new Map(),decksByLevel=new Map();
+  for(const p of elements){
+   p.links=[];p.anchor=false;
+   const map=p.type==='pillar'?postsByLevel:p.type==='floor'?decksByLevel:null;
+   if(map){if(!map.has(p.level))map.set(p.level,[]);map.get(p.level).push(p)}
+  }
+  for(const p of elements){
+   if(p.type==='pillar'){
+    p.anchor=p.level===0;
+    if(!p.anchor){
+     p.links=(postsByLevel.get(p.level-1)||[]).filter(q=>Math.abs(q.origin.x-p.origin.x)<.85&&Math.abs(q.origin.z-p.origin.z)<.85);
+     if(!p.links.length)p.links=(decksByLevel.get(p.level-1)||[]).filter(q=>Math.abs(q.origin.x-p.origin.x)<q.w/2+.7&&Math.abs(q.origin.z-p.origin.z)<q.d/2+.7);
+    }
+   }else{
+    p.links=(postsByLevel.get(p.level)||[]).filter(q=>Math.abs(q.origin.x-p.origin.x)<p.w/2+1.05&&Math.abs(q.origin.z-p.origin.z)<p.d/2+1.05);
+    p.minLinks=p.type==='floor'?Math.min(2,Math.max(1,p.links.length)):1;
    }
+  }
  }
- if(!touched&&progress<1)return;
- // Freeze the falling building at its first actual contact with the ground.
- // On impact its remaining connected pieces fracture into separate debris.
- const impact=contactPoint||s.pivot;
- pending.clear();
- for(const x of s.parts){
-   if(x.p.broken)continue;
-   x.p.mesh.position.copy(x.origin).sub(s.pivot).applyQuaternion(q).add(s.pivot);
-   x.p.mesh.quaternion.copy(q);
+ supportOrder=layoutVersion===2?elements.slice():elements.slice().sort((a,b)=>a.level-b.level||(a.type==='pillar'?0:1)-(b.type==='pillar'?0:1));
+ for(const p of elements){
+  p.links=p.links||[];p.neighbors=[];
+  // Original pivot shape is kept even if an old save restores a displaced part.
+  p.forceLoose=false;
  }
- for(const x of s.parts)if(!x.p.broken)fracture(x.p,Math.max(2.4,1.2+angle*2));
- collapse=null;
- spawnDust(impact.x,Math.max(.1,impact.y),impact.z,35,0xc4b7a6);
- toast('地面に接触！ 衝撃で建物が粉々に崩れた！');
- updateHud();saveGame();
+ for(const p of elements)for(const q of p.links){p.neighbors.push(q);q.neighbors.push(p)}
+}
+function createBody(parts,saved=null){
+ parts=parts.filter(p=>!p.broken&&!p.body);
+ if(!parts.length)return null;
+ const center=new THREE.Vector3();let mass=0;
+ for(const p of parts){const m=Math.max(.01,p.mass);mass+=m;center.addScaledVector(p.mesh.position,m)}
+ center.divideScalar(mass);
+ const external=new Set();
+ for(const p of parts)for(const q of p.links||[])if(!q.broken&&!q.falling&&q.supported)external.add(q);
+ const lever=new THREE.Vector3();
+ if(external.size){
+  const pivot=new THREE.Vector3();for(const q of external)pivot.add(q.mesh.position);pivot.divideScalar(external.size);
+  lever.copy(center).sub(pivot);lever.y=0;
+ }else{
+  // An irregular detached chunk may retain a small initial spin.
+  lever.set(parts[0].mesh.position.x-center.x,0,parts[0].mesh.position.z-center.z).multiplyScalar(.18);
+ }
+ const axis=new THREE.Vector3(lever.z,0,-lever.x);
+ if(axis.lengthSq()<1e-5)axis.set(1,0,.35);axis.normalize();
+ const omega=Math.min(1.4,lever.length()*.32);
+ const body={parts,center,mass,axis,v:new THREE.Vector3(0,-.15,0),omega};
+ if(saved){
+  if(Array.isArray(saved.v))body.v.fromArray(saved.v);
+  if(Array.isArray(saved.axis))body.axis.fromArray(saved.axis).normalize();
+  if(Number.isFinite(saved.omega))body.omega=saved.omega;
+ }else if(parts.some(p=>Number.isFinite(p.vy)&&p.vy<-.15))body.v.y=Math.min(...parts.map(p=>p.vy||-.15));
+ for(const p of parts){p.falling=true;p.supported=false;p.body=body}
+ motionBodies.push(body);
+ return body;
+}
+function restoreBodies(site){
+ if(Array.isArray(site?.bodies))for(const saved of site.bodies){
+  if(!Array.isArray(saved.ids))continue;
+  createBody(saved.ids.map(id=>elements[id]).filter(p=>p&&!p.broken&&p.falling),saved);
+ }
+ const remaining=new Set(falling.filter(p=>!p.broken&&!p.body));
+ while(remaining.size){
+  const first=remaining.values().next().value,group=[first];remaining.delete(first);
+  for(let i=0;i<group.length;i++)for(const q of group[i].neighbors||[])if(remaining.delete(q))group.push(q);
+  createBody(group);
+ }
+ falling=[];
 }
 function releasePart(p){
- if(p.broken||p.falling||collapse)return;
- p.falling=true;p.vy=-.5;
- falling.push(p);
+ if(!p||p.broken||p.falling)return;
+ p.forceLoose=true;supportDirty=true;
 }
 function horizontalOverlap(a,b,extra=0){
  return Math.abs(a.mesh.position.x-b.mesh.position.x)*2<a.w+b.w+extra&&
         Math.abs(a.mesh.position.z-b.mesh.position.z)*2<a.d+b.d+extra;
 }
-// Stepwise structural support: columns transfer gravity into the lower storey.
-// Without enough posts, floors and beams become actual falling bodies.
+function supportsBalanced(p,live){
+ // When a virtual slab loses a side of its contacts, it can rotate instead of floating.
+ if(p.type!=='floor'||p.minLinks!==2||p.links.length<3||live.length===p.links.length)return true;
+ const x=p.origin.x,z=p.origin.z,margin=.17;
+ let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
+ for(const q of live){minX=Math.min(minX,q.origin.x-q.w*.5);maxX=Math.max(maxX,q.origin.x+q.w*.5);minZ=Math.min(minZ,q.origin.z-q.d*.5);maxZ=Math.max(maxZ,q.origin.z+q.d*.5)}
+ return x>=minX-margin&&x<=maxX+margin&&z>=minZ-margin&&z<=maxZ+margin;
+}
 function recompute(){
- if(collapse)return;
- if(layoutVersion===2){
-  // Parents are constructed before their dependent meshes. Preserve support locally per building.
-  for(const p of elements){
-   if(p.broken||p.falling)continue;
-   const anchors=(p.links||[]).filter(q=>!q.broken&&!q.falling&&q.supported).length;
-   p.supported=!!p.anchor||anchors>=(p.minLinks||1);
-   if(!p.supported)releasePart(p);
-  }
-  return;
+ if(!supportDirty)return;
+ supportDirty=false;
+ const loose=new Set();
+ for(const p of supportOrder){
+  if(p.broken||p.falling){p.supported=false;continue}
+  const links=p.links.filter(q=>!q.broken&&!q.falling&&q.supported);
+  p.supported=!p.forceLoose&&(!!p.anchor||(links.length>=(p.minLinks||1)&&supportsBalanced(p,links)));
+  if(!p.supported)loose.add(p);
  }
- const posts=elements.filter(p=>!p.broken&&!p.falling&&p.type==='pillar').sort((a,b)=>a.level-b.level);
- for(const p of posts){
-  p.supported=p.level===0||posts.some(q=>q.level===p.level-1&&q.supported&&Math.abs(q.origin.x-p.origin.x)<.8&&Math.abs(q.origin.z-p.origin.z)<.8);
+ // Each disconnected connected component moves together until an actual contact breaks it.
+ while(loose.size){
+  const first=loose.values().next().value,group=[first];loose.delete(first);
+  for(let i=0;i<group.length;i++)for(const q of group[i].neighbors)if(loose.delete(q))group.push(q);
+  createBody(group);
  }
+}
+function impactStructural(p,impulse,at){
+ if(!p||p.broken||p.falling)return;
+ p.hp-=Math.max(0,impulse)*.7;
+ if(impulse>5)spawnDust(at.x,Math.max(0,at.y),at.z,Math.min(8,Math.round(impulse/6)),0xbeb9af);
+ if(p.hp<=0)pending.add(p);
+}
+function worldBox(p){
+ const r=new THREE.Matrix4().makeRotationFromQuaternion(p.mesh.quaternion).elements;
+ const h=new THREE.Vector3((Math.abs(r[0])*p.w+Math.abs(r[4])*p.h+Math.abs(r[8])*p.d)/2,(Math.abs(r[1])*p.w+Math.abs(r[5])*p.h+Math.abs(r[9])*p.d)/2,(Math.abs(r[2])*p.w+Math.abs(r[6])*p.h+Math.abs(r[10])*p.d)/2);
+ return new THREE.Box3(p.mesh.position.clone().sub(h),p.mesh.position.clone().add(h));
+}
+function contactGrid(){
+ const cells=new Map(),cell=4;
+ const visit=(box,fn)=>{
+  for(let x=Math.floor(box.min.x/cell);x<=Math.floor(box.max.x/cell);x++)
+   for(let y=Math.floor(box.min.y/cell);y<=Math.floor(box.max.y/cell);y++)
+    for(let z=Math.floor(box.min.z/cell);z<=Math.floor(box.max.z/cell);z++)fn(x+','+y+','+z);
+ };
  for(const p of elements){
   if(p.broken||p.falling)continue;
-  if(p.type==='pillar'){if(!p.supported)releasePart(p);continue}
-  const anchors=posts.filter(q=>q.level===p.level&&q.supported&&Math.abs(q.origin.x-p.origin.x)<p.w/2+1.05&&Math.abs(q.origin.z-p.origin.z)<p.d/2+1.05).length;
-  p.supported=anchors>=(p.type==='floor'?2:1);
-  if(!p.supported)releasePart(p);
+  const box=worldBox(p),record={p,box};
+  visit(box,k=>{let list=cells.get(k);if(!list)cells.set(k,list=[]);list.push(record)});
  }
+ return box=>{const found=new Set();visit(box,k=>{for(const record of cells.get(k)||[])found.add(record)});return found};
 }
-function impactStructural(target,impulse,at){
- if(!target||target.broken||target.falling||collapse)return;
- // Momentum-driven collision damage. Heavy falling material can break the lower slab.
- target.hp-=Math.max(0,impulse)*.7;
- if(impulse>5)spawnDust(at.x,Math.max(0,at.y),at.z,Math.min(8,Math.round(impulse/6)),0xbeb9af);
- if(target.hp<=0)pending.add(target);
+function overlapDepth(a,b){
+ const x=Math.min(a.max.x,b.max.x)-Math.max(a.min.x,b.min.x);
+ const y=Math.min(a.max.y,b.max.y)-Math.max(a.min.y,b.min.y);
+ const z=Math.min(a.max.z,b.max.z)-Math.max(a.min.z,b.min.z);
+ return Math.max(0,Math.min(x,y,z));
 }
 function updateFalling(dt){
- if(collapse)return;
- for(let i=falling.length-1;i>=0;i--){
-  const p=falling[i];
-  if(p.broken||!p.falling){falling.splice(i,1);continue}
-  const oldBottom=p.mesh.position.y-p.h*.5;
-  p.vy=Math.max(-40,p.vy-18*dt);
-  p.mesh.position.y+=p.vy*dt;
-  const bottom=p.mesh.position.y-p.h*.5;
-  let collision=null,ground=bottom<=0,top=-1;
-  if(!ground){
-   for(const q of elements){
-    if(q===p||q.broken||q.falling||!horizontalOverlap(p,q))continue;
-    const surface=q.mesh.position.y+q.h*.5;
-    if(surface>top&&oldBottom>=surface-.08&&bottom<=surface+.08){top=surface;collision=q}
-   }
-  }
-  if(ground||collision){
-   const impact=Math.abs(p.vy)*Math.max(.35,p.mass)*(p.material==='concrete'?1.35:p.material==='steel'?1.1:.78);
-   if(collision){
-    impactStructural(collision,impact,p.mesh.position);
-    for(const q of elements){
-     if(q===p||q===collision||q.broken||q.falling)continue;
-     if(Math.abs(q.mesh.position.y-collision.mesh.position.y)<.7&&horizontalOverlap(p,q,.2))impactStructural(q,impact*.32,p.mesh.position);
+ if(!motionBodies.length)return;
+ const query=contactGrid();
+ for(let i=motionBodies.length-1;i>=0;i--){
+  const body=motionBodies[i];
+  body.parts=body.parts.filter(p=>!p.broken);
+  if(!body.parts.length){motionBodies.splice(i,1);continue}
+  body.v.y=Math.max(-36,body.v.y-15*dt);
+  const delta=body.v.clone().multiplyScalar(dt);
+  const rotation=new THREE.Quaternion().setFromAxisAngle(body.axis,body.omega*dt);
+  const beforeCenter=body.center.clone();body.center.add(delta);
+  const hits=[];
+  for(const p of body.parts){
+   const before=worldBox(p);
+   p.mesh.position.sub(beforeCenter).applyQuaternion(rotation).add(body.center);
+   p.mesh.quaternion.premultiply(rotation);
+   const after=worldBox(p);
+   let contact=null,score=0;
+   if(after.min.y<=0&&after.min.y<before.min.y-.0001){
+    p.mesh.position.y-=after.min.y;
+    contact={ground:true};score=1;
+   }else{
+    const sweep=before.clone().union(after);
+    for(const rec of query(sweep)){
+     if(rec.p.broken||rec.p.falling)continue;
+     const prior=overlapDepth(before,rec.box),current=overlapDepth(after,rec.box);
+     const crossed=before.min.y>=rec.box.max.y-.025&&after.min.y<=rec.box.max.y&&after.max.y>=rec.box.min.y&&after.max.x>rec.box.min.x&&after.min.x<rec.box.max.x&&after.max.z>rec.box.min.z&&after.min.z<rec.box.max.z;
+     if(crossed||current>Math.max(.035,prior+.012)){
+      const strength=crossed?1+current:current;
+      if(strength>score){score=strength;contact=rec}
+     }
     }
    }
-   fracture(p,Math.max(1.7,Math.min(5,impact/17)));
-   falling.splice(i,1);
+   if(contact){
+    const spin=new THREE.Vector3().crossVectors(body.axis,p.mesh.position.clone().sub(body.center)).multiplyScalar(body.omega);
+    const speed=body.v.clone().add(spin).length();
+    hits.push({p,contact,speed});
+   }
   }
+  if(hits.length){
+   // Only the pieces which actually collide shatter. Other pieces continue under gravity.
+   const bodyMass=body.parts.reduce((s,p)=>s+p.mass,0);
+   for(const hit of hits){
+    const {p,contact,speed}=hit;if(p.broken)continue;
+    const impulse=speed*Math.max(p.mass,bodyMass*.22/hits.length);
+    if(contact.p)impactStructural(contact.p,impulse,p.mesh.position);
+    fracture(p,Math.max(1.2,Math.min(4,speed*.24)));
+   }
+   body.v.multiplyScalar(.84);
+   body.omega*=.82;
+   // Recenter the remaining group without teleporting any member.
+   body.parts=body.parts.filter(p=>!p.broken);
+   if(!body.parts.length){motionBodies.splice(i,1);continue}
+   body.center.set(0,0,0);body.mass=0;
+   for(const p of body.parts){body.center.addScaledVector(p.mesh.position,p.mass);body.mass+=p.mass}
+   body.center.divideScalar(Math.max(.01,body.mass));
+  }
+  // A group already below the floor in an old save still cannot hover there.
+  for(const p of body.parts)if(p.mesh.position.y<-3&&!p.broken)fracture(p,1.5);
  }
 }
 
@@ -603,7 +675,7 @@ function updateBombPanel(){
  $('bomb-guide').textContent=count?'赤いボタンで設置済みの爆弾をまとめて起爆':'建物をタップして投げる → くっついたら起爆';
 }
 function updateHud(){updateBombPanel();let progress=total?Math.round(removed/total*100):0;
-$('stage-info').textContent='STAGE '+(stage+1)+' ｜ '+stageName(stage)+(siteBuildings.length>1?' ／ '+siteBuildings.length+'棟':'');$('next-preview').textContent='次：'+stageName(stage+1);$('nextstage').hidden=!(removed===total&&rubble.length===0&&fineDustCount===0&&Number.isSafeInteger(stage+1));$('mission').textContent=stageName(stage)+' / 現場 '+(stage+1);$('status').textContent=progress===100&&(rubble.length||fineDustCount)?'⚠️ 破壊100%！ がれきを回収してね':progress===100?'✅ 解体完了！ 次の現場へ':collapse?'⚠️ 倒壊中！':'破壊済み '+removed+' / '+total+' 部材';$('bar').style.width=progress+'%';$('counts').textContent='解体 '+progress+'% ／ がれき '+(rubble.length+fineDustCount)+'個 (表示 '+rubble.length+'個)';$('money').textContent='資金 ¥'+save.money.toLocaleString();$('company').textContent='会社 Lv.'+(1+Math.floor(save.exp/1000));$('stats').innerHTML='道具: <strong>'+TOOLS[save.tool][0]+'</strong><br>現場報酬: <strong>¥'+earned+'</strong><br>回収前がれき: <strong>'+(rubble.length+fineDustCount)+'個</strong><br>作業進捗: <strong>'+progress+'%</strong>'}
+$('stage-info').textContent='STAGE '+(stage+1)+' ｜ '+stageName(stage)+(siteBuildings.length>1?' ／ '+siteBuildings.length+'棟':'');$('next-preview').textContent='次：'+stageName(stage+1);$('nextstage').hidden=!(removed===total&&rubble.length===0&&fineDustCount===0&&Number.isSafeInteger(stage+1));$('mission').textContent=stageName(stage)+' / 現場 '+(stage+1);$('status').textContent=progress===100&&(rubble.length||fineDustCount)?'⚠️ 破壊100%！ がれきを回収してね':progress===100?'✅ 解体完了！ 次の現場へ':motionBodies.length?'⚠️ 倒壊中！':'破壊済み '+removed+' / '+total+' 部材';$('bar').style.width=progress+'%';$('counts').textContent='解体 '+progress+'% ／ がれき '+(rubble.length+fineDustCount)+'個 (表示 '+rubble.length+'個)';$('money').textContent='資金 ¥'+save.money.toLocaleString();$('company').textContent='会社 Lv.'+(1+Math.floor(save.exp/1000));$('stats').innerHTML='道具: <strong>'+TOOLS[save.tool][0]+'</strong><br>現場報酬: <strong>¥'+earned+'</strong><br>回収前がれき: <strong>'+(rubble.length+fineDustCount)+'個</strong><br>作業進捗: <strong>'+progress+'%</strong>'}
 function refreshTools(){
  const box=$('tools');box.replaceChildren();
  TOOLS.forEach((tool,i)=>{
@@ -958,8 +1030,9 @@ $('resetall').onclick=()=>{
 };
 const clock=new THREE.Clock();let previous=0;
 function tick(){requestAnimationFrame(tick);let dt=Math.min(.033,clock.getDelta());frame++;processTouchGesture();if(held&&selected&&!selected.broken&&pointers.size===1&&performance.now()-downAt>180&&save.tool!==0)hit(selected,dt);updateBombs(dt);updateBlastEffects(dt);
-animateCollapse(dt);if(frame%10===0&&!collapse){recompute();if(pending.size){let batch=[...pending].slice(0,12);batch.forEach(p=>{pending.delete(p);fracture(p,1.3)})}if(removed===total&&(rubble.length||fineDustCount)&&performance.now()-lastWarn>7000){lastWarn=performance.now();toast('⚠️ 破壊100%！ がれきを回収してね')}if(removed===total&&!rubble.length&&!fineDustCount)advanceIfClean()}
+if(supportDirty)recompute();if(frame%6===0){if(pending.size){let batch=[...pending].slice(0,24);batch.forEach(p=>{pending.delete(p);fracture(p,1.3)});recompute()}if(removed===total&&(rubble.length||fineDustCount)&&performance.now()-lastWarn>7000){lastWarn=performance.now();toast('⚠️ 破壊100%！ がれきを回収してね')}if(removed===total&&!rubble.length&&!fineDustCount)advanceIfClean()}
 updateFalling(dt);
+if(supportDirty)recompute();
 // Dynamic debris: always gravity-test and validate the support underneath.
 const fixedSurfaces=elements.filter(p=>!p.broken&&!p.falling&&(p.type==='floor'||p.type==='beam'));
 for(const r of rubble){
