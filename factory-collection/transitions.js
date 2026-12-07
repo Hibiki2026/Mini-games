@@ -1,6 +1,6 @@
 import { press } from './press.js?v=1';
 import { cloth } from './cloth.js?v=1';
-import { collapseTower, pitagoraMarble } from './launch-scene.js?v=1';
+import { collapseTower, pitagoraMarble } from './launch-scene.js?v=pitagora-spring';
 
 const lobby = document.querySelector('#hub-lobby');
 const player = document.querySelector('#hub-player');

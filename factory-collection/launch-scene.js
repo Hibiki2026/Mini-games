@@ -159,99 +159,171 @@ function drawBlock(g, width, color) {
   line(g, [-width / 2 + 8, -7], [width / 2 - 8, -7], '#f5f3de55');
 }
 
-const marbleRoute = [
-  [0, -45, 54], [.08, 69, 67], [.17, 147, 96], [.28, 233, 181],
-  [.34, 273, 207], [.38, 294, 214], [.52, 324, 214], [.63, 388, 208],
-  [.74, 463, 205], [.79, 500, 204]
-];
+// A little workshop that assembles itself: wooden ramp, spring, cup, and a split door.
+export function pitagoraMarble(options) {
+  const t0 = 0.16, landing = .43, caught = .74;
+  const marble = t => {
+    if (t < t0) return [49, 67];
+    if (t < .37) {
+      const u = step(t, t0, .37) ** 1.45;
+      return [mix(49, 154, u), mix(67, 130, u)];
+    }
+    if (t < landing) {
+      const u = smooth(step(t, .37, landing));
+      return [mix(154, 181, u), mix(130, 157, u)];
+    }
+    if (t < .65) {
+      const u = step(t, landing, .65);
+      return [mix(181, 317, u), mix(157, 108, u) - 66 * 4 * u * (1 - u)];
+    }
+    const u = step(t, .65, caught);
+    return [mix(317, 354, u), mix(108, 183, u ** 1.25)];
+  };
+  function metal(g, x, y, w, h, colors, r = 4) {
+    const grad = g.createLinearGradient(0, y, 0, y + h);
+    colors.forEach((color, i) => grad.addColorStop(i / Math.max(1, colors.length - 1), color));
+    rounded(g, x, y, w, h, r);
+    g.fillStyle = grad; g.fill();
+    g.lineWidth = .75; g.strokeStyle = '#ffffff40'; g.stroke();
+  }
+  function mechanism(g, t) {
+    // A thick maple ramp, with a steel foot and seam between two boards.
+    const ramp = ease(step(t, .02, .18));
+    g.save();
+    g.globalAlpha = ramp;
+    g.translate(0, -19 * (1 - ramp));
+    metal(g, 56, 89, 17, 86, ['#837e67','#2c4749'], 3);
+    metal(g, 128, 126, 14, 49, ['#656f62','#243d40'], 3);
+    metal(g, 44, 174, 111, 9, ['#778481','#2a474d'], 3);
+    g.save();
+    g.translate(47, 76); g.rotate(.54);
+    metal(g, 0, 0, 128, 14, ['#fbd294','#bd8450','#67442d']);
+    line(g, [3, 2], [124, 2], '#fff2ce', 2);
+    line(g, [9, 8], [119, 8], '#503d2d9c');
+    for (const x of [8, 119]) disk(g, x, 9, 2, '#393331');
+    g.restore(); g.restore();
 
-function marblePoint(t) {
-  for (let i = 1; i < marbleRoute.length; i++) {
-    const [end, x, y] = marbleRoute[i];
-    const [start, px, py] = marbleRoute[i - 1];
-    if (t <= end) {
-      const u = step(t, start, end);
-      return [mix(px, x, u), mix(py, y, u)];
+    // The cap genuinely travels downward, compressing the coil as the ball lands.
+    const spring = ease(step(t, .06, .24));
+    const compression = step(t, .366, landing) * (1 - ease(step(t, landing, .484)));
+    const capY = 151 + 17 * compression;
+    g.save(); g.globalAlpha = spring; g.translate(0, 13 * (1 - spring));
+    metal(g, 151, 197, 64, 12, ['#84928e','#314548'], 3);
+    g.beginPath(); g.moveTo(173, capY + 8);
+    for (let i = 1; i <= 10; i++) g.lineTo(i % 2 ? 192 : 170, mix(capY + 8, 199, i / 10));
+    g.strokeStyle = '#11302e'; g.lineWidth = 7; g.lineJoin = 'round'; g.stroke();
+    g.strokeStyle = '#8de0ac'; g.lineWidth = 3.2; g.stroke();
+    metal(g, 157, capY, 49, 10, ['#ecffb8','#99c87a','#528765'], 3);
+    g.restore();
+
+    // Beveled collector (as in the game), mounted over a latch and a door seam.
+    const cup = ease(step(t, .16, .40));
+    const hit = ease(step(t, .68, .77));
+    g.save(); g.globalAlpha = cup; g.translate(23 * (1 - cup), 0);
+    metal(g, 347, 161, 16, 45, ['#757e77','#2c4548'], 3);
+    metal(g, 326, 203, 58, 11, ['#827b65','#31474f'], 3);
+    g.beginPath(); g.moveTo(304, 120); g.lineTo(403, 120); g.lineTo(367, 172);
+    g.lineTo(341, 172); g.closePath();
+    const cupFill = g.createLinearGradient(304, 0, 402, 0);
+    cupFill.addColorStop(0, '#896c42'); cupFill.addColorStop(.5, '#f4c981'); cupFill.addColorStop(1, '#967042');
+    g.fillStyle = cupFill; g.fill(); g.strokeStyle = '#e5b577'; g.lineWidth = 1; g.stroke();
+    g.beginPath(); g.ellipse(353.5, 120, 49.5, 12, 0, 0, TAU);
+    g.fillStyle = '#252f30'; g.fill();
+    g.lineWidth = 4; g.strokeStyle = hit > .1 ? '#f9df9c' : '#dcab6d'; g.stroke();
+    metal(g, 337, 171, 35, 11, ['#d4bd86','#736047'], 3);
+    const led = hit > .1 ? '#dfff98' : '#495d51';
+    if (hit > 0) {
+      const glow = g.createRadialGradient(354, 192, 2, 354, 192, 34);
+      glow.addColorStop(0, '#b7ffa881'); glow.addColorStop(1, '#b7ffa800');
+      disk(g, 354, 192, 34, glow);
+    }
+    disk(g, 354, 192, 5, led);
+    g.restore();
+
+    const [bx, by] = marble(t);
+    const caughtAlpha = 1 - step(t, .691, .735);
+    if (t >= .08 && caughtAlpha > 0) {
+      g.save(); g.globalAlpha = ease(step(t, .08, .18)) * caughtAlpha;
+      if (t > .443 && t < .668) {
+        for (let i = 4; i >= 1; i--) {
+          const [x,y] = marble(Math.max(.432, t - i * .013));
+          disk(g, x, y, 8 - i, ['#b3ffe359','#a3f4de35','#81dcce29','#78cfbf1a'][i - 1]);
+        }
+      }
+      const glass = g.createRadialGradient(bx - 4, by - 5, 1, bx, by, 10);
+      glass.addColorStop(0, '#f9fff4'); glass.addColorStop(.35, '#b2ffda'); glass.addColorStop(.69, '#4ed2c3'); glass.addColorStop(1, '#23515d');
+      disk(g, bx, by, 10, glass);
+      g.translate(bx, by); g.rotate(t * 39);
+      g.beginPath(); g.ellipse(0, 0, 7.5, 4, 0, -.7, 2.8);
+      g.lineWidth = 1.9; g.strokeStyle = '#fff3b9b9'; g.stroke();
+      g.restore();
+    }
+    const spark = step(t, .716, .886);
+    if (spark > 0 && spark < 1) {
+      g.save(); g.globalAlpha = (1 - spark) ** 1.4;
+      for (let i = 0; i < 8; i++) {
+        const x = 353 + (i - 3.5) * 20 * spark;
+        const y = 137 - 29 * Math.sin(spark * Math.PI) - (i % 3) * 10 * spark;
+        disk(g, x, y, 1.7 + (i % 2), i % 2 ? '#daffac' : '#fff1b8');
+      }
+      g.restore();
     }
   }
-  return marbleRoute.at(-1).slice(1);
-}
 
-export function pitagoraMarble(options) {
-  return playScene(options, 1480, (g, { t, w, h, lobby }) => {
-    const s = Math.min(w / 584, h / 337, 2.15);
-    const x0 = (w - s * 567) / 2, y0 = (h - s * 320) / 2;
-    const intro = ease(step(t, 0, .15));
-    const open = ease(step(t, .76, 1));
-    const bg = g.createLinearGradient(0, 0, w * .4, h);
-    bg.addColorStop(0, '#28433e');
-    bg.addColorStop(1, '#172c2d');
-    g.globalAlpha = intro;
-    g.fillStyle = bg; g.fillRect(0, 0, w, h);
-    g.save(); g.translate(x0, y0); g.scale(s, s);
-    for (let y = -250; y <= 680; y += 42) line(g, [-530, y], [1050, y], '#e8e4b00f');
-    for (let x = -530; x <= 1050; x += 42) line(g, [x, -250], [x, 680], '#e8e4b00f');
-
-    const track = [[-280, 70], [50, 79], [112, 92], [159, 118], [244, 200], [281, 226], [332, 226], [400, 221], [462, 220], [502, 220]];
-    for (const y of [90, 236]) {
-      const x = y === 90 ? 83 : 307;
-      rounded(g, x - 8, y, 16, 55, 4); g.fillStyle = '#54675a'; g.fill();
-      line(g, [x - 13, y + 54], [x + 13, y + 54], '#e6b97577', 3);
-    }
-    for (const [width, color, offset] of [[19, '#111f21', 8], [14, '#985f3b', 3], [6, '#e0a767', -3], [1.5, '#f8dca2', -6]]) {
-      g.beginPath(); g.moveTo(track[0][0], track[0][1] + offset);
-      for (const [x, y] of track.slice(1)) g.lineTo(x, y + offset);
-      g.lineWidth = width; g.strokeStyle = color; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke();
-    }
-
-    const gate = step(t, .61, .79);
-    const gateGlow = g.createRadialGradient(503, 204, 3, 503, 204, 51);
-    gateGlow.addColorStop(0, '#97e3cfaa'); gateGlow.addColorStop(1, '#97e3cf00');
-    g.globalAlpha = intro * (.22 + .78 * gate);
-    disk(g, 503, 204, 51, gateGlow);
-    g.globalAlpha = intro;
-    g.beginPath(); g.ellipse(503, 204, 10 + gate * 7, 27 + gate * 4, 0, 0, TAU);
-    g.fillStyle = gate > .3 ? '#163e3f' : '#293130'; g.fill();
-    g.lineWidth = 4; g.strokeStyle = gate > .3 ? '#98dbc9' : '#926748'; g.stroke();
-    line(g, [478, 224], [498, 224], '#efce8ea9', 3);
-
-    for (let i = 0; i < 5; i++) {
-      const trip = step(t, .375 + i * .043, .468 + i * .043);
+  return playScene(options, 1450, (g, { t, w, h, lobby }) => {
+    const intro = ease(step(t, 0, .18));
+    const door = smooth(step(t, .755, 1));
+    const s = Math.min(w / 446, h / 285, 2.18);
+    const x0 = (w - 446 * s) / 2, y0 = (h - 233 * s) / 2;
+    const center = y0 + 188 * s;
+    function drawBoard(shift, clipY, clipHeight) {
+      if (clipHeight <= 0) return;
       g.save();
-      g.translate(307 + i * 27, 224 - i * 1.4);
-      g.rotate(ease(trip) * 1.26);
-      rounded(g, -5, -29, 10, 29, 2);
-      g.fillStyle = trip > .25 ? '#f4ba6d' : ['#dfbb8c','#c48764','#a6c5ad'][i % 3]; g.fill();
-      g.strokeStyle = '#172822'; g.lineWidth = 1; g.stroke();
-      line(g, [-2, -22], [2, -22], '#735349', 2);
-      line(g, [-2, -6], [2, -6], '#735349', 2);
+      g.beginPath(); g.rect(0, clipY, w, clipHeight); g.clip();
+      g.translate(0, shift);
+      const bg = g.createLinearGradient(0, 0, w * .37, h);
+      bg.addColorStop(0, '#2e4b49'); bg.addColorStop(.54, '#1e383a'); bg.addColorStop(1, '#14292e');
+      g.save();
+      g.globalAlpha = intro;
+      g.fillStyle = bg; g.fillRect(0, 0, w, h);
+      // Broad workbench grid, technical corner marks, and subtle fasteners.
+      const spacing = 34 * s;
+      for (let x = w / 2 % spacing; x < w; x += spacing) line(g, [x, 0], [x, h], '#cee5c918');
+      for (let y = h / 2 % spacing; y < h; y += spacing) line(g, [0, y], [w, y], '#cee5c918');
+      g.translate(x0, y0); g.scale(s, s);
+      g.globalAlpha = intro * .4;
+      rounded(g, 25, 30, 396, 200, 12); g.lineWidth = 1.1; g.strokeStyle = '#b0dacf'; g.stroke();
+      for (const x of [35, 410]) for (const y of [40, 220]) {
+        disk(g, x, y, 3.5, '#0d2428'); line(g, [x - 2, y + 1], [x + 2, y - 1], '#d4dcc5c0');
+      }
+      g.globalAlpha = intro;
+      g.fillStyle = '#d3e5d3'; g.font = '600 9px system-ui,sans-serif';
+      g.fillText('PITAGORA  /  WORKSHOP 03', 43, 52);
+      // A circuit illuminates from the cup to the door bars.
+      const power = ease(step(t, .69, .77));
+      if (power > 0) {
+        g.globalAlpha = intro * power;
+        line(g, [354, 194], [354, 188], '#ceffa4', 2);
+        line(g, [354 - 330 * power, 188], [354 + 330 * power, 188], '#9ef1aa60', 1.7);
+      }
+      mechanism(g, t);
+      g.restore();
       g.restore();
     }
-
-    const [x, y] = marblePoint(t);
-    const ballA = 1 - step(t, .744, .788);
-    if (ballA > 0) {
-      g.globalAlpha = ballA * intro;
-      const glass = g.createRadialGradient(x - 5, y - 5, 1, x, y, 13);
-      glass.addColorStop(0, '#e8fff5'); glass.addColorStop(.36, '#6cd4c4'); glass.addColorStop(1, '#265058');
-      disk(g, x, y, 12, glass);
-      g.save(); g.translate(x, y); g.rotate(x / 11); g.beginPath();
-      g.ellipse(0, 0, 8, 3, 0, -.6, 3.0);
-      g.strokeStyle = '#f7e49a9c'; g.lineWidth = 2.1; g.stroke();
-      g.restore();
-    }
-    g.restore();
-    lobby.style.opacity = String(1 - smooth(step(t, .72, .85)));
-    if (open > 0) {
-      const px = x0 + 503 * s, py = y0 + 204 * s;
-      const r = mix(9 * s, Math.hypot(Math.max(px, w-px), Math.max(py, h-py)) + 35, open);
+    // Hide the lobby under the solid board so the mechanical shutters reveal only the game.
+    lobby.style.opacity = String(1 - smooth(step(t, .20, .39)));
+    if (door <= 0) {
+      drawBoard(0, 0, h);
+    } else {
+      const topShift = -(center + 2) * door;
+      const bottomShift = (h - center + 2) * door;
+      const top = center + topShift, bottom = center + bottomShift;
+      drawBoard(topShift, 0, top);
+      drawBoard(bottomShift, bottom, h - bottom);
+      g.globalAlpha = (1 - door) * .72;
+      if (top > 0) line(g, [0, top - 1], [w, top - 1], '#c8f1ba', 2 * s);
+      if (bottom < h) line(g, [0, bottom + 1], [w, bottom + 1], '#c8f1ba', 2 * s);
       g.globalAlpha = 1;
-      g.globalCompositeOperation = 'destination-out';
-      disk(g, px, py, r, '#000');
-      g.globalCompositeOperation = 'source-over';
-      g.globalAlpha = (1 - open) * .68;
-      g.beginPath(); g.arc(px, py, r, 0, TAU); g.strokeStyle = '#adf2d7'; g.lineWidth = 2 * s; g.stroke();
     }
-    g.globalAlpha = 1;
   });
 }
