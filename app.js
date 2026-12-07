@@ -46,10 +46,17 @@ for(const g of games){
   b.style.setProperty('--accent',g.color);
   b.innerHTML=`<div class="art"><img alt="" width="640" height="360" loading="lazy" decoding="async"></div><div class="info"><small>${g.category.toUpperCase()}</small><h2>${g.name}</h2><p>${g.description}</p><span class="play">PLAY NOW ↗</span></div>`;
   const cover=b.querySelector('img');
+  const isNewCover=g.id==='collapse-tower'||g.id==='crane-game';
+  const fallback=g.thumbnail||'assets/thumbnails/'+g.id+'.jpg';
+  let usedFallback=false;
+  cover.style.visibility='hidden';
+  cover.addEventListener('load',()=>{if(cover.naturalWidth>0)cover.style.visibility='visible';});
   cover.addEventListener('error',()=>{
-    cover.src=g.thumbnail||'assets/thumbnails/'+g.id+'.jpg';
-  },{once:true});
-  cover.src='assets/arcade-covers/'+g.id+'.webp';
+    cover.style.visibility='hidden';
+    if(!usedFallback){usedFallback=true;cover.src=fallback;}
+    else cover.removeAttribute('src');
+  });
+  cover.src='assets/arcade-covers/'+g.id+'.webp'+(isNewCover?'?v=workshop-covers1':'');
   b.onclick=()=>{
     returnFocus=b;
     location.hash=g.id;
