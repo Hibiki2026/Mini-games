@@ -95,62 +95,92 @@ function generatedTexture(id){
  tex.repeat.set(.25,1/3);tex.offset.set(index%4*.25,1-(Math.floor(index/4)+1)/3);
  generatedTextureCache.set(id,tex);return tex;
 }
+// Compact workshop machines have true floor-contact feet, heavy bases,
+// extruded bodies, raised components and soft contact shadows.
+const oak=mat(0xb17b4b,.12,.72),oakLight=mat(0xd5ad79,.06,.7),
+ steelBrushed=mat(0x9daeb6,.58,.35),steelDark=mat(0x465968,.48,.52),
+ rubberBlack=mat(0x39464b,.05,.87),copper=mat(0xb8793e,.52,.35),
+ cherry=mat(0xbe5247,.3,.49),skyBlue=mat(0x438ca5,.38,.35),
+ leafGreen=mat(0x53895f,.24,.55),goldWarm=mat(0xd8b15f,.4,.4);
+const shadowTexture=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');const grad=g.createRadialGradient(64,64,7,64,64,62);grad.addColorStop(0,'rgba(16,20,21,.34)');grad.addColorStop(.55,'rgba(16,20,21,.21)');grad.addColorStop(1,'rgba(16,20,21,0)');g.fillStyle=grad;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
 function drawPiece(p){
+ const tx=p.x-21,tz=p.y-13;
+ const shadow=new THREE.Mesh(new THREE.PlaneGeometry(1.85,1.85),new THREE.MeshBasicMaterial({map:shadowTexture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
+ shadow.rotation.x=-Math.PI/2;shadow.position.set(tx,.015,tz);shadow.renderOrder=1;
+ machines.add(shadow);
  const g=new THREE.Group();machines.add(g);
- g.position.set(p.x-21,.42,p.y-13);g.rotation.x=-Math.PI/2;g.rotation.z=-p.rot*Math.PI/2;g.scale.setScalar(1.65);
- const timber=mat(0xc99c6a,.07,.79),edge=mat(0x865a38,.12,.68),steel=mat(0xa9b4b8,.7,.33),rubber=mat(0x37424a,.2,.85),stripe=mat(0xeac269,.22,.55);
- const t=p.type;
- // Warm, hand-built construction materials instead of glowing UI symbols.
- if(t==='ramp'){
-  const ramp=block(g,timber,0,0,0,.92,.15,.35);ramp.rotation.z=-.56;
-  for(const px of [-.37,.37]){const rail=rod(g,edge,[px,-.31,.24],[px,.31,.24],.045);rail.rotation.z=-.56;}
-  block(g,steel,-.37,-.36,-.12,.13,.65,.14);
- }else if(t==='bumper'||t==='spring'){
-  block(g,timber,0,0,-.12,.87,.87,.23);
-  const col=t==='spring'?stripe:mat(0xb64b43,.15,.7);
-  const o=disk(g,col,0,0,.14,.36,.3);
-  disk(g,rubber,0,0,.32,.28,.08);
-  for(const dx of [-.31,.31])for(const dy of [-.31,.31])ball(g,steel,dx,dy,.16,.045);
- }else if(t==='spinner'){
-  block(g,timber,0,0,-.18,.9,.8,.2);
-  disk(g,steel,0,0,.02,.36,.14);
-  for(let i=0;i<9;i++){let a=i*2*Math.PI/9;block(g,stripe,Math.sin(a)*.35,Math.cos(a)*.35,.1,.16,.18,.16);}
-  disk(g,edge,0,0,.22,.15,.12);
- }else if(t==='magnet'){
-  block(g,timber,0,0,-.15,.9,.78,.23);
-  for(const x of [-.26,.26])block(g,mat(x<0?0xc24e4e:0x5577b6),x,.07,.17,.23,.57,.3);
-  block(g,steel,0,-.25,.17,.75,.12,.27);
- }else if(t==='booster'){
-  block(g,timber,0,0,-.16,.94,.85,.23);
-  for(const y of [-.29,.29])rod(g,steel,[-.39,y,.09],[.43,y,.09],.065);
-  const belt=block(g,mat(0x406a87,.2,.55),0,0,.08,.75,.4,.14);
-  for(let x=-.25;x<.3;x+=.25)block(g,stripe,x,0,.165,.1,.34,.02);
- }else if(t==='portal'||t==='multiplier'){
-  block(g,timber,0,0,-.2,.95,.95,.18);
-  const rings=t==='portal'?M.purple:stripe;
-  disk(g,steel,0,0,.04,.45,.16);
-  disk(g,rings,0,0,.15,.34,.18);
-  disk(g,M.dark,0,0,.27,.24,.04);
-  for(let i=0;i<8;i++){const a=i*Math.PI/4;ball(g,steel,Math.cos(a)*.39,Math.sin(a)*.39,.26,.052);}
- }else if(t==='splitter'){
-  block(g,timber,0,0,-.18,.98,.96,.2);
-  for(const k of [-1,1]){const o=rod(g,steel,[-.31,k*.29,.17],[.28,0,.17],.055);}
-  block(g,edge,-.33,0,.15,.18,.75,.22);
- }else if(t==='collector'){
-  block(g,timber,0,0,-.2,.96,.96,.25);
-  const funnel=obj(new THREE.CylinderGeometry(.43,.17,.42,18),steel,g,0,0,.15);
-  funnel.rotation.x=Math.PI/2;
-  disk(g,rubber,0,0,.41,.19,.065);
+ // Local X/Y are horizontal tabletop dimensions, local Z is height.
+ g.position.set(tx,.35,tz);g.rotation.x=-Math.PI/2;g.rotation.z=-p.rot*Math.PI/2;g.scale.setScalar(1.13);
+ g.userData.kind=p.type;
+ // Four feet actually meet the floor; the wood base rests above them.
+ for(const x of [-.36,.36])for(const y of [-.36,.36]){
+  block(g,steelDark,x,y,-.215,.13,.13,.36);
+  ball(g,steelBrushed,x,y,-.015,.045);
  }
- for(const x of [-.38,.38])for(const y of [-.37,.37]){ball(g,steel,x,y,.29,.032);}
- // Non-translucent support plate ensures that every placed machine remains visible.
- block(g,timber,0,0,-.16,1.08,1.08,.16);
- const labelPlate=block(g,edge,0,-.42,.04,.72,.1,.09);
- // Generated tool artwork appears as a printed surface on each physical model.
- const image=generatedTexture(t);
- if(image){
-  const surface=new THREE.Mesh(new THREE.PlaneGeometry(.73,.61),new THREE.MeshBasicMaterial({map:image,side:THREE.DoubleSide,depthWrite:false}));
-  surface.position.set(0,.04,.57);g.add(surface);
+ block(g,oak,0,0,-.12,.94,.94,.25);
+ block(g,oakLight,0,0,.03,.91,.91,.075);
+ // Visible corner screws emphasize that the device is physically assembled.
+ for(const x of [-.4,.4])for(const y of [-.4,.4])disk(g,steelBrushed,x,y,.086,.039,.03);
+ const t=p.type;
+ if(t==='ramp'){
+  // Angled wooden gutter, supported at two different heights.
+  block(g,steelBrushed,-.29,0,.25,.13,.19,.34);
+  block(g,steelBrushed,.28,0,.48,.13,.19,.8);
+  const ramp=block(g,oakLight,0,0,.52,.88,.53,.105);ramp.rotation.y=-.34;
+  for(const y of [-.235,.235]){const rail=block(g,oak,0,y,.63,.88,.065,.16);rail.rotation.y=-.34;}
+ }else if(t==='bumper'){
+  block(g,steelDark,0,0,.17,.76,.76,.22);
+  const disc=disk(g,cherry,0,0,.36,.39,.28);
+  disk(g,rubberBlack,0,0,.56,.31,.12);
+  disk(g,cherry,0,0,.65,.24,.06);
+  for(const angle of [0,2.09,4.18]){const x=Math.cos(angle)*.32,y=Math.sin(angle)*.32;ball(g,steelBrushed,x,y,.7,.045);}
+ }else if(t==='spring'){
+  block(g,steelDark,0,0,.2,.65,.65,.16);
+  for(let i=0;i<5;i++){const z=.27+i*.115;const ring=disk(g,steelBrushed,0,0,z,.24,.045);ring.material=steelBrushed;}
+  block(g,leafGreen,0,0,.86,.68,.68,.15);
+  for(const x of [-.25,.25])rod(g,steelDark,[x,0,.2],[x,0,.91],.05);
+ }else if(t==='booster'){
+  for(const y of [-.3,.3]){rod(g,steelDark,[-.38,y,.32],[.4,y,.32],.085);}
+  block(g,skyBlue,0,0,.29,.82,.45,.2);
+  for(let x=-.27;x<=.27;x+=.18)block(g,goldWarm,x,0,.41,.085,.39,.035);
+  block(g,steelDark,-.4,0,.28,.2,.68,.28);
+  block(g,leafGreen,.35,0,.4,.15,.5,.32);
+ }else if(t==='spinner'){
+  rod(g,steelDark,[0,0,.09],[0,0,.86],.15);
+  disk(g,steelBrushed,0,0,.71,.36,.17);
+  for(let i=0;i<9;i++){const a=i*2*Math.PI/9;const x=Math.cos(a)*.34,y=Math.sin(a)*.34;block(g,copper,x,y,.77,.17,.16,.19);}
+  disk(g,goldWarm,0,0,.89,.13,.08);
+ }else if(t==='magnet'){
+  const redMat=cherry,blueMat=skyBlue;
+  for(const x of [-.28,.28])block(g,x<0?redMat:blueMat,x,.08,.53,.24,.25,.75);
+  block(g,steelDark,0,-.26,.35,.76,.24,.31);
+  block(g,steelBrushed,0,.24,.15,.78,.12,.19);
+ }else if(t==='splitter'){
+  block(g,steelDark,0,0,.15,.67,.66,.14);
+  rod(g,oakLight,[-.36,.08,.57],[.1,.08,.23],.105);
+  rod(g,oakLight,[.1,.08,.23],[.37,.31,.61],.095);
+  rod(g,oakLight,[.1,.08,.23],[.37,-.3,.61],.095);
+  for(const y of [-.3,.3])block(g,oak,.33,y,.65,.19,.18,.22);
+ }else if(t==='portal'||t==='multiplier'){
+  for(const x of [-.32,.32])rod(g,steelDark,[x,0,.12],[x,0,.9],.075);
+  const ringMat=t==='portal'?skyBlue:goldWarm;
+  const halo=new THREE.Mesh(new THREE.TorusGeometry(.38,.105,10,28),ringMat);
+  halo.position.set(0,0,.9);halo.rotation.x=Math.PI/2;g.add(halo);
+  const inner=new THREE.Mesh(new THREE.TorusGeometry(.22,.048,8,25),steelBrushed);
+  inner.position.set(0,0,.9);inner.rotation.x=Math.PI/2;g.add(inner);
+ }else if(t==='collector'){
+  block(g,steelDark,0,0,.21,.75,.75,.22);
+  const funnel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.16,.59,22,1,true),steelBrushed);
+  funnel.position.set(0,0,.59);funnel.rotation.x=Math.PI/2;g.add(funnel);
+  disk(g,rubberBlack,0,0,.29,.16,.09);
+  for(const x of [-.32,.32])rod(g,steelBrushed,[x,0,.19],[x,0,.81],.055);
+ }
+ // Generated artwork is a small label fixed onto the wooden front edge,
+ // NOT a floating billboard over the machine.
+ const tex=generatedTexture(t);
+ if(tex){
+  const nameplate=new THREE.Mesh(new THREE.PlaneGeometry(.42,.31),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,depthWrite:false}));
+  nameplate.position.set(0,-.477,.22);nameplate.rotation.x=Math.PI/2;g.add(nameplate);
  }
 }
 
@@ -325,7 +355,7 @@ document.addEventListener('touchmove',e=>{if(shopDrag||pointers.size>0)e.prevent
 const pieceCount=document.createElement('div');pieceCount.id='pit-piece-count';pieceCount.setAttribute('role','status');
 pieceCount.style.cssText='position:absolute;top:12px;left:12px;z-index:12;background:#112c35e9;color:#fff;border:1px solid #6c958e;padding:7px 12px;border-radius:10px;font-size:13px;pointer-events:none';
 mount.appendChild(pieceCount);
-function showCount(){const saved=api.state.placed.length,drawn=machines.children.length;pieceCount.textContent='配置 '+saved+' / 3Dモデル '+drawn+' 個';pieceCount.style.borderColor=saved===drawn?'#6c958e':'#ff5875';}
+function showCount(){const saved=api.state.placed.length,drawn=Math.floor(machines.children.length/2);pieceCount.textContent='配置 '+saved+' / 3Dモデル '+drawn+' 個';pieceCount.style.borderColor=saved===drawn?'#6c958e':'#ff5875';}
 function focusOn(p){
  if(!p)return;
  panX=p.gx-21;panZ=p.gy-13;zoom=Math.min(zoom,24);
