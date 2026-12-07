@@ -198,7 +198,15 @@ function preview(p,except=-1){
  return valid;
 }
 function inside(e){const r=screen.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;}
-function pointerCell(e){return inside(e)?cell(e):null;}
+function pointerCell(e){
+ if(!inside(e))return null;
+ const ground=cell(e);
+ if(ground&&Number.isFinite(ground.gx)&&Number.isFinite(ground.gy))return ground;
+ const rect=screen.getBoundingClientRect();
+ const dx=(e.clientX-(rect.left+rect.width/2))/Math.max(1,rect.width);
+ const dy=(e.clientY-(rect.top+rect.height/2))/Math.max(1,rect.height);
+ return {gx:Math.round(21+panX+dx*16),gy:Math.round(13+panZ+dy*9)};
+}
 function nearestFree(p){
  if(!p)return null;
  const x=Math.max(1,Math.min(41,p.gx)),y=Math.max(1,Math.min(25,p.gy));
@@ -317,7 +325,7 @@ document.addEventListener('touchmove',e=>{if(shopDrag||pointers.size>0)e.prevent
 const pieceCount=document.createElement('div');pieceCount.id='pit-piece-count';pieceCount.setAttribute('role','status');
 pieceCount.style.cssText='position:absolute;top:12px;left:12px;z-index:12;background:#112c35e9;color:#fff;border:1px solid #6c958e;padding:7px 12px;border-radius:10px;font-size:13px;pointer-events:none';
 mount.appendChild(pieceCount);
-function showCount(){const saved=api.state.placed.length,drawn=machines.children.length;pieceCount.textContent='配置 '+saved+' / 3D表示 '+drawn+' 個';pieceCount.style.borderColor=saved===drawn?'#6c958e':'#ff5875';}
+function showCount(){const saved=api.state.placed.length,drawn=machines.children.length;pieceCount.textContent='配置 '+saved+' / 3Dモデル '+drawn+' 個';pieceCount.style.borderColor=saved===drawn?'#6c958e':'#ff5875';}
 function focusOn(p){
  if(!p)return;
  panX=p.gx-21;panZ=p.gy-13;zoom=Math.min(zoom,24);
@@ -347,7 +355,13 @@ zoomIn.onclick=()=>{zoom=Math.max(9,zoom*.78)};
 zoomOut.onclick=()=>{zoom=Math.min(115,zoom*1.28)};
 panHelp.textContent='Shift＋ドラッグで床を移動';panHelp.className='mini';
 const placeCenter=document.createElement('button');placeCenter.type='button';placeCenter.textContent='＋ 画面中央に設置';placeCenter.className='primary';
-placeCenter.onclick=()=>{const r=screen.getBoundingClientRect();placeAt({clientX:r.left+r.width*.5,clientY:r.top+r.height*.58},true);};
+placeCenter.onclick=()=>{
+ const center={gx:Math.max(1,Math.min(41,Math.round(21+panX))),gy:Math.max(1,Math.min(25,Math.round(13+panZ)))};
+ const target=nearestFree(center);
+ if(!target){api.toast('空いている床が見つからないよ');return;}
+ const before=api.state.placed.length;api.place(target.gx,target.gy,false);
+ if(api.state.placed.length>before)focusOn(target);
+};
 const demoButton=document.createElement('button');demoButton.type='button';demoButton.textContent='見本を設置';
 demoButton.onclick=()=>{
  if(api.state.placed.length&&!confirm('現在の配置を見本コースに置き換える？'))return;
@@ -360,5 +374,5 @@ environment();followButton.classList.toggle('active',follow);
 const obs=new ResizeObserver(()=>{const r=mount.getBoundingClientRect();if(r.width<30)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();});obs.observe(mount);
 let lastTime=performance.now();
 function animate(t){const dt=Math.min(.05,(t-lastTime)/1000);lastTime=t;const balls=sync();for(const b of toolDock.children)b.classList.toggle('active',b.dataset.tool===api.getSelected());flashRing.visible=!!focusPosition&&t<focusUntil;if(flashRing.visible){flashRing.position.copy(focusPosition);flashRing.scale.setScalar(1+.19*Math.sin(t*.012));flashRing.material.opacity=Math.max(.1,(focusUntil-t)/1700);}updateCamera(dt,balls);renderer.render(scene,camera);requestAnimationFrame(animate)}requestAnimationFrame(animate);
-api.showGenerated=(pieces)=>{if(pieces?.length){const xx=pieces.reduce((n,p)=>n+p.x,0)/pieces.length,yy=pieces.reduce((n,p)=>n+p.y,0)/pieces.length;panX=xx-21;panZ=yy-13;zoom=30;follow=true;followButton.textContent='🎥 追跡 ON';followButton.classList.add('active');}placementMode=true;updateModeButton();};
+api.showGenerated=(pieces)=>{if(pieces?.length){const xx=pieces.reduce((n,p)=>n+p.x,0)/pieces.length,yy=pieces.reduce((n,p)=>n+p.y,0)/pieces.length;panX=xx-21;panZ=yy-13;zoom=25;follow=false;followButton.textContent='🎥 追跡 OFF';followButton.classList.remove('active');}placementMode=true;updateModeButton();};
 showCount();api.toast('道具を配置すると左上に配置数と3D描画数を表示します。');
