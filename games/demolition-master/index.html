@@ -186,20 +186,38 @@ function decorBox(x,y,z,w,h,d,color){
  m.position.set(x,y,z);m.scale.set(w,h,d);m.receiveShadow=true;scene.add(m);siteDecor.push(m);return m;
 }
 function decorateSite(i,random){
- const width=i>=96?70:Math.max(22,siteRadius+12);
+ const width=i>=96?76:Math.max(22,siteRadius+12);
  decorBox(0,-.033,0,width,.035,width,0x747a70);
  if(i>=96){
-  const gap=16;
-  for(let k=-1;k<=1;k++){
-   const x=(k+.5)*gap;
-   decorBox(x,.005,0,3.1,.035,width,0x353d45);
-   decorBox(0,.007,x,width,.035,3.1,0x353d45);
-   for(let t=-width/2+2;t<width/2;t+=4){
-    decorBox(x,.029,t,.08,.018,1.6,0xe8dca7);
-    decorBox(t,.031,x,1.6,.018,.08,0xe8dca7);
+  const nx=Math.floor((i-96)/24)>=3?4:3,nz=3,gap=16;
+  const roadsX=Array.from({length:nx-1},(_,k)=>(k+1-nx/2)*gap);
+  const roadsZ=Array.from({length:nz-1},(_,k)=>(k+1-nz/2)*gap);
+  for(const x of roadsX){
+   decorBox(x,.006,0,3.4,.045,width,0x353d45);
+   for(let t=-width/2+2;t<width/2;t+=4)decorBox(x,.037,t,.08,.02,1.6,0xe8dca7);
+   for(const side of [-1,1])decorBox(x+side*2.1,.055,0,.72,.11,width,0xa6aba6);
+  }
+  for(const z of roadsZ){
+   decorBox(0,.008,z,width,.045,3.4,0x353d45);
+   for(let t=-width/2+2;t<width/2;t+=4)decorBox(t,.039,z,1.6,.02,.08,0xe8dca7);
+   for(const side of [-1,1])decorBox(0,.057,z+side*2.1,width,.11,.72,0xa6aba6);
+  }
+  for(let row=0;row<nz;row++)for(let col=0;col<nx;col++){
+   const x=(col-(nx-1)/2)*gap,z=(row-(nz-1)/2)*gap;
+   // Parks, parking markings, and shipping yards remain non-target site scenery.
+   decorBox(x,.012,z+5.8,8,.035,2.3,0x555d63);
+   for(let k=-3;k<=3;k+=2)decorBox(x+k,.043,z+5.8,.06,.018,2.1,0xdad8c8);
+   if((row+col)%3===0){
+    decorBox(x-5.6,.5,z-3,.19,1,.19,0x765b46);
+    const crown=decorBox(x-5.6,1.45,z-3,1.35,1.3,1.3,0x536c4e);
+    crown.rotation.y=.7;
+   }else if((row+col)%3===1){
+    decorBox(x+5.4,.48,z-2.8,1.25,.96,2.5,0x9d784f);
+    decorBox(x+5.4,.48,z+.2,1.25,.96,2.5,0x687b83);
+   }else{
+    decorBox(x+.7,.29,z+5.8,1.0,.53,1.9,0x446a85);
+    decorBox(x+.7,.68,z+5.65,.85,.33,.96,0x9baab1);
    }
-   decorBox(x-1.9,.05,0,.65,.12,width,0xa6aba6);
-   decorBox(0,.05,x-1.9,width,.12,.65,0xa6aba6);
   }
  }else{
   decorBox(0,.015,-width*.42,width,.05,3,0x3b4248);
@@ -260,7 +278,9 @@ function buildBlock(profile,cx,cz,random,group,city=false){
      archPart('wall',xx,y+sill/2+.03,zz,w,sill,d,mat==='wood'?'wood':'concrete',f,supports,skin,group);
      const top=fh-.38,windowH=Math.max(.35,top-sill);
      const glass=archPart('wall',xx,y+sill+windowH*.5,zz,w*.92,windowH,d*.92,'glass',f,supports,facade==='glass'?0x70a5bd:0x85b1c2,group);
+     if(!city||facade==='glass')archPart('beam',xx,y+sill+windowH*.5,zz,.09,windowH,.09,'steel',f,[glass,...links],0x53656e,group);
      archPart('beam',xx,y+top+.10,zz,w,.2,d,mat,f,supports,skin,group);
+     if(facade==='shop'&&f===0&&ez===z+1){archPart('wall',xx,y+fh-.38,zz+.13,w*.85,.34,.10,'steel',f,supports,0xc69c5b,group);}
      if(facade==='balcony'&&f>0&&ez===z+1){
       const balcony=archPart('floor',xx,y+.13,zz+.49,w,.20,1.0,'concrete',f,supports,0xc8c7bd,group);
       archPart('wall',xx,y+.64,zz+.98,w,.82,.09,'steel',f,[balcony],0x65717b,group);
@@ -279,7 +299,7 @@ function buildBlock(profile,cx,cz,random,group,city=false){
    const support=prevDecks.get(key(x,z));if(!support)continue;
    for(const sign of [-1,1]){
     const slope=archPart('floor',xAt(x)+sx/2+sign*sx*.25,top+.36,zAt(z)+sz/2,sx*.58,.16,sz,mat==='wood'?'wood':'steel',count,[support],roof==='gable'?0x73524b:0x68757e,group);
-    slope.mesh.rotation.z=sign*.36;
+    slope.mesh.rotation.z=-sign*.36;
    }
   }
  }else if(lastDecks.length&&facade!=='open'){
@@ -368,6 +388,8 @@ function loadStage(i,resume=true){
  if(!Number.isSafeInteger(i)||i<0||i>save.unlocked){toast('🔒 前の現場をクリアすると解放されるよ');return}
  const oldSite=resume&&save.site?.stage===i?save.site:null;
  disposeSite();stage=i;layoutVersion=oldSite?(oldSite.layoutVersion||1):2;
+ // Preserve even partial HP changes in legacy sites; upgrade by choosing replay or by advancing.
+
  const config=stageConfig(i),{floors,cols,scale,material}=config;
  const span=2.65*scale;
  const random=seededRandom((i%2147483647)+13579);
@@ -402,7 +424,7 @@ function compactDebris(){
  let retired=0;
  for(let i=rubble.length-1;i>=0&&rubble.length>MAX_VISIBLE_DEBRIS*.76;i--){
   const r=rubble[i];
-  if(r.mesh.position.y-r.mesh.scale.y*.5<=.3||r.sleep>8||r.rest>1.8){
+  if(r.mesh.position.y-r.mesh.scale.y*.5<=.12&&(r.sleep>8||r.rest>1.8)){
    fineDustValue+=r.mass*debrisPrice(r.material);fineDustCount++;
    scene.remove(r.mesh);rubble.splice(i,1);retired++;
   }
