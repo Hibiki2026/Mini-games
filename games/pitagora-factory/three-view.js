@@ -206,6 +206,25 @@ function updateCamera(dt,balls){
  camera.position.lerp(pos,Math.min(1,dt*7));camera.lookAt(cameraTarget);
 }
 
+// Immediate scene synchronization: the 3D mesh is authoritative for visible placement.
+function refreshScene(){
+ previous='';
+ sync();
+ renderer.render(scene,camera);
+}
+function clearScene(){
+ while(machines.children.length){
+  const node=machines.children[0];machines.remove(node);
+ }
+ previous=JSON.stringify([]);
+ for(const o of floating)o.visible=false;
+ ghost.visible=false;
+ focusPosition=null;
+ showCount();
+ renderer.render(scene,camera);
+}
+api.refreshScene=refreshScene;
+api.clearScene=clearScene;
 const raycaster=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),-.22),hit=new THREE.Vector3();
 function cell(e){const r=renderer.domElement.getBoundingClientRect();const ndc=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));raycaster.setFromCamera(ndc,camera);if(!raycaster.ray.intersectPlane(plane,hit))return null;return {gx:Math.round(hit.x+21),gy:Math.round(hit.z+13)};}
 const screen=renderer.domElement;
@@ -249,13 +268,14 @@ function nearestFree(p){
  }
  return null;
 }
+let lastPlacedAt=0;
 function placeAt(e,allowNearest=true){
  const p=pointerCell(e);
  const target=p&&(api.canPlace(p.gx,p.gy)?p:allowNearest?nearestFree(p):null);
  if(!target){api.toast('床の中央あたりを選んでね');return false;}
  const before=api.state.placed.length;
  api.place(target.gx,target.gy,false);
- if(api.state.placed.length>before){focusOn(target);return true;}
+ if(api.state.placed.length>before){lastPlacedAt=performance.now();focusOn(target);refreshScene();return true;}
  api.toast('配置できなかったよ。別の場所を選んでね');
  return false;
 }
@@ -312,6 +332,24 @@ screen.addEventListener('pointerup',e=>{
 });
 screen.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);pinching=false;pinchDistance=0;drag=null;ghost.visible=false;});
 screen.addEventListener('pointerleave',()=>{if(!drag&&!pointers.size)ghost.visible=false});
+// Safari fallback: click and touchend can be more reliable than pointerup.
+screen.addEventListener('click',e=>{
+ if(!placementMode||shopDrag||drag||pinching||pointers.size||performance.now()-lastPlacedAt<450)return;
+ if(e.detail!==0)placeAt(e,true);
+});
+screen.addEventListener('touchend',e=>{
+ if(!placementMode||shopDrag||pinching||performance.now()-lastPlacedAt<400)return;
+ if(e.touches.length)return;
+ const touch=e.changedTouches[0];
+ if(!touch)return;
+ // Pointerup is usually delivered; schedule the fallback to avoid double placement.
+ const stamp=performance.now();
+ requestAnimationFrame(()=>{
+  if(lastPlacedAt<stamp&&performance.now()-lastPlacedAt>380){
+   placeAt({clientX:touch.clientX,clientY:touch.clientY},true);
+  }
+ });
+},{passive:true});
 screen.addEventListener('contextmenu',e=>e.preventDefault());
 screen.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(9,Math.min(115,zoom+e.deltaY*.045));},{passive:false});
 screen.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
@@ -404,6 +442,6 @@ environment();followButton.classList.toggle('active',follow);
 const obs=new ResizeObserver(()=>{const r=mount.getBoundingClientRect();if(r.width<30)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();});obs.observe(mount);
 let lastTime=performance.now();
 function animate(t){const dt=Math.min(.05,(t-lastTime)/1000);lastTime=t;const balls=sync();for(const b of toolDock.children)b.classList.toggle('active',b.dataset.tool===api.getSelected());flashRing.visible=!!focusPosition&&t<focusUntil;if(flashRing.visible){flashRing.position.copy(focusPosition);flashRing.scale.setScalar(1+.19*Math.sin(t*.012));flashRing.material.opacity=Math.max(.1,(focusUntil-t)/1700);}updateCamera(dt,balls);renderer.render(scene,camera);requestAnimationFrame(animate)}requestAnimationFrame(animate);
-api.showCleared=()=>{follow=false;panX=-8;panZ=-3;zoom=34;focusPosition=null;ghost.visible=false;previous='';showCount();};
+api.showCleared=()=>{follow=false;panX=-8;panZ=-3;zoom=34;focusPosition=null;ghost.visible=false;clearScene();};
 api.showGenerated=(pieces)=>{if(pieces?.length){const xx=pieces.reduce((n,p)=>n+p.x,0)/pieces.length,yy=pieces.reduce((n,p)=>n+p.y,0)/pieces.length;panX=xx-21;panZ=yy-13;zoom=25;follow=false;followButton.textContent='🎥 追跡 OFF';followButton.classList.remove('active');}placementMode=true;updateModeButton();};
 showCount();api.toast('道具を配置すると左上に配置数と3D描画数を表示します。');
