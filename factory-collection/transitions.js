@@ -12,7 +12,7 @@ const direct = document.querySelector('#hub-direct');
 const title = document.querySelector('#hub-game-title');
 const effects = new Map([
   ['gashan', press], ['scrap-works', dismantle], ['deep-clean', cloth],
-  ['collapse-tower', collapseTower], ['pitagora-factory', pitagoraMarble]
+  ['pitagora-factory', pitagoraMarble]
 ]);
 const links = new Map([...document.querySelectorAll('a.play[data-game]')].map(link => [link.dataset.game, link]));
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
