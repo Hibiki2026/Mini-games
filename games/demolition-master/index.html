@@ -224,7 +224,7 @@ function updateFalling(dt){
 
 const pending=new Set();
 function updateHud(){refreshStageList();let progress=total?Math.round(removed/total*100):0;
-$('nextstage').hidden=!(removed===total&&rubble.length===0&&fineDustCount===0&&stage<NAMES.length-1);$('mission').textContent=stageName(stage)+' / 現場 '+(stage+1);$('status').textContent=progress===100&&(rubble.length||fineDustCount)?'⚠️ 破壊100%！ がれきを回収してね':progress===100?'✅ 解体完了！ 次の現場へ':collapse?'⚠️ 倒壊中！':'破壊済み '+removed+' / '+total+' 部材';$('bar').style.width=progress+'%';$('counts').textContent='解体 '+progress+'% ／ がれき '+(rubble.length+fineDustCount)+'個';$('money').textContent='資金 ¥'+save.money.toLocaleString();$('company').textContent='会社 Lv.'+(1+Math.floor(save.exp/1000));$('stats').innerHTML='道具: <strong>'+TOOLS[save.tool][0]+'</strong><br>現場報酬: <strong>¥'+earned+'</strong><br>回収前がれき: <strong>'+(rubble.length+fineDustCount)+'個</strong><br>作業進捗: <strong>'+progress+'%</strong>'}
+$('nextstage').hidden=!(removed===total&&rubble.length===0&&fineDustCount===0&&Number.isSafeInteger(stage+1));$('mission').textContent=stageName(stage)+' / 現場 '+(stage+1);$('status').textContent=progress===100&&(rubble.length||fineDustCount)?'⚠️ 破壊100%！ がれきを回収してね':progress===100?'✅ 解体完了！ 次の現場へ':collapse?'⚠️ 倒壊中！':'破壊済み '+removed+' / '+total+' 部材';$('bar').style.width=progress+'%';$('counts').textContent='解体 '+progress+'% ／ がれき '+(rubble.length+fineDustCount)+'個';$('money').textContent='資金 ¥'+save.money.toLocaleString();$('company').textContent='会社 Lv.'+(1+Math.floor(save.exp/1000));$('stats').innerHTML='道具: <strong>'+TOOLS[save.tool][0]+'</strong><br>現場報酬: <strong>¥'+earned+'</strong><br>回収前がれき: <strong>'+(rubble.length+fineDustCount)+'個</strong><br>作業進捗: <strong>'+progress+'%</strong>'}
 function refreshStageList(){
  const select=$('stage');
  const from=Math.max(0,stage-12),to=Math.max(stage+2,Math.min(save.unlocked+1,stage+15));
@@ -269,7 +269,7 @@ function advanceIfClean(){
    finished=true;
    const bonus=450*(stage+1);
    save.money+=bonus;save.exp+=bonus;
-   save.cleared=[...new Set([...(save.cleared||[]),stage])];
+   save.cleared=[...new Set([...(save.cleared||[]),stage])].slice(-500);
    save.level=Math.max(save.level||0,stage+1);
    save.unlocked=Math.max(save.unlocked,stage+1);
    updateHud();saveGame();
