@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><title>ビル解体マスター</title><style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#101922;color:#f0f6fc;font-family:system-ui,-apple-system,sans-serif}button,select{font:inherit;color:inherit;background:#263d51;border:1px solid #52758d;border-radius:9px;padding:9px;cursor:pointer}button.active{background:#e3a849;color:#161d22;border-color:#ffc56a}button:disabled{opacity:.45}#app{height:100%;display:flex;flex-direction:column}header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 13px;background:#132434;border-bottom:1px solid #2b485d;z-index:3}header b{font-size:19px}header small{color:#aac3d2}#main{display:flex;flex:1;min-height:0}#view{position:relative;flex:1;min-width:0;touch-action:none;user-select:none;-webkit-user-select:none}#view canvas{display:block;width:100%;height:100%;touch-action:none}#hud{position:absolute;left:12px;top:12px;padding:10px 13px;background:#0c1923c9;border:1px solid #3d596b;border-radius:12px;pointer-events:none;max-width:270px;font-size:13px}#hud strong{display:block;font-size:17px}#target{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);background:#0c1923dd;padding:8px;border-radius:9px;max-width:95%;text-align:center;font-size:13px;pointer-events:none}aside{width:285px;max-width:42vw;overflow:auto;background:#132434;padding:13px;border-left:1px solid #35516a}aside h3{margin:10px 0 8px;font-size:15px}#tools{display:grid;grid-template-columns:1fr 1fr;gap:6px}#tools button{font-size:12px;padding:10px 5px}aside p{font-size:12px;color:#b8ceda;line-height:1.55}.actions{display:grid;gap:7px}.actions button{width:100%}#progress{height:11px;border-radius:8px;background:#33495b;overflow:hidden;margin-top:7px}#bar{height:100%;width:0%;background:#efb356;transition:width .2s}#toast{position:absolute;top:15%;left:50%;transform:translateX(-50%);background:#081927dd;padding:12px 20px;border-radius:12px;pointer-events:none;display:none;text-align:center}#controls{display:none;position:absolute;left:8px;bottom:55px;gap:5px}#controls button{background:#203f56c8;min-width:42px}#loading{position:absolute;inset:0;display:grid;place-items:center;background:#0d1923;z-index:9;padding:16px;text-align:center}label{font-size:13px;color:#c6dde9;display:block;margin:10px 0 4px}select{width:100%}#stats{font-size:13px;line-height:1.7}#stats strong{color:#ffc573}#help{font-size:12px;color:#a9c3d5;padding:4px 10px}@media(max-width:720px){header{padding:7px 8px;gap:7px}header b{font-size:15px}header small{font-size:11px}aside{width:162px;max-width:43vw;padding:7px}#tools{grid-template-columns:1fr}#tools button{padding:6px 3px}#hud{left:5px;top:6px;padding:7px;font-size:11px;max-width:200px}#hud strong{font-size:13px}#controls{display:flex}#help{display:none}#target{font-size:11px;bottom:5px}}
-</style></head><body><div id="app"><header><b>🏗️ ビル解体マスター</b><small>壊して、分別して、会社を育てる</small><span id="money">資金 ¥0</span><span id="company">会社 Lv.1</span></header><div id="main"><div id="view"><div id="loading">3D現場を準備中…</div><div id="hud"><strong id="mission">物置解体</strong><div id="status">部材を選んで長押しで解体</div><div id="progress"><div id="bar"></div></div><div id="counts"></div></div><div id="toast"></div><div id="target">タップして部材を選択 / 長押しで破壊・切断</div><div id="controls"><button id="left">◀</button><button id="up">▲</button><button id="down">▼</button><button id="right">▶</button></div></div><aside><label for="stage">解体現場</label><select id="stage"></select><h3>道具</h3><div id="tools"></div><h3>作業</h3><div class="actions"><button id="recycle">🧹 がれきを回収・売却</button><button id="highlight">🔍 支持部材を表示</button><button id="focus">🎯 建物を正面から見る</button><button id="newsite">↻ 現場をやり直す</button><button id="save">💾 保存する</button></div><h3>会社と現場</h3><div id="stats"></div><p>支持されている柱・梁・床は互いにつながっている。柱を破壊すると上部が支持を失い、落下して下層を砕く。破片は一つずつ物理更新され、粉じんとともに地面に残る。</p><p id="help">PC: 左ボタン長押しで破壊、右ドラッグで視点移動、ホイールでズーム、WASDで移動。iPad: 1本指長押しで破壊、2本指で視点・ピンチでズーム。</p></aside></div></div>
+</style></head><body><div id="app"><header><b>🏗️ ビル解体マスター</b><small>壊して、分別して、会社を育てる</small><span id="money">資金 ¥0</span><span id="company">会社 Lv.1</span></header><div id="main"><div id="view"><div id="loading">3D現場を準備中…</div><div id="hud"><strong id="mission">物置解体</strong><div id="status">部材を選んで長押しで解体</div><div id="progress"><div id="bar"></div></div><div id="counts"></div></div><div id="toast"></div><div id="target">タップして部材を選択 / 長押しで破壊・切断</div><div id="controls"><button id="left">◀</button><button id="up">▲</button><button id="down">▼</button><button id="right">▶</button></div></div><aside><label for="stage">解体現場</label><select id="stage"></select><h3>道具</h3><div id="tools"></div><h3>作業</h3><div class="actions"><button id="recycle">🧹 がれきを回収・売却</button><button id="highlight">🔍 支持部材を表示</button><button id="focus">🎯 建物を正面から見る</button><button id="nextstage" hidden>➡ 次の現場へ</button><button id="newsite">↻ 現場をやり直す</button><button id="resetall">⚠️ 最初から始める</button><button id="save">💾 保存する</button></div><h3>会社と現場</h3><div id="stats"></div><p>支持されている柱・梁・床は互いにつながっている。柱を破壊すると上部が支持を失い、落下して下層を砕く。破片は一つずつ物理更新され、粉じんとともに地面に残る。</p><p id="help">PC: 左ボタン長押しで破壊、右ドラッグで視点移動、ホイールでズーム、WASDで移動。iPad: 1本指長押しで破壊、2本指で視点・ピンチでズーム。</p></aside></div></div>
 <script>
 window.addEventListener('error',function(e){const n=document.getElementById('loading');if(n){n.textContent='3D現場の起動に失敗しました。再読み込みしてね。';n.style.color='#ffbe95';}},true);
 setTimeout(function(){const n=document.getElementById('loading');if(n){n.innerHTML='3D現場の読み込みに失敗しました。<button onclick="location.reload()">再読み込み</button>';n.style.color='#ffbe95';}},12000);
@@ -13,7 +13,10 @@ const NAMES=['小さな物置','木造住宅','2階建て住宅','小規模店�
 const TOOLS=[['🔨 手持ちハンマー',0,1.0,1.0],['⚒️ 電動ハンマー',350,2.5,1.3],['🪚 コンクリートカッター',1100,4.0,1.6],['🚜 小型ショベル',2500,6,2],['🏗️ 大型ショベル',6500,10,2.4],['🦾 油圧クラッシャー',11000,16,3],['⚫ 解体鉄球',21000,23,3.5],['💥 爆破解体',70000,40,6]];
 const $=id=>document.getElementById(id);const view=$('view');
 let save;try{save=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
-if(!save)save={money:250,exp:0,level:0,owned:[0],tool:0,site:null,cleared:[]};
+const initialSave=()=>({money:250,exp:0,level:0,owned:[0],tool:0,site:null,cleared:[]});
+if(!save||typeof save!=='object')save=initialSave();
+if(!Array.isArray(save.owned))save.owned=[0];
+if(!Array.isArray(save.cleared))save.cleared=[];
 let collapse=null,advanceTimer=null,lastWarn=0;let stage=save.level||0;let held=false,holding=0,highlight=false,downAt=0,changed=false,selected=null,drag=false,frame=0,rubble=[],elements=[],dust=[],total=0,removed=0,earned=0,finished=false;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9cbbcf);scene.fog=new THREE.Fog(0x9cbbcf,45,110);
 const camera=new THREE.PerspectiveCamera(56,1,.1,180);let angle=.7,tilt=.42,dist=25,target=new THREE.Vector3(0,4,0);
@@ -28,7 +31,7 @@ function rnd(a,b){return a+Math.random()*(b-a)}
 function makeBox(x,y,z,w,h,d,material){let m=new THREE.Mesh(GEO,new THREE.MeshStandardMaterial({color:MAT[material].color,roughness:material==='glass'?.16:.85,metalness:material==='steel'?.55:0,transparent:material==='glass',opacity:material==='glass'?.65:1}));m.scale.set(w,h,d);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
 function part(type,x,y,z,w,h,d,material,level){let mesh=makeBox(x,y,z,w,h,d,material);let obj={type,mesh,w,h,d,material,level,hp:MAT[material].tough*Math.max(.5,w*h*d*.23),max:0,broken:false,supported:true,parent:[],mass:MAT[material].weight*w*h*d};obj.max=obj.hp;mesh.userData.part=obj;elements.push(obj);return obj}
 function disposeSite(){if(advanceTimer)clearTimeout(advanceTimer);advanceTimer=null;collapse=null;pending.clear();for(let p of elements)scene.remove(p.mesh);for(let r of rubble)scene.remove(r.mesh);for(let d of dust)scene.remove(d.mesh);elements=[];rubble=[];dust=[];selected=null;total=0;removed=0;finished=false;earned=0}
-function saveGame(){let states=elements.map(p=>({broken:p.broken,hp:p.hp}));let debris=rubble.slice(0,250).map(r=>({p:r.mesh.position.toArray(),s:r.mesh.scale.toArray(),m:r.material,v:r.v.toArray(),sleep:r.sleep}));save.site={stage,states,debris,earned,finished};localStorage.setItem(KEY,JSON.stringify(save))}
+function saveGame(){if(!elements.length)return;let states=elements.map(p=>({broken:p.broken,hp:p.hp}));let debris=rubble.slice(0,250).map(r=>({p:r.mesh.position.toArray(),s:r.mesh.scale.toArray(),m:r.material,v:r.v.toArray(),sleep:r.sleep}));save.site={stage,states,debris,earned,finished};localStorage.setItem(KEY,JSON.stringify(save))}
 function loadStage(i,resume=true){disposeSite();stage=i;let scale=1+Math.floor(i/4)*.25, floors=Math.min(12,[1,1,2,1,1,2,4,3,3,11,4,7][i]),cols=Math.min(5,[2,3,3,3,4,4,4,5,5,4,5,5][i]);let span=2.65*scale, len=(cols-1)*span;
 let material=i<=2?'wood':i<=4?'concrete':i===9?'steel':i===10?'steel':'concrete';
 for(let floor=0;floor<floors;floor++){let base=floor*3.25*scale;
@@ -42,7 +45,8 @@ if((x===0||x===cols-1||z===0||z===cols-1)&& x<cols-1 && Math.random()>.22){let m
 total=elements.length;
 for(const p of elements)p.origin=p.mesh.position.clone();
 target.set(0,Math.min(10,floors*3.25*scale/2),0);dist=Math.max(15,cols*span*2.25);updateCamera();
-if(resume&&save.site?.stage===i){let st=save.site;elements.forEach((p,j)=>{if(st.states?.[j]){p.hp=st.states[j].hp;if(st.states[j].broken){p.broken=true;scene.remove(p.mesh);removed++}}});if(st.debris)st.debris.forEach(d=>{let m=makeBox(...d.p,...d.s,d.m);rubble.push({mesh:m,material:d.m,v:new THREE.Vector3(...d.v),sleep:d.sleep||0,mass:MAT[d.m].weight*d.s[0]*d.s[1]*d.s[2]})});earned=st.earned||0;finished=st.finished||false}
+if(resume&&save.site?.stage===i){let st=save.site;elements.forEach((p,j)=>{if(st.states?.[j]){p.hp=st.states[j].hp;if(st.states[j].broken){p.broken=true;scene.remove(p.mesh);removed++}}});if(st.debris)st.debris.forEach(d=>{let m=makeBox(...d.p,...d.s,d.m);rubble.push({mesh:m,material:d.m,v:new THREE.Vector3(...d.v),sleep:d.sleep||0,mass:MAT[d.m].weight*d.s[0]*d.s[1]*d.s[2]})});earned=st.earned||0;finished=!!st.finished}
+$('stage').value=stage;
 updateHud();refreshTools();saveGame()}
 function spawnDust(x,y,z,count,color){if(dust.length>200)return;for(let i=0;i<count;i++){let size=rnd(.08,.27),m=new THREE.Mesh(new THREE.SphereGeometry(1,4,3),new THREE.MeshBasicMaterial({color,transparent:true,opacity:rnd(.25,.6),depthWrite:false}));m.position.set(x+rnd(-.8,.8),y+rnd(-.4,.4),z+rnd(-.8,.8));m.scale.setScalar(size);scene.add(m);dust.push({mesh:m,v:new THREE.Vector3(rnd(-2,2),rnd(.2,2),rnd(-2,2)),life:rnd(.5,1.8)})}}
 function fracture(p,force=1){if(p.broken)return;p.broken=true;p.hp=0;removed++;scene.remove(p.mesh);let chunks=p.material==='glass'?Math.min(30,Math.ceil(p.mass*9)):Math.min(21,Math.max(5,Math.ceil(p.mass*2.1)));let nx=Math.max(1,Math.ceil(Math.sqrt(chunks*p.w/Math.max(p.h,p.d)))),ny=Math.max(1,Math.ceil(Math.sqrt(chunks*p.h/Math.max(p.w,p.d)))),nz=Math.max(1,Math.ceil(chunks/(nx*ny)));let made=0;
@@ -83,7 +87,8 @@ let anchors=pillars.filter(q=>q.level===p.level&&Math.abs(q.mesh.position.x-p.me
 p.supported=anchors.length>=(p.type==='floor'?2:1);if(!p.supported)unsupported.push(p)}
 for(let p of unsupported){p.hp-=p.max*.035;if(p.hp<=0){p.hp=0;pending.add(p)}}}
 const pending=new Set();
-function updateHud(){let progress=total?Math.round(removed/total*100):0;$('mission').textContent=NAMES[stage]+' / 現場 '+(stage+1);$('status').textContent=progress===100&&rubble.length?'⚠️ 破壊100%！ がれきを回収してね':progress===100?'✅ 解体完了！ 次の現場へ':collapse?'⚠️ 倒壊中！':'破壊済み '+removed+' / '+total+' 部材';$('bar').style.width=progress+'%';$('counts').textContent='解体 '+progress+'% ／ がれき '+rubble.length+'個';$('money').textContent='資金 ¥'+save.money.toLocaleString();$('company').textContent='会社 Lv.'+(1+Math.floor(save.exp/1000));$('stats').innerHTML='道具: <strong>'+TOOLS[save.tool][0]+'</strong><br>現場報酬: <strong>¥'+earned+'</strong><br>回収前がれき: <strong>'+rubble.length+'個</strong><br>作業進捗: <strong>'+progress+'%</strong>'}
+function updateHud(){let progress=total?Math.round(removed/total*100):0;
+$('nextstage').hidden=!(removed===total&&rubble.length===0&&stage<NAMES.length-1);$('mission').textContent=NAMES[stage]+' / 現場 '+(stage+1);$('status').textContent=progress===100&&rubble.length?'⚠️ 破壊100%！ がれきを回収してね':progress===100?'✅ 解体完了！ 次の現場へ':collapse?'⚠️ 倒壊中！':'破壊済み '+removed+' / '+total+' 部材';$('bar').style.width=progress+'%';$('counts').textContent='解体 '+progress+'% ／ がれき '+rubble.length+'個';$('money').textContent='資金 ¥'+save.money.toLocaleString();$('company').textContent='会社 Lv.'+(1+Math.floor(save.exp/1000));$('stats').innerHTML='道具: <strong>'+TOOLS[save.tool][0]+'</strong><br>現場報酬: <strong>¥'+earned+'</strong><br>回収前がれき: <strong>'+rubble.length+'個</strong><br>作業進捗: <strong>'+progress+'%</strong>'}
 function refreshTools(){let box=$('tools');box.replaceChildren();TOOLS.forEach((tool,i)=>{let b=document.createElement('button');b.textContent=tool[0]+(save.owned.includes(i)?'':' ¥'+tool[1]);b.classList.toggle('active',save.tool===i);b.onclick=()=>{if(!save.owned.includes(i)){if(save.money<tool[1])return toast('資金が足りない');save.money-=tool[1];save.owned.push(i)}save.tool=i;refreshTools();updateHud();saveGame()};box.appendChild(b)})}
 function toast(text){$('toast').textContent=text;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',1900)}
 function updateCamera(){camera.position.set(target.x+Math.sin(angle)*Math.cos(tilt)*dist,target.y+Math.sin(tilt)*dist,target.z+Math.cos(angle)*Math.cos(tilt)*dist);camera.lookAt(target)}
@@ -95,16 +100,33 @@ renderer.domElement.addEventListener('pointermove',e=>{e.preventDefault();let pr
 function endPointer(e){pointers.delete(e.pointerId);if(!pointers.size){held=false;lastTouch=null;saveGame()}}renderer.domElement.addEventListener('pointerup',endPointer);renderer.domElement.addEventListener('pointercancel',endPointer);renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();dist=THREE.MathUtils.clamp(dist*Math.exp(e.deltaY*.001),5,100)},{passive:false});
 let keys={};window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 for(let direction of ['left','right','up','down']){let b=$(direction);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[direction==='left'?'a':direction==='right'?'d':direction==='up'?'w':'s']=true});for(let event of ['pointerup','pointercancel','pointerleave'])b.addEventListener(event,()=>keys[direction==='left'?'a':direction==='right'?'d':direction==='up'?'w':'s']=false)}
+function goNextStage(){
+ if(removed!==total||rubble.length!==0||stage>=NAMES.length-1)return;
+ const next=stage+1;
+ if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null}
+ save.level=Math.max(save.level||0,next);
+ save.site=null;
+ $('stage').value=next;
+ loadStage(next,false);
+ toast('新しい現場：'+NAMES[next]);
+}
 function advanceIfClean(){
- if(removed!==total||rubble.length||finished||advanceTimer)return;
- finished=true;const bonus=450*(stage+1);
- save.money+=bonus;save.exp+=bonus;save.cleared=[...new Set([...(save.cleared||[]),stage])];
- updateHud();saveGame();
+ if(removed!==total||rubble.length!==0||advanceTimer)return;
+ if(!finished){
+   finished=true;
+   const bonus=450*(stage+1);
+   save.money+=bonus;save.exp+=bonus;
+   save.cleared=[...new Set([...(save.cleared||[]),stage])];
+   save.level=Math.max(save.level||0,Math.min(stage+1,NAMES.length-1));
+   updateHud();saveGame();
+   toast('現場完了！ ボーナス ¥'+bonus);
+ }
  if(stage<NAMES.length-1){
- toast('現場完了！ 次の現場へ進む！');
- advanceTimer=setTimeout(()=>{advanceTimer=null;save.level=Math.max(save.level||0,stage+1);save.site=null;$('stage').value=stage+1;loadStage(stage+1,false)},1800);
+   // Resume safely even when the user closed the tab during the completion animation.
+   advanceTimer=setTimeout(()=>{advanceTimer=null;goNextStage()},1800);
  }else toast('全12現場クリア！');
 }
+
 $('recycle').onclick=()=>{
  if(!rubble.length){toast('回収するがれきがない');advanceIfClean();return}
  const value=Math.round(rubble.reduce((s,r)=>s+r.mass*(r.material==='steel'?23:r.material==='wood'?12:r.material==='glass'?9:8),0));
@@ -115,7 +137,14 @@ $('recycle').onclick=()=>{
 $('highlight').onclick=()=>{highlight=!highlight;$('highlight').classList.toggle('active',highlight);for(let p of elements)if(!p.broken&&p.type==='pillar')p.mesh.material.emissive.setHex(highlight?0x694b08:0)};
 $('focus').onclick=()=>{angle=.7;tilt=.42;updateCamera()};
 $('save').onclick=()=>{saveGame();toast('現場を保存した')};
-$('newsite').onclick=()=>{if(confirm('現場の解体状況をリセットする？ 会社資金・購入道具はそのまま残るよ。')){save.site=null;loadStage(stage,false)}};
+$('newsite').onclick=()=>{if(confirm('現在の現場を最初からやり直す？ 現場の破壊状態とがれきは消えるよ。会社資金と道具は残る。')){save.site=null;loadStage(stage,false)}};
+$('nextstage').onclick=()=>{if(removed===total&&rubble.length===0){advanceIfClean();goNextStage()}else toast('解体100%とがれき0個が必要だよ')};
+$('resetall').onclick=()=>{
+ if(!confirm('本当に最初から始める？ ビル解体マスターの資金・購入した道具・会社レベル・ステージ進行・現場のセーブをすべて消すよ。ほかの工場ゲームのセーブは消さない。'))return;
+ save=initialSave();save.site=null;save.level=0;
+ $('stage').value=0;loadStage(0,false);
+ toast('初期状態から再スタート！');
+};
 NAMES.forEach((name,i)=>{let opt=document.createElement('option');opt.value=i;opt.textContent=(i+1)+'. '+name;$('stage').appendChild(opt)});
 $('stage').value=stage;$('stage').onchange=e=>{saveGame();save.site=null;loadStage(+e.target.value,false)};
 const clock=new THREE.Clock();let previous=0;
