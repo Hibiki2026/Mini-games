@@ -28,7 +28,7 @@
 </style></head><body><div id="app"><header><b>🏗️ ビル解体マスター</b><small>壊して、分別して、会社を育てる</small><span id="money">資金 ¥0</span><span id="company">会社 Lv.1</span></header><div id="main"><div id="view"><div id="loading">3D現場を準備中…</div><div id="hud"><strong id="mission">物置解体</strong><div id="status">部材を選んで長押しで解体</div><div id="progress"><div id="bar"></div></div><div id="counts"></div></div><div id="toast"></div><div id="camera-tools"><button type="button" id="camera-top" title="建物の上を見る">⬆ 上を見る</button><button type="button" id="camera-all" title="建物全体を表示">▣ 全体</button><button type="button" id="camera-low" title="低い場所を見る">⬇ 下を見る</button></div><div id="bomb-panel" hidden><div id="bomb-label">🧲 粘着爆弾　設置：0個</div><button type="button" id="detonate" disabled>💥 起爆する</button><div id="bomb-guide">建物をタップして投げる → くっついたら起爆</div></div><div id="machine-panel" hidden>
  <div class="machine-stick-wrap"><span class="machine-stick-label">車体</span><div id="drive-stick" class="machine-stick" role="group" aria-label="車体レバー：画面の上下左右へ移動" tabindex="0"><span class="stick-dir n">▲</span><span class="stick-dir s">▼</span><span class="stick-dir w">◀</span><span class="stick-dir e">▶</span><span id="drive-knob" class="stick-knob"></span></div><span class="machine-stick-hint">上下左右へ移動</span></div>
  <div id="crane-extension" hidden><div class="crane-line"><span>アーム</span><span id="boom-length">7.5 m</span></div><div class="crane-buttons"><button id="boom-short" type="button">縮める</button><button id="boom-long" type="button">伸ばす</button></div><div class="crane-line"><span>ワイヤー</span><span id="rope-length">2.7 m</span></div><div class="crane-buttons"><button id="rope-short" type="button">巻上げ</button><button id="rope-long" type="button">巻下げ</button></div></div><div class="machine-stick-wrap"><span id="tool-stick-label" class="machine-stick-label">先端工具</span><div id="tool-stick" class="machine-stick" role="group" aria-label="先端レバー：上下・左右" tabindex="0"><span class="stick-dir n">▲</span><span class="stick-dir s">▼</span><span class="stick-dir w">◀</span><span class="stick-dir e">▶</span><span id="tool-knob" class="stick-knob"></span></div><span class="machine-stick-hint">上下・左右</span></div>
-</div><div id="target">🔨 タップで叩く ｜ 🌀 長押しで穴あけ ｜ 💣 指を離して投げる</div><div id="controls"><button id="left">◀</button><button id="up">▲</button><button id="down">▼</button><button id="right">▶</button></div></div><aside><h3>現在の現場</h3><p id="stage-info"></p><p id="next-preview"></p><h3>道具</h3><div id="tools"></div><h3>作業</h3><div class="actions"><button id="recycle">🧹 がれきを回収・売却</button><button id="highlight">🔍 支持部材を表示</button><button id="focus">🎯 建物を正面から見る</button><button id="nextstage" hidden>➡ 次の現場へ</button><button id="newsite">↻ 現場をやり直す</button><button id="resetall">⚠️ 最初から始める</button><button id="save">💾 保存する</button></div><h3>会社と現場</h3><div id="stats"></div><p>柱・梁・床は互いにつながっている。支えを失うと残った部材へ負荷が移り、限界を超えた部分が傾いたり崩れたりする。がれきは細かな立体の破片として落ち、地面に残る。車・木・柵・街灯も解体できる。</p><p id="help">PC: 空いている場所をドラッグで視点回転、右ドラッグで視点移動、ホイールでズーム、WASDで平行移動、Q/Eで高さ移動。重機選択時は左レバーで画面の方向へ走行、右レバーで先端を直接上下左右に操作。PCではWASDと矢印キー。鉄球はR/Fでアーム伸縮、T/Gでワイヤー伸縮。iPad: 1本指でドラッグすると画面を平行移動。2本指を同じ間隔でスワイプすると視点回転。指を広げると見たい場所へ拡大、閉じると縮小。タップ・長押しで解体。左の「上を見る」「全体」「下を見る」も利用できる。</p></aside></div></div>
+</div><div id="target">🔨 タップで叩く ｜ 🌀 長押しで穴あけ ｜ 💣 指を離して投げる</div><div id="controls"><button id="left">◀</button><button id="up">▲</button><button id="down">▼</button><button id="right">▶</button></div></div><aside><h3>現在の現場</h3><p id="stage-info"></p><p id="next-preview"></p><h3>道具</h3><div id="tools"></div><h3>作業</h3><div class="actions"><button id="recycle">🧹 がれきを回収・売却</button><button id="highlight">🔍 支持部材を表示</button><button id="focus">🎯 建物を正面から見る</button><button id="nextstage" hidden>➡ 次の現場へ</button><button id="newsite">↻ 現場をやり直す</button><button id="resetall">⚠️ 最初から始める</button><button id="save">💾 保存する</button></div><h3>会社と現場</h3><div id="stats"></div><p>柱・梁・床は互いにつながっている。支えを失うと残った部材へ負荷が移り、限界を超えた部分が傾いたり崩れたりする。がれきは細かな立体の破片として落ち、地面に残る。車・木・柵・街灯も解体できる。</p><p id="help">PC: 空いている場所をドラッグで視点回転、右ドラッグで視点移動、ホイールでズーム、WASDで平行移動、Q/Eで高さ移動。重機選択時は左レバーで画面の方向へ走行・体当たり、右レバーで先端を直接上下左右に操作。PCではWASDと矢印キー。鉄球はR/Fでアーム伸縮、T/Gでワイヤー伸縮。iPad: 1本指でドラッグすると画面を平行移動。2本指を同じ間隔でスワイプすると視点回転。指を広げると見たい場所へ拡大、閉じると縮小。タップ・長押しで解体。左の「上を見る」「全体」「下を見る」も利用できる。</p></aside></div></div>
 <script>
 window.addEventListener('error',function(e){const n=document.getElementById('loading');if(n){n.textContent='3D現場の起動に失敗しました。再読み込みしてね。';n.style.color='#ffbe95';}},true);
 setTimeout(function(){const n=document.getElementById('loading');if(n){n.innerHTML='3D現場の読み込みに失敗しました。<button onclick="location.reload()">再読み込み</button>';n.style.color='#ffbe95';}},12000);
@@ -301,8 +301,14 @@ function kickActiveRubble(force,maxSpeed=24){
  let count=0;
  for(const r of rubble){
   const hit=force(r.mesh.position);if(!hit)continue;
-  r.v.add(hit.velocity).clampLength(0,maxSpeed);
-  r.sleep=0;r.rest=0;r.hit=false;r.spinX+=rnd(-3.5,3.5);r.spinZ+=rnd(-3.5,3.5);
+  const prior=Math.hypot(r.v.x,r.v.z);
+  r.v.add(hit.velocity);
+  if(hit.limitHorizontal){
+   const limit=Math.max(prior,hit.limitHorizontal),horizontal=Math.hypot(r.v.x,r.v.z);
+   if(horizontal>limit){r.v.x*=limit/horizontal;r.v.z*=limit/horizontal}
+  }else r.v.clampLength(0,maxSpeed);
+  r.sleep=0;r.rest=0;r.hit=false;
+  const spin=hit.spinScale??1;r.spinX+=rnd(-3.5,3.5)*spin;r.spinZ+=rnd(-3.5,3.5)*spin;
   count++;
  }
  return count;
@@ -355,16 +361,17 @@ function disturbRubble(force,budget,maxSpeed,bounds=null){
  return active+settled;
 }
 function blastRubble(center,radius){
- // Game-only radial impulse: even settled piles are lifted and scattered again.
+ const reach=radius*1.15;
  return disturbRubble(pos=>{
-  const v=pos.clone().sub(center),d=v.length(),reach=radius*1.7;
-  if(d>=reach)return null;
+  const d=pos.distanceTo(center);if(d>=reach)return null;
   const strength=1-d/reach;
-  if(d<.02)v.set(rnd(-1,1),1,rnd(-1,1));
-  v.normalize();v.y=Math.max(.24,v.y+.32);
-  v.multiplyScalar(strength*Math.min(24,9+radius*2));
-  return {velocity:v,fraction:Math.min(1,strength*1.4)};
- },900,28,{minX:center.x-radius*1.7,maxX:center.x+radius*1.7,minZ:center.z-radius*1.7,maxZ:center.z+radius*1.7});
+  if(strength<.07)return null;
+  const v=pos.clone().sub(center);v.y=0;
+  if(v.lengthSq()<1e-5)v.set(.3,0,.2);
+  v.normalize().multiplyScalar(2.65*strength);
+  v.y=.22+.72*strength;
+  return {velocity:v,fraction:strength*.65,limitHorizontal:3.2,spinScale:.22};
+ },160,28,{minX:center.x-reach,maxX:center.x+reach,minZ:center.z-reach,maxZ:center.z+reach});
 }
 function machineRubble(m,dt){
  if(!rubble.length&&!pileCells.size){m.rubbleMotion=null;return}
@@ -512,8 +519,9 @@ function fracture(p,force=1){
  const grainTotal=Math.max(points.length,Math.round(volume/GRAIN_VOLUME)),grainBase=Math.floor(grainTotal/points.length),extra=grainTotal%points.length;
  for(let i=0;i<points.length;i++){
   const origin=points[i].applyQuaternion(q).add(pos);
-  const spread=new THREE.Vector3(rnd(-1,1),rnd(.15,1.1),rnd(-1,1)).multiplyScalar(Math.min(8,force*1.65));
+  const spread=new THREE.Vector3(rnd(-1,1),rnd(.04,.65),rnd(-1,1)).multiplyScalar(Math.min(2.8,force*.78));
   if(p.body)spread.add(p.body.v).addScaledVector(new THREE.Vector3().crossVectors(p.body.axis,origin.clone().sub(p.body.center)),p.body.omega);
+  const horizontalSpeed=Math.hypot(spread.x,spread.z);if(horizontalSpeed>4.2){spread.x*=4.2/horizontalSpeed;spread.z*=4.2/horizontalSpeed}
   const size=rnd(.065,.14);
   spawnFragment(origin,new THREE.Vector3(size,size*rnd(.72,1.12),size*rnd(.78,1.20)),p.material,spread,q,mass,color,grainBase+(i<extra?1:0));
  }
@@ -876,7 +884,7 @@ function refreshTools(){
   b.onclick=()=>{
    if(!save.owned.includes(i)){if(save.money<tool[1])return toast('資金が足りない');save.money-=tool[1];save.owned.push(i)}
    save.tool=i;held=false;refreshTools();updateHud();
-   $('target').textContent=i===0?'🔨 タップした場所だけ削り、穴を広げる':i===1?'🌀 長押しで高速穴あけ。押した場所だけ連続で削る':i===2?'💣 画面をタップすると投げる。接触した場所で起爆':i===3?'🧲 画面をタップして投げ、くっつけたら赤い起爆ボタン': '左レバーで車体、右レバーで先端を操作';
+   $('target').textContent=i===0?'🔨 タップした場所だけ削り、穴を広げる':i===1?'🌀 長押しで高速穴あけ。押した場所だけ連続で削る':i===2?'💣 画面をタップすると投げる。接触した場所で起爆':i===3?'🧲 画面をタップして投げ、くっつけたら赤い起爆ボタン': '左レバーで車体移動・体当たり、右レバーで先端を操作';
    saveGame();
   };
   box.appendChild(b);
@@ -997,7 +1005,7 @@ function chipAt(p,point,normal,radius=.32,depth=.27,power=1){
  for(const id of removedCells){
   g.solid[id]=0;g.remaining--;p.chips.push(id);
   const at=chipCenter(g,id).applyQuaternion(q).add(p.mesh.position);
-  const velocity=new THREE.Vector3(rnd(-.8,.8),rnd(.15,1.1),rnd(-.8,.8)).addScaledVector(worldNormal,.85*power).multiplyScalar(Math.min(2.7,power));
+  const velocity=new THREE.Vector3(rnd(-.45,.45),rnd(.08,.72),rnd(-.45,.45)).addScaledVector(worldNormal,.58*power).multiplyScalar(Math.min(1.65,power));
   if(p.body)velocity.add(p.body.v);
   const size=Math.max(.035,Math.min(.145,Math.cbrt(mass/MAT[p.material].weight)));
   spawnFragment(at,new THREE.Vector3(size,size*.84,size*.95),p.material,velocity,q,mass,color,Math.max(1,Math.round(mass/MAT[p.material].weight/GRAIN_VOLUME)));
@@ -1055,30 +1063,39 @@ function explosionVisual(center,radius){
  const ring=new THREE.Mesh(new THREE.RingGeometry(.75,1,48),new THREE.MeshBasicMaterial({color:0xffe9bd,transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false}));
  ring.position.copy(center);ring.rotation.x=-Math.PI/2;scene.add(ring);
  blastEffects.push({mesh:ring,life:.46,max:.46,radius:radius*1.3,ring:true});
- const cloud=Math.min(75,Math.floor(radius*12));
+ const cloud=Math.min(26,Math.floor(radius*9));
  for(let i=0;i<cloud;i++){
-  const phi=rnd(0,Math.PI*2),u=rnd(-1,1),rr=rnd(.1,1.1)*radius;
+  const phi=rnd(0,Math.PI*2),u=rnd(-1,1),rr=rnd(.08,.58)*radius;
   spawnDust(center.x+Math.cos(phi)*rr,center.y+u*rr*.65,center.z+Math.sin(phi)*rr,1,i%4===0?0xf1a657:0xb6b2a8);
  }
 }
-function explodeAt(position,radius=4.8){
+function explodeAt(position,radius=2.35){
  const center=position.clone();
  explosionVisual(center,radius);
- const impacted=[];
+ // Only move pre-existing rubble. Freshly removed material gets one small
+ // local impulse instead of a second launch from the same explosion.
+ blastRubble(center,radius);
+ const hits=[];
  for(const p of elements){
   if(p.broken)continue;
-  const reach=Math.hypot(p.w,p.h,p.d)*.3;
-  const distance=Math.max(0,p.mesh.position.distanceTo(center)-reach);
-  if(distance>radius)continue;
-  const proximity=1-distance/radius;
-  const resistance=p.material==='steel'?.65:p.material==='concrete'?1:1.35;
-  p.hp-=p.max*resistance*(.35+2.8*proximity*proximity);
-  if(p.hp<=0)impacted.push(p);
-  else if(p.supported&&proximity>.6)releasePart(p);
+  const reach=(p.boundRadius??(p.boundRadius=Math.hypot(p.w,p.h,p.d)*.5))+radius;
+  if(p.mesh.position.distanceToSquared(center)>reach*reach)continue;
+  const hit=spherePartContact(p,center,radius);
+  if(!hit)continue;
+  const proximity=THREE.MathUtils.clamp(hit.depth/radius,0,1);
+  if(proximity>.14)hits.push({p,hit,proximity});
  }
- for(const p of impacted)if(!p.broken)fracture(p,2.6);
- blastRubble(center,radius);
- updateHud();saveGame();
+ hits.sort((a,b)=>b.proximity-a.proximity);
+ // Bounded local chipping, no automatic detachment of nearby supports.
+ for(const {p,hit,proximity:t} of hits.slice(0,20)){
+  if(p.broken)continue;
+  const material=p.material==='steel'?.68:p.material==='concrete'?.88:p.material==='glass'?1.18:1;
+  const strength=Math.pow(t,1.45),sticky=radius>2.5?1.12:1;
+  const cut=(.15+.78*strength)*material*sticky;
+  const depth=(.09+.48*strength)*material*sticky;
+  chipAt(p,hit.point,hit.localNormal,cut,depth,.46+.12*t);
+ }
+ supportDirty=true;hudDirty=true;updateHud();saveGame();
 }
 function updateBlastEffects(dt){
  for(let i=blastEffects.length-1;i>=0;i--){
@@ -1115,7 +1132,7 @@ function updateBombs(dt){
     toast('粘着爆弾を設置！ 画面の赤い「起爆する」を押そう');
    }else{
     scene.remove(b.mesh);
-    explodeAt(pos,b.sticky?6:5.2);
+    explodeAt(pos,b.sticky?2.8:2.35);
    }
   }
  }
@@ -1130,7 +1147,7 @@ $('detonate').onclick=()=>{
  const items=charges.splice(0);
  const positions=items.map(b=>b.mesh.position.clone());
  for(const b of items)scene.remove(b.mesh);
- for(const pos of positions)explodeAt(pos,6.2);
+ for(const pos of positions)explodeAt(pos,2.8);
  toast(positions.length+'個の爆弾を起爆！');
  updateHud();saveGame();
 };
@@ -1392,7 +1409,7 @@ function resetMachinePosition(){
  const bounds=new THREE.Box3();for(const p of elements)if(!p.broken)bounds.expandByObject(p.mesh);
  const z=bounds.isEmpty()?siteCenter.z+siteRadius*.5:bounds.max.z;
  m.root.position.set(siteCenter.x,0,z+Math.cos(.66)*m.baseLength+2.2);m.yaw=Math.PI;m.slew=0;m.elev=.66;m.boomLength=m.baseLength;m.rope=m.mode===7?2.7:0;m.side=0;m.toolY=0;m.thrust=0;m.driveSpeed=0;m.driveGear=1;m.driveHeading=null;m.ropeNominal=2.7;
- const anchor=machinePose(m);m.lastAnchor=anchor.clone();m.ballPos.copy(anchor).add(new THREE.Vector3(0,-m.rope,0));m.ballPos.y=Math.max(m.radius+.08,m.ballPos.y);m.ballVel.set(0,0,0);m.lastHead=m.mode===7?null:anchor.clone();m.rubbleMotion=null;m.cooldowns.clear();
+ const anchor=machinePose(m);m.lastAnchor=anchor.clone();m.ballPos.copy(anchor).add(new THREE.Vector3(0,-m.rope,0));m.ballPos.y=Math.max(m.radius+.08,m.ballPos.y);m.ballVel.set(0,0,0);m.lastHead=m.mode===7?null:anchor.clone();m.rubbleMotion=null;m.cooldowns.clear();m.ramCooldowns?.clear();
  m.head.position.copy(m.mode===7?m.ballPos:anchor);
  if(m.cable)positionCable(m,anchor);m.head.updateMatrixWorld(true);
 }
@@ -1408,7 +1425,7 @@ function syncMachine(){
  if(!machine||machine.mode!==mode){removeMachine();newMachine(mode);focusMachine()}
  $('machine-panel').hidden=false;$('crane-extension').hidden=mode!==7;showCraneLengths(machine);view.classList.add('machine-mode');
  $('tool-stick-label').textContent=mode===7?'鉄球':'先端工具';
- $('target').textContent='左レバー：車体を画面方向に移動　右レバー：'+(mode===7?'アームを上下左右に移動。中央のボタンでアームとワイヤーを伸縮':'先端を直接上下左右に動かす')+'。';
+ $('target').textContent='左レバー：車体移動・体当たりで解体　右レバー：'+(mode===7?'アームを上下左右に移動。中央のボタンでアームとワイヤーを伸縮':'先端を直接上下左右に動かす')+'。';
 }
 function packMachine(){
  const m=machine;if(!m)return null;
@@ -1430,23 +1447,60 @@ function positionCable(m,anchor){
  const d=m.ballPos.clone().sub(anchor),length=Math.max(.01,d.length());
  m.cable.position.copy(anchor).addScaledVector(d,.5);m.cable.scale.set(.055,length,.055);m.cable.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
 }
-function canDrive(m,pos){
- const limit=siteRadius*.85+26,from=m.root.position;
- const radius=m.mode===4?.72:1.02;
- const boundary=v=>Math.max(0,Math.abs(v.x-siteCenter.x)-limit,Math.abs(v.z-siteCenter.z)-limit);
- if(boundary(pos)>boundary(from)+1e-6)return false;
- for(const p of elements){
-  if(p.broken||p.falling)continue;
-  const broad=(p.boundRadius??(p.boundRadius=Math.hypot(p.w,p.h,p.d)*.5))+radius+1.5;
-  if(Math.abs(pos.x-p.mesh.position.x)>broad||Math.abs(pos.z-p.mesh.position.z)>broad)continue;
-  const b=worldBox(p);
-  if(b.min.y>1.3||b.max.y<.15)continue;
-  const penetration=v=>Math.max(0,Math.min(v.x-b.min.x+radius,b.max.x+radius-v.x,v.z-b.min.z+radius,b.max.z+radius-v.z));
-  const next=penetration(pos),old=penetration(from);
-  // If a saved position overlaps something, the vehicle can still drive out of it.
-  if(next>1e-5&&(old<=1e-5||next>old+1e-5))return false;
+function chassisScale(m){return m.mode===4?.84:m.mode===5?1.18:m.mode===6?1.08:1.30}
+function chassisProbes(m,pos){
+ const s=chassisScale(m),co=Math.cos(m.yaw),si=Math.sin(m.yaw),probes=[];
+ for(const x of [-.64,.64])for(const z of [-.76,0,.76]){
+  probes.push(new THREE.Vector3(pos.x+s*(x*co+z*si),.70,pos.z+s*(-x*si+z*co)));
  }
- return true;
+ return probes;
+}
+function chassisContacts(m,pos,from=null){
+ const s=chassisScale(m),radius=.61*s,probes=chassisProbes(m,pos),prior=from?chassisProbes(m,from):null,hits=[];
+ for(const p of elements){
+  if(p.broken)continue;
+  const broad=(p.boundRadius??(p.boundRadius=Math.hypot(p.w,p.h,p.d)*.5))+2.1*s;
+  if(Math.abs(pos.x-p.mesh.position.x)>broad||Math.abs(pos.z-p.mesh.position.z)>broad||Math.abs(.70-p.mesh.position.y)>broad)continue;
+  const box=worldBox(p);
+  if(box.min.y>1.38||box.max.y<=.26||box.max.x<pos.x-2.1*s||box.min.x>pos.x+2.1*s||box.max.z<pos.z-2.1*s||box.min.z>pos.z+2.1*s)continue;
+  let closest=null;
+  for(const probe of probes){
+   const hit=spherePartContact(p,probe,radius);
+   if(hit&&hit.depth>.015&&(!closest||hit.depth>closest.depth))closest=hit;
+  }
+  if(!closest)continue;
+  // A vehicle that has been saved overlapping a piece may back out.
+  if(prior){
+   let previous=0;
+   for(const probe of prior){const hit=spherePartContact(p,probe,radius);if(hit)previous=Math.max(previous,hit.depth)}
+   if(previous>.015&&closest.depth<previous-.001)continue;
+  }
+  hits.push(closest);
+ }
+ return hits.sort((a,b)=>b.depth-a.depth);
+}
+function driveBoundaryOK(pos,from){
+ const limit=siteRadius*.85+26;
+ const boundary=v=>Math.max(0,Math.abs(v.x-siteCenter.x)-limit,Math.abs(v.z-siteCenter.z)-limit);
+ return boundary(pos)<=boundary(from)+1e-6;
+}
+function canDrive(m,pos){
+ return driveBoundaryOK(pos,m.root.position)&&!chassisContacts(m,pos,m.root.position).length;
+}
+function ramChassis(m,hits,direction,strength){
+ if(!hits.length||strength<.13)return 0;
+ const time=simulationTime,cut=m.mode===4?.32:m.mode===5?.45:m.mode===6?.43:.49;
+ const cooldown=m.ramCooldowns||(m.ramCooldowns=new Map());let damage=0;
+ for(const h of hits.slice(0,2)){
+  if(h.p.broken)continue;
+  const incoming=Math.max(0,-direction.dot(h.normal));
+  if(incoming<.12||time-(cooldown.get(h.p)??-100)<.19)continue;
+  const material=h.p.material==='steel'?.67:h.p.material==='concrete'?.84:1;
+  const power=.45+.50*strength*incoming;
+  const cells=chipAt(h.p,h.point,h.localNormal,cut*material*(.65+.35*strength),(.19+.24*strength)*material,power);
+  if(cells){cooldown.set(h.p,time);damage+=cells;}
+ }
+ return damage;
 }
 function nearestBoxPoint(center,min,max){
  const point=center.clone().clamp(min,max),delta=center.clone().sub(point);
@@ -1520,8 +1574,12 @@ function driveScreen(m,drive,dt,brake){
  m.driveSpeed=speed;
  const delta=direction.clone().multiplyScalar(speed*dt),next=m.root.position.clone().add(delta);
  let moved=false;
- if(canDrive(m,next)){m.root.position.copy(next);moved=true}
- else if(Math.abs(drive.x)>.001&&Math.abs(drive.y)>.001){
+ if(driveBoundaryOK(next,m.root.position)){
+  let hits=chassisContacts(m,next,m.root.position);
+  if(hits.length&&ramChassis(m,hits,direction,strength))hits=chassisContacts(m,next,m.root.position);
+  if(!hits.length){m.root.position.copy(next);moved=true}
+ }
+ if(!moved&&Math.abs(drive.x)>.001&&Math.abs(drive.y)>.001){
   // Only slide along a component that the user actually requested.
   const sides=[axes.right.multiplyScalar(drive.x*speed*dt/strength),axes.up.multiplyScalar(drive.y*speed*dt/strength)].sort((a,b)=>b.lengthSq()-a.lengthSq());
   for(const d of sides){const p=m.root.position.clone().add(d);if(canDrive(m,p)){m.root.position.copy(p);moved=true;break}}
