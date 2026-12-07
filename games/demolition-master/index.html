@@ -138,7 +138,7 @@ $('highlight').onclick=()=>{highlight=!highlight;$('highlight').classList.toggle
 $('focus').onclick=()=>{angle=.7;tilt=.42;updateCamera()};
 $('save').onclick=()=>{saveGame();toast('現場を保存した')};
 $('newsite').onclick=()=>{if(confirm('現在の現場を最初からやり直す？ 現場の破壊状態とがれきは消えるよ。会社資金と道具は残る。')){save.site=null;loadStage(stage,false)}};
-$('nextstage').onclick=()=>{if(removed===total&&rubble.length===0)goNextStage();else toast('解体100%とがれき0個が必要だよ')};
+$('nextstage').onclick=()=>{if(removed===total&&rubble.length===0){advanceIfClean();goNextStage()}else toast('解体100%とがれき0個が必要だよ')};
 $('resetall').onclick=()=>{
  if(!confirm('本当に最初から始める？ ビル解体マスターの資金・購入した道具・会社レベル・ステージ進行・現場のセーブをすべて消すよ。ほかの工場ゲームのセーブは消さない。'))return;
  save=initialSave();save.site=null;save.level=0;
