@@ -270,4 +270,4 @@ el('generate').onclick=generateCourse;
 function loadPiecesSafely(pieces){if(!Array.isArray(pieces)||pieces.length>180||!pieces.every(validPiece))return false;snapshot();state.placed.splice(0,state.placed.length,...pieces.map(p=>({...p})));balls=[];auto=false;renderUI();save();window.Pitagora3D?.refreshScene?.();return true;}
 window.Pitagora3D={state,balls:()=>balls,place:(x,y,remove)=>editAt(x,y,remove),move:movePiece,loadPieces:loadPiecesSafely,canPlace:canPlaceAt,find:(x,y)=>find(x,y),getSelected:()=>selected,getAngle:()=>angle,toast};
 init();requestAnimationFrame(frame);setTimeout(()=>{if(api)refreshGallery()},700);
-</script><script type="module" src="three-view.js?v=3d-v9-ipad-placement-generator-20261207"></script></body></html>
+</script><script type="module" src="three-view.js?v=3d-v10-direct-render-clear-20261207"></script></body></html>
