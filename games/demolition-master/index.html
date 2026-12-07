@@ -223,6 +223,23 @@ save.level=Math.max(0,Math.min(campaign.stages.length-1,save.level));
 stage=Math.min(stage,campaign.stages.length-1);
 // Per-part coordinates are incompatible with the expanded geometry. Preserve company progress.
 if(save.site&&save.site.layoutVersion!==6){if(save.site.finished)stage=Math.min(save.level,save.unlocked);save.site=null;}
+function convertSiteDecorToParts(scale){
+ const keep=[],props=[];
+ for(const m of siteDecor){const color=m.material?.color?.getHex();if(color===0x519bb3||color===0x9ad2d9){keep.push(m);continue;}props.push(m);}
+ siteDecor=keep;groundDecor=null;
+ for(const m of props){
+  const color=m.material.color.getHex(),w=m.scale.x,h=m.scale.y,d=m.scale.z,flat=h<.20*scale&&Math.max(w,d)>h*3;
+  const material=flat?'concrete':m.geometry.type==='CylinderGeometry'&&Math.min(w,d)<.24*scale?'steel':'wood';
+  const p=part(flat?'floor':'wall',m.position.x,m.position.y,m.position.z,w,h,d,material,0);
+  p.mesh.geometry=m.geometry;p.mesh.quaternion.copy(m.quaternion);p.mesh.material.color.copy(m.material.color);p.mesh.material.map=m.material.map||null;p.mesh.material.needsUpdate=true;p.fragmentColor=color;p.scenery=true;p.links=[];
+  if(m.geometry.type==='CylinderGeometry')p.shape=m.geometry.parameters.radiusTop===0?'cone':'cylinder';else if(m.geometry.type==='IcosahedronGeometry'||m.geometry.type==='SphereGeometry')p.shape='sphere';
+  if(p.shape==='cone')p.mass*=Math.PI/12;else if(p.shape==='cylinder')p.mass*=Math.PI/4;else if(p.shape==='sphere')p.mass*=Math.PI/6;
+  scene.remove(m);
+ }
+ // Cafe umbrella fabric needs a real mast rather than an invisible support.
+ for(const m of props){if(m.material.color.getHex()!==0xe3b86b||m.geometry.type!=='CylinderGeometry'||m.geometry.parameters.radiusTop!==0)continue;const y0=.05*scale,y1=m.position.y-m.scale.y*.5+.02*scale;const p=part('pillar',m.position.x,(y0+y1)/2,m.position.z,.07*scale,y1-y0,.07*scale,'steel',0);p.mesh.material.color.setHex(0x766958);p.fragmentColor=0x766958;p.scenery=true;p.links=[];}
+ for(const mat of new Set(props.map(m=>m.material)))if(!keep.some(m=>m.material===mat))mat.dispose();
+}
 function disposeSite(){resetWorker();groundDecor=null;clearTerrain();remainingMode=false;remainingId=-1;stressedCount=0;stressElapsed=0;removeMachine();if(advanceTimer)clearTimeout(advanceTimer);advanceTimer=null;motionBodies=[];supportOrder=[];supportDirty=true;pending.clear();falling=[];for(const m of siteDecor){scene.remove(m);m.material.dispose()}siteDecor=[];siteBuildings=[];for(const a of [...projectiles,...charges])removeBombMesh(a.mesh);projectiles=[];charges=[];specialJobs=[];for(const fx of blastEffects)scene.remove(fx.mesh);blastEffects=[];fineDustValue=0;fineDustCount=0;for(let p of elements){scene.remove(p.mesh);p.uniqueTexture?.dispose();p.chipGeometry?.dispose();p.mesh.material.dispose()}clearDebris();for(let d of dust){scene.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose()}elements=[];rubble=[];dust=[];selected=null;total=0;removed=0;finished=false;earned=0}
 function saveGame(){if(!elements.length)return;let states=elements.map(p=>({broken:p.broken,hp:p.hp,x:p.mesh.position.x,y:p.mesh.position.y,z:p.mesh.position.z,q:p.mesh.quaternion.toArray(),falling:!!p.falling,velocity:p.body?.v.y||p.vy||0,chips:p.chips?.length?p.chips:undefined,loose:p.forceLoose||undefined,strain:p.strain||undefined}));const debris=rubble.map(packDebris);const piles=packPiles();const settled=packSettled();save.site={stage,layoutVersion,grainSize:GRAIN_SIZE,machineState:packMachine(),workerState:packWorker(),states,debris,piles,settled,earned,finished,fineDustValue,fineDustCount,bodies:motionBodies.map(b=>({ids:b.parts.filter(p=>!p.broken).map(p=>p.id),v:b.v.toArray(),axis:b.axis.toArray(),omega:b.omega})),charges:charges.map(packBomb),projectiles:projectiles.map(packBomb),specialJobs:specialJobs.map(j=>({id:j.id,ids:j.ids.slice()}))};try{localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e){try{localStorage.removeItem('factory.demolitionMaster.v1');localStorage.removeItem('factory.demolitionMaster.curated.v1');localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e2){return false}}}
 function loadStage(i,resume=true){
@@ -242,6 +259,7 @@ buildTerrain(info.excavation,scale);
 repairInitialJoints();
 // Append actual short joints for the stricter physical solver; legacy part IDs are retained.
 repairInitialJoints(CONTACT_GAP,true);
+convertSiteDecorToParts(scale);
 total=elements.length;
 for(let k=0;k<elements.length;k++){const p=elements[k];p.id=k;p.origin=p.mesh.position.clone()}
 prepareSupports();
