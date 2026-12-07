@@ -2648,7 +2648,7 @@ function workerDirection(){
  return new THREE.Vector3(Math.sin(worker.yaw)*Math.cos(worker.pitch),Math.sin(worker.pitch),Math.cos(worker.yaw)*Math.cos(worker.pitch))
 }
 function lookWorker(dx,dy){
- worker.yaw-=dx*.0058;worker.pitch=THREE.MathUtils.clamp(worker.pitch+dy*.0058,-1.20,1.20);updateWorkerCamera();
+ worker.yaw-=dx*.0058;worker.pitch=THREE.MathUtils.clamp(worker.pitch-dy*.0058,-1.20,1.20);updateWorkerCamera();
 }
 function workerEye(){return worker.pos.clone().add(new THREE.Vector3(0,1.60,0))}
 function workerAim(max=3.0){
