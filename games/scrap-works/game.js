@@ -30,6 +30,30 @@ const RECIPE=[
  {name:'合金の精製',input:'alloy',n:5,out:'gold',m:4,steps:8,level:14,desc:'希少な金属を高品質の原料へ。'}
 ];
 const KEY='scrap-works-save-v1';
+
+const TRANSPORT={foot:{name:'徒歩',bonus:0,speed:1,level:1,price:0},cart:{name:'手押し台車',bonus:4,speed:.95,level:3,price:280},forklift:{name:'フォークリフト',bonus:12,speed:1.25,level:10,price:1800}};
+const BAYS=[{x:0,z:-6},{x:10,z:-6},{x:0,z:7},{x:10,z:7},{x:-5,z:0},{x:5,z:0}];
+const BASE_LAYOUT={bench:0,storage:1,process:2,shipping:3,belt:5};
+const BELT_PRICE=520,BELT_LEVEL=5,BELT_LIMIT=8;
+function transportBonus(s){return TRANSPORT[s.transport?.mode]?.bonus||0}
+function validateExpansion(o,s,ints){
+ if(o.transport){
+  const t=o.transport;if(!Object.hasOwn(TRANSPORT,t.mode)||typeof t.cart!=='boolean'||typeof t.forklift!=='boolean'||(t.mode!=='foot'&&!t[t.mode]))throw Error('運搬設備データが不正です');
+  s.transport={mode:t.mode,cart:t.cart,forklift:t.forklift}
+ }
+ if(o.layout){
+  const l={};for(const k of Object.keys(BASE_LAYOUT)){if(!ints(o.layout[k],BAYS.length-1))throw Error('工場配置が不正です');l[k]=o.layout[k]}
+  if(new Set(Object.values(l)).size!==Object.keys(BASE_LAYOUT).length)throw Error('工場配置が重複しています');s.layout=l
+ }
+ if(o.beltOwned!==undefined&&typeof o.beltOwned!=='boolean')throw Error('搬送設備データが不正です');
+ s.beltOwned=!!o.beltOwned;
+ if(o.beltQueue!==undefined){
+  if(!Array.isArray(o.beltQueue)||o.beltQueue.length>BELT_LIMIT||(!s.beltOwned&&o.beltQueue.length))throw Error('搬送中の部品データが不正です');
+  s.beltQueue=o.beltQueue.map(t=>{if(!t||typeof t.id!=='string'||t.id.length>80||typeof t.name!=='string'||t.name.length>80||!RAW.includes(t.mat)||!ints(t.qty,100000)||t.qty<1||!Number.isFinite(t.remaining)||!Number.isFinite(t.total)||t.total<=0||t.total>30||t.remaining<0||t.remaining>t.total)throw Error('搬送データが不正です');return {id:t.id,name:t.name,mat:t.mat,qty:t.qty,rare:!!t.rare,remaining:t.remaining,total:t.total}});
+  if(new Set(s.beltQueue.map(t=>t.id)).size!==s.beltQueue.length)throw Error('搬送IDが重複しています')
+ }
+}
+
 const seedRnd=(seed,i)=>{let x=(seed+Math.imul(i+1,0x9e3779b1))>>>0;x^=x>>>16;x=Math.imul(x,0x21f0aaad);x^=x>>>15;return (x>>>0)/4294967296};
 const newSeed=()=>Math.floor(Math.random()*2147483647)+1;
 const toolFor=k=>k==='screw'?'driver':k==='bolt'?'wrench':k==='cut'?'cutter':k==='grip'?'pliers':'hand';
@@ -58,7 +82,7 @@ function makeOrders(cycle,lv){
  return [{id:'a',kind:'mat',mat:a,n:count,reward:Math.ceil(MAT[a].price*count*1.65),xp:12+lv*2},{id:'b',kind:'mat',mat:b,n:count+2,reward:Math.ceil(MAT[b].price*(count+2)*1.5),xp:15+lv*2},{id:'c',kind:'jobs',n:1+Math.floor(lv/18),reward:45+lv*22,xp:20+lv*3}];
 }
 function fresh(){
- return {v:1,money:160,lv:1,xp:0,totalXP:0,job:null,carryJob:null,position:{x:400,y:270},worldPos:{x:-7,z:-2.7},speed:1,lift:1,rack:1,dispatch:1,contract:null,contractCount:0,batch:null,tray:[],stock:Object.fromEntries(Object.keys(MAT).map(k=>[k,0])),tools:Object.fromEntries(Object.keys(TOOLS).map(k=>[k,{lv:1,wear:100}])),capacity:1,station:1,market:1,stats:{parts:0,sorted:0,jobs:0,earned:0,processed:0,rare:0},catalog:{},orders:{cycle:0,base:0,level:1,claimed:[]},process:{},sound:false,updated:Date.now(),last:null};
+ return {v:1,money:160,lv:1,xp:0,totalXP:0,job:null,carryJob:null,position:{x:400,y:270},worldPos:{x:-7,z:-2.7},speed:1,lift:1,rack:1,dispatch:1,transport:{mode:'foot',cart:false,forklift:false},layout:{...BASE_LAYOUT},beltOwned:false,beltQueue:[],contract:null,contractCount:0,batch:null,tray:[],stock:Object.fromEntries(Object.keys(MAT).map(k=>[k,0])),tools:Object.fromEntries(Object.keys(TOOLS).map(k=>[k,{lv:1,wear:100}])),capacity:1,station:1,market:1,stats:{parts:0,sorted:0,jobs:0,earned:0,processed:0,rare:0},catalog:{},orders:{cycle:0,base:0,level:1,claimed:[]},process:{},sound:false,updated:Date.now(),last:null};
 }
 function validSave(o){
  if(!o||o.v!==1||!o.tools||!o.stats||!o.stock||!o.orders||!Array.isArray(o.tray)||!o.catalog||!o.process)throw Error('形式が違う引き継ぎコードです');
@@ -71,12 +95,14 @@ function validSave(o){
  if(o.worldPos&&Number.isFinite(o.worldPos.x)&&Number.isFinite(o.worldPos.z))s.worldPos={x:clamp(o.worldPos.x,-15.3,15.3),z:clamp(o.worldPos.z,-11.3,11.3)};
  for(const k of ['lift','rack','dispatch'])if(o[k]!==undefined){if(!ints(o[k],12)||o[k]<1)throw Error('設備データが不正です');s[k]=o[k]}
  if(o.contractCount!==undefined){if(!ints(o.contractCount))throw Error('受注データが不正です');s.contractCount=o.contractCount}
+ validateExpansion(o,s,ints);
  if(s.xp>=needXP(s.lv))throw Error('経験値が不正です');
  for(const k of Object.keys(MAT)){if(!ints(o.stock[k]))throw Error('素材データが不正です');s.stock[k]=o.stock[k]}
  for(const k of Object.keys(TOOLS)){const t=o.tools[k];if(!t||!ints(t.lv,20)||t.lv<1||!ints(t.wear,100))throw Error('工具データが不正です');s.tools[k]={lv:t.lv,wear:t.wear}}
+ if(o.tools.hammer&&ints(o.tools.hammer.lv,20)&&o.tools.hammer.lv>0&&ints(o.tools.hammer.wear,100))s.tools.hammer={...o.tools.hammer};
  for(const k of Object.keys(s.stats)){if(!ints(o.stats[k]))throw Error('統計が不正です');s.stats[k]=o.stats[k]}
  for(let i=0;i<D.length;i++){const n=o.catalog[i]||0;if(!ints(n))throw Error('図鑑が不正です');s.catalog[i]=n}
- if(o.tray.length>Math.max(12+(s.capacity-1)*6,s.capacity))throw Error('トレイ容量を超えています');
+ if(o.tray.length>Math.max(12+(s.capacity-1)*6,s.capacity+transportBonus(s)))throw Error('トレイ容量を超えています');
  s.tray=o.tray.map(t=>{if(!t||typeof t.id!=='string'||t.id.length>80||typeof t.name!=='string'||t.name.length>80||!RAW.includes(t.mat)||!ints(t.qty,100000)||t.qty<1)throw Error('部品データが不正です');return {id:t.id,name:t.name,mat:t.mat,qty:t.qty,rare:!!t.rare}});
  if(new Set(s.tray.map(t=>t.id)).size!==s.tray.length)throw Error('部品IDが重複しています');
  if(o.job){const j=o.job;if(!ints(j.type,D.length-1)||D[j.type].level>s.lv||!ints(j.seed,2147483647)||!Array.isArray(j.done)||!ints(j.zone,D[j.type].zones.length-1))throw Error('作業データが不正です');const ids=new Set(allParts(j).map(p=>p.id));if(j.condition!==undefined&&!ints(j.condition,2))throw Error('廃品状態が不正です');if(j.done.some(id=>!ids.has(id))||new Set(j.done).size!==j.done.length)throw Error('解体データが不正です');s.job={type:j.type,seed:j.seed,done:[...j.done],zone:j.zone,condition:j.condition||0}}else s.job=null;
@@ -90,7 +116,7 @@ function validSave(o){
 let S,saveWarning=false;
 try{const raw=localStorage.getItem(KEY);S=raw?validSave(JSON.parse(raw)):fresh()}catch(e){try{const old=localStorage.getItem(KEY);if(old)localStorage.setItem(KEY+'-recovery',old)}catch(_){}S=fresh();saveWarning=true}
 let page='factory',selected=null,tool='hand',selectedItem=null,progress=0,gesture=null,holdTimer=null,toastTimer=null,audio=null,drag=null,focusRestore=false,assist=true,beltFlash=null,beltTimer=null;
-const cap=()=>S.capacity;
+const cap=()=>S.capacity+transportBonus(S);
 const used=()=>S.tray.length+(S.carryJob?1:0);
 const walkingSpeed=()=>155*(1+(S.speed-1)*.15);
 const CONDITIONS=[{name:'標準品',speed:1,reward:1},{name:'固着・サビあり',speed:.72,reward:1.38},{name:'状態良好',speed:1.22,reward:1.08}];

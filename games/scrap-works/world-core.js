@@ -5,7 +5,7 @@ const MAT={
  steel:{name:'鉄',color:'#879b9f',price:9},aluminum:{name:'アルミ',color:'#c3cdd0',price:15},copper:{name:'銅',color:'#cb8759',price:31},plastic:{name:'樹脂',color:'#73a59b',price:6},glass:{name:'ガラス',color:'#7cbcc9',price:8},circuit:{name:'電子部品',color:'#4e9f70',price:39},battery:{name:'電池',color:'#b2a666',price:23},rubber:{name:'ゴム',color:'#707c80',price:7},alloy:{name:'希少合金',color:'#c5a8da',price:85},clean:{name:'精製金属',color:'#d7e5df',price:23},granule:{name:'再生樹脂',color:'#a2d5b5',price:15},gold:{name:'回収貴金属',color:'#e9c16d',price:145}
 };
 const RAW=Object.keys(MAT).slice(0,9);
-const TOOLS={hand:{name:'手',desc:'つまんで引き抜く',kind:'pull',color:'#d0ae8c'},driver:{name:'ドライバー',desc:'小さなネジを回す',kind:'turn',color:'#e3ae53'},wrench:{name:'レンチ',desc:'大きなボルトを回す',kind:'turn',color:'#aebec0'},cutter:{name:'ニッパー',desc:'配線や結束材を切る',kind:'cut',color:'#dd8268'},pliers:{name:'ペンチ',desc:'固い部品を引き抜く',kind:'pull',color:'#80b7aa'}};
+const TOOLS={hand:{name:'手',desc:'つまんで引き抜く',kind:'pull',color:'#d0ae8c'},driver:{name:'ドライバー',desc:'小さなネジを回す',kind:'turn',color:'#e3ae53'},wrench:{name:'レンチ',desc:'大きなボルトを回す',kind:'turn',color:'#aebec0'},cutter:{name:'ニッパー',desc:'配線や結束材を切る',kind:'cut',color:'#dd8268'},pliers:{name:'ペンチ',desc:'固い部品を引き抜く',kind:'pull',color:'#80b7aa'},hammer:{name:'ハンマー',desc:'サビで固着した部品を叩く',kind:'hammer',color:'#a3adb0'}};
 const Z=(name,shape,cover,parts,bolts=4,frame='steel',heavy=false)=>({name,shape,cover,parts,bolts,frame,heavy});
 const P=(name,mat,kind='pull',qty=1,art='')=>({name,mat,kind,qty,art});
 const D=[
@@ -30,6 +30,30 @@ const RECIPE=[
  {name:'合金の精製',input:'alloy',n:5,out:'gold',m:4,steps:8,level:14,desc:'希少な金属を高品質の原料へ。'}
 ];
 const KEY='scrap-works-save-v1';
+
+const TRANSPORT={foot:{name:'徒歩',bonus:0,speed:1,level:1,price:0},cart:{name:'手押し台車',bonus:4,speed:.95,level:3,price:280},forklift:{name:'フォークリフト',bonus:12,speed:1.25,level:10,price:1800}};
+const BAYS=[{x:0,z:-6},{x:10,z:-6},{x:0,z:7},{x:10,z:7},{x:-5,z:0},{x:5,z:0}];
+const BASE_LAYOUT={bench:0,storage:1,process:2,shipping:3,belt:5};
+const BELT_PRICE=520,BELT_LEVEL=5,BELT_LIMIT=8;
+function transportBonus(s){return TRANSPORT[s.transport?.mode]?.bonus||0}
+function validateExpansion(o,s,ints){
+ if(o.transport){
+  const t=o.transport;if(!Object.hasOwn(TRANSPORT,t.mode)||typeof t.cart!=='boolean'||typeof t.forklift!=='boolean'||(t.mode!=='foot'&&!t[t.mode]))throw Error('運搬設備データが不正です');
+  s.transport={mode:t.mode,cart:t.cart,forklift:t.forklift}
+ }
+ if(o.layout){
+  const l={};for(const k of Object.keys(BASE_LAYOUT)){if(!ints(o.layout[k],BAYS.length-1))throw Error('工場配置が不正です');l[k]=o.layout[k]}
+  if(new Set(Object.values(l)).size!==Object.keys(BASE_LAYOUT).length)throw Error('工場配置が重複しています');s.layout=l
+ }
+ if(o.beltOwned!==undefined&&typeof o.beltOwned!=='boolean')throw Error('搬送設備データが不正です');
+ s.beltOwned=!!o.beltOwned;
+ if(o.beltQueue!==undefined){
+  if(!Array.isArray(o.beltQueue)||o.beltQueue.length>BELT_LIMIT||(!s.beltOwned&&o.beltQueue.length))throw Error('搬送中の部品データが不正です');
+  s.beltQueue=o.beltQueue.map(t=>{if(!t||typeof t.id!=='string'||t.id.length>80||typeof t.name!=='string'||t.name.length>80||!RAW.includes(t.mat)||!ints(t.qty,100000)||t.qty<1||!Number.isFinite(t.remaining)||!Number.isFinite(t.total)||t.total<=0||t.total>30||t.remaining<0||t.remaining>t.total)throw Error('搬送データが不正です');return {id:t.id,name:t.name,mat:t.mat,qty:t.qty,rare:!!t.rare,remaining:t.remaining,total:t.total}});
+  if(new Set(s.beltQueue.map(t=>t.id)).size!==s.beltQueue.length)throw Error('搬送IDが重複しています')
+ }
+}
+
 const seedRnd=(seed,i)=>{let x=(seed+Math.imul(i+1,0x9e3779b1))>>>0;x^=x>>>16;x=Math.imul(x,0x21f0aaad);x^=x>>>15;return (x>>>0)/4294967296};
 const newSeed=()=>Math.floor(Math.random()*2147483647)+1;
 const toolFor=k=>k==='screw'?'driver':k==='bolt'?'wrench':k==='cut'?'cutter':k==='grip'?'pliers':'hand';
@@ -58,7 +82,7 @@ function makeOrders(cycle,lv){
  return [{id:'a',kind:'mat',mat:a,n:count,reward:Math.ceil(MAT[a].price*count*1.65),xp:12+lv*2},{id:'b',kind:'mat',mat:b,n:count+2,reward:Math.ceil(MAT[b].price*(count+2)*1.5),xp:15+lv*2},{id:'c',kind:'jobs',n:1+Math.floor(lv/18),reward:45+lv*22,xp:20+lv*3}];
 }
 function fresh(){
- return {v:1,money:160,lv:1,xp:0,totalXP:0,job:null,carryJob:null,position:{x:400,y:270},worldPos:{x:-7,z:-2.7},speed:1,lift:1,rack:1,dispatch:1,contract:null,contractCount:0,batch:null,tray:[],stock:Object.fromEntries(Object.keys(MAT).map(k=>[k,0])),tools:Object.fromEntries(Object.keys(TOOLS).map(k=>[k,{lv:1,wear:100}])),capacity:1,station:1,market:1,stats:{parts:0,sorted:0,jobs:0,earned:0,processed:0,rare:0},catalog:{},orders:{cycle:0,base:0,level:1,claimed:[]},process:{},sound:false,updated:Date.now(),last:null};
+ return {v:1,money:160,lv:1,xp:0,totalXP:0,job:null,carryJob:null,position:{x:400,y:270},worldPos:{x:-7,z:-2.7},speed:1,lift:1,rack:1,dispatch:1,transport:{mode:'foot',cart:false,forklift:false},layout:{...BASE_LAYOUT},beltOwned:false,beltQueue:[],contract:null,contractCount:0,batch:null,tray:[],stock:Object.fromEntries(Object.keys(MAT).map(k=>[k,0])),tools:Object.fromEntries(Object.keys(TOOLS).map(k=>[k,{lv:1,wear:100}])),capacity:1,station:1,market:1,stats:{parts:0,sorted:0,jobs:0,earned:0,processed:0,rare:0},catalog:{},orders:{cycle:0,base:0,level:1,claimed:[]},process:{},sound:true,updated:Date.now(),last:null};
 }
 function validSave(o){
  if(!o||o.v!==1||!o.tools||!o.stats||!o.stock||!o.orders||!Array.isArray(o.tray)||!o.catalog||!o.process)throw Error('形式が違う引き継ぎコードです');
@@ -71,13 +95,15 @@ function validSave(o){
  if(o.worldPos&&Number.isFinite(o.worldPos.x)&&Number.isFinite(o.worldPos.z))s.worldPos={x:clamp(o.worldPos.x,-15.3,15.3),z:clamp(o.worldPos.z,-11.3,11.3)};
  for(const k of ['lift','rack','dispatch'])if(o[k]!==undefined){if(!ints(o[k],12)||o[k]<1)throw Error('工場設備データが不正です');s[k]=o[k]}
  if(o.contractCount!==undefined){if(!ints(o.contractCount))throw Error('受注数が不正です');s.contractCount=o.contractCount}
+ validateExpansion(o,s,ints);
  if(s.xp>=needXP(s.lv))throw Error('経験値が不正です');
  for(const k of Object.keys(MAT)){if(!ints(o.stock[k]))throw Error('素材データが不正です');s.stock[k]=o.stock[k]}
- for(const k of Object.keys(TOOLS)){const t=o.tools[k];if(!t||!ints(t.lv,20)||t.lv<1||!ints(t.wear,100))throw Error('工具データが不正です');s.tools[k]={lv:t.lv,wear:t.wear}}
+ for(const k of Object.keys(TOOLS)){const t=o.tools[k]||(k==='hammer'?{lv:1,wear:100}:null);if(!t||!ints(t.lv,20)||t.lv<1||!ints(t.wear,100))throw Error('工具データが不正です');s.tools[k]={lv:t.lv,wear:t.wear}}
  for(const k of Object.keys(s.stats)){if(!ints(o.stats[k]))throw Error('統計が不正です');s.stats[k]=o.stats[k]}
  for(let i=0;i<D.length;i++){const n=o.catalog[i]||0;if(!ints(n))throw Error('図鑑が不正です');s.catalog[i]=n}
- if(o.tray.length>Math.max(12+(s.capacity-1)*6,s.capacity))throw Error('トレイ容量を超えています');
+ if(o.tray.length>Math.max(12+(s.capacity-1)*6,s.capacity+transportBonus(s)))throw Error('トレイ容量を超えています');
  s.tray=o.tray.map(t=>{if(!t||typeof t.id!=='string'||t.id.length>80||typeof t.name!=='string'||t.name.length>80||!RAW.includes(t.mat)||!ints(t.qty,100000)||t.qty<1)throw Error('部品データが不正です');return {id:t.id,name:t.name,mat:t.mat,qty:t.qty,rare:!!t.rare}});
+ if(s.tray.some(t=>s.beltQueue.some(b=>b.id===t.id)))throw Error('部品IDが重複しています');
  if(new Set(s.tray.map(t=>t.id)).size!==s.tray.length)throw Error('部品IDが重複しています');
  if(o.job){const j=o.job;if(!ints(j.type,D.length-1)||D[j.type].level>s.lv||!ints(j.seed,2147483647)||!Array.isArray(j.done)||!ints(j.zone,D[j.type].zones.length-1))throw Error('作業データが不正です');const ids=new Set(allParts(j).map(p=>p.id));if(j.condition!==undefined&&!ints(j.condition,2))throw Error('廃品状態が不正です');if(j.done.some(id=>!ids.has(id))||new Set(j.done).size!==j.done.length)throw Error('解体データが不正です');s.job={type:j.type,seed:j.seed,done:[...j.done],zone:j.zone,condition:j.condition||0}}else s.job=null;
  if(o.carryJob){const j=o.carryJob;if(s.job||!ints(j.type,D.length-1)||D[j.type].level>s.lv||!ints(j.seed,2147483647)||!ints(j.condition||0,2))throw Error('運搬中の廃品が不正です');s.carryJob={type:j.type,seed:j.seed,condition:j.condition||0}}
@@ -91,9 +117,9 @@ let S,saveWarning=false;
 try{const raw=localStorage.getItem(KEY);S=raw?validSave(JSON.parse(raw)):fresh()}catch(e){try{const old=localStorage.getItem(KEY);if(old)localStorage.setItem(KEY+'-recovery',old)}catch(_){}S=fresh();saveWarning=true}
 
 let toastTimer=null,audio=null;
-const cap=()=>S.capacity;
+const cap=()=>S.capacity+transportBonus(S);
 const used=()=>S.tray.length+(S.carryJob?1:0);
-const walkingSpeed=()=>5.5*(1+(S.speed-1)*.18);
+const walkingSpeed=()=>5.5*(1+(S.speed-1)*.18)*TRANSPORT[S.transport.mode].speed;
 const CONDITIONS=[{name:'標準品',speed:1,reward:1},{name:'固着・サビあり',speed:.72,reward:1.38},{name:'状態良好',speed:1.22,reward:1.08}];
 const condition=j=>CONDITIONS[j.condition||0];
 const FACILITIES={lift:{name:'高性能解体台',price:140,desc:'全工具の解体速度を25%ずつアップ'},rack:{name:'整理棚の拡張',price:110,desc:'保管する部品ごとに3コインの作業手当を追加'},dispatch:{name:'大型出荷設備',price:220,desc:'出荷収益を12%ずつアップ'}};
@@ -115,6 +141,11 @@ const ACH=[['初めての解体','parts',1],['解体の職人','parts',100],['�
 
 /* A physical world: the same save and dismantling recipes as the old game. */
 const WORLD_STATIONS={bench:{x:0,z:-6,name:'解体台'},storage:{x:10,z:-6,name:'部品置き場'},shop:{x:-10,z:7,name:'能力・工具店'},process:{x:0,z:7,name:'加工機'},shipping:{x:10,z:7,name:'出荷口'}};
+function refreshWorldStations(){
+ for(const k of ['bench','storage','process','shipping'])Object.assign(WORLD_STATIONS[k],BAYS[S.layout[k]]);
+ if(S.beltOwned)WORLD_STATIONS.belt={...BAYS[S.layout.belt],name:'搬送コンベア'};else delete WORLD_STATIONS.belt
+}
+refreshWorldStations();
 const junkPosition=i=>i===0?{x:-7.5,z:-3.9}:({x:-13.2+(i%3)*2.15,z:-9.3+Math.floor(i/3)*1.85});
 const worldDistance=(p,x,z)=>Math.hypot(p.x-x,p.z-z);
 const nearWorld=k=>{const a=WORLD_STATIONS[k];return a&&worldDistance(S.worldPos,a.x,a.z)<=3.5};
@@ -140,13 +171,65 @@ function worldInstall(){
  if(!nearWorld('bench')||S.job||!S.carryJob)return false;
  S.job={...S.carryJob,done:[],zone:0};S.carryJob=null;worldProgress=0;worldPartId=null;notify('解体台に置いた！ 分解を始めよう');return true
 }
+
+function workOperation(p,j=S.job){
+ if(!p)return null;
+ if(j?.condition===1&&(p.kind==='bolt'||p.kind==='grip'||(p.kind==='screw'&&seedRnd(j.seed,p.x+p.y)>.55)))return {kind:'hammer',tool:'hammer',name:'ハンマー',instruction:'光る部品を3回以上タップして叩く',duration:1.1};
+ if(p.kind==='screw'||p.kind==='bolt'){const tool=toolFor(p.kind);return {kind:'turn',tool,name:S.tools[tool].lv>=4?'電動'+(tool==='driver'?'ドライバー':'レンチ'):TOOLS[tool].name,instruction:'ネジを中心に反時計回りに回す',duration:p.kind==='bolt'?1.45:1.05}}
+ if(p.kind==='cut')return {kind:'cut',tool:'cutter',name:'ニッパー',instruction:'光る配線を横にスワイプして切る',duration:.8};
+ if(p.kind==='grip'&&S.lift>=4&&j?.type>=4)return {kind:'pull',tool:'pliers',name:'油圧引き抜き機',instruction:'部品を上へ引き抜く',duration:1.15};
+ return {kind:'pull',tool:toolFor(p.kind),name:TOOLS[toolFor(p.kind)].name,instruction:'光る部品を上へドラッグして外す',duration:p.kind==='grip'?1.15:.65}
+}
+function worldGesture(kind,amount,id){
+ const p=nextWorldPart(),op=workOperation(p);
+ if(!nearWorld('bench')||!p||!op||p.id!==id||op.kind!==kind||!Number.isFinite(amount)||amount<=0||amount>1||used()>=cap())return false;
+ return worldWork(op.duration*amount)
+}
+function worldVehicle(k){
+ if(!nearWorld('shop')||!Object.hasOwn(TRANSPORT,k))return false;
+ const t=TRANSPORT[k],owned=k==='foot'||S.transport[k],newCap=S.capacity+t.bonus;
+ if(!owned&&(S.lv<t.level||S.money<t.price))return false;
+ if(used()>newCap)return false;
+ if(!owned){S.money-=t.price;S.transport[k]=true}
+ S.transport.mode=k;notify(t.name+' に切り替えた');return true
+}
+function worldRelocate(k,bay){
+ if(!nearWorld('shop')||!Object.hasOwn(BASE_LAYOUT,k)||!Number.isInteger(bay)||!BAYS[bay]||(k==='belt'&&!S.beltOwned)||S.job||S.carryJob||S.batch||S.beltQueue.length)return false;
+ if(S.layout[k]===bay)return true;
+ const prev=S.layout[k],other=Object.keys(S.layout).find(n=>n!==k&&S.layout[n]===bay);
+ if(other)S.layout[other]=prev;
+ S.layout[k]=bay;refreshWorldStations();notify('工場の配置を変更した');return true
+}
+function worldBuyBelt(){
+ if(!nearWorld('shop')||S.beltOwned||S.lv<BELT_LEVEL||S.money<BELT_PRICE)return false;
+ S.money-=BELT_PRICE;S.beltOwned=true;refreshWorldStations();notify('搬送コンベアを設置した！');return true
+}
+function storePart(t){
+ S.stock[t.mat]+=t.qty;S.stats.sorted++;xp(2+(t.rare?3:0));const bonus=(S.rack-1)*3;if(bonus)credit(bonus);return bonus
+}
+function worldBeltDeposit(id=null){
+ if(!S.beltOwned||!nearWorld('belt')||S.beltQueue.length>=BELT_LIMIT||!S.tray.length)return false;
+ const items=(id?S.tray.filter(t=>t.id===id):S.tray.slice()).slice(0,BELT_LIMIT-S.beltQueue.length);if(!items.length)return false;
+ let delay=S.beltQueue.reduce((n,t)=>Math.max(n,t.remaining),0);
+ const base=2.4+worldDistance(WORLD_STATIONS.belt,WORLD_STATIONS.storage.x,WORLD_STATIONS.storage.z)*.075;
+ for(const t of items){delay=Math.max(base,delay+.45);S.beltQueue.push({...t,remaining:delay,total:delay})}
+ const ids=new Set(items.map(t=>t.id));S.tray=S.tray.filter(t=>!ids.has(t.id));notify(items.length+' 部品をコンベアに載せた');return true
+}
+function tickBelt(dt){
+ if(!S.beltQueue.length||!Number.isFinite(dt)||dt<=0)return false;
+ const ready=[];for(const t of S.beltQueue){t.remaining=Math.max(0,t.remaining-Math.min(dt,.25));if(t.remaining<=0)ready.push(t)}
+ if(!ready.length)return false;
+ const ids=new Set(ready.map(t=>t.id));S.beltQueue=S.beltQueue.filter(t=>!ids.has(t.id));for(const t of ready)storePart(t);
+ notify('コンベアから '+ready.length+' 部品を保管','tap');return true
+}
+
 function worldWork(dt){
  if(!nearWorld('bench')||!S.job||used()>=cap())return false;
  const p=nextWorldPart();if(!p)return false;
  if(worldPartId!==p.id){worldPartId=p.id;worldProgress=0}
- const k=toolFor(p.kind),t=S.tools[k],wear=k==='hand'?1:t.wear===0?.45:.65+.35*t.wear/100;
+ const op=workOperation(p),k=op.tool,t=S.tools[k],wear=k==='hand'?1:t.wear===0?.45:.65+.35*t.wear/100;
  const speed=liftFactor()*(1+(t.lv-1)*.28)*wear*condition(S.job).speed*(p.kind==='bolt'?.75:p.kind==='grip'?.82:1);
- const duration=p.kind==='bolt'?1.45:p.kind==='screw'?1.05:p.kind==='grip'?1.15:p.kind==='cut'?.8:.65;
+ const duration=op.duration;
  worldProgress=Math.min(1,worldProgress+Math.max(0,dt)*speed/duration);
  if(worldProgress<1)return false;
  const j=S.job;j.done.push(p.id);S.tray.push({id:j.seed+'-'+p.id,name:p.name,mat:p.mat,qty:p.qty,rare:!!p.rare});S.stats.parts++;if(p.rare)S.stats.rare++;
@@ -169,7 +252,7 @@ function worldWork(dt){
 function worldDeposit(id=null){
  if(!nearWorld('storage')||!S.tray.length)return false;
  const items=id?S.tray.filter(t=>t.id===id):S.tray.slice();if(!items.length)return false;
- let bonus=0;for(const t of items){S.stock[t.mat]+=t.qty;S.stats.sorted++;xp(2+(t.rare?3:0));bonus+=(S.rack-1)*3}if(bonus)credit(bonus);
+ let bonus=0;for(const t of items)bonus+=storePart(t);
  const ids=new Set(items.map(t=>t.id));S.tray=S.tray.filter(t=>!ids.has(t.id));notify(items.length+' 部品を保管'+(bonus?' · 作業手当 ＋'+num(bonus):''));return true
 }
 function worldSell(k=null){
@@ -221,12 +304,15 @@ function worldClaim(id){
  S.orders.claimed.push(id);credit(q.reward);xp(q.xp);notify('依頼達成！ ◈ '+num(q.reward));return true
 }
 function worldRenew(){if(S.orders.claimed.length!==3)return;S.orders={cycle:S.orders.cycle+1,base:S.stats.jobs,level:S.lv,claimed:[]};notify('新しい依頼が届いた')}
-function worldImport(code){const incoming=decode(code);if(incoming.totalXP<S.totalXP||incoming.stats.parts<S.stats.parts||incoming.stats.jobs<S.stats.jobs)throw Error('現在より進行度が低いデータです');S=incoming;worldProgress=0;worldPartId=null;notify('引き継ぎ完了')}
-function worldReset(){S=fresh();worldProgress=0;worldPartId=null;notify('最初から開始')}
+function worldImport(code){const incoming=decode(code);if(incoming.totalXP<S.totalXP||incoming.stats.parts<S.stats.parts||incoming.stats.jobs<S.stats.jobs)throw Error('現在より進行度が低いデータです');S=incoming;refreshWorldStations();worldProgress=0;worldPartId=null;notify('引き継ぎ完了')}
+function worldReset(){S=fresh();refreshWorldStations();worldProgress=0;worldPartId=null;notify('最初から開始')}
 function worldGoal(){
  if(S.carryJob)return {step:2,key:'bench',title:'廃品を解体台に置こう',detail:D[S.carryJob.type].name+' を運ぶ'};
- if(S.tray.length&&(used()>=cap()||!S.job))return {step:4,key:'storage',title:'部品を置き場へ運ぼう',detail:used()+'/'+cap()+' 枠使用中'};
- if(S.job){const p=nextWorldPart();return {step:3,key:'bench',title:'解体台で分解しよう',detail:(p?p.name+' ・ ':'')+S.job.done.length+'/'+allParts(S.job).length+' 部品'}}
+ if(S.tray.length&&(used()>=cap()||!S.job)){
+  const belt= S.beltOwned&&S.beltQueue.length<BELT_LIMIT&&worldDistance(S.worldPos,WORLD_STATIONS.belt.x,WORLD_STATIONS.belt.z)<worldDistance(S.worldPos,WORLD_STATIONS.storage.x,WORLD_STATIONS.storage.z);
+  return {step:4,key:belt?'belt':'storage',title:belt?'部品をコンベアへ運ぼう':'部品を置き場へ運ぼう',detail:used()+'/'+cap()+' 枠使用中'}
+ }
+ if(S.job){const p=nextWorldPart();return {step:3,key:'bench',title:'解体台で分解しよう',detail:(p?p.name+' ・ '+workOperation(p).name+' ・ ':'')+S.job.done.length+'/'+allParts(S.job).length+' 部品'}}
  if(S.stats.jobs>0&&S.capacity<3&&S.money>=abilityPrice('capacity'))return {step:6,key:'shop',title:'持てる数を増やそう',detail:cap()+' 枠 → '+(cap()+1)+' 枠 ／ ◈ '+num(abilityPrice('capacity'))};
  if(shippingValue()>0)return {step:5,key:'shipping',title:'素材を出荷しよう',detail:'売却見込み ＋'+num(shippingValue())+' コイン'};
  const i=S.contract?S.contract.type:D.reduce((best,d,i)=>d.level<=S.lv&&d.fee<=S.money?i:best,0);

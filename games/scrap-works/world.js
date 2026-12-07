@@ -24,11 +24,11 @@ async function init(){
  // Open-roof workshop, concrete curb and industrial columns.
  for(const z of [-11.9,11.9]){box(scene,32,.28,.22,0x405b57,0,.14,z);for(let x=-15;x<=15;x+=5){box(scene,.32,2.35,.34,M.dark,x,1.17,z);box(scene,.48,.18,.48,M.gold,x,2.38,z)}}
  for(const x of [-15.9,15.9]){box(scene,.22,.28,24,0x405b57,x,.14,0);for(let z=-9;z<=9;z+=6)box(scene,.32,2.35,.34,M.dark,x,1.17,z)}
- function pad(x,z,w,d,color){box(scene,w,.05,d,color,x,.025,z);for(const xx of [x-w/2,x+w/2])box(scene,.08,.04,d,0xd4b567,xx,.065,z);for(const zz of [z-d/2,z+d/2])box(scene,w,.04,.08,0xd4b567,x,.065,zz)}
- pad(-11,-6.6,8.5,8.4,0x596f65);pad(0,-6,5.8,4.9,0x536a67);pad(10,-6,6,5,0x596f65);pad(-10,7,5.8,5,0x536a67);pad(0,7,6,5,0x536a67);pad(10,7,6,5,0x596f65);
+ function pad(x,z,w,d,color){const g=group(scene,x,0,z);box(g,w,.05,d,color,0,.025,0);for(const xx of [-w/2,w/2])box(g,.08,.04,d,0xd4b567,xx,.065,0);for(const zz of [-d/2,d/2])box(g,w,.04,.08,0xd4b567,0,.065,zz);return g}
+ pad(-11,-6.6,8.5,8.4,0x596f65);pad(-10,7,5.8,5,0x536a67);const stationPads={bench:pad(0,-6,5.8,4.9,0x536a67),storage:pad(10,-6,6,5,0x596f65),process:pad(0,7,6,5,0x536a67),shipping:pad(10,7,6,5,0x596f65),belt:pad(5,0,4.1,2.9,0x536a67)};
  const targets=[],obstacles=[],labels=[],junkGroups=[],fx=[],stationSigns={};
  function target(g,key,i){g.userData.hit={key,i};targets.push(g);return g}
- function obstacle(x,z,w,d){obstacles.push({x,z,w,d})}
+ function obstacle(x,z,w,d,key){obstacles.push({x,z,w,d,key,active:true})}
  function textSprite(lines,{color='#f8ebce',bg='#1b302fee',scale=1,goal=false}={}){
   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');
   ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect?.(9,9,494,110,17);if(!ctx.roundRect){ctx.rect(9,9,494,110)}ctx.fill();ctx.strokeStyle=goal?'#f3d58c':'#adc7b9';ctx.lineWidth=4;ctx.stroke();
@@ -72,35 +72,100 @@ async function init(){
  const bench=target(group(scene,0,0,-6),'bench');
  for(const x of [-1.8,1.8])for(const z of [-.9,.9]){box(bench,.2,1.15,.2,M.dark,x,.575,z);box(bench,.38,.13,.38,M.metal,x,.1,z)}
  box(bench,4.4,.22,2.55,M.metal,0,1.2,0);box(bench,4.2,.055,2.33,0x486c66,0,1.34,0);box(bench,4.4,.22,.18,M.gold,0,1.15,1.2);box(bench,3.9,.35,.18,M.dark,0,.5,-1.05);
- const liftVisual=group(bench),workGroup=group(bench,0,1.38,0);const benchLabel=sign(bench,['解体台'],0,2.95,-.1,.93);stationSigns.bench=benchLabel;obstacle(0,-6,4.35,2.5);
+ const liftVisual=group(bench),workGroup=group(bench,0,1.38,0);const benchLabel=sign(bench,['解体台'],0,2.95,-.1,.93);stationSigns.bench=benchLabel;obstacle(0,-6,4.35,2.5,'bench');
  const storage=target(group(scene,10,0,-6),'storage');box(storage,5.1,.24,3.25,M.dark,0,.12,0);
  for(let i=0;i<9;i++){const x=(i%3-1)*1.49,z=(Math.floor(i/3)-1)*.92,c=new THREE.Color(MAT[RAW[i]].color).getHex();box(storage,1.29,.65,.77,c,x,.55,z);box(storage,1.03,.075,.54,M.dark,x,.925,z);box(storage,1.12,.1,.66,c,x,.9,z);box(storage,.96,.075,.5,M.dark,x,.96,z);if(i%2===0)box(storage,.38,.08,.31,c,x-.15,.99,z)}
- const rackVisual=group(storage),storageLabel=sign(storage,['部品置き場'],0,2.55,-.1,.93);stationSigns.storage=storageLabel;obstacle(10,-6,5.1,3.25);
- const shop=target(group(scene,-10,0,7),'shop');box(shop,4.6,.23,3.1,M.dark,0,.12,0);box(shop,4.3,2.05,.28,0x69867b,0,1.15,1.35);box(shop,4.65,.16,3.35,0x46655e,0,2.34,0);for(const x of [-2.1,2.1])box(shop,.22,2.3,.22,M.dark,x,1.15,-1.35);box(shop,3.5,.9,.65,M.metal,0,.56,-.85);box(shop,3.65,.12,.74,M.gold,0,1.04,-.85);for(let i=0;i<5;i++){box(shop,.43,.3,.12,[M.gold,M.blue,M.green,M.orange,M.metal][i],(i-2)*.65,1.6,1.15)}stationSigns.shop=sign(shop,['能力・工具店'],0,3.2,0,.98);obstacle(-10,7,4.4,2.85);
- const processing=target(group(scene,0,0,7),'process');box(processing,5.3,.24,3.3,M.dark,0,.12,0);for(let i=0;i<3;i++){const x=(i-1)*1.64;box(processing,1.45,1.3,2.4,0x64837b,x,.78,0);box(processing,1.19,.85,.2,M.dark,x,.85,-1.23);for(let z=-.7;z<.8;z+=.4)cyl(processing,.17,.17,.08,M.metal,x,1.48,z);box(processing,.85,.12,.22,M.gold,x,.63,-1.38);box(processing,.2,.2,.11,mat(0x78c98f,.55,0x78c98f),x+.43,1.15,-1.38)}stationSigns.process=sign(processing,['加工機'],0,2.85,0,.93);obstacle(0,7,5.3,3.3);
- const shipping=target(group(scene,10,0,7),'shipping');box(shipping,5.3,.22,3.4,M.dark,0,.11,0);for(let i=0;i<5;i++){const x=-1.9+(i%3)*.8,z=-.7+Math.floor(i/3)*.9;box(shipping,.68,.64,.69,0x9b8053,x,.43,z);box(shipping,.7,.065,.71,0xc3a36d,x,.78,z)}box(shipping,1.66,.92,1.55,M.blue,1.18,.57,.2);box(shipping,.84,.7,1.2,M.gold,1.18,.55,-1.05);box(shipping,.68,.4,.08,M.glass,1.18,.77,-1.69);for(const z of [-1.05,.82])for(const x of [.35,2])cyl(shipping,.23,.23,.16,M.rubber,x,.26,z).rotation.z=Math.PI/2;const dispatchVisual=group(shipping);stationSigns.shipping=sign(shipping,['出荷口'],0,2.7,0,.93);obstacle(10,7,5.3,3.4);
+ const rackVisual=group(storage),storageLabel=sign(storage,['部品置き場'],0,2.55,-.1,.93);stationSigns.storage=storageLabel;obstacle(10,-6,5.1,3.25,'storage');
+ const shop=target(group(scene,-10,0,7),'shop');box(shop,4.6,.23,3.1,M.dark,0,.12,0);box(shop,4.3,2.05,.28,0x69867b,0,1.15,1.35);box(shop,4.65,.16,3.35,0x46655e,0,2.34,0);for(const x of [-2.1,2.1])box(shop,.22,2.3,.22,M.dark,x,1.15,-1.35);box(shop,3.5,.9,.65,M.metal,0,.56,-.85);box(shop,3.65,.12,.74,M.gold,0,1.04,-.85);for(let i=0;i<5;i++){box(shop,.43,.3,.12,[M.gold,M.blue,M.green,M.orange,M.metal][i],(i-2)*.65,1.6,1.15)}stationSigns.shop=sign(shop,['能力・工具店'],0,3.2,0,.98);obstacle(-10,7,4.4,2.85,'shop');
+ const processing=target(group(scene,0,0,7),'process');box(processing,5.3,.24,3.3,M.dark,0,.12,0);for(let i=0;i<3;i++){const x=(i-1)*1.64;box(processing,1.45,1.3,2.4,0x64837b,x,.78,0);box(processing,1.19,.85,.2,M.dark,x,.85,-1.23);for(let z=-.7;z<.8;z+=.4)cyl(processing,.17,.17,.08,M.metal,x,1.48,z);box(processing,.85,.12,.22,M.gold,x,.63,-1.38);box(processing,.2,.2,.11,mat(0x78c98f,.55,0x78c98f),x+.43,1.15,-1.38)}stationSigns.process=sign(processing,['加工機'],0,2.85,0,.93);obstacle(0,7,5.3,3.3,'process');
+ const shipping=target(group(scene,10,0,7),'shipping');box(shipping,5.3,.22,3.4,M.dark,0,.11,0);for(let i=0;i<5;i++){const x=-1.9+(i%3)*.8,z=-.7+Math.floor(i/3)*.9;box(shipping,.68,.64,.69,0x9b8053,x,.43,z);box(shipping,.7,.065,.71,0xc3a36d,x,.78,z)}box(shipping,1.66,.92,1.55,M.blue,1.18,.57,.2);box(shipping,.84,.7,1.2,M.gold,1.18,.55,-1.05);box(shipping,.68,.4,.08,M.glass,1.18,.77,-1.69);for(const z of [-1.05,.82])for(const x of [.35,2])cyl(shipping,.23,.23,.16,M.rubber,x,.26,z).rotation.z=Math.PI/2;const dispatchVisual=group(shipping);stationSigns.shipping=sign(shipping,['出荷口'],0,2.7,0,.93);obstacle(10,7,5.3,3.4,'shipping');
+
+ const beltStation=target(group(scene,5,0,0),'belt'),beltRollers=[],beltCargo=group(beltStation);
+ box(beltStation,3.65,.18,1.34,M.dark,0,.35,0);for(const x of [-1.5,1.5])for(const z of [-.48,.48])box(beltStation,.15,.68,.15,M.metal,x,.34,z);
+ for(const z of [-.67,.67])box(beltStation,3.7,.2,.13,M.gold,0,.69,z);
+ for(let i=0;i<11;i++){const m=cyl(beltStation,.12,.12,1.16,M.metal,-1.52+i*.305,.62,0);m.rotation.x=Math.PI/2;beltRollers.push(m);box(beltStation,.05,.018,1.16,M.dark,-1.52+i*.305,.738,0)}
+ box(beltStation,.54,.53,1.25,M.green,1.86,.46,0);box(beltStation,.43,.05,1.07,M.dark,1.86,.75,0);
+ stationSigns.belt=sign(beltStation,['搬送コンベア'],0,2.1,0,.9);obstacle(5,0,3.9,1.45,'belt');
+ const stationModels={bench,storage,process:processing,shipping,belt:beltStation,shop};
+ let factoryLayoutSig='',beltMeshSig='',transportSig='';
+ const beltMeshes=new Map();
+ function syncFactoryLayout(){
+  const sig=JSON.stringify([S.layout,S.beltOwned,S.transport.mode]);if(sig===factoryLayoutSig&&canWalk(S.worldPos.x,S.worldPos.z))return;factoryLayoutSig=sig;
+  for(const [k,g] of Object.entries(stationModels)){const st=WORLD_STATIONS[k];g.visible=!!st;if(st)g.position.set(st.x,0,st.z);if(stationPads[k]){stationPads[k].visible=!!st;if(st)stationPads[k].position.set(st.x,0,st.z)}}
+  for(const o of obstacles){const st=WORLD_STATIONS[o.key];o.active=!!st;if(st){o.x=st.x;o.z=st.z}}
+  document.querySelectorAll('[data-map-station]').forEach(el=>{const st=WORLD_STATIONS[el.dataset.mapStation];el.hidden=!st;if(st){el.style.left=((st.x+16)/32*100)+'%';el.style.top=((st.z+12)/24*100)+'%'}});
+  if(!canWalk(S.worldPos.x,S.worldPos.z)){let best=null,dist=Infinity;for(let x=-15;x<=15;x+=.5)for(let z=-11;z<=11;z+=.5){if(!canWalk(x,z))continue;const d=worldDistance(S.worldPos,x,z);if(d<dist){dist=d;best={x,z}}}if(best){worldPosition(best.x,best.z);save()}}
+ }
+ function refreshBeltMeshes(){
+  const sig=S.beltQueue.map(t=>t.id).join('|');if(sig===beltMeshSig)return;beltMeshSig=sig;
+  clearGroup(beltCargo);beltMeshes.clear();
+  for(const t of S.beltQueue){const mesh=partModel({mat:t.mat,art:itemArt(t)},beltCargo,.54);beltMeshes.set(t.id,mesh)}
+ }
+ function animateBelt(dt){
+  if(!S.beltOwned)return;
+  for(const m of beltRollers)if(S.beltQueue.length)m.rotateY(dt*6);
+  for(const t of S.beltQueue){const m=beltMeshes.get(t.id);if(!m)continue;const f=1-t.remaining/t.total;m.position.set(-1.54+3.18*f,.77,(S.beltQueue.indexOf(t)%2-.5)*.36);m.scale.setScalar(.54*(f>.9?Math.max(.1,(1-f)*10):1))}
+ }
+
  // Player and visible cargo. Camera movement is continuous and never teleports.
  const player=group(scene,S.worldPos.x,0,S.worldPos.z),skin=0xebba8c,shirt=0xda9d50,pants=0x385362,legs=[],arms=[];
  box(player,.53,.7,.34,shirt,0,1.02,0);box(player,.56,.09,.36,0xf1d69e,0,1.06,0);box(player,.39,.42,.39,skin,0,1.59,0);cyl(player,.24,.27,.17,M.gold,0,1.86,0);cyl(player,.29,.29,.04,0xf4d079,0,1.76,0);box(player,.08,.08,.035,M.dark,-.1,1.62,.2);box(player,.08,.08,.035,M.dark,.1,1.62,.2);
  for(const v of [-1,1]){const a=group(player,v*.35,1.25,0),l=group(player,v*.15,.65,0);box(a,.18,.35,.2,shirt,0,-.15,0);box(a,.16,.17,.17,skin,0,-.4,0);box(l,.21,.43,.23,pants,0,-.21,0);box(l,.24,.14,.36,M.dark,0,-.48,.05);arms.push(a);legs.push(l)}
- const cargo=group(player,0,1.28,-.34),carriedMesh=group(cargo);let highlight=null,workSig='',selectedSlot=null,modalType=null,held=false,heldBy=null,workSoundTime=0;
+ const vehicleVisual=group(player),cargo=group(player,0,1.28,-.34),carriedMesh=group(cargo),workTool=group(scene);let highlight=null,highlightAnchor=null,highlightBase=null,workSig='',selectedSlot=null,modalType=null,held=false,heldBy=null,workSoundTime=0,workMode=false,workGestureState=null,workToolSig='',layoutSelected='bench';
  const ring=new THREE.Mesh(new THREE.RingGeometry(.44,.51,40),new THREE.MeshBasicMaterial({color:0xf4d477,side:THREE.DoubleSide,transparent:true,opacity:.85}));ring.rotation.x=-Math.PI/2;ring.position.y=.045;player.add(ring);
  const pathLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineDashedMaterial({color:0xffe49c,dashSize:.36,gapSize:.22,transparent:true,opacity:.88}));pathLine.visible=false;scene.add(pathLine);
  const goalRing=new THREE.Mesh(new THREE.RingGeometry(.65,.8,48),new THREE.MeshBasicMaterial({color:0xffd78a,side:THREE.DoubleSide,transparent:true,opacity:.75}));goalRing.rotation.x=-Math.PI/2;goalRing.position.y=.07;scene.add(goalRing);
  function clearGroup(g){while(g.children.length)g.remove(g.children[0])}
+
+ function exposedAssembly(j,g){
+  const shape=D[j.type].shape,zone=D[j.type].zones[j.zone].name;
+  if(shape==='can'){const base=cyl(g,.94,.94,.075,M.metal,0,.05,0,32);cyl(g,.89,.89,.04,0x596e6d,0,.1,0,32);return}
+  box(g,3.25,.09,1.88,0x31494a,0,.05,0);box(g,3.06,.035,1.69,0x7a918c,0,.12,0);
+  if(shape==='phone'){box(g,2.86,.06,1.59,0x213638,0,.16,0);for(const x of [-1.51,1.51])box(g,.09,.13,1.77,M.metal,x,.18,0);for(const z of [-.88,.88])box(g,3.1,.13,.09,M.metal,0,.18,z)}
+  else if(shape==='pc'||shape==='factory'){for(const x of [-1.51,1.51])box(g,.12,.22,1.78,M.dark,x,.2,0);for(let i=0;i<9;i++)box(g,.11,.025,.25,0x475f60,-1.29+i*.32,.15,-.77);box(g,3,.15,.08,M.metal,0,.2,.86)}
+  else if(shape==='washer'){const r=new THREE.Mesh(new THREE.RingGeometry(.65,.79,36),new THREE.MeshStandardMaterial({color:0xa9c0bc,side:THREE.DoubleSide,roughness:.65}));r.rotation.x=-Math.PI/2;r.position.y=.17;g.add(r);for(const x of [-1.46,1.46])box(g,.1,.17,1.66,M.metal,x,.19,0)}
+  else if(['car','truck','train','bike'].includes(shape)){for(const z of [-.84,.84])box(g,3.12,.16,.09,M.dark,0,.2,z);for(const x of [-1.42,1.42])box(g,.12,.16,1.74,M.dark,x,.2,0);for(const x of [-1.19,1.19])box(g,.11,.08,1.62,M.metal,x,.15,0);if(zone.includes('足')||zone.includes('台車'))for(const x of [-1.32,1.32])for(const z of [-.73,.73])cyl(g,.16,.16,.15,M.rubber,x,.18,z)}
+  else if(shape==='plane'||shape==='ship'){for(const z of [-.77,.77]){const edge=box(g,2.98,.12,.075,M.metal,0,.18,z);edge.rotation.y=z*.08}for(const x of [-1.21,1.21])box(g,.1,.15,1.52,0x658c85,x,.17,0)}
+  else{for(const x of [-1.46,1.46])box(g,.12,.14,1.6,M.dark,x,.16,0);for(const z of [-.84,.84])box(g,3,.09,.1,M.metal,0,.16,z)}
+ }
+
  function updateBench(){
-  const j=S.job,sig=j?j.seed+':'+j.zone+':'+j.done.join(','):'empty';if(sig===workSig)return;workSig=sig;clearGroup(workGroup);highlight=null;
+  const j=S.job,p=nextWorldPart(),sig=j?j.seed+':'+j.zone+':'+j.done.join(','):'empty';if(sig===workSig)return;
+  workSig=sig;clearGroup(workGroup);highlight=null;highlightAnchor=null;highlightBase=null;workToolSig='';
   if(!j)return;
-  const p=nextWorldPart(),zone=D[j.type].zones[j.zone],parts=partsFor(j,j.zone),done=new Set(j.done),cover=parts.find(t=>t.art==='cover'),closed=!done.has(cover.id);
-  if(closed){const m=modelFor(j.type,workGroup,1.35);m.position.y=.015}
-  else{box(workGroup,3.25,.09,1.88,0x31494a,0,.05,0);box(workGroup,3.06,.035,1.69,0x7a918c,0,.12,0);for(const x of [-1.46,1.46])box(workGroup,.12,.14,1.6,M.dark,x,.16,0)}
+  const parts=partsFor(j,j.zone),done=new Set(j.done),cover=parts.find(t=>t.art==='cover'),closed=!done.has(cover.id);let closedModel=null;
+  if(closed){closedModel=modelFor(j.type,workGroup,1.35);closedModel.position.y=.015}
+  else{exposedAssembly(j,workGroup)}
   const visible=parts.filter(t=>!done.has(t.id)&&(closed?(t.art==='bolt'||t.art==='cover'):(t.art!=='bolt'&&t.art!=='cover')));
-  for(const t of visible){const x=(t.x-380)/115,z=(t.y-207)/102;const v=group(workGroup,x,.16,z);
-   if(t.art==='cover'){if(t.id===p?.id){highlight=group(v);const r=new THREE.Mesh(new THREE.RingGeometry(.38,.47,32),new THREE.MeshBasicMaterial({color:0xffe199,side:THREE.DoubleSide}));r.rotation.x=-Math.PI/2;r.position.y=.9;highlight.add(r)}}
-   else{const mesh=partModel(t,v,t.art==='bolt'?1.15:.78);if(t.art==='bolt')v.position.y=.36;if(t.id===p?.id){highlight=mesh;const r=new THREE.Mesh(new THREE.RingGeometry(.38,.46,32),new THREE.MeshBasicMaterial({color:0xffe199,side:THREE.DoubleSide}));r.rotation.x=-Math.PI/2;r.position.y=.04;v.add(r)}}
+  for(const t of visible){
+   const x=(t.x-380)/115,z=(t.y-207)/102,v=group(workGroup,x,.16,z);
+   let mesh=null;
+   if(t.art==='cover'){if(t.id===p?.id){mesh=closedModel;v.position.y=.9}}
+   else{mesh=partModel(t,v,t.art==='bolt'?1.15:.78);if(t.art==='bolt')v.position.y=.36}
+   if(t.id===p?.id&&mesh){
+    highlight=mesh;highlightAnchor=v;highlightBase=mesh.position.clone();
+    const r=new THREE.Mesh(new THREE.RingGeometry(.38,.46,32),new THREE.MeshBasicMaterial({color:0xffe199,side:THREE.DoubleSide,transparent:true,opacity:.9}));r.rotation.x=-Math.PI/2;r.position.y=.08;v.add(r)
+   }
   }
  }
- function cargoUpdate(){clearGroup(carriedMesh);if(S.carryJob){const g=modelFor(S.carryJob.type,carriedMesh,.55);g.position.set(0,.03,-.23)}else if(S.tray.length){const max=Math.min(4,S.tray.length);for(let i=0;i<max;i++){const t=S.tray[i],g=partModel({mat:t.mat,art:itemArt(t)},carriedMesh,.48);g.position.set(0,i*.16,-.13)}}}
+
+ function refreshVehicle(){
+  const mode=S.transport.mode;
+  if(mode!==transportSig){transportSig=mode;clearGroup(vehicleVisual);for(const l of legs)l.visible=mode!=='forklift';
+   if(mode==='cart'){
+    box(vehicleVisual,1.12,.14,1.25,M.metal,0,.25,-1.02);for(const x of [-.45,.45]){cyl(vehicleVisual,.18,.18,.16,M.rubber,x,.18,-1.36).rotation.z=Math.PI/2;cyl(vehicleVisual,.18,.18,.16,M.rubber,x,.18,-.65).rotation.z=Math.PI/2;box(vehicleVisual,.09,.55,.09,M.gold,x,.58,-.51)}
+    box(vehicleVisual,1.05,.09,.09,M.gold,0,.88,-.51);for(const x of [-.52,.52])box(vehicleVisual,.08,.32,1.24,M.gold,x,.47,-1.02);
+   }else if(mode==='forklift'){
+    box(vehicleVisual,1.17,.38,1.65,0xe0ab49,0,.31,.03);box(vehicleVisual,.95,.45,.62,0x485a59,0,.65,-.5);
+    for(const x of [-.56,.56])for(const z of [-.53,.53])cyl(vehicleVisual,.23,.23,.19,M.rubber,x,.24,z).rotation.z=Math.PI/2;
+    for(const x of [-.37,.37]){box(vehicleVisual,.11,1.85,.14,M.dark,x,1.01,.8);box(vehicleVisual,.15,.09,.95,M.metal,x,.21,1.23)}
+    box(vehicleVisual,.93,.12,.13,M.metal,0,1.9,.8);box(vehicleVisual,.91,.12,.13,M.metal,0,.54,.8);for(const x of [-.5,.5])box(vehicleVisual,.08,1.5,.08,M.dark,x,1.28,-.61);box(vehicleVisual,1.13,.095,1.06,M.gold,0,2.03,-.13)
+   }
+  }
+  cargo.position.set(0,mode==='foot'?1.28:mode==='cart'?.45:.34,mode==='foot'?-.34:mode==='cart'?-1.05:1.15)
+ }
+
+ function cargoUpdate(){refreshVehicle();clearGroup(carriedMesh);if(S.carryJob){const g=modelFor(S.carryJob.type,carriedMesh,.55);g.position.set(0,.03,-.23)}else if(S.tray.length){const max=Math.min(S.transport.mode==='foot'?4:12,S.tray.length);for(let i=0;i<max;i++){const t=S.tray[i],g=partModel({mat:t.mat,art:itemArt(t)},carriedMesh,.48);const wide=S.transport.mode!=='foot';g.position.set(wide?(i%2-.5)*.37:0,Math.floor(i/(wide?2:1))*.16,-.13)}}}
  
  // Recognizable, compact item drawings, using the same part types as the 3D models.
  const partArts=new Map(D.flatMap(d=>d.zones.flatMap(z=>z.parts.map(p=>[p.name,p.art]))));
@@ -149,7 +214,7 @@ async function init(){
  }
  function updateWorldLabels(){
   const goal=routeDestination?.key||worldGoal().key,p=S.worldPos;
-  for(const [k,label] of Object.entries(stationSigns)){const st=WORLD_STATIONS[k];label.visible=k===goal||worldDistance(p,st.x,st.z)<5.8}
+  for(const [k,label] of Object.entries(stationSigns)){const st=WORLD_STATIONS[k];label.visible=!!st&&(k===goal||worldDistance(p,st.x,st.z)<5.8)}
   yardSign.visible=goal==='junk'&&worldDistance(p,-11,-6.6)>4.5;
   for(let i=0;i<D.length;i++){const q=junkPosition(i);junkGroups[i].label.visible=S.lv>=D[i].level&&worldDistance(p,q.x,q.z)<3.2}
  }
@@ -162,23 +227,25 @@ async function init(){
   if(S.lift>1){for(const x of [-1.75,1.75]){cyl(liftVisual,.17,.17,.88,0x678e88,x,.61,0);cyl(liftVisual,.1,.1,.82,0xc1d5cd,x,.75,0)}
    box(liftVisual,4.45,.12,.19,S.lift>=6?0xe6c16a:0x80baa0,0,1.24,-1.25);for(let i=0;i<Math.min(10,S.lift-1);i++)box(liftVisual,.18,.08,.04,0x9bd7a8,-1.8+i*.37,1.25,-1.35)
   }
+  if(S.lift>=4){box(liftVisual,.2,1.75,.23,M.dark,1.93,2.15,-.86);box(liftVisual,1.35,.19,.24,M.gold,1.35,2.95,-.86);cyl(liftVisual,.12,.12,.73,M.metal,.81,2.53,-.86);box(liftVisual,.33,.15,.31,M.dark,.81,2.1,-.86)}
   if(S.rack>1){for(const x of [-2.25,2.25])box(rackVisual,.11,1.65,.13,0x405c5b,x,.85,-1.45);box(rackVisual,4.65,.1,.62,0x76998a,0,1.43,-1.35);for(let i=0;i<Math.min(8,S.rack+1);i++)box(rackVisual,.43,.35,.48,[M.metal,M.gold,M.green][i%3],-1.95+i*.55,1.65,-1.35)}
   if(S.dispatch>1){box(dispatchVisual,2.5,.14,.7,0x577c70,-1.05,1.0,-1.03);for(let i=0;i<8;i++)cyl(dispatchVisual,.11,.11,.65,0xa4b6ac,-2.1+i*.3,1.12,-1.03).rotation.x=Math.PI/2;for(let i=0;i<Math.min(6,S.dispatch-1);i++)box(dispatchVisual,.31,.3,.3,0xc5a269,-2.08+i*.38,1.35,-1.03)}
  }
  function updateBatchIndicator(){
-  const b=S.batch;$('batch-indicator').hidden=!b;if(!b)return;
-  $('batch-title').textContent='加工中：'+RECIPE[b.i].name+' · '+Math.ceil(b.remaining)+'秒';
-  $('batch-fill').style.width=(100*(1-b.remaining/b.total))+'%';
+  const b=S.batch,q=S.beltQueue[0];$('batch-indicator').hidden=!b&&!q;if(!b&&!q)return;
+  $('batch-title').textContent=b?'加工中：'+RECIPE[b.i].name+' · '+Math.ceil(b.remaining)+'秒':'搬送中：'+S.beltQueue.length+' 部品';
+  $('batch-fill').style.width=(100*(1-(b||q).remaining/(b||q).total))+'%';
  }
 
  let guidanceSignature='';
  function updateGuidance(g=worldGoal()){
-  const near=goalReady(),label=['','搬入','設置','解体','保管','出荷','強化'][g.step]||'作業';
+  const near=goalReady(),label=['','搬入','設置','解体','保管','出荷','強化'][g.step]||'作業',w=workMode?currentWork():null;
   const distant={1:'搬入口で廃品を拾う',2:'解体台へ廃品を運ぶ',3:'解体台で部品を外す',4:'部品を置き場へ運ぶ',5:'出荷口で素材を売る',6:'能力店で持ち物を増やす'};
-  const nearby={1:'「拾う」を押そう',2:'「廃品を置く」を押そう',3:'分解ボタンを長押し',4:'「部品を置く」を押そう',5:'「資源を出荷」を押そう',6:'能力店で持ち物を増やす'};
-  const title=(near?nearby:distant)[g.step]||g.title;
-  const sig=[label,title,g.detail].join('|');
-  if(sig!==guidanceSignature){guidanceSignature=sig;$('mission-step').textContent='今やること ／ '+label;$('mission-title').textContent=title;$('mission-detail').textContent=g.detail}
+  const nearby={1:'「拾う」を押そう',2:'「廃品を置く」を押そう',3:'「分解する」を押そう',4:'「部品を置く」を押そう',5:'「資源を出荷」を押そう',6:'能力店で持ち物を増やす'};
+  const title=w?w.op.instruction:g.key==='belt'?(near?'「コンベアに載せる」を押そう':'部品をコンベアへ運ぶ'):(near?nearby:distant)[g.step]||g.title;
+  const detail=w?w.p.name+' ／ '+w.op.name+' ／ '+Math.round(worldProgress*100)+'%':g.detail;
+  const sig=[label,title,detail].join('|');
+  if(sig!==guidanceSignature){guidanceSignature=sig;$('mission-step').textContent='今やること ／ '+label;$('mission-title').textContent=title;$('mission-detail').textContent=detail}
  }
  function missionUI(g){
   updateGuidance(g);
@@ -189,10 +256,101 @@ async function init(){
   updateBatchIndicator();
  }
 
+
+ const WORK_ICONS={turn:'↺',cut:'↔',pull:'↑',hammer:'●'};
+ function currentWork(){const p=nextWorldPart();return p?{p,op:workOperation(p)}:null}
+ function workTarget(){if(!highlightAnchor)return null;const v=new THREE.Vector3();highlightAnchor.getWorldPosition(v);v.y+=.17;return v}
+ function projectedTarget(){
+  const pos=workTarget();if(!pos)return null;const v=pos.project(camera),r=renderer.domElement.getBoundingClientRect();
+  if(v.z<-1||v.z>1)return null;
+  return {x:r.left+(v.x+1)*r.width/2,y:r.top+(1-v.y)*r.height/2}
+ }
+ function beginWork(){
+  if(!S.job||!nearWorld('bench')||used()>=cap())return false;
+  cancelRoute();keys.clear();resetStick();stopHold();workMode=true;workGestureState=null;document.body.classList.add('work-mode');$('work-assist').hidden=false;$('part-target').hidden=false;updateGuidance();updateNear(true);return true
+ }
+ function endWork(){
+  if(!workMode)return;workMode=false;workGestureState=null;workTool.visible=false;document.body.classList.remove('work-mode');$('work-assist').hidden=true;$('part-target').hidden=true;guidanceSignature='';updateGuidance();updateNear(true)
+ }
+ function updateWorkVisual(t){
+  if(!workMode||!S.job||!nearWorld('bench')||used()>=cap()){if(workMode)endWork();workTool.visible=false;return}
+  const w=currentWork();if(!w)return;
+  const {p,op}=w,pos=workTarget(),screen=projectedTarget(),ret=$('part-target');
+  ret.hidden=!screen;
+  if(screen){ret.style.left=screen.x+'px';ret.style.top=screen.y+'px';ret.dataset.kind=op.kind;ret.style.setProperty('--work-fill',Math.round(worldProgress*100)+'%');$('part-target-mark').textContent=WORK_ICONS[op.kind]}
+  if(!pos)return;
+  const sig=p.id+':'+op.name;if(sig!==workToolSig){
+   workToolSig=sig;clearGroup(workTool);
+   if(op.kind==='turn'){cyl(workTool,.065,.065,.52,M.metal,0,.29,0);cyl(workTool,.13,.13,.39,M.gold,0,.73,0);if(op.name.startsWith('電動'))box(workTool,.31,.38,.21,M.dark,.12,.72,0)}
+   else if(op.kind==='hammer'){box(workTool,.075,.56,.075,0xb58c52,0,.28,0);box(workTool,.42,.16,.22,M.metal,0,.6,0)}
+   else if(op.kind==='cut'||op.tool==='pliers'){for(const x of [-1,1]){const a=group(workTool,x*.095,.22,0);a.rotation.z=x*.32;box(a,.08,.38,.08,M.orange,0,.18,0);box(a,.055,.25,.055,M.metal,0,-.12,0)}}
+   else{box(workTool,.21,.13,.17,0xebba8c,0,.27,0);for(let i=0;i<3;i++)box(workTool,.045,.15,.065,0xebba8c,(i-1)*.07,.18,.08)}
+  }
+  workTool.visible=true;workTool.position.copy(pos);workTool.position.x+=.38;workTool.position.y+=.1;workTool.rotation.set(0,op.kind==='turn'?-worldProgress*Math.PI*5:0,op.kind==='hammer'?Math.sin(t*.018)*.13:0);
+  if(highlight&&highlightBase){highlight.position.copy(highlightBase);highlight.rotation.y=op.kind==='turn'?-worldProgress*Math.PI*4:0;highlight.position.y+=op.kind==='pull'?worldProgress*.48:op.kind==='turn'?worldProgress*.15:0;highlight.position.x+=op.kind==='hammer'&&workGestureState?Math.sin(t*.09)*.035:0}
+ }
+ function toolSound(kind,done=false){
+  if(!S.sound)return;
+  const now=performance.now();if(!done&&now-workSoundTime<85)return;workSoundTime=now;
+  try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();const t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();
+   o.type=kind==='turn'?'square':kind==='cut'?'triangle':kind==='hammer'?'sawtooth':'sine';
+   const hz=done?730:kind==='hammer'?125:kind==='cut'?490:kind==='turn'?260:320;
+   o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(done?1120:hz*.52,t+.08);
+   g.gain.setValueAtTime(done?.055:.025,t);g.gain.exponentialRampToValueAtTime(.001,t+.095);o.connect(g);g.connect(audio.destination);o.start();o.stop(t+.105)
+  }catch(_){}
+ }
+ function flyPart(part,origin){
+  if(!origin)return;const mesh=partModel(part,scene,.62);mesh.position.copy(origin);
+  fx.push({mesh,from:origin.clone(),age:0,duration:.48,kind:'part'});
+ }
+ function spark(origin){
+  if(!origin)return;
+  for(let i=0;i<3;i++){const mesh=box(scene,.06,.06,.06,mat(0xf9d478,.5,0xffc66b),origin.x,origin.y,origin.z);fx.push({mesh,from:origin.clone(),age:0,duration:.23+i*.045,kind:'spark',vx:(i-1)*1.7,vz:(i%2-.5)*1.8})}
+ }
+ function animateEffects(dt){
+  for(let i=fx.length-1;i>=0;i--){const e=fx[i];e.age+=dt;const t=Math.min(1,e.age/e.duration);
+   if(e.kind==='part'){e.mesh.position.set(e.from.x+(S.worldPos.x-e.from.x)*t,e.from.y+(1.2-e.from.y)*t+Math.sin(t*Math.PI)*.65,e.from.z+(S.worldPos.z-e.from.z)*t);e.mesh.rotation.y=t*Math.PI*2;e.mesh.scale.setScalar(.62*(1-.55*t))}
+   else{e.mesh.position.set(e.from.x+e.vx*t,e.from.y+Math.sin(t*Math.PI)*.6,e.from.z+e.vz*t);e.mesh.scale.setScalar(1-t)}
+   if(t>=1){scene.remove(e.mesh);fx.splice(i,1)}
+  }
+ }
+ function performGesture(kind,amount,id){
+  const w=currentWork();if(!workMode||!w||w.p.id!==id||w.op.kind!==kind||amount<=0)return false;
+  const origin=workTarget(),before=worldProgress,complete=worldGesture(kind,Math.min(1,amount),id);
+  if(complete){flyPart(w.p,origin);toolSound(kind,true);workGestureState=null}
+  else if(worldProgress>before){toolSound(kind);if((kind==='cut'||kind==='hammer')&&fx.length<16)spark(origin)}
+  return complete
+ }
+ function beginPartGesture(e){
+  if(!workMode)return false;
+  if(workGestureState)return true;
+  const w=currentWork(),center=projectedTarget();if(!w||!center)return true;
+  const dx=e.clientX-center.x,dy=e.clientY-center.y,r=Math.hypot(dx,dy);
+  if(r>Math.max(82,Math.min(112,renderer.domElement.clientWidth*.19))){toast('黄色い印の部品を操作しよう');return true}
+  e.preventDefault();renderer.domElement.setPointerCapture?.(e.pointerId);
+  workGestureState={pid:e.pointerId,id:w.p.id,kind:w.op.kind,cx:center.x,cy:center.y,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,angle:Math.atan2(dy,dx),radius:r,travel:0};return true
+ }
+ function movePartGesture(e){
+  if(!workMode)return false;const g=workGestureState;if(!g||e.pointerId!==g.pid)return true;
+  const x=e.clientX-g.cx,y=e.clientY-g.cy,r=Math.hypot(x,y),a=Math.atan2(y,x),dx=e.clientX-g.x,dy=e.clientY-g.y;let units=0;
+  if(g.kind==='turn'){const da=Math.atan2(Math.sin(a-g.angle),Math.cos(a-g.angle));if(r>=11&&g.radius>=11&&r<=135)units=Math.max(0,-da)/(Math.PI*2.1)}
+  else if(g.kind==='cut'&&Math.abs(dx)>Math.abs(dy)*.7&&Math.abs(y)<85){const d=Math.abs(e.clientX-g.startX);if(d>g.travel){units=(d-g.travel)/100;g.travel=d}}
+  else if(g.kind==='pull'){const d=Math.max(0,g.startY-e.clientY);if(d>g.travel){units=(d-g.travel)/95;g.travel=d}}
+  g.x=e.clientX;g.y=e.clientY;g.angle=a;g.radius=r;
+  if(units>0)performGesture(g.kind,Math.min(.45,units),g.id);return true
+ }
+ function endPartGesture(e,cancel=false){
+  if(!workMode&&!workGestureState)return false;
+  const g=workGestureState;if(g&&g.pid===e.pointerId){workGestureState=null;if(!cancel&&g.kind==='hammer'&&Math.hypot(e.clientX-g.startX,e.clientY-g.startY)<24)performGesture('hammer',1/3,g.id)}
+  return true
+ }
+ function assistWork(){const w=currentWork();if(w&&workMode)performGesture(w.op.kind,w.op.kind==='hammer'?1/3:.22,w.p.id)}
+ $('work-assist').onclick=assistWork;
+
  function stateUI(){
-  const g=worldGoal();$('stats').innerHTML='<div class="stat money"><small>コイン</small><b>◈ '+num(S.money)+'</b></div><div class="stat"><small>職人レベル</small><b>Lv.'+S.lv+'</b></div>';
+  syncFactoryLayout();if(workMode&&(!S.job||used()>=cap()||!nearWorld('bench')))endWork();const g=worldGoal();$('stats').innerHTML='<div class="stat money"><small>コイン</small><b>◈ '+num(S.money)+'</b></div><div class="stat"><small>職人レベル</small><b>Lv.'+S.lv+'</b></div>';
   missionUI(g);
-  renderInventory();refreshFacilities();
+  renderInventory();refreshFacilities();refreshBeltMeshes();
   updateBench();cargoUpdate();
   for(let i=0;i<D.length;i++){const u=S.lv>=D[i].level,j=junkGroups[i];j.g.visible=u;j.model.visible=u}updateWorldLabels();
   if(modalType)renderModal();updateNear(true)
@@ -204,8 +362,9 @@ async function init(){
   if(!S.job&&!S.carryJob&&used()<cap())D.forEach((d,i)=>{if(S.lv>=d.level&&S.money>=d.fee&&nearJunk(i)){const p=junkPosition(i);list.push({key:'junk',i,name:d.name,detail:(S.contract?.type===i?CONDITIONS[S.contract.condition].name+' ・ 受注報酬 ＋'+num(S.contract.reward)+' ・ ':'')+(d.fee?'仕入れ ◈ '+d.fee:'無料で拾える'),action:'拾う (E)',d:worldDistance(S.worldPos,p.x,p.z)})}});
   for(const [key,p] of Object.entries(WORLD_STATIONS))if(nearWorld(key)){
    let v={key,name:p.name,d:worldDistance(S.worldPos,p.x,p.z)};
-   if(key==='bench'){if(S.carryJob&&!S.job)Object.assign(v,{detail:'持っている廃品を台に置く',action:'廃品を置く (E)',kind:'install'});else if(S.job&&used()<cap()){const p=nextWorldPart();Object.assign(v,{detail:p?p.name+' · '+TOOLS[toolFor(p.kind)].name+' · '+S.job.done.length+'/'+allParts(S.job).length:'解体中',action:'分解（長押し E）',kind:'work'})}else Object.assign(v,{detail:S.job?'持ち物がいっぱい。部品置き場へ':'搬入口から廃品を運ぼう',action:'解体できない',disabled:true})}
+   if(key==='bench'){if(S.carryJob&&!S.job)Object.assign(v,{detail:'持っている廃品を台に置く',action:'廃品を置く (E)',kind:'install'});else if(S.job&&used()<cap()){const p=nextWorldPart();Object.assign(v,{detail:p?p.name+' · '+workOperation(p).name+' · '+S.job.done.length+'/'+allParts(S.job).length:'解体中',action:'分解する (E)',kind:'work'})}else Object.assign(v,{detail:S.job?'持ち物がいっぱい。部品置き場へ':'搬入口から廃品を運ぼう',action:'解体できない',disabled:true})}
    else if(key==='storage')Object.assign(v,{detail:S.tray.length?'部品 '+S.tray.length+' 個を保管':'持っている部品がありません',action:'部品を置く (E)',disabled:!S.tray.length});
+   else if(key==='belt')Object.assign(v,{detail:'搬送中 '+S.beltQueue.length+'/'+BELT_LIMIT+' 枠',action:'コンベアに載せる (E)',disabled:!S.tray.length||S.beltQueue.length>=BELT_LIMIT});
    else if(key==='shipping')Object.assign(v,{detail:'売却額 ◈ '+num(shippingValue()),action:'資源を出荷 (E)',disabled:shippingValue()<=0});
    else if(key==='shop')Object.assign(v,{detail:'持てる数・歩く速さ・工具を強化',action:'能力店を開く (E)'});
    else Object.assign(v,{detail:S.batch?'加工中：'+RECIPE[S.batch.i].name:'回収素材の加工・精製',action:'加工機を使う (E)'});
@@ -217,31 +376,49 @@ async function init(){
   return list.sort((a,b)=>{const pref=v=>match(v,arrivalFocus)?0:match(v,g)&&!v.disabled?1:2;return pref(a)-pref(b)||a.d-b.d})[0]||null
  }
  function updateNear(force=false){
-  nearAction=candidate();const n=nearAction,sig=n?[n.key,n.i,n.detail,n.action,n.disabled].join(':'):'none';
+  nearAction=candidate();if(workMode){const w=currentWork();$('nearby').hidden=false;$('near-name').textContent=w?w.op.name:'解体';$('near-detail').textContent=w?w.p.name+' · '+w.op.instruction:'';$('action-button').textContent='作業を終了 (E)';$('action-button').disabled=false;$('work-progress').style.display='block';$('work-progress').firstElementChild.style.width=(worldProgress*100)+'%';nearSig='';return}const n=nearAction,sig=n?[n.key,n.i,n.detail,n.action,n.disabled].join(':'):'none';
   if(force||sig!==nearSig){nearSig=sig;$('nearby').hidden=!n;$('near-name').textContent=n?n.name:'';$('near-detail').textContent=n?n.detail:'';$('action-button').textContent=n?n.action:'作業 (E)';$('action-button').disabled=!n||!!n.disabled}
   $('work-progress').style.display=n?.kind==='work'?'block':'none';$('work-progress').firstElementChild.style.width=(worldProgress*100)+'%'
  }
  function doAction(n){
+  if(workMode){endWork();return}
   if(!n||n.disabled||modalType)return;
   if(route)cancelRoute();
   if(n.key==='junk'){worldPickup(n.i);return}
-  if(n.key==='bench'){if(n.kind==='install')worldInstall();else if(n.kind==='work')held=true;return}
+  if(n.key==='bench'){if(n.kind==='install')worldInstall();else if(n.kind==='work')beginWork();return}
   if(n.key==='storage'){worldDeposit(selectedSlot&&selectedSlot!=='job'?selectedSlot:null);return}
+  if(n.key==='belt'){worldBeltDeposit(selectedSlot&&selectedSlot!=='job'?selectedSlot:null);return}
   if(n.key==='shipping'){worldSell();return}
   if(n.key==='shop'||n.key==='process')openModal(n.key)
  }
  function stopHold(){held=false;heldBy=null}
  const priceFacility=k=>Math.round((k==='station'?240:310)*Math.pow(1.75,S[k]-1));
- function openModal(type){modalType=type;if(type!=='travel')cancelRoute();stopHold();keys.clear();resetStick();$('modal-back').hidden=false;renderModal()}
+ function openModal(type){endWork();modalType=type;if(type!=='travel')cancelRoute();stopHold();keys.clear();resetStick();$('modal-back').hidden=false;renderModal()}
  function closeModal(){modalType=null;$('modal-back').hidden=true;stopHold();keys.clear();resetStick()}
+
+ function factoryLayoutHTML(){
+  const disabled=!!(S.job||S.carryJob||S.batch||S.beltQueue.length);
+  const names={bench:'解体台',storage:'部品置き場',process:'加工機',shipping:'出荷口',belt:'搬送コンベア'};
+  if(layoutSelected==='belt'&&!S.beltOwned)layoutSelected='bench';
+  const cards=Object.keys(BASE_LAYOUT).filter(k=>k!=='belt'||S.beltOwned).map(k=>'<button class="layout-choice '+(layoutSelected===k?'selected':'')+'" data-layout-select="'+k+'">'+names[k]+'</button>').join('');
+  const bays=BAYS.map((b,i)=>{const k=Object.keys(S.layout).find(n=>S.layout[n]===i&&(n!=='belt'||S.beltOwned));return '<button class="layout-bay '+(k===layoutSelected?'selected':'')+'" data-bay="'+i+'" style="grid-column:'+([2,3,2,3,1,2][i])+';grid-row:'+([1,1,3,3,2,2][i])+'" '+(disabled?'disabled':'')+'><small>区画 '+(i+1)+'</small><b>'+(k?names[k]:'空き')+'</b></button>'}).join('');
+  return '<div class="modal-kicker">工場の設計</div><h2>設備の配置を変える</h2><p>移したい設備を選び、床の区画を押す。ほかの設備がある場合は入れ替えます。搬入口と能力店は固定です。</p>'+(disabled?'<div class="contract-active">解体・加工・コンベア搬送を終えると配置変更できます。</div>':'')+'<h3>1. 設備を選ぶ</h3><div class="layout-choices">'+cards+'</div><h3>2. 移動先を選ぶ</h3><div class="layout-board"><div class="layout-fixed yard">搬入口（固定）</div>'+bays+'<div class="layout-fixed shop">能力店（固定）</div></div><p>6つの安全な設置区画。通路を確保したまま移動できます。</p><button data-layout-back>能力店に戻る</button>'
+ }
+ function vehicleShopHTML(){
+  const rows=Object.entries(TRANSPORT).map(([k,t])=>{const owned=k==='foot'||S.transport[k],active=S.transport.mode===k,locked=!owned&&S.lv<t.level,full=used()>S.capacity+t.bonus;return '<div class="vehicle-row"><div><b>'+t.name+(active?'（使用中）':'')+'</b><small>持ち物 '+(S.capacity+t.bonus)+' 枠 ・ 速度 '+Math.round(t.speed*100)+'%</small></div><button class="primary" data-vehicle="'+k+'" '+(active||locked||full||(!owned&&S.money<t.price)?'disabled':'')+'>'+(active?'使用中':locked?'Lv.'+t.level:full?'荷物を降ろす':owned?'切り替え':'購入 ◈ '+num(t.price))+'</button></div>'}).join('');
+  return '<h3>運搬設備</h3><div class="vehicle-shop">'+rows+'</div><h3>工場のレイアウト</h3><p>自分が運びやすい工場に並べ替えよう。</p><button class="primary" data-layout-open>設備を配置する</button><div class="vehicle-row"><div><b>搬送コンベア</b><small>自分で載せた部品を置き場へ搬送。最大8部品。</small></div><button class="primary" data-buy-belt '+(S.beltOwned||S.lv<BELT_LEVEL||S.money<BELT_PRICE?'disabled':'')+'>'+(S.beltOwned?'購入済み':S.lv<BELT_LEVEL?'Lv.'+BELT_LEVEL:'購入 ◈ '+num(BELT_PRICE))+'</button></div>'
+ }
+
  function renderModal(){
   const row=(title,detail,btn)=>'<div class="modal-row"><div><b>'+title+'</b><small>'+detail+'</small></div>'+btn+'</div>';
   const button=(attr,label,disabled=false)=>'<button class="primary" '+attr+' '+(disabled?'disabled':'')+'>'+label+'</button>';
   let h='';
-  if(modalType==='travel'){
+  if(modalType==='layout'){
+   h=factoryLayoutHTML();
+  }else if(modalType==='travel'){
    h=travelMenuHTML();
   }else if(modalType==='shop'){
-   h='<div class="modal-kicker">PLAYER UPGRADE / 能力店</div><h2>自分を強化</h2><p>所持金 ◈ '+num(S.money)+' ・ 工場での作業を効率化しよう。</p><div class="modal-grid">'+[['capacity','持てる数',cap()+' 枠',(cap()+1)+' 枠'],['speed','歩く速さ',Math.round((1+(S.speed-1)*.18)*100)+'%',Math.round((1+S.speed*.18)*100)+'%']].map(([k,n,a,b])=>'<div class="ability"><small>Lv.'+S[k]+'</small><h3>'+n+'</h3><strong>'+a+'</strong><p>次：'+(S[k]>=20?'最大':b)+'</p>'+button('data-up="'+k+'"','強化 ◈ '+num(abilityPrice(k)),S[k]>=20||S.money<abilityPrice(k))+'</div>').join('')+'</div><h3>工具の強化・修理</h3>'+Object.keys(TOOLS).map(k=>row(TOOLS[k].name,'Lv.'+S.tools[k].lv+(k==='hand'?'':' ・ 耐久 '+S.tools[k].wear+'%'),'<div class="row-actions">'+button('data-up="'+k+'"','強化 ◈ '+num(upgradePrice(k)),S.tools[k].lv>=20||S.money<upgradePrice(k))+(k==='hand'?'':button('data-repair="'+k+'"','修理 ◈ '+num(repairPrice(k)),S.tools[k].wear===100||S.money<repairPrice(k)))+'</div>')).join('')+'<h3>工場設備</h3>'+[['station','加工速度'],['market','買取価格']].map(([k,n])=>row(n,'Lv.'+S[k],button('data-up="'+k+'"','強化 ◈ '+num(priceFacility(k)),S[k]>=20||S.money<priceFacility(k)))).join('')+'<h3>工場を拡張する</h3>'+Object.entries(FACILITIES).map(([k,f])=>row(f.name,'Lv.'+S[k]+' ・ '+f.desc,button('data-up="'+k+'"','強化 ◈ '+num(facilityPrice(k)),S[k]>=12||S.money<facilityPrice(k)))).join('')
+   h='<div class="modal-kicker">PLAYER UPGRADE / 能力店</div><h2>自分を強化</h2><p>所持金 ◈ '+num(S.money)+' ・ 工場での作業を効率化しよう。</p><div class="modal-grid">'+[['capacity','手持ちの枠',S.capacity+' 枠',(S.capacity+1)+' 枠'],['speed','歩く速さ',Math.round((1+(S.speed-1)*.18)*100)+'%',Math.round((1+S.speed*.18)*100)+'%']].map(([k,n,a,b])=>'<div class="ability"><small>Lv.'+S[k]+'</small><h3>'+n+'</h3><strong>'+a+'</strong><p>次：'+(S[k]>=20?'最大':b)+'</p>'+button('data-up="'+k+'"','強化 ◈ '+num(abilityPrice(k)),S[k]>=20||S.money<abilityPrice(k))+'</div>').join('')+ '</div>'+vehicleShopHTML()+'<h3>工具の強化・修理</h3>'+Object.keys(TOOLS).map(k=>row(TOOLS[k].name,'Lv.'+S.tools[k].lv+(k==='hand'?'':' ・ 耐久 '+S.tools[k].wear+'%'),'<div class="row-actions">'+button('data-up="'+k+'"','強化 ◈ '+num(upgradePrice(k)),S.tools[k].lv>=20||S.money<upgradePrice(k))+(k==='hand'?'':button('data-repair="'+k+'"','修理 ◈ '+num(repairPrice(k)),S.tools[k].wear===100||S.money<repairPrice(k)))+'</div>')).join('')+'<h3>工場設備</h3>'+[['station','加工速度'],['market','買取価格']].map(([k,n])=>row(n,'Lv.'+S[k],button('data-up="'+k+'"','強化 ◈ '+num(priceFacility(k)),S[k]>=20||S.money<priceFacility(k)))).join('')+'<h3>工場を拡張する</h3>'+Object.entries(FACILITIES).map(([k,f])=>row(f.name,'Lv.'+S[k]+' ・ '+f.desc,button('data-up="'+k+'"','強化 ◈ '+num(facilityPrice(k)),S[k]>=12||S.money<facilityPrice(k)))).join('')
   }else if(modalType==='process'){
    h='<div class="modal-kicker">工場 / 加工機</div><h2>素材を加工する</h2><p>開始後は機械が動くので、解体や運搬に戻れる。加工に使う素材は出荷されない。</p>'+(S.batch?'<div class="contract-active">加工中：'+RECIPE[S.batch.i].name+' · 残り '+Math.ceil(S.batch.remaining)+' 秒</div>':'')+RECIPE.map((r,i)=>row(r.name,MAT[r.input].name+' '+availableStock(r.input)+'/'+r.n+' → '+MAT[r.out].name+' ×'+r.m+' ・ 約 '+Math.ceil(Math.max(2,(r.steps-(S.process[i]||0))*1.6/S.station))+' 秒',button('data-process="'+i+'"',S.lv<r.level?'Lv.'+r.level:S.batch?'稼働中':'加工開始',!!S.batch||S.lv<r.level||availableStock(r.input)<r.n))).join('')
   }else if(modalType==='orders'){
@@ -255,7 +432,7 @@ async function init(){
  }
  $('modal-close').onclick=closeModal;$('modal-back').addEventListener('click',e=>{if(e.target===$('modal-back'))closeModal()});
  $('modal-content').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
-  if(d.travel!==undefined){const dest=makeDestination(d.travel,d.junkType===undefined?undefined:Number(d.junkType));closeModal();if(dest)startRoute(dest)}else if(d.travelStop!==undefined){cancelRoute();closeModal()}else if(d.contract!==undefined){if(worldAcceptContract(Number(d.contract)))closeModal()}else if(d.contractCancel!==undefined)worldCancelContract();else if(d.up)worldUpgrade(d.up);else if(d.repair)worldRepair(d.repair);else if(d.process!==undefined){if(worldProcess(Number(d.process)))closeModal()}else if(d.order)worldClaim(d.order);else if(d.renew!==undefined)worldRenew();else if(d.sound!==undefined){S.sound=!S.sound;notify('効果音 '+(S.sound?'ON':'OFF'))}else if(d.camera!==undefined){yaw=0;pitch=.88;distance=14.5;closeModal()}else if(d.copy!==undefined){const t=$('save-export');t.select();if(navigator.clipboard)navigator.clipboard.writeText(t.value).then(()=>toast('コピーした')).catch(()=>toast('選択したコードをコピーしてね'));else{try{document.execCommand('copy');toast('コピーした')}catch(_){toast('選択したコードをコピーしてね')}}}
+  if(d.vehicle){worldVehicle(d.vehicle)}else if(d.buyBelt!==undefined){worldBuyBelt()}else if(d.layoutOpen!==undefined){openModal('layout')}else if(d.layoutBack!==undefined){openModal('shop')}else if(d.layoutSelect){layoutSelected=d.layoutSelect;renderModal()}else if(d.bay!==undefined){if(!worldRelocate(layoutSelected,Number(d.bay)))toast('作業を終えてから配置しよう')}else if(d.travel!==undefined){const dest=makeDestination(d.travel,d.junkType===undefined?undefined:Number(d.junkType));closeModal();if(dest)startRoute(dest)}else if(d.travelStop!==undefined){cancelRoute();closeModal()}else if(d.contract!==undefined){if(worldAcceptContract(Number(d.contract)))closeModal()}else if(d.contractCancel!==undefined)worldCancelContract();else if(d.up)worldUpgrade(d.up);else if(d.repair)worldRepair(d.repair);else if(d.process!==undefined){if(worldProcess(Number(d.process)))closeModal()}else if(d.order)worldClaim(d.order);else if(d.renew!==undefined)worldRenew();else if(d.sound!==undefined){S.sound=!S.sound;notify('効果音 '+(S.sound?'ON':'OFF'))}else if(d.camera!==undefined){yaw=0;pitch=.88;distance=14.5;closeModal()}else if(d.copy!==undefined){const t=$('save-export');t.select();if(navigator.clipboard)navigator.clipboard.writeText(t.value).then(()=>toast('コピーした')).catch(()=>toast('選択したコードをコピーしてね'));else{try{document.execCommand('copy');toast('コピーした')}catch(_){toast('選択したコードをコピーしてね')}}}
   else if(d.import!==undefined){try{const code=$('save-import').value;if(confirm('引き継ぎデータに切り替える？')){worldImport(code);closeModal()}}catch(error){toast(error.message)}}else if(d.reset!==undefined&&confirm('すべての進行を消して最初からやり直す？')){worldReset();closeModal()}
  });
  $('travel-menu').onclick=()=>openModal('travel');$('orders-button').onclick=()=>openModal('orders');$('settings-button').onclick=()=>openModal('settings');$('map-toggle').onclick=()=>{const m=$('minimap');m.hidden=!m.hidden;$('map-toggle').setAttribute('aria-expanded',String(!m.hidden));$('map-toggle').classList.toggle('active',!m.hidden)};
@@ -268,35 +445,36 @@ async function init(){
  $('action-button').addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();heldBy=e.pointerId;try{$('action-button').setPointerCapture(e.pointerId)}catch(_){}doAction(nearAction)});
  for(const n of ['pointerup','pointercancel','lostpointercapture'])$('action-button').addEventListener(n,()=>stopHold());
  $('action-button').addEventListener('click',e=>{if(e.detail===0)doAction(nearAction)});
- window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(modalType)closeModal();else if(route)cancelRoute();return}if(modalType||e.target.closest?.('input,textarea'))return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','e'].includes(k)){e.preventDefault();keys.add(k);if(k==='e'&&!e.repeat)doAction(nearAction);else if(k!=='e'){if(route)cancelRoute();arrivalFocus=null}}});
+ window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(modalType)closeModal();else if(workMode)endWork();else if(route)cancelRoute();return}if(workMode&&e.code==='Space'&&!e.repeat&&!modalType){e.preventDefault();assistWork();return}if(modalType||e.target.closest?.('input,textarea'))return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','e'].includes(k)){e.preventDefault();keys.add(k);if(k==='e'&&!e.repeat)doAction(nearAction);else if(k!=='e'){if(route)cancelRoute();arrivalFocus=null}}});
  window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys.delete(k);if(k==='e')stopHold()});
- window.addEventListener('blur',()=>{keys.clear();stopHold();resetStick();cancelRoute()});
+ window.addEventListener('blur',()=>{keys.clear();stopHold();resetStick();cancelRoute();workGestureState=null});
  $('zoom-in').onclick=()=>distance=Math.max(8,distance-2);$('zoom-out').onclick=()=>distance=Math.min(24,distance+2);
  const raycaster=new THREE.Raycaster(),mouse=new THREE.Vector2(),canvas=renderer.domElement;
  function rayHit(x,y){const r=canvas.getBoundingClientRect();mouse.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);raycaster.setFromCamera(mouse,camera);const hits=raycaster.intersectObjects(targets.filter(g=>g.visible),true);for(const hit of hits){let o=hit.object;while(o&&!o.userData.hit)o=o.parent;if(o?.userData.hit)return o.userData.hit}return null}
  let camPointer=null,startX=0,startY=0,lastX=0,lastY=0,moved=false;
- canvas.addEventListener('pointerdown',e=>{if(modalType||e.button!==0)return;camPointer=e.pointerId;startX=lastX=e.clientX;startY=lastY=e.clientY;moved=false;canvas.setPointerCapture(e.pointerId)});
- canvas.addEventListener('pointermove',e=>{if(e.pointerId!==camPointer)return;if(Math.hypot(e.clientX-startX,e.clientY-startY)>6)moved=true;if(moved){yaw-=(e.clientX-lastX)*.006;pitch=clamp(pitch+(e.clientY-lastY)*.004,.58,1.35)}lastX=e.clientX;lastY=e.clientY});
- canvas.addEventListener('pointerup',e=>{if(e.pointerId!==camPointer)return;camPointer=null;if(moved)return;const hit=rayHit(e.clientX,e.clientY);if(!hit)return;if(hit.key==='junk'){
+ canvas.addEventListener('pointerdown',e=>{if(modalType||e.button!==0)return;if(beginPartGesture(e))return;camPointer=e.pointerId;startX=lastX=e.clientX;startY=lastY=e.clientY;moved=false;canvas.setPointerCapture(e.pointerId)});
+ canvas.addEventListener('pointermove',e=>{if(movePartGesture(e))return;if(e.pointerId!==camPointer)return;if(Math.hypot(e.clientX-startX,e.clientY-startY)>6)moved=true;if(moved){yaw-=(e.clientX-lastX)*.006;pitch=clamp(pitch+(e.clientY-lastY)*.004,.58,1.35)}lastX=e.clientX;lastY=e.clientY});
+ canvas.addEventListener('pointerup',e=>{if(endPartGesture(e))return;if(e.pointerId!==camPointer)return;camPointer=null;if(moved)return;const hit=rayHit(e.clientX,e.clientY);if(!hit)return;if(hit.key==='junk'){
    if(!nearJunk(hit.i)){const dest=makeDestination('junk',hit.i);if(dest)startRoute(dest);return}
    if(route)cancelRoute();arrivalFocus=makeDestination('junk',hit.i);
    if(!worldPickup(hit.i)){toast(S.lv<D[hit.i].level?'Lv.'+D[hit.i].level+' で解放':'解体中、持ち物がいっぱい、または残高不足');sound('bad')}return
   }
   if(!nearWorld(hit.key)){const dest=makeDestination(hit.key);if(dest)startRoute(dest);return}
   if(route)cancelRoute();arrivalFocus=makeDestination(hit.key);
-  if(hit.key==='bench'){if(S.carryJob)worldInstall();else if(S.job&&used()<cap()){worldWork(.22);toast('分解ボタンまたは E を長押し')}else toast(S.job?'部品を置き場へ運ぼう':'搬入口で廃品を拾おう')}
-  else if(hit.key==='storage')worldDeposit(selectedSlot&&selectedSlot!=='job'?selectedSlot:null);else if(hit.key==='shipping')worldSell();else openModal(hit.key)
- });canvas.addEventListener('pointercancel',()=>camPointer=null);canvas.addEventListener('wheel',e=>{e.preventDefault();distance=clamp(distance+e.deltaY*.013,8,24)},{passive:false});
+  if(hit.key==='bench'){if(S.carryJob)worldInstall();else if(S.job&&used()<cap()){beginWork()}else toast(S.job?'部品を置き場へ運ぼう':'搬入口で廃品を拾おう')}
+  else if(hit.key==='storage')worldDeposit(selectedSlot&&selectedSlot!=='job'?selectedSlot:null);else if(hit.key==='belt')worldBeltDeposit(selectedSlot&&selectedSlot!=='job'?selectedSlot:null);else if(hit.key==='shipping')worldSell();else openModal(hit.key)
+ });canvas.addEventListener('pointercancel',e=>{endPartGesture(e,true);camPointer=null});canvas.addEventListener('lostpointercapture',e=>{if(workGestureState?.pid===e.pointerId)endPartGesture(e,true);if(camPointer===e.pointerId)camPointer=null});canvas.addEventListener('wheel',e=>{e.preventDefault();distance=clamp(distance+e.deltaY*.013,8,24)},{passive:false});
  // Drag a hotbar item onto the nearby machine; tap still selects it.
  let slotDrag=null;
  $('hotbar').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-slot]');if(b)slotDrag={id:b.dataset.slot,pid:e.pointerId,x:e.clientX,y:e.clientY}});
- document.addEventListener('pointerup',e=>{if(!slotDrag||slotDrag.pid!==e.pointerId)return;const d=slotDrag;slotDrag=null;if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<18)return;const hit=rayHit(e.clientX,e.clientY);if(d.id==='job'&&hit?.key==='bench'){if(!worldInstall())toast('解体台の近くまで歩こう')}else if(d.id!=='job'&&hit?.key==='storage'){if(!worldDeposit(d.id))toast('置き場まで歩いて運ぼう')}});
+ document.addEventListener('pointerup',e=>{if(!slotDrag||slotDrag.pid!==e.pointerId)return;const d=slotDrag;slotDrag=null;if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<18)return;const hit=rayHit(e.clientX,e.clientY);if(d.id==='job'&&hit?.key==='bench'){if(!worldInstall())toast('解体台の近くまで歩こう')}else if(d.id!=='job'&&hit?.key==='storage'){if(!worldDeposit(d.id))toast('置き場まで歩いて運ぼう')}else if(d.id!=='job'&&hit?.key==='belt'){if(!worldBeltDeposit(d.id))toast('コンベアに近づこう・空き枠を確認してね')}});
  document.addEventListener('pointercancel',()=>slotDrag=null);
- function canWalk(x,z){return !obstacles.some(o=>Math.abs(x-o.x)<o.w/2+.25&&Math.abs(z-o.z)<o.d/2+.25)}
+ const walkClearance=()=>S.transport.mode==='foot'?.25:S.transport.mode==='cart'?.43:.55;
+ function canWalk(x,z){const r=walkClearance();return !obstacles.some(o=>o.active&&Math.abs(x-o.x)<o.w/2+r&&Math.abs(z-o.z)<o.d/2+r)}
 
  // A destination is independent of the recommended task. Moving never performs work automatically.
  let route=null,routeDestination=null,arrivalFocus=null;
- const TRAVEL_INFO={junk:'廃品を拾う',bench:'廃品を置く・分解する',storage:'部品を保管する',shop:'能力・工具を強化する',process:'素材を加工する',shipping:'素材を売却する'};
+ const TRAVEL_INFO={junk:'廃品を拾う',bench:'廃品を置く・分解する',storage:'部品を保管する',shop:'能力・工具を強化する',process:'素材を加工する',shipping:'素材を売却する',belt:'部品を置き場へ搬送する'};
  const TRAVEL_ORDER=['junk','bench','storage','process','shipping','shop'];
  function recommendedJunk(){
   const g=worldGoal();if(g.key==='junk')return g.type||0;
@@ -326,8 +504,8 @@ async function init(){
   if(!canWalk(b.x,b.z))return false;
   // Exact continuous segment/rectangle intersection, including narrow corners.
   for(const o of obstacles){
-   let lo=0,hi=1,hit=true;
-   for(const [v,d,c,r] of [[a.x,b.x-a.x,o.x,o.w/2+.25],[a.z,b.z-a.z,o.z,o.d/2+.25]]){
+   if(!o.active)continue;const clearance=walkClearance();let lo=0,hi=1,hit=true;
+   for(const [v,d,c,r] of [[a.x,b.x-a.x,o.x,o.w/2+clearance],[a.z,b.z-a.z,o.z,o.d/2+clearance]]){
     const low=c-r+1e-8,high=c+r-1e-8;
     if(Math.abs(d)<1e-12){if(v<low||v>high){hit=false;break}}
     else{const t0=(low-v)/d,t1=(high-v)/d;lo=Math.max(lo,Math.min(t0,t1));hi=Math.min(hi,Math.max(t0,t1));if(lo>hi){hit=false;break}}
@@ -372,7 +550,7 @@ async function init(){
   cancelRoute();arrivalFocus=dest;save();updateNear(true);updateGuidance();toast(dest.name+'に到着！ 作業は自分で行おう','good')
  }
  function startRoute(dest){
-  if(modalType||!dest)return false;cancelRoute();arrivalFocus=null;
+  if(modalType||!dest)return false;endWork();cancelRoute();arrivalFocus=null;
   if(destinationInRange(dest)){arrive(dest);return true}
   const points=findRoute(S.worldPos,dest.point,dest.radius);
   if(!points?.length){toast('通路から手動で近づこう');return false}
@@ -399,7 +577,7 @@ async function init(){
  function travelMenuHTML(){
   const g=goalDestination(),current=routeDestination;
   const dist=d=>Math.ceil(Math.hypot(S.worldPos.x-d.point.x,S.worldPos.z-d.point.z));
-  const list=TRAVEL_ORDER.map(k=>{
+  const list=(S.beltOwned?[...TRAVEL_ORDER,'belt']:TRAVEL_ORDER).map(k=>{
    const d=makeDestination(k),recommended=d.key===g?.key&&(d.key!=='junk'||d.type===g.type);
    return '<button class="travel-choice '+(recommended?'recommended':'')+'" data-travel="'+k+'" '+(k==='junk'?'data-junk-type="'+d.type+'"':'')+'><span><b>'+d.name+'</b><small>'+esc(d.detail)+'</small></span><span class="travel-distance">'+(recommended?'<em>次の作業</em>':'')+(destinationInRange(d)?'近くにいます':dist(d)+' m')+' <span>›</span></span></button>'
   }).join('');
@@ -411,21 +589,26 @@ async function init(){
   if(modalType)return false;
   let f=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)-sy;
   let r=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)+sx;
-  const len=Math.hypot(f,r);if(len<.05){const auto=routeMove(dt);return auto===true}if(route)cancelRoute();arrivalFocus=null;if(len>1){f/=len;r/=len}
+  const len=Math.hypot(f,r);if(len<.05){const auto=routeMove(dt);return auto===true}if(workMode)endWork();if(route)cancelRoute();arrivalFocus=null;if(len>1){f/=len;r/=len}
   const dx=-Math.sin(yaw)*f+Math.cos(yaw)*r,dz=-Math.cos(yaw)*f-Math.sin(yaw)*r;const speed=walkingSpeed(),x=clamp(S.worldPos.x+dx*speed*dt,-15.3,15.3),z=clamp(S.worldPos.z+dz*speed*dt,-11.3,11.3);
-  let nx=S.worldPos.x,nz=S.worldPos.z;if(canWalk(x,nz))nx=x;if(canWalk(nx,z))nz=z;worldPosition(nx,nz);player.rotation.y=Math.atan2(dx,dz);return true
+  let nx=S.worldPos.x,nz=S.worldPos.z;if(segmentClear({x:nx,z:nz},{x,z:nz}))nx=x;if(segmentClear({x:nx,z:nz},{x:nx,z}))nz=z;worldPosition(nx,nz);player.rotation.y=Math.atan2(dx,dz);return true
  }
  const follow=new THREE.Vector3(S.worldPos.x,.7,S.worldPos.z),camTarget=new THREE.Vector3(),camOffset=new THREE.Vector3();
- function cameraUpdate(dt){camTarget.set(S.worldPos.x,.7,S.worldPos.z);follow.lerp(camTarget,1-Math.exp(-dt*11));camOffset.set(Math.sin(yaw)*Math.cos(pitch)*distance,Math.sin(pitch)*distance+1.1,Math.cos(yaw)*Math.cos(pitch)*distance);camera.position.copy(follow).add(camOffset);camera.lookAt(follow)}
+ function cameraUpdate(dt){
+  const b=WORLD_STATIONS.bench,workDistance=Math.max(5.8,4.8/Math.max(.35,camera.aspect));
+  if(workMode)camTarget.set(b.x,1.55,b.z);else camTarget.set(S.worldPos.x,.7,S.worldPos.z);
+  follow.lerp(camTarget,1-Math.exp(-dt*13));const a=workMode?1.13:pitch,d=workMode?workDistance:distance,angle=workMode?0:yaw;
+  camOffset.set(Math.sin(angle)*Math.cos(a)*d,Math.sin(a)*d+(workMode?0:1.1),Math.cos(angle)*Math.cos(a)*d);camera.position.copy(follow).add(camOffset);camera.lookAt(follow);camera.updateMatrixWorld()
+ }
  let last=0,uiTime=0,saveTime=0;
  function frame(t){requestAnimationFrame(frame);const dt=last?Math.min(.05,(t-last)/1000):.016;last=t;
-  if(!modalType||modalType==='process')tickBatch(dt);
+  if(!modalType||modalType==='process'){tickBatch(dt);tickBelt(dt)}
   const moving=move(dt);player.position.set(S.worldPos.x,0,S.worldPos.z);
   walkTime+=dt*10;for(let i=0;i<2;i++){const swing=moving?Math.sin(walkTime+i*Math.PI):0;legs[i].rotation.x=THREE.MathUtils.lerp(legs[i].rotation.x,swing*.58,.28);arms[i].rotation.x=THREE.MathUtils.lerp(arms[i].rotation.x,swing*-.36,.28)}
-  if(held&&!modalType){if(!nearWorld('bench')||!S.job||used()>=cap()){stopHold()}else{const before=worldProgress,complete=worldWork(dt);if(highlight){highlight.rotation.y+=dt*4;highlight.position.y=Math.sin(t/100)*.025+worldProgress*.11}if(complete||worldProgress<before){if(used()>=cap()||!S.job)stopHold()}}}
+  animateBelt(dt);animateEffects(dt);goalRing.visible=!workMode;
   const target=routeDestination?.point||getGoal(),p=S.worldPos,marker=route?.[route.length-1]||target;goalRing.position.set(marker.x,.07,marker.z);goalRing.material.opacity=.5+.27*Math.sin(t/250);
-  cameraUpdate(dt);
-  uiTime+=dt;saveTime+=dt;if(uiTime>.085){uiTime=0;updateNear();updateWorldLabels();updateBatchIndicator();updateGuidance();$('walk-to-goal').disabled=!route&&goalReady();$('mini-dot').style.left=((p.x+16)/32*100)+'%';$('mini-dot').style.top=((p.z+12)/24*100)+'%';const dx=target.x-p.x,dz=target.z-p.z;const side=dx*Math.cos(yaw)-dz*Math.sin(yaw),front=-dx*Math.sin(yaw)-dz*Math.cos(yaw);const arrow=Math.abs(side)>Math.abs(front)?(side>0?'→':'←'):(front>0?'↑':'↓');const status=$('goal-direction');status.classList.toggle('auto-walking',!!routeDestination);status.textContent=routeDestination?'自動移動中：'+routeDestination.name+' · 残り '+Math.ceil(remainingRoute())+' m':goalReady()?'作業場所に到着！':arrivalFocus&&destinationInRange(arrivalFocus)?'到着：'+arrivalFocus.name+' ／ 次の作業は案内を確認':arrow+' 目標まで 約 '+Math.ceil(Math.hypot(dx,dz))+' m';if(route)redrawRoute()}
+  cameraUpdate(dt);updateWorkVisual(t);
+  uiTime+=dt;saveTime+=dt;if(uiTime>.085){uiTime=0;updateNear();updateWorldLabels();updateBatchIndicator();updateGuidance();$('walk-to-goal').disabled=workMode||(!route&&goalReady());$('mini-dot').style.left=((p.x+16)/32*100)+'%';$('mini-dot').style.top=((p.z+12)/24*100)+'%';const dx=target.x-p.x,dz=target.z-p.z;const side=dx*Math.cos(yaw)-dz*Math.sin(yaw),front=-dx*Math.sin(yaw)-dz*Math.cos(yaw);const arrow=Math.abs(side)>Math.abs(front)?(side>0?'→':'←'):(front>0?'↑':'↓');const status=$('goal-direction');status.classList.toggle('auto-walking',!!routeDestination);status.textContent=routeDestination?'自動移動中：'+routeDestination.name+' · 残り '+Math.ceil(remainingRoute())+' m':goalReady()?'作業場所に到着！':arrivalFocus&&destinationInRange(arrivalFocus)?'到着：'+arrivalFocus.name+' ／ 次の作業は案内を確認':arrow+' 目標まで 約 '+Math.ceil(Math.hypot(dx,dz))+' m';if(route)redrawRoute()}
   if(saveTime>3){saveTime=0;save()}
   renderer.render(scene,camera)
  }
