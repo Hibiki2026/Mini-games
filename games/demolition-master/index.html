@@ -10,7 +10,7 @@
 #detonate{width:100%;background:#ed352b;color:white;border:2px solid #ffb2a0;border-radius:11px;font-size:19px;font-weight:900;padding:13px 10px;min-height:54px;box-shadow:0 4px 0 #7b201b;touch-action:manipulation}
 #detonate:disabled{background:#344957;border-color:#56707d;box-shadow:none;color:#aebfc8;cursor:default;opacity:1}
 #bomb-guide{font-size:11px;margin-top:7px;color:#d2e6ed;line-height:1.35}#controls{display:none;position:absolute;left:8px;bottom:55px;gap:5px}#controls button{background:#203f56c8;min-width:42px}#loading{position:absolute;inset:0;display:grid;place-items:center;background:#0d1923;z-index:9;padding:16px;text-align:center}label{font-size:13px;color:#c6dde9;display:block;margin:10px 0 4px}select{width:100%}#stats{font-size:13px;line-height:1.7}#stats strong{color:#ffc573}#help{font-size:12px;color:#a9c3d5;padding:4px 10px}@media(max-width:720px){header{padding:7px 8px;gap:7px}header b{font-size:15px}header small{font-size:11px}aside{width:162px;max-width:43vw;padding:7px}#camera-tools{left:5px;gap:4px}#camera-tools button{min-width:66px;padding:8px 5px;font-size:11px}#bomb-panel{right:7px;bottom:55px;max-width:60%;min-width:160px;padding:7px}#detonate{font-size:16px;min-height:47px;padding:8px}#bomb-label{font-size:12px}#bomb-guide{font-size:10px}#tools{grid-template-columns:1fr}#tools button{padding:6px 3px}#hud{left:5px;top:6px;padding:7px;font-size:11px;max-width:200px}#hud strong{font-size:13px}#controls{display:flex}#help{display:none}#target{font-size:11px;bottom:5px}}
-</style></head><body><div id="app"><header><b>🏗️ ビル解体マスター</b><small>壊して、分別して、会社を育てる</small><span id="money">資金 ¥0</span><span id="company">会社 Lv.1</span></header><div id="main"><div id="view"><div id="loading">3D現場を準備中…</div><div id="hud"><strong id="mission">物置解体</strong><div id="status">部材を選んで長押しで解体</div><div id="progress"><div id="bar"></div></div><div id="counts"></div></div><div id="toast"></div><div id="camera-tools"><button type="button" id="camera-top" title="建物の上を見る">⬆ 上を見る</button><button type="button" id="camera-all" title="建物全体を表示">▣ 全体</button><button type="button" id="camera-low" title="低い場所を見る">⬇ 下を見る</button></div><div id="bomb-panel" hidden><div id="bomb-label">🧲 粘着爆弾　設置：0個</div><button type="button" id="detonate" disabled>💥 起爆する</button><div id="bomb-guide">建物をタップして投げる → くっついたら起爆</div></div><div id="target">🔨 タップで叩く ｜ 🌀 長押しで穴あけ ｜ 💣 指を離して投げる</div><div id="controls"><button id="left">◀</button><button id="up">▲</button><button id="down">▼</button><button id="right">▶</button></div></div><aside><h3>現在の現場</h3><p id="stage-info"></p><p id="next-preview"></p><h3>道具</h3><div id="tools"></div><h3>作業</h3><div class="actions"><button id="recycle">🧹 がれきを回収・売却</button><button id="highlight">🔍 支持部材を表示</button><button id="focus">🎯 建物を正面から見る</button><button id="nextstage" hidden>➡ 次の現場へ</button><button id="newsite">↻ 現場をやり直す</button><button id="resetall">⚠️ 最初から始める</button><button id="save">💾 保存する</button></div><h3>会社と現場</h3><div id="stats"></div><p>支持されている柱・梁・床は互いにつながっている。柱を破壊すると上部が支持を失い、落下して下層を砕く。破片は一つずつ物理更新され、粉じんとともに地面に残る。</p><p id="help">PC: 空いている場所をドラッグで視点回転、右ドラッグで視点移動、ホイールでズーム、WASDで平行移動、Q/Eで高さ移動。iPad: 2本指の中心を見たい場所に置いて、指を広げるとその場所へズーム。指を閉じると全体へ戻る。2本指の移動でカメラ平行移動。左の「上を見る」「全体」「下を見る」も利用できる。</p></aside></div></div>
+</style></head><body><div id="app"><header><b>🏗️ ビル解体マスター</b><small>壊して、分別して、会社を育てる</small><span id="money">資金 ¥0</span><span id="company">会社 Lv.1</span></header><div id="main"><div id="view"><div id="loading">3D現場を準備中…</div><div id="hud"><strong id="mission">物置解体</strong><div id="status">部材を選んで長押しで解体</div><div id="progress"><div id="bar"></div></div><div id="counts"></div></div><div id="toast"></div><div id="camera-tools"><button type="button" id="camera-top" title="建物の上を見る">⬆ 上を見る</button><button type="button" id="camera-all" title="建物全体を表示">▣ 全体</button><button type="button" id="camera-low" title="低い場所を見る">⬇ 下を見る</button></div><div id="bomb-panel" hidden><div id="bomb-label">🧲 粘着爆弾　設置：0個</div><button type="button" id="detonate" disabled>💥 起爆する</button><div id="bomb-guide">建物をタップして投げる → くっついたら起爆</div></div><div id="target">🔨 タップで叩く ｜ 🌀 長押しで穴あけ ｜ 💣 指を離して投げる</div><div id="controls"><button id="left">◀</button><button id="up">▲</button><button id="down">▼</button><button id="right">▶</button></div></div><aside><h3>現在の現場</h3><p id="stage-info"></p><p id="next-preview"></p><h3>道具</h3><div id="tools"></div><h3>作業</h3><div class="actions"><button id="recycle">🧹 がれきを回収・売却</button><button id="highlight">🔍 支持部材を表示</button><button id="focus">🎯 建物を正面から見る</button><button id="nextstage" hidden>➡ 次の現場へ</button><button id="newsite">↻ 現場をやり直す</button><button id="resetall">⚠️ 最初から始める</button><button id="save">💾 保存する</button></div><h3>会社と現場</h3><div id="stats"></div><p>支持されている柱・梁・床は互いにつながっている。柱を破壊すると上部が支持を失い、落下して下層を砕く。破片は一つずつ物理更新され、粉じんとともに地面に残る。</p><p id="help">PC: 空いている場所をドラッグで視点回転、右ドラッグで視点移動、ホイールでズーム、WASDで平行移動、Q/Eで高さ移動。iPad: 2本指の中心を見たい場所に置いて、指を広げるとその場所へズーム。指を閉じると全体へ戻る。近づきすぎて建物が消えないよう最小距離で止まる。2本指の移動でカメラ平行移動。左の「上を見る」「全体」「下を見る」も利用できる。</p></aside></div></div>
 <script>
 window.addEventListener('error',function(e){const n=document.getElementById('loading');if(n){n.textContent='3D現場の起動に失敗しました。再読み込みしてね。';n.style.color='#ffbe95';}},true);
 setTimeout(function(){const n=document.getElementById('loading');if(n){n.innerHTML='3D現場の読み込みに失敗しました。<button onclick="location.reload()">再読み込み</button>';n.style.color='#ffbe95';}},12000);
@@ -57,7 +57,7 @@ save.unlocked=Math.max(0,Number.isSafeInteger(save.unlocked)?save.unlocked:Math.
 save.level=Math.max(0,Math.min(save.level||0,save.unlocked));
 let collapse=null,advanceTimer=null,lastWarn=0;let stage=Math.min(save.site?.stage??save.level??0,save.unlocked);let held=false,holding=0,highlight=false,downAt=0,changed=false,selected=null,drag=false,frame=0,projectiles=[],charges=[],blastEffects=[],lastStrike=0,drillTime=0,rubble=[],falling=[],elements=[],dust=[],fineDustValue=0,fineDustCount=0,total=0,removed=0,earned=0,finished=false;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9cbbcf);scene.fog=new THREE.Fog(0x9cbbcf,45,110);
-const camera=new THREE.PerspectiveCamera(56,1,.1,300);let angle=.7,tilt=.24,dist=25,target=new THREE.Vector3(0,4,0),siteHeight=8,siteRadius=10;const CAMERA_MIN=-1.18,CAMERA_MAX=1.48;
+const camera=new THREE.PerspectiveCamera(56,1,.08,300);let angle=.7,tilt=.24,dist=25,target=new THREE.Vector3(0,4,0),siteHeight=8,siteRadius=10;const CAMERA_MIN=-1.18,CAMERA_MAX=1.48;
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;view.insertBefore(renderer.domElement,view.firstChild);
 scene.add(new THREE.HemisphereLight(0xe9f7ff,0x526072,2));const light=new THREE.DirectionalLight(0xfff4de,2.1);light.position.set(13,25,13);light.castShadow=true;light.shadow.mapSize.set(1024,1024);light.shadow.camera.left=-32;light.shadow.camera.right=32;light.shadow.camera.top=32;light.shadow.camera.bottom=-32;scene.add(light);
 const ground=new THREE.Mesh(new THREE.BoxGeometry(80,.5,80),new THREE.MeshStandardMaterial({color:0x777b72,roughness:1}));ground.position.y=-.3;ground.receiveShadow=true;scene.add(ground);
@@ -361,7 +361,7 @@ $('camera-all').onclick=()=>{
  if(!center.isEmpty())target.copy(center.getCenter(new THREE.Vector3()));
  target.y=THREE.MathUtils.clamp(target.y,.5,siteHeight+8);
  const span=center.isEmpty()?siteRadius:Math.max(...center.getSize(new THREE.Vector3()).toArray(),siteRadius);
- dist=THREE.MathUtils.clamp(span*1.8,10,180);
+ dist=THREE.MathUtils.clamp(span*1.8,minZoomDistance(),180);
  tilt=.28;angle=.7;updateCamera();
 };
 const mouse={x:0,y:0};function pick(x,y){let rect=renderer.domElement.getBoundingClientRect();pointer.set((x-rect.left)/rect.width*2-1,-(y-rect.top)/rect.height*2+1);ray.setFromCamera(pointer,camera);let hits=ray.intersectObjects(elements.filter(p=>!p.broken).map(p=>p.mesh));return hits[0]?.object?.userData?.part||null}
@@ -522,6 +522,16 @@ $('detonate').onclick=()=>{
  toast(positions.length+'個の爆弾を起爆！');
  updateHud();saveGame();
 };
+function safeFocusPoint(point){
+ // Reject way-off-site points: otherwise zooming toward the sky can move the whole site off-screen.
+ const bounds=new THREE.Box3();
+ for(const p of elements)if(!p.broken)bounds.expandByObject(p.mesh);
+ if(bounds.isEmpty())return target.clone();
+ const padding=Math.max(3,Math.min(10,siteRadius*.16));
+ bounds.expandByScalar(padding);
+ return point.clone().clamp(bounds.min,bounds.max);
+}
+function minZoomDistance(){return Math.max(7,Math.min(14,siteRadius*.24))}
 function zoomAnchorAt(x,y){
  const rect=renderer.domElement.getBoundingClientRect();
  const ndc=new THREE.Vector2((x-rect.left)/rect.width*2-1,-(y-rect.top)/rect.height*2+1);
@@ -531,12 +541,12 @@ function zoomAnchorAt(x,y){
  // Prefer the actual wall/floor beneath the fingers, otherwise use the ground.
  const available=elements.filter(p=>!p.broken).map(p=>p.mesh);
  const hit=picker.intersectObjects(available,false)[0];
- if(hit)return hit.point.clone();
+ if(hit)return safeFocusPoint(hit.point);
  const groundHit=new THREE.Vector3();
- if(picker.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),groundHit))return groundHit;
+ if(picker.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),groundHit))return safeFocusPoint(groundHit);
  // When the ray is pointing above the horizon, aim at a plane through the current focus.
  const plane=new THREE.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()),target);
- return picker.ray.intersectPlane(plane,groundHit)?groundHit:target.clone();
+ return picker.ray.intersectPlane(plane,groundHit)?safeFocusPoint(groundHit):target.clone();
 }
 let pointers=new Map(),lastTouch=null,wasMultiTouch=false;
 renderer.domElement.addEventListener('pointerdown',e=>{
@@ -568,13 +578,13 @@ renderer.domElement.addEventListener('pointermove',e=>{
   const cx=(pts[0].x+pts[1].x)/2,cy=(pts[0].y+pts[1].y)/2;
   if(lastTouch){
    const previousDist=dist;
-   const nextDist=THREE.MathUtils.clamp(previousDist*Math.exp((lastTouch.distance-distance)*.009),4,185);
+   const nextDist=THREE.MathUtils.clamp(previousDist*Math.exp((lastTouch.distance-distance)*.006),minZoomDistance(),185);
    const zoomFactor=1-nextDist/previousDist;
    // Moving the fingers apart zooms towards the exact world point between them,
    // including the top of a building or a distant city block.
    if(zoomFactor>0){
     const anchor=lastTouch.anchor||zoomAnchorAt(cx,cy);
-    target.addScaledVector(anchor.clone().sub(target),zoomFactor);
+    target.addScaledVector(anchor.clone().sub(target),Math.min(.22,zoomFactor*.75));
    }
    dist=nextDist;
    // Two-finger translation still pans; the pinch anchor tracks the fingers.
@@ -617,7 +627,7 @@ function endPointer(e){
 renderer.domElement.addEventListener('pointerup',endPointer);
 renderer.domElement.addEventListener('pointercancel',endPointer);
 renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
-renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();dist=THREE.MathUtils.clamp(dist*Math.exp(e.deltaY*.001),4,185)},{passive:false});
+renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();dist=THREE.MathUtils.clamp(dist*Math.exp(e.deltaY*.001),minZoomDistance(),185)},{passive:false});
 
 let keys={};window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 for(let direction of ['left','right','up','down']){let b=$(direction);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[direction==='left'?'a':direction==='right'?'d':direction==='up'?'w':'s']=true});for(let event of ['pointerup','pointercancel','pointerleave'])b.addEventListener(event,()=>keys[direction==='left'?'a':direction==='right'?'d':direction==='up'?'w':'s']=false)}
