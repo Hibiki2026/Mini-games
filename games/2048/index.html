@@ -119,6 +119,23 @@ button.pink{background:#e66ca9}
   .tile-face.sliding,.tile-face.filled,.tile-face.merged{animation:none}
   .tile-face.merge-ghost{display:none}
 }
+/* Fast AI display: fixed cells, plain numbers, no layout reads or motion. */
+.board.fast-board{
+  background:#aaa;gap:1px;padding:1px;border-radius:0;box-shadow:none;
+  overflow:hidden;
+}
+.board.fast-board .cell{
+  background:#eee;color:#161616;border-radius:0;
+  font-size:clamp(18px,5vw,30px);font-weight:750;font-variant-numeric:tabular-nums;
+  box-shadow:none;animation:none;transition:none;
+  overflow:hidden;white-space:nowrap;
+}
+.board.fast-board .cell:empty{background:#e5e5e5}
+.board.fast-board .cell.wide-number{font-size:clamp(12px,3.5vw,22px)}
+.board.fast-board .cell.long-number{font-size:clamp(8px,2.1vw,14px)}
+body.dark .board.fast-board{background:#666}
+body.dark .board.fast-board .cell{background:#303030;color:#f5f5f5}
+body.dark .board.fast-board .cell:empty{background:#292929}
 .v2{background:#eee9df;color:#655b4e}
 .v4{background:#f5dfb7;color:#6d5941}
 .v8{background:#ffb36b;color:white}
@@ -279,12 +296,12 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 </div>
 <div data-mini-ai class="section" id="autoPanel">
   <h2>🤖 天才AI 自動プレイ</h2>
-  <p>天才AIが複数のWorkerで候補を並列比較し、最大7手の全候補先読み（時間内に完了した深さ）で、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。最大タイルを角から動かす手や大きなタイルの配置を崩す手は強く減点します。大きな数字を土台側に、小さな数字を反対側に集める蛇行配置を優先します。上下左右の回転・反転形を自動比較して土台を選び、各探索内ではその向きを固定します。土台から離れる方向は原則として他の安全な手がない場合だけ許可します。手持ちの大きな数字を角から順番に並べ、土台の隙間を埋めることを重視します。実際の手だけでなく先読み中も土台を守り、安全な固定手がある場合は崩す手を候補から外します。次のランダム出現とその次の手も確認し、合体や詰み回避が必要なときだけ保護を緩和します。4つの角を利用できます。合体・詰み回避に必要な手は選択できます。最強・高速は候補手の順位が安定した場合だけ即決し、迷う場面では完了済みの探索と計算キャッシュを再利用して続きを読みます。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。AI専用の先読みでは、出現する2・4の全候補を比較し、1手戻れることを前提に将来の最良の出現結果まで評価します。比較が完了した探索結果を実際の手に利用します。見た目のためだけに表示済みの手を戻さず、候補が尽きた場合だけ近い履歴から再探索します。詰み・同じ盤面の繰り返し・点数が伸びない状態では、今回のプレイで最大タイルが端や角にあった盤面を優先して再探索します。読み込んだ盤面を過去の最高得点で勝手に置き換えません。AIの再試行は手動プレイとは異なります。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
+  <p>天才AIが複数のWorkerで候補を並列比較し、最大7手の全候補先読み（時間内に完了した深さ）で、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。最大タイルを角から動かす手や大きなタイルの配置を崩す手は強く減点します。大きな数字を土台側に、小さな数字を反対側に集める蛇行配置を優先します。上下左右の回転・反転形を自動比較して土台を選び、各探索内ではその向きを固定します。土台から離れる方向は原則として他の安全な手がない場合だけ許可します。手持ちの大きな数字を角から順番に並べ、土台の隙間を埋めることを重視します。実際の手だけでなく先読み中も土台を守り、安全な固定手がある場合は崩す手を候補から外します。次のランダム出現とその次の手も確認し、合体や詰み回避が必要なときだけ保護を緩和します。4つの角を利用できます。合体・詰み回避に必要な手は選択できます。最強・高速は数字だけの軽量表示で、描画やアニメーションの待ち時間をなくします。探索精度と保存処理は変更せず、候補手の順位が安定した場合だけ即決し、迷う場面では完了済みの探索と計算キャッシュを再利用して続きを読みます。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。AI専用の先読みでは、出現する2・4の全候補を比較し、1手戻れることを前提に将来の最良の出現結果まで評価します。比較が完了した探索結果を実際の手に利用します。見た目のためだけに表示済みの手を戻さず、候補が尽きた場合だけ近い履歴から再探索します。詰み・同じ盤面の繰り返し・点数が伸びない状態では、今回のプレイで最大タイルが端や角にあった盤面を優先して再探索します。読み込んだ盤面を過去の最高得点で勝手に置き換えません。AIの再試行は手動プレイとは異なります。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
   <div class="auto-controls">
     <button id="autoStart" onclick="startAuto()">▶ 自動プレイ開始</button>
     <button id="autoStop" class="secondary" onclick="stopAuto('手動で停止しました。')" disabled>■ ストップ</button>
     <label for="autoSpeed">速度
-      <select id="autoSpeed"><option value="5" selected>最強・高速</option><option value="250">最強・普通</option></select>
+      <select id="autoSpeed"><option value="5" selected>最強・高速（数字のみ）</option><option value="250">最強・普通</option></select>
     </label>
   </div>
   <p class="auto-status" id="autoStatus" role="status">停止中。開始にはパスワードが必要です。</p>
@@ -458,13 +475,50 @@ function traceTileMotion(board,direction){
   return motion;
 }
 
+function fastDisplayEnabled(){
+  return auto.running&&Number(el('autoSpeed').value)===5;
+}
+function setDisplayText(node,value){
+  const text=String(value);
+  if(node.textContent!==text)node.textContent=text;
+}
+function renderFastBoard(board){
+  // Keep the same 16 DOM elements for every AI move. No tile faces, ghosts,
+  // animations, bounding boxes, forced layout, or skipped game states.
+  if(!board.classList.contains('fast-board')||board.children.length!==16){
+    const fragment=document.createDocumentFragment();
+    for(let i=0;i<16;i++){
+      const cell=document.createElement('div');
+      cell.className='cell';
+      fragment.appendChild(cell);
+    }
+    board.classList.add('fast-board');
+    board.replaceChildren(fragment);
+  }
+  for(let i=0;i<16;i++){
+    const value=grid[i>>2][i&3],cell=board.children[i],label=value?String(value):'';
+    if(cell.textContent!==label){
+      cell.textContent=label;
+      cell.classList.toggle('wide-number',label.length>=5&&label.length<8);
+      cell.classList.toggle('long-number',label.length>=8);
+    }
+  }
+  visualUntil=0;
+  setDisplayText(el('score'),score.toLocaleString());
+  setDisplayText(el('best'),best.toLocaleString());
+}
+function syncFastBoard(){
+  const board=el('board');
+  if(board.classList.contains('fast-board')!==fastDisplayEnabled())render();
+}
 function motionVisible(){
+  if(fastDisplayEnabled())return false;
   const board=el('board');
   return document.visibilityState!=='hidden'&&board.getClientRects().length>0&&board.clientWidth>0&&
     !(typeof window.matchMedia==='function'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
 function motionRemaining(){
-  return motionVisible()?Math.max(0,Math.ceil(visualUntil-performance.now())):0;
+  return visualUntil>0&&!fastDisplayEnabled()&&motionVisible()?Math.max(0,Math.ceil(visualUntil-performance.now())):0;
 }
 function clearManualMotion(){
   if(manualMotionTimer!==null)clearTimeout(manualMotionTimer);
@@ -486,7 +540,14 @@ function queueManualMotion(direction){
 }
 function render(motion=null,fast=false){
   const board=el('board');
-  const animate=!!motion&&motionVisible()&&board.children.length===16;
+  if(fastDisplayEnabled()){
+    if(!motion)clearManualMotion();
+    renderFastBoard(board);
+    return;
+  }
+  const wasFast=board.classList.contains('fast-board');
+  if(wasFast)board.classList.remove('fast-board');
+  const animate=!wasFast&&!!motion&&motionVisible()&&board.children.length===16;
   const timing=fast?MOTION_TIMINGS.fast:MOTION_TIMINGS.normal;
   const rects=animate?Array.from(board.children,cell=>cell.getBoundingClientRect()):null;
   const fragment=document.createDocumentFragment();
@@ -630,8 +691,10 @@ function move(direction,automatic=false,planned=null,reviewFrame=null){
       return false;
     }
   }
-  const motion=traceTileMotion(old,direction);
-  mergedPositions=motion.flatMap((entry,i)=>entry?.sources.length===2?[[i>>2,i&3]]:[]);
+  // Motion tracking is visual only. Keep it for normal/manual play, but
+  // do not build animation data at all for the plain fast AI board.
+  const motion=automatic&&fastDisplayEnabled()?null:traceTileMotion(old,direction);
+  mergedPositions=motion?motion.flatMap((entry,i)=>entry?.sources.length===2?[[i>>2,i&3]]:[]):[];
   previousGrid=old;
 
   if(gained>0){
@@ -2287,6 +2350,7 @@ function initAuto(){
   updateAutoBackupUI(true);
   el('autoCode').addEventListener('blur',()=>updateAutoBackupUI(true));
   el('transferExportCode').addEventListener('blur',()=>refreshTransferExport(true));
+  el('autoSpeed').addEventListener('change',syncFastBoard);
   refreshTransferExport(true);
   resumeSavedAuto();
 }
@@ -2349,6 +2413,7 @@ function applyAutoSnapshot(s){
 }
 
 function autoStatus(message){
+  syncFastBoard();
   el('autoStatus').textContent=message+(auto.storageWarning?' ／ 保存領域を利用できない場合があります。':'');
   el('autoStart').disabled=auto.running;
   el('autoStop').disabled=!auto.running;
