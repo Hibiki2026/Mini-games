@@ -119,36 +119,39 @@ button.pink{background:#e66ca9}
   .tile-face.sliding,.tile-face.filled,.tile-face.merged{animation:none}
   .tile-face.merge-ghost{display:none}
 }
-/* Fast AI display: fixed cells, plain numbers, no layout reads or motion. */
+/* AI display: persistent cells and faces; animation is never a game clock. */
 .board.fast-board{
-  background:#aaa;gap:1px;padding:1px;border-radius:0;box-shadow:none;
+  background:var(--board);gap:1px;padding:1px;border-radius:0;box-shadow:none;
   overflow:hidden;
 }
 .board.fast-board .cell{
-  background:#eee;color:#161616;border-radius:0;
+  background:var(--empty);border-radius:0;box-shadow:none;
+  overflow:visible;white-space:nowrap;animation:none;transition:none;
   font-size:clamp(18px,5vw,30px);font-weight:750;font-variant-numeric:tabular-nums;
-  box-shadow:none;animation:none;transition:none;
-  overflow:hidden;white-space:nowrap;
 }
-.board.fast-board .cell:empty{background:#e5e5e5}
-.board.fast-board .cell.wide-number{font-size:clamp(12px,3.5vw,22px)}
-.board.fast-board .cell.long-number{font-size:clamp(8px,2.1vw,14px)}
-body.dark .board.fast-board{background:#666}
-body.dark .board.fast-board .cell{background:#303030;color:#f5f5f5}
-body.dark .board.fast-board .cell:empty{background:#292929}
+.board.fast-board .ai-face{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  border-radius:0;line-height:1;pointer-events:none;z-index:1;
+  font-size:inherit;box-shadow:none;transition:none;
+}
+.board.fast-board .ai-face[hidden]{display:none!important}
+.board.fast-board .ai-face.ai-moving{z-index:2}
+.board.fast-board .ai-face.ai-ghost{z-index:3}
+.board.fast-board .ai-face.wide-number{font-size:clamp(12px,3.5vw,22px)}
+.board.fast-board .ai-face.long-number{font-size:clamp(8px,2.1vw,14px)}
 /* Flat colors only. No animation, gradients, shadows or moving layers. */
-body .board.fast-board .cell.v2{background:#eee9df;color:#655b4e}
-body .board.fast-board .cell.v4{background:#f5dfb7;color:#6d5941}
-body .board.fast-board .cell.v8{background:#ffb36b;color:#4b280b}
-body .board.fast-board .cell.v16{background:#ff9460;color:#42200c}
-body .board.fast-board .cell.v32{background:#fa755e;color:#3e180e}
-body .board.fast-board .cell.v64{background:#d84c40;color:white}
-body .board.fast-board .cell.v128{background:#e8c957;color:#40350e}
-body .board.fast-board .cell.v256{background:#e5bd36;color:#40350e}
-body .board.fast-board .cell.v512{background:#dba92b;color:#34270b}
-body .board.fast-board .cell.v1024{background:#a58ae9;color:#22113c}
-body .board.fast-board .cell.v2048{background:#7966d4;color:white}
-body .board.fast-board .cell.vhigh{background:#5544a9;color:white}
+body .board.fast-board .ai-face.v2{background:#eee9df;color:#655b4e}
+body .board.fast-board .ai-face.v4{background:#f5dfb7;color:#6d5941}
+body .board.fast-board .ai-face.v8{background:#ffb36b;color:#4b280b}
+body .board.fast-board .ai-face.v16{background:#ff9460;color:#42200c}
+body .board.fast-board .ai-face.v32{background:#fa755e;color:#3e180e}
+body .board.fast-board .ai-face.v64{background:#d84c40;color:white}
+body .board.fast-board .ai-face.v128{background:#e8c957;color:#40350e}
+body .board.fast-board .ai-face.v256{background:#e5bd36;color:#40350e}
+body .board.fast-board .ai-face.v512{background:#dba92b;color:#34270b}
+body .board.fast-board .ai-face.v1024{background:#a58ae9;color:#22113c}
+body .board.fast-board .ai-face.v2048{background:#7966d4;color:white}
+body .board.fast-board .ai-face.vhigh{background:#5544a9;color:white}
 .v2{background:#eee9df;color:#655b4e}
 .v4{background:#f5dfb7;color:#6d5941}
 .v8{background:#ffb36b;color:white}
@@ -281,12 +284,12 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 
 <div class="section" id="autoPanel">
   <h2>🤖 天才AI 自動プレイ</h2>
-  <p>天才AIが複数のWorkerで候補を並列比較し、最大7手の全候補先読み（時間内に完了した深さ）で、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。16以上の最大タイルから角を守ります。安全な手の中では角を維持するか角に戻すことを優先し、その後で土台方向や評価値を比較します。大きな数字を土台側に、小さな数字を反対側に集める蛇行配置を優先します。上下左右の回転・反転形を自動比較して土台を選び、各探索内ではその向きを固定します。土台から離れる方向は原則として他の安全な手がない場合だけ許可します。手持ちの大きな数字を角から順番に並べ、土台の隙間を埋めることを重視します。実際の手だけでなく先読み中も土台を守り、安全な固定手がある場合は崩す手を候補から外します。次のランダム出現とその次の手も確認し、合体や詰み回避が必要なときだけ保護を緩和します。4つの角を利用できます。合体・詰み回避に必要な手は選択できます。最強・高速は単色の固定タイルを使った軽量表示で、描画やアニメーションの待ち時間をなくします。探索精度と保存処理は変更せず、候補手の順位が安定した場合だけ即決し、迷う場面では完了済みの探索と計算キャッシュを再利用して続きを読みます。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。AI専用の先読みでは、出現する2・4の全候補を比較し、1手戻れることを前提に将来の最良の出現結果まで評価します。比較が完了した探索結果を実際の手に利用します。見た目のためだけに表示済みの手を戻さず、候補が尽きた場合だけ近い履歴から再探索します。詰み・同じ盤面の繰り返し・点数が伸びない状態では、今回のプレイで最大タイルが端や角にあった盤面を優先して再探索します。読み込んだ盤面を過去の最高得点で勝手に置き換えません。AIの再試行は手動プレイとは異なります。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
+  <p>天才AIが複数のWorkerで候補を並列比較し、最大7手の全候補先読み（時間内に完了した深さ）で、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。16以上の最大タイルから角を守ります。安全な手の中では角を維持するか角に戻すことを優先し、その後で土台方向や評価値を比較します。大きな数字を土台側に、小さな数字を反対側に集める蛇行配置を優先します。上下左右の回転・反転形を自動比較して土台を選び、各探索内ではその向きを固定します。土台から離れる方向は原則として他の安全な手がない場合だけ許可します。手持ちの大きな数字を角から順番に並べ、土台の隙間を埋めることを重視します。実際の手だけでなく先読み中も土台を守り、安全な固定手がある場合は崩す手を候補から外します。次のランダム出現とその次の手も確認し、合体や詰み回避が必要なときだけ保護を緩和します。4つの角を利用できます。合体・詰み回避に必要な手は選択できます。AIのアニメーションは探索やセーブと独立して動き、次の手を待たせません。連続で手が進む場合は最新盤面を優先します。探索精度と保存処理は変更せず、候補手の順位が安定した場合だけ即決し、迷う場面では完了済みの探索と計算キャッシュを再利用して続きを読みます。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。AI専用の先読みでは、出現する2・4の全候補を比較し、1手戻れることを前提に将来の最良の出現結果まで評価します。比較が完了した探索結果を実際の手に利用します。見た目のためだけに表示済みの手を戻さず、候補が尽きた場合だけ近い履歴から再探索します。詰み・同じ盤面の繰り返し・点数が伸びない状態では、今回のプレイで最大タイルが端や角にあった盤面を優先して再探索します。読み込んだ盤面を過去の最高得点で勝手に置き換えません。AIの再試行は手動プレイとは異なります。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
   <div class="auto-controls">
     <button id="autoStart" onclick="startAuto()">▶ 自動プレイ開始</button>
     <button id="autoStop" class="secondary" onclick="stopAuto('手動で停止しました。')" disabled>■ ストップ</button>
     <label for="autoSpeed">速度
-      <select id="autoSpeed"><option value="5" selected>最強・高速（軽量表示）</option><option value="250">最強・普通</option></select>
+      <select id="autoSpeed"><option value="5" selected>最強・高速</option><option value="250">最強・普通</option></select>
     </label>
   </div>
   <form class="auto-auth" id="autoAuthForm" hidden autocomplete="off">
@@ -500,49 +503,146 @@ function traceTileMotion(board,direction){
   return motion;
 }
 
-function fastDisplayEnabled(){
-  return auto.running&&Number(el('autoSpeed').value)===5;
-}
+// AI rendering consumes committed state independently of the game clock.
+let aiPaintFrame=null,aiPaintPending=null,aiPaintedGrid=null,aiPaintTime=0;
+let aiTileAnimations=[];
+function autoDisplayEnabled(){return auto.running;}
 function setDisplayText(node,value){
   const text=String(value);
   if(node.textContent!==text)node.textContent=text;
 }
-function renderFastBoard(board){
-  // Keep the same 16 DOM elements for every AI move. No tile faces, ghosts,
-  // animations, bounding boxes, forced layout, or skipped game states.
-  if(!board.classList.contains('fast-board')||board.children.length!==16){
-    const fragment=document.createDocumentFragment();
-    for(let i=0;i<16;i++){
-      const cell=document.createElement('div');
-      cell.className='cell';
-      fragment.appendChild(cell);
-    }
-    board.classList.add('fast-board');
-    board.replaceChildren(fragment);
-  }
+function cancelAITileAnimations(){
+  for(const animation of aiTileAnimations){try{animation.cancel();}catch(error){}}
+  aiTileAnimations=[];
+}
+function cancelAIPaint(){
+  if(aiPaintFrame!==null&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(aiPaintFrame);
+  aiPaintFrame=null;aiPaintPending=null;
+  cancelAITileAnimations();
+}
+function samePaintGrid(a,b){
+  return !!a&&!!b&&a.every((row,r)=>row.every((v,c)=>v===b[r][c]));
+}
+function ensureAIBoard(board){
+  if(board.classList.contains('fast-board')&&board.children.length===16)return;
+  cancelAITileAnimations();
+  aiPaintedGrid=null;aiPaintTime=0;
+  const fragment=document.createDocumentFragment();
   for(let i=0;i<16;i++){
-    const value=grid[i>>2][i&3],cell=board.children[i],label=value?String(value):'';
-    if(cell.textContent!==label){
-      cell.textContent=label;
-      cell.className='cell'+(value?' '+(value<=2048?'v'+value:'vhigh'):'')+(label.length>=8?' long-number':label.length>=5?' wide-number':'');
+    const cell=document.createElement('div');cell.className='cell';
+    for(let j=0;j<3;j++){
+      const face=document.createElement('span');
+      face.className='ai-face'+(j?' ai-ghost':'');
+      face.hidden=true;
+      if(j)face.setAttribute('aria-hidden','true');
+      cell.appendChild(face);
+    }
+    fragment.appendChild(cell);
+  }
+  board.classList.add('fast-board');
+  board.replaceChildren(fragment);
+}
+function setAIFace(face,value,ghost=false){
+  const label=value?String(value):'';
+  const cls='ai-face'+(ghost?' ai-ghost':'')+(value?' '+(value<=2048?'v'+value:'vhigh'):'')+
+    (label.length>=8?' long-number':label.length>=5?' wide-number':'');
+  if(face.className!==cls)face.className=cls;
+  setDisplayText(face,label);
+  face.hidden=!value;
+}
+function aiOffset(from,to){
+  const x=(from&3)-(to&3),y=(from>>2)-(to>>2);
+  const coord=d=>d===0?'0px':'calc('+(d*100)+'% '+(d<0?'-':'+')+' '+Math.abs(d)+'px)';
+  return 'translate3d('+coord(x)+','+coord(y)+',0)';
+}
+function playAIMotion(node,frames,duration){
+  if(typeof node.animate!=='function')return false;
+  try{
+    aiTileAnimations.push(node.animate(frames,{duration,easing:'linear',fill:'both'}));
+    return true;
+  }catch(error){return false;}
+}
+function renderFastBoard(board,pending=null){
+  ensureAIBoard(board);
+  cancelAITileAnimations();
+  const now=performance.now();
+  const reduced=typeof window.matchMedia==='function'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Do not invent a move across a restore or coalesced frames.
+  const animate=!!pending&&samePaintGrid(aiPaintedGrid,pending.before)&&
+    document.visibilityState!=='hidden'&&!reduced&&typeof board.children[0].children[0].animate==='function';
+  const base=Number(el('autoSpeed').value)===5?90:135;
+  const duration=Math.max(24,Math.min(base,aiPaintTime?(now-aiPaintTime)*.85:base));
+  const motion=animate?traceTileMotion(pending.before,pending.direction):null;
+  for(let i=0;i<16;i++){
+    const v=grid[i>>2][i&3],cell=board.children[i];
+    const face=cell.children[0],g1=cell.children[1],g2=cell.children[2];
+    setAIFace(face,v);
+    g1.hidden=true;g2.hidden=true;
+    if(!motion||!v)continue;
+    const entry=motion[i];
+    if(!entry){
+      playAIMotion(face,[{opacity:.35,transform:'scale(.9)'},{opacity:1,transform:'scale(1)'}],duration*.65);
+    }else if(entry.sources.length===2){
+      let joined=true;
+      for(let j=0;j<2;j++){
+        const ghost=cell.children[j+1],source=entry.sources[j];
+        setAIFace(ghost,source.value,true);
+        if(!playAIMotion(ghost,[
+          {transform:aiOffset(source.from,i),opacity:1},
+          {transform:'translate3d(0,0,0)',opacity:1,offset:.99},
+          {transform:'translate3d(0,0,0)',opacity:0}],duration*.78)){
+          ghost.hidden=true;joined=false;
+        }
+      }
+      if(joined){
+        if(!playAIMotion(face,[
+          {opacity:0,transform:'scale(1)',offset:0},
+          {opacity:0,transform:'scale(1)',offset:.77},
+          {opacity:1,transform:'scale(1.045)',offset:.79},
+          {opacity:1,transform:'scale(1)',offset:1}],duration)){
+          g1.hidden=true;g2.hidden=true;
+        }
+      }else{g1.hidden=true;g2.hidden=true;}
+    }else if(entry.sources[0].from!==i){
+      face.classList.add('ai-moving');
+      playAIMotion(face,[{transform:aiOffset(entry.sources[0].from,i)},{transform:'translate3d(0,0,0)'}],duration);
     }
   }
-  visualUntil=0;
+  aiPaintedGrid=grid.map(row=>row.slice());
+  aiPaintTime=now;visualUntil=0;
   setDisplayText(el('score'),score.toLocaleString());
   setDisplayText(el('best'),best.toLocaleString());
 }
+function queueAIBoardPaint(before,direction){
+  aiPaintPending={before,direction};
+  if(aiPaintFrame!==null)return;
+  // Keep only the latest frame. A hidden tab or slow renderer cannot block
+  // the AI, and every actual move is still saved before the next search.
+  if(typeof requestAnimationFrame!=='function'){
+    const pending=aiPaintPending;aiPaintPending=null;
+    if(auto.running)renderFastBoard(el('board'),pending);
+    return;
+  }
+  const frame=requestAnimationFrame(()=>{
+    if(aiPaintFrame!==frame)return;
+    aiPaintFrame=null;
+    const pending=aiPaintPending;aiPaintPending=null;
+    if(auto.running)renderFastBoard(el('board'),pending);
+  });
+  aiPaintFrame=frame;
+}
 function syncFastBoard(){
   const board=el('board');
-  if(board.classList.contains('fast-board')!==fastDisplayEnabled())render();
+  if(board.classList.contains('fast-board')!==autoDisplayEnabled())render();
 }
 function motionVisible(){
-  if(fastDisplayEnabled())return false;
+  if(autoDisplayEnabled())return false;
   const board=el('board');
   return document.visibilityState!=='hidden'&&board.getClientRects().length>0&&board.clientWidth>0&&
     !(typeof window.matchMedia==='function'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
 function motionRemaining(){
-  return visualUntil>0&&!fastDisplayEnabled()&&motionVisible()?Math.max(0,Math.ceil(visualUntil-performance.now())):0;
+  return visualUntil>0&&!autoDisplayEnabled()&&motionVisible()?Math.max(0,Math.ceil(visualUntil-performance.now())):0;
 }
 function clearManualMotion(){
   if(manualMotionTimer!==null)clearTimeout(manualMotionTimer);
@@ -564,13 +664,14 @@ function queueManualMotion(direction){
 }
 function render(motion=null,fast=false){
   const board=el('board');
-  if(fastDisplayEnabled()){
+  cancelAIPaint();
+  if(autoDisplayEnabled()){
     if(!motion)clearManualMotion();
     renderFastBoard(board);
     return;
   }
   const wasFast=board.classList.contains('fast-board');
-  if(wasFast)board.classList.remove('fast-board');
+  if(wasFast){board.classList.remove('fast-board');aiPaintedGrid=null;aiPaintTime=0;}
   const animate=!wasFast&&!!motion&&motionVisible()&&board.children.length===16;
   const timing=fast?MOTION_TIMINGS.fast:MOTION_TIMINGS.normal;
   const rects=animate?Array.from(board.children,cell=>cell.getBoundingClientRect()):null;
@@ -715,9 +816,8 @@ function move(direction,automatic=false,planned=null,reviewFrame=null){
       return false;
     }
   }
-  // Motion tracking is visual only. Keep it for normal/manual play, but
-  // do not build animation data at all for the plain fast AI board.
-  const motion=automatic&&fastDisplayEnabled()?null:traceTileMotion(old,direction);
+  // AI motion tracing is deferred until a browser frame is available.
+  const motion=automatic?null:traceTileMotion(old,direction);
   mergedPositions=motion?motion.flatMap((entry,i)=>entry?.sources.length===2?[[i>>2,i&3]]:[]):[];
   previousGrid=old;
 
@@ -742,7 +842,8 @@ function move(direction,automatic=false,planned=null,reviewFrame=null){
   best=Math.max(best,score);
   lastUndoMove={before,after:takeSnapshot(),direction,key:automatic?planned.key:null};
   updateUndoUI();
-  render(motion,automatic&&Number(el('autoSpeed').value)===5);
+  if(automatic)queueAIBoardPaint(old,direction);
+  else render(motion);
   // Keep the ordinary save playable during automatic recovery.
   if(!automatic||!over)save();
   return true;
@@ -2992,9 +3093,7 @@ async function autoStep(){
       if(auto.history.length>AUTO_HISTORY_LIMIT)auto.history.shift();
       el('autoThinking').textContent=result.forced?'AI：唯一の合法手を即時選択 ／ 大タイル保護':'AI：'+result.depth+' 手先まで比較 ／ '+result.nodes.toLocaleString()+' 探索ノード ／ '+(result.fallback?'互換モード':result.workers+'並列')+' ／ '+(guard.tier===0?'土台固定優先（除外 '+guard.excluded+'手）':'保護緩和・詰み回避')+(result.reviewed?' ／ 深読み済み':'');
     }
-    // Keep thinking and drawing in parallel; only defer the visible move.
-    const visualWait=motionRemaining();
-    if(visualWait>0){auto.pending=frame;retryDelay=visualWait;return;}
+    // Animation is a separate frame consumer: never wait for it here.
     let trial=frame.auditTrial||geniusEngine.referenceTrial(grid,frame.choices,frame.tried,frame.reference)||geniusEngine.planAutoTrial(grid,frame.choices,frame.tried,frame.variation);
     frame.auditTrial=null;
     if(!trial){
