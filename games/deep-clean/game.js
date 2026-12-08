@@ -423,19 +423,20 @@ function openModal(page='contracts'){
   $('modal').hidden=false;currentPage=page;
   $('modalNav').hidden=false;
   document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
-  const titles={helpers:'ヘルパーを雇う',contracts:'ステージを選ぶ',shop:'道具を育てる',save:'セーブ・データ引き継ぎ',settings:'設定と遊び方',records:'清掃の記録'};
+  const titles={helpers:'ヘルパーを雇う',contracts:'ステージを選ぶ',shop:'道具を育てる',save:'セーブ・データ引き継ぎ',settings:'設定と遊び方',records:'清掃の記録',reset:'最初からやり直す'};
   $('modalTitle').textContent=titles[page]||'メニュー';
-  if(page==='helpers')renderHelpers();if(page==='contracts')renderContracts();if(page==='shop')renderShop();if(page==='save')renderSave();if(page==='settings')renderSettings();if(page==='records')renderRecords();
+  if(page==='helpers')renderHelpers();if(page==='contracts')renderContracts();if(page==='reset')renderResetConfirm();if(page==='shop')renderShop();if(page==='save')renderSave();if(page==='settings')renderSettings();if(page==='records')renderRecords();
   $('closeModal').focus();save(true);
 }
 function closeModal(){
   $('modal').hidden=true;paused=false;resetInput();focusBeforeModal?.focus?.({preventScroll:true});
 }
 function renderContracts(){
-  $('modalBody').innerHTML=`<p class="muted tiny" style="margin-bottom:14px">エリア内の作業を100%終えると次のステージが解放。途中の進行はいつでも保存される。</p><div class="grid">${W.STAGES.map((s,i)=>{
+  $('modalBody').innerHTML=`<p class="muted tiny" style="margin-bottom:14px">エリア内の作業を100%終えると次のステージが解放。途中の進行はいつでも保存される。</p><div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button id="quickReset" style="border-color:#b17a72;color:#ffddd5">↺ 最初からやり直す</button></div><div class="grid">${W.STAGES.map((s,i)=>{
     const q=W.stageProgress(game.state,i),open=W.unlocked(game.state,i),complete=q.done===q.total;
     return `<button class="contract ${game.state.stage===i?'selected':''} ${!open?'lock':''}" data-contract="${i}" ${!open?'disabled':''}><span class="tag">${complete?'✓ COMPLETE':open?'CONTRACT '+String(i+1).padStart(2,'0'):'LOCKED · '+String(i+1).padStart(2,'0')}</span><h3>${s.name}</h3><small>${s.subtitle}</small><div class="contract-stat"><span>${s.zones.length} エリア</span><span>${num(q.total)} 作業</span></div><div class="bar"><i style="width:${q.done/q.total*100}%"></i></div><small>${open?`${pct(q.done,q.total)} · 完了報酬 ${num(s.reward)} C`:'前のステージを100%にしよう'}</small></button>`;
   }).join('')}</div>`;
+  $('quickReset').onclick=renderResetConfirm;
 }
 function renderShop(){
   $('modalBody').innerHTML='<div class="shop-intro"><p>全ての道具を最初から使える。作業で得たコインで効率を上げよう。</p><strong>'+num(game.state.coins)+' C</strong></div><div class="shop">'+W.TOOLS.map(t=>{
@@ -484,6 +485,31 @@ function importProgress(code){
     save(true);renderSave();$('importStatus').textContent='読み込み完了。元の進行を保ったまま統合した。';sound.cue('drop');
   }catch(error){$('importStatus').textContent='読み込めなかった。コード全体を確認してね。'+(error.message?`（${error.message}）`:'');}
 }
+
+function renderResetConfirm(){
+  $('modalTitle').textContent='最初からやり直す';
+  $('modalNav').hidden=true;
+  $('modalBody').innerHTML='<div class="reset-confirm"><h3>本当に最初からやり直す？</h3><p>全12ステージの進行、コイン、道具の強化、雇ったヘルパーが初期化される。現在のセーブは自動的にバックアップへ保存する。</p><div class="savebuttons"><button id="cancelReset" class="primary">キャンセル（進行を残す）</button><button id="confirmReset" style="background:#643732;color:#ffe5df;border-color:#d78379">すべて初期化する</button></div><p class="tiny muted">誤操作を防ぐため、確認ボタンを押すまで進行は変わらない。</p></div>';
+  $('cancelReset').onclick=()=>openModal('contracts');
+  $('confirmReset').onclick=()=>{
+    let backupOk=false;
+    try {
+      localStorage.setItem(BACKUP,JSON.stringify(game.state));
+      backupOk=true;
+    } catch {}
+    if(!backupOk){
+      toast('保存データのバックアップが作れないため、初期化を中止した。引き継ぎコードを先に保存してね。',5000);
+      openModal('save');return;
+    }
+    clearTimeout(saveTimer);saveTimer=null;
+    game.replaceState(W.fresh());game.selectTool('hand');
+    if(rapid){rapid.combo=0;rapid.accum=0;rapid.fever=0;rapid.cooldown=0;rapid.updateUI();}
+    if(!loadZone(0,0)){toast('初期化画面の読み込みに失敗した');return;}
+    closeModal();save(true);refreshHUD(true);
+    toast('最初からやり直した。以前のデータはバックアップとして保管した。',4000);
+  };
+}
+
 function renderSettings(){
   $('modalBody').innerHTML=`<div class="settings"><div class="settings-row"><label for="soundToggle">効果音</label><button id="soundToggle">${game.state.sound?'オン':'オフ'}</button></div><div class="settings-row"><label for="qualitySelect">画質</label><select id="qualitySelect"><option value="auto">自動</option><option value="low">軽量</option><option value="high">高画質</option></select></div><div class="settings-row"><label for="sensitivity">視点の感度</label><input id="sensitivity" type="range" min=".35" max="2" step=".05" value="${game.state.sensitivity||1}"></div><div class="settings-row"><label for="bobToggle">歩行中の揺れ</label><button id="bobToggle">${game.state.headbob!==false?'オン':'オフ'}</button></div><div class="settings-row"><label for="touchToggle">タッチ操作ボタン</label><button id="touchToggle">${touchMode?'表示':'非表示'}</button></div><button id="gamepadEnable">ゲームパッド操作を有効にする</button><button id="respawnBtn">入口へ戻る（持ち物はそのまま）</button><button id="fullscreenBtn">全画面表示を切り替える</button><div class="help-grid"><article><h3>PC</h3><p>WASD / 矢印：移動<br>マウス / 画面ドラッグ：視点<br>クリック / E：汚れを選択・作業<br>1〜6：道具　F：未作業を探す<br>Q：手荷物を戻す　C：かがむ<br>Shift：走る　M：地図　Esc：メニュー<br>I / J / K / L：キーボードで視点</p></article><article><h3>スマホ・タブレット</h3><p>左スティック：移動<br>画面スワイプ：視点<br>汚れを選択 → 適正ツールでなぞる<br>下の道具：持ち替え<br>「進捗」：エリア一覧<br>持ち物の分別名：ボックスへ案内<br>画面を横にすると広く見える。</p></article></div><p class="tiny muted">ゲームパッド：上のボタンで接続後、左スティック移動・右スティック視点・RT / Aで作業・LB / RBで道具切替。汚れの拡大画面はスティックで照準、RT / Aで清掃、Bで部屋に戻る。保存データを消す操作は引き継ぎコードを保管してから。</p><button id="showTutorial">操作ガイドをもう一度表示</button><details class="danger"><summary>保存データの初期化</summary><p class="tiny warning">この端末の全ステージの進行と道具を初期化する。実行前に引き継ぎコードを保存してね。</p><button id="resetGame">初期化の確認へ</button></details></div>`;
   $('qualitySelect').value=game.state.quality;
@@ -496,10 +522,7 @@ function renderSettings(){
   $('respawnBtn').onclick=()=>{position.set(0,1.7,game.plan.d/2-3.35);yaw=0;pitch=-.35;closeModal();save();toast('入口に戻った');};
   $('fullscreenBtn').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{toast('このブラウザでは全画面表示を使えない');}};
   $('showTutorial').onclick=()=>{game.state.tutorial=false;save();closeModal();$('guide').hidden=false;};
-  $('resetGame').onclick=()=>{
-    $('modalBody').innerHTML='<div class="reset-confirm"><h3>本当に最初からやり直す？</h3><p>すべてのステージの進行・コイン・道具の強化がリセットされる。</p><div class="savebuttons"><button id="cancelReset" class="primary">やめる</button><button id="confirmReset">進行を初期化する</button></div></div>';
-    $('cancelReset').onclick=renderSettings;$('confirmReset').onclick=()=>{try{localStorage.setItem(BACKUP,JSON.stringify(game.state));localStorage.removeItem(KEY);}catch{}game.replaceState(W.fresh());game.selectTool('hand');loadZone(0,0);closeModal();sound.enabled=true;save(true);toast('新しい清掃を始めよう');};
-  };
+  $('resetGame').onclick=renderResetConfirm;
 }
 function renderRecords(){
   const entries=Object.values(game.state.records),done=entries.reduce((s,r)=>s+r.done.length,0),areas=entries.filter(r=>r.paid).length;
