@@ -1,3 +1,4 @@
+import { RapidClean } from './rapid.js?v=2.0.0';
 import * as THREE from './vendor/three.module.js';
 import { CleaningScene } from './scene.js?v=1.1.0';
 import { PrecisionClean } from './precision.js?v=1.1.1';
@@ -33,7 +34,7 @@ function readSave() {
   return W.fresh();
 }
 const game = new CleaningGame(readSave());
-let scene, focus, helperSystem, started = false, paused = false, switching = false, fatal = false;
+let scene, focus, helperSystem, rapid, started = false, paused = false, switching = false, fatal = false;
 let yaw = 0, pitch = -.28, walking = 0, actionHeld = false, mouseHeld = false, locked = false;
 let keys = new Set(), target = null, beacon = null, lastTime = 0, uiTick = 0, workTick = 0, clickCooldown = 0;
 let toastTimeout, saveTimer, dirty = false, lastSaved = 0, currentPage = 'contracts', previewBefore = false;
@@ -405,6 +406,7 @@ function refreshHUD(full=false){
   else if(game.bag.length>=game.capacity())hint='手荷物がいっぱい。持ち物欄の分別名を押すと、対応するボックスへ案内するよ。';
   else if(game.tool==='hand')hint=game.bag.length?'分別先が同じ物をまとめて運べる。ボックスを狙って「作業」で分別。':'ゴミや小物を手で拾い、入口の分別ボックスや収納棚へ。大きな段ボールは運搬台車を使おう。';
   else if(game.tool==='move')hint='荷物を狙って長押しで台車に積む → 入口の黄色い搬出置き場へ歩く → 作業で荷下ろし。荷下ろしした時に報酬が入る。';
+  else if(rapid?.enabled)hint='⚡「作業」を長押しすると、周囲の汚れ・ゴミ・大きな荷物が次々に片付く！ フィーバーで一気にドパッと清掃。細かい掃除は「まとめ掃除 OFF」で切り替え。';
   else hint='汚れを一つ選ぶと拡大画面が開く。適正ツールを選んで、小さな照準で汚れている部分をなぞろう。途中でも保存される。';
   $('nextHint').textContent=hint;
   refreshCrew();
@@ -575,9 +577,10 @@ function frame(t){
   let isWorking=false;
   const active=started&&!paused&&!switching&&!fatal&&!document.hidden;
   if(playable()){
-    checkGamepad(dt);movement(dt);target=pickTarget();isWorking=working(dt);if(!focus?.active)updateAim();
+    checkGamepad(dt);movement(dt);target=pickTarget();isWorking=rapid?.enabled?rapid.step(dt,actionHeld||mouseHeld||keys.has('KeyE')||keys.has('Space')):working(dt);if(!focus?.active)updateAim();
   }else if(!focus?.active)sound.working(false);
   if(active&&!previewBefore){
+    if(!playable())rapid?.tick(dt);
     checkFocusGamepad(dt);focus?.update(dt);helperSystem?.update(dt,focus?.active?focus.task.id:null);
     game.state.seconds+=dt;game.record.seconds=(game.record.seconds||0)+dt;
   }
@@ -607,7 +610,7 @@ function bindInput(){
     if(drag?.id===e.pointerId)drag=null;if(e.pointerType!=='touch')mouseHeld=false;
     if(tapped&&playable()&&!locked){
       const r=canvas.getBoundingClientRect(),hit=pickTarget(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1));
-      if(hit?.inReach&&['dust','wipe','mop','wash'].includes(hit.task?.kind))openFocus(hit.task);
+      if(hit?.inReach&&!rapid?.enabled&&['dust','wipe','mop','wash'].includes(hit.task?.kind))openFocus(hit.task);
     }
   };
   canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);
@@ -724,7 +727,7 @@ async function boot(){
       if(r.completed){scene.removeTask(task.id);sound.cue('clean');changed(r);}else save();
     },onClose:()=>{resetInput();clickCooldown=.25;updateAim();scene.renderer.domElement.focus({preventScroll:true});},
     onSave:()=>save(true),onSound:(working,tool)=>{if(working)sound.init();sound.working(working,tool);},onNext:()=>findWork()});
-    bindUI();loadZone(game.state.stage,game.state.zone,{restore:true});bindInput();
+    bindUI();rapid=new RapidClean({view:$('view'),game,scene,player:()=>position,started:()=>started,paused:()=>paused||focus?.active,toast,sound,sync:()=>{syncBag();refreshHUD();},onChange:changed,save:()=>save()});loadZone(game.state.stage,game.state.zone,{restore:true});bindInput();
     $('startBtn').disabled=false;$('startBtn').textContent=Object.values(game.state.records).some(r=>r.done.length)?'続きから掃除する':'大掃除をはじめる';
     $('startStats').textContent=`12 ステージ / 75 エリア / ${num(W.stageTotals.reduce((a,b)=>a+b,0))} の作業`;
     scene.renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();fatalError(new Error('WebGL context lost'));});
