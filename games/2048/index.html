@@ -1573,8 +1573,48 @@ function auditAutoMistake(before,after,trial,choices,tried){
 // responsive. The best-spawn model is ONLY for assisted/AI practice.
 // Compute all four moves from one row/column scan. These are the same
 // cached line merges used by autoMoveRows, without duplicate transposes.
+// Hot-path row cache: search needs only exact merges, not the much more
+// expensive general formation statistics. The full evaluator remains intact.
+const REFERENCE_ROW_CACHE=new Map();
+function referenceRow(code){
+  const full=AUTO_ROW_CACHE.get(code);
+  if(full)return full;
+  let cached=REFERENCE_ROW_CACHE.get(code);
+  if(cached)return cached;
+  const values=autoUnpack(code).filter(Boolean);
+  let left=0,right=0,leftGain=0,rightGain=0,pos=0;
+  for(let i=0;i<values.length;i++){
+    let r=values[i];
+    if(r<52&&r===values[i+1]){r++;i++;leftGain+=AUTO_POWERS[r];}
+    left|=r<<(6*pos++);
+  }
+  pos=3;
+  for(let i=values.length-1;i>=0;i--){
+    let r=values[i];
+    if(r<52&&r===values[i-1]){r++;i--;rightGain+=AUTO_POWERS[r];}
+    right|=r<<(6*pos--);
+  }
+  cached={left,right,leftGain,rightGain,empty:4-values.length};
+  if(REFERENCE_ROW_CACHE.size>=100000)REFERENCE_ROW_CACHE.clear();
+  REFERENCE_ROW_CACHE.set(code,cached);
+  return cached;
+}
+function referenceHasSafeSpawn(rows){
+  // Same decision as spawnDeath(rows)<1: if there are at least two gaps
+  // a single new tile cannot fill them. With one gap test both values.
+  let blanks=0;
+  for(let i=0;i<4;i++){
+    blanks+=referenceRow(rows[i]).empty;
+    if(blanks>=2)return true;
+  }
+  const ranks=autoRanks(rows);
+  if(!blanks)return referenceAliveRanks(ranks);
+  const index=ranks.indexOf(0);
+  ranks[index]=1;if(referenceAliveRanks(ranks))return true;
+  ranks[index]=2;return referenceAliveRanks(ranks);
+}
 function referenceAllMoves(rows){
-  const cols=autoTranspose(rows),horizontal=rows.map(autoRow),vertical=cols.map(autoRow),moves=[];
+  const cols=autoTranspose(rows),horizontal=rows.map(referenceRow),vertical=cols.map(referenceRow),moves=[];
   for(const direction of AUTO_DIRS){
     const v=direction==='up'||direction==='down',rev=direction==='down'||direction==='right';
     const lines=v?cols:rows,entries=v?vertical:horizontal;
@@ -1602,7 +1642,7 @@ function referenceAliveRanks(ranks){
 function referenceMoves(rows,away){
   const all=referenceAllMoves(rows);
   const preferred=all.filter(x=>x.direction!==away);
-  return preferred.length&&preferred.some(x=>spawnDeath(x.m.next)<1-1e-8)?preferred:all;
+  return preferred.length&&preferred.some(x=>referenceHasSafeSpawn(x.m.next))?preferred:all;
 }
 function compareReferenceValue(a,b){
   for(let i=0;i<4;i++){
@@ -1643,28 +1683,43 @@ function referenceContext(rows){
     return {mass,disorder,count};
   }
   const initial=bottom(start),repair=initial.disorder>0;
+  const ratios=AUTO_POWERS.map(v=>v/scale);
+  const inversions=new Float64Array(4096);
   const evaluation=new Map();
   function evaluate(b){
     const key=AUTO_KEY(b),cached=evaluation.get(key);
     if(cached)return cached;
-    const ranks=autoRanks(b),max=Math.max(...ranks);
-    const base=repair?bottom(ranks):null;
-    let empty=0,weighted=0,smooth=0,merges=0,order=0;
+    const ranks=autoRanks(b),base=repair?bottom(ranks):null;
+    let max=0,empty=0,weighted=0,smooth=0,merges=0,order=0,legalMerge=false;
     for(let i=0;i<16;i++){
       const r=ranks[i];if(!r){empty++;continue;}
-      weighted+=AUTO_POWERS[r]/scale*weights[i];
-      if((i&3)<3&&ranks[i+1]){smooth+=Math.abs(r-ranks[i+1]);if(r===ranks[i+1])merges++;}
-      if(i<12&&ranks[i+4]){smooth+=Math.abs(r-ranks[i+4]);if(r===ranks[i+4])merges++;}
+      if(r>max)max=r;
+      // Identical floating point operation order; only reuse the division.
+      weighted+=ratios[r]*weights[i];
+      if((i&3)<3&&ranks[i+1]){
+        smooth+=Math.abs(r-ranks[i+1]);
+        if(r===ranks[i+1]){merges++;if(r<52)legalMerge=true;}
+      }
+      if(i<12&&ranks[i+4]){
+        smooth+=Math.abs(r-ranks[i+4]);
+        if(r===ranks[i+4]){merges++;if(r<52)legalMerge=true;}
+      }
     }
-    for(const line of lines){
+    const dead=empty===16||(!empty&&!legalMerge);
+    if(!dead)for(let j=0;j<lines.length;j++){
+      const line=lines[j];
       let previous=0;
-      for(const i of line){
-        const r=ranks[i];if(!r)continue;
-        if(previous&&r>previous)order+=r-previous+32*(AUTO_POWERS[r]-AUTO_POWERS[previous])/scale;
+      for(let k=0;k<4;k++){
+        const r=ranks[line[k]];if(!r)continue;
+        if(previous&&r>previous){
+          const key=previous*64+r;
+          let penalty=inversions[key];
+          if(!penalty){penalty=r-previous+32*(AUTO_POWERS[r]-AUTO_POWERS[previous])/scale;inversions[key]=penalty;}
+          order+=penalty;
+        }
         previous=r;
       }
     }
-    const dead=!referenceAliveRanks(ranks);
     // Same weighted-snake principle and lexicographic repair priorities as
     // the reference, with orientation chosen once at the root (not per leaf).
     const quality=dead?-100000:empty*32+weighted*96-smooth*4+merges*7-order*24+(ranks[path[0]]===max?65:-65);
@@ -1793,7 +1848,7 @@ function referenceTrial(board,choices,tried,entries){
   return winner||null;
 }
 
-return {rank,autoEncode,autoDecode,autoMoveRows,autoMobility,autoEvaluateRows,protectionCost,bottomLayerScore,formationMoveGuard,formationRisk,guardMoves,retrySpawn,formationFor,snakeGoal,layoutDebt,planAutoTrial,inspectUndoOutcome,auditAutoMistake,referenceContext,referenceTrial,referenceAllMoves,referenceAliveRanks};
+return {rank,autoEncode,autoDecode,autoMoveRows,autoMobility,autoEvaluateRows,protectionCost,bottomLayerScore,formationMoveGuard,formationRisk,guardMoves,retrySpawn,formationFor,snakeGoal,layoutDebt,planAutoTrial,inspectUndoOutcome,auditAutoMistake,referenceContext,referenceTrial,referenceAllMoves,referenceAliveRanks,referenceHasSafeSpawn};
 }
 const geniusEngine=createGeniusEngine();
 
