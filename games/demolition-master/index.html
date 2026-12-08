@@ -85,7 +85,7 @@ function seededRandom(seed){
 }
 // Keep the original tool IDs; the new catalog extends the existing save.
 const TOOLS=[['🔨 ハンマー',0,1.5,1],['🌀 電動ドリル',350,2.7,1.1],['💣 衝突爆弾',1200,1,3],['🧲 粘着リモコン爆弾',2300,1,3],['🚜 小型ショベル',2500,6,2],['🏗️ 大型ショベル',6500,10,2.4],['🦾 油圧クラッシャー',11000,16,3],['⚫ 解体鉄球',21000,50,3.5],
- ['🔨 大ハンマー',2800],['🪓 解体斧',5300],['⛏️ コンクリートピック',9800],['🌀 ハイパワードリル',15000],['🛠️ 電動ハツリ機',26000],['⚙️ ダイヤモンドカッター',42000],['🔧 油圧手持ち破砕機',65000],['🔶 超硬ブレーカー',100000],['🟠 広範囲衝撃球',32000],['🟦 精密リモートパック',45000],['🟣 高出力衝撃球',82000],['🟩 大型リモートパック',120000],['💥 大型解体パルス・投擲',18000],['💥 大型解体パルス・設置',22000],['☀️ 原爆級パルス・投擲（架空）',78000],['☀️ 原爆級パルス・設置（架空）',95000],['🌟 水爆級パルス・投擲（架空）',240000],['🌟 水爆級パルス・設置（架空）',290000],['🔨 油圧ブレーカー車',18000],['⚙️ 回転式コンクリートカッター',34000],['🦾 大型鉄骨切断機',52000],['🚜 大型ブルドーザー',68000],['🛣️ 路面切削・剥離機',42000]];
+ ['🔨 大ハンマー',2800],['🪓 解体斧',5300],['⛏️ コンクリートピック',9800],['🌀 ハイパワードリル',15000],['🛠️ 電動ハツリ機',26000],['⚙️ ダイヤモンドカッター',42000],['🔧 油圧手持ち破砕機',65000],['🔶 超硬ブレーカー',100000],['🟠 広範囲衝撃球',32000],['🟦 精密リモートパック',45000],['🟣 高出力衝撃球',82000],['🟩 大型リモートパック',120000],['💥 大型解体パルス・投擲',18000],['💥 大型解体パルス・設置',22000],['☀️ 原爆級パルス・投擲（架空）',78000],['☀️ 原爆級パルス・設置（架空）',95000],['🌟 水爆級パルス・投擲（架空）',240000],['🌟 水爆級パルス・設置（架空）',290000],['🔨 油圧ブレーカー車',18000],['⚙️ 回転式コンクリートカッター',34000],['🦾 大型鉄骨切断機',52000],['🚜 大型ブルドーザー',68000],['🛣️ 路面切削・剥離機',42000],['🚜 重装甲ラム車',85000]];
 const HAND_TOOLS={};
 for(const [id,gate,rate,cut,depth,power,hold,material,mult,desc] of [
  [0,0,.17,.32,.25,1.05,false,'',1,'狭い場所を正確に叩く'],[1,0,.075,.30,.38,1.1,true,'',1,'長押しで連続穴あけ'],
@@ -103,10 +103,10 @@ for(const [id,gate,sticky,radius,power,tier,color,light,desc] of [
  [22,35,false,0,1,2,0xcb513c,0xffdf89,'大規模な架空の解体効果'],[23,35,true,0,1,2,0xa84b64,0xffdf89,'大規模な架空の解体効果'],
  [24,60,false,0,1,3,0xd7e0e5,0x81e5ff,'最上級の架空の解体効果'],[25,60,true,0,1,3,0x7482b5,0xd6f4ff,'最上級の架空の解体効果']
 ])BOMB_TOOLS[id]={gate,sticky,radius,power,tier,single:tier>0,color,light,desc};
-const handTool=id=>HAND_TOOLS[id]||null,bombTool=id=>BOMB_TOOLS[id]||null,machineTool=id=>(id>=4&&id<=7)||(id>=26&&id<=30);
+const handTool=id=>HAND_TOOLS[id]||null,bombTool=id=>BOMB_TOOLS[id]||null,machineTool=id=>(id>=4&&id<=7)||(id>=26&&id<=31);
 let adminMode=false,adminBackup=null;
 const stockOf=id=>Math.max(0,Math.floor(Number(save.stock?.[id])||0));
-const gateOf=id=>handTool(id)?.gate??bombTool(id)?.gate??({26:8,27:15,28:23,29:30,30:18}[id]??0);
+const gateOf=id=>handTool(id)?.gate??bombTool(id)?.gate??({26:8,27:15,28:23,29:30,30:18,31:24}[id]??0);
 let toolCategory='all';
 const $=id=>document.getElementById(id);const view=$('view');
 const demoTutor=window.WorkshopTutorial?.register({id:"demolition-master",title:"はじめての解体",mount:"#demolition-tutorial",steps:[
@@ -2128,7 +2128,7 @@ function removeMachine(){
 function newMachine(mode){
  const root=new THREE.Group(),upper=new THREE.Group(),boom=new THREE.Group(),tip=new THREE.Object3D(),head=new THREE.Group(),mats=new Map();
  const heavy=mode===7,scale=mode===4?.84:mode===5?1.18:mode===6?1.08:1.30;
- const baseLength=heavy?7.5:mode===4?3.2:mode===30?2.8:mode===29?2.6:mode===28?6.5:5.1;
+ const baseLength=heavy?7.5:mode===4?3.2:mode===31?1.25:mode===30?2.8:mode===29?2.6:mode===28?6.5:5.1;
  const m={mode,root,upper,boom,tip,head,mats,baseLength,boomLength:baseLength,rope:heavy?2.7:0,yaw:Math.PI,slew:0,elev:.66,side:0,toolY:0,thrust:0,driveSpeed:0,ballPos:new THREE.Vector3(),ballVel:new THREE.Vector3(),lastAnchor:null,cooldowns:new Map(),lastHead:null,radius:heavy?.69:mode===30?.92:mode===29?1.25:mode===28?.85:mode===4?.42:.60};
  const mat=(color,metal=.35)=>{if(!mats.has(color))mats.set(color,new THREE.MeshStandardMaterial({color,roughness:.54,metalness:metal}));return mats.get(color)};
  const paint=mode===26?0xd98037:mode===27?0x3f9aa6:mode===28?0xb35745:mode===29?0xd5b53b:mode===6?0xda8542:mode===5?0xe3bd42:0xe1a32e,frameColor=0x4c5356,dark=0x2a3032,glass=0x86bacd;
@@ -2189,6 +2189,8 @@ function newMachine(mode){
  }else if(mode===27){
   block(head,0,0,0,.60,.54,.75,paint);const disc=block(head,0,0,.48,1.28,.14,1.28,frameColor,machineCylinder);disc.rotation.z=Math.PI/2;m.cutter=disc;
   for(let j=0;j<12;j++){const q=j*Math.PI/6;const tooth=block(head,0,Math.sin(q)*.63,.48+Math.cos(q)*.63,.19,.15,.15,0xaab6bc);tooth.rotation.x=q;}
+ }else if(mode===31){
+  block(head,0,0,0,2.35,.95,.65,0x48535a);block(head,0,0,.43,2.2,.68,.35,0x76848b);for(const x of [-.8,0,.8])block(head,x,0,.68,.32,.48,.35,0x363d41);
  }else if(mode===30){
   block(head,0,-.22,0,1.85,.38,.95,paint);const drum=block(head,0,-.46,.12,.78,1.7,.78,frameColor,machineCylinder);drum.rotation.z=Math.PI/2;m.cutter=drum;for(let j=0;j<7;j++)for(let k=0;k<6;k++){const q=k*Math.PI/3;block(head,(j-3)*.24,-.46+Math.sin(q)*.40,.12+Math.cos(q)*.40,.12,.14,.14,0xaab6bc)}
  }else if(mode===29){
@@ -2211,6 +2213,7 @@ function newMachine(mode){
  return m;
 }
 function machinePose(m){
+ if(m.mode===30||m.mode===31){m.slew=0;m.boomLength=m.baseLength;m.elev=Math.asin(THREE.MathUtils.clamp(((m.mode===30?.86:.85)-m.upper.position.y-m.boom.position.y)/m.baseLength,-.95,.95));}
  m.root.rotation.y=m.yaw;m.upper.rotation.y=m.slew;m.boom.rotation.x=-m.elev;
  m.boom.scale.z=m.boomLength/m.baseLength;
  m.root.updateMatrixWorld(true);return m.tip.getWorldPosition(new THREE.Vector3());
@@ -2237,8 +2240,9 @@ function syncMachine(){
  if(!active){if(machine)removeMachine();return}
  if(!machine||machine.mode!==mode){removeMachine();newMachine(mode);focusMachine()}
  $('machine-panel').hidden=false;$('crane-extension').hidden=mode!==7;showCraneLengths(machine);view.classList.add('machine-mode');updateCabUI();
+ const fixed=mode===30||mode===31; $('upper-turn').style.display=fixed?'none':'grid';$('tool-stick').parentElement.style.display=fixed?'none':'';
  $('tool-stick-label').textContent=mode===7?'鉄球':'先端工具';
- $('target').textContent='左レバー：車体移動・体当たりで解体　右レバー：'+(mode===7?'左右に振って鉄球に勢いをつける。速い衝突ほど強く壊れる。中央で伸縮':'先端を直接上下左右に動かす')+'。';
+ $('target').textContent=mode===30?'移動だけで路面を切削・先端は最低位置に固定':mode===31?'移動して体当たり・重装甲ラムで壁を破砕':'左レバー：車体移動・体当たりで解体　右レバー：'+(mode===7?'左右に振って鉄球に勢いをつける。速い衝突ほど強く壊れる。中央で伸縮':'先端を直接上下左右に動かす')+'。';
 }
 function packMachine(){
  const m=machine;if(!m)return null;
@@ -2304,15 +2308,15 @@ function canDrive(m,pos){
 }
 function ramChassis(m,hits,direction,strength){
  if(!hits.length||strength<.13)return 0;
- const time=simulationTime,cut=m.mode===30?.85:m.mode===4?.32:m.mode===5?.45:m.mode===6?.43:.49;
+ const time=simulationTime,cut=m.mode===31?1.45:m.mode===30?.85:m.mode===4?.32:m.mode===5?.45:m.mode===6?.43:.49;
  const cooldown=m.ramCooldowns||(m.ramCooldowns=new Map());let damage=0;
  for(const h of hits.slice(0,2)){
   if(h.p.broken)continue;
   const incoming=Math.max(0,-direction.dot(h.normal));
   if(incoming<.12||time-(cooldown.get(h.p)??-100)<.19)continue;
   const material=h.p.material==='steel'?.67:h.p.material==='concrete'?.84:1;
-  const power=.45+.50*strength*incoming;
-  const cells=chipAt(h.p,h.point,h.localNormal,cut*material*(.65+.35*strength),(.19+.24*strength)*material,power);
+  const power=m.mode===31?2.5*strength*incoming:.45+.50*strength*incoming;
+  const cells=chipAt(h.p,h.point,h.localNormal,cut*material*(.65+.35*strength),(m.mode===31?1.2:(.19+.24*strength))*material,power);
   if(cells){cooldown.set(h.p,time);damage+=cells;}
  }
  return damage;
@@ -2406,8 +2410,8 @@ function toolContacts(m,pos,vel,active,dt=0){
   }else{
    const incoming=Math.max(0,-vel.dot(h.normal));
    if((incoming>.65||active)&&simulationTime-last>.12){
-    const force=m.mode===30?2.5:m.mode===26?2.8:m.mode===27?(p.material==='concrete'?3.4:1.6):m.mode===28?(p.material==='steel'?3.9:2.2):m.mode===29?2.7:m.mode===4?1.2:m.mode===5?1.55:1.9;
-    const cut=m.mode===30?1.15:m.mode===26?.48:m.mode===27?.34:m.mode===28?.85:m.mode===29?1.25:m.mode===4?.40:m.mode===5?.62:.72,depth=m.mode===30?.65:m.mode===26?1.35:m.mode===27?1.6:m.mode===28?1.25:m.mode===29?.6:m.mode===4?.32:m.mode===5?.50:.58;
+    const force=m.mode===31?3.5:m.mode===30?2.5:m.mode===26?2.8:m.mode===27?(p.material==='concrete'?3.4:1.6):m.mode===28?(p.material==='steel'?3.9:2.2):m.mode===29?2.7:m.mode===4?1.2:m.mode===5?1.55:1.9;
+    const cut=m.mode===31?1.5:m.mode===30?1.15:m.mode===26?.48:m.mode===27?.34:m.mode===28?.85:m.mode===29?1.25:m.mode===4?.40:m.mode===5?.62:.72,depth=m.mode===31?1.2:m.mode===30?.65:m.mode===26?1.35:m.mode===27?1.6:m.mode===28?1.25:m.mode===29?.6:m.mode===4?.32:m.mode===5?.50:.58;
     if(chipAt(p,h.point,h.localNormal,cut,depth,force)>0)m.cooldowns.set(p,simulationTime);
    }
   }
@@ -2500,7 +2504,7 @@ function driveScreen(m,drive,dt,brake){
   m.driveHeading=heading;m.driveGear=Math.cos(signedAngle(heading-m.yaw))<-.30?-1:1;
  }
  const facing=heading+(m.driveGear<0?Math.PI:0);
- const speed=(m.mode===4?3.1:m.mode===7?1.25:2.7)*strength;
+ const speed=(m.mode===4?3.1:m.mode===7?1.25:m.mode===31?4.1:2.7)*strength;
  m.driveSpeed=speed;
  const delta=direction.clone().multiplyScalar(speed*dt),next=m.root.position.clone().add(delta);
  let moved=false;
@@ -2518,7 +2522,7 @@ function driveScreen(m,drive,dt,brake){
   const turn=THREE.MathUtils.clamp(signedAngle(facing-m.yaw),-dt*3.6,dt*3.6);
   m.yaw+=turn;
   // Driving must not unexpectedly turn the upper arm.
-  m.slew=signedAngle(m.slew-turn);
+  m.slew=m.mode===30||m.mode===31?0:signedAngle(m.slew-turn);
  }else m.driveSpeed=0;
  return moved?strength:0;
 }
@@ -2607,10 +2611,10 @@ function updateMachine(dt){
  if(m.sink>0){m.sink+=dt;const drop=dt*3;m.root.position.y-=drop;m.head.position.y-=drop;m.ballPos.y-=drop;if(m.mode===7)positionCable(m,machinePose(m));if(m.sink>1.2){m.sink=0;resetMachinePosition();m.head.position.copy(m.mode===7?m.ballPos:m.lastAnchor);if(m.cable)positionCable(m,m.lastAnchor);saveGame();toast('重機を安全な陸地に戻した')}return;}
  if(waterAt(m.root.position.x,m.root.position.z)){m.sink=.001;clearSticks();keys={};toast('重機が水没！ 陸地に戻ります');return;}
  const {drive,tool}=machineAxes(),brake=!!keys.b;
- const power=driveScreen(m,drive,dt,brake),tip=brake?{x:0,y:0}:tool;
+ const fixed=m.mode===30||m.mode===31;const power=driveScreen(m,drive,dt,brake),tip=brake||fixed?{x:0,y:0}:tool;
  adjustCrane(m,dt,brake);
- if(!worker.active&&!brake){const turn=craneAxis('slew-left','slew-right','z','x');if(turn)tryArmPose(m,{slew:m.slew+turn*dt*1.45,elev:m.elev,len:m.boomLength});}
- const screen=screenGroundAxes(),anchor=moveToolTip(m,tip,dt);
+ if(!fixed&&!worker.active&&!brake){const turn=craneAxis('slew-left','slew-right','z','x');if(turn)tryArmPose(m,{slew:m.slew+turn*dt*1.45,elev:m.elev,len:m.boomLength});}
+ const screen=screenGroundAxes(),anchor=fixed?machinePose(m):moveToolTip(m,tip,dt);
  if(m.mode===7){
   const start=m.lastAnchor||anchor,anchorV=anchor.clone().sub(start).divideScalar(dt);
   const count=Math.max(1,Math.ceil(dt/(1/120))),step=dt/count;
