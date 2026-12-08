@@ -85,7 +85,7 @@ function seededRandom(seed){
 }
 // Keep the original tool IDs; the new catalog extends the existing save.
 const TOOLS=[['🔨 ハンマー',0,1.5,1],['🌀 電動ドリル',350,2.7,1.1],['💣 衝突爆弾',1200,1,3],['🧲 粘着リモコン爆弾',2300,1,3],['🚜 小型ショベル',2500,6,2],['🏗️ 大型ショベル',6500,10,2.4],['🦾 油圧クラッシャー',11000,16,3],['⚫ 解体鉄球',21000,50,3.5],
- ['🔨 大ハンマー',2800],['🪓 解体斧',5300],['⛏️ コンクリートピック',9800],['🌀 ハイパワードリル',15000],['🛠️ 電動ハツリ機',26000],['⚙️ ダイヤモンドカッター',42000],['🔧 油圧手持ち破砕機',65000],['🔶 超硬ブレーカー',100000],['🟠 広範囲衝撃球',32000],['🟦 精密リモートパック',45000],['🟣 高出力衝撃球',82000],['🟩 大型リモートパック',120000],['💥 大型解体パルス・投擲',18000],['💥 大型解体パルス・設置',22000],['☀️ 原爆級パルス・投擲（架空）',78000],['☀️ 原爆級パルス・設置（架空）',95000],['🌟 水爆級パルス・投擲（架空）',240000],['🌟 水爆級パルス・設置（架空）',290000]];
+ ['🔨 大ハンマー',2800],['🪓 解体斧',5300],['⛏️ コンクリートピック',9800],['🌀 ハイパワードリル',15000],['🛠️ 電動ハツリ機',26000],['⚙️ ダイヤモンドカッター',42000],['🔧 油圧手持ち破砕機',65000],['🔶 超硬ブレーカー',100000],['🟠 広範囲衝撃球',32000],['🟦 精密リモートパック',45000],['🟣 高出力衝撃球',82000],['🟩 大型リモートパック',120000],['💥 大型解体パルス・投擲',18000],['💥 大型解体パルス・設置',22000],['☀️ 原爆級パルス・投擲（架空）',78000],['☀️ 原爆級パルス・設置（架空）',95000],['🌟 水爆級パルス・投擲（架空）',240000],['🌟 水爆級パルス・設置（架空）',290000],['🔨 油圧ブレーカー車',18000],['⚙️ 回転式コンクリートカッター',34000],['🦾 大型鉄骨切断機',52000],['🚜 大型ブルドーザー',68000]];
 const HAND_TOOLS={};
 for(const [id,gate,rate,cut,depth,power,hold,material,mult,desc] of [
  [0,0,.17,.32,.25,1.05,false,'',1,'狭い場所を正確に叩く'],[1,0,.075,.30,.38,1.1,true,'',1,'長押しで連続穴あけ'],
@@ -103,10 +103,10 @@ for(const [id,gate,sticky,radius,power,tier,color,light,desc] of [
  [22,35,false,0,1,2,0xcb513c,0xffdf89,'大規模な架空の解体効果'],[23,35,true,0,1,2,0xa84b64,0xffdf89,'大規模な架空の解体効果'],
  [24,60,false,0,1,3,0xd7e0e5,0x81e5ff,'最上級の架空の解体効果'],[25,60,true,0,1,3,0x7482b5,0xd6f4ff,'最上級の架空の解体効果']
 ])BOMB_TOOLS[id]={gate,sticky,radius,power,tier,single:tier>0,color,light,desc};
-const handTool=id=>HAND_TOOLS[id]||null,bombTool=id=>BOMB_TOOLS[id]||null,machineTool=id=>id>=4&&id<=7;
+const handTool=id=>HAND_TOOLS[id]||null,bombTool=id=>BOMB_TOOLS[id]||null,machineTool=id=>(id>=4&&id<=7)||(id>=26&&id<=29);
 let adminMode=false,adminBackup=null;
 const stockOf=id=>Math.max(0,Math.floor(Number(save.stock?.[id])||0));
-const gateOf=id=>handTool(id)?.gate??bombTool(id)?.gate??0;
+const gateOf=id=>handTool(id)?.gate??bombTool(id)?.gate??({26:8,27:15,28:23,29:30}[id]??0);
 let toolCategory='all';
 const $=id=>document.getElementById(id);const view=$('view');
 const demoTutor=window.WorkshopTutorial?.register({id:"demolition-master",title:"はじめての解体",mount:"#demolition-tutorial",steps:[
@@ -2128,10 +2128,10 @@ function removeMachine(){
 function newMachine(mode){
  const root=new THREE.Group(),upper=new THREE.Group(),boom=new THREE.Group(),tip=new THREE.Object3D(),head=new THREE.Group(),mats=new Map();
  const heavy=mode===7,scale=mode===4?.84:mode===5?1.18:mode===6?1.08:1.30;
- const baseLength=heavy?7.5:mode===4?3.2:5.1;
- const m={mode,root,upper,boom,tip,head,mats,baseLength,boomLength:baseLength,rope:heavy?2.7:0,yaw:Math.PI,slew:0,elev:.66,side:0,toolY:0,thrust:0,driveSpeed:0,ballPos:new THREE.Vector3(),ballVel:new THREE.Vector3(),lastAnchor:null,cooldowns:new Map(),lastHead:null,radius:heavy?.69:mode===4?.42:.60};
+ const baseLength=heavy?7.5:mode===4?3.2:mode===29?2.6:mode===28?6.5:5.1;
+ const m={mode,root,upper,boom,tip,head,mats,baseLength,boomLength:baseLength,rope:heavy?2.7:0,yaw:Math.PI,slew:0,elev:.66,side:0,toolY:0,thrust:0,driveSpeed:0,ballPos:new THREE.Vector3(),ballVel:new THREE.Vector3(),lastAnchor:null,cooldowns:new Map(),lastHead:null,radius:heavy?.69:mode===29?1.25:mode===28?.85:mode===4?.42:.60};
  const mat=(color,metal=.35)=>{if(!mats.has(color))mats.set(color,new THREE.MeshStandardMaterial({color,roughness:.54,metalness:metal}));return mats.get(color)};
- const paint=mode===6?0xda8542:mode===5?0xe3bd42:0xe1a32e,frameColor=0x4c5356,dark=0x2a3032,glass=0x86bacd;
+ const paint=mode===26?0xd98037:mode===27?0x3f9aa6:mode===28?0xb35745:mode===29?0xd5b53b:mode===6?0xda8542:mode===5?0xe3bd42:0xe1a32e,frameColor=0x4c5356,dark=0x2a3032,glass=0x86bacd;
  function block(parent,x,y,z,w,h,d,color,geo=GEO){const a=new THREE.Mesh(geo,mat(color));a.position.set(x,y,z);a.scale.set(w,h,d);a.castShadow=true;a.receiveShadow=true;parent.add(a);return a}
  for(const s of [-1,1]){
   const x=s*.92*scale;
@@ -2184,7 +2184,14 @@ function newMachine(mode){
   block(head,0,0,0,m.radius,m.radius,m.radius,0x44484c,machineSphere);
   block(head,0,m.radius+.05,0,.22,.20,.22,0x8c9394,machineCylinder);
   m.cable=new THREE.Mesh(machineCylinder,mat(0x575c60));scene.add(m.cable);
- }else if(mode===6){
+ }else if(mode===26){
+  block(head,0,0,0,.62,.62,1.1,paint);block(head,0,-.05,.74,.20,.20,.70,frameColor);block(head,0,-.05,1.06,.12,.12,.25,dark);
+ }else if(mode===27){
+  block(head,0,0,0,.60,.54,.75,paint);const disc=block(head,0,0,.48,1.28,.14,1.28,frameColor,machineCylinder);disc.rotation.z=Math.PI/2;m.cutter=disc;
+  for(let j=0;j<12;j++){const q=j*Math.PI/6;const tooth=block(head,0,Math.sin(q)*.63,.48+Math.cos(q)*.63,.19,.15,.15,0xaab6bc);tooth.rotation.x=q;}
+ }else if(mode===29){
+  block(head,0,-.30,.12,2.9,.92,.25,paint);block(head,0,-.76,.24,3.0,.16,.40,frameColor);for(const side of [-1,1])block(head,side*1.40,-.28,-.10,.16,.86,.68,paint);
+ }else if(mode===6||mode===28){
   block(head,0,0,0,.78,.50,.76,frameColor);
   m.jaws=[];
   for(const s of [-1,1]){
@@ -2223,7 +2230,7 @@ function focusMachine(){
  dist=THREE.MathUtils.clamp(Math.max(10,m.boomLength*1.7),minZoomDistance(),maxZoomDistance());tilt=.32;angle=m.yaw+Math.PI;updateCamera();
 }
 function syncMachine(){
- const mode=save.tool,active=mode>=4&&mode<=7;
+ const mode=save.tool,active=machineTool(mode);
  if(worker.active){if(active&&(!machine||machine.mode!==mode)){removeMachine();newMachine(mode)}$('machine-panel').hidden=true;updateCabUI();updateWorkerUI();return}
  if(!active){if(machine)removeMachine();return}
  if(!machine||machine.mode!==mode){removeMachine();newMachine(mode);focusMachine()}
@@ -2380,17 +2387,25 @@ function toolContacts(m,pos,vel,active,dt=0){
      m.lastBallHit={time:simulationTime,label:profile.energy>.70?'強打！':profile.energy>.24?'ヒット！':'軽い衝突'};
     }
    }
-   if(!p.broken){
-    // Push outside the remaining geometry and spend momentum in the impact.
+   if(!p.broken&&chipped){
+    // Recheck the actual remaining solid after carving, not the old contact.
+    const remaining=spherePartContact(p,pos,radius);
+    if(remaining&&incoming>0){
+     // A successful cut transfers only a fraction of the heavy ball's momentum.
+     vel.addScaledVector(remaining.normal,Math.max(0,-vel.dot(remaining.normal))*.12);
+     pos.addScaledVector(remaining.normal,Math.min(remaining.depth,.035));
+     contacts.delete(p);m.cooldowns.set(p,simulationTime-.19);
+    }
+    vel.multiplyScalar(.985);
+   }else if(!p.broken){
     pos.addScaledVector(h.normal,Math.min(h.depth+.008,.62));
-    if(incoming>0)vel.addScaledVector(h.normal,incoming*(chipped?1.025:1.06));
-    if(chipped)vel.multiplyScalar(.985);
-   }else if(chipped)vel.multiplyScalar(.97);
+    if(incoming>0)vel.addScaledVector(h.normal,incoming*1.025);
+   }else if(chipped)vel.multiplyScalar(.985);
   }else{
    const incoming=Math.max(0,-vel.dot(h.normal));
    if((incoming>.65||active)&&simulationTime-last>.12){
-    const force=m.mode===4?1.2:m.mode===5?1.55:1.9;
-    const cut=m.mode===4?.40:m.mode===5?.62:.72,depth=m.mode===4?.32:m.mode===5?.50:.58;
+    const force=m.mode===26?2.8:m.mode===27?(p.material==='concrete'?3.4:1.6):m.mode===28?(p.material==='steel'?3.9:2.2):m.mode===29?2.7:m.mode===4?1.2:m.mode===5?1.55:1.9;
+    const cut=m.mode===26?.48:m.mode===27?.34:m.mode===28?.85:m.mode===29?1.25:m.mode===4?.40:m.mode===5?.62:.72,depth=m.mode===26?1.35:m.mode===27?1.6:m.mode===28?1.25:m.mode===29?.6:m.mode===4?.32:m.mode===5?.50:.58;
     if(chipAt(p,h.point,h.localNormal,cut,depth,force)>0)m.cooldowns.set(p,simulationTime);
    }
   }
@@ -2613,7 +2628,7 @@ function updateMachine(dt){
   if(active||vel.lengthSq()>.002)toolContacts(m,pos,vel,active);
   m.head.position.copy(pos);m.head.rotation.y=m.yaw+m.slew;
   if(m.jaws)for(let j=0;j<m.jaws.length;j++)m.jaws[j].rotation.z=(j===0?-1:1)*(active?.08:.36);
-  m.lastHead=pos.clone();
+  if(m.cutter&&active)m.cutter.rotateY(dt*12);m.lastHead=pos.clone();
  }
  m.lastAnchor=anchor.clone();
  machineRubble(m,dt);
