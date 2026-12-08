@@ -34,13 +34,14 @@ let readSerial = 0;
 let nextRefresh = 0;
 function renderSharedCounts(data) {
   if (data?.version !== 1 || !data.ok || !data.counts) return;
-  const counts = [...links.keys()].map(key => data.counts[key]);
-  if (!counts.every(value => Number.isSafeInteger(value) && value >= 0)) return;
-  [...launchBadges.values()].forEach((badge, i) => {
-    badge.textContent = '起動 ' + countFormat.format(counts[i]) + '回';
-    badge.hidden = false;
-  });
-  launchTotal.textContent = countFormat.format(counts.reduce((a, b) => a + b, 0)) + '回';
+  let total=0, known=0;
+  for (const [key,badge] of launchBadges) {
+    const value=data.counts[key];
+    if (!Number.isSafeInteger(value)||value<0) { badge.hidden=true; continue; }
+    total+=value; known++;
+    badge.textContent='起動 '+countFormat.format(value)+'回'; badge.hidden=false;
+  }
+  if (known) launchTotal.textContent=countFormat.format(total)+'回';
 }
 function refreshSharedCounts() {
   if (!endpoint) return;
