@@ -26,7 +26,7 @@
 @keyframes civic-pin{to{transform:translate(-50%,-124%)}}@keyframes civic-reward{from{opacity:.15;transform:scale(.82)}to{opacity:1;transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){#mission-pin,#mission-reward{animation:none}}
 @media(max-height:460px){#goal{padding:6px 8px}#goal #level,#goal progress{display:none}#mission-context{margin-top:3px}}
-</style></head><body><div id="app"><header><div id="city-heading"><h1>🌱 ミニチュアシティ</h1><button id="reset" type="button">↺ 街をリセット</button></div><div class="stat"><small>所持金</small><b id="money">—</b></div><div class="stat"><small>人口</small><b id="pop">—</b></div><div class="stat"><small>幸福度</small><b id="happy">—</b></div><div class="stat"><small>電力</small><b id="power">—</b></div><div class="stat"><small>環境</small><b id="env">—</b></div><div class="stat"><small>毎分収入</small><b id="income">—</b></div><div class="stat"><small>時間・天気</small><b id="clock">—</b></div></header><main id="view"><div id="goal"><b id="level">Lv.1</b><progress id="xp" max="100" value="0"></progress><div id="mission" aria-live="polite"></div><button id="mission-jump" type="button" hidden></button><span id="mission-context" hidden></span><div id="mission-reward" role="status" hidden></div></div><div id="mission-pin" aria-hidden="true" hidden><span class="civic-pin-ring"></span><span class="civic-pin-flag"><span id="mission-pin-label">ここに建てる</span><svg viewBox="0 0 34 34" width="34" height="34" focusable="false"><path d="M17 30 4 17h8V5h10v12h8Z" fill="currentColor" stroke="#fff" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div id="camera"><button type="button" id="rotate-left" aria-label="視点を左に回す" title="左回転">⟲</button><button type="button" id="rotate-right" aria-label="視点を右に回す" title="右回転">⟳</button><button class="orbit-mode" type="button" id="orbit" aria-label="ドラッグで視点回転" aria-pressed="false" title="回転モードに切り替え">ドラッグ回転</button><button id="zin" aria-label="拡大">＋</button><button id="zout" aria-label="縮小">−</button><button id="home" aria-label="視点を戻す">⌂</button><button id="sound" aria-label="音切替">♫</button></div><div id="road-preview" aria-live="off" hidden></div><div id="notice" role="status"></div><div id="fatal" hidden></div></main><footer><div id="fixed-tools" aria-label="街の操作"></div><div id="tools" aria-label="建物を買う"></div><div id="details"><label id="road-options" hidden>道路の種類<select id="road-type" aria-label="道路の種類"><option value="local">普通の道路</option><option value="branch">分岐（既存の道路から）</option><option value="highway">高速道路</option></select></label><label id="road-shape-options" hidden>引き方<select id="road-shape" aria-label="道路の引き方"><option value="free">なぞる</option><option value="straight">直線</option></select></label><label id="zone-options" hidden>区画の種類<select id="zone-type" aria-label="区画の種類"><option value="res">🟢 住宅</option><option value="com">🔵 商業</option><option value="ind">🟠 産業</option><option value="civ">🟣 公共</option><option value="erase">区画を解除</option></select></label><label id="zone-plan" hidden>建物<select id="zone-build" aria-label="区画に建てる建物"></select></label><button id="queue-toggle" type="button" hidden></button><span id="info">タップで建設・ドラッグで移動・ピンチで拡大縮小</span><button id="upgrade" disabled>強化</button><button id="saveBtn">保存</button><span id="save"></span></div></footer></div>
+</style></head><body><div id="app"><header><div id="city-heading"><h1>🌱 ミニチュアシティ</h1><button id="reset" type="button">↺ 街をリセット</button></div><div class="stat"><small>所持金</small><b id="money">—</b></div><div class="stat"><small>人口</small><b id="pop">—</b></div><div class="stat"><small>幸福度</small><b id="happy">—</b></div><div class="stat"><small>電力</small><b id="power">—</b></div><div class="stat"><small>環境</small><b id="env">—</b></div><div class="stat"><small>毎分収入</small><b id="income">—</b></div><div class="stat"><small>時間・天気</small><b id="clock">—</b></div></header><main id="view"><div id="goal"><b id="level">Lv.1</b><progress id="xp" max="100" value="0"></progress><div id="mission" aria-live="polite"></div><button id="mission-jump" type="button" hidden></button><span id="mission-context" hidden></span><div id="mission-reward" role="status" hidden></div></div><div id="mission-pin" aria-hidden="true" hidden><span class="civic-pin-ring"></span><span class="civic-pin-flag"><span id="mission-pin-label">ここに建てる</span><svg viewBox="0 0 34 34" width="34" height="34" focusable="false"><path d="M17 30 4 17h8V5h10v12h8Z" fill="currentColor" stroke="#fff" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div id="camera"><button type="button" id="rotate-left" aria-label="視点を左に回す" title="左回転">⟲</button><button type="button" id="rotate-right" aria-label="視点を右に回す" title="右回転">⟳</button><button class="orbit-mode" type="button" id="orbit" aria-label="ドラッグで視点回転" aria-pressed="false" title="回転モードに切り替え">ドラッグ回転</button><button id="zin" aria-label="拡大">＋</button><button id="zout" aria-label="縮小">−</button><button id="home" aria-label="視点を戻す">⌂</button><button id="sound" aria-label="音切替">♫</button></div><div id="road-preview" aria-live="off" hidden></div><div id="notice" role="status"></div><div id="fatal" hidden></div></main><footer><div id="fixed-tools" aria-label="街の操作"></div><div id="tools" aria-label="建物を買う"></div><div id="details"><label id="road-options" hidden>道路の種類<select id="road-type" aria-label="道路の種類"><option value="local">普通の道路</option><option value="branch">分岐・交差点（自動接続）</option><option value="highway">高速道路</option></select></label><label id="road-shape-options" hidden>引き方<select id="road-shape" aria-label="道路の引き方"><option value="free">なぞる</option><option value="straight">直線</option></select></label><label id="zone-options" hidden>区画の種類<select id="zone-type" aria-label="区画の種類"><option value="res">🟢 住宅</option><option value="com">🔵 商業</option><option value="ind">🟠 産業</option><option value="civ">🟣 公共</option><option value="erase">区画を解除</option></select></label><label id="zone-plan" hidden>建物<select id="zone-build" aria-label="区画に建てる建物"></select></label><button id="queue-toggle" type="button" hidden></button><span id="info">タップで建設・ドラッグで移動・ピンチで拡大縮小</span><button id="upgrade" disabled>強化</button><button id="saveBtn">保存</button><span id="save"></span></div></footer></div>
 <script type="module">
 window.addEventListener('error',e=>{const f=document.getElementById('fatal');if(f){f.hidden=false;f.textContent='ゲームの描画エラー：'+(e.message||'再読み込みしてください')}});window.addEventListener('unhandledrejection',e=>{const f=document.getElementById('fatal');if(f){f.hidden=false;f.textContent='読み込みエラー：'+String(e.reason?.message||e.reason)}});
 const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), fmt=n=>Math.floor(n).toLocaleString('ja-JP'), key=(x,z)=>x+','+z;
@@ -563,7 +563,7 @@ function roadCar(a,dt){
    const ramp=rampSwitch(a,r,x,z);
    if(ramp){a.rampMove=ramp;return}
   }
-  let next=null;
+  let next=null;const turnOptions=[];
   const inset=a.forward?0:2,dx=x-r[inset],dz=z-r[inset];
   let alignment=-Infinity;
   for(const id of topology().graph.get('r'+a.i)??[]){
@@ -571,8 +571,9 @@ function roadCar(a,dt){
    const forward=Math.hypot(x-v[0],z-v[1])<.018,backward=Math.hypot(x-v[2],z-v[3])<.018;
    if(!forward&&!backward)continue;
    const sign=forward?1:-1,score=(dx*(v[2]-v[0])+dz*(v[3]-v[1]))*sign/(roadLen(v)||1)+(kindOf(r)===kindOf(v)? .08:0);
-   if(score>alignment){next={i:j,forward};alignment=score}
+   turnOptions.push({i:j,forward,score});if(score>alignment){next={i:j,forward};alignment=score}
   }
+  if(turnOptions.length>1&&Math.random()<.35){const alternatives=turnOptions.filter(v=>v.i!==next?.i&&v.score>-.12);if(alternatives.length)next=alternatives[Math.floor(Math.random()*alternatives.length)]}
   if(next){a.i=next.i;a.forward=next.forward;r=freeRoads[a.i]}
   else a.forward=!a.forward;
   a.t=0;
@@ -804,7 +805,7 @@ if(!queueToggle.hidden)queueToggle.textContent='予約 '+fmt(zoneOrders.size)+'�
 const l=level(),floor=100*(l-1)**2,next=100*l*l;$('money').textContent='¥'+fmt(S.money);$('pop').textContent=fmt(S.pop);$('happy').textContent=Math.round(stats.happy)+'%';$('power').textContent=stats.demand+'/'+stats.supply;$('env').textContent=stats.env+'%';$('income').textContent='+¥'+fmt(stats.income*60);$('level').textContent='街 Lv.'+l;$('xp').max=next-floor;$('xp').value=S.xp-floor;
 
 for(const [t,b] of toolButtons){b.classList.toggle('active',selected===t);if(D[t]){const poor=t!=='road'&&S.money<D[t][1];b.disabled=poor;b.classList.toggle('unaffordable',poor);b.querySelector('small').textContent=t==='road'?'¥'+ROAD_KIND[roadType].cost+'／長さ1':'¥'+fmt(D[t][1])+(poor?' · 資金不足':'')}}
-paintCivicPlan(civic);const c=cells.get(inspected),factory=factoryGroups().get(inspected);$('upgrade').disabled=!c||c.t==='road'||c.l>=3||S.money<D[c.t][1]*c.l;$('upgrade').textContent=c&&c.t!=='road'&&c.l<3?'強化 ¥'+fmt(D[c.t][1]*c.l):'強化';$('info').textContent=c?(factory?.lots.length>1?'工場団地 '+factory.lots.length+'棟・生産力 +'+factoryBoost(factory)+'%':D[c.t][0]+' Lv.'+c.l)+' · '+(c.t==='road'?(stats.roads.has(inspected)?'接続済み':'入口に未接続'):!stats.connected.has(inspected)?'道路に未接続':stats.ratio<1?'電力不足':'稼働中'):selected==='zone'?(zoneType==='erase'?'ドラッグで区画を解除（建物は残る）':ZONE[zoneType][0]+'区画：'+(zoneBuild?D[zoneBuild][0]+'をまとめて建てる':'ドラッグで範囲を指定')):selected==='road'?(roadShape==='straight'?'直線：始点から終点までドラッグ'+(roadType==='branch'?'（既存の道路から）':''):roadType==='branch'?'分岐：既存の道路からなぞって、離すと確定':ROAD_KIND[roadType].label+'：なぞって離す。緑は設置可、赤は不可'):D[selected]?D[selected][0]+'：空き地をタップで建設':selected==='remove'?'撤去したい建物をタップ':selected==='inspect'?'建物をタップして状態確認':orbitMode?'ドラッグで回転・もう一度「回転」で移動に戻る':'ドラッグで移動・「回転」で見回す';$('orbit').setAttribute('aria-pressed',String(orbitMode&&selected==='camera'));$('sound').textContent=S.sound?'♫':'♪×'}
+paintCivicPlan(civic);const c=cells.get(inspected),factory=factoryGroups().get(inspected);$('upgrade').disabled=!c||c.t==='road'||c.l>=3||S.money<D[c.t][1]*c.l;$('upgrade').textContent=c&&c.t!=='road'&&c.l<3?'強化 ¥'+fmt(D[c.t][1]*c.l):'強化';$('info').textContent=c?(factory?.lots.length>1?'工場団地 '+factory.lots.length+'棟・生産力 +'+factoryBoost(factory)+'%':D[c.t][0]+' Lv.'+c.l)+' · '+(c.t==='road'?(stats.roads.has(inspected)?'接続済み':'入口に未接続'):!stats.connected.has(inspected)?'道路に未接続':stats.ratio<1?'電力不足':'稼働中'):selected==='zone'?(zoneType==='erase'?'ドラッグで区画を解除（建物は残る）':ZONE[zoneType][0]+'区画：'+(zoneBuild?D[zoneBuild][0]+'をまとめて建てる':'ドラッグで範囲を指定')):selected==='road'?(roadShape==='straight'?'直線：始点から終点までドラッグ'+(roadType==='branch'?'（既存の道路から）':''):roadType==='branch'?'分岐：道路の近くから空き地へドラッグ。直角に自動補正・離すと確定':ROAD_KIND[roadType].label+'：なぞって離す。緑は設置可、赤は不可'):D[selected]?D[selected][0]+'：空き地をタップで建設':selected==='remove'?'撤去したい建物をタップ':selected==='inspect'?'建物をタップして状態確認':orbitMode?'ドラッグで回転・もう一度「回転」で移動に戻る':'ドラッグで移動・「回転」で見回す';$('orbit').setAttribute('aria-pressed',String(orbitMode&&selected==='camera'));$('sound').textContent=S.sound?'♫':'♪×'}
 function commit(x,z){if(!validLot(x,z))return;const k=key(x,z),c=cells.get(k);if(selected==='camera'||selected==='zone')return;if(selected==='inspect'||(c&&selected!=='remove')){inspected=k;ui();return}if(selected==='remove'){if(!c||k===ENTRY)return;cells.delete(k);animations.delete(k);S.money+=Math.floor((c.paid??PREVIOUS_PRICE[c.t]??D[c.t][1])*.25);inspected=null;changed();return}const d=D[selected],zone=zones.get(k)?.[2];if(d&&selected!=='road'&&roadOccupies(x,z)){notify('道路の上には建てられないよ');return}if(zone&&selected!=='road'&&d&&!ZONE[zone][2].includes(selected)){notify(ZONE[zone][0]+'区画には、対応する建物を置けるよ');return}if(!d||c||cells.size>=CELL_CAP||S.money<d[1]){notify('建設できません：資金または空き地を確認');return}S.money-=d[1];cells.set(k,{x,z,t:selected,l:1,paid:d[1]});completeZoneOrder(k);recordBuild(k,d[1]);burst(x,z);beep();notify(D[selected][0]+' 完成！'+(combo>1?' '+combo+' コンボ':''));changed()}
 function recordBuild(k,cost,now=performance.now()){
  combo=now-lastBuild<3500?Math.min(8,combo+1):1;lastBuild=now;
@@ -1021,14 +1022,15 @@ function nearestRoadEnd(q){
 }
 function branchStart(q){
  let best=Infinity,found=null;
- for(const r of freeRoads){
+ const candidates=topology().bucket.get(key(Math.round(q.x),Math.round(q.z)))??[];
+ for(const i of candidates){const r=freeRoads[i];
   const p=nearestRoadPoint(q.x,q.z,r),d=Math.hypot(p.x-q.x,p.z-q.z);
-  if(d<=kindOf(r).width/2+.24&&d<best){best=d;found=p}
+  if(d<=kindOf(r).width/2+.65&&d<best){best=d;found={...p,roadIndex:i}}
  }
  roadBuckets([q.x,q.z,q.x,q.z],.83,(x,z,k)=>{
   if(cells.get(k)?.t!=='road')return;
   const p={x:clamp(q.x,x-.33,x+.33),z:clamp(q.z,z-.33,z+.33)},d=Math.hypot(p.x-q.x,p.z-q.z);
-  if(d<=.43&&d<best){best=d;found=p}
+  if(d<=.85&&d<best){best=d;found=p}
  });
  return found;
 }
@@ -1043,9 +1045,10 @@ function tracePoint(e){
  if(!stroke.started){
   stroke.started=true;
   const end=nearestRoadEnd(q);
-  const start=end||(stroke.road==='branch'?branchStart(q):null);
+  const start=stroke.road==='branch'?(branchStart(q)||end):end;
   if(start){
-   if(end)stroke.endSnap=true;
+   if(end||stroke.road==='branch')stroke.endSnap=true;
+   if(stroke.road==='branch')stroke.branchOrigin={...start};
    stroke.snapPointer={x:e.clientX,y:e.clientY};
    q=start;
   }else if(stroke.road==='branch')stroke.noBranch=true;
@@ -1060,6 +1063,13 @@ function tracePoint(e){
  }
  if(!prev){stroke.last=q;return}
  if(stroke.straight){stroke.segments.length=0;stroke.tooLong=false}
+ if(stroke.road==='branch'&&stroke.branchOrigin){
+  const o=stroke.branchOrigin,dx=q.x-o.x,dz=q.z-o.z;
+  if(stroke.straight&&o.roadIndex!==undefined){const r=freeRoads[o.roadIndex],rx=r[2]-r[0],rz=r[3]-r[1],len=Math.hypot(rx,rz)||1,nx=-rz/len,nz=rx/len,perp=dx*nx+dz*nz;
+   if(Math.abs(perp)>=.22&&Math.abs(perp)>=Math.abs(dx*rx/len+dz*rz/len)*.75)q={x:o.x+nx*perp,z:o.z+nz*perp};
+  }
+  const snap=branchStart(q);if(snap&&Math.hypot(snap.x-q.x,snap.z-q.z)<.32&&Math.hypot(snap.x-o.x,snap.z-o.z)>.65&&snap.roadIndex!==o.roadIndex)q={x:snap.x,z:snap.z};
+ }
  const span=Math.hypot(q.x-prev.x,q.z-prev.z);
  if(span<.028){if(stroke.straight)stroke.last=q;return}
  const count=Math.ceil(span/.25),pieces=stroke.straight?Math.min(count,STROKE_CAP):count;
@@ -1114,7 +1124,7 @@ function strokeRoadPlan(s){
  if(s.tooLong)return {route,chosen:[],bad:route,cost:0,dist:0,tooLong:true};
  const plan=planTrace(route,s.noBranch);
  // Straight roads are one placement; never build two pieces with a gap.
- if(s.straight&&plan.bad.length)return {...plan,route,chosen:[],bad:route,cost:0,dist:0};
+ if((s.straight||s.road==='branch')&&plan.bad.length)return {...plan,route,chosen:[],bad:route,cost:0,dist:0};
  return {...plan,route};
 }
 function showTrace(){
@@ -1164,7 +1174,16 @@ function finishStroke(){
  if(done.mode==='road'){
   const {chosen,bad,poor,limitHit,cost,dist,tooLong}=strokeRoadPlan(done);
   if(chosen.length){
-   S.money-=cost;freeRoads.push(...chosen);
+   S.money-=cost;
+   if(done.road==='branch'){
+    const points=[chosen[0].slice(0,2),chosen[chosen.length-1].slice(2,4)];
+    for(const [x,z] of points){
+     if(freeRoads.length+chosen.length>=ROAD_CAP)break;
+     const i=freeRoads.findIndex(r=>pointRoadDistance(x,z,r)<.002&&Math.hypot(x-r[0],z-r[1])>=.025&&Math.hypot(x-r[2],z-r[3])>=.025);
+     if(i>=0){const r=freeRoads[i];freeRoads.splice(i,1,[r[0],r[1],x,z,r[4]],[x,z,r[2],r[3],r[4]])}
+    }
+   }
+   freeRoads.push(...chosen);
    S.xp+=Math.max(5,Math.round(cost/20));
    const end=chosen[chosen.length-1];burst(end[2],end[3],15);beep();changed();
   }
@@ -1244,7 +1263,7 @@ canvas.addEventListener('pointerdown',e=>{
  if(e.button<0||e.button>2)return;
  if(!fingers.size){
   gesture=false;pinchUsed=false;pinchTurn=0;pinchRotating=false;cancelStroke();
-  if(e.button===0&&(selected==='road'||selected==='zone')){stroke={mode:selected,zone:zoneType,build:zoneBuild,road:roadType,straight:roadShape==='straight',started:false,noBranch:false,owner:e.pointerId,first:null,last:null,tiles:new Map(),segments:[]};strokeCells(e,true)}
+  if(e.button===0&&(selected==='road'||selected==='zone')){stroke={mode:selected,zone:zoneType,build:zoneBuild,road:roadType,straight:roadShape==='straight'||roadType==='branch',started:false,noBranch:false,owner:e.pointerId,first:null,last:null,tiles:new Map(),segments:[]};strokeCells(e,true)}
  }
  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,button:e.button});
  try{canvas.setPointerCapture(e.pointerId)}catch{}
