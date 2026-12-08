@@ -268,26 +268,39 @@ function nearestFree(p){
  }
  return null;
 }
-let lastPlacedAt=0;
-function placeAt(e,allowNearest=true){
- const p=pointerCell(e);
- const target=p&&(api.canPlace(p.gx,p.gy)?p:allowNearest?nearestFree(p):null);
- if(!target){api.toast('床の中央あたりを選んでね');return false;}
+function placeAt(e){
+ if(api.practice?.())return false;
+ const target=pointerCell(e);
+ if(!target){api.toast('床の上を選んでね');return false;}
+ if(!validCell(target)){api.toast('赤い場所には置けないよ');return false;}
  const before=api.state.placed.length;
  api.place(target.gx,target.gy,false);
- if(api.state.placed.length>before){lastPlacedAt=performance.now();focusOn(target);refreshScene();return true;}
+ if(api.state.placed.length>before){focusOn(target);refreshScene();return true;}
  api.toast('配置できなかったよ。別の場所を選んでね');
  return false;
 }
 function startDrag(from,p,e){drag={from,origin:p,point:p,startX:e.clientX,startY:e.clientY,moved:false};preview(p,from?api.find(from.gx,from.gy):-1);}
 const pointers=new Map();
 let pinchDistance=0,pinching=false,placementMode=true;
+let nativeGesture=null,lastTerminalAt=-Infinity;
+function beginNativeGesture(){
+ if(!nativeGesture||nativeGesture.finished)nativeGesture={finished:false,blocked:false,consumed:false};
+ return nativeGesture;
+}
+screen.addEventListener('touchstart',e=>{
+ if(e.touches.length>1)beginNativeGesture().blocked=true;
+ else beginNativeGesture();
+},{passive:true});
 const touchDistance=()=>{const a=[...pointers.values()];return a.length>=2?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0;};
 screen.addEventListener('pointerdown',e=>{
  e.preventDefault();screen.setPointerCapture(e.pointerId);
+ if(e.pointerType==='touch'){
+  if(!pointers.size&&nativeGesture?.consumed&&!nativeGesture.finished)nativeGesture=null;
+  beginNativeGesture();
+ }
  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(pointers.size===2){
-  pinching=true;pinchDistance=touchDistance();drag=null;ghost.visible=false;return;
+  pinching=true;if(nativeGesture)nativeGesture.blocked=true;pinchDistance=touchDistance();drag=null;ghost.visible=false;return;
  }
  if(pointers.size>2)return;
  const p=pointerCell(e),idx=p?api.find(p.gx,p.gy):-1;
@@ -302,7 +315,7 @@ screen.addEventListener('pointermove',e=>{
   if(pinchDistance>0&&next>0)zoom=Math.max(9,Math.min(115,zoom*pinchDistance/next));
   pinchDistance=next;ghost.visible=false;return;
  }
- if(!drag){preview(pointerCell(e));return;}
+ if(!drag){if(placementMode&&!pinching)preview(pointerCell(e));return;}
  const dx=e.clientX-drag.startX,dy=e.clientY-drag.startY;
  if(Math.hypot(dx,dy)>(e.pointerType==='touch'?12:5))drag.moved=true;
  if(drag.placing){preview(pointerCell(e));return;}
@@ -312,42 +325,52 @@ screen.addEventListener('pointermove',e=>{
    else{azimuth+=dx*.008;elevation=Math.max(.23,Math.min(1.43,elevation+dy*.006));}
    drag.startX=e.clientX;drag.startY=e.clientY;
   }
-  if(!drag.moved)preview(pointerCell(e));
+  if(!drag.moved&&placementMode)preview(pointerCell(e));
  }else{
   drag.point=pointerCell(e);preview(drag.point,api.find(drag.from.gx,drag.from.gy));
  }
 });
 screen.addEventListener('pointerup',e=>{
+ lastTerminalAt=performance.now();
+ if(e.pointerType==='touch'&&nativeGesture)nativeGesture.consumed=true;
  pointers.delete(e.pointerId);
  if(pinching){if(pointers.size===0){pinching=false;pinchDistance=0;}drag=null;ghost.visible=false;return;}
  if(!drag)return;
  const d=drag;drag=null;const p=pointerCell(e);ghost.visible=false;
- if(d.placing){placeAt(e,true);return;}
+ if(d.placing){placeAt(e);return;}
  if(d.camera){return;}
  if(!p||!d.from)return;
  if(d.moved){
-  if(validCell(p,api.find(d.from.gx,d.from.gy))){api.move(d.from.gx,d.from.gy,p.gx,p.gy);focusOn(p);}
+  if(validCell(p,api.find(d.from.gx,d.from.gy))){if(api.move(d.from.gx,d.from.gy,p.gx,p.gy))focusOn(p);}
   else api.toast('赤い場所には置けないよ');
  }else if(api.find(d.from.gx,d.from.gy)>=0)api.place(d.from.gx,d.from.gy,false);
 });
-screen.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);pinching=false;pinchDistance=0;drag=null;ghost.visible=false;});
-screen.addEventListener('pointerleave',()=>{if(!drag&&!pointers.size)ghost.visible=false});
-// Safari fallback: click and touchend can be more reliable than pointerup.
-screen.addEventListener('click',e=>{
- if(!placementMode||shopDrag||drag||pinching||pointers.size||performance.now()-lastPlacedAt<450)return;
- if(e.detail!==0)placeAt(e,true);
+screen.addEventListener('pointercancel',e=>{
+ lastTerminalAt=performance.now();pointers.delete(e.pointerId);
+ if(e.pointerType==='touch'&&nativeGesture){nativeGesture.blocked=true;nativeGesture.consumed=true;}
+ if(!pointers.size){pinching=false;pinchDistance=0;}
+ drag=null;ghost.visible=false;
 });
+screen.addEventListener('pointerleave',()=>{if(!drag&&!pointers.size)ghost.visible=false});
+// Retain gesture outcome through Safari's native terminal events and compatibility click.
+screen.addEventListener('click',e=>{
+ if(!placementMode||shopDrag||drag||pinching||pointers.size||performance.now()-lastTerminalAt<450)return;
+ if(e.detail!==0)placeAt(e);
+});
+screen.addEventListener('touchcancel',e=>{
+ if(nativeGesture){nativeGesture.blocked=true;nativeGesture.finished=e.touches.length===0;}
+ lastTerminalAt=performance.now();
+},{passive:true});
 screen.addEventListener('touchend',e=>{
- if(!placementMode||shopDrag||pinching||performance.now()-lastPlacedAt<400)return;
  if(e.touches.length)return;
+ const gesture=beginNativeGesture();gesture.finished=true;
+ lastTerminalAt=performance.now();
  const touch=e.changedTouches[0];
- if(!touch)return;
- // Pointerup is usually delivered; schedule the fallback to avoid double placement.
- const stamp=performance.now();
+ if(!touch||!placementMode||shopDrag||gesture.blocked||gesture.consumed)return;
  requestAnimationFrame(()=>{
-  if(lastPlacedAt<stamp&&performance.now()-lastPlacedAt>380){
-   placeAt({clientX:touch.clientX,clientY:touch.clientY},true);
-  }
+  if(gesture!==nativeGesture||gesture.blocked||gesture.consumed||pointers.size||!placementMode||shopDrag)return;
+  gesture.consumed=true;
+  placeAt({clientX:touch.clientX,clientY:touch.clientY});
  });
 },{passive:true});
 screen.addEventListener('contextmenu',e=>e.preventDefault());
@@ -384,7 +407,7 @@ document.addEventListener('pointerup',e=>{
  const p=pointerCell(e);
  if(!p){api.toast('床の上に指を離してね');return;}
  if(!validCell(p)){api.toast('赤い場所には置けないよ');return;}
- placeAt(e,false);
+ placeAt(e);
 });
 document.addEventListener('pointercancel',e=>{if(shopDrag&&e.pointerId===shopDrag.pointerId){shopDrag=null;ghost.visible=false}});
 // iPad Safari: cancel page scrolling only while editing the 3D scene or dragging a tool.
@@ -430,18 +453,61 @@ placeCenter.onclick=()=>{
  const before=api.state.placed.length;api.place(target.gx,target.gy,false);
  if(api.state.placed.length>before)focusOn(target);
 };
-const demoButton=document.createElement('button');demoButton.type='button';demoButton.textContent='見本を設置';
-demoButton.onclick=()=>{
- if(api.state.placed.length&&!confirm('現在の配置を見本コースに置き換える？'))return;
- const starter=[{type:'ramp',x:4,y:4,rot:0},{type:'bumper',x:8,y:6,rot:0},{type:'spring',x:12,y:8,rot:0},{type:'booster',x:16,y:10,rot:0},{type:'collector',x:21,y:14,rot:0}];
- if(api.loadPieces){api.loadPieces(starter);api.showGenerated?.(starter);api.toast('見本コースを置いたよ。装置をドラッグで調整しよう');}
+toolbar.append(modeButton,placeCenter,followButton,resetCamera,findLauncher,zoomIn,zoomOut,themeLabel,panHelp);
+for(const control of [modeButton,placeCenter,followButton,resetCamera,findLauncher,themeLabel,panHelp])control.classList.add('pit-build-only');
+const practiceMarks=new THREE.Group();practiceMarks.visible=false;scene.add(practiceMarks);
+function practiceRing(x,z,color){
+ const mesh=new THREE.Mesh(new THREE.RingGeometry(.63,.81,48),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide,transparent:true,opacity:.9,depthWrite:false}));
+ mesh.position.set(x-21,.02,z-13);mesh.rotation.x=-Math.PI/2;practiceMarks.add(mesh);return mesh;
+}
+const routeSwitch=practiceRing(4,3,0xfad36c);
+practiceRing(10,4,0x2dcfff);practiceRing(13,8,0xffbf40);
+function gateSign(text,x,z,color){
+ const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');
+ g.fillStyle='#0d2632';g.fillRect(0,0,256,64);g.strokeStyle=color;g.lineWidth=6;g.strokeRect(3,3,250,58);
+ g.fillStyle='#fff';g.font='bold 34px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,128,33);
+ const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+ const sign=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,depthWrite:false}));sign.position.set(x-21,1.81,z-13);sign.scale.set(2.1,.53,1);practiceMarks.add(sign);
+}
+gateSign('青ゲート',10,4,'#31d4ff');gateSign('金ゲート',13,8,'#ffc148');
+const trailPositions=new Float32Array(180*3);
+const trailGeometry=new THREE.BufferGeometry(),trailAttr=new THREE.BufferAttribute(trailPositions,3).setUsage(THREE.DynamicDrawUsage);
+trailGeometry.setAttribute('position',trailAttr);trailGeometry.setDrawRange(0,0);
+const trail=new THREE.Line(trailGeometry,new THREE.LineBasicMaterial({color:0x64dfff,transparent:true,opacity:.8,depthWrite:false}));
+trail.frustumCulled=false;practiceMarks.add(trail);
+let savedPracticeCamera=null,trailRun=-1,trailCount=0;
+function updatePracticeView(t,balls){
+ const practice=api.practice?.();
+ practiceMarks.visible=!!practice;
+ if(!practice)return;
+ routeSwitch.material.opacity=practice.stage==='twist'?.64+.32*Math.sin(t*.013):.82;
+ routeSwitch.scale.setScalar(practice.stage==='twist'?1.12+.15*Math.sin(t*.013):1);
+ if(practice.run!==trailRun){trailRun=practice.run;trailCount=0;trailGeometry.setDrawRange(0,0);trail.material.color.setHex(practice.stage==='launch'?0x64dfff:0xffdf72);}
+ const b=balls[0],x=b?.x/40-21,z=b?.y/40-13,i=3*(trailCount-1);
+ if(b&&trailCount<180&&(trailCount===0||Math.hypot(x-trailPositions[i],z-trailPositions[i+2])>.07)){
+  trailAttr.setXYZ(trailCount++,x,1.58,z);trailAttr.needsUpdate=true;trailGeometry.setDrawRange(0,trailCount);
+ }
+}
+api.showPractice=on=>{
+ if(on){
+  if(savedPracticeCamera)return;
+  savedPracticeCamera={panX,panZ,zoom,azimuth,elevation,follow,placementMode,target:cameraTarget.clone(),position:camera.position.clone()};
+  panX=-13.5;panZ=-7.9;zoom=camera.aspect<1.5?18:16;azimuth=.05;elevation=1.20;
+  follow=false;placementMode=false;focusPosition=null;ghost.visible=false;drag=null;
+  cameraTarget.set(panX,0,panZ);camera.position.set(panX+zoom*Math.sin(azimuth)*Math.cos(elevation),zoom*Math.sin(elevation),panZ+zoom*Math.cos(azimuth)*Math.cos(elevation));camera.lookAt(cameraTarget);
+  trailRun=-1;
+ }else if(savedPracticeCamera){
+  ({panX,panZ,zoom,azimuth,elevation,follow,placementMode}=savedPracticeCamera);
+  cameraTarget.copy(savedPracticeCamera.target);camera.position.copy(savedPracticeCamera.position);camera.lookAt(cameraTarget);
+  savedPracticeCamera=null;
+ }
+ practiceMarks.visible=on;updateModeButton();
 };
-toolbar.append(modeButton,placeCenter,demoButton,followButton,resetCamera,findLauncher,zoomIn,zoomOut,themeLabel,panHelp);
 const css=document.createElement('style');css.textContent='#pit3d{width:100%;aspect-ratio:12/7;border-radius:12px;overflow:hidden;background:#0a1a2b;touch-action:none}#pit3d canvas{width:100%!important;height:100%!important;display:block;touch-action:none;cursor:grab}.themePicker{display:inline-flex;align-items:center;gap:7px;color:#d8f1fc;font-size:13px}.themePicker select{background:#153348;border:1px solid #356078;border-radius:8px;padding:7px;color:#fff}.canvasbox>#field{display:none!important}.hint{display:none}#pit3d{position:relative;overflow:hidden}#pitToolDock{position:absolute;bottom:8px;left:8px;right:8px;z-index:10;display:none;gap:7px;overflow-x:auto;padding:8px;background:#0b2438e8;border:1px solid #487084;border-radius:14px;touch-action:pan-x;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#pitToolDock .dockItem{flex:0 0 72px;width:72px;height:74px;padding:3px;border-radius:10px;touch-action:none!important;user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none!important}#pitToolDock .dockItem img{width:61px;height:61px;object-fit:contain;pointer-events:none}@media(max-width:1020px){#pitToolDock{display:flex}}';document.head.append(css);
 environment();followButton.classList.toggle('active',follow);
 const obs=new ResizeObserver(()=>{const r=mount.getBoundingClientRect();if(r.width<30)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();});obs.observe(mount);
 let lastTime=performance.now();
-function animate(t){const dt=Math.min(.05,(t-lastTime)/1000);lastTime=t;const balls=sync();for(const b of toolDock.children)b.classList.toggle('active',b.dataset.tool===api.getSelected());flashRing.visible=!!focusPosition&&t<focusUntil;if(flashRing.visible){flashRing.position.copy(focusPosition);flashRing.scale.setScalar(1+.19*Math.sin(t*.012));flashRing.material.opacity=Math.max(.1,(focusUntil-t)/1700);}updateCamera(dt,balls);renderer.render(scene,camera);requestAnimationFrame(animate)}requestAnimationFrame(animate);
+function animate(t){const dt=Math.min(.05,(t-lastTime)/1000);lastTime=t;const balls=sync();updatePracticeView(t,balls);for(const b of toolDock.children)b.classList.toggle('active',b.dataset.tool===api.getSelected());flashRing.visible=!!focusPosition&&t<focusUntil;if(flashRing.visible){flashRing.position.copy(focusPosition);flashRing.scale.setScalar(1+.19*Math.sin(t*.012));flashRing.material.opacity=Math.max(.1,(focusUntil-t)/1700);}updateCamera(dt,balls);renderer.render(scene,camera);requestAnimationFrame(animate)}requestAnimationFrame(animate);
 api.showCleared=()=>{follow=false;panX=-8;panZ=-3;zoom=34;focusPosition=null;ghost.visible=false;clearScene();};
 api.showGenerated=(pieces)=>{if(pieces?.length){const xx=pieces.reduce((n,p)=>n+p.x,0)/pieces.length,yy=pieces.reduce((n,p)=>n+p.y,0)/pieces.length;panX=xx-21;panZ=yy-13;zoom=25;follow=false;followButton.textContent='🎥 追跡 OFF';followButton.classList.remove('active');}placementMode=true;updateModeButton();};
 showCount();api.toast('道具を配置すると左上に配置数と3D描画数を表示します。');
