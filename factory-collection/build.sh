@@ -41,3 +41,7 @@ sed -i 's#https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js#./thr
 cp "$target/three.module.js" "$dist/games/demolition-master/three.module.js"
 cp "$target/THREE-LICENSE.txt" "$dist/games/demolition-master/THREE-LICENSE.txt"
 sed -i 's#https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js#./three.module.js#' "$dist/games/demolition-master/index.html"
+
+# Serve pinned Three.js locally for Miniature City, including on restricted networks.
+cp "$target/three.module.js" "$dist/games/miniature-city/three.module.js"
+cp "$target/THREE-LICENSE.txt" "$dist/games/miniature-city/THREE-LICENSE.txt"
