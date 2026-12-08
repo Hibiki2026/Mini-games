@@ -284,7 +284,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 
 <div class="section" id="autoPanel">
   <h2>🤖 天才AI 自動プレイ</h2>
-  <p>天才AIが複数のWorkerで候補を並列比較し、最大7手の全候補先読み（時間内に完了した深さ）で、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。16以上の最大タイルから角を守ります。安全な手の中では角を維持するか角に戻すことを優先し、その後で土台方向や評価値を比較します。大きな数字を土台側に、小さな数字を反対側に集める蛇行配置を優先します。上下左右の回転・反転形を自動比較して土台を選び、各探索内ではその向きを固定します。土台から離れる方向は原則として他の安全な手がない場合だけ許可します。手持ちの大きな数字を角から順番に並べ、土台の隙間を埋めることを重視します。実際の手だけでなく先読み中も土台を守り、安全な固定手がある場合は崩す手を候補から外します。次のランダム出現とその次の手も確認し、合体や詰み回避が必要なときだけ保護を緩和します。4つの角を利用できます。合体・詰み回避に必要な手は選択できます。AIのアニメーションは探索やセーブと独立して動き、次の手を待たせません。連続で手が進む場合は最新盤面を優先します。探索精度と保存処理は変更せず、候補手の順位が安定した場合だけ即決し、迷う場面では完了済みの探索と計算キャッシュを再利用して続きを読みます。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。AI専用の先読みでは、出現する2・4の全候補を比較し、1手戻れることを前提に将来の最良の出現結果まで評価します。比較が完了した探索結果を実際の手に利用します。見た目のためだけに表示済みの手を戻さず、候補が尽きた場合だけ近い履歴から再探索します。詰み・同じ盤面の繰り返し・点数が伸びない状態では、今回のプレイで最大タイルが端や角にあった盤面を優先して再探索します。読み込んだ盤面を過去の最高得点で勝手に置き換えません。AIの再試行は手動プレイとは異なります。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
+  <p>天才AIが複数のWorkerで候補を並列比較し、最大7手の全候補先読み（時間内に完了した深さ）で、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。16以上の最大タイルから角を守ります。安全な手の中では角を維持するか角に戻すことを優先し、その後で土台方向や評価値を比較します。大きな数字を土台側に、小さな数字を反対側に集める蛇行配置を優先します。上下左右の回転・反転形を自動比較して土台を選び、各探索内ではその向きを固定します。土台から離れる方向は原則として他の安全な手がない場合だけ許可します。手持ちの大きな数字を角から順番に並べ、土台の隙間を埋めることを重視します。実際の手だけでなく先読み中も土台を守り、安全な固定手がある場合は崩す手を候補から外します。次のランダム出現とその次の手も確認し、合体や詰み回避が必要なときだけ保護を緩和します。4つの角を利用できます。合体・詰み回避に必要な手は選択できます。AIのアニメーションは探索やセーブと独立して動き、次の手を待たせません。連続で手が進む場合は最新盤面を優先します。探索精度と保存処理は変更せず、採用できる手と出現結果が安定したかを確認します。迷う場面では1段階ずつ深読みし、安定した時点で次の手へ進みます。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。AI専用の先読みでは、出現する2・4の全候補を比較し、1手戻れることを前提に将来の最良の出現結果まで評価します。比較が完了した探索結果を実際の手に利用します。見た目のためだけに表示済みの手を戻さず、候補が尽きた場合だけ近い履歴から再探索します。詰み・同じ盤面の繰り返し・点数が伸びない状態では、今回のプレイで最大タイルが端や角にあった盤面を優先して再探索します。読み込んだ盤面を過去の最高得点で勝手に置き換えません。AIの再試行は手動プレイとは異なります。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
   <div class="auto-controls">
     <button id="autoStart" onclick="startAuto()">▶ 自動プレイ開始</button>
     <button id="autoStop" class="secondary" onclick="stopAuto('手動で停止しました。')" disabled>■ ストップ</button>
@@ -2202,16 +2202,51 @@ function autoQualityPolicy(board,speed,workers){
   return {adaptive:true,first:Math.round(first*(workers===1?1.35:1)),extra,minimum:cramped?4:late&&empty<=6?3:2,margin:cramped?24:late?15:10};
 }
 
-function needsAutoReview(result,policy){
+function needsAutoReview(result,policy,board,recovery=false){
   if(!policy.adaptive||result.directions.length<2||result.depth>=7)return false;
   if(result.depth<policy.minimum)return true;
-  const top=result.directions[0],values=result.values;
-  // Check successive *completed* layers, not individual worker results.
-  const prior=result.levels[result.depth-1],earlier=result.levels[Math.max(0,result.depth-2)];
-  if(prior[0][0]!==top||earlier[0][0]!==top)return true;
-  const gap=values[0]-values[1];
-  if(values[0]<-120||gap<policy.margin)return true;
-  return false;
+  const depth=result.depth,levels=result.levels;
+  if(!levels?.[depth]||!levels[depth-1])return true;
+  if(!result.reference||recovery){
+    const top=result.directions[0],values=result.values;
+    const prior=levels[depth-1],earlier=levels[Math.max(0,depth-2)];
+    const guard=geniusEngine.guardMoves(board,result);
+    return prior[0][0]!==top||earlier[0][0]!==top||
+      values[0]<-120||values[0]-values[1]<policy.margin||
+      (guard.choices.length>0&&guard.choices[0]!==top);
+  }
+  // Compare admissible move + spawn, not rejected directions' raw scores.
+  function actual(d){
+    if(d<1||!levels[d]?.length)return null;
+    const level=levels[d];
+    const layer={...result,depth:d,directions:level.map(x=>x[0]),values:level.map(x=>x[1])};
+    const guard=geniusEngine.guardMoves(board,layer);
+    const winner=geniusEngine.referenceTrial(board,guard.choices,[],level);
+    return winner?{winner,choices:guard.choices,level}:null;
+  }
+  const current=actual(depth),prior=actual(depth-1);
+  if(!current||!prior||current.winner.risk>0||current.winner.key!==prior.winner.key)return true;
+  const w=current.winner;
+  if(current.choices.length===1&&prior.choices.length===1)return false;
+  let close=false;
+  for(const direction of current.choices){
+    if(direction===w.direction)continue;
+    const other=geniusEngine.referenceTrial(board,[direction],[],current.level);
+    if(!other)continue;
+    if(w.restriction<other.restriction)continue;
+    if(w.restriction>other.restriction){close=true;break;}
+    let priority=0;
+    for(let i=0;i<4;i++){
+      const a=w.priority[i],b=other.priority[i],delta=a-b;
+      if(Math.abs(delta)>1e-9*Math.max(1,Math.abs(a),Math.abs(b))){priority=Math.sign(delta);break;}
+    }
+    if(priority<0)continue;
+    if(priority>0||w.value-other.value<policy.margin){close=true;break;}
+  }
+  if(!close&&w.value>=-120)return false;
+  // Three independently completed horizons agree on the entire outcome.
+  const earlier=actual(depth-2);
+  return !earlier||earlier.winner.key!==w.key||w.value<-120;
 }
 
 const autoSearch=(()=>{
@@ -2261,20 +2296,30 @@ const autoSearch=(()=>{
   function completePhase(result){
     const q=request;
     if(!q)return;
-    const guard=q.phase===1&&q.policy.adaptive?geniusEngine.guardMoves(q.board,result):null;
-    if(q.phase===1&&(needsAutoReview(result,q.policy)||(guard&&guard.choices.length&&guard.choices[0]!==result.directions[0]&&result.depth<7))){
+    if(q.phase===1){
+      if(!needsAutoReview(result,q.policy,q.board,q.recovery)){
+        settle({...result,reviewed:false});return;
+      }
       q.firstResult=result;
       q.phase=2;
-      el('autoThinking').textContent='AI：候補が拮抗・追加の先読み中…（'+result.depth+' 手から）';
-      dispatch(q.policy.extra);
-      return;
+      q.reviewDeadline=performance.now()+q.policy.extra;
+    }else{
+      const previous=q.firstResult;
+      const chosen=result.depth>=previous.depth?result:previous;
+      q.firstResult={...chosen,nodes:previous.nodes+result.nodes};
+      if(result.depth<=previous.depth||
+         !needsAutoReview(q.firstResult,q.policy,q.board,q.recovery)){
+        settle({...q.firstResult,reviewed:true});return;
+      }
     }
-    const first=q.firstResult;
-    if(first){
-      // Never replace an earlier complete comparison with a shallower one.
-      const chosen=result.depth>=first.depth?result:first;
-      settle({...chosen,nodes:first.nodes+result.nodes,reviewed:true});
-    }else settle({...result,reviewed:false});
+    const remaining=Math.floor(q.reviewDeadline-performance.now());
+    if(remaining<=0||q.firstResult.depth>=7){
+      settle({...q.firstResult,reviewed:true});return;
+    }
+    // Reassess each complete common horizon. Unresolved searches retain
+    // the same total extra budget; worker caches are retained across rounds.
+    el('autoThinking').textContent='AI：追加比較中（'+q.firstResult.depth+' → '+(q.firstResult.depth+1)+' 手先）';
+    dispatch(remaining,q.firstResult.depth+1);
   }
   function fallback(workerFailed=false){
     if(!request){stopWorkers();return;}
@@ -2293,7 +2338,7 @@ const autoSearch=(()=>{
       else settle({error:String(error)});
     }
   }
-  function dispatch(budget){
+  function dispatch(budget,maxDepth=7){
     const q=request;
     if(!q)return;
     clearTimeout(q.timeout);
@@ -2304,7 +2349,7 @@ const autoSearch=(()=>{
     try{
       setup(q.groups.length);
       q.timeout=setTimeout(()=>fallback(true),budget+4000);
-      for(let i=0;i<q.groups.length;i++)workers[i].postMessage({id:q.id,board:q.board,options:{budget,maxDepth:7,directions:q.groups[i]}});
+      for(let i=0;i<q.groups.length;i++)workers[i].postMessage({id:q.id,board:q.board,options:{budget,maxDepth,directions:q.groups[i]}});
     }catch(error){fallback(true);}
   }
   function search(board){
@@ -2319,7 +2364,7 @@ const autoSearch=(()=>{
     legal.forEach((d,i)=>groups[i%count].push(d));
     const policy=autoQualityPolicy(board,speed,count);
     return new Promise(resolve=>{
-      request={id:0,resolve,board,legal,groups,policy,phase:1,firstResult:null,results:[],remaining:0,timeout:null};
+      request={id:0,resolve,board,legal,groups,policy,phase:1,firstResult:null,results:[],remaining:0,timeout:null,reviewDeadline:0,recovery:!!(auto.rotation||auto.undoAvoid||(auto.attemptsByBoard.get(board.flat().join(','))||[]).length)};
       // The fallback must not keep extending its own cooldown; allow worker recovery.
       if(performance.now()<degradedUntil){fallback(false);return;}
       dispatch(policy.first);
