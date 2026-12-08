@@ -1614,7 +1614,7 @@ function referenceHasSafeSpawn(rows){
   // a single new tile cannot fill them. With one gap test both values.
   let blanks=0;
   for(let i=0;i<4;i++){
-    blanks+=referenceRow(rows[i]).empty;
+    blanks+=referenceQuickRow(rows[i]).empty;
     if(blanks>=2)return true;
   }
   const ranks=autoRanks(rows);
@@ -1654,8 +1654,39 @@ function referenceMoves(rows,away){
   const preferred=all.filter(x=>x.direction!==away);
   return preferred.length&&preferred.some(x=>referenceHasSafeSpawn(x.m.next))?preferred:all;
 }
+// Low-rank rows have a compact, collision-free index. The 6-bit packed
+// representation is retained for results and every larger rank.
+const REFERENCE_SMALL_ROWS=new Array(65536);
+function referenceQuickRow(code){
+  if(code&0xc30c30)return referenceRow(code);
+  const index=(code&15)|((code>>>2)&240)|((code>>>4)&3840)|((code>>>6)&61440);
+  return REFERENCE_SMALL_ROWS[index]||(REFERENCE_SMALL_ROWS[index]=referenceRow(code));
+}
+function referenceSearchMoves(rows,away){
+  const cols=autoTranspose(rows);
+  const h0=referenceQuickRow(rows[0]),h1=referenceQuickRow(rows[1]),h2=referenceQuickRow(rows[2]),h3=referenceQuickRow(rows[3]);
+  const v0=referenceQuickRow(cols[0]),v1=referenceQuickRow(cols[1]),v2=referenceQuickRow(cols[2]),v3=referenceQuickRow(cols[3]);
+  const moves=[];
+  const down=[v0.right,v1.right,v2.right,v3.right];
+  if(down[0]!==cols[0]||down[1]!==cols[1]||down[2]!==cols[2]||down[3]!==cols[3])moves.push([0,autoTranspose(down)]);
+  const right=[h0.right,h1.right,h2.right,h3.right];
+  if(right[0]!==rows[0]||right[1]!==rows[1]||right[2]!==rows[2]||right[3]!==rows[3])moves.push([1,right]);
+  const left=[h0.left,h1.left,h2.left,h3.left];
+  if(left[0]!==rows[0]||left[1]!==rows[1]||left[2]!==rows[2]||left[3]!==rows[3])moves.push([2,left]);
+  const up=[v0.left,v1.left,v2.left,v3.left];
+  if(up[0]!==cols[0]||up[1]!==cols[1]||up[2]!==cols[2]||up[3]!==cols[3])moves.push([3,autoTranspose(up)]);
+  let excluded=-1,safe=false;
+  for(let i=0;i<moves.length;i++){
+    const item=moves[i];
+    if(item[0]===away)excluded=i;
+    else if(!safe)safe=referenceHasSafeSpawn(item[1]);
+  }
+  if(safe&&excluded>=0)moves.splice(excluded,1);
+  return moves;
+}
 function compareReferenceValue(a,b){
   for(let i=0;i<4;i++){
+    if(a[i]===b[i])continue;
     const gap=a[i]-b[i],tol=1e-9*Math.max(1,Math.abs(a[i]),Math.abs(b[i]));
     if(Math.abs(gap)>tol)return gap;
   }
@@ -1694,50 +1725,83 @@ function referenceContext(rows){
   }
   const initial=bottom(start),repair=initial.disorder>0;
   const ratios=AUTO_POWERS.map(v=>v/scale);
+  const weightedTerms=new Float64Array(1024);
+  for(let i=0;i<16;i++)for(let r=1;r<64;r++)weightedTerms[i*64+r]=ratios[r]*weights[i];
   const inversions=new Float64Array(4096);
   const evaluation=new Map();
-  function evaluate(b){
-    const key=AUTO_KEY(b),cached=evaluation.get(key);
-    if(cached)return cached;
-    const ranks=autoRanks(b),base=repair?bottom(ranks):null;
-    let max=0,empty=0,weighted=0,smooth=0,merges=0,order=0,legalMerge=false;
-    for(let i=0;i<16;i++){
-      const r=ranks[i];if(!r){empty++;continue;}
+  // A line's adjacency and ordered inversion penalties depend only on its
+  // packed ranks and the root's scale. Reuse them, preserving the precise
+  // order of floating point additions in the original evaluator.
+  const lineCache=new Map(),smallLineCache=new Array(65536);
+  function lineStats(code){
+    const small=!(code&0xc30c30);
+    const index=small?(code&15)|((code>>>2)&240)|((code>>>4)&3840)|((code>>>6)&61440):code;
+    let data=small?smallLineCache[index]:lineCache.get(index);
+    if(data)return data;
+    const r0=code&63,r1=(code>>>6)&63,r2=(code>>>12)&63,r3=code>>>18;
+    const ranks=[r0,r1,r2,r3];
+    let empty=0,max=0,smooth=0,merges=0,legal=false;
+    for(let i=0;i<4;i++){
+      const r=ranks[i];
+      if(!r){empty++;continue;}
       if(r>max)max=r;
-      // Identical floating point operation order; only reuse the division.
-      weighted+=ratios[r]*weights[i];
-      if((i&3)<3&&ranks[i+1]){
-        smooth+=Math.abs(r-ranks[i+1]);
-        if(r===ranks[i+1]){merges++;if(r<52)legalMerge=true;}
-      }
-      if(i<12&&ranks[i+4]){
-        smooth+=Math.abs(r-ranks[i+4]);
-        if(r===ranks[i+4]){merges++;if(r<52)legalMerge=true;}
-      }
+      if(i<3&&ranks[i+1]){smooth+=Math.abs(r-ranks[i+1]);if(r===ranks[i+1]){merges++;if(r<52)legal=true;}}
     }
-    const dead=empty===16||(!empty&&!legalMerge);
-    if(!dead)for(let j=0;j<lines.length;j++){
-      const line=lines[j];
-      let previous=0;
-      for(let k=0;k<4;k++){
-        const r=ranks[line[k]];if(!r)continue;
+    function ordered(reverse){
+      let previous=0;const result=[];
+      for(let i=0;i<4;i++){
+        const r=ranks[reverse?3-i:i];if(!r)continue;
         if(previous&&r>previous){
           const key=previous*64+r;
           let penalty=inversions[key];
           if(!penalty){penalty=r-previous+32*(AUTO_POWERS[r]-AUTO_POWERS[previous])/scale;inversions[key]=penalty;}
-          order+=penalty;
+          result.push(penalty);
         }
         previous=r;
       }
+      return result;
     }
-    // Same weighted-snake principle and lexicographic repair priorities as
-    // the reference, with orientation chosen once at the root (not per leaf).
-    const quality=dead?-100000:empty*32+weighted*96-smooth*4+merges*7-order*24+(ranks[path[0]]===max?65:-65);
+    data={r0,r1,r2,r3,empty,max,smooth,merges,legal,forward:ordered(false),reverse:ordered(true)};
+    if(small)smallLineCache[index]=data;
+    else if(lineCache.size<50000)lineCache.set(index,data);
+    return data;
+  }
+  const lineSpecs=lines.map(line=>{
+    const horizontal=(line[0]>>2)===(line[1]>>2);
+    return [horizontal?0:4,horizontal?line[0]>>2:line[0]&3,line[0]>line[1]];
+  });
+  function evaluate(b){
+    const key=AUTO_KEY(b),cached=evaluation.get(key);
+    if(cached)return cached;
+    const cols=autoTranspose(b);
+    const h0=lineStats(b[0]),h1=lineStats(b[1]),h2=lineStats(b[2]),h3=lineStats(b[3]);
+    const v0=lineStats(cols[0]),v1=lineStats(cols[1]),v2=lineStats(cols[2]),v3=lineStats(cols[3]);
+    const empty=h0.empty+h1.empty+h2.empty+h3.empty;
+    const max=Math.max(h0.max,h1.max,h2.max,h3.max);
+    const dead=empty===16||(!empty&&!h0.legal&&!h1.legal&&!h2.legal&&!h3.legal&&!v0.legal&&!v1.legal&&!v2.legal&&!v3.legal);
+    const base=repair?bottom(autoRanks(b)):null;
+    let quality=-100000;
+    if(!dead){
+      let weighted=0,order=0;
+      weighted+=weightedTerms[h0.r0];weighted+=weightedTerms[64+h0.r1];weighted+=weightedTerms[128+h0.r2];weighted+=weightedTerms[192+h0.r3];
+      weighted+=weightedTerms[256+h1.r0];weighted+=weightedTerms[320+h1.r1];weighted+=weightedTerms[384+h1.r2];weighted+=weightedTerms[448+h1.r3];
+      weighted+=weightedTerms[512+h2.r0];weighted+=weightedTerms[576+h2.r1];weighted+=weightedTerms[640+h2.r2];weighted+=weightedTerms[704+h2.r3];
+      weighted+=weightedTerms[768+h3.r0];weighted+=weightedTerms[832+h3.r1];weighted+=weightedTerms[896+h3.r2];weighted+=weightedTerms[960+h3.r3];
+      const stats=[h0,h1,h2,h3,v0,v1,v2,v3];
+      for(let i=0;i<lineSpecs.length;i++){
+        const spec=lineSpecs[i],data=stats[spec[0]+spec[1]],penalties=spec[2]?data.reverse:data.forward;
+        for(let j=0;j<penalties.length;j++)order+=penalties[j];
+      }
+      const smooth=h0.smooth+h1.smooth+h2.smooth+h3.smooth+v0.smooth+v1.smooth+v2.smooth+v3.smooth;
+      const merges=h0.merges+h1.merges+h2.merges+h3.merges+v0.merges+v1.merges+v2.merges+v3.merges;
+      const anchorRank=(b[path[0]>>2]>>>((path[0]&3)*6))&63;
+      quality=empty*32+weighted*96-smooth*4+merges*7-order*24+(anchorRank===max?65:-65);
+    }
     const value=[dead?1:0,repair?Math.max(0,initial.mass-base.mass)/scale:0,repair?base.disorder/scale:0,repair?base.count:0,quality];
     if(evaluation.size<50000)evaluation.set(key,value);
     return value;
   }
-  return {away,repair,evaluate,edge,anchor:formation.anchor};
+  return {away,awayIndex:AUTO_DIRS.indexOf(away),repair,evaluate,edge,anchor:formation.anchor};
 }
 let referenceResume=null;
 function rank(board,options={}){
@@ -1765,12 +1829,17 @@ function rank(board,options={}){
   function keep(cache,key,v){if(cache.size<40000)cache.set(key,v);return v;}
   function better(a,b){return !b||compareReferenceValue(a,b)<0;}
   function eachSpawn(b,fn){
-    let n=0;
-    for(let r=0;r<4;r++)for(let c=0;c<4;c++)if(!((b[r]>>>(c*6))&63)){
-      n++;
-      for(let tile=1;tile<=2;tile++){
-        const next=b.slice();next[r]|=tile<<(c*6);
-        fn(next,r*4+c,tile);
+    // Synchronous visits never retain the temporary board itself.
+    const next=b.slice();let n=0;
+    for(let r=0;r<4;r++){
+      const row=b[r];
+      for(let c=0;c<4;c++){
+        const shift=c*6;
+        if((row>>>shift)&63)continue;
+        n++;
+        next[r]=row|(1<<shift);fn(next,r*4+c,1);
+        next[r]=row|(2<<shift);fn(next,r*4+c,2);
+        next[r]=row;
       }
     }
     if(!n)fn(b,-1,0);
@@ -1780,11 +1849,11 @@ function rank(board,options={}){
     if(remaining===0)return context.evaluate(b);
     const key=AUTO_KEY(b),cache=players[remaining],cached=cache.get(key);
     if(cached){cacheHits++;return cached;}
-    const moves=referenceMoves(b,context.away);
+    const moves=referenceSearchMoves(b,context.awayIndex);
     if(!moves.length)return keep(cache,key,context.evaluate(b));
     let best=null;
     for(const x of moves){
-      const value=chance(x.m.next,remaining-1);
+      const value=chance(x[1],remaining-1);
       if(better(value,best))best=value;
     }
     return keep(cache,key,best);
@@ -1858,7 +1927,7 @@ function referenceTrial(board,choices,tried,entries){
   return winner||null;
 }
 
-return {rank,autoEncode,autoDecode,autoMoveRows,autoMobility,autoEvaluateRows,protectionCost,bottomLayerScore,formationMoveGuard,formationRisk,guardMoves,retrySpawn,formationFor,snakeGoal,layoutDebt,planAutoTrial,inspectUndoOutcome,auditAutoMistake,referenceContext,referenceTrial,referenceAllMoves,referenceAliveRanks,referenceHasSafeSpawn};
+return {rank,autoEncode,autoDecode,autoMoveRows,autoMobility,autoEvaluateRows,protectionCost,bottomLayerScore,formationMoveGuard,formationRisk,guardMoves,retrySpawn,formationFor,snakeGoal,layoutDebt,planAutoTrial,inspectUndoOutcome,auditAutoMistake,referenceContext,referenceTrial,referenceAllMoves,referenceAliveRanks,referenceHasSafeSpawn,referenceSearchMoves};
 }
 const geniusEngine=createGeniusEngine();
 
