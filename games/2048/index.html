@@ -136,6 +136,19 @@ button.pink{background:#e66ca9}
 body.dark .board.fast-board{background:#666}
 body.dark .board.fast-board .cell{background:#303030;color:#f5f5f5}
 body.dark .board.fast-board .cell:empty{background:#292929}
+/* Flat colors only. No animation, gradients, shadows or moving layers. */
+body .board.fast-board .cell.v2{background:#eee9df;color:#655b4e}
+body .board.fast-board .cell.v4{background:#f5dfb7;color:#6d5941}
+body .board.fast-board .cell.v8{background:#ffb36b;color:#4b280b}
+body .board.fast-board .cell.v16{background:#ff9460;color:#42200c}
+body .board.fast-board .cell.v32{background:#fa755e;color:#3e180e}
+body .board.fast-board .cell.v64{background:#d84c40;color:white}
+body .board.fast-board .cell.v128{background:#e8c957;color:#40350e}
+body .board.fast-board .cell.v256{background:#e5bd36;color:#40350e}
+body .board.fast-board .cell.v512{background:#dba92b;color:#34270b}
+body .board.fast-board .cell.v1024{background:#a58ae9;color:#22113c}
+body .board.fast-board .cell.v2048{background:#7966d4;color:white}
+body .board.fast-board .cell.vhigh{background:#5544a9;color:white}
 .v2{background:#eee9df;color:#655b4e}
 .v4{background:#f5dfb7;color:#6d5941}
 .v8{background:#ffb36b;color:white}
@@ -296,12 +309,12 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 </div>
 <div data-mini-ai class="section" id="autoPanel">
   <h2>🤖 天才AI 自動プレイ</h2>
-  <p>天才AIが複数のWorkerで候補を並列比較し、最大7手の全候補先読み（時間内に完了した深さ）で、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。最大タイルを角から動かす手や大きなタイルの配置を崩す手は強く減点します。大きな数字を土台側に、小さな数字を反対側に集める蛇行配置を優先します。上下左右の回転・反転形を自動比較して土台を選び、各探索内ではその向きを固定します。土台から離れる方向は原則として他の安全な手がない場合だけ許可します。手持ちの大きな数字を角から順番に並べ、土台の隙間を埋めることを重視します。実際の手だけでなく先読み中も土台を守り、安全な固定手がある場合は崩す手を候補から外します。次のランダム出現とその次の手も確認し、合体や詰み回避が必要なときだけ保護を緩和します。4つの角を利用できます。合体・詰み回避に必要な手は選択できます。最強・高速は数字だけの軽量表示で、描画やアニメーションの待ち時間をなくします。探索精度と保存処理は変更せず、候補手の順位が安定した場合だけ即決し、迷う場面では完了済みの探索と計算キャッシュを再利用して続きを読みます。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。AI専用の先読みでは、出現する2・4の全候補を比較し、1手戻れることを前提に将来の最良の出現結果まで評価します。比較が完了した探索結果を実際の手に利用します。見た目のためだけに表示済みの手を戻さず、候補が尽きた場合だけ近い履歴から再探索します。詰み・同じ盤面の繰り返し・点数が伸びない状態では、今回のプレイで最大タイルが端や角にあった盤面を優先して再探索します。読み込んだ盤面を過去の最高得点で勝手に置き換えません。AIの再試行は手動プレイとは異なります。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
+  <p>天才AIが複数のWorkerで候補を並列比較し、最大7手の全候補先読み（時間内に完了した深さ）で、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。最大タイルを角から動かす手や大きなタイルの配置を崩す手は強く減点します。大きな数字を土台側に、小さな数字を反対側に集める蛇行配置を優先します。上下左右の回転・反転形を自動比較して土台を選び、各探索内ではその向きを固定します。土台から離れる方向は原則として他の安全な手がない場合だけ許可します。手持ちの大きな数字を角から順番に並べ、土台の隙間を埋めることを重視します。実際の手だけでなく先読み中も土台を守り、安全な固定手がある場合は崩す手を候補から外します。次のランダム出現とその次の手も確認し、合体や詰み回避が必要なときだけ保護を緩和します。4つの角を利用できます。合体・詰み回避に必要な手は選択できます。最強・高速は単色の固定タイルを使った軽量表示で、描画やアニメーションの待ち時間をなくします。探索精度と保存処理は変更せず、候補手の順位が安定した場合だけ即決し、迷う場面では完了済みの探索と計算キャッシュを再利用して続きを読みます。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。AI専用の先読みでは、出現する2・4の全候補を比較し、1手戻れることを前提に将来の最良の出現結果まで評価します。比較が完了した探索結果を実際の手に利用します。見た目のためだけに表示済みの手を戻さず、候補が尽きた場合だけ近い履歴から再探索します。詰み・同じ盤面の繰り返し・点数が伸びない状態では、今回のプレイで最大タイルが端や角にあった盤面を優先して再探索します。読み込んだ盤面を過去の最高得点で勝手に置き換えません。AIの再試行は手動プレイとは異なります。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
   <div class="auto-controls">
     <button id="autoStart" onclick="startAuto()">▶ 自動プレイ開始</button>
     <button id="autoStop" class="secondary" onclick="stopAuto('手動で停止しました。')" disabled>■ ストップ</button>
     <label for="autoSpeed">速度
-      <select id="autoSpeed"><option value="5" selected>最強・高速（数字のみ）</option><option value="250">最強・普通</option></select>
+      <select id="autoSpeed"><option value="5" selected>最強・高速（軽量表示）</option><option value="250">最強・普通</option></select>
     </label>
   </div>
   <p class="auto-status" id="autoStatus" role="status">停止中。開始にはパスワードが必要です。</p>
@@ -391,9 +404,10 @@ function valid(data){
 function save(){
   best=Math.max(best,score);
   try{
-    best=Math.max(best,Number(localStorage.getItem(BEST))||0);
-    localStorage.setItem(BEST,String(best));
-    localStorage.setItem(THEME,document.body.classList.contains('dark')?'dark':'light');
+    const savedBest=localStorage.getItem(BEST);
+    best=Math.max(best,Number(savedBest)||0);
+    if(savedBest!==String(best))localStorage.setItem(BEST,String(best));
+    writeIfChanged(localStorage,THEME,document.body.classList.contains('dark')?'dark':'light');
     if(auto.running){
       const previous=readOrdinarySnapshot();
       const keep=strongestAutoSave();
@@ -402,7 +416,7 @@ function save(){
       if(keep){
         if(playableSnapshot(previous)&&compareAuto(previous,keep)>0&&!preserveTransferBackup(previous))
           throw Error('以前の盤面を保護できませんでした。');
-        localStorage.setItem(KEY,JSON.stringify({...keep,best:Math.max(best,keep.best||0),manualRanking:false}));
+        writeIfChanged(localStorage,KEY,JSON.stringify({...keep,best:Math.max(best,keep.best||0),manualRanking:false}));
       }
     }else{
     localStorage.setItem(KEY,JSON.stringify({grid,score,best,won,over,hasShownWin,manualRanking:globalThis.MiniRank?.eligible('2048')===true}));
@@ -499,8 +513,7 @@ function renderFastBoard(board){
     const value=grid[i>>2][i&3],cell=board.children[i],label=value?String(value):'';
     if(cell.textContent!==label){
       cell.textContent=label;
-      cell.classList.toggle('wide-number',label.length>=5&&label.length<8);
-      cell.classList.toggle('long-number',label.length>=8);
+      cell.className='cell'+(value?' '+(value<=2048?'v'+value:'vhigh'):'')+(label.length>=8?' long-number':label.length>=5?' wide-number':'');
     }
   }
   visualUntil=0;
@@ -726,7 +739,17 @@ function move(direction,automatic=false,planned=null,reviewFrame=null){
 }
 
 function hasLegalMove(board){
-  return AUTO_DIRS.some(d=>calculateMove(board,d).changed);
+  // A nonempty board with a blank always has a slide or merge. A full
+  // board has a legal move iff two orthogonal neighbours are equal.
+  // Exactly equivalent to the four-direction simulator for valid boards.
+  let empty=false,occupied=false;
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++){
+    const v=board[r][c];
+    if(!v){empty=true;continue;}
+    occupied=true;
+    if((c<3&&v===board[r][c+1])||(r<3&&v===board[r+1][c]))return true;
+  }
+  return empty&&occupied;
 }
 
 function canMove(){
@@ -765,8 +788,10 @@ function toggleTheme(){
   save();
 }
 
+const transferEncodingCache=new Map();
 function encodeTransfer(data){
-  const json=JSON.stringify(data);
+  const json=JSON.stringify(data),cached=transferEncodingCache.get(json);
+  if(cached)return cached;
   const bytes=new TextEncoder().encode(json);
   let binary='';
   bytes.forEach(b=>binary+=String.fromCharCode(b));
@@ -774,7 +799,10 @@ function encodeTransfer(data){
     .replace(/\+/g,'-')
     .replace(/\//g,'_')
     .replace(/=+$/,'');
-  return '2048-'+encoded;
+  const code='2048-'+encoded;
+  if(transferEncodingCache.size>=8)transferEncodingCache.delete(transferEncodingCache.keys().next().value);
+  transferEncodingCache.set(json,code);
+  return code;
 }
 
 function takeSnapshot(){
@@ -795,7 +823,7 @@ function refreshTransferExport(force=false){
   // generates a fresh snapshot independently of the displayed field.
   if(force||document.activeElement!==area){
     if(area.value!==code)area.value=code;
-    el('transferExportInfo').textContent=(auto.running?'今回のプレイの最高到達盤面':'現在の盤面')+'：'+s.score.toLocaleString()+' 点 ／ 最大 '+Math.max(...s.grid.flat()).toLocaleString();
+    setDisplayText(el('transferExportInfo'),(auto.running?'今回のプレイの最高到達盤面':'現在の盤面')+'：'+s.score.toLocaleString()+' 点 ／ 最大 '+Math.max(...s.grid.flat()).toLocaleString());
   }
   return {snapshot:s,code};
 }
@@ -836,11 +864,28 @@ function decodeTransfer(input){
   if(data.version!==1||!valid(data))throw Error('引き継ぎデータが無効です。');
   return {version:1,grid:data.grid.map(row=>row.slice()),score:data.score,best:Math.max(data.score,data.best||0),won:!!data.won||Math.max(...data.grid.flat())>=2048,over:!hasLegalMove(data.grid),hasShownWin:!!data.hasShownWin||Math.max(...data.grid.flat())>=2048};
 }
-function readOrdinarySnapshot(){
+// Check the actual storage string on every read, including cross-tab changes.
+// Parse/validate only when it changes. All returned snapshots are read-only
+// by convention; assigning a game board always copies its rows.
+const snapshotReadCache=new Map();
+function readCachedSnapshot(key,ordinary=false){
+  const raw=localStorage.getItem(key);
+  const hit=snapshotReadCache.get(key);
+  if(hit&&hit.raw===raw)return hit.snapshot;
+  let snapshot=null;
   try{
-    const raw=JSON.parse(localStorage.getItem(KEY)||'null');
-    return valid(raw)?{...raw,version:1}:null;
-  }catch(error){return null;}
+    const parsed=JSON.parse(raw||'null');
+    if(ordinary){if(valid(parsed))snapshot={...parsed,version:1};}
+    else if(playableSnapshot(parsed))snapshot=parsed;
+  }catch(error){if(!ordinary)auto.storageWarning=true;}
+  snapshotReadCache.set(key,{raw,snapshot});
+  return snapshot;
+}
+function writeIfChanged(storage,key,value){
+  if(storage.getItem(key)!==value)storage.setItem(key,value);
+}
+function readOrdinarySnapshot(){
+  try{return readCachedSnapshot(KEY,true);}catch(error){return null;}
 }
 function preserveTransferBackup(...snapshots){
   const keep=bestPlayableAuto(...snapshots,auto.backup,readAutoBackup());
@@ -2154,8 +2199,10 @@ const autoSearch=(()=>{
 
 function compareAuto(a,b){
   if(!b)return 1;
+  const scoreDifference=a.score-b.score;
+  if(scoreDifference)return scoreDifference;
   const aa=a.grid.flat(),bb=b.grid.flat();
-  return a.score-b.score||Math.max(...aa)-Math.max(...bb)||aa.reduce((s,v)=>s+v,0)-bb.reduce((s,v)=>s+v,0);
+  return Math.max(...aa)-Math.max(...bb)||aa.reduce((s,v)=>s+v,0)-bb.reduce((s,v)=>s+v,0);
 }
 
 function playableSnapshot(s){
@@ -2165,8 +2212,11 @@ function playableSnapshot(s){
 // A separate quality archive: highest tile first, then ordered foundation,
 // small-tile blockers, merge readiness, and finally score. Never used for
 // automatic import or ordinary session recovery; restoring it is explicit.
+const formationMetricCache=new Map();
 function formationMetrics(s){
-  const tiles=s.grid.flat(),max=Math.max(...tiles);
+  const tiles=s.grid.flat(),key=tiles.join(','),cached=formationMetricCache.get(key);
+  if(cached)return cached;
+  const max=Math.max(...tiles);
   const rows=geniusEngine.autoEncode(s.grid);
   const profile=geniusEngine.formationFor(rows);
   const layout=geniusEngine.layoutDebt(rows);
@@ -2176,7 +2226,10 @@ function formationMetrics(s){
   const quality=.30*geniusEngine.autoEvaluateRows(rows)+.65*profile.goal
     -2.6*layout.debt-12*layout.blockers+20*Number(anchor)+ladder
     +2*geniusEngine.autoMobility(rows);
-  return {max,quality};
+  const metric={max,quality};
+  if(formationMetricCache.size>=512)formationMetricCache.delete(formationMetricCache.keys().next().value);
+  formationMetricCache.set(key,metric);
+  return metric;
 }
 function bestFormationAmong(...snapshots){
   let winner=null,metric=null;
@@ -2191,10 +2244,7 @@ function bestFormationAmong(...snapshots){
   return winner;
 }
 function readBestFormation(){
-  try{
-    const s=JSON.parse(localStorage.getItem(AUTO_FORMATION_KEY)||'null');
-    return playableSnapshot(s)?s:null;
-  }catch(error){auto.storageWarning=true;return null;}
+  try{return readCachedSnapshot(AUTO_FORMATION_KEY);}catch(error){auto.storageWarning=true;return null;}
 }
 function sameFormationSnapshot(a,b){
   return !!a&&!!b&&a.score===b.score&&a.grid.every((row,r)=>row.every((v,c)=>v===b.grid[r][c]));
@@ -2265,7 +2315,7 @@ function undoOneMove(){
 function updateBestFormationUI(){
   const s=auto.bestFormation;
   el('bestFormationRestore').disabled=!s;
-  el('bestFormationInfo').textContent=s?'保存済み：'+s.score.toLocaleString()+' 点 ／ 最大 '+Math.max(...s.grid.flat()).toLocaleString():'良い盤面を自動保存します。';
+  setDisplayText(el('bestFormationInfo'),s?'保存済み：'+s.score.toLocaleString()+' 点 ／ 最大 '+Math.max(...s.grid.flat()).toLocaleString():'良い盤面を自動保存します。');
 }
 function rememberBestFormation(...snapshots){
   try{
@@ -2336,8 +2386,8 @@ function updateAutoBackupUI(force=false){
   const area=el('autoCode'),s=auto.backup;
   el('autoCopy').disabled=!s;
   el('autoRestore').disabled=!s||auto.running;
-  if(force||document.activeElement!==area)area.value=s?encodeTransfer(s):'';
-  el('autoBackupInfo').textContent=s?'過去も含む最高得点の保存：'+s.score.toLocaleString()+' 点 ／ 最大 '+Math.max(...s.grid.flat()).toLocaleString():'自動セーブ：まだありません。';
+  if(force||document.activeElement!==area){const code=s?encodeTransfer(s):'';if(area.value!==code)area.value=code;}
+  setDisplayText(el('autoBackupInfo'),s?'過去も含む最高得点の保存：'+s.score.toLocaleString()+' 点 ／ 最大 '+Math.max(...s.grid.flat()).toLocaleString():'自動セーブ：まだありません。');
 }
 
 function initAuto(){
@@ -2360,10 +2410,7 @@ function bestPlayableAuto(...snapshots){
   return snapshots.filter(playableSnapshot).reduce((best,s)=>!best||compareAuto(s,best)>0?s:best,null);
 }
 function readAutoBackup(){
-  try{
-    const s=JSON.parse(localStorage.getItem(AUTO_KEY)||'null');
-    return playableSnapshot(s)?s:null;
-  }catch(error){auto.storageWarning=true;return null;}
+  try{return readCachedSnapshot(AUTO_KEY);}catch(error){auto.storageWarning=true;return null;}
 }
 function strongestAutoSave(...extra){
   // Active exploration is independent of the historical high-score archive.
@@ -2389,8 +2436,7 @@ function checkpointAuto(){
   if(compareAuto(s,auto.backup)>=0){
     // Do not replace a more advanced saved board while exploring an earlier branch.
     auto.backup=s;
-    updateAutoBackupUI();
-    try{localStorage.setItem(AUTO_KEY,JSON.stringify(s));}catch(error){auto.storageWarning=true;}
+    try{writeIfChanged(localStorage,AUTO_KEY,JSON.stringify(s));}catch(error){auto.storageWarning=true;}
   }
   updateAutoBackupUI();
   return true;
@@ -2425,23 +2471,43 @@ function autoStatus(message){
 
 // A second, independent scheduler repairs lost or throttled timer callbacks.
 // Wall time detects long suspensions even when performance.now is paused.
+let fastAutoChannel=null,fastAutoSerial=0;
 function clearAutoTimer(){
-  if(auto.timer!==null)clearTimeout(auto.timer);
+  if(auto.timer!==null&&auto.timer.kind!=='fast-ai')clearTimeout(auto.timer);
   auto.timer=null;
   auto.timerDue=0;
 }
 function scheduleAuto(retryDelay=0){
   if(!auto.running||auto.paused||auto.timer!==null||autoSearch.busy())return;
   const speed=Number(el('autoSpeed').value);
-  const delay=retryDelay||(speed===5?5:16);
+  const delay=retryDelay||(speed===5?0:16);
   const epoch=autoSearch.epoch();
   auto.timerDue=Date.now()+delay;
-  const timer=setTimeout(()=>{
+  let timer;
+  const run=()=>{
     if(auto.timer!==timer||!auto.running||auto.paused||autoSearch.epoch()!==epoch)return;
-    auto.timer=null;
-    auto.timerDue=0;
+    auto.timer=null;auto.timerDue=0;
     void autoStep();
-  },delay);
+  };
+  // A message task removes the artificial timeout/clamping delay but still
+  // yields to the browser. It is cancellable by the same timer identity.
+  if(delay===0&&typeof MessageChannel==='function'){
+    try{
+      if(!fastAutoChannel){
+        const channel=new MessageChannel();
+        channel.port1.onmessage=e=>{
+          const task=auto.timer;
+          if(task?.kind==='fast-ai'&&task.serial===e.data)task.run();
+        };
+        fastAutoChannel=channel;
+      }
+      timer={kind:'fast-ai',serial:++fastAutoSerial,run};
+      auto.timer=timer;
+      fastAutoChannel.port2.postMessage(timer.serial);
+      return;
+    }catch(error){auto.timer=null;}
+  }
+  timer=setTimeout(run,delay);
   auto.timer=timer;
 }
 function monitorAuto(){
@@ -2611,9 +2677,15 @@ function edgeEntry(s,uses=0){
   const m=formationMetrics(s);
   return {snapshot:s,key:edgeBoardKey(s),max:p.max,edge:p.edge,quality:m.quality,uses:Math.max(0,Math.min(1000000,Number.isSafeInteger(uses)?uses:0))};
 }
+const edgeSerializationCache=new WeakMap();
 function persistEdgeMemory(){
   try{
-    sessionStorage.setItem(AUTO_EDGE_KEY,JSON.stringify(auto.edgeMemory.map(e=>({snapshot:e.snapshot,uses:e.uses}))));
+    const raw='['+auto.edgeMemory.map(e=>{
+      let item=edgeSerializationCache.get(e);
+      if(!item||item.uses!==e.uses){item={uses:e.uses,json:JSON.stringify({snapshot:e.snapshot,uses:e.uses})};edgeSerializationCache.set(e,item);}
+      return item.json;
+    }).join(',')+']';
+    writeIfChanged(sessionStorage,AUTO_EDGE_KEY,raw);
   }catch(error){auto.storageWarning=true;}
 }
 function loadEdgeMemory(){
