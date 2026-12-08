@@ -66,3 +66,13 @@ button,a,textarea{font:inherit}button{cursor:pointer;color:#f0f0e5;background:#2
 [data-workshop-tutorial-active] #mission{background:none;border:0;box-shadow:none;padding:0;max-width:min(350px,calc(100vw - 24px))}
 [data-workshop-tutorial-active] #mission>small,[data-workshop-tutorial-active] #mission-title,[data-workshop-tutorial-active] #mission-detail{display:none}
 [data-workshop-tutorial-active] #goal-direction{display:table;background:#142b2bea;border-radius:6px;padding:3px 6px}
+
+/* Render-only goal guidance: never receives touch or covers a control's hit area. */
+#goal-compass{position:fixed;z-index:14;display:flex;flex-direction:column;align-items:center;justify-content:center;width:max-content;max-width:154px;gap:3px;transform:translate(-50%,-50%);color:#fff2ab;pointer-events:none;text-align:center}
+.goal-compass-arrow{display:grid;place-items:center;width:48px;height:48px;border:2px solid #ffe778;border-radius:50%;background:#202514f3;box-shadow:0 0 0 2px #503c09,0 0 17px #ffd54eb2;filter:drop-shadow(0 2px 2px #000b)}
+.goal-compass-arrow svg{display:block;width:31px;height:31px;fill:#ffe070;transform:rotate(var(--goal-turn,90deg))}
+#goal-compass-label{display:block;max-width:100%;padding:3px 7px;border:1px solid #eed579;border-radius:7px;background:#17271cf2;font-size:clamp(10px,1.5vw,13px);font-weight:900;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#goal-compass[data-mode="world"]{flex-direction:column-reverse;gap:0}
+#goal-compass[data-mode="world"] .goal-compass-arrow{width:24px;height:24px;border:0;background:none;box-shadow:none;filter:drop-shadow(0 0 4px #ffa638) drop-shadow(0 2px 2px #000e)}
+#goal-compass[data-mode="world"] .goal-compass-arrow svg{width:22px;height:22px}
+@media(max-width:620px){#goal-compass{max-width:108px}.goal-compass-arrow{width:42px;height:42px}.goal-compass-arrow svg{width:27px;height:27px}}

@@ -1,5 +1,5 @@
 diff --git a/game.js b/game.js
-index d8cedd4..8bbfc17 100644
+index d8cedd4..4894292 100644
 --- a/game.js
 +++ b/game.js
 @@ -151,6 +151,36 @@ function seedStarterCans(s){
@@ -10,8 +10,8 @@ index d8cedd4..8bbfc17 100644
 +  id:'gashan',title:'ガシャン！',mount:'.task',
 +  startEvent:()=>state.loosePlates.some(b=>b.kind==='plate')?'collect-plate':'produce-plate',
 +  steps:[
-+    {event:'produce-plate',text:'光る空き缶をプレス台へ。タップで拾って、台をタップ。'},
-+    {event:'collect-plate',text:'できたアルミ板をタップして回収！',feedback:'アルミ板を回収！ 次は工場の目標に挑戦。'}
++    {event:'produce-plate',text:'空き缶をプレス台に入れる'},
++    {event:'collect-plate',text:'アルミ板を回収する',feedback:'アルミ板を回収！'}
 +  ]
 +});
 +const guideDots=firstJob && ['この缶','入れる場所'].map(label=>{
@@ -65,15 +65,22 @@ index d8cedd4..8bbfc17 100644
  }
  renderer.setFixed(staticYard(state));
 diff --git a/index.html b/index.html
-index aa268ac..d07b7fc 100644
+index aa268ac..e694944 100644
 --- a/index.html
 +++ b/index.html
-@@ -1,5 +1,11 @@
+@@ -1,9 +1,23 @@
  <!doctype html>
 -<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="theme-color" content="#172a2a"><title>ガシャン！ リサイクル工場</title><link rel="stylesheet" href="style.css?v=15"><link rel="stylesheet" href="industry.css?v=15"></head>
 +<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="theme-color" content="#172a2a"><title>ガシャン！ リサイクル工場</title><link rel="stylesheet" href="style.css?v=15"><link rel="stylesheet" href="industry.css?v=15"><style>
 +html[data-workshop-tutorial-active] .task > :not(.ws-lesson){display:none!important}
 +.task>.ws-lesson-inline{margin:0}
++.task #nextTitle{display:block;font-size:15px;line-height:1.35;padding:2px 3px}
++.task #boostBox[hidden],.task #hint[hidden],#shopGuide[hidden]{display:none!important}
++.task .ws-lesson-kicker{display:none}
++#shopGuide{position:absolute;left:0;top:0;z-index:7;display:flex;align-items:center;gap:5px;pointer-events:none;white-space:nowrap;background:#2d250ce8;color:#ffe474;border:1px solid #ffdd63;border-radius:999px;padding:3px 8px;box-shadow:0 0 12px #ffdf565e;font:800 12px/1 system-ui}
++#shopGuide i{display:inline-block;font:900 23px/1 system-ui;transform:rotate(var(--shop-dir));transform-origin:center}
++#shopGuide b{font:inherit}
++@media(prefers-reduced-motion:no-preference){#shopGuide{animation:shop-glow 1s alternate infinite}@keyframes shop-glow{to{box-shadow:0 0 0 4px #ffe47562}}}
 +.gashan-guide-dot{position:absolute;z-index:6;pointer-events:none;translate:-50% -100%;padding:3px 7px;border-radius:999px;background:#ffe377;color:#2c2106;font:800 12px/1.3 system-ui;white-space:nowrap;border:1px solid #fff3c0;box-shadow:0 0 0 3px #ffea6680}
 +.gashan-guide-dot::after{content:'';position:absolute;left:50%;top:100%;translate:-50% 0;border:5px solid transparent;border-top-color:#ffe377}
 +.gashan-guide-dot[hidden]{display:none}
@@ -81,9 +88,134 @@ index aa268ac..d07b7fc 100644
  <body><main id="game"><canvas id="world" aria-label="操作できる3Dリサイクル工場"></canvas><div id="vignette"></div><div id="gainLayer" aria-hidden="true"></div><div id="boostToast" role="status" hidden></div>
  <header><div class="brand"><div class="brandmark"><svg viewBox="0 0 44 44" fill="none"><path d="M8 11h28v6H8zM12 18h20v5l-4 4H16l-4-4zM9 32h26v4H9z" fill="currentColor"/><path d="M19 27h6v3h-6z" fill="currentColor"/></svg></div><div><h1>ガシャン<span>！</span></h1><p>リサイクル工場</p></div></div>
  <div class="toptools"><div class="counter wallet" title="所持コイン" aria-label="所持コイン"><i data-icon="coin"></i><b id="coins">0</b></div><div class="counter" title="生産したアルミ板"><i data-icon="ingot"></i><b id="count">0</b><span>枚</span></div><button id="sound" class="square" aria-label="音を切り替える" title="効果音"><i data-icon="sound"></i></button><button id="help" class="square" aria-label="遊び方" title="遊び方"><i data-icon="help"></i></button></div></header>
-@@ -25,4 +31,4 @@
+-<section class="task"><section id="nextGuide" aria-label="次の目標"><div class="guideTop"><b>次にやること</b><button id="guideFlow" type="button" title="生産工程を確認する">工程</button><button id="guideList" type="button" title="目標一覧を開く">一覧</button></div><div id="guideContent"><span id="nextContext">最初の目標</span><strong id="nextTitle">アルミ板を1枚作ろう！</strong><p id="nextDetail">空き缶をプレス台に乗せる。</p><p id="nextPlan" hidden></p><div id="nextFlow" hidden></div><div id="nextMaterials" hidden></div><ol id="nextSteps" aria-label="具体的な手順"></ol><p id="nextWhy" hidden></p><p id="nextFollow" hidden></p><div id="nextProgress" hidden><div id="nextProgressTrack"><i id="nextProgressFill"></i></div><small id="nextProgressText"></small></div><button id="guideAction" type="button">作り方を見る</button></div></section><div id="boostBox" aria-label="達成ボーナス"><div class="boost-head"><span>達成ボーナス</span><small id="boostProgress">0 / 17</small></div><div class="boost-main"><b id="boostTask">アルミ板を1枚作る</b><strong id="boostReward">+5 C</strong></div><div class="boost-track"><i id="boostTrack"></i></div></div><p id="loosePlateNotice" role="status" hidden></p><p id="hint">板の在庫 0 枚</p><div class="legacyWork"><span id="goal" hidden>今日の部品をつくる</span><button id="openBench">手加工台</button><small id="progress">納品 0 件</small></div></section>
++<section class="task"><section id="nextGuide" aria-label="今やること"><strong id="nextTitle">空き缶をプレス台に入れる</strong></section><div id="boostBox" hidden aria-hidden="true"><small id="boostProgress"></small><b id="boostTask"></b><strong id="boostReward"></strong><i id="boostTrack"></i></div><p id="hint" hidden></p><div class="legacyWork"><span id="goal" hidden>今日の部品をつくる</span><button id="openBench">手加工台</button><small id="progress">納品 0 件</small></div></section>
++<div id="shopGuide" hidden aria-hidden="true"><i>➜</i><b>ショップ</b></div>
+ <div id="industryLabels"></div><div id="industryDock"><button id="openIndustry" type="button" aria-label="設備ショップを開く"><span>設備ショップ</span><small id="industryRank">見習い工場長</small><small id="industryPower">電力 0/9 kW</small></button></div><div id="tags" aria-hidden="true"><span id="tagSource">供給機</span><span id="tagPress">プレス台</span></div>
+ <div id="notice" role="status" aria-live="polite"></div>
+ <div id="stick" aria-label="カメラ移動スティック"><div class="stickGuides"><span>▴</span><span>▸</span><span>▾</span><span>◂</span></div><div id="knob"></div></div>
+@@ -25,4 +39,4 @@
    </section>
  </dialog>
  <dialog id="industry" aria-labelledby="industryTitle"><div class="ind-head"><div><small>GASHAN / INDUSTRIAL EXPANSION</small><h2 id="industryTitle">設備ショップ・工場管理</h2><span id="industryWallet"></span></div><button type="button" id="industryClose" aria-label="閉じる">×</button></div><div class="ind-tabs" role="group" aria-label="経営メニュー"><button data-tab="shop">ショップ</button><button data-tab="build">設備購入</button><button data-tab="belts">ベルト購入</button><button data-tab="overview">概要</button><button data-tab="goals">目標</button><button data-tab="stations">稼働管理</button><button data-tab="flow">全工程</button><button data-tab="upgrades">機種強化</button><button data-tab="orders">契約</button><button data-tab="inventory">持ち物</button><button data-tab="stock">倉庫・市場</button><button data-tab="research">研究</button><button data-tab="milestones">実績</button></div><p id="industryFeedback" role="status"></p><div id="industryBody"></div></dialog><dialog id="settingsDialog" aria-labelledby="settingsTitle"><div class="resetHead"><small>GASHAN / SAVE DATA</small><h2 id="settingsTitle">設定・セーブデータ</h2></div><div id="resetFirst"><h3>最初からやり直す</h3><p>今の工場の進行状況をすべて初期状態に戻すよ。</p><p id="resetSummary"></p><ul class="resetList"><li>コイン・生産数・材料・持ち物</li><li>設置した設備・ベルト・設備強化</li><li>契約・研究・実績・評判</li></ul><p class="resetWarn">この操作は取り消せません。効果音の設定だけは維持するよ。</p><button id="resetAdvance" class="resetDanger" type="button">ゲームデータをリセット…</button></div><div id="resetSecond" hidden><h3>本当に最初からやり直す？</h3><p class="resetWarn">現在の工場と進行データがすべて消えるよ。</p><label for="resetPhrase">確認のため「リセット」と入力</label><input id="resetPhrase" type="text" autocomplete="off" spellcheck="false" placeholder="リセット"><label class="resetAck"><input id="resetAck" type="checkbox"> データが消えて元に戻せないことを確認した</label><button id="resetConfirm" class="resetDanger" type="button" disabled>完全にリセットする</button></div><p id="resetMsg" role="status"></p><div class="resetFoot"><button id="resetBack" type="button" hidden>戻る</button><button id="resetCancel" type="button">キャンセル</button></div></dialog><div id="error" hidden></div></main>
 -<script src="renderer.js?v=9"></script><script src="raster.js"></script><script src="orders.js"></script><script src="belts.js?v=9"></script><script src="physics.js?v=14"></script><script src="yard.js?v=open-yard1"></script><script src="industry-rules.js?v=15"></script><script src="industry.js?v=15"></script><script src="game.js?v=open-yard1"></script><script src="bench.js?v=12"></script><script>industryStart();</script></body></html>
-+<script src="renderer.js?v=9"></script><script src="raster.js"></script><script src="orders.js"></script><script src="belts.js?v=9"></script><script src="physics.js?v=14"></script><script src="yard.js?v=open-yard1"></script><script src="industry-rules.js?v=15"></script><script src="industry.js?v=15"></script><script src="../../workshop-tutorial.js"></script><script src="game.js?v=workshop-tutorial1"></script><script src="bench.js?v=12"></script><script>industryStart();</script></body></html>
++<script src="renderer.js?v=9"></script><script src="raster.js"></script><script src="orders.js"></script><script src="belts.js?v=9"></script><script src="physics.js?v=14"></script><script src="yard.js?v=open-yard1"></script><script src="industry-rules.js?v=15"></script><script src="industry.js?v=workshop-one-goal1"></script><script src="../../workshop-tutorial.js"></script><script src="game.js?v=workshop-one-goal1"></script><script src="bench.js?v=12"></script><script>industryStart();</script></body></html>
+diff --git a/industry.js b/industry.js
+index 88d3e3c..6c99939 100644
+--- a/industry.js
++++ b/industry.js
+@@ -661,12 +661,32 @@ function industryStart(){
+     }
+     return m;
+   };
++  let guideShopTarget=false;
++  function shopGuidePosition(x,y,w,h,shopHeight){
++    const top=Math.min(78,h*.28), bottom=Math.max(top,h-Math.min(98,h*.28));
++    const margin=Math.min(65,w*.25), cx=w*.5,cy=(top+bottom)*.5;
++    const above=y-shopHeight-19;
++    if(x>=margin&&x<=w-margin&&above>=top&&above<=bottom)
++      return [x,above,90];
++    const dx=x-cx,dy=y-cy, rx=Math.max(1,cx-margin),ry=Math.max(1,(bottom-top)*.5);
++    const distance=Math.max(1,Math.abs(dx)/rx,Math.abs(dy)/ry);
++    const px=cx+dx/distance,py=cy+dy/distance;
++    const ex=x-px,ey=y-py;
++    return [px,py,Math.atan2(Math.abs(ex)+Math.abs(ey)<1?dy:ey,Math.abs(ex)+Math.abs(ey)<1?dx:ex)*180/Math.PI];
++  }
+   function updateLabels(now){
+     if(now-labelAt<85)return;
+     labelAt=now;
+     const shop=el('#industryDock'),pos=camera.screen([SHOP_X,2.23,SHOP_Z]);
+     shop.style.transform='translate('+Math.round(pos[0])+'px,'+Math.round(pos[1])+'px) translate(-50%,-100%)';
+     shop.style.visibility=pos[0]<-80||pos[0]>cv.clientWidth+80||pos[1]<-80||pos[1]>cv.clientHeight+80?'hidden':'visible';
++    const arrow=el('#shopGuide');
++    arrow.hidden=!guideShopTarget||dialog.open||resetting||paused||document.documentElement.hasAttribute('data-workshop-tutorial-active');
++    if(!arrow.hidden){
++      const [x,y,dir]=shopGuidePosition(pos[0],pos[1],cv.clientWidth,cv.clientHeight,shop.offsetHeight);
++      arrow.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px) translate(-50%,-50%)';
++      arrow.style.setProperty('--shop-dir',Math.round(dir)+'deg');
++    }
+     const ids=new Set(M.machines.map(k));
+     for(const node of [...labels.children])if(!ids.has(node.dataset.id))node.remove();
+     for(const v of M.machines){
+@@ -683,7 +703,7 @@ function industryStart(){
+       node.style.visibility=pos[0]<0||pos[0]>cv.clientWidth||pos[1]<0||pos[1]>cv.clientHeight?'hidden':'visible';
+     }
+   }
+-  let chipSignature='', guideSignature='', guideHandler=null;
++  let chipSignature='';
+   function updateChips(){
+     const held=state.slots.filter(Boolean).length;
+     const entries=[{kind:'can',id:'can',name:'空き缶',mark:'▥',n:held,color:'#efb575',selected:ui.mode==='hand'&&!ui.selectedMaterial&&held>0},{kind:'item',id:'plate',name:I.plate.name,mark:I.plate.icon,n:qty('plate'),color:I.plate.color,selected:ui.selectedMaterial==='plate'}];
+@@ -723,7 +743,7 @@ function industryStart(){
+     mode('hand');notice('好きなプレス台に缶を入れると、アルミ板とコインが手に入る。');
+   }
+   const goal=(title,detail,label,run,progress=null,extra={})=>({title,detail,label,run,progress,...extra});
+-  const orderGoal=(title='契約を受注しよう！',detail='取引先の注文を選んで納品すると、コインと評判が増える。')=>goal(title,detail,'契約を開く',()=>open('orders'),null,{
++  const orderGoal=(title='契約を受注しよう！',detail='取引先の注文を選んで納品すると、コインと評判が増える。')=>goal(title,detail,'契約を開く',()=>open('orders'),null,{shop:true,
+     steps:['工場経営 → 契約を開く。','作れそうな製品の「受注する」を押す。','必要数がそろったら「契約品を納品」。'],
+     why:'評判を上げると、新しい設備・研究が解放される。'
+   });
+@@ -731,7 +751,7 @@ function industryStart(){
+     const name=I[c.item].name,have=qty(c.item),unit=c.item==='plate'?'枚':'個';
+     return goal(name+'を'+c.qty+unit+(deliver?'納品しよう！':'の契約を受注しよう！'),
+       '必要 '+c.qty+unit+' ／ 在庫 '+have+unit+'。報酬 '+c.reward+' C・評判 +'+c.rep+'。',
+-      deliver?'納品画面へ':'契約画面へ',()=>open('orders'),[have,c.qty,'納品用在庫'],{
++      deliver?'納品画面へ':'契約画面へ',()=>open('orders'),[have,c.qty,'納品用在庫'],{shop:true,
+         steps:deliver?['工場経営 → 契約を開く。','契約 #'+c.id+' の「契約品を納品」を押す。']:['工場経営 → 契約を開く。','契約 #'+c.id+'（'+name+' ×'+c.qty+'）の「受注する」を押す。','不足分を作って納品する。'],
+         why:'早期納品ならさらに '+c.bonus+' C。評判を上げて次の設備を解放しよう。'
+       });
+@@ -814,7 +834,7 @@ function industryStart(){
+     const t=R.research[id];
+     if(M.rep<t.rep)return orderGoal('評判を '+t.rep+' まで上げよう！',t.name+' の解放に必要な評判。');
+     if(state.coins<t.cost)return earnGoal(t.cost,t.name);
+-    return goal(t.name+'を研究しよう！','必要 '+t.cost+' C ／ 所持 '+state.coins+' C。','研究所へ',()=>open('research'),[state.coins,t.cost,'研究資金'],{steps:['工場経営 → 研究を開く。','「'+t.name+'」の「研究する」を押す。'],why:t.info});
++    return goal(t.name+'を研究しよう！','必要 '+t.cost+' C ／ 所持 '+state.coins+' C。','研究所へ',()=>open('research'),[state.coins,t.cost,'研究資金'],{shop:true,steps:['工場経営 → 研究を開く。','「'+t.name+'」の「研究する」を押す。'],why:t.info});
+   }
+   function buyMachineGoal(id,n){
+     const t=T[id],current=M.machines.filter(v=>v.type===id).length+R.spareCount(M,id),count=Math.max(1,n-current);
+@@ -923,7 +943,7 @@ function industryStart(){
+     const pending=unlocks.find(([rep,id])=>M.rep>=rep&&!M.stats.produced[id]&&!qty(id));
+     if(pending)return produceGoal(pending[1],1);
+     const milestone=R.milestones.find(a=>!M.claimed[a.id]&&a.check(M));
+-    if(milestone)return goal('実績報酬を受け取ろう！',milestone.name+' 達成！ ＋'+milestone.reward+' C','実績を開く',()=>open('milestones'),null,{steps:['工場経営 → 実績を開く。','「報酬を受け取る」を押す。'],why:'追加資金を設備や研究に投資できる。'});
++    if(milestone)return goal('実績報酬を受け取ろう！',milestone.name+' 達成！ ＋'+milestone.reward+' C','実績を開く',()=>open('milestones'),null,{shop:true,steps:['工場経営 → 実績を開く。','「報酬を受け取る」を押す。'],why:'追加資金を設備や研究に投資できる。'});
+     if(M.research.logistics&&M.stats.cycles>=2&&!M.machines.some(v=>v.auto)&&M.machines.some(v=>T[v.type].recipes))
+       return goal('加工機1台を自動化しよう！','自動搬送ネットワークは研究済み。','稼働管理',()=>open('stations'),null,{steps:['加工機の名前をタップ。','「自動搬送」をONにする。','倉庫に必要な材料を用意する。'],why:'材料投入と完成品回収が自動になり、ほかの作業を同時に進められる。'});
+     const nextTech=['warehouse','precision','maintenance','grid'].find(id=>!M.research[id]&&M.rep>=R.research[id].rep&&state.coins>=R.research[id].cost);
+@@ -933,30 +953,12 @@ function industryStart(){
+     return orderGoal('次の契約を受注しよう！','高い評判で新設備を解放。目標一覧から好きな課題にも挑戦できる。');
+   }
+   function updateGuide(){
+-    const loose=state.loosePlates.reduce((a,b)=>a+b.n,0),warning=el('#loosePlateNotice');
+-    const msg=loose?'⚠ 工場内に材料・完成品が'+fmt(loose)+'個あるよ。':'';
+-    if(warning.textContent!==msg)warning.textContent=msg;
+-    warning.hidden=!loose;
+-    const g=nextGoal(),context=M.active.length?'受注中の契約を進めよう':M.rep<2?'ステップ1：最初の売上を作る':M.rep<7?'ステップ2：部品工場を作る':M.rep<12?'ステップ3：自動化・高度な加工':M.rep<20?'ステップ4：大型製品の生産':'ステップ5：先端工場を目指す';
+-    const sig=JSON.stringify([context,g.title,g.detail,g.label,g.progress,g.steps,g.why,g.follow,g.plan,g.materials,g.flow]);guideHandler=g.run;
+-    if(sig===guideSignature)return;
+-    guideSignature=sig;el('#nextContext').textContent=context;el('#nextTitle').textContent=g.title;el('#nextDetail').textContent=g.detail;el('#guideAction').textContent=g.label;
+-    const steps=el('#nextSteps');steps.replaceChildren();
+-    for(const step of (g.steps||[])){const node=document.createElement('li');node.textContent=step;steps.append(node);}
+-    steps.hidden=!g.steps?.length;
+-    const why=el('#nextWhy');why.textContent=g.why?'目的：'+g.why:'';why.hidden=!g.why;
+-    const follow=el('#nextFollow');follow.textContent=g.follow?'次：'+g.follow:'';follow.hidden=!g.follow;
+-    const plan=el('#nextPlan');plan.textContent=g.plan||'';plan.hidden=!g.plan;
+-    const materials=el('#nextMaterials');materials.replaceChildren();
+-    for(const m of (g.materials||[])){const node=document.createElement('div');node.className='guideMaterial';node.textContent=(m.have>=m.need?'✓ ':'不足 ')+m.name+' '+m.have+'/'+m.need;materials.append(node);}
+-    materials.hidden=!g.materials?.length;
+-    const flow=el('#nextFlow');flow.textContent=g.flow||'';flow.hidden=!g.flow;
+-    const p=g.progress,wrap=el('#nextProgress');wrap.hidden=!p;
+-    if(p){el('#nextProgressFill').style.width=Math.min(100,Math.max(0,p[0]/Math.max(1,p[1])*100))+'%';el('#nextProgressText').textContent=p[2]+' '+fmt(Math.min(p[0],p[1]))+' / '+fmt(p[1]);}
+-  }
+-  el('#guideAction').onclick=()=>guideHandler?.();
+-  el('#guideList').onclick=()=>{goalFilter='all';open('goals');};
+-  el('#guideFlow').onclick=()=>open('flow');
++    const g=nextGoal();
++    guideShopTarget=g.run===focusShop||g.shop===true;
++    const goal=el('#nextTitle');
++    const title=g.title.replace(/[！。]+$/u,'');
++    if(goal.textContent!==title)goal.textContent=title;
++  }
+   function panelLoop(now){
+     updateLabels(now);
+     if(now-lastPanel>700){

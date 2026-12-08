@@ -85,7 +85,22 @@ async function init(){
  for(const v of [-1,1]){const a=group(player,v*.35,1.25,0),l=group(player,v*.15,.65,0);box(a,.18,.35,.2,shirt,0,-.15,0);box(a,.16,.17,.17,skin,0,-.4,0);box(l,.21,.43,.23,pants,0,-.21,0);box(l,.24,.14,.36,M.dark,0,-.48,.05);arms.push(a);legs.push(l)}
  const cargo=group(player,0,1.28,-.34),carriedMesh=group(cargo);let highlight=null,workSig='',selectedSlot=null,modalType=null,held=false,heldBy=null,workSoundTime=0;
  const ring=new THREE.Mesh(new THREE.RingGeometry(.44,.51,40),new THREE.MeshBasicMaterial({color:0xf4d477,side:THREE.DoubleSide,transparent:true,opacity:.85}));ring.rotation.x=-Math.PI/2;ring.position.y=.045;player.add(ring);
- const goalRing=new THREE.Mesh(new THREE.RingGeometry(.65,.8,48),new THREE.MeshBasicMaterial({color:0xffd78a,side:THREE.DoubleSide,transparent:true,opacity:.75}));goalRing.rotation.x=-Math.PI/2;goalRing.position.y=.07;scene.add(goalRing);
+ // Place the beacon OUTSIDE machine footprints. The old small floor ring was buried under the machines and pallets.
+ const beacon=new THREE.Group(),beaconLegs=[];
+ const beaconInk=new THREE.MeshBasicMaterial({color:0xffdb49,transparent:true,opacity:1,toneMapped:false});
+ const beaconGlow=new THREE.MeshBasicMaterial({color:0xffc436,transparent:true,opacity:.32,depthWrite:false,toneMapped:false});
+ const unit=new THREE.BoxGeometry(1,1,1);
+ for(const x of [-1,1])for(const z of [-1,1]){
+  const a=new THREE.Mesh(unit,beaconInk),b=new THREE.Mesh(unit,beaconInk),aura=new THREE.Mesh(unit,beaconGlow);
+  beacon.add(a,b,aura);beaconLegs.push({x,z,a,b,aura});
+ }
+ beacon.visible=false;scene.add(beacon);
+ const goalLight=new THREE.PointLight(0xffd146,5,5.8,1.7);goalLight.visible=false;scene.add(goalLight);
+ const footprints={bench:[4.4,2.55,1.5,3.35],storage:[5.1,3.25,1,2.92],shop:[4.65,3.35,2.28,3.59],process:[5.3,3.3,1.45,3.23],shipping:[5.3,3.4,1.24,3.09]};
+ const compass=$('goal-compass'),compassLabel=$('goal-compass-label');
+ const cueBody=new THREE.Vector3(),cueHead=new THREE.Vector3(),cueView=new THREE.Vector3();
+ const staticMotion=matchMedia('(prefers-reduced-motion: reduce)');
+ let previousTarget='',previousCueText='',previousMissionText='', cueRect=null;
  function clearGroup(g){while(g.children.length)g.remove(g.children[0])}
  function updateBench(){
   const j=S.job,sig=j?j.seed+':'+j.zone+':'+j.done.join(','):'empty';if(sig===workSig)return;workSig=sig;clearGroup(workGroup);highlight=null;
@@ -164,7 +179,75 @@ async function init(){
  let practice=null;
  const stages={'scrap-picked':'junk','scrap-installed':'bench','scrap-worked':'bench','scrap-deposited':'storage'};
  const practiceGoal=()=>Object.keys(stages).map(event=>practice?.isStep(event)?stages[event]:null).find(Boolean);
- const getGoal=()=>{const key=practiceGoal()||worldGoal().key;if(key==='junk'){const ids=D.map((_,i)=>i).filter(i=>S.lv>=D[i].level&&S.money>=D[i].fee);return junkPosition(ids[0]||0)}return WORLD_STATIONS[key]||WORLD_STATIONS.bench};
+ function getGoal(){
+  const key=practiceGoal()||worldGoal().key;
+  if(key==='junk'){
+   const i=D.findIndex(d=>S.lv>=d.level&&S.money>=d.fee);
+   return i<0?null:{...junkPosition(i),key,i,name:D[i].name,footprint:[1.8,1.55,.44,2]};
+  }
+  const station=WORLD_STATIONS[key];
+  return station?{...station,key,footprint:footprints[key]}:null;
+ }
+ function placeBeacon(goal){
+  const markerKey=goal.key+':'+(goal.i??'');
+  if(markerKey===previousTarget)return;
+  previousTarget=markerKey;
+  const [width,depth,bodyY]=goal.footprint;
+  beacon.position.set(goal.x,0,goal.z);
+  const edgeX=width/2+.32,edgeZ=depth/2+.32,arm=Math.min(.75,width*.36);
+  for(const {x,z,a,b,aura} of beaconLegs){
+   a.position.set(x*(edgeX-arm/2),.108,z*edgeZ);a.scale.set(arm,.065,.125);
+   b.position.set(x*edgeX,.108,z*(edgeZ-arm/2));b.scale.set(.125,.065,arm);
+   aura.position.set(x*(edgeX-.1),.096,z*(edgeZ-.1));aura.scale.set(.4,.005,.4);
+  }
+  goalLight.position.set(goal.x,bodyY+.85,goal.z+.18);
+ }
+ // Camera-space vector avoids inverting the arrow when the destination is behind the camera.
+ function destinationCue(goal,t){
+  if(!goal||modalType){compass.hidden=true;beacon.visible=false;goalLight.visible=false;return;}
+  placeBeacon(goal);beacon.visible=true;goalLight.visible=true;
+  const pulse=staticMotion.matches?1:.83+Math.sin(t/220)*.17;
+  beaconInk.opacity=.82+pulse*.18;beaconGlow.opacity=.22+pulse*.24;goalLight.intensity=6+pulse*4;
+  const rect=cueRect??=renderer.domElement.getBoundingClientRect(),w=rect.width,h=rect.height;
+  if(w<80||h<80){compass.hidden=true;return;}
+  const [,,bodyY,headY]=goal.footprint;
+  camera.updateMatrixWorld();
+  cueBody.set(goal.x,bodyY,goal.z);
+  cueView.copy(cueBody).applyMatrix4(camera.matrixWorldInverse);
+  cueBody.project(camera);
+  const onScreen=cueView.z<-.1&&Math.abs(cueBody.x)<.98&&Math.abs(cueBody.y)<.97&&cueBody.z>=-1&&cueBody.z<=1;
+  const distance=worldDistance(S.worldPos,goal.x,goal.z);
+  const arrived=goal.key==='junk'?nearJunk(goal.i):nearWorld(goal.key);
+  const indicator=arrived?'到着':Math.ceil(distance)+'m';
+  const label=goal.name+' ・ '+indicator;
+  if(label!==previousCueText){compassLabel.textContent=label;previousCueText=label}
+  if(compass.hidden)compass.hidden=false;
+  const mode=onScreen?'world':'edge';if(compass.dataset.mode!==mode)compass.dataset.mode=mode;
+  const portrait=w<620&&h>w;
+  const horizontalInset=Math.min(78,Math.max(56,w*.14)),topInset=Math.min(portrait?144:96,h*.3);
+  const bottomInset=Math.min(h*.36,portrait?200:125);
+  let dx=cueView.x*camera.projectionMatrix.elements[0]*w/2;
+  let dy=-cueView.y*camera.projectionMatrix.elements[5]*h/2;
+  if(Math.hypot(dx,dy)<1e-4){dx=0;dy=1;}
+  let x,y,angle;
+  if(onScreen){
+   const headInFront=cueView.z+(headY-bodyY)*camera.matrixWorldInverse.elements[6]<-.1;
+   if(headInFront)cueHead.set(goal.x,headY,goal.z).project(camera);else cueHead.copy(cueBody);
+   x=clamp(w*(.5+.5*cueHead.x),horizontalInset,w-horizontalInset);
+   y=clamp(h*(.5-.5*cueHead.y)-(headInFront?0:24),topInset,h-bottomInset);
+   angle=90;
+  }else{
+   const halfX=w/2-horizontalInset,halfY=Math.max(16,(h-topInset-bottomInset)/2);
+   const radius=1/Math.max(Math.abs(dx)/Math.max(16,halfX),Math.abs(dy)/halfY);
+   x=w/2+dx*radius;y=(topInset+h-bottomInset)/2+dy*radius;
+   angle=Math.atan2(dy,dx)*180/Math.PI;
+  }
+  compass.style.left=(rect.left+x).toFixed(1)+'px';compass.style.top=(rect.top+y).toFixed(1)+'px';
+  compass.style.setProperty('--goal-turn',angle.toFixed(1)+'deg');
+  const arrow=Math.abs(dx)>Math.abs(dy)?(dx>0?'→':'←'):(dy>0?'↓':'↑');
+  const summary=arrived?'✓ '+goal.name+' に到着':arrow+' '+goal.name+'まで '+indicator;
+  if(summary!==previousMissionText){$('goal-direction').textContent=summary;previousMissionText=summary}
+ }
  let nearSig='',nearAction=null;
  function candidate(){
   const list=[];
@@ -353,15 +436,12 @@ async function init(){
   const moving=move(dt);player.position.set(S.worldPos.x,0,S.worldPos.z);
   walkTime+=dt*10;for(let i=0;i<2;i++){const swing=moving?Math.sin(walkTime+i*Math.PI):0;legs[i].rotation.x=THREE.MathUtils.lerp(legs[i].rotation.x,swing*.58,.28);arms[i].rotation.x=THREE.MathUtils.lerp(arms[i].rotation.x,swing*-.36,.28)}
   if(held&&!modalType){if(!nearWorld('bench')||!S.job||used()>=cap()){stopHold()}else{const before=worldProgress,complete=worldWork(dt);if(highlight){highlight.rotation.y+=dt*4;highlight.position.y=Math.sin(t/100)*.025+worldProgress*.11}if(complete||worldProgress<before){if(used()>=cap()||!S.job)stopHold()}}}
-  const target=getGoal(),p=S.worldPos;goalRing.position.set(target.x,.07,target.z);
-  const training=!!practice&&['scrap-picked','scrap-installed','scrap-worked','scrap-deposited'].some(event=>practice.isStep(event));
-  goalRing.scale.setScalar(training?1.55:1);goalRing.material.opacity=training?.75+.22*Math.sin(t/250):.5+.27*Math.sin(t/250);
-  cameraUpdate(dt);
-  uiTime+=dt;saveTime+=dt;if(uiTime>.085){uiTime=0;updateNear();updateWorldLabels();$('mini-dot').style.left=((p.x+16)/32*100)+'%';$('mini-dot').style.top=((p.z+12)/24*100)+'%';const dx=target.x-p.x,dz=target.z-p.z;const side=dx*Math.cos(yaw)-dz*Math.sin(yaw),front=-dx*Math.sin(yaw)-dz*Math.cos(yaw);const arrow=Math.abs(side)>Math.abs(front)?(side>0?'→':'←'):(front>0?'↑':'↓');$('goal-direction').textContent=Math.hypot(dx,dz)<2?'目標の近くに到着':arrow+' 目標まで '+Math.ceil(Math.hypot(dx,dz))+' m'}
+  const p=S.worldPos;cameraUpdate(dt);destinationCue(getGoal(),t);
+  uiTime+=dt;saveTime+=dt;if(uiTime>.085){uiTime=0;updateNear();updateWorldLabels();$('mini-dot').style.left=((p.x+16)/32*100)+'%';$('mini-dot').style.top=((p.z+12)/24*100)+'%';}
   if(saveTime>3){saveTime=0;save()}
   renderer.render(scene,camera)
  }
- window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});window.addEventListener('pagehide',save);
+ window.addEventListener('resize',()=>{cueRect=null;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});window.addEventListener('pagehide',save);
  practice=window.WorkshopTutorial?.register({
   id:'scrap-works',title:'部品を1個取り出そう',mount:'#scrap-tutorial',
   startEvent:()=>S.tray.length?'scrap-deposited':S.job?'scrap-worked':S.carryJob?'scrap-installed':'scrap-picked',
@@ -373,7 +453,7 @@ async function init(){
   ]
  });
  worldPractice=event=>practice?.signal(event);
- worldChanged=stateUI;stateUI();cameraUpdate(1);renderer.render(scene,camera);$('loading').hidden=true;
+ worldChanged=stateUI;stateUI();cameraUpdate(1);destinationCue(getGoal(),0);renderer.render(scene,camera);$('loading').hidden=true;
  focusGame();requestAnimationFrame(()=>focusGame());requestAnimationFrame(frame);
  if(parent!==window)parent.postMessage({type:'workshop-game-ready',game:'scrap-works'},location.origin);
  if(saveWarning)toast('保存データを確認できません。設定で引き継ぎを確認してね');
