@@ -12,7 +12,7 @@ export class RapidClean {
     css.textContent='#rapidUI{position:absolute;bottom:100px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;z-index:7;pointer-events:auto;white-space:nowrap}#rapidUI button{font-size:12px;font-weight:850;padding:9px;background:#183e32ea;border:1px solid #98d4a9}#rapidUI button.on{background:#b8f7bd;color:#153d2b}#rapidUI button.feverReady{background:#f5bb52;color:#352713;box-shadow:0 0 18px #f6b449aa}#rapidCombo{background:#123027e8;color:#f9e6ad;border:1px solid #90c8aa77;border-radius:10px;padding:9px 11px;font-size:12px;font-weight:900}#rapidPop{position:absolute;top:28%;left:50%;transform:translateX(-50%);font-size:clamp(18px,4vw,34px);font-weight:900;color:#fff6bc;text-shadow:0 2px 14px #000;pointer-events:none;z-index:7;display:none;text-align:center}#rapidPop.show{display:block}@media(max-width:760px){#rapidUI{bottom:73px;gap:4px}#rapidUI button{font-size:10px;padding:7px}#rapidCombo{font-size:10px;padding:7px}}';
     document.head.append(css);
     const panel=document.createElement('div');panel.id='rapidUI';
-    panel.innerHTML='<button id="rapidToggle" class="on" aria-pressed="true">⚡ まとめ掃除 ON</button><button id="rapidFever" class="feverReady">🔥 フィーバー</button><span id="rapidCombo">COMBO ×1</span>';
+    panel.innerHTML='<button id="rapidToggle" class="on" aria-pressed="true">⚡ まとめ掃除 ON</button><button id="rapidFever" class="feverReady">🔥 フィーバー</button><span id="rapidCombo">連続 0 件</span>';
     this.view.append(panel);
     const pop=document.createElement('div');pop.id='rapidPop';this.view.append(pop);
     this.toggle=panel.querySelector('#rapidToggle');this.feverButton=panel.querySelector('#rapidFever');this.comboEl=panel.querySelector('#rapidCombo');this.pop=pop;
@@ -36,7 +36,7 @@ export class RapidClean {
     this.feverButton.disabled=!this.started()||this.cooldown>0;
     this.feverButton.textContent=this.fever>0?'🔥 あと'+Math.ceil(this.fever)+'秒':this.cooldown>0?'充電 '+Math.ceil(this.cooldown)+'秒':'🔥 フィーバー';
     this.feverButton.classList.toggle('feverReady',this.cooldown<=0&&this.started());
-    this.comboEl.textContent='COMBO ×'+Math.min(12,1+Math.floor(this.combo/4));
+    this.comboEl.textContent='連続 '+this.combo+' 件';
     this.pop.classList.toggle('show',performance.now()<this.last);
   }
   tick(dt) {
@@ -94,7 +94,7 @@ export class RapidClean {
     if(this.scene.emit&&(this.combo%2===0||this.fever>0))
       this.scene.emit({x:candidate.x,y:Math.max(.15,candidate.y),z:candidate.z},this.fever>0?0xffc866:0x9bffcb,15);
     if(this.combo%3===0){
-      this.pop.textContent='✨ '+this.combo+'連続！ コンボ ×'+Math.min(12,1+Math.floor(this.combo/4));
+      this.pop.textContent='✨ '+this.combo+'件ドパッと清掃！';
       this.last=performance.now()+1100;
       if(this.combo%9===0)this.sound.cue('drop');
     }

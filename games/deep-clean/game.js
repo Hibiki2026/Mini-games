@@ -580,7 +580,7 @@ function frame(t){
     checkGamepad(dt);movement(dt);target=pickTarget();isWorking=rapid?.enabled?rapid.step(dt,actionHeld||mouseHeld||keys.has('KeyE')||keys.has('Space')):working(dt);if(!focus?.active)updateAim();
   }else if(!focus?.active)sound.working(false);
   if(active&&!previewBefore){
-    if(!playable())rapid?.tick(dt);
+    if(!playable()||!rapid?.enabled)rapid?.tick(dt);
     checkFocusGamepad(dt);focus?.update(dt);helperSystem?.update(dt,focus?.active?focus.task.id:null);
     game.state.seconds+=dt;game.record.seconds=(game.record.seconds||0)+dt;
   }
