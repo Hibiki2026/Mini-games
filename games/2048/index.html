@@ -281,7 +281,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 
 <div class="section" id="autoPanel">
   <h2>🤖 天才AI 自動プレイ</h2>
-  <p>天才AIが複数のWorkerで候補を並列比較し、最大7手の全候補先読み（時間内に完了した深さ）で、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。最大タイルを角から動かす手や大きなタイルの配置を崩す手は強く減点します。大きな数字を土台側に、小さな数字を反対側に集める蛇行配置を優先します。上下左右の回転・反転形を自動比較して土台を選び、各探索内ではその向きを固定します。土台から離れる方向は原則として他の安全な手がない場合だけ許可します。手持ちの大きな数字を角から順番に並べ、土台の隙間を埋めることを重視します。実際の手だけでなく先読み中も土台を守り、安全な固定手がある場合は崩す手を候補から外します。次のランダム出現とその次の手も確認し、合体や詰み回避が必要なときだけ保護を緩和します。4つの角を利用できます。合体・詰み回避に必要な手は選択できます。最強・高速は単色の固定タイルを使った軽量表示で、描画やアニメーションの待ち時間をなくします。探索精度と保存処理は変更せず、候補手の順位が安定した場合だけ即決し、迷う場面では完了済みの探索と計算キャッシュを再利用して続きを読みます。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。AI専用の先読みでは、出現する2・4の全候補を比較し、1手戻れることを前提に将来の最良の出現結果まで評価します。比較が完了した探索結果を実際の手に利用します。見た目のためだけに表示済みの手を戻さず、候補が尽きた場合だけ近い履歴から再探索します。詰み・同じ盤面の繰り返し・点数が伸びない状態では、今回のプレイで最大タイルが端や角にあった盤面を優先して再探索します。読み込んだ盤面を過去の最高得点で勝手に置き換えません。AIの再試行は手動プレイとは異なります。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
+  <p>天才AIが複数のWorkerで候補を並列比較し、最大7手の全候補先読み（時間内に完了した深さ）で、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。16以上の最大タイルから角を守ります。安全な手の中では角を維持するか角に戻すことを優先し、その後で土台方向や評価値を比較します。大きな数字を土台側に、小さな数字を反対側に集める蛇行配置を優先します。上下左右の回転・反転形を自動比較して土台を選び、各探索内ではその向きを固定します。土台から離れる方向は原則として他の安全な手がない場合だけ許可します。手持ちの大きな数字を角から順番に並べ、土台の隙間を埋めることを重視します。実際の手だけでなく先読み中も土台を守り、安全な固定手がある場合は崩す手を候補から外します。次のランダム出現とその次の手も確認し、合体や詰み回避が必要なときだけ保護を緩和します。4つの角を利用できます。合体・詰み回避に必要な手は選択できます。最強・高速は単色の固定タイルを使った軽量表示で、描画やアニメーションの待ち時間をなくします。探索精度と保存処理は変更せず、候補手の順位が安定した場合だけ即決し、迷う場面では完了済みの探索と計算キャッシュを再利用して続きを読みます。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。AI専用の先読みでは、出現する2・4の全候補を比較し、1手戻れることを前提に将来の最良の出現結果まで評価します。比較が完了した探索結果を実際の手に利用します。見た目のためだけに表示済みの手を戻さず、候補が尽きた場合だけ近い履歴から再探索します。詰み・同じ盤面の繰り返し・点数が伸びない状態では、今回のプレイで最大タイルが端や角にあった盤面を優先して再探索します。読み込んだ盤面を過去の最高得点で勝手に置き換えません。AIの再試行は手動プレイとは異なります。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
   <div class="auto-controls">
     <button id="autoStart" onclick="startAuto()">▶ 自動プレイ開始</button>
     <button id="autoStop" class="secondary" onclick="stopAuto('手動で停止しました。')" disabled>■ ストップ</button>
@@ -1430,13 +1430,48 @@ function formationRisk(next){
 // Hard root gate, shared by both speed modes and the worker fallback.
 // A high evaluation alone cannot override a safe foundation-preserving move.
 // Compare all legal moves globally, after the parallel searches have finished.
+// The root search still evaluates every legal direction and spawn.
+// Compare actual maximum positions BEFORE applying the foundation-direction
+// preference, so a good future score cannot unnecessarily abandon a corner.
+function referenceAnchorInfo(rows){
+  const ranks=autoRanks(rows),highest=Math.max(...ranks);
+  let corners=0,edge=false;
+  for(let i=0;i<16;i++)if(ranks[i]===highest&&highest){
+    if(AUTO_CORNERS[i])corners|=1<<i;
+    if(i<4||i>=12||(i&3)===0||(i&3)===3)edge=true;
+  }
+  return {highest,corners,edge};
+}
+function referenceAnchorGate(rows,details,refPriority){
+  const live=details.filter(d=>d.immediate<1-1e-8);
+  const pool=live.length?live:details;
+  const risk=Math.min(...pool.map(d=>refPriority(d.direction)[1]));
+  let candidates=pool.filter(d=>refPriority(d.direction)[1]<=risk+1e-8);
+  const before=referenceAnchorInfo(rows);
+  for(const d of candidates){
+    const next=referenceAnchorInfo(autoMoveRows(rows,d.direction).next);
+    // A merge into the same corner counts as retaining it. If a larger
+    // tile can be made at an edge without a safe corner option, allow it.
+    d.anchorRank=next.corners?(before.corners&next.corners?3:2):next.edge?1:0;
+    d.grew=next.highest>before.highest;
+  }
+  const anchor=Math.max(...candidates.map(d=>d.anchorRank));
+  candidates=candidates.filter(d=>d.anchorRank===anchor);
+  const growing=candidates.filter(d=>d.grew);
+  if(growing.length)candidates=growing;
+  const tier=Math.min(...candidates.map(d=>d.tier));
+  candidates=candidates.filter(d=>d.tier===tier);
+  const preferred=candidates.filter(d=>refPriority(d.direction)[0]===0);
+  if(preferred.length)candidates=preferred;
+  return {choices:candidates.sort((a,b)=>a.order-b.order).map(d=>d.direction),tier,excluded:details.length-candidates.length,details};
+}
 function guardMoves(board,result){
   const rows=autoEncode(board),highest=Math.max(...autoRanks(rows));
   const directions=result.directions.filter(d=>AUTO_DIRS.includes(d)&&autoMoveRows(rows,d));
   if(!directions.length)return {choices:[],tier:0,excluded:0,details:[]};
   const refLevel=result.reference?result.levels?.[result.depth]:null;
   const refPriority=d=>refLevel?.find(x=>x[0]===d)?.[2]?.priority;
-  if(highest<7){
+  if(highest<4||highest<7&&!refLevel?.length){
     const preferred=directions.filter(d=>refPriority(d)?.[0]===0);
     const choices=preferred.length?preferred:directions.slice();
     return {choices,tier:0,excluded:directions.length-choices.length,details:[]};
@@ -1449,17 +1484,7 @@ function guardMoves(board,result){
     return {direction,...guard,...risk,goalDelta,value:Number.isFinite(raw)?raw:autoEvaluateRows(m.next),order:i};
   });
   if(refLevel?.length&&details.every(d=>refPriority(d.direction))){
-    // Exact favorable-spawn search is an assisted-play model. Survival
-    // still wins, then keep the original foundation edge and big tiles.
-    const live=details.filter(d=>d.immediate<1-1e-8);
-    const pool=live.length?live:details;
-    const risk=Math.min(...pool.map(d=>refPriority(d.direction)[1]));
-    const surviving=pool.filter(d=>refPriority(d.direction)[1]<=risk+1e-8);
-    const preferred=surviving.filter(d=>refPriority(d.direction)[0]===0);
-    const candidates=preferred.length?preferred:surviving;
-    const tier=Math.min(...candidates.map(d=>d.tier));
-    const allowed=candidates.filter(d=>d.tier===tier).sort((a,b)=>a.order-b.order);
-    return {choices:allowed.map(d=>d.direction),tier,excluded:details.length-allowed.length,details,edge:refLevel[0][2].edge};
+    return {...referenceAnchorGate(rows,details,refPriority),edge:refLevel[0][2].edge};
   }
   // First avoid immediate terminal states, then avoid predictable next-turn traps.
   const immediate=Math.min(...details.map(d=>d.immediate));
