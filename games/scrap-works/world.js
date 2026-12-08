@@ -147,7 +147,7 @@ async function init(){
   bar.scrollLeft=scroll;inventoryDetail();
  }
  function updateWorldLabels(){
-  const goal=worldGoal().key,p=S.worldPos;
+  const goal=practiceGoal()||worldGoal().key,p=S.worldPos;
   for(const [k,label] of Object.entries(stationSigns)){const st=WORLD_STATIONS[k];label.visible=k===goal||worldDistance(p,st.x,st.z)<5.8}
   yardSign.visible=goal==='junk'&&worldDistance(p,-11,-6.6)>4.5;
   for(let i=0;i<D.length;i++){const q=junkPosition(i);junkGroups[i].label.visible=S.lv>=D[i].level&&worldDistance(p,q.x,q.z)<3.2}
@@ -161,7 +161,10 @@ async function init(){
   for(let i=0;i<D.length;i++){const u=S.lv>=D[i].level,j=junkGroups[i];j.g.visible=u;j.model.visible=u}updateWorldLabels();
   if(modalType)renderModal();updateNear(true)
  }
- const getGoal=()=>{const g=worldGoal();if(g.key==='junk'){const ids=D.map((_,i)=>i).filter(i=>S.lv>=D[i].level&&S.money>=D[i].fee);return junkPosition(ids[0]||0)}return WORLD_STATIONS[g.key]||WORLD_STATIONS.bench};
+ let practice=null;
+ const stages={'scrap-picked':'junk','scrap-installed':'bench','scrap-worked':'bench','scrap-deposited':'storage'};
+ const practiceGoal=()=>Object.keys(stages).map(event=>practice?.isStep(event)?stages[event]:null).find(Boolean);
+ const getGoal=()=>{const key=practiceGoal()||worldGoal().key;if(key==='junk'){const ids=D.map((_,i)=>i).filter(i=>S.lv>=D[i].level&&S.money>=D[i].fee);return junkPosition(ids[0]||0)}return WORLD_STATIONS[key]||WORLD_STATIONS.bench};
  let nearSig='',nearAction=null;
  function candidate(){
   const list=[];
@@ -179,6 +182,8 @@ async function init(){
  }
  function updateNear(force=false){
   nearAction=candidate();const n=nearAction,sig=n?[n.key,n.i,n.detail,n.action,n.disabled].join(':'):'none';
+  const event=n?.key==='junk'?'scrap-picked':n?.kind==='install'?'scrap-installed':n?.kind==='work'?'scrap-worked':n?.key==='storage'?'scrap-deposited':null;
+  $('action-button').toggleAttribute('data-practice',!!event&&!n.disabled&&!!practice?.isStep(event));
   if(force||sig!==nearSig){nearSig=sig;$('nearby').hidden=!n;$('near-name').textContent=n?n.name:'';$('near-detail').textContent=n?n.detail:'';$('action-button').textContent=n?n.action:'作業 (E)';$('action-button').disabled=!n||!!n.disabled}
   $('work-progress').style.display=n?.kind==='work'?'block':'none';$('work-progress').firstElementChild.style.width=(worldProgress*100)+'%'
  }
@@ -211,33 +216,121 @@ async function init(){
  }
  $('modal-close').onclick=closeModal;$('modal-back').addEventListener('click',e=>{if(e.target===$('modal-back'))closeModal()});
  $('modal-content').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
-  if(d.up)worldUpgrade(d.up);else if(d.repair)worldRepair(d.repair);else if(d.process!==undefined)worldProcess(Number(d.process));else if(d.order)worldClaim(d.order);else if(d.renew!==undefined)worldRenew();else if(d.sound!==undefined){S.sound=!S.sound;notify('効果音 '+(S.sound?'ON':'OFF'))}else if(d.camera!==undefined){yaw=0;pitch=.88;distance=14.5;closeModal()}else if(d.copy!==undefined){const t=$('save-export');t.select();if(navigator.clipboard)navigator.clipboard.writeText(t.value).then(()=>toast('コピーした')).catch(()=>toast('選択したコードをコピーしてね'));else{try{document.execCommand('copy');toast('コピーした')}catch(_){toast('選択したコードをコピーしてね')}}}
+  if(d.up)worldUpgrade(d.up);else if(d.repair)worldRepair(d.repair);else if(d.process!==undefined)worldProcess(Number(d.process));else if(d.order)worldClaim(d.order);else if(d.renew!==undefined)worldRenew();else if(d.sound!==undefined){S.sound=!S.sound;notify('効果音 '+(S.sound?'ON':'OFF'))}else if(d.camera!==undefined){resetCamera();closeModal()}else if(d.copy!==undefined){const t=$('save-export');t.select();if(navigator.clipboard)navigator.clipboard.writeText(t.value).then(()=>toast('コピーした')).catch(()=>toast('選択したコードをコピーしてね'));else{try{document.execCommand('copy');toast('コピーした')}catch(_){toast('選択したコードをコピーしてね')}}}
   else if(d.import!==undefined){try{const code=$('save-import').value;if(confirm('引き継ぎデータに切り替える？')){worldImport(code);closeModal()}}catch(error){toast(error.message)}}else if(d.reset!==undefined&&confirm('すべての進行を消して最初からやり直す？')){worldReset();closeModal()}
  });
  $('orders-button').onclick=()=>openModal('orders');$('settings-button').onclick=()=>openModal('settings');$('map-toggle').onclick=()=>{const m=$('minimap');m.hidden=!m.hidden;$('map-toggle').setAttribute('aria-expanded',String(!m.hidden));$('map-toggle').classList.toggle('active',!m.hidden)};
  $('hotbar').addEventListener('click',e=>{const b=e.target.closest('[data-slot]');if(b){selectedSlot=selectedSlot===b.dataset.slot?null:b.dataset.slot;document.querySelectorAll('[data-slot]').forEach(el=>el.classList.toggle('selected',el.dataset.slot===selectedSlot));inventoryDetail()}});
  let yaw=0,pitch=.88,distance=14.5,walkTime=0,keys=new Set(),stickId=null,sx=0,sy=0;
+ const shift=new THREE.Vector3(),canvas=renderer.domElement;
+ const minZoom=4.8,maxZoom=32;
+ canvas.tabIndex=0;
+ canvas.setAttribute('aria-label','工場：矢印キーまたは WASD で歩く');
+ function focusGame(force=false){
+  if(document.hidden||modalType)return;
+  const active=document.activeElement;
+  if(active?.closest('input,textarea,select,[contenteditable="true"]'))return;
+  if(force||!active||active===document.body||active===document.documentElement)canvas.focus({preventScroll:true});
+ }
+ function resetCamera(){yaw=0;pitch=.88;distance=14.5;shift.set(0,0,0)}
  function resetStick(){stickId=null;sx=sy=0;$('knob').style.transform='translate(-50%,-50%)'}
  function stickMove(e){const r=$('stick').getBoundingClientRect(),m=r.width*.31;let x=(e.clientX-r.left-r.width/2)/m,y=(e.clientY-r.top-r.height/2)/m;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}sx=x;sy=y;$('knob').style.transform='translate(calc(-50% + '+x*m+'px),calc(-50% + '+y*m+'px))'}
- $('stick').addEventListener('pointerdown',e=>{if(modalType)return;e.preventDefault();stickId=e.pointerId;$('stick').setPointerCapture(e.pointerId);stickMove(e)});
+ $('stick').addEventListener('pointerdown',e=>{if(modalType)return;e.preventDefault();focusGame(true);stickId=e.pointerId;$('stick').setPointerCapture(e.pointerId);stickMove(e)});
  $('stick').addEventListener('pointermove',e=>{if(e.pointerId===stickId)stickMove(e)});for(const n of ['pointerup','pointercancel','lostpointercapture'])$('stick').addEventListener(n,e=>{if(e.pointerId===stickId)resetStick()});
- $('action-button').addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();heldBy=e.pointerId;try{$('action-button').setPointerCapture(e.pointerId)}catch(_){}doAction(nearAction)});
+ $('action-button').addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();focusGame(true);heldBy=e.pointerId;try{$('action-button').setPointerCapture(e.pointerId)}catch(_){}doAction(nearAction)});
  for(const n of ['pointerup','pointercancel','lostpointercapture'])$('action-button').addEventListener(n,()=>stopHold());
  $('action-button').addEventListener('click',e=>{if(e.detail===0)doAction(nearAction)});
- window.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();return}if(modalType||e.target.closest?.('input,textarea'))return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','e'].includes(k)){e.preventDefault();keys.add(k);if(k==='e'&&!e.repeat)doAction(nearAction)}});
+ const gameKeys=new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','e']);
+ window.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&modalType){closeModal();focusGame(true);return}
+  if(document.hidden||modalType||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('input,textarea,select,[contenteditable="true"]'))return;
+  const k=e.key.toLowerCase();if(!gameKeys.has(k))return;
+  e.preventDefault();keys.add(k);if(k==='e'&&!e.repeat)doAction(nearAction);
+ });
  window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys.delete(k);if(k==='e')stopHold()});
- window.addEventListener('blur',()=>{keys.clear();stopHold();resetStick()});
- $('zoom-in').onclick=()=>distance=Math.max(8,distance-2);$('zoom-out').onclick=()=>distance=Math.min(24,distance+2);
- const raycaster=new THREE.Raycaster(),mouse=new THREE.Vector2(),canvas=renderer.domElement;
- function rayHit(x,y){const r=canvas.getBoundingClientRect();mouse.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);raycaster.setFromCamera(mouse,camera);const hits=raycaster.intersectObjects(targets,true);for(const hit of hits){let o=hit.object;while(o&&!o.userData.hit)o=o.parent;if(o?.userData.hit)return o.userData.hit}return null}
- let camPointer=null,startX=0,startY=0,lastX=0,lastY=0,moved=false;
- canvas.addEventListener('pointerdown',e=>{if(modalType||e.button!==0)return;camPointer=e.pointerId;startX=lastX=e.clientX;startY=lastY=e.clientY;moved=false;canvas.setPointerCapture(e.pointerId)});
- canvas.addEventListener('pointermove',e=>{if(e.pointerId!==camPointer)return;if(Math.hypot(e.clientX-startX,e.clientY-startY)>6)moved=true;if(moved){yaw-=(e.clientX-lastX)*.006;pitch=clamp(pitch+(e.clientY-lastY)*.004,.58,1.35)}lastX=e.clientX;lastY=e.clientY});
- canvas.addEventListener('pointerup',e=>{if(e.pointerId!==camPointer)return;camPointer=null;if(moved)return;const hit=rayHit(e.clientX,e.clientY);if(!hit)return;if(hit.key==='junk'){if(!worldPickup(hit.i)){toast(nearJunk(hit.i)?(S.lv<D[hit.i].level?'Lv.'+D[hit.i].level+' で解放':'解体中、または持ち物がいっぱい'):'廃品の近くまで歩こう');sound('bad')}return}
+ $('zoom-in').onclick=()=>{distance=Math.max(minZoom,distance*.82);focusGame(true)};
+ $('zoom-out').onclick=()=>{distance=Math.min(maxZoom,distance/.82);focusGame(true)};
+ const raycaster=new THREE.Raycaster(),mouse=new THREE.Vector2();
+ function getRay(x,y){
+  const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return false;
+  mouse.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);
+  camera.updateMatrixWorld();raycaster.setFromCamera(mouse,camera);return true;
+ }
+ function rayHit(x,y){if(!getRay(x,y))return null;const hits=raycaster.intersectObjects(targets.filter(t=>t.visible),true);for(const hit of hits){let o=hit.object;while(o&&!o.userData.hit)o=o.parent;if(o?.userData.hit)return o.userData.hit}return null}
+ const right=new THREE.Vector3(),up=new THREE.Vector3(),point=new THREE.Vector3(),ground=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+ function limitPan(){shift.set(clamp(shift.x,-10,10),clamp(shift.y,-.3,6),clamp(shift.z,-8,8));}
+ function panScreen(dx,dy){
+  camera.updateMatrixWorld();right.setFromMatrixColumn(camera.matrixWorld,0);up.setFromMatrixColumn(camera.matrixWorld,1);
+  const scale=2*distance*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/Math.max(1,canvas.clientHeight);
+  shift.addScaledVector(right,-dx*scale).addScaledVector(up,dy*scale);limitPan();
+ }
+ function orbitScreen(dx,dy){yaw-=dx*.0075;pitch=clamp(pitch+dy*.007,-1.18,1.48);}
+ function anchorAt(x,y){
+  if(!getRay(x,y))return follow.clone();
+  const hit=raycaster.intersectObjects(targets.filter(t=>t.visible),true)[0];
+  if(hit)return hit.point.clone();
+  return raycaster.ray.intersectPlane(ground,point)?point.clone().clamp(
+   new THREE.Vector3(-17,0,-13),new THREE.Vector3(17,5,13)):follow.clone();
+ }
+ function zoomAt(factor,x,y,anchor=null){
+  const old=distance;distance=clamp(old*factor,minZoom,maxZoom);
+  if(distance<old){
+   const gaze=anchor||anchorAt(x,y);
+   shift.addScaledVector(gaze.clone().sub(follow),Math.min(.3,(1-distance/old)*.9));limitPan();
+  }
+ }
+ const pointers=new Map();let multi=false,lastPair=null;
+ function pair(){
+  const [a,b]=pointers.values();
+  return pointers.size===2?{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(10,Math.hypot(a.x-b.x,a.y-b.y))}:null;
+ }
+ function processCameraGesture(){
+  const next=pair();if(!next||!lastPair)return;
+  const {x,y,d,anchor}=lastPair,dx=next.x-x,dy=next.y-y,dd=next.d-d,pan=Math.hypot(dx,dy);
+  next.anchor=dd>.12?(anchor||anchorAt(x,y)):anchor;
+  if(Math.abs(dd)>.12)zoomAt(Math.pow(d/next.d,1.16),next.x,next.y,next.anchor);
+  const weight=pan>0?clamp(1-Math.abs(dd)*.7/pan,0,1):0;
+  if(pan*weight>.05){orbitScreen(dx*weight,dy*weight);if(weight>.6)next.anchor=null}
+  lastPair=next;
+ }
+ function resetInput(){keys.clear();stopHold();resetStick();pointers.clear();multi=false;lastPair=null;}
+ window.addEventListener('blur',resetInput);
+ window.addEventListener('focus',()=>focusGame());
+ window.addEventListener('pageshow',()=>{resetInput();focusGame()});
+ window.addEventListener('pagehide',resetInput);
+ document.addEventListener('visibilitychange',()=>{resetInput();if(!document.hidden)focusGame()});
+ canvas.addEventListener('pointerdown',e=>{
+  if(modalType||(e.button!==0&&e.button!==2))return;
+  e.preventDefault();focusGame(true);
+  try{canvas.setPointerCapture(e.pointerId)}catch(_){}
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,touch:e.pointerType==='touch'||e.pointerType==='pen',pan:e.button===2||e.shiftKey,moved:false});
+  if(pointers.size>1){multi=true;lastPair=pair()}
+ });
+ canvas.addEventListener('pointermove',e=>{
+  const p=pointers.get(e.pointerId);if(!p)return;
+  const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(multi)return;
+  const sx=p.x-p.sx,sy=p.y-p.sy;
+  if(!p.moved&&Math.hypot(sx,sy)<(p.touch?8:4))return;
+  const x=p.moved?dx:sx,y=p.moved?dy:sy;
+  if(p.touch||p.pan)panScreen(x,y);else orbitScreen(x,y);
+  p.moved=true;
+ });
+ function finishCameraPointer(e){
+  const p=pointers.get(e.pointerId);if(!p)return;
+  const multiGesture=multi;
+  if(e.type==='pointerup'&&multiGesture)processCameraGesture();
+  pointers.delete(e.pointerId);lastPair=pair();if(!pointers.size)multi=false;
+  if(multiGesture||p.moved||p.pan||e.type!=='pointerup')return;
+  const hit=rayHit(e.clientX,e.clientY);if(!hit)return;
+  if(hit.key==='junk'){if(!worldPickup(hit.i)){toast(nearJunk(hit.i)?(S.lv<D[hit.i].level?'Lv.'+D[hit.i].level+' で解放':'解体中、または持ち物がいっぱい'):'廃品の近くまで歩こう');sound('bad')}return}
   if(!nearWorld(hit.key)){toast(WORLD_STATIONS[hit.key].name+' の近くまで歩こう');return}
   if(hit.key==='bench'){if(S.carryJob)worldInstall();else if(S.job&&used()<cap()){worldWork(.22);toast('分解ボタンまたは E を長押し')}else toast(S.job?'部品を置き場へ運ぼう':'搬入口で廃品を拾おう')}
   else if(hit.key==='storage')worldDeposit(selectedSlot&&selectedSlot!=='job'?selectedSlot:null);else if(hit.key==='shipping')worldSell();else openModal(hit.key)
- });canvas.addEventListener('pointercancel',()=>camPointer=null);canvas.addEventListener('wheel',e=>{e.preventDefault();distance=clamp(distance+e.deltaY*.013,8,24)},{passive:false});
+ }
+ for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,finishCameraPointer);
+ canvas.addEventListener('contextmenu',e=>e.preventDefault());
+ canvas.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(e.deltaY*.001),e.clientX,e.clientY)},{passive:false});
  // Drag a hotbar item onto the nearby machine; tap still selects it.
  let slotDrag=null;
  $('hotbar').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-slot]');if(b)slotDrag={id:b.dataset.slot,pid:e.pointerId,x:e.clientX,y:e.clientY}});
@@ -253,18 +346,35 @@ async function init(){
   let nx=S.worldPos.x,nz=S.worldPos.z;if(canWalk(x,nz))nx=x;if(canWalk(nx,z))nz=z;worldPosition(nx,nz);player.rotation.y=Math.atan2(dx,dz);return true
  }
  const follow=new THREE.Vector3(S.worldPos.x,.7,S.worldPos.z),camTarget=new THREE.Vector3(),camOffset=new THREE.Vector3();
- function cameraUpdate(dt){camTarget.set(S.worldPos.x,.7,S.worldPos.z);follow.lerp(camTarget,1-Math.exp(-dt*11));camOffset.set(Math.sin(yaw)*Math.cos(pitch)*distance,Math.sin(pitch)*distance+1.1,Math.cos(yaw)*Math.cos(pitch)*distance);camera.position.copy(follow).add(camOffset);camera.lookAt(follow)}
+ function cameraUpdate(dt){camTarget.set(S.worldPos.x,.7,S.worldPos.z).add(shift);follow.lerp(camTarget,1-Math.exp(-dt*11));camOffset.set(Math.sin(yaw)*Math.cos(pitch)*distance,Math.sin(pitch)*distance+1.1,Math.cos(yaw)*Math.cos(pitch)*distance);camera.position.copy(follow).add(camOffset);camera.position.y=Math.max(.36,camera.position.y);camera.lookAt(follow)}
  let last=0,uiTime=0,saveTime=0;
  function frame(t){requestAnimationFrame(frame);const dt=last?Math.min(.05,(t-last)/1000):.016;last=t;
+  processCameraGesture();
   const moving=move(dt);player.position.set(S.worldPos.x,0,S.worldPos.z);
   walkTime+=dt*10;for(let i=0;i<2;i++){const swing=moving?Math.sin(walkTime+i*Math.PI):0;legs[i].rotation.x=THREE.MathUtils.lerp(legs[i].rotation.x,swing*.58,.28);arms[i].rotation.x=THREE.MathUtils.lerp(arms[i].rotation.x,swing*-.36,.28)}
   if(held&&!modalType){if(!nearWorld('bench')||!S.job||used()>=cap()){stopHold()}else{const before=worldProgress,complete=worldWork(dt);if(highlight){highlight.rotation.y+=dt*4;highlight.position.y=Math.sin(t/100)*.025+worldProgress*.11}if(complete||worldProgress<before){if(used()>=cap()||!S.job)stopHold()}}}
-  const target=getGoal(),p=S.worldPos;goalRing.position.set(target.x,.07,target.z);goalRing.material.opacity=.5+.27*Math.sin(t/250);const g=worldGoal();
+  const target=getGoal(),p=S.worldPos;goalRing.position.set(target.x,.07,target.z);
+  const training=!!practice&&['scrap-picked','scrap-installed','scrap-worked','scrap-deposited'].some(event=>practice.isStep(event));
+  goalRing.scale.setScalar(training?1.55:1);goalRing.material.opacity=training?.75+.22*Math.sin(t/250):.5+.27*Math.sin(t/250);
   cameraUpdate(dt);
   uiTime+=dt;saveTime+=dt;if(uiTime>.085){uiTime=0;updateNear();updateWorldLabels();$('mini-dot').style.left=((p.x+16)/32*100)+'%';$('mini-dot').style.top=((p.z+12)/24*100)+'%';const dx=target.x-p.x,dz=target.z-p.z;const side=dx*Math.cos(yaw)-dz*Math.sin(yaw),front=-dx*Math.sin(yaw)-dz*Math.cos(yaw);const arrow=Math.abs(side)>Math.abs(front)?(side>0?'→':'←'):(front>0?'↑':'↓');$('goal-direction').textContent=Math.hypot(dx,dz)<2?'目標の近くに到着':arrow+' 目標まで '+Math.ceil(Math.hypot(dx,dz))+' m'}
   if(saveTime>3){saveTime=0;save()}
   renderer.render(scene,camera)
  }
  window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});window.addEventListener('pagehide',save);
- worldChanged=stateUI;stateUI();cameraUpdate(1);renderer.render(scene,camera);$('loading').hidden=true;requestAnimationFrame(frame);if(saveWarning)toast('保存データを確認できません。設定で引き継ぎを確認してね');
+ practice=window.WorkshopTutorial?.register({
+  id:'scrap-works',title:'部品を1個取り出そう',mount:'#scrap-tutorial',
+  startEvent:()=>S.tray.length?'scrap-deposited':S.job?'scrap-worked':S.carryJob?'scrap-installed':'scrap-picked',
+  steps:[
+   {text:matchMedia('(pointer: coarse)').matches?'左スティックで光る廃品へ。「拾う」をタップ':'矢印キーで光る廃品へ。Eで拾う',event:'scrap-picked',target:'#action-button[data-practice]',feedback:'廃品をゲット！'},
+   {text:'光る解体台まで運んで「置く」',event:'scrap-installed',target:'#action-button[data-practice]',feedback:'解体の準備OK！'},
+   {text:'「分解」を長押しして部品を外す',event:'scrap-worked',target:'#action-button[data-practice]',feedback:'部品を回収！'},
+   {text:'光る部品置き場へ行って「部品を置く」',event:'scrap-deposited',target:'#action-button[data-practice]',feedback:'回収した部品を保管できた！'}
+  ]
+ });
+ worldPractice=event=>practice?.signal(event);
+ worldChanged=stateUI;stateUI();cameraUpdate(1);renderer.render(scene,camera);$('loading').hidden=true;
+ focusGame();requestAnimationFrame(()=>focusGame());requestAnimationFrame(frame);
+ if(parent!==window)parent.postMessage({type:'workshop-game-ready',game:'scrap-works'},location.origin);
+ if(saveWarning)toast('保存データを確認できません。設定で引き継ぎを確認してね');
 }

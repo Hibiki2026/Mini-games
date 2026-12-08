@@ -2,6 +2,12 @@
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>地下1000m 掘削会社</title>
 <style>
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071016;color:#eef4f5;font-family:system-ui,sans-serif;touch-action:none}canvas{display:block;touch-action:none}button{touch-action:manipulation;border:1px solid #4d7680;border-radius:10px;padding:11px 13px;background:#17303a;color:#fff;font-weight:700;cursor:pointer}button:disabled{opacity:.4}.top{position:absolute;top:8px;left:8px;right:8px;display:flex;flex-wrap:wrap;gap:5px;pointer-events:none;z-index:2}.pill{padding:7px 10px;border:1px solid #4c6670;border-radius:9px;background:#10232add;font-size:12px}.guide{position:absolute;top:53px;left:50%;transform:translateX(-50%);z-index:2;padding:8px 12px;background:#0c2026e8;border:1px solid #dba34f;border-radius:9px;font-size:12px;text-align:center;max-width:80%;pointer-events:none}.bar{position:absolute;bottom:8px;left:8px;right:8px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;z-index:3}.bar button{min-height:46px}.accent{background:#a56d27;border-color:#e9b86b}.panel{position:absolute;right:8px;top:100px;width:min(335px,90vw);max-height:calc(100% - 180px);overflow:auto;padding:14px;background:#10232cf5;border:1px solid #5b8991;border-radius:13px;z-index:6;display:none;box-shadow:0 8px 24px #0009}.panel.open{display:block}.panel h2{margin:0 0 10px;font-size:18px}.panel p,.panel small{font-size:12px;color:#bdd0d4}.line{border-top:1px solid #45616b;padding:9px 0;display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px}.line button{flex-shrink:0}.notice{position:absolute;top:125px;left:50%;transform:translateX(-50%);z-index:7;background:#16383ce8;border:1px solid #7cc4b2;padding:8px 14px;border-radius:8px;display:none;font-size:12px;max-width:90vw}.depth{position:absolute;left:8px;top:120px;z-index:3;display:flex;flex-direction:column;gap:6px}.depth button{min-width:55px}.hint{position:absolute;left:8px;bottom:122px;z-index:2;font-size:11px;background:#10232add;border-radius:9px;padding:8px;pointer-events:none;max-width:280px}.mode{background:#126b65}body:has(.panel.open) .guide{opacity:.45}@media(max-width:650px){.top{right:4px;left:4px}.pill{font-size:10px;padding:6px}.guide{top:70px;font-size:11px}.panel{top:115px;max-height:calc(100% - 185px)}.hint{bottom:158px;font-size:10px}.depth{top:153px}.bar button{font-size:12px;padding:9px;min-height:43px}}
+#mining-tutorial{position:absolute;z-index:5;pointer-events:none;top:48px;left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 22px))}
+html[data-workshop-tutorial-active] #goal{visibility:hidden}
+.mine-practice-beacon{position:fixed;z-index:2;width:43px;height:43px;border:3px solid #ffe284;border-radius:50%;box-shadow:0 0 0 3px #352609b0,0 0 18px #ffc744;transform:translate(-50%,-50%);pointer-events:none;animation:mine-beacon-breathe 1s ease-in-out infinite alternate}
+@keyframes mine-beacon-breathe{from{opacity:.68}to{opacity:1}}
+@media(max-width:650px){#mining-tutorial{top:61px}}
+@media(prefers-reduced-motion:reduce){.mine-practice-beacon{animation:none}}
 </style></head><body>
 <div class="top"><span class="pill">💰 <b id="cash">0</b>円</span><span class="pill">⛏ 深度 <b id="depth">0</b>m / 最深 <b id="best">0</b>m</span><span class="pill">🎒 <b id="load">0/4</b>kg</span><span class="pill">🪨 採掘 <b id="mined">0</b></span><span class="pill">🔧 <b id="tool">シャベル</b></span></div>
 <div class="guide" id="goal">まず地面を長押しして掘ろう。鉱石が出たら回収！</div>
@@ -9,10 +15,40 @@
 <div class="hint">ドラッグ：視点回転 ／ 長押し：掘削 ／ ピンチ・ホイール：ズーム<br>WASD・矢印：水平移動 ／ Q・Z：上下移動 ／ 道具を強化すると硬い地層を掘れる</div>
 <div class="bar"><button id="dig" class="accent">⛏ 掘削モード</button><button id="pick">📦 回収</button><button id="shop">🏪 店・強化</button><button id="book">📖 図鑑</button><button id="save">💾 保存</button></div>
 <div id="notice" class="notice"></div>
+<div id="mining-tutorial"></div>
 <div id="panel" class="panel"><h2 id="panelTitle">設備ショップ</h2><div id="panelBody"></div><button id="close">閉じる</button></div>
+<script src="../../workshop-tutorial.js"></script>
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 const $=id=>document.getElementById(id);
+const mineTutor=window.WorkshopTutorial?.register({id:"deep-1000",title:"はじめての採掘",mount:"#mining-tutorial",steps:[
+ {text:"光る地面を長押しして、土を掘ろう",event:"first-dig",feedback:"掘れた！ 土・砂はバッグに入る"},
+ {text:"「地上」を押して、売り場へ",event:"surface",target:"#surface"},
+ {text:"「店・強化」を開こう",event:"open-shop",target:"#shop"},
+ {text:"掘ったものを売って、最初のお金を手に入れよう",event:"first-sale",target:"#sell-minerals",feedback:"初売上！ 貯めるとツルハシを買える"}
+]});
+const mineBeacon=mineTutor?document.createElement("span"):null;
+if(mineBeacon){
+ mineBeacon.className="mine-practice-beacon";mineBeacon.hidden=true;
+ mineBeacon.setAttribute("aria-hidden","true");document.body.append(mineBeacon);
+}
+let mineBeaconAt=0;
+const mineProbe=[[.50,.55],[.57,.59],[.46,.60],[.65,.65],[.42,.70]];
+function updateMineBeacon(dragging){
+ if(!mineBeacon)return;
+ if(!mineTutor.isStep("first-dig")||mode!=="dig"||dragging){mineBeacon.hidden=true;mineBeaconAt=0;return;}
+ const now=performance.now();if(now-mineBeaconAt<180)return;mineBeaconAt=now;
+ const oldX=pointer.x,oldY=pointer.y;let choice=null;
+ for(const [x,y] of mineProbe){
+  const hitTarget=document.elementFromPoint(x*innerWidth,y*innerHeight);
+  if(hitTarget!==renderer.domElement)continue;
+  pointer.set(x*2-1,1-2*y);
+  const c=targetCell();if(c&&TYPES[c.t].hard<=TOOLS[tool][2]+upgrade.power){choice=[x,y];break;}
+ }
+ pointer.set(oldX,oldY);mineBeacon.hidden=!choice;
+ if(choice){mineBeacon.style.left=choice[0]*100+"%";mineBeacon.style.top=choice[1]*100+"%";}
+}
+
 const WORLD="deep1000_world_v1", CS=8, HALF=24;
 const TYPES=[
  {name:"土",color:0x855e3d,hard:1,weight:1,value:6},
@@ -146,6 +182,8 @@ function dig(){
  if(c.t<=2&&weight()+TYPES[c.t].weight<=capacity()){inventory[c.t]=(inventory[c.t]||0)+1}else{drops.push({x:c.x,d:c.d,z:c.z,t:c.t})}if(c.t>=5)discovered.add(c.t);
  if(mined%8===0)notify("土や砂も売れる！ 「回収」→「地上」→「店・強化」で売ろう");
  rebuild(c.x,c.d,c.z);dirty=true;savePending=true;updateUI();
+ // Soil or sand goes straight into the bag; fallen minerals can complete the same step via collect().
+ if(weight()>0)mineTutor?.signal("first-dig");
 }
 function weight(){return Object.entries(inventory).reduce((s,[t,n])=>s+TYPES[+t].weight*n,0)}
 function capacity(){return 4+upgrade.capacity*4}
@@ -157,12 +195,12 @@ function collect(){
   if(weight()+TYPES[d.t].weight>capacity()){full=true;continue}
   inventory[d.t]=(inventory[d.t]||0)+1;drops.splice(i,1);count++;
  }
- if(count){notify(count+"個回収した！ 地上の店で売れるよ");savePending=true;renderDrops();updateUI()}
+ if(count){notify(count+"個回収した！ 地上の店で売れるよ");savePending=true;renderDrops();updateUI();mineTutor?.signal("first-dig")}
  else notify(full?"バッグが満杯！ 地上で売るか容量を強化しよう":"近くに回収できる採掘物がない。土・砂は掘ると自動でバッグに入るよ");
 }
 function sell(){if(-focus.y>4){notify("売却は地上で！ 「地上」を押そう");return}
  let gain=0;for(const [t,n] of Object.entries(inventory))gain+=TYPES[+t].value*n;
- money+=gain;total+=gain;inventory={};notify("鉱石を売却！ +"+gain+"円");savePending=true;updateUI();shopPanel();}
+ money+=gain;total+=gain;inventory={};notify("鉱石を売却！ +"+gain+"円");savePending=true;updateUI();shopPanel();if(gain>0)mineTutor?.signal("first-sale");}
 function upgradeItem(type){
  const n=upgrade[type]||0,price=Math.floor(({speed:80,power:190,capacity:70})[type]*Math.pow(1.8,n));
  if(money<price){notify("お金が足りない");return}
@@ -179,7 +217,11 @@ function row(label,action,disabled=false){
 function panel(title){$("panelTitle").textContent=title;$("panelBody").replaceChildren();$("panel").classList.add("open")}
 function shopPanel(){
  panel("🏪 採掘会社ショップ");const body=$("panelBody");
- body.append(row("採掘物をすべて売る（所持価値 "+Object.entries(inventory).reduce((s,[t,n])=>s+TYPES[+t].value*n,0)+"円）",sell));
+ const sellRow=row("採掘物をすべて売る（所持価値 "+Object.entries(inventory).reduce((s,[t,n])=>s+TYPES[+t].value*n,0)+"円）",sell);
+ const sellButton=sellRow.lastElementChild;sellButton.id="sell-minerals";
+ if(mineTutor?.isStep("open-shop")||mineTutor?.isStep("first-sale"))sellButton.textContent="売る";
+ body.append(sellRow);
+ mineTutor?.signal("open-shop");
  body.append(row("現在の道具："+TOOLS[tool][0]+"　掘削力 "+(TOOLS[tool][2]+upgrade.power),()=>{},true));
  if(tool+1<TOOLS.length){const i=tool+1;body.append(row("次の道具："+TOOLS[i][0]+"　"+TOOLS[i][1]+"円",()=>buyTool(i),money<TOOLS[i][1]))}
  for(const [key,label,base] of [["speed","作業速度",80],["power","掘削力",190],["capacity","バッグ容量",70]]){
@@ -209,7 +251,7 @@ function load(){
  }catch(e){console.error("save parse",e)}
 }
 $("shop").onclick=shopPanel;$("book").onclick=bookPanel;$("close").onclick=()=>$("panel").classList.remove("open");
-$("save").onclick=save;$("pick").onclick=collect;$("surface").onclick=()=>{focus.y=-.45;dirty=true;updateUI()};
+$("save").onclick=save;$("pick").onclick=collect;$("surface").onclick=()=>{focus.y=-.45;dirty=true;updateUI();mineTutor?.signal("surface")};
 $("up").onclick=()=>{focus.y=Math.min(-.45,focus.y+4);dirty=true;updateUI()};
 $("down").onclick=()=>{focus.y-=4;dirty=true;updateUI()};
 $("dig").onclick=()=>{mode=mode==="dig"?"view":"dig";$("dig").textContent=mode==="dig"?"⛏ 掘削モード":"👁 視点モード";$("dig").classList.toggle("mode",mode==="view")};
@@ -254,6 +296,7 @@ function frame(){
  if(mode==="dig"&&!(t&&t.moved)){const c=targetCell();if(c){marker.visible=true;marker.position.set(c.x+.5,-c.d-.5,c.z+.5)}}
  for(let i=0;i<dropGroup.children.length;i++)dropGroup.children[i].rotation.y+=.003;
  renderer.render(scene,camera);
+ updateMineBeacon(touches.size>1||!!t?.moved||$("panel").classList.contains("open"));
 }
 load();updateUI();refresh();frame();setInterval(()=>{if(savePending)save()},10000);
 addEventListener("pagehide",()=>{if(savePending)save()});addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});

@@ -1,0 +1,89 @@
+diff --git a/game.js b/game.js
+index d8cedd4..8bbfc17 100644
+--- a/game.js
++++ b/game.js
+@@ -151,6 +151,36 @@ function seedStarterCans(s){
+   createCan(s,[-2.95,.75,-1],.2);
+ }
+ if(!restore())seedStarterCans(state);
++const firstJob=window.WorkshopTutorial?.register({
++  id:'gashan',title:'ガシャン！',mount:'.task',
++  startEvent:()=>state.loosePlates.some(b=>b.kind==='plate')?'collect-plate':'produce-plate',
++  steps:[
++    {event:'produce-plate',text:'光る空き缶をプレス台へ。タップで拾って、台をタップ。'},
++    {event:'collect-plate',text:'できたアルミ板をタップして回収！',feedback:'アルミ板を回収！ 次は工場の目標に挑戦。'}
++  ]
++});
++const guideDots=firstJob && ['この缶','入れる場所'].map(label=>{
++  const node=document.createElement('span');
++  node.className='gashan-guide-dot';node.textContent=label;node.hidden=true;
++  node.setAttribute('aria-hidden','true');cv.parentNode.append(node);return node;
++});
++function drawFirstJob(){
++  if(!guideDots)return;
++  const make=firstJob.isStep('produce-plate'),gather=firstJob.isStep('collect-plate');
++  const can=make&&!state.slots.some(Boolean)&&!ui.held?state.cans[0]:null;
++  const plate=gather?state.loosePlates.find(b=>b.kind==='plate'):null;
++  function show(node,p,label){
++    if(!p){node.hidden=true;return;}
++    const q=camera.screen(p);
++    node.hidden=q[0]<24||q[0]>cv.clientWidth-24||q[1]<24||q[1]>cv.clientHeight-8;
++    if(node.hidden)return;
++    node.style.left=Math.round(q[0])+'px';node.style.top=Math.round(q[1])+'px';
++    if(node.textContent!==label)node.textContent=label;
++  }
++  show(guideDots[0],can?[can.p[0],can.p[1]+.24,can.p[2]]:null,'この缶');
++  show(guideDots[1],plate?[plate.p[0],plate.p[1]+.26,plate.p[2]]:make?[PRESS[0],1.18,PRESS[1]]:null,plate?'この板':'入れる場所');
++}
++
+ function notice(t) {
+   const el = $('#notice');
+   el.textContent = t;
+@@ -234,7 +264,7 @@ function factoryEvent(kind,x=PRESS[0],z=PRESS[1]) {
+         life: .28+Math.random()*.15,
+         color: i%2 ? paint.gold: paint.light
+       })
+-  } else if(kind==='eject'){gainFx('アルミ板 +1',x,z);refreshWallet();}
++  } else if(kind==='eject'){gainFx('アルミ板 +1',x,z);refreshWallet();firstJob?.signal('produce-plate');}
+   else if (kind === 'press')
+     ping(215, .10, .014);
+   else if (kind === 'feed')
+@@ -285,6 +315,7 @@ function collect(can) {
+     if(n<=0){notice('倉庫が満杯');return;}
+     R.add(m,w,can.kind,n);state.orders.stock=w.plate;can.n-=n;
+     if(!can.n)state.loosePlates.splice(state.loosePlates.indexOf(can),1);
++    if(can.kind==='plate')firstJob?.signal('collect-plate');
+     updateScore();refreshWallet();if(typeof changeStockButton==='function')changeStockButton();gainFx(R.items[can.kind].name+' ×'+n,can.p[0],can.p[2]);notice(R.items[can.kind].name+' ×'+n+' を回収！');ping(780,.085,.024,'sine',1020);save();return;
+   }
+   let index = state.slots[ui.selected] ? state.slots.indexOf(null): ui.selected;
+@@ -910,6 +941,7 @@ function animate(now) {
+   }
+   updateTag('#tagSource', [-4.10, 1.49, -1]);
+   updateTag('#tagPress', [1, 1.99, -1.12]);
++  drawFirstJob();
+   frame = requestAnimationFrame(animate)
+ }
+ renderer.setFixed(staticYard(state));
+diff --git a/index.html b/index.html
+index aa268ac..d07b7fc 100644
+--- a/index.html
++++ b/index.html
+@@ -1,5 +1,11 @@
+ <!doctype html>
+-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="theme-color" content="#172a2a"><title>ガシャン！ リサイクル工場</title><link rel="stylesheet" href="style.css?v=15"><link rel="stylesheet" href="industry.css?v=15"></head>
++<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="theme-color" content="#172a2a"><title>ガシャン！ リサイクル工場</title><link rel="stylesheet" href="style.css?v=15"><link rel="stylesheet" href="industry.css?v=15"><style>
++html[data-workshop-tutorial-active] .task > :not(.ws-lesson){display:none!important}
++.task>.ws-lesson-inline{margin:0}
++.gashan-guide-dot{position:absolute;z-index:6;pointer-events:none;translate:-50% -100%;padding:3px 7px;border-radius:999px;background:#ffe377;color:#2c2106;font:800 12px/1.3 system-ui;white-space:nowrap;border:1px solid #fff3c0;box-shadow:0 0 0 3px #ffea6680}
++.gashan-guide-dot::after{content:'';position:absolute;left:50%;top:100%;translate:-50% 0;border:5px solid transparent;border-top-color:#ffe377}
++.gashan-guide-dot[hidden]{display:none}
++</style></head>
+ <body><main id="game"><canvas id="world" aria-label="操作できる3Dリサイクル工場"></canvas><div id="vignette"></div><div id="gainLayer" aria-hidden="true"></div><div id="boostToast" role="status" hidden></div>
+ <header><div class="brand"><div class="brandmark"><svg viewBox="0 0 44 44" fill="none"><path d="M8 11h28v6H8zM12 18h20v5l-4 4H16l-4-4zM9 32h26v4H9z" fill="currentColor"/><path d="M19 27h6v3h-6z" fill="currentColor"/></svg></div><div><h1>ガシャン<span>！</span></h1><p>リサイクル工場</p></div></div>
+ <div class="toptools"><div class="counter wallet" title="所持コイン" aria-label="所持コイン"><i data-icon="coin"></i><b id="coins">0</b></div><div class="counter" title="生産したアルミ板"><i data-icon="ingot"></i><b id="count">0</b><span>枚</span></div><button id="sound" class="square" aria-label="音を切り替える" title="効果音"><i data-icon="sound"></i></button><button id="help" class="square" aria-label="遊び方" title="遊び方"><i data-icon="help"></i></button></div></header>
+@@ -25,4 +31,4 @@
+   </section>
+ </dialog>
+ <dialog id="industry" aria-labelledby="industryTitle"><div class="ind-head"><div><small>GASHAN / INDUSTRIAL EXPANSION</small><h2 id="industryTitle">設備ショップ・工場管理</h2><span id="industryWallet"></span></div><button type="button" id="industryClose" aria-label="閉じる">×</button></div><div class="ind-tabs" role="group" aria-label="経営メニュー"><button data-tab="shop">ショップ</button><button data-tab="build">設備購入</button><button data-tab="belts">ベルト購入</button><button data-tab="overview">概要</button><button data-tab="goals">目標</button><button data-tab="stations">稼働管理</button><button data-tab="flow">全工程</button><button data-tab="upgrades">機種強化</button><button data-tab="orders">契約</button><button data-tab="inventory">持ち物</button><button data-tab="stock">倉庫・市場</button><button data-tab="research">研究</button><button data-tab="milestones">実績</button></div><p id="industryFeedback" role="status"></p><div id="industryBody"></div></dialog><dialog id="settingsDialog" aria-labelledby="settingsTitle"><div class="resetHead"><small>GASHAN / SAVE DATA</small><h2 id="settingsTitle">設定・セーブデータ</h2></div><div id="resetFirst"><h3>最初からやり直す</h3><p>今の工場の進行状況をすべて初期状態に戻すよ。</p><p id="resetSummary"></p><ul class="resetList"><li>コイン・生産数・材料・持ち物</li><li>設置した設備・ベルト・設備強化</li><li>契約・研究・実績・評判</li></ul><p class="resetWarn">この操作は取り消せません。効果音の設定だけは維持するよ。</p><button id="resetAdvance" class="resetDanger" type="button">ゲームデータをリセット…</button></div><div id="resetSecond" hidden><h3>本当に最初からやり直す？</h3><p class="resetWarn">現在の工場と進行データがすべて消えるよ。</p><label for="resetPhrase">確認のため「リセット」と入力</label><input id="resetPhrase" type="text" autocomplete="off" spellcheck="false" placeholder="リセット"><label class="resetAck"><input id="resetAck" type="checkbox"> データが消えて元に戻せないことを確認した</label><button id="resetConfirm" class="resetDanger" type="button" disabled>完全にリセットする</button></div><p id="resetMsg" role="status"></p><div class="resetFoot"><button id="resetBack" type="button" hidden>戻る</button><button id="resetCancel" type="button">キャンセル</button></div></dialog><div id="error" hidden></div></main>
+-<script src="renderer.js?v=9"></script><script src="raster.js"></script><script src="orders.js"></script><script src="belts.js?v=9"></script><script src="physics.js?v=14"></script><script src="yard.js?v=open-yard1"></script><script src="industry-rules.js?v=15"></script><script src="industry.js?v=15"></script><script src="game.js?v=open-yard1"></script><script src="bench.js?v=12"></script><script>industryStart();</script></body></html>
++<script src="renderer.js?v=9"></script><script src="raster.js"></script><script src="orders.js"></script><script src="belts.js?v=9"></script><script src="physics.js?v=14"></script><script src="yard.js?v=open-yard1"></script><script src="industry-rules.js?v=15"></script><script src="industry.js?v=15"></script><script src="../../workshop-tutorial.js"></script><script src="game.js?v=workshop-tutorial1"></script><script src="bench.js?v=12"></script><script>industryStart();</script></body></html>

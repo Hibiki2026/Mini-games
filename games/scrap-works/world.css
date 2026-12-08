@@ -56,3 +56,13 @@ button,a,textarea{font:inherit}button{cursor:pointer;color:#f0f0e5;background:#2
 @media(max-width:760px) and (orientation:landscape){#inventory-dock{max-width:calc(100vw - 430px)}}
 @media(max-width:620px) and (orientation:landscape){#actions .zoom{display:none}#inventory-dock{max-width:calc(100vw - 330px)}}
 @media(max-width:620px) and (orientation:portrait){#inventory-dock{width:calc(100vw - 16px);max-width:calc(100vw - 16px)}#hotbar{justify-content:safe center;min-height:74px}.hot-slot{flex-basis:72px}.hot-slot b{font-size:10px}#inventory-detail{text-align:center}}
+
+/* Canvas receives the first keyboard input without drawing an outline over the whole scene. */
+#scene canvas:focus{outline:none}
+#scrap-tutorial:empty{display:none}
+#scrap-tutorial .ws-lesson-inline{width:auto;max-width:100%}
+#scrap-tutorial .ws-lesson-button{float:none}
+#scrap-tutorial .ws-lesson-replay{margin-top:4px}
+[data-workshop-tutorial-active] #mission{background:none;border:0;box-shadow:none;padding:0;max-width:min(350px,calc(100vw - 24px))}
+[data-workshop-tutorial-active] #mission>small,[data-workshop-tutorial-active] #mission-title,[data-workshop-tutorial-active] #mission-detail{display:none}
+[data-workshop-tutorial-active] #goal-direction{display:table;background:#142b2bea;border-radius:6px;padding:3px 6px}

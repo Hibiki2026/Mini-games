@@ -49,7 +49,14 @@
 #tools .shop-card button{width:100%;padding:7px 4px;font-size:11px;line-height:1.25;overflow-wrap:anywhere}
 #tools .shop-card small{font-size:10px;line-height:1.3;color:#b4c9d3;overflow-wrap:anywhere}#tools .shop-card .buy-one{background:#426251}#tools .shop-card .stock{color:#efc67b}
 #tools .shop-card .bomb-icon{height:30px;width:100%;object-fit:contain;margin:2px auto;pointer-events:none}
-</style></head><body><div id="app"><header><b>🏗️ ビル解体マスター</b><small>壊して、分別して、会社を育てる</small><span id="money">資金 ¥0</span><span id="company">会社 Lv.1</span></header><div id="main"><div id="view"><div id="loading">3D現場を準備中…</div><div id="hud"><strong id="mission">物置解体</strong><div id="status">部材を選んで長押しで解体</div><div id="progress"><div id="bar"></div></div><div id="counts"></div></div><div id="toast"></div><div id="cab-hint" hidden>運転席視点　・　ドラッグで見回す</div><div id="tip-preview" hidden><div id="tip-preview-bar"><span>● 鉄球カメラ</span><button id="tip-preview-expand" type="button" aria-label="先端カメラだけを表示">拡大 ⛶</button></div><div id="tip-preview-image"></div></div><div id="camera-tools"><button type="button" id="camera-worker">🚶 作業員</button><button type="button" id="camera-interior">▱ 内部表示</button><button type="button" id="camera-cab" title="重機の運転席と外部視点を切り替える" aria-pressed="false" hidden>🚜 運転席</button><button type="button" id="camera-tip" title="重機の先端カメラだけを表示する" aria-pressed="false" hidden>◎ 先端カメラ</button><button type="button" id="camera-top" title="建物の上を見る">⬆ 上を見る</button><button type="button" id="camera-all" title="建物全体を表示">▣ 全体</button><button type="button" id="camera-low" title="低い場所を見る">⬇ 下を見る</button><button type="button" id="camera-basement" hidden>▱ 地下を見る</button><button type="button" id="machine-level" hidden>🚜 地上 / 地下</button></div><div id="bomb-panel" hidden><div id="bomb-label">🧲 粘着爆弾　設置：0個</div><button type="button" id="detonate" disabled>💥 起爆する</button><div id="bomb-guide">建物をタップして投げる → くっついたら起爆</div></div><div id="machine-panel" hidden>
+#demolition-tutorial:empty{display:none}
+#demolition-tutorial{flex:0 0 auto;position:relative;z-index:8;max-width:100%;padding:4px 8px;pointer-events:none}
+#demolition-tutorial .ws-lesson{padding:0;background:transparent;border:0;overflow:visible}
+html[data-workshop-tutorial-active] #target{visibility:hidden}
+.demolition-practice-beacon{position:absolute;z-index:3;width:41px;height:41px;border-radius:50%;border:3px solid #ffe284;box-shadow:0 0 0 3px #352609b0,0 0 18px #ffc744;transform:translate(-50%,-50%);pointer-events:none;animation:demo-beacon-breathe 1s ease-in-out infinite alternate}
+@keyframes demo-beacon-breathe{from{opacity:.68}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.demolition-practice-beacon{animation:none}}
+</style></head><body><div id="app"><header><b>🏗️ ビル解体マスター</b><small>壊して、分別して、会社を育てる</small><span id="money">資金 ¥0</span><span id="company">会社 Lv.1</span></header><div id="demolition-tutorial"></div><div id="main"><div id="view"><div id="loading">3D現場を準備中…</div><div id="hud"><strong id="mission">物置解体</strong><div id="status">部材を選んで長押しで解体</div><div id="progress"><div id="bar"></div></div><div id="counts"></div></div><div id="toast"></div><div id="cab-hint" hidden>運転席視点　・　ドラッグで見回す</div><div id="tip-preview" hidden><div id="tip-preview-bar"><span>● 鉄球カメラ</span><button id="tip-preview-expand" type="button" aria-label="先端カメラだけを表示">拡大 ⛶</button></div><div id="tip-preview-image"></div></div><div id="camera-tools"><button type="button" id="camera-worker">🚶 作業員</button><button type="button" id="camera-interior">▱ 内部表示</button><button type="button" id="camera-cab" title="重機の運転席と外部視点を切り替える" aria-pressed="false" hidden>🚜 運転席</button><button type="button" id="camera-tip" title="重機の先端カメラだけを表示する" aria-pressed="false" hidden>◎ 先端カメラ</button><button type="button" id="camera-top" title="建物の上を見る">⬆ 上を見る</button><button type="button" id="camera-all" title="建物全体を表示">▣ 全体</button><button type="button" id="camera-low" title="低い場所を見る">⬇ 下を見る</button><button type="button" id="camera-basement" hidden>▱ 地下を見る</button><button type="button" id="machine-level" hidden>🚜 地上 / 地下</button></div><div id="bomb-panel" hidden><div id="bomb-label">🧲 粘着爆弾　設置：0個</div><button type="button" id="detonate" disabled>💥 起爆する</button><div id="bomb-guide">建物をタップして投げる → くっついたら起爆</div></div><div id="machine-panel" hidden>
  <div class="machine-stick-wrap"><span class="machine-stick-label">車体</span><div id="drive-stick" class="machine-stick" role="group" aria-label="車体レバー：画面の上下左右へ移動" tabindex="0"><span class="stick-dir n">▲</span><span class="stick-dir s">▼</span><span class="stick-dir w">◀</span><span class="stick-dir e">▶</span><span id="drive-knob" class="stick-knob"></span></div><span class="machine-stick-hint">上下左右へ移動</span></div>
  <div id="upper-turn" style="pointer-events:auto;align-self:flex-end;display:grid;gap:4px"><small style="text-align:center;color:white">上部旋回</small><div class="crane-buttons"><button id="slew-left" type="button">↶ 左</button><button id="slew-right" type="button">右 ↷</button></div></div><div id="crane-extension" hidden><div class="crane-line"><span>アーム</span><span id="boom-length">7.5 m</span></div><div class="crane-buttons"><button id="boom-short" type="button">縮める</button><button id="boom-long" type="button">伸ばす</button></div><div class="crane-line"><span>ワイヤー</span><span id="rope-length">2.7 m</span></div><div class="crane-buttons"><button id="rope-short" type="button">巻上げ</button><button id="rope-long" type="button">巻下げ</button></div><div class="crane-line"><span>鉄球の勢い</span><span id="swing-strength">弱</span></div><div class="swing-meter" role="meter" aria-label="鉄球の勢い" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="swing-meter-fill"></span></div><div id="swing-status">左右に振って加速</div></div><div class="machine-stick-wrap"><span id="tool-stick-label" class="machine-stick-label">先端工具</span><div id="tool-stick" class="machine-stick" role="group" aria-label="先端レバー：上下・左右" tabindex="0"><span class="stick-dir n">▲</span><span class="stick-dir s">▼</span><span class="stick-dir w">◀</span><span class="stick-dir e">▶</span><span id="tool-knob" class="stick-knob"></span></div><span class="machine-stick-hint">上下・左右</span></div>
 </div><div id="floor-panel" hidden><strong id="floor-title">建物の階</strong><select id="floor-select" aria-label="表示または移動する階"></select><button id="floor-go" type="button">この階を見る</button><span id="floor-caption">実際に残っている床から選択</span></div><div id="worker-reticle" hidden></div><div id="worker-panel" hidden><div class="machine-stick-wrap"><span class="machine-stick-label">歩く</span><div id="walk-stick" class="machine-stick" role="group" aria-label="作業員の移動レバー"><span class="stick-dir n">▲</span><span class="stick-dir s">▼</span><span class="stick-dir w">◀</span><span class="stick-dir e">▶</span><span id="walk-knob" class="stick-knob"></span></div><span class="machine-stick-hint">上下左右</span></div><div class="worker-actions"><button id="worker-board" type="button" hidden>🚜 乗る</button><button id="worker-view" type="button">三人称に切替</button><button id="worker-jump" type="button">↑ ジャンプ</button><button id="worker-action" type="button">🔨<br>解体</button></div></div><div id="target">🔨 タップで叩く ｜ 🌀 長押しで穴あけ ｜ 💣 指を離して投げる</div><div id="controls"><button id="left">◀</button><button id="up">▲</button><button id="down">▼</button><button id="right">▶</button></div></div><aside><h3>現在の現場</h3><p id="stage-info"></p><p id="next-preview"></p><div class="actions"><button id="recycle">🧹 がれきを回収・売却</button></div><h3>道具</h3><div id="tool-shop-top"><select id="tool-category" aria-label="道具の種類"><option value="all">すべての道具</option><option value="owned">所持している道具</option><option value="hand">手工具</option><option value="bomb">通常爆弾</option><option value="machine">重機</option><option value="single">使い切り</option></select><small id="tool-collection"></small></div><div id="tools"></div><h3>作業</h3><div class="actions"><button id="remaining-toggle">🔎 残りを表示</button><p id="remaining-count" style="margin:3px 0;color:#ffd18a;font-size:12px"></p><button id="remaining-next" hidden>🎯 次の残りへ移動</button><button id="highlight">🔍 支持部材を表示</button><button id="focus">🎯 建物を正面から見る</button><button id="nextstage" hidden>➡ 次の現場へ</button><button id="newsite">↻ 現場をやり直す</button><button id="resetall">⚠️ 最初から始める</button><button id="save">💾 保存する</button></div><h3>会社と現場</h3><div id="stats"></div><p>柱・梁・床は互いにつながっている。支えを失うと残った部材へ負荷が移り、限界を超えた部分が傾いたり崩れたりする。がれきは細かな立体の破片として落ち、地面に残る。車・木・柵・街灯も解体できる。</p><p id="help">PC: 空いている場所をドラッグで視点回転、右ドラッグで視点移動、ホイールでズーム、WASDで平行移動、Q/Eで高さ移動。重機選択時は左レバーで画面の方向へ走行・体当たり、右レバーで先端を直接上下左右に操作。PCではWASDと矢印キー。鉄球はR/Fでアーム伸縮、T/Gでワイヤー伸縮。重機の「運転席」（Vキー）で一人称に切替。運転席ではドラッグで見回し、ピンチ・ホイールで視野を調整。作業員モード: 左レバー/WASDで歩く、ドラッグで見回す、解体ボタンでハンマー・ドリル、階を選んで移動。重機に近づくと乗車できる。iPad: 1本指でドラッグすると画面を平行移動。2本指を同じ間隔でスワイプすると視点回転。指を広げると見たい場所へ拡大、閉じると縮小。タップ・長押しで解体。左の「上を見る」「全体」「下を見る」も利用できる。</p></aside></div></div>
@@ -57,6 +64,7 @@
 window.addEventListener('error',function(e){const n=document.getElementById('loading');if(n){n.textContent='3D現場の起動に失敗しました。再読み込みしてね。';n.style.color='#ffbe95';}},true);
 setTimeout(function(){const n=document.getElementById('loading');if(n){n.innerHTML='3D現場の読み込みに失敗しました。<button onclick="location.reload()">再読み込み</button>';n.style.color='#ffbe95';}},12000);
 </script>
+<script src="../../workshop-tutorial.js"></script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import { createCampaign } from './architecture.js';
@@ -91,6 +99,34 @@ const stockOf=id=>Math.max(0,Math.floor(Number(save.stock?.[id])||0));
 const gateOf=id=>handTool(id)?.gate??bombTool(id)?.gate??0;
 let toolCategory='all';
 const $=id=>document.getElementById(id);const view=$('view');
+const demoTutor=window.WorkshopTutorial?.register({id:"demolition-master",title:"はじめての解体",mount:"#demolition-tutorial",steps:[
+ {text:"光る壁をハンマーでタップして、ひとかけら壊そう",event:"first-chip",feedback:"壊れた！ がれきは売ってお金にできる"},
+ {text:"「がれきを回収・売却」で、最初のお金をもらおう",event:"first-recycle",target:"#recycle",feedback:"回収できた！ 残りも壊して次の現場へ"}
+]});
+const demoBeacon=demoTutor?document.createElement("span"):null;
+if(demoBeacon){
+ demoBeacon.className="demolition-practice-beacon";demoBeacon.hidden=true;
+ demoBeacon.setAttribute("aria-hidden","true");view.append(demoBeacon);
+}
+let demoBeaconAt=0;
+const demoProbe=[[.51,.53],[.57,.56],[.46,.56],[.64,.59],[.37,.59],[.53,.64]];
+function updateDemoBeacon(rect,now){
+ if(!demoBeacon)return;
+ if(!demoTutor.isStep("first-chip")||!handTool(save.tool)||worker.active||machine||pointers.size){
+   demoBeacon.hidden=true;demoBeaconAt=0;return;
+ }
+ if(now-demoBeaconAt<200)return;demoBeaconAt=now;
+ let choice=null;
+ for(const [x,y] of demoProbe){
+  const px=rect.left+x*rect.width,py=rect.top+y*rect.height;
+  if(document.elementFromPoint(px,py)!==renderer.domElement)continue;
+  const hit=castAt(px,py),part=hit?.object?.userData?.part;
+  if(part&&!part.broken){choice=[x,y];break;}
+ }
+ demoBeacon.hidden=!choice;
+ if(choice){demoBeacon.style.left=choice[0]*100+"%";demoBeacon.style.top=choice[1]*100+"%";}
+}
+
 let save;try{save=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
 const initialSave=()=>({money:250,exp:0,level:0,unlocked:0,owned:[0],stock:{},tool:0,site:null,cleared:[],streak:0,bestStreak:0});
 if(!save||typeof save!=='object')save=initialSave();
@@ -1647,7 +1683,9 @@ function chipAt(p,point,normal,radius=.32,depth=.27,power=1){
 }
 function handImpact(p,h,tool){
  const spec=handTool(tool)||HAND_TOOLS[0],resistance=p.material==='steel'?.76:p.material==='concrete'?.90:1.12,strength=resistance*(spec.material===p.material?spec.mult:1);
- return chipAt(p,h.point,h.face?.normal,spec.cut*strength,spec.depth*strength,spec.power);
+ const chipped=chipAt(p,h.point,h.face?.normal,spec.cut*strength,spec.depth*strength,spec.power);
+ if(chipped>0)demoTutor?.signal("first-chip");
+ return chipped;
 }
 function strikeAt(x,y){const spec=handTool(save.tool);if(!spec||performance.now()-lastStrike<spec.rate*1000)return;const h=castAt(x,y),p=h?.object?.userData?.part;if(!p||p.broken)return;lastStrike=performance.now();handImpact(p,h,save.tool)}
 function drill(p,dt){const spec=handTool(save.tool);if(!spec?.hold)return;drillTime+=dt;if(drillTime<spec.rate)return;drillTime=0;const h=castAt(mouse.x,mouse.y),targetPart=h?.object?.userData?.part;if(!targetPart||targetPart.broken)return;handImpact(targetPart,h,save.tool);selected=targetPart}
@@ -2538,7 +2576,7 @@ $('recycle').onclick=()=>{
  const value=Math.round(fineDustValue+rubble.reduce((s,r)=>s+r.mass*(r.material==='steel'?23:r.material==='wood'?12:r.material==='glass'?9:8),0));
  clearDebris();
  rubble=[];fineDustCount=0;fineDustValue=0;save.money+=value;earned+=value;save.exp+=Math.round(value/4);
- updateHud();saveGame();toast('回収・売却 ¥'+value);advanceIfClean();
+ updateHud();saveGame();toast('回収・売却 ¥'+value);advanceIfClean();demoTutor?.signal('first-recycle');
 };
 $('highlight').onclick=()=>{highlight=!highlight;$('highlight').classList.toggle('active',highlight);showRemaining()};
 $('focus').onclick=()=>$('camera-all').click();
@@ -2571,7 +2609,7 @@ for(let i=dust.length-1;i>=0;i--){let d=dust[i];d.life-=dt;d.mesh.position.addSc
 if(highlight&&!remainingMode)for(let p of elements)if(!p.broken&&p.type==='pillar')p.mesh.material.emissiveIntensity=.3+.25*Math.sin(frame*.07);
 let speed=dt*8;if(!machine&&!worker.active){if(keys.w||keys.arrowup)target.z-=speed;if(keys.s||keys.arrowdown)target.z+=speed;if(keys.a||keys.arrowleft)target.x-=speed;if(keys.d||keys.arrowright)target.x+=speed}if(machineView.active&&machine){const pitchInput=(keys.e?1:0)-(keys.q?1:0);if(pitchInput)machineView.pitch=THREE.MathUtils.clamp(machineView.pitch+pitchInput*dt,-1.10,1.22)}else if(!worker.active){if(keys.q)target.y-=speed;if(keys.e)target.y+=speed;}
 if(frame%5===0&&(machine||motionBodies.some(b=>!b.resting)||supportDirty||hudDirty)||frame%45===0)renderer.shadowMap.needsUpdate=true;
-updateCamera();const size=view.getBoundingClientRect();if(renderer.domElement.width!==Math.floor(size.width*renderer.getPixelRatio())||renderer.domElement.height!==Math.floor(size.height*renderer.getPixelRatio())){renderer.setSize(size.width,size.height,false);camera.aspect=size.width/size.height;camera.updateProjectionMatrix()}renderMachineView(size);
+updateCamera();const size=view.getBoundingClientRect();if(renderer.domElement.width!==Math.floor(size.width*renderer.getPixelRatio())||renderer.domElement.height!==Math.floor(size.height*renderer.getPixelRatio())){renderer.setSize(size.width,size.height,false);camera.aspect=size.width/size.height;camera.updateProjectionMatrix()}renderMachineView(size);updateDemoBeacon(size,performance.now());
 }
 // On-foot exploration. Player feet are simulated against surviving geometry.
 const worker={active:false,third:false,handTool:0,pos:new THREE.Vector3(),yaw:Math.PI,pitch:0,vy:0,grounded:false,grid:null,gridFrame:-1,openDoors:new Set(),exterior:null,action:false,actionId:null,lastAction:-100,walkPhase:0,face:Math.PI,model:null,legs:[],arms:[]};

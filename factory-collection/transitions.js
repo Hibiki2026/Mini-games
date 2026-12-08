@@ -151,7 +151,7 @@ function start(key, { animate = false, origin = null } = {}) {
   const link = links.get(key);
   savedScroll = window.scrollY;
   const controller = new AbortController();
-  const active = { key, link, controller, isReady: false, timer: null };
+  const active = { key, link, controller, isReady: false, reveal: false, gameReady: false, timer: null };
   const { signal } = controller;
   session = active;
   title.textContent = link.getAttribute('aria-label').replace(/を遊ぶ$/, '');
@@ -170,6 +170,7 @@ function start(key, { animate = false, origin = null } = {}) {
     // The two WebGL games load their own assets and show their own loading UI.
     active.isReady = true;
     status.hidden = true;
+    if (key === 'scrap-works' && active.reveal && document.activeElement === document.body) focusScrap(active);
   }, { once: true });
   frame.src = link.href;
   stage.prepend(frame);
@@ -200,11 +201,31 @@ function start(key, { animate = false, origin = null } = {}) {
         layer.replaceChildren();
         delete layer.dataset.effect;
         player.inert = false;
-        back.focus({preventScroll:true});
+        active.reveal = true;
+        if (key === 'scrap-works') focusScrap(active);
+        else back.focus({preventScroll:true});
       }
     }
   })();
 }
+
+function focusScrap(active) {
+  if (session !== active || active.key !== 'scrap-works' || !active.reveal) return;
+  // Do not leave focus on the toolbar on entry: the yard handles arrow input.
+  active.frame.focus({preventScroll:true});
+  try {
+    const c = active.frame.contentDocument?.querySelector('#scene canvas[tabindex]');
+    if (c) c.focus({preventScroll:true});
+  } catch {}
+}
+
+window.addEventListener('message', event => {
+  const active = session;
+  if (!active || active.key !== 'scrap-works' || event.origin !== location.origin || event.source !== active.frame.contentWindow) return;
+  if (event.data?.type !== 'workshop-game-ready' || event.data.game !== 'scrap-works') return;
+  active.gameReady = true;
+  if (active.reveal && (document.activeElement === active.frame || document.activeElement === document.body)) focusScrap(active);
+});
 
 function showLobby(focus = true) {
   if (!session) return;

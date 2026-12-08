@@ -28,6 +28,11 @@ header{grid-column:1/-1;display:flex;align-items:center;gap:15px;padding:10px 18
 @media(max-width:760px){.intro{padding:28px;border-radius:14px}.intro h1{font-size:64px}.intro p{font-size:12px;margin:16px 0}#startOverlay{padding:20px;justify-content:center}.intro .eyebrow{font-size:8px}#toolbar{gap:4px;flex:1;justify-content:center}#toolbar button{flex:1 1 0;min-width:0;max-width:54px;min-height:54px;border-radius:8px;padding:4px 1px}#toolbar button svg{width:23px;height:23px}#toolbar button small{font-size:8px;letter-spacing:-.07em;margin-top:3px}#bottomhud{padding:8px 7px 11px;gap:6px}#use{min-width:60px;min-height:53px;padding:8px;font-size:12px;border-radius:9px}#bagCard,.touch #bagCard{right:9px;bottom:86px;width:168px;padding:8px}#bagSlots>span{font-size:9px}.touch #joystick{bottom:91px;left:16px}#viewActions{left:9px;top:75px}#viewActions button{font-size:10px;padding:6px 8px}#beaconHint{top:114px;left:50%;max-width:80%;font-size:10px;z-index:2}#guide,.touch #guide{left:9px;top:114px;bottom:auto;width:205px;padding:10px 25px 10px 12px}#guide p{font-size:10px;line-height:1.8}#guide .eyebrow{font-size:8px}#mapCard{left:9px;top:112px;z-index:4}#mapCard canvas{width:130px;height:130px}#mapCard small{font-size:8px}.career-stats{grid-template-columns:1fr 1fr}.career-stats strong{font-size:20px}.help-grid{grid-template-columns:1fr;gap:15px}.completion-numbers{gap:16px}.completion-numbers strong{font-size:22px}.completion h2{font-size:23px}.contract{min-height:160px}.contract-stat{font-size:10px}.contract small{font-size:10px}.contract h3{font-size:13px}.contract .tag{font-size:9px}.shop-intro{flex-direction:column;align-items:flex-start;gap:8px}.shop-intro strong{font-size:20px}#toast{max-width:90%;font-size:11px;top:108px}#mouseHint{bottom:74px;font-size:9px}}
 @media(max-height:600px) and (orientation:landscape){#guide,.touch #guide{display:none}#bagCard,.touch #bagCard{bottom:78px;width:170px}#joystick,.touch #joystick{bottom:83px}#toolbar button{min-height:50px;flex-basis:52px}#use{min-height:48px}#viewActions{top:72px}#mapCard{top:109px}#handheld{display:none}#startOverlay{padding:14px}.intro{padding:20px 26px;max-width:550px}.intro h1{font-size:48px;line-height:.9;margin:10px 0}.intro h1 br{display:none}.intro p{margin:10px 0;font-size:11px}.intro .eyebrow{margin:0}.intro .tips{font-size:9px;margin-top:8px}.intro .primary{padding:10px;font-size:13px}.start-stats{margin:7px 0}#beaconHint{top:10px}}
 
+/* Keep the practice card clear of the tool strip, movement stick, and crosshair. */
+#cleanPracticeGuide{position:absolute;top:clamp(78px,24%,170px);right:12px;width:min(330px,calc(100% - 24px));z-index:6;pointer-events:none}
+#cleanPracticeGuide .ws-lesson{width:auto;max-width:none}
+@media(min-width:761px){#cleanPracticeGuide{width:min(330px,55%);right:15px}}
+@media(max-height:520px) and (orientation:landscape){#cleanPracticeGuide{top:75px;width:min(330px,48%)}}
 </style>
 <link rel="stylesheet" href="workshop.css?v=1.1.1">
 </head>
@@ -35,6 +40,7 @@ header{grid-column:1/-1;display:flex;align-items:center;gap:15px;padding:10px 18
 <div id="app">
 <header><div class="brand">DEEP CLEAN<span>大掃除シミュレーター</span></div><div class="headerloc" id="headerloc">読み込み中</div><div class="coins mono" id="coins">0 C</div><button id="panelBtn">進捗</button><button id="menuBtn">メニュー ☰</button></header>
 <main id="view" aria-label="3D作業場">
+ <div id="cleanPracticeGuide"></div>
  <div id="hudtop"><div class="hudcard"><small id="stageNo">CONTRACT 01</small><b id="location">準備中</b></div><div class="hudcard"><small>清掃率</small><div class="num mono" id="hudPct">0.0%</div><small id="hudCount">0 / 0</small></div></div>
  <div id="reticle"></div><div id="aimInfo"><span class="aimlabel" id="aimLabel">作業対象を探そう</span><span class="aimsub" id="aimSub"></span><div id="aimBar" class="aimbar"><i></i></div></div>
  <div id="handheld"><span id="toolGlyph">✋</span><small id="heldName">手</small><span id="toolDesc"></span></div>
@@ -58,6 +64,6 @@ header{grid-column:1/-1;display:flex;align-items:center;gap:15px;padding:10px 18
 <div id="careerCount" class="tiny muted"></div><div class="tiny muted">自動保存：<span id="saveStatus">準備中</span><br>1〜6：道具切替 / E：作業 / Q：持っている物を戻す</div></aside>
 </div>
 <div id="modal" hidden><div class="dialog" role="dialog" aria-modal="true"><div class="dialoghead"><h2 id="modalTitle">メニュー</h2><button id="closeModal">閉じる ×</button></div><div class="modalnav" id="modalNav"><button data-page="contracts">ステージ</button><button data-page="shop">道具</button><button data-page="helpers">ヘルパー</button><button data-page="save">引き継ぎ</button><button data-page="settings">設定</button><button data-page="records">記録</button></div><div id="modalBody"></div></div></div>
-<script src="world.js?v=1.1.0"></script><script type="module" src="game.js?v=1.1.1"></script>
+<script src="../../workshop-tutorial.js"></script><script src="world.js?v=1.1.0"></script><script type="module" src="game.js?v=workshop-practice-1"></script>
 <script>setTimeout(function(){if(!document.documentElement.dataset.ready){var t=document.getElementById('startTips'),b=document.getElementById('startBtn');t.textContent='読み込みに時間がかかっている。通信状態を確認して、再読み込みしてね。';b.disabled=false;b.textContent='再読み込み';b.onclick=function(){location.reload()}}},25000)</script>
 </body></html>

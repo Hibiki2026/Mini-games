@@ -111,8 +111,8 @@ const junkPosition=i=>({x:-13.2+(i%3)*2.15,z:-9.3+Math.floor(i/3)*1.85});
 const worldDistance=(p,x,z)=>Math.hypot(p.x-x,p.z-z);
 const nearWorld=k=>{const a=WORLD_STATIONS[k];return a&&worldDistance(S.worldPos,a.x,a.z)<=3.5};
 const nearJunk=i=>{const a=junkPosition(i);return worldDistance(S.worldPos,a.x,a.z)<=2.35};
-let worldProgress=0,worldPartId=null,worldChanged=()=>{};
-function notify(msg,kind='good'){save();worldChanged();if(msg)toast(msg);sound(kind)}
+let worldProgress=0,worldPartId=null,worldChanged=()=>{},worldPractice=()=>{};
+function notify(msg,kind='good',practiceEvent){save();worldChanged();if(msg)toast(msg);sound(kind);if(practiceEvent)worldPractice(practiceEvent)}
 function worldPosition(x,z){S.worldPos={x:clamp(x,-15.3,15.3),z:clamp(z,-11.3,11.3)}}
 function nextWorldPart(){
  if(!S.job)return null;
@@ -126,11 +126,11 @@ function nextWorldPart(){
 function worldPickup(i,c=0){
  const d=D[i];
  if(!d||![0,1,2].includes(c)||!nearJunk(i)||S.job||S.carryJob||used()>=cap()||S.lv<d.level||S.money<d.fee)return false;
- S.money-=d.fee;S.carryJob={type:i,seed:newSeed(),condition:c};S.last=null;notify(d.name+' を拾った！ 解体台へ運ぼう');return true
+ S.money-=d.fee;S.carryJob={type:i,seed:newSeed(),condition:c};S.last=null;notify(d.name+' を拾った！ 解体台へ運ぼう','good','scrap-picked');return true
 }
 function worldInstall(){
  if(!nearWorld('bench')||S.job||!S.carryJob)return false;
- S.job={...S.carryJob,done:[],zone:0};S.carryJob=null;worldProgress=0;worldPartId=null;notify('解体台に置いた！ 分解を始めよう');return true
+ S.job={...S.carryJob,done:[],zone:0};S.carryJob=null;worldProgress=0;worldPartId=null;notify('解体台に置いた！ 分解を始めよう','good','scrap-installed');return true
 }
 function worldWork(dt){
  if(!nearWorld('bench')||!S.job||used()>=cap())return false;
@@ -147,13 +147,13 @@ function worldWork(dt){
  const all=allParts(j);let msg=p.name+' を回収した';
  if(j.done.length===all.length){const reward=Math.round((40+Math.round(D[j.type].fee*.72)+all.length*2)*condition(j).reward);credit(reward);S.stats.jobs++;S.catalog[j.type]=(S.catalog[j.type]||0)+1;S.last={type:j.type,reward,parts:all.length};S.job=null;xp(20+all.length+Math.floor(j.type*1.5));msg='解体完了！ ◈ '+num(reward)}
  else if(used()>=cap())msg+=' · 持ち物がいっぱい！ 置き場へ';
- notify(msg);return true
+ notify(msg,'good','scrap-worked');return true
 }
 function worldDeposit(id=null){
  if(!nearWorld('storage')||!S.tray.length)return false;
  const items=id?S.tray.filter(t=>t.id===id):S.tray.slice();if(!items.length)return false;
  for(const t of items){S.stock[t.mat]+=t.qty;S.stats.sorted++;xp(2+(t.rare?3:0))}
- const ids=new Set(items.map(t=>t.id));S.tray=S.tray.filter(t=>!ids.has(t.id));notify(items.length+' 個の部品を置き場に保管した');return true
+ const ids=new Set(items.map(t=>t.id));S.tray=S.tray.filter(t=>!ids.has(t.id));notify(items.length+' 個の部品を置き場に保管した','good','scrap-deposited');return true
 }
 function worldSell(k=null){
  if(!nearWorld('shipping'))return false;

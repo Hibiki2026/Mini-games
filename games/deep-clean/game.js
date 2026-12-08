@@ -33,6 +33,22 @@ function readSave() {
   return W.fresh();
 }
 const game = new CleaningGame(readSave());
+let cleanTutor;
+function startCleanTutorial(){
+  cleanTutor=globalThis.WorkshopTutorial?.register({
+    id:'deep-clean',title:'DEEP CLEAN',mount:'#cleanPracticeGuide',
+    startEvent:()=>game.bag.length?'deposit':'pick',
+    steps:[
+      {event:'pick',text:'ゴミに照準を合わせて「作業」で拾おう',target:'#use',feedback:'ゴミを拾った！'},
+      {event:'deposit',text:'光の目印の分別箱に近づいて「作業」',target:'#use',feedback:'分別できた！ コイン獲得'}
+    ]
+  });
+  if(cleanTutor)$('guide').hidden=true;
+  if(cleanTutor?.isStep('deposit')&&game.bag.length){
+    beacon=game.plan.bins.find(b=>b.id===game.plan.tasks[game.bag[0]]?.bin);
+    scene.setBeacon(beacon);
+  }
+}
 let scene, focus, helperSystem, started = false, paused = false, switching = false, fatal = false;
 let yaw = 0, pitch = -.28, walking = 0, actionHeld = false, mouseHeld = false, locked = false;
 let keys = new Set(), target = null, beacon = null, lastTime = 0, uiTick = 0, workTick = 0, clickCooldown = 0;
@@ -289,7 +305,7 @@ function working(dt){
     if(result.ok&&result.count){
       result.ids.forEach(id=>scene.removeTask(id));if(beacon?.id===target.bin.id){beacon=null;scene.setBeacon(null);}
       syncBag();sound.cue('drop');scene.emit?.(target.point,0x9ef0c3,16);
-      toast(target.bin.name+'に '+result.count+' 個 · +'+result.coins+' C');changed(result);
+      toast(target.bin.name+'に '+result.count+' 個 · +'+result.coins+' C');changed(result);cleanTutor?.signal('deposit');
     }else{toast(result.error);sound.cue('error');}
     return false;
   }
@@ -308,7 +324,10 @@ function working(dt){
     if(result.ok){
       if(beacon?.id===t.id){beacon=game.plan.bins.find(b=>b.id===t.bin);scene.setBeacon(beacon);}
       syncBag();sound.cue('pick');const bin=W.BINS.find(b=>b.id===t.bin);
+      // The tutorial uses the normal guidance beacon for whichever item the player picks.
+      if(cleanTutor?.isStep('pick')){beacon=game.plan.bins.find(b=>b.id===t.bin);scene.setBeacon(beacon);}
       toast(t.name+' → '+bin.name+'（'+game.bag.length+'/'+game.capacity()+'）',1800);save();refreshHUD();
+      cleanTutor?.signal('pick');
     }else{toast(result.error);clickCooldown=.8;}
     return false;
   }
@@ -410,7 +429,7 @@ function refreshHUD(full=false){
   refreshCrew();
   const totalDone=Object.values(game.state.records).reduce((a,r)=>a+r.done.length,0);
   $('careerCount').textContent=`${num(totalDone)} 件の作業を完了`;
-  $('guide').hidden=game.state.tutorial===true||totalDone>=12;
+  $('guide').hidden=Boolean(cleanTutor)||game.state.tutorial===true||totalDone>=12;
   if(!$('guide').hidden){$('guideText').textContent=game.bag.length?'入口の同じ分別ボックスを狙って「作業」。持ち物欄の分別名を押すと場所がわかる。':totalDone>0?'1〜6で道具を変更。Fキーか「探す」で、対応する汚れの場所がわかる。':'WASDで歩く → ゴミに照準を合わせる → Eか「作業」で拾う。スマホは左スティック＋画面スワイプ。';}
 }
 function openModal(page='contracts'){
@@ -619,7 +638,7 @@ function bindInput(){
     if(focus?.active)return;
     const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'');
     if(e.code==='Escape'){if(!$('modal').hidden)closeModal();else if(started)openModal();return;}
-    if(typing||!playable())return;
+    if(typing||!playable()||(document.activeElement?.tagName==='BUTTON'&&e.code==='Space'))return;
     if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault();
     keys.add(e.code);
     if(e.repeat)return;
@@ -706,7 +725,7 @@ function bindUI(){
   $('cargoGuide').onclick=()=>findWork('bulk');
   $('beforeBtn').onclick=toggleBefore;$('mapBtn').onclick=()=>$('mapCard').hidden=!$('mapCard').hidden;
   $('dismissGuide').onclick=()=>{game.state.tutorial=true;$('guide').hidden=true;save();};
-  $('startBtn').onclick=()=>{started=true;paused=false;$('startOverlay').hidden=true;sound.init();if(!touchMode)requestPointer();toast(game.done.size?'前回の続きから。次の場所をきれいにしよう':'まずは、近くのゴミを拾ってみよう',4000);if(loadError)setTimeout(()=>toast(loadError),4500);};
+  $('startBtn').onclick=()=>{started=true;paused=false;$('startOverlay').hidden=true;startCleanTutorial();sound.init();if(!touchMode)requestPointer();toast(game.done.size?'前回の続きから。次の場所をきれいにしよう':'まずは、近くのゴミを拾ってみよう',4000);if(loadError)setTimeout(()=>toast(loadError),4500);};
   $('mouseHint').onclick=()=>requestPointer();
 }
 function fatalError(error){
