@@ -98,30 +98,22 @@ button.pink{background:#e66ca9}
 .tile-face.merge-ghost{z-index:3;animation:tileJoin var(--travel-time) cubic-bezier(.22,.55,.28,1) both}
 .tile-face.merged{z-index:4;animation:tileMerge var(--merge-time) linear var(--travel-time) both}
 @keyframes tileSlide{
-  0%{transform:translate3d(var(--from-x),var(--from-y),0) scale(1);animation-timing-function:cubic-bezier(.20,.50,.28,1)}
-  58%{transform:translate3d(0,0,0) scale(var(--squash-x),var(--squash-y));animation-timing-function:cubic-bezier(.25,.65,.35,1)}
-  75%{transform:translate3d(0,0,0) scale(var(--rebound-x),var(--rebound-y));animation-timing-function:ease-in-out}
-  90%{transform:translate3d(0,0,0) scale(1.012,.990);animation-timing-function:ease-out}
-  100%{transform:translate3d(0,0,0) scale(1)}
+  from{transform:translate3d(var(--from-x),var(--from-y),0)}
+  to{transform:translate3d(0,0,0)}
 }
 @keyframes tileJoin{
   0%{transform:translate3d(var(--from-x),var(--from-y),0);opacity:1}
-  88%{transform:translate3d(0,0,0);opacity:1}
-  99%{transform:translate3d(0,0,0) scale(.94);opacity:1}
-  100%{transform:translate3d(0,0,0) scale(.94);opacity:0;visibility:hidden}
+  99%{transform:translate3d(0,0,0);opacity:1}
+  100%{transform:translate3d(0,0,0);opacity:0;visibility:hidden}
 }
 @keyframes tileMerge{
-  0%{transform:scale(.94,1.04);opacity:1;animation-timing-function:cubic-bezier(.2,.65,.35,1)}
-  30%{transform:scale(1.13,.90);animation-timing-function:ease-in-out}
-  58%{transform:scale(.94,1.095);animation-timing-function:ease-in-out}
-  81%{transform:scale(1.035,.97);animation-timing-function:ease-in-out}
-  100%{transform:scale(1);opacity:1}
+  from{transform:scale(1.045);opacity:0}
+  1%{opacity:1}
+  to{transform:scale(1);opacity:1}
 }
 @keyframes tileSpawn{
-  0%{transform:scale(.35);opacity:0;animation-timing-function:cubic-bezier(.18,.7,.32,1)}
-  48%{transform:scale(1.10,.94);opacity:1;animation-timing-function:ease-in-out}
-  76%{transform:scale(.97,1.045);animation-timing-function:ease-in-out}
-  100%{transform:scale(1);opacity:1}
+  from{transform:scale(.9);opacity:0}
+  to{transform:scale(1);opacity:1}
 }
 @media(prefers-reduced-motion:reduce){
   .tile-face.sliding,.tile-face.filled,.tile-face.merged{animation:none}
@@ -287,7 +279,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 </div>
 <div data-mini-ai class="section" id="autoPanel">
   <h2>🤖 天才AI 自動プレイ</h2>
-  <p>天才AIが複数のWorkerで候補を並列比較し、最大6手の全候補先読み（時間内に完了した深さ）で、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。最大タイルを角から動かす手や大きなタイルの配置を崩す手は強く減点します。大きな数字を土台側に、小さな数字を反対側に集める蛇行配置を優先します。上下左右の回転・反転形を自動比較して土台を選び、各探索内ではその向きを固定します。土台から離れる方向は原則として他の安全な手がない場合だけ許可します。手持ちの大きな数字を角から順番に並べ、土台の隙間を埋めることを重視します。実際の手だけでなく先読み中も土台を守り、安全な固定手がある場合は崩す手を候補から外します。次のランダム出現とその次の手も確認し、合体や詰み回避が必要なときだけ保護を緩和します。4つの角を利用できます。合体・詰み回避に必要な手は選択できます。最強・高速は候補手の順位が安定した場合だけ即決し、迷う場面では自動で深く読み直します。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。AI専用の先読みでは、出現する2・4の全候補を比較し、1手戻れることを前提に将来の最良の出現結果まで評価します。比較が完了した探索結果を実際の手に利用します。見た目のためだけに表示済みの手を戻さず、候補が尽きた場合だけ近い履歴から再探索します。詰み・同じ盤面の繰り返し・点数が伸びない状態では、今回のプレイで最大タイルが端や角にあった盤面を優先して再探索します。読み込んだ盤面を過去の最高得点で勝手に置き換えません。AIの再試行は手動プレイとは異なります。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
+  <p>天才AIが複数のWorkerで候補を並列比較し、最大7手の全候補先読み（時間内に完了した深さ）で、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。最大タイルを角から動かす手や大きなタイルの配置を崩す手は強く減点します。大きな数字を土台側に、小さな数字を反対側に集める蛇行配置を優先します。上下左右の回転・反転形を自動比較して土台を選び、各探索内ではその向きを固定します。土台から離れる方向は原則として他の安全な手がない場合だけ許可します。手持ちの大きな数字を角から順番に並べ、土台の隙間を埋めることを重視します。実際の手だけでなく先読み中も土台を守り、安全な固定手がある場合は崩す手を候補から外します。次のランダム出現とその次の手も確認し、合体や詰み回避が必要なときだけ保護を緩和します。4つの角を利用できます。合体・詰み回避に必要な手は選択できます。最強・高速は候補手の順位が安定した場合だけ即決し、迷う場面では完了済みの探索と計算キャッシュを再利用して続きを読みます。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。AI専用の先読みでは、出現する2・4の全候補を比較し、1手戻れることを前提に将来の最良の出現結果まで評価します。比較が完了した探索結果を実際の手に利用します。見た目のためだけに表示済みの手を戻さず、候補が尽きた場合だけ近い履歴から再探索します。詰み・同じ盤面の繰り返し・点数が伸びない状態では、今回のプレイで最大タイルが端や角にあった盤面を優先して再探索します。読み込んだ盤面を過去の最高得点で勝手に置き換えません。AIの再試行は手動プレイとは異なります。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
   <div class="auto-controls">
     <button id="autoStart" onclick="startAuto()">▶ 自動プレイ開始</button>
     <button id="autoStop" class="secondary" onclick="stopAuto('手動で停止しました。')" disabled>■ ストップ</button>
@@ -324,7 +316,7 @@ let hasShownWin=false;
 let mergedPositions=[];
 let previousGrid=[];
 let visualUntil=0,manualMotionTimer=null,manualMotionDirection=null;
-const MOTION_TIMINGS={normal:{travel:290,slide:500,spawn:300,spawnDelay:210,merge:350},fast:{travel:200,slide:345,spawn:230,spawnDelay:135,merge:260}};
+const MOTION_TIMINGS={normal:{travel:150,slide:150,spawn:80,spawnDelay:100,merge:80},fast:{travel:90,slide:90,spawn:55,spawnDelay:55,merge:55}};
 const AUTO_KEY='2048_autoplay_checkpoint_v1';
 const AUTO_FORMATION_KEY='2048_best_formation_v1';
 const AUTO_EDGE_KEY='2048_autoplay_edge_memory_v1';
@@ -515,10 +507,6 @@ function render(motion=null,fast=false){
       const dx=rects[from].left-rects[to].left,dy=rects[from].top-rects[to].top;
       node.style.setProperty('--from-x',dx+'px');
       node.style.setProperty('--from-y',dy+'px');
-      node.style.setProperty('--squash-x',dx?'0.955':'1.045');
-      node.style.setProperty('--squash-y',dy?'0.955':'1.045');
-      node.style.setProperty('--rebound-x',dx?'1.04':'0.975');
-      node.style.setProperty('--rebound-y',dy?'1.04':'0.975');
     }
     return node;
   };
@@ -1336,7 +1324,8 @@ function guardMoves(board,result){
     return {choices,tier:0,excluded:directions.length-choices.length,details:[]};
   }
   const details=directions.map((direction,i)=>{
-    const m=autoMoveRows(rows,direction),guard=formationMoveGuard(rows,direction),risk=formationRisk(m.next);
+    const m=autoMoveRows(rows,direction),guard=formationMoveGuard(rows,direction);
+    const risk=refLevel?.length&&directions.every(d=>refPriority(d))?{immediate:spawnDeath(m.next)}:formationRisk(m.next);
     const raw=result.values?.[result.directions.indexOf(direction)];
     const goalDelta=formationFor(m.next).goal-formationFor(rows,undefined,highest).goal;
     return {direction,...guard,...risk,goalDelta,value:Number.isFinite(raw)?raw:autoEvaluateRows(m.next),order:i};
@@ -1582,8 +1571,36 @@ function auditAutoMistake(before,after,trial,choices,tried){
 // Every completed depth checks all permitted moves and all possible 2/4
 // spawns; no probability pruning. Time/node bounds keep both speed modes
 // responsive. The best-spawn model is ONLY for assisted/AI practice.
+// Compute all four moves from one row/column scan. These are the same
+// cached line merges used by autoMoveRows, without duplicate transposes.
+function referenceAllMoves(rows){
+  const cols=autoTranspose(rows),horizontal=rows.map(autoRow),vertical=cols.map(autoRow),moves=[];
+  for(const direction of AUTO_DIRS){
+    const v=direction==='up'||direction==='down',rev=direction==='down'||direction==='right';
+    const lines=v?cols:rows,entries=v?vertical:horizontal;
+    const next=new Array(4);let changed=false,gained=0;
+    for(let i=0;i<4;i++){
+      const e=entries[i];next[i]=rev?e.right:e.left;
+      gained+=rev?e.rightGain:e.leftGain;
+      if(next[i]!==lines[i])changed=true;
+    }
+    if(changed)moves.push({direction,m:{next:v?autoTranspose(next):next,gained}});
+  }
+  return moves;
+}
+function referenceAliveRanks(ranks){
+  let empty=false,occupied=false;
+  for(let i=0;i<16;i++){
+    const r=ranks[i];
+    if(!r){empty=true;continue;}
+    occupied=true;
+    if(r<52&&(((i&3)<3&&ranks[i+1]===r)||(i<12&&ranks[i+4]===r)))return true;
+    if(empty&&occupied)return true;
+  }
+  return empty&&occupied;
+}
 function referenceMoves(rows,away){
-  const all=AUTO_DIRS.map(direction=>({direction,m:autoMoveRows(rows,direction)})).filter(x=>x.m);
+  const all=referenceAllMoves(rows);
   const preferred=all.filter(x=>x.direction!==away);
   return preferred.length&&preferred.some(x=>spawnDeath(x.m.next)<1-1e-8)?preferred:all;
 }
@@ -1631,7 +1648,7 @@ function referenceContext(rows){
     const key=AUTO_KEY(b),cached=evaluation.get(key);
     if(cached)return cached;
     const ranks=autoRanks(b),max=Math.max(...ranks);
-    const base=bottom(ranks);
+    const base=repair?bottom(ranks):null;
     let empty=0,weighted=0,smooth=0,merges=0,order=0;
     for(let i=0;i<16;i++){
       const r=ranks[i];if(!r){empty++;continue;}
@@ -1647,7 +1664,7 @@ function referenceContext(rows){
         previous=r;
       }
     }
-    const dead=!autoMobility(b);
+    const dead=!referenceAliveRanks(ranks);
     // Same weighted-snake principle and lexicographic repair priorities as
     // the reference, with orientation chosen once at the root (not per leaf).
     const quality=dead?-100000:empty*32+weighted*96-smooth*4+merges*7-order*24+(ranks[path[0]]===max?65:-65);
@@ -1657,18 +1674,28 @@ function referenceContext(rows){
   }
   return {away,repair,evaluate,edge,anchor:formation.anchor};
 }
+let referenceResume=null;
 function rank(board,options={}){
-  const rows=autoEncode(board),context=referenceContext(rows);
-  const global=AUTO_DIRS.map(direction=>({direction,m:autoMoveRows(rows,direction)})).filter(x=>x.m);
-  const allowed=new Set(referenceMoves(rows,context.away).map(x=>x.direction));
-  const roots=global.filter(x=>!options.directions||options.directions.includes(x.direction));
+  const rows=autoEncode(board),group=AUTO_DIRS.filter(d=>!options.directions||options.directions.includes(d));
+  const signature=AUTO_KEY(rows)+':'+group.join(',');
+  let work=referenceResume;
+  if(!work||work.signature!==signature){
+    const context=referenceContext(rows);
+    const global=referenceAllMoves(rows);
+    const allowed=new Set(referenceMoves(rows,context.away).map(x=>x.direction));
+    const roots=global.filter(x=>group.includes(x.direction));
+    work={signature,context,allowed,roots,levels:[],rootEntries:Array.from({length:8},()=>new Map()),
+      players:Array.from({length:8},()=>new Map()),chances:Array.from({length:8},()=>new Map())};
+    referenceResume=work;
+  }
+  const {context,allowed,roots,players,chances}=work;
   if(!roots.length)return {directions:[],depth:0,nodes:0,values:[],levels:[[]]};
   const budget=Math.max(1,Math.min(4000,Number(options.budget)||500));
-  const maxDepth=Math.max(1,Math.min(6,Number(options.maxDepth)||6));
+  const maxDepth=Math.max(1,Math.min(7,Number(options.maxDepth)||7));
   const maxNodes=Math.max(64,Math.min(1800000,Number(options.maxNodes)||1800000));
   const deadline=performance.now()+budget,timeout={};
-  const players=Array.from({length:7},()=>new Map()),chances=Array.from({length:7},()=>new Map());
-  let nodes=0,completed=0;
+  let nodes=0,cacheHits=0;
+  const reusedDepth=Math.max(0,Math.min(maxDepth,work.levels.length-1));
   function check(){if(++nodes>=maxNodes||((nodes&63)===0&&performance.now()>=deadline))throw timeout;}
   function keep(cache,key,v){if(cache.size<40000)cache.set(key,v);return v;}
   function better(a,b){return !b||compareReferenceValue(a,b)<0;}
@@ -1687,7 +1714,7 @@ function rank(board,options={}){
     check();
     if(remaining===0)return context.evaluate(b);
     const key=AUTO_KEY(b),cache=players[remaining],cached=cache.get(key);
-    if(cached)return cached;
+    if(cached){cacheHits++;return cached;}
     const moves=referenceMoves(b,context.away);
     if(!moves.length)return keep(cache,key,context.evaluate(b));
     let best=null;
@@ -1700,7 +1727,7 @@ function rank(board,options={}){
   function chance(b,remaining){
     check();
     const key=AUTO_KEY(b),cache=chances[remaining],cached=cache.get(key);
-    if(cached)return cached;
+    if(cached){cacheHits++;return cached;}
     let best=null;
     eachSpawn(b,next=>{
       const v=player(next,remaining);
@@ -1709,15 +1736,19 @@ function rank(board,options={}){
     return keep(cache,key,best);
   }
   function entry(x,depth){
+    const cached=work.rootEntries[depth].get(x.direction);
+    if(cached){cacheHits++;return cached;}
     const outcomes=[];
     let best=null;
     if(depth===0)best=context.evaluate(x.m.next);
     else eachSpawn(x.m.next,(next,index,tile)=>{
       const value=player(next,depth-1);
-      outcomes.push({index,tile,value,dead:!autoMobility(next)});
+      outcomes.push({index,tile,value,dead:!referenceAliveRanks(autoRanks(next))});
       if(better(value,best))best=value;
     });
-    return [x.direction,best[4],{priority:[allowed.has(x.direction)?0:1,...best.slice(0,4)],outcomes,edge:context.edge,repair:context.repair}];
+    const result=[x.direction,best[4],{priority:[allowed.has(x.direction)?0:1,...best.slice(0,4)],outcomes,edge:context.edge,repair:context.repair}];
+    work.rootEntries[depth].set(x.direction,result);
+    return result;
   }
   function compare(a,b){
     for(let i=0;i<5;i++){
@@ -1726,16 +1757,17 @@ function rank(board,options={}){
     }
     return b[1]-a[1]||AUTO_DIRS.indexOf(a[0])-AUTO_DIRS.indexOf(b[0]);
   }
-  let ranked=roots.map(x=>entry(x,0)).sort(compare);
-  const levels=[ranked];
-  for(let depth=1;depth<=maxDepth;depth++){
+  if(!work.levels.length)work.levels.push(roots.map(x=>entry(x,0)).sort(compare));
+  const levels=work.levels.slice(0,maxDepth+1);
+  let ranked=levels[levels.length-1],completed=levels.length-1;
+  for(let depth=completed+1;depth<=maxDepth;depth++){
     if(performance.now()>=deadline)break;
     try{
       const next=ranked.map(x=>entry(roots.find(r=>r.direction===x[0]),depth)).sort(compare);
-      ranked=next;completed=depth;levels.push(next);
+      ranked=next;completed=depth;levels.push(next);work.levels.push(next);
     }catch(error){if(error!==timeout)throw error;break;}
   }
-  return {directions:ranked.map(x=>x[0]),depth:completed,nodes,values:ranked.map(x=>x[1]),levels,reference:true};
+  return {directions:ranked.map(x=>x[0]),depth:completed,nodes,values:ranked.map(x=>x[1]),levels,reference:true,reusedDepth,cacheHits};
 }
 function referenceTrial(board,choices,tried,entries){
   if(!Array.isArray(entries)||!entries.length)return null;
@@ -1752,14 +1784,16 @@ function referenceTrial(board,choices,tried,entries){
       const key=d+':'+AUTO_KEY(spawned);
       if(seen.has(key)||!autoMobility(spawned))continue;
       candidates.push({direction:d,board:autoDecode(spawned),key,tier:guard.tier,reference:true,
-        value:o.value[4],priority:o.value,restriction:entry[2].priority[0],risk:o.value[0],layout:layoutDebt(spawned)});
+        value:o.value[4],priority:o.value,restriction:entry[2].priority[0],risk:o.value[0]});
     }
   }
   candidates.sort((a,b)=>a.restriction-b.restriction||compareReferenceValue(a.priority,b.priority)||choices.indexOf(a.direction)-choices.indexOf(b.direction));
-  return candidates[0]||null;
+  const winner=candidates[0];
+  if(winner)winner.layout=layoutDebt(autoEncode(winner.board));
+  return winner||null;
 }
 
-return {rank,autoEncode,autoDecode,autoMoveRows,autoMobility,autoEvaluateRows,protectionCost,bottomLayerScore,formationMoveGuard,formationRisk,guardMoves,retrySpawn,formationFor,snakeGoal,layoutDebt,planAutoTrial,inspectUndoOutcome,auditAutoMistake,referenceContext,referenceTrial};
+return {rank,autoEncode,autoDecode,autoMoveRows,autoMobility,autoEvaluateRows,protectionCost,bottomLayerScore,formationMoveGuard,formationRisk,guardMoves,retrySpawn,formationFor,snakeGoal,layoutDebt,planAutoTrial,inspectUndoOutcome,auditAutoMistake,referenceContext,referenceTrial,referenceAllMoves,referenceAliveRanks};
 }
 const geniusEngine=createGeniusEngine();
 
@@ -1784,7 +1818,7 @@ function mergeAutoResults(results,legal){
     levels.push(values);
   }
   const values=levels[depth];
-  return {directions:values.map(x=>x[0]),values:values.map(x=>x[1]),depth,levels,nodes:results.reduce((s,r)=>s+r.nodes,0),workers:results.length,reference:results.every(r=>r.reference)};
+  return {directions:values.map(x=>x[0]),values:values.map(x=>x[1]),depth,levels,nodes:results.reduce((s,r)=>s+r.nodes,0),workers:results.length,reference:results.every(r=>r.reference),reusedDepth:Math.min(...results.map(r=>r.reusedDepth||0)),cacheHits:results.reduce((sum,r)=>sum+(r.cacheHits||0),0)};
 }
 
 function autoQualityPolicy(board,speed,workers){
@@ -1801,7 +1835,7 @@ function autoQualityPolicy(board,speed,workers){
 }
 
 function needsAutoReview(result,policy){
-  if(!policy.adaptive||result.directions.length<2)return false;
+  if(!policy.adaptive||result.directions.length<2||result.depth>=7)return false;
   if(result.depth<policy.minimum)return true;
   const top=result.directions[0],values=result.values;
   // Check successive *completed* layers, not individual worker results.
@@ -1860,7 +1894,7 @@ const autoSearch=(()=>{
     const q=request;
     if(!q)return;
     const guard=q.phase===1&&q.policy.adaptive?geniusEngine.guardMoves(q.board,result):null;
-    if(q.phase===1&&(needsAutoReview(result,q.policy)||(guard&&guard.choices.length&&guard.choices[0]!==result.directions[0]&&result.depth<6))){
+    if(q.phase===1&&(needsAutoReview(result,q.policy)||(guard&&guard.choices.length&&guard.choices[0]!==result.directions[0]&&result.depth<7))){
       q.firstResult=result;
       q.phase=2;
       el('autoThinking').textContent='AI：候補が拮抗・追加の先読み中…（'+result.depth+' 手から）';
@@ -1882,7 +1916,7 @@ const autoSearch=(()=>{
       degradedUntil=performance.now()+15000;
     }
     try{
-      const result=geniusEngine.rank(q.board,{budget:Math.min(160,q.policy.first),maxDepth:6});
+      const result=geniusEngine.rank(q.board,{budget:Math.min(160,q.policy.first),maxDepth:7});
       const first=q.firstResult;
       const chosen=first&&first.depth>=result.depth?first:result;
       settle({...chosen,nodes:(first?first.nodes:0)+result.nodes,fallback:true,reviewed:!!first,workers:0});
@@ -1902,7 +1936,7 @@ const autoSearch=(()=>{
     try{
       setup(q.groups.length);
       q.timeout=setTimeout(()=>fallback(true),budget+4000);
-      for(let i=0;i<q.groups.length;i++)workers[i].postMessage({id:q.id,board:q.board,options:{budget,maxDepth:6,directions:q.groups[i]}});
+      for(let i=0;i<q.groups.length;i++)workers[i].postMessage({id:q.id,board:q.board,options:{budget,maxDepth:7,directions:q.groups[i]}});
     }catch(error){fallback(true);}
   }
   function search(board){
@@ -2210,7 +2244,7 @@ function clearAutoTimer(){
 function scheduleAuto(retryDelay=0){
   if(!auto.running||auto.paused||auto.timer!==null||autoSearch.busy())return;
   const speed=Number(el('autoSpeed').value);
-  const delay=retryDelay||(speed===5?5:250);
+  const delay=retryDelay||(speed===5?5:16);
   const epoch=autoSearch.epoch();
   auto.timerDue=Date.now()+delay;
   const timer=setTimeout(()=>{
