@@ -988,6 +988,36 @@ function drawZones(){
 }
 let stroke=null,roadPreviewDirty=false;
 function cancelStroke(){stroke=null;roadPreviewDirty=false;strokeMesh.count=0;traceGreen.count=0;traceRed.count=0;traceTip.count=0;$('road-preview').hidden=true}
+function nearestRoadEnd(q){
+ const candidates=topology().bucket.get(key(Math.round(q.x),Math.round(q.z)))??[];
+ let best=.72,found=null;
+ function offer(x,z){
+  const d=Math.hypot(x-q.x,z-q.z);
+  if(d<best){best=d;found={x,z}}
+ }
+ for(const i of candidates){
+  const r=freeRoads[i];
+  for(const offset of [0,2]){
+   const x=r[offset],z=r[offset+1];
+   if(Math.hypot(q.x-x,q.z-z)>=best)continue;
+   // Internal samples and already joined ends are not extension handles.
+   if(candidates.some(j=>j!==i&&pointRoadDistance(x,z,freeRoads[j])<.04))continue;
+   if(cells.get(key(Math.round(x),Math.round(z)))?.t==='road')continue;
+   offer(x,z);
+  }
+ }
+ roadBuckets([q.x,q.z,q.x,q.z],1.25,(x,z,k)=>{
+  if(cells.get(k)?.t!=='road')return;
+  const links=dirs.filter(([dx,dz])=>cells.get(key(x+dx,z+dz))?.t==='road');
+  if(links.length>1)return;
+  for(const [dx,dz] of links.length?[[-links[0][0],-links[0][1]]]:dirs){
+   const a=x+dx*.49,b=z+dz*.49;
+   if(candidates.some(j=>pointRoadDistance(a,b,freeRoads[j])<.08))continue;
+   offer(a,b);
+  }
+ });
+ return found;
+}
 function branchStart(q){
  let best=Infinity,found=null;
  for(const r of freeRoads){
@@ -1007,10 +1037,17 @@ function tracePoint(e){
  const prev=stroke.last;
  if(!stroke.started){
   stroke.started=true;
-  if(stroke.road==='branch'){
-   const snap=branchStart(q);
-   if(snap)q=snap;else stroke.noBranch=true;
-  }
+  const end=nearestRoadEnd(q);
+  const start=end||(stroke.road==='branch'?branchStart(q):null);
+  if(start){
+   if(end)stroke.endSnap=true;
+   stroke.snapPointer={x:e.clientX,y:e.clientY};
+   q=start;
+  }else if(stroke.road==='branch')stroke.noBranch=true;
+ }else if(stroke.snapPointer){
+  const p=stroke.snapPointer;
+  if(Math.hypot(e.clientX-p.x,e.clientY-p.y)<5)return;
+  stroke.snapPointer=null;
  }
  if(!prev){stroke.last=q;return}
  const span=Math.hypot(q.x-prev.x,q.z-prev.z);if(span<.028)return;
@@ -1066,11 +1103,11 @@ function showTrace(){
  if(!stroke.segments.length){
   if(!stroke.last){traceGreen.count=0;traceRed.count=0;return}
   const {x,z}=stroke.last,r=[x-.034,z,x+.034,z,stroke.road];
-  const ok=stroke.road==='branch'&&!stroke.noBranch||planTrace([r],stroke.noBranch).chosen.length>0;
+  const ok=stroke.endSnap||stroke.road==='branch'&&!stroke.noBranch||planTrace([r],stroke.noBranch).chosen.length>0;
   const mesh=ok?traceGreen:traceRed;roadStrip(mesh,0,r,.078,kindOf(r).width,ok?0x42ed75:0xff4949);
   updateLayer(traceGreen,ok?1:0);updateLayer(traceRed,ok?0:1);
   tileTint(traceTip,0,x,z,ok?0x42ed75:0xff4949,.086,kindOf(r).width);updateLayer(traceTip,1);
-  tag.hidden=false;tag.textContent=ok?'このままなぞる':'ここには置けない';tag.toggleAttribute?.('data-blocked',!ok);
+  tag.hidden=false;tag.textContent=ok?(stroke.endSnap?'道路の端に接続 · このままなぞる':'このままなぞる'):'ここには置けない';tag.toggleAttribute?.('data-blocked',!ok);
   return;
  }
  const route=smoothTrace(stroke.segments),{chosen,bad,cost}=planTrace(route,stroke.noBranch);
