@@ -374,7 +374,7 @@ const AUTO_RUN_KEY='2048_autoplay_active_v1';
 const AUTO_SESSION_KEY='2048_autoplay_session_best_v1';
 const AUTO_RETRY_INTERVAL=600;
 const AUTO_MAX_REWIND_SCORE=4096;
-const auto={running:false,timer:null,history:[],pending:null,moves:0,rewinds:0,restarts:0,stalled:0,sessionBest:null,origin:null,checkpoints:[],backup:null,errors:0,storageWarning:false,rotation:0,paused:false,timerDue:0,watchdog:null,recoveries:0,shapeRejections:0,attemptsByBoard:new Map(),bestFormation:null,edgeMemory:[],edgeVisits:new Map(),edgeIdle:0,edgeFailures:0,edgeScore:0,edgeMax:0,edgeCooldown:0,edgeLast:'',undoAvoid:null};
+const auto={running:false,timer:null,history:[],pending:null,moves:0,rewinds:0,restarts:0,stalled:0,sessionBest:null,origin:null,checkpoints:[],backup:null,errors:0,storageWarning:false,rotation:0,paused:false,timerDue:0,watchdog:null,recoveries:0,shapeRejections:0,attemptsByBoard:new Map(),bestFormation:null,edgeMemory:[],edgeVisits:new Map(),edgeIdle:0,edgeFailures:0,edgeScore:0,edgeMax:0,edgeCooldown:0,edgeLast:'',undoAvoid:null,exhaustedBoards:new Set(),recoveryPool:new Map(),blocked:false};
 
 const el=id=>document.getElementById(id);
 
@@ -1012,6 +1012,7 @@ function preserveTransferBackup(...snapshots){
 // stale same-tab resume data, but keep the independent historical archive.
 function resetChosenRun(keepEdge=false){
   if(!keepEdge)clearEdgeMemory();
+  auto.blocked=false;auto.exhaustedBoards.clear();auto.recoveryPool.clear();
   auto.undoAvoid=null;
   auto.sessionBest=null;auto.origin=null;auto.checkpoints=[];
   auto.history=[];auto.pending=null;auto.stalled=0;auto.rotation=0;
@@ -2137,6 +2138,28 @@ function rank(board,options={}){
   }
   return {directions:ranked.map(x=>x[0]),depth:completed,nodes,values:ranked.map(x=>x[1]),levels,reference:true,reusedDepth,cacheHits};
 }
+// Check remaining legal outcomes without changing the search evaluator.
+function loopBoardKey(board){return AUTO_KEY(autoEncode(board));}
+function scanLoopOutcomes(board,tried,blocked,collect=false){
+  const rows=autoEncode(board),seen=new Set(tried),excluded=[];
+  for(const direction of AUTO_DIRS){
+    const m=autoMoveRows(rows,direction);
+    if(!m)continue;
+    for(let r=0;r<4;r++)for(let c=0;c<4;c++){
+      const shift=c*6;
+      if((m.next[r]>>>shift)&63)continue;
+      const b=m.next.slice();
+      for(let tile=1;tile<=2;tile++){
+        b[r]=m.next[r]|(tile<<shift);
+        const boardKey=AUTO_KEY(b),key=direction+':'+boardKey;
+        if(seen.has(key))continue;
+        if(blocked.has(boardKey)){if(collect)excluded.push(key);continue;}
+        if(!collect&&referenceAliveRanks(autoRanks(b)))return true;
+      }
+    }
+  }
+  return collect?excluded:false;
+}
 function referenceTrial(board,choices,tried,entries){
   if(!Array.isArray(entries)||!entries.length)return null;
   const rows=autoEncode(board),seen=new Set(tried),candidates=[];
@@ -2161,7 +2184,7 @@ function referenceTrial(board,choices,tried,entries){
   return winner||null;
 }
 
-return {rank,autoEncode,autoDecode,autoMoveRows,autoMobility,autoEvaluateRows,protectionCost,bottomLayerScore,formationMoveGuard,formationRisk,guardMoves,retrySpawn,formationFor,snakeGoal,layoutDebt,planAutoTrial,inspectUndoOutcome,auditAutoMistake,referenceContext,referenceTrial,referenceAllMoves,referenceAliveRanks,referenceHasSafeSpawn,referenceSearchMoves};
+return {rank,autoEncode,autoDecode,autoMoveRows,autoMobility,autoEvaluateRows,protectionCost,bottomLayerScore,formationMoveGuard,formationRisk,guardMoves,retrySpawn,formationFor,snakeGoal,layoutDebt,planAutoTrial,inspectUndoOutcome,auditAutoMistake,referenceContext,referenceTrial,referenceAllMoves,referenceAliveRanks,referenceHasSafeSpawn,referenceSearchMoves,loopBoardKey,scanLoopOutcomes};
 }
 const geniusEngine=createGeniusEngine();
 
@@ -2476,8 +2499,9 @@ function undoOneMove(){
   auto.sessionBest=null;auto.origin=null;auto.checkpoints=[];
   auto.undoAvoid=null;
   try{sessionStorage.removeItem(AUTO_SESSION_KEY);sessionStorage.removeItem(AUTO_RUN_KEY);}catch(error){auto.storageWarning=true;}
-  auto.running=running;auto.paused=false;
+  auto.running=running;auto.paused=false;auto.blocked=false;
   if(running){
+    auto.exhaustedBoards.delete(geniusEngine.loopBoardKey(target.grid));
     auto.origin=takeSnapshot();auto.sessionBest=auto.origin;auto.checkpoints=[auto.origin];
     resetEdgeProgress(auto.origin);auto.edgeCooldown=8;auto.rotation=++auto.restarts;
     if(record.key){
@@ -2664,7 +2688,7 @@ function clearAutoTimer(){
   auto.timerDue=0;
 }
 function scheduleAuto(retryDelay=0){
-  if(!auto.running||auto.paused||auto.timer!==null||autoSearch.busy())return;
+  if(!auto.running||auto.paused||auto.blocked||auto.timer!==null||autoSearch.busy())return;
   const speed=Number(el('autoSpeed').value);
   const delay=retryDelay||(speed===5?0:16);
   const epoch=autoSearch.epoch();
@@ -2697,7 +2721,7 @@ function scheduleAuto(retryDelay=0){
   auto.timer=timer;
 }
 function monitorAuto(){
-  if(!auto.running||auto.paused)return;
+  if(!auto.running||auto.paused||auto.blocked)return;
   if(autoSearch.expire()){
     auto.recoveries++;
     el('autoHealth').textContent='継続監視：応答遅延から復旧（'+auto.recoveries+'回）';
@@ -2735,6 +2759,7 @@ function pauseAutoLoop(){
   stopAutoWatchdog();
 }
 function resumeAutoLoop(){
+  if(auto.blocked)return;
   if(!auto.running){autoAuth.resume();return;}
   if(auto.paused){
     auto.paused=false;
@@ -2852,7 +2877,7 @@ const autoAuth=(()=>{
     auto.paused=false;
     auto.recoveries=0;
     auto.shapeRejections=0;
-    auto.attemptsByBoard.clear();
+    auto.attemptsByBoard.clear();auto.exhaustedBoards.clear();auto.recoveryPool.clear();auto.blocked=false;
     auto.sessionBest=null;
     auto.origin=null;
     auto.checkpoints=[];
@@ -2918,7 +2943,7 @@ function edgeBoardKey(s){return s.grid.flat().join(',');}
 function edgePosition(s){
   if(!playableSnapshot(s))return null;
   const cells=s.grid.flat(),max=Math.max(...cells);
-  if(max<128)return null;
+  if(max<16)return null;
   let edge=0;
   for(let i=0;i<16;i++)if(cells[i]===max){
     const r=i>>2,c=i&3;
@@ -2956,6 +2981,7 @@ function loadEdgeMemory(){
   }catch(error){auto.storageWarning=true;}
 }
 function clearEdgeMemory(){
+  auto.exhaustedBoards.clear();auto.recoveryPool.clear();auto.attemptsByBoard.clear();auto.blocked=false;
   auto.edgeMemory=[];
   auto.edgeVisits.clear();
   auto.edgeIdle=0;auto.edgeFailures=0;auto.edgeCooldown=0;auto.edgeLast='';
@@ -2982,10 +3008,12 @@ function rememberEdgeCheckpoint(s){
   }
   persistEdgeMemory();
 }
-function resetEdgeProgress(s){
-  auto.edgeScore=s.score;
-  auto.edgeMax=Math.max(...s.grid.flat());
-  auto.edgeIdle=0;auto.edgeFailures=0;
+function resetEdgeProgress(s,keepHighWater=false){
+  const max=Math.max(...s.grid.flat());
+  auto.edgeScore=keepHighWater?Math.max(auto.edgeScore,s.score):s.score;
+  auto.edgeMax=keepHighWater?Math.max(auto.edgeMax,max):max;
+  auto.edgeIdle=0;
+  if(!keepHighWater)auto.edgeFailures=0;
 }
 function trackEdgeMove(s){
   const max=Math.max(...s.grid.flat());
@@ -3002,13 +3030,44 @@ function repeatedEdgeBoard(s){
   if(auto.edgeVisits.size>1024)auto.edgeVisits.delete(auto.edgeVisits.keys().next().value);
   return auto.edgeCooldown===0&&count>=3;
 }
+function rememberExhaustedBoard(board){
+  const key=geniusEngine.loopBoardKey(board);
+  if(auto.exhaustedBoards.size>=8192&&!auto.exhaustedBoards.has(key))
+    auto.exhaustedBoards.delete(auto.exhaustedBoards.values().next().value);
+  auto.exhaustedBoards.add(key);
+}
+function freshRecoveryBoard(s){
+  if(!playableSnapshot(s)||auto.exhaustedBoards.has(geniusEngine.loopBoardKey(s.grid)))return false;
+  return geniusEngine.scanLoopOutcomes(s.grid,auto.attemptsByBoard.get(edgeBoardKey(s))||[],auto.exhaustedBoards);
+}
+function excludeExhaustedSuccessors(frame){
+  if(auto.exhaustedBoards.size)
+    for(const key of geniusEngine.scanLoopOutcomes(frame.state.grid,frame.tried,auto.exhaustedBoards,true))frame.tried.push(key);
+  if(frame.auditTrial&&frame.tried.includes(frame.auditTrial.key))frame.auditTrial=null;
+}
+function retainRecoveryCandidates(){
+  for(const s of [auto.origin,auto.sessionBest,...auto.checkpoints,...auto.history.map(f=>f.state),takeSnapshot()]){
+    if(!playableSnapshot(s)||Math.max(...s.grid.flat())!==auto.edgeMax)continue;
+    const key=edgeBoardKey(s);
+    auto.recoveryPool.delete(key);auto.recoveryPool.set(key,s);
+  }
+  while(auto.recoveryPool.size>160)auto.recoveryPool.delete(auto.recoveryPool.keys().next().value);
+}
+function holdExhaustedRun(reason='同じ最大タイルの未探索ルートが見つかりません。'){
+  auto.blocked=true;auto.pending=null;auto.history=[];
+  clearAutoTimer();stopAutoWatchdog();
+  try{sessionStorage.removeItem(AUTO_RUN_KEY);}catch(error){auto.storageWarning=true;}
+  const msg='AI：'+reason+' ストップ後に別の保存盤面から再開できます。';
+  el('autoThinking').textContent=msg;el('autoHealth').textContent='ループ回避：待機中';autoStatus(msg);
+  return false;
+}
 function chooseEdgeRecovery(current){
   // Only real states from this chosen run. Never sacrifice the largest tile
   // already reached just to find an attractive but older formation.
   const strongest=strongestAutoSave(...auto.checkpoints);
-  const required=Math.max(Math.max(...current.grid.flat()),strongest?Math.max(...strongest.grid.flat()):0,...auto.edgeMemory.map(e=>e.max));
+  const required=Math.max(auto.edgeMax,Math.max(...current.grid.flat()),strongest?Math.max(...strongest.grid.flat()):0,...auto.edgeMemory.map(e=>e.max));
   const key=edgeBoardKey(current);
-  let eligible=auto.edgeMemory.filter(e=>e.max===required&&e.key!==key&&playableSnapshot(e.snapshot));
+  let eligible=auto.edgeMemory.filter(e=>e.max===required&&e.key!==key&&freshRecoveryBoard(e.snapshot));
   if(!eligible.length)return null;
   const other=eligible.filter(e=>e.key!==auto.edgeLast);
   if(other.length)eligible=other;
@@ -3021,21 +3080,23 @@ function restartFromEdge(){
   const before=takeSnapshot();
   // Seed the archive with any still-available same-run history from before
   // this version was installed. Keep the historical high-score slot separate.
-  if(!auto.edgeMemory.length){
+  let entry=chooseEdgeRecovery(before);
+  if(!entry){
     for(const s of [auto.origin,auto.sessionBest,...auto.checkpoints,...auto.history.map(f=>f.state),before])rememberEdgeCheckpoint(s);
+    entry=chooseEdgeRecovery(before);
   }
-  const entry=chooseEdgeRecovery(before);
   if(!entry)return false;
   const keep=strongestAutoSave(...auto.checkpoints);
   if(!preserveTransferBackup(before,keep,readOrdinarySnapshot()))return false;
   const target=entry.snapshot;
+  retainRecoveryCandidates();
   // Set the active save to the selected edge board *before* applying it, so
   // reload/stop cannot immediately jump back to the old higher-scoring trap.
   // The old high score remains independently archived.
   auto.origin=target;auto.sessionBest=target;auto.checkpoints=[target];
   auto.history=[];auto.pending=null;auto.stalled=0;auto.shapeRejections=0;
   auto.restarts++;auto.rewinds++;auto.rotation=auto.restarts;
-  resetEdgeProgress(target);
+  resetEdgeProgress(target,true);
   auto.edgeCooldown=8;auto.edgeLast=entry.key;
   entry.uses++;persistEdgeMemory();
   try{sessionStorage.setItem(AUTO_SESSION_KEY,JSON.stringify(target));}catch(error){auto.storageWarning=true;}
@@ -3049,17 +3110,18 @@ function attemptsForBoard(board){
   const found=auto.attemptsByBoard.get(key);
   if(found){auto.attemptsByBoard.delete(key);auto.attemptsByBoard.set(key,found);return found;}
   const tried=[];
-  if(auto.attemptsByBoard.size>=768)auto.attemptsByBoard.delete(auto.attemptsByBoard.keys().next().value);
+  if(auto.attemptsByBoard.size>=8192)auto.attemptsByBoard.delete(auto.attemptsByBoard.keys().next().value);
   auto.attemptsByBoard.set(key,tried);
   return tried;
 }
 function rewindAuto(){
   const strongest=strongestAutoSave();
-  const highest=strongest?Math.max(...strongest.grid.flat()):0;
+  const highest=Math.max(auto.edgeMax,strongest?Math.max(...strongest.grid.flat()):0);
   while(auto.history.length){
     const frame=auto.history[auto.history.length-1];
-    const near=(!strongest||frame.state.score>=strongest.score-AUTO_MAX_REWIND_SCORE&&Math.max(...frame.state.grid.flat())===highest);
-    if(near&&frame.choices.length&&frame.tried.length<128&&playableSnapshot(frame.state)){
+    const near=(!strongest||frame.state.score>=strongest.score-AUTO_MAX_REWIND_SCORE)&&Math.max(...frame.state.grid.flat())===highest;
+    if(near&&frame.choices.length&&freshRecoveryBoard(frame.state)){
+      frame.auditTrial=null;
       applyAutoSnapshot(frame.state);
       auto.pending=frame;
       auto.rewinds++;
@@ -3072,20 +3134,27 @@ function rewindAuto(){
 }
 
 function restartExploration(){
-  if(restartFromEdge())return;
-  const pick=strongestAutoSave(auto.origin,...auto.checkpoints);
-  if(!pick)throw Error('復元可能な盤面が見つかりません。');
-  // Always restart within the selected run, not from an unrelated high-score archive.
-  // Diversity comes from alternate legal moves and private spawn trials.
+  if(restartFromEdge())return true;
+  const current=takeSnapshot();
+  retainRecoveryCandidates();
+  const candidates=[...auto.recoveryPool.values(),current].filter(s=>Math.max(...s.grid.flat())===auto.edgeMax&&freshRecoveryBoard(s));
+  const unique=[...new Map(candidates.map(s=>[edgeBoardKey(s),s])).values()];
+  const others=unique.filter(s=>edgeBoardKey(s)!==edgeBoardKey(current));
+  const pool=others.length?others:unique;
+  pool.sort((a,b)=>(auto.edgeVisits.get(edgeBoardKey(a))||0)-(auto.edgeVisits.get(edgeBoardKey(b))||0)||compareAuto(b,a));
+  const pick=pool[0];
+  if(!pick)return holdExhaustedRun();
+  if(!preserveTransferBackup(current,strongestAutoSave(...auto.checkpoints),readOrdinarySnapshot()))
+    return holdExhaustedRun('保存領域の保護に失敗しました。');
   auto.restarts++;
-  applyAutoSnapshot(pick);
-  auto.pending=null;
-  auto.history=[];
-  auto.stalled=0;
-  resetEdgeProgress(pick);
-  auto.rewinds++;
-  auto.rotation=auto.restarts;
-  el('message').textContent='AI：最善手を探索中…';
+  auto.origin=pick;auto.sessionBest=pick;auto.checkpoints=[pick];
+  auto.pending=null;auto.history=[];auto.stalled=0;
+  resetEdgeProgress(pick,true);
+  auto.edgeCooldown=8;auto.rewinds++;auto.rotation=auto.restarts;
+  try{sessionStorage.setItem(AUTO_SESSION_KEY,JSON.stringify(pick));}catch(error){auto.storageWarning=true;}
+  if(!sameFormationSnapshot(current,pick))applyAutoSnapshot(pick);
+  el('message').textContent='AI：未探索のルートから再開中…';
+  return true;
 }
 
 function recoverAuto(){
@@ -3095,16 +3164,17 @@ function recoverAuto(){
 }
 
 async function autoStep(){
-  if(!auto.running||auto.paused||autoSearch.busy())return;
+  if(!auto.running||auto.paused||auto.blocked||autoSearch.busy())return;
   const epoch=autoSearch.epoch();
   let retryDelay=0;
   try{
     if(auto.edgeIdle>=AUTO_EDGE_IDLE_LIMIT||auto.stalled>=AUTO_RETRY_INTERVAL){restartExploration();return;}
-    if(over||!hasLegalMove(grid))recoverAuto();
+    if(over||!hasLegalMove(grid)){recoverAuto();if(auto.blocked)return;}
     let frame=auto.pending;
     auto.pending=null;
     if(!frame){
       const state=takeSnapshot();
+      if(auto.exhaustedBoards.has(geniusEngine.loopBoardKey(state.grid))){restartExploration();return;}
       if(repeatedEdgeBoard(state)&&restartFromEdge())return;
       el('autoThinking').textContent='AI：最善手を探索中…';
       const result=await autoSearch.search(state.grid);
@@ -3139,6 +3209,7 @@ async function autoStep(){
       el('autoThinking').textContent=result.forced?'AI：唯一の合法手を即時選択 ／ 大タイル保護':'AI：'+result.depth+' 手先まで比較 ／ '+result.nodes.toLocaleString()+' 探索ノード ／ '+(result.fallback?'互換モード':result.workers+'並列')+' ／ '+(guard.tier===0?'土台固定優先（除外 '+guard.excluded+'手）':'保護緩和・詰み回避')+(result.reviewed?' ／ 深読み済み':'');
     }
     // Animation is a separate frame consumer: never wait for it here.
+    excludeExhaustedSuccessors(frame);
     let trial=frame.auditTrial||geniusEngine.referenceTrial(grid,frame.choices,frame.tried,frame.reference)||geniusEngine.planAutoTrial(grid,frame.choices,frame.tried,frame.variation);
     frame.auditTrial=null;
     if(!trial){
@@ -3150,13 +3221,10 @@ async function autoStep(){
     }
     if(!trial){
       frame.choices=[];
-      // Recover nearby history first. If none exists and this board has already
-      // exhausted every viable outcome, recycle its finite trial set once.
+      rememberExhaustedBoard(frame.state.grid);
       auto.edgeFailures++;
-      if(auto.edgeFailures>=3&&restartFromEdge())return;
-      if(rewindAuto())return;
       if(restartFromEdge())return;
-      frame.tried.length=0;
+      if(rewindAuto())return;
       restartExploration();
       return;
     }
@@ -3181,6 +3249,7 @@ async function autoStep(){
     if(!auto.running||autoSearch.epoch()!==epoch)return;
     auto.errors++;
     try{restartExploration();}catch(recoveryError){}
+    if(auto.blocked)return;
     retryDelay=Math.min(10000,250*Math.pow(2,Math.min(auto.errors,6)));
     autoStatus('エラーから自動復旧・再試行中（'+auto.errors+' 回）');
   }finally{
