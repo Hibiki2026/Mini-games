@@ -41,7 +41,7 @@ select{background:transparent;border:0;padding:3px 0}button[aria-pressed=true]:n
 const CONFIG = Object.freeze({
   colors: {coral:0xd76d57, amber:0xeeb051, jade:0x82aa82, teal:0x4b8582, ink:0x314548, ivory:0xffedc9},
   domino: {width:.32, height:.74, depth:.135, spacing:.296, turnSpacing:.215, max:300},
-  physics: {gravity:-12, friction:.48, restitution:.06, step:1/120, stall:.76, tipVelocity:5.1, pushTorque:.48, contactTorque:.31, rescueTorque:1.2},
+  physics: {gravity:-12, friction:.48, restitution:.06, step:1/120, stall:.76, tipVelocity:5.1, pushTorque:.48, toolTorque:.54, contactTorque:.31, rescueTorque:1.2},
   table: {width:22, depth:17},
   stroke: {pointGap:.073, maxPoints:1400, maxLength:102, minLength:.40},
   crossing: {angle:.30, pathSeparation:1.12, mergeRadius:.62, clearance:.77, relayDelay:.16},
@@ -268,9 +268,8 @@ function createWorkshop(T, C) {
   const hingeBase=new C.Body({mass:0,collisionFilterMask:0});
   world.addBody(hingeBase);
   const dominoShape=new C.Box(new C.Vec3(D.width/2,D.height/2,D.depth/2));
-  const ballShape=new C.Sphere(.12);
   const items=[], machines=[], debris=[], kicks=[];
-  const signals = new Map();
+  const signals = new Map(), transfers = new Map(), toolHits = new Map();
   const camFollow = v();
   let phase='idle', drawn=null, raw=[], drawLength=0, drawId=null, previewDirty=false;
   let started=0, accumulator=0, sim=0, tipped=0, lastTip=0, latest=null, spotlight=null, finalTime=0, cameraTouched=false;
@@ -522,10 +521,6 @@ function createWorkshop(T, C) {
     const body=new C.Body({mass:0,shape:new C.Cylinder(.29*footprint,.34*footprint,baseHeight,16),
       position:new C.Vec3(p.x,baseHeight/2,p.z),collisionFilterGroup:4,collisionFilterMask:2});
     world.addBody(body);
-    if (mechanism.actor) {
-      mechanism.actuator=new C.Body({type:C.Body.KINEMATIC,shape:ballShape,collisionFilterGroup:4,collisionFilterMask:0});
-      world.addBody(mechanism.actuator);
-    }
     const machine={kind,parent,legs,rings,clearance,...mechanism,begun:Infinity,relayAt:Infinity,firstOutput:null,sent:false,outputs:new Set()};
     machines.push(machine);
     return machine;
@@ -602,6 +597,9 @@ function createWorkshop(T, C) {
         if(!signals.has(before))signals.set(before,[]);
         signals.get(before).push({machine,after});
         machine.outputs.add(after);
+        // A receiver is released by its tool, even when another branch falls beside it.
+        after.outputTool ??= machine;
+        after.body.collisionFilterMask=1;
       }
     }
     const route=track.points.slice(0,Math.ceil(items.at(-1).s/track.total*(track.points.length-1))+1);
@@ -622,7 +620,7 @@ function createWorkshop(T, C) {
   function clearRun() {
     for(const constraint of [...world.constraints])world.removeConstraint(constraint);
     for(const body of [...world.bodies])if(body!==ground && body!==hingeBase)world.removeBody(body);
-    items.length=0;machines.length=0;debris.length=0;kicks.length=0;signals.clear();impacts.clear();
+    items.length=0;machines.length=0;debris.length=0;kicks.length=0;signals.clear();impacts.clear();transfers.clear();toolHits.clear();
     clearGroup(field);clearGroup(preview);
     phase='idle';accumulator=0;sim=0;lastTip=0;tipped=0;latest=null;spotlight=null;assisted=0;following=false;
     lamp.color.copy(daylight);
@@ -725,13 +723,69 @@ function createWorkshop(T, C) {
       world.addBody(item.body);
       item.body.sleep();
       item.body.addEventListener('collide',event=>{
+        if(item.tipped)return;
+        const transfer=transfers.get(event.body);
+        if(transfer?.item===item) {
+          if(!transfer.hit)toolHits.set(item,transfer);
+          transfer.hit=true;
+          return;
+        }
         const previous=items[index-1];
-        if(item.tipped || !previous || event.body!==previous.body || (!previous.hinge && !previous.tipped))return;
+        if(!previous || event.body!==previous.body || (!previous.hinge && !previous.tipped))return;
         if(Math.abs(event.contact.getImpactVelocityAlongNormal())>.055)impacts.add(item);
       });
     }
     following=cameraAuto && mode==='draw';
     launch(items[0]);
+  }
+  function sendFromTool(machine,item,retry=false) {
+    if(item.tipped)return;
+    item.outputTool=machine;
+    item.body.collisionFilterMask=5;
+    item.pressed=sim;
+    const actor=machine.actor;
+    const color=machine.kind==='wheel'?teal:machine.kind==='confetti'?coral:gold;
+    const mesh=actor || sphere(field,color,0,0,0,.108);
+    const arm=actor?null:box(field,brass,0,0,0,.085,1,.085);
+    const anchor=machine.parent.localToWorld(v(0,.28,0));
+    const origin=actor?(machine.releasePoint ??= actor.getWorldPosition(v())).clone():anchor.clone();
+    const radius=actor ? .15 : .108;
+    const destination=v(item.body.position.x,actor ? .34 : .46,item.body.position.z);
+    const approach=destination.clone().addScaledVector(item.dir,-(radius+D.depth/2+.19));
+    destination.addScaledVector(item.dir,-(radius+D.depth/2-.032));
+    const side=v(item.dir.z,0,-item.dir.x);
+    const exit=actor?destination.clone().addScaledVector(side,.36).addScaledVector(item.dir,-.22):anchor;
+    if(actor)exit.y=radius;
+    const shape=machine.kind==='belt'?new C.Box(new C.Vec3(.14,.12,.13)):new C.Sphere(radius);
+    const body=new C.Body({type:C.Body.KINEMATIC,shape,collisionFilterGroup:4,collisionFilterMask:0,
+      position:new C.Vec3(origin.x,origin.y,origin.z)});
+    body.quaternion.setFromEuler(0,item.rotation,0);
+    world.addBody(body);
+    transfers.set(body,{machine,item,mesh,arm,anchor,origin,approach,destination,exit,start:sim,retry,hit:false});
+  }
+  function updateTransfers() {
+    for(const [body,transfer] of transfers) {
+      const {machine,item,mesh,arm,anchor,origin,approach,destination,exit,start}=transfer;
+      const t=clamp((sim-start)/(machine.actor ? .52 : .41),0,1);
+      const next=v();
+      if(t<.53)next.copy(origin).lerp(approach,t/.53);
+      else if(t<.77)next.copy(approach).lerp(destination,(t-.53)/.24);
+      else next.copy(destination).lerp(exit,(t-.77)/.23);
+      body.collisionFilterMask=!item.tipped && t>=.46 && t<=.82?2:0;
+      body.velocity.set((next.x-body.position.x)/P.step,(next.y-body.position.y)/P.step,(next.z-body.position.z)/P.step);
+      if(machine.actor)mesh.position.copy(mesh.parent.worldToLocal(next.clone()));
+      else {
+        mesh.position.copy(next);
+        const link=next.clone().sub(anchor);
+        arm.position.copy(anchor).addScaledVector(link,.5);
+        if(link.lengthSq()>.00001)arm.quaternion.setFromUnitVectors(UP,link.clone().normalize());
+        arm.scale.y=link.length();
+      }
+      if(t<1)continue;
+      world.removeBody(body);
+      transfers.delete(body);
+      if(arm){field.remove(arm);field.remove(mesh);}
+    }
   }
   function updateMachines() {
     for(const m of machines) {
@@ -745,21 +799,14 @@ function createWorkshop(T, C) {
       if(m.sent)continue;
       const t=clamp((sim-m.begun)/m.duration,0,1);
       m.animate(t);
-      if(m.actuator) {
-        const position=m.actor.getWorldPosition(v());
-        m.actuator.position.set(position.x,position.y,position.z);
-        m.actuator.aabbNeedsUpdate=true;
-      }
       if(t<1)continue;
       if(m.kind==='cross' && !Number.isFinite(m.relayAt)) {
-        launch(m.firstOutput,true);
+        sendFromTool(m,m.firstOutput);
         m.relayAt=sim+crossing.relayDelay;
       }
       if(m.kind==='cross' && sim<m.relayAt)continue;
       m.sent=true;
-      const output=m.firstOutput.p;
-      if(!reducedMotion)particles(v(output.x,.16,output.z),true,9);
-      for(const item of m.outputs)if(m.kind!=='cross' || item!==m.firstOutput)launch(item,true);
+      for(const item of m.outputs)if(m.kind!=='cross' || item!==m.firstOutput)sendFromTool(m,item);
     }
     for(let i=kicks.length-1;i>=0;i--) {
       const k=kicks[i],t=(sim-k.start)/.34;
@@ -773,7 +820,8 @@ function createWorkshop(T, C) {
   function checkTiles() {
     for(let i=0;i<items.length;i++) {
       const item=items[i];
-      if(item.body.sleepState===C.Body.SLEEPING && !item.hinge && !impacts.has(item))continue;
+      const toolHit=toolHits.get(item);
+      if(item.body.sleepState===C.Body.SLEEPING && !item.hinge && !impacts.has(item) && !toolHit)continue;
       item.body.quaternion.vmult(cannonUp,bodyUp);
       if(item.tipped) {
         if(item.hinge && (bodyUp.y<.27 || sim-item.fellAt>.5)) {
@@ -782,7 +830,12 @@ function createWorkshop(T, C) {
         }
         continue;
       }
-      if(impacts.has(item) && !item.hinge)driveTile(item,P.contactTorque);
+      if(toolHit) {
+        toolHits.delete(item);
+        item.body.collisionFilterMask=7;
+        driveTile(item,toolHit.retry?P.rescueTorque:P.toolTorque);
+        if(!reducedMotion)particles(v(item.p.x,.33,item.p.z),true,9);
+      } else if(impacts.has(item) && !item.hinge)driveTile(item,P.contactTorque);
       if(bodyUp.y>.76 && item.body.position.y>D.height*.27)continue;
       item.tipped=true;item.fellAt=sim;tipped++;lastTip=sim;latest=item;
       if(impacts.has(item) || sim-item.pressed<.42)clickSound(i);
@@ -802,7 +855,8 @@ function createWorkshop(T, C) {
         }
       }
     }
-    if(tipped===items.length && machines.every(m=>!Number.isFinite(m.begun)||m.sent)) {
+    const toolsMoving=transfers.size>0 || machines.some(m=>Number.isFinite(m.begun)&&!m.sent);
+    if(tipped===items.length && !toolsMoving) {
       phase='finished';finalTime=sim;
       latest=items.at(-1);
       particles(v(latest.body.position.x,.23,latest.body.position.z),true);
@@ -810,18 +864,25 @@ function createWorkshop(T, C) {
       show('完走！',items.length+'個のドミノを倒したよ'+(assisted?' · 補助 '+assisted+'回':''));
       return;
     }
-    if(sim-lastTip>P.stall && machines.every(m=>!Number.isFinite(m.begun)||m.sent)) {
+    if(sim-lastTip>P.stall && !toolsMoving) {
       const stalled=items.find(item=>!item.tipped && sim-item.pressed>.60);
       if(stalled) {
-        launch(stalled,true);
+        if(stalled.outputTool) {
+          sendFromTool(stalled.outputTool,stalled,true);
+          machineSound(stalled.outputTool);
+          show(stalled.outputTool.name+' でもう一押し');
+        } else {
+          launch(stalled,true);
+          show('押しパーツで再スタート','このまま連鎖を続けるよ。');
+        }
         assisted++;lastTip=sim;
-        show('押しパーツで再スタート','このまま連鎖を続けるよ。');
       }
     }
   }
   function fixedStep() {
     sim+=P.step;
     updateMachines();
+    updateTransfers();
     world.step(P.step);
     if(phase==='running')checkTiles();
     else for(const item of items)if(item.hinge){world.removeConstraint(item.hinge);item.hinge=null;}
@@ -856,7 +917,7 @@ function createWorkshop(T, C) {
         desiredTarget.multiplyScalar(.8);
         desiredScale=lerp(desiredScale,1,.22);
       } else {
-        const active=phase==='running' && spotlight && sim-spotlight.begun<spotlight.duration;
+        const active=phase==='running' && spotlight && sim-spotlight.begun<spotlight.duration+.50;
         camFollow.copy(active?spotlight.parent.position:latest.p);
         desiredTarget.lerp(camFollow,.07);
         desiredScale=lerp(desiredScale,Math.min(2.9,baseHalf/(active?3.35:3.85)),.045);
