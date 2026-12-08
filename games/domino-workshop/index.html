@@ -44,8 +44,8 @@ const CONFIG = Object.freeze({
   physics: {gravity:-12, friction:.48, restitution:.06, step:1/120, stall:.76, tipVelocity:5.1, pushTorque:.48, contactTorque:.31, rescueTorque:1.2},
   table: {width:22, depth:17},
   stroke: {pointGap:.073, maxPoints:1400, maxLength:102, minLength:.40},
-  crossing: {angle:.30, pathSeparation:1.12, mergeRadius:.62, clearance:.38, relayDelay:.16},
-  gadgets: {min:12, max:20, weights:{jump:1, marble:1, seesaw:1, fork:1, helix:1, belt:1, wheel:1, confetti:1}},
+  crossing: {angle:.30, pathSeparation:1.12, mergeRadius:.62, clearance:.77, relayDelay:.16},
+  gadgets: {min:12, max:20, clearance:.84, widthScale:1.48, heightScale:1.83, weights:{jump:1, marble:1, seesaw:1, fork:1, helix:1, belt:1, wheel:1, confetti:1}},
   modules: [
     'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js',
     'https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js'
@@ -66,7 +66,7 @@ try {
 }
 
 function createWorkshop(T, C) {
-  const {colors, domino: D, physics: P, table, stroke, crossing} = CONFIG;
+  const {colors, domino: D, physics: P, table, stroke, crossing, gadgets: G} = CONFIG;
   const PI = Math.PI, UP = new T.Vector3(0,1,0), swatches = Object.values(colors);
   const v = (x=0,y=0,z=0) => new T.Vector3(x,y,z);
   const lerp = T.MathUtils.lerp, clamp = T.MathUtils.clamp;
@@ -273,7 +273,7 @@ function createWorkshop(T, C) {
   const signals = new Map();
   const camFollow = v();
   let phase='idle', drawn=null, raw=[], drawLength=0, drawId=null, previewDirty=false;
-  let started=0, accumulator=0, sim=0, tipped=0, lastTip=0, latest=null, finalTime=0, cameraTouched=false;
+  let started=0, accumulator=0, sim=0, tipped=0, lastTip=0, latest=null, spotlight=null, finalTime=0, cameraTouched=false;
   let assisted=0, capped=false, speed=1, following=false;
   let railLimit=false;
   const impacts = new Set();
@@ -373,36 +373,61 @@ function createWorkshop(T, C) {
     tube(parent,points,r,material,35);
   }
   // Each builder pairs its moving parts with an actuator and defines the movement from input to output.
+  const signalGeometry=new T.TorusGeometry(1,.036,8,36);
+  const signalGold=new T.MeshBasicMaterial({color:0xffdb83,transparent:true,opacity:.70,depthWrite:false});
+  const signalIvory=new T.MeshBasicMaterial({color:0xfff3c9,transparent:true,opacity:.54,depthWrite:false});
+  const brass=new T.MeshStandardMaterial({color:0xe7a946,metalness:.46,roughness:.36});
+  function cog(parent,y,radius,teeth) {
+    const gear=new T.Group();gear.position.y=y;parent.add(gear);
+    disc(gear,brass,0,0,0,radius,.075);
+    for(let i=0;i<teeth;i++){
+      const tooth=new T.Group();tooth.rotation.y=2*PI*i/teeth;gear.add(tooth);
+      box(tooth,brass,0,0,radius,.060,.062,.070);
+    }
+    return gear;
+  }
   const gadgets = {
     cross(parent) {
       bracket(parent);
-      disc(parent,teal,0,.3,0,.12,.36);
-      const rotor=new T.Group();rotor.position.y=.48;parent.add(rotor);
+      disc(parent,ink,0,.30,0,.15,.31);
+      const drive=cog(parent,.35,.245,12);
+      disc(parent,teal,0,.53,0,.105,.46);
+      const rotor=new T.Group();rotor.position.y=.74;parent.add(rotor);
       for(let i=0;i<4;i++) {
         const blade=new T.Group();blade.rotation.y=i*PI/2;rotor.add(blade);
-        box(blade,paints[i],0,0,.235,.19,.085,.37);
-        sphere(blade,ivory,0,0,.39,.062);
+        box(blade,paints[i],0,0,.245,.18,.075,.38);
+        const paddle=box(blade,paints[i],.025,.012,.352,.29,.065,.21);
+        paddle.rotation.y=.30;
+        box(blade,ivory,.018,.057,.366,.134,.015,.050);
+        sphere(blade,gold,0,.025,.46,.057);
       }
-      disc(rotor,gold,0,.06,0,.13,.1);
+      disc(rotor,brass,0,.07,0,.135,.123);
+      sphere(rotor,ivory,0,.151,0,.059);
       const ring=torus(parent,gold,0,.164,0,.335);ring.rotation.x=PI/2;
-      return {name:'風車ハブ',duration:.48,animate(t){rotor.rotation.y=t*1.5*PI;}};
+      return {name:'風車ハブ',duration:.74,animate(t){
+        const spin=1-Math.pow(1-t,2);
+        rotor.rotation.y=spin*4*PI;
+        drive.rotation.y=-spin*7*PI;
+      }};
     },
     jump(parent) {
       bracket(parent);
       const ramp=box(parent,coral,0,.22,-.07,.38,.11,.68);ramp.rotation.x=-.47;
       for(const x of [-.205,.205])box(parent,ivory,x,.23,-.07,.035,.13,.66).rotation.x=-.47;
-      const ball=sphere(parent,gold,0,.34,-.36,.108);
-      return {name:'ぴょんとジャンプ台',duration:.66,actor:ball,animate(t){
-        ball.position.set(0,.34+.77*Math.sin(t*PI),lerp(-.36,.61,t));
+      const ball=sphere(parent,gold,0,.34,-.36,.14);
+      return {name:'ぴょんとジャンプ台',duration:.80,actor:ball,animate(t){
+        ball.position.set(0,.34+1.04*Math.sin(t*PI),lerp(-.36,.61,t));
       }};
     },
     marble(parent) {
       bracket(parent);
       for(const x of [-.13,.13])box(parent,teal,x,.5,-.17,.062,.78,.17);
-      box(parent,gold,0,.89,-.16,.35,.09,.32);
+      box(parent,gold,0,.90,-.16,.39,.09,.35);
+      disc(parent,ivory,0,.833,-.16,.20,.090);
+      for(const x of [-.17,.17])box(parent,ivory,x,.59,-.14,.035,.51,.045);
       const rails=[v(0,.72,-.19),v(0,.62,-.03),v(0,.36,.18),v(0,.2,.45)];
       for(const x of [-.12,.12])wire(parent,rails.map(p=>p.clone().add(v(x))),jade);
-      const ball=sphere(parent,coral,0,.80,-.19,.116);
+      const ball=sphere(parent,coral,0,.80,-.19,.145);
       return {name:'ビー玉ポスト',duration:.62,actor:ball,animate(t){
         ball.position.set(0,lerp(.80,.15,t*t),lerp(-.19,.53,t));
       }};
@@ -461,13 +486,15 @@ function createWorkshop(T, C) {
       bracket(parent);
       for(const x of [-.19,.19])box(parent,coral,x,.29,0,.07,.34,.19);
       const wheel=new T.Group();wheel.position.y=.46;parent.add(wheel);
-      const ring=torus(wheel,teal,0,0,0,.31,.054);ring.rotation.y=PI/2;
+      for(const x of [-.14,.14]){
+        const ring=torus(wheel,teal,x,0,0,.31,.046);ring.rotation.y=PI/2;
+      }
       for(let i=0;i<8;i++){
         const blade=new T.Group();blade.rotation.x=i*PI/4;wheel.add(blade);
         box(blade,i%2?jade:teal,0,.25,0,.29,.18,.062);
       }
       sphere(wheel,gold,0,0,0,.11);
-      return {name:'こま回し水車',duration:.61,animate(t){wheel.rotation.x=t*2.65*PI;}};
+      return {name:'こま回し水車',duration:.76,animate(t){wheel.rotation.x=(1-(1-t)**2)*4*PI;}};
     },
     confetti(parent) {
       bracket(parent);
@@ -477,24 +504,42 @@ function createWorkshop(T, C) {
       return {name:'紙吹雪ポン',duration:.48,confetti:true,animate(t){cap.position.y=.4+Math.sin(t*PI)*.27;spring.position.y=cap.position.y-.062;}};
     }
   };
-  function makeMachine(kind,p,rotation,legs) {
-    const parent=new T.Group();parent.position.copy(p);parent.rotation.y=rotation;field.add(parent);
+  function makeMachine(kind,p,rotation,legs,footprint) {
+    const parent=new T.Group();parent.position.copy(p);parent.rotation.y=rotation;
+    parent.scale.set(footprint,G.heightScale,footprint);
+    field.add(parent);
     const mechanism=gadgets[kind](parent);
-    const body=new C.Body({mass:0,shape:new C.Cylinder(.28,.34,.12,16),
-      position:new C.Vec3(p.x,.06,p.z),collisionFilterGroup:4,collisionFilterMask:2});
+    const rings=[signalGold,signalIvory].map(material=>{
+      const ring=shape(field,signalGeometry,material,p.x,.026,p.z);
+      ring.rotation.x=-PI/2;
+      ring.castShadow=false;
+      ring.receiveShadow=false;
+      ring.visible=false;
+      return ring;
+    });
+    const clearance=(kind==='cross'?crossing.clearance:G.clearance)*footprint/G.widthScale;
+    const baseHeight=.094*G.heightScale;
+    const body=new C.Body({mass:0,shape:new C.Cylinder(.29*footprint,.34*footprint,baseHeight,16),
+      position:new C.Vec3(p.x,baseHeight/2,p.z),collisionFilterGroup:4,collisionFilterMask:2});
     world.addBody(body);
     if (mechanism.actor) {
       mechanism.actuator=new C.Body({type:C.Body.KINEMATIC,shape:ballShape,collisionFilterGroup:4,collisionFilterMask:0});
       world.addBody(mechanism.actuator);
     }
-    const machine={kind,parent,legs,...mechanism,begun:Infinity,relayAt:Infinity,firstOutput:null,sent:false,outputs:new Set()};
+    const machine={kind,parent,legs,rings,clearance,...mechanism,begun:Infinity,relayAt:Infinity,firstOutput:null,sent:false,outputs:new Set()};
     machines.push(machine);
     return machine;
   }
   function scheduleMachines(track,positions) {
-    for(const cross of findCrossings(track)) {
-      const legs=cross.legs.filter(s=>s<positions.at(-1).s-.12);
-      if(legs.length>=2)makeMachine('cross',cross.p,0,legs);
+    const crosses=findCrossings(track);
+    const end=positions.at(-1);
+    for(const cross of crosses) {
+      const legs=cross.legs.filter(s=>s<end.s-.12);
+      if(legs.length<2)continue;
+      // Keep the wider pedestal clear of the start, finish and neighboring hubs.
+      const room=Math.min(cross.p.distanceTo(positions[0].p),cross.p.distanceTo(end.p),
+        ...crosses.filter(other=>other!==cross).map(other=>other.p.distanceTo(cross.p)));
+      makeMachine('cross',cross.p,0,legs,clamp((room-.10)/.91,.88,G.widthScale));
     }
     const random=randomSeed(positions.length*63+machines.length*29);
     const interval=()=>CONFIG.gadgets.min+Math.floor(random()*(1+CONFIG.gadgets.max-CONFIG.gadgets.min));
@@ -502,14 +547,14 @@ function createWorkshop(T, C) {
     let prev='';
     for(let i=interval();i<positions.length-3;i+=interval()) {
       const spot=positions[i];
-      if(machines.some(m=>m.parent.position.distanceToSquared(spot.p)<1.25**2 || m.legs.some(s=>Math.abs(s-spot.s)<1)))continue;
+      if(machines.some(m=>m.parent.position.distanceToSquared(spot.p)<1.65**2 || m.legs.some(s=>Math.abs(s-spot.s)<1.43)))continue;
       // Keep room around the mechanism, including for nearby parallel parts of the same stroke.
-      if(positions.some(other=>Math.abs(other.s-spot.s)>1.15 && spot.p.distanceToSquared(other.p)<.65**2))continue;
+      if(positions.some(other=>Math.abs(other.s-spot.s)>1.38 && spot.p.distanceToSquared(other.p)<.86**2))continue;
       const choices=eligible.filter(([key])=>key!==prev);
       let draw=random()*choices.reduce((sum,[,weight])=>sum+weight,0);
       const [kind]=choices.find(([,weight])=>(draw-=weight)<0) || choices.at(-1);
       prev=kind;
-      makeMachine(kind,spot.p,spot.rotation,[spot.s]);
+      makeMachine(kind,spot.p,spot.rotation,[spot.s],G.widthScale);
     }
   }
 
@@ -521,7 +566,7 @@ function createWorkshop(T, C) {
     }
     clearRun();
     scheduleMachines(track,positions);
-    const mask=machines.flatMap(machine=>machine.legs.map(s=>({s,r:machine.kind==='cross'?crossing.clearance:.52})));
+    const mask=machines.flatMap(machine=>machine.legs.map(s=>({s,r:machine.clearance})));
     const occupied=new Map();
     for(let i=0;i<positions.length;i++) {
       const spot=positions[i];
@@ -579,7 +624,7 @@ function createWorkshop(T, C) {
     for(const body of [...world.bodies])if(body!==ground && body!==hingeBase)world.removeBody(body);
     items.length=0;machines.length=0;debris.length=0;kicks.length=0;signals.clear();impacts.clear();
     clearGroup(field);clearGroup(preview);
-    phase='idle';accumulator=0;sim=0;lastTip=0;tipped=0;latest=null;assisted=0;following=false;
+    phase='idle';accumulator=0;sim=0;lastTip=0;tipped=0;latest=null;spotlight=null;assisted=0;following=false;
     lamp.color.copy(daylight);
     setCounts();
   }
@@ -622,12 +667,12 @@ function createWorkshop(T, C) {
     if(machine.actor)for(let i=0;i<6;i++)tone(270+i*18,.054,.08,i*.068,'triangle',175+i*24);
     tone(machine.kind==='cross'?515:360,.165,.18,0,'triangle',720);
     tone(870,.13,.14,.22,'sine',600);
+    tone(142,.23,.22,0,'triangle',68);
   }
   function finishSound() {
     [523,659,784,1047,1319].forEach((note,i)=>tone(note,.48,.25,i*.12,'triangle'));
   }
-  function particles(p,burst=false) {
-    const amount=burst?(reducedMotion?23:92):3;
+  function particles(p,burst=false,amount=burst?(reducedMotion?23:92):3) {
     for(let i=0;i<amount && debris.length<180;i++) {
       const mesh=burst?box(field,sparkMaterial[i%swatches.length],p.x,p.y+.12,p.z,.062,.036,.094):
         sphere(field,dustMat,p.x,p.y+.036,p.z,.022+i*.006);
@@ -690,7 +735,14 @@ function createWorkshop(T, C) {
   }
   function updateMachines() {
     for(const m of machines) {
-      if(m.sent || !Number.isFinite(m.begun))continue;
+      if(!Number.isFinite(m.begun))continue;
+      const elapsed=sim-m.begun;
+      for(const [index,ring] of m.rings.entries()){
+        const progress=(elapsed-index*.12)/.48;
+        ring.visible=!reducedMotion && progress>=0 && progress<1;
+        if(ring.visible)ring.scale.setScalar(lerp(.54,1.55,progress));
+      }
+      if(m.sent)continue;
       const t=clamp((sim-m.begun)/m.duration,0,1);
       m.animate(t);
       if(m.actuator) {
@@ -705,6 +757,8 @@ function createWorkshop(T, C) {
       }
       if(m.kind==='cross' && sim<m.relayAt)continue;
       m.sent=true;
+      const output=m.firstOutput.p;
+      if(!reducedMotion)particles(v(output.x,.16,output.z),true,9);
       for(const item of m.outputs)if(m.kind!=='cross' || item!==m.firstOutput)launch(item,true);
     }
     for(let i=kicks.length-1;i>=0;i--) {
@@ -738,9 +792,14 @@ function createWorkshop(T, C) {
         if(Number.isFinite(machine.begun))continue;
         machine.begun=sim;
         machine.firstOutput=after;
+        spotlight=machine;
         show(machine.name+' 作動！');
         machineSound(machine);
-        if(machine.confetti)particles(v(machine.parent.position.x,.4,machine.parent.position.z),true);
+        if(machine.confetti || !reducedMotion) {
+          const {x,z}=machine.parent.position;
+          particles(v(x,machine.confetti?.90:.50,z),true,
+            machine.confetti?(reducedMotion?23:92):machine.kind==='cross'?26:15);
+        }
       }
     }
     if(tipped===items.length && machines.every(m=>!Number.isFinite(m.begun)||m.sent)) {
@@ -797,9 +856,10 @@ function createWorkshop(T, C) {
         desiredTarget.multiplyScalar(.8);
         desiredScale=lerp(desiredScale,1,.22);
       } else {
-        camFollow.copy(latest.p);
+        const active=phase==='running' && spotlight && sim-spotlight.begun<spotlight.duration;
+        camFollow.copy(active?spotlight.parent.position:latest.p);
         desiredTarget.lerp(camFollow,.07);
-        desiredScale=lerp(desiredScale,Math.min(2.9,baseHalf/3.85),.045);
+        desiredScale=lerp(desiredScale,Math.min(2.9,baseHalf/(active?3.35:3.85)),.045);
       }
     }
     target.lerp(desiredTarget,1-Math.exp(-dt*7));
