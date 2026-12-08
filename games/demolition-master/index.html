@@ -85,7 +85,7 @@ function seededRandom(seed){
 }
 // Keep the original tool IDs; the new catalog extends the existing save.
 const TOOLS=[['🔨 ハンマー',0,1.5,1],['🌀 電動ドリル',350,2.7,1.1],['💣 衝突爆弾',1200,1,3],['🧲 粘着リモコン爆弾',2300,1,3],['🚜 小型ショベル',2500,6,2],['🏗️ 大型ショベル',6500,10,2.4],['🦾 油圧クラッシャー',11000,16,3],['⚫ 解体鉄球',21000,50,3.5],
- ['🔨 大ハンマー',2800],['🪓 解体斧',5300],['⛏️ コンクリートピック',9800],['🌀 ハイパワードリル',15000],['🛠️ 電動ハツリ機',26000],['⚙️ ダイヤモンドカッター',42000],['🔧 油圧手持ち破砕機',65000],['🔶 超硬ブレーカー',100000],['🟠 広範囲衝撃球',32000],['🟦 精密リモートパック',45000],['🟣 高出力衝撃球',82000],['🟩 大型リモートパック',120000],['💥 大型解体パルス・投擲',18000],['💥 大型解体パルス・設置',22000],['☀️ 原爆級パルス・投擲（架空）',78000],['☀️ 原爆級パルス・設置（架空）',95000],['🌟 水爆級パルス・投擲（架空）',240000],['🌟 水爆級パルス・設置（架空）',290000],['🔨 油圧ブレーカー車',18000],['⚙️ 回転式コンクリートカッター',34000],['🦾 大型鉄骨切断機',52000],['🚜 大型ブルドーザー',68000]];
+ ['🔨 大ハンマー',2800],['🪓 解体斧',5300],['⛏️ コンクリートピック',9800],['🌀 ハイパワードリル',15000],['🛠️ 電動ハツリ機',26000],['⚙️ ダイヤモンドカッター',42000],['🔧 油圧手持ち破砕機',65000],['🔶 超硬ブレーカー',100000],['🟠 広範囲衝撃球',32000],['🟦 精密リモートパック',45000],['🟣 高出力衝撃球',82000],['🟩 大型リモートパック',120000],['💥 大型解体パルス・投擲',18000],['💥 大型解体パルス・設置',22000],['☀️ 原爆級パルス・投擲（架空）',78000],['☀️ 原爆級パルス・設置（架空）',95000],['🌟 水爆級パルス・投擲（架空）',240000],['🌟 水爆級パルス・設置（架空）',290000],['🔨 油圧ブレーカー車',18000],['⚙️ 回転式コンクリートカッター',34000],['🦾 大型鉄骨切断機',52000],['🚜 大型ブルドーザー',68000],['🛣️ 路面切削・剥離機',42000]];
 const HAND_TOOLS={};
 for(const [id,gate,rate,cut,depth,power,hold,material,mult,desc] of [
  [0,0,.17,.32,.25,1.05,false,'',1,'狭い場所を正確に叩く'],[1,0,.075,.30,.38,1.1,true,'',1,'長押しで連続穴あけ'],
@@ -103,10 +103,10 @@ for(const [id,gate,sticky,radius,power,tier,color,light,desc] of [
  [22,35,false,0,1,2,0xcb513c,0xffdf89,'大規模な架空の解体効果'],[23,35,true,0,1,2,0xa84b64,0xffdf89,'大規模な架空の解体効果'],
  [24,60,false,0,1,3,0xd7e0e5,0x81e5ff,'最上級の架空の解体効果'],[25,60,true,0,1,3,0x7482b5,0xd6f4ff,'最上級の架空の解体効果']
 ])BOMB_TOOLS[id]={gate,sticky,radius,power,tier,single:tier>0,color,light,desc};
-const handTool=id=>HAND_TOOLS[id]||null,bombTool=id=>BOMB_TOOLS[id]||null,machineTool=id=>(id>=4&&id<=7)||(id>=26&&id<=29);
+const handTool=id=>HAND_TOOLS[id]||null,bombTool=id=>BOMB_TOOLS[id]||null,machineTool=id=>(id>=4&&id<=7)||(id>=26&&id<=30);
 let adminMode=false,adminBackup=null;
 const stockOf=id=>Math.max(0,Math.floor(Number(save.stock?.[id])||0));
-const gateOf=id=>handTool(id)?.gate??bombTool(id)?.gate??({26:8,27:15,28:23,29:30}[id]??0);
+const gateOf=id=>handTool(id)?.gate??bombTool(id)?.gate??({26:8,27:15,28:23,29:30,30:18}[id]??0);
 let toolCategory='all';
 const $=id=>document.getElementById(id);const view=$('view');
 const demoTutor=window.WorkshopTutorial?.register({id:"demolition-master",title:"はじめての解体",mount:"#demolition-tutorial",steps:[
@@ -1416,7 +1416,7 @@ function shopBombIcon(i){
 }
 function selectTool(i){
  if(practiceReturn||!TOOLS[i]||!ownsTool(i))return false;
- if(worker.active&&bombTool(i)&&i>=22){toast("この道具は自由視点で使用してね");return false}
+ 
  if(handTool(i))worker.handTool=i;
  save.tool=i;held=false;refreshTools();updateHud();
  const hand=handTool(i),bomb=bombTool(i);
@@ -1786,7 +1786,7 @@ function castAt(clientX,clientY){
 }
 function throwBomb(x,y){
  const id=save.tool,spec=bombTool(id);
- if(!spec||worker.active&&id>=22)return false;
+ if(!spec)return false;
  if(spec.single&&!adminMode&&stockOf(id)<1){toast('所持数が0個です。道具ショップで1個購入してね');return false}
  if(!spec.sticky&&projectiles.filter(b=>!b.sticky).length>=8){toast('飛行中の衝突爆弾が多すぎる！');return false}
  const rect=renderer.domElement.getBoundingClientRect();
@@ -2128,8 +2128,8 @@ function removeMachine(){
 function newMachine(mode){
  const root=new THREE.Group(),upper=new THREE.Group(),boom=new THREE.Group(),tip=new THREE.Object3D(),head=new THREE.Group(),mats=new Map();
  const heavy=mode===7,scale=mode===4?.84:mode===5?1.18:mode===6?1.08:1.30;
- const baseLength=heavy?7.5:mode===4?3.2:mode===29?2.6:mode===28?6.5:5.1;
- const m={mode,root,upper,boom,tip,head,mats,baseLength,boomLength:baseLength,rope:heavy?2.7:0,yaw:Math.PI,slew:0,elev:.66,side:0,toolY:0,thrust:0,driveSpeed:0,ballPos:new THREE.Vector3(),ballVel:new THREE.Vector3(),lastAnchor:null,cooldowns:new Map(),lastHead:null,radius:heavy?.69:mode===29?1.25:mode===28?.85:mode===4?.42:.60};
+ const baseLength=heavy?7.5:mode===4?3.2:mode===30?2.8:mode===29?2.6:mode===28?6.5:5.1;
+ const m={mode,root,upper,boom,tip,head,mats,baseLength,boomLength:baseLength,rope:heavy?2.7:0,yaw:Math.PI,slew:0,elev:.66,side:0,toolY:0,thrust:0,driveSpeed:0,ballPos:new THREE.Vector3(),ballVel:new THREE.Vector3(),lastAnchor:null,cooldowns:new Map(),lastHead:null,radius:heavy?.69:mode===30?.92:mode===29?1.25:mode===28?.85:mode===4?.42:.60};
  const mat=(color,metal=.35)=>{if(!mats.has(color))mats.set(color,new THREE.MeshStandardMaterial({color,roughness:.54,metalness:metal}));return mats.get(color)};
  const paint=mode===26?0xd98037:mode===27?0x3f9aa6:mode===28?0xb35745:mode===29?0xd5b53b:mode===6?0xda8542:mode===5?0xe3bd42:0xe1a32e,frameColor=0x4c5356,dark=0x2a3032,glass=0x86bacd;
  function block(parent,x,y,z,w,h,d,color,geo=GEO){const a=new THREE.Mesh(geo,mat(color));a.position.set(x,y,z);a.scale.set(w,h,d);a.castShadow=true;a.receiveShadow=true;parent.add(a);return a}
@@ -2189,6 +2189,8 @@ function newMachine(mode){
  }else if(mode===27){
   block(head,0,0,0,.60,.54,.75,paint);const disc=block(head,0,0,.48,1.28,.14,1.28,frameColor,machineCylinder);disc.rotation.z=Math.PI/2;m.cutter=disc;
   for(let j=0;j<12;j++){const q=j*Math.PI/6;const tooth=block(head,0,Math.sin(q)*.63,.48+Math.cos(q)*.63,.19,.15,.15,0xaab6bc);tooth.rotation.x=q;}
+ }else if(mode===30){
+  block(head,0,-.22,0,1.85,.38,.95,paint);const drum=block(head,0,-.46,.12,.78,1.7,.78,frameColor,machineCylinder);drum.rotation.z=Math.PI/2;m.cutter=drum;for(let j=0;j<7;j++)for(let k=0;k<6;k++){const q=k*Math.PI/3;block(head,(j-3)*.24,-.46+Math.sin(q)*.40,.12+Math.cos(q)*.40,.12,.14,.14,0xaab6bc)}
  }else if(mode===29){
   block(head,0,-.30,.12,2.9,.92,.25,paint);block(head,0,-.76,.24,3.0,.16,.40,frameColor);for(const side of [-1,1])block(head,side*1.40,-.28,-.10,.16,.86,.68,paint);
  }else if(mode===6||mode===28){
@@ -2302,7 +2304,7 @@ function canDrive(m,pos){
 }
 function ramChassis(m,hits,direction,strength){
  if(!hits.length||strength<.13)return 0;
- const time=simulationTime,cut=m.mode===4?.32:m.mode===5?.45:m.mode===6?.43:.49;
+ const time=simulationTime,cut=m.mode===30?.85:m.mode===4?.32:m.mode===5?.45:m.mode===6?.43:.49;
  const cooldown=m.ramCooldowns||(m.ramCooldowns=new Map());let damage=0;
  for(const h of hits.slice(0,2)){
   if(h.p.broken)continue;
@@ -2404,8 +2406,8 @@ function toolContacts(m,pos,vel,active,dt=0){
   }else{
    const incoming=Math.max(0,-vel.dot(h.normal));
    if((incoming>.65||active)&&simulationTime-last>.12){
-    const force=m.mode===26?2.8:m.mode===27?(p.material==='concrete'?3.4:1.6):m.mode===28?(p.material==='steel'?3.9:2.2):m.mode===29?2.7:m.mode===4?1.2:m.mode===5?1.55:1.9;
-    const cut=m.mode===26?.48:m.mode===27?.34:m.mode===28?.85:m.mode===29?1.25:m.mode===4?.40:m.mode===5?.62:.72,depth=m.mode===26?1.35:m.mode===27?1.6:m.mode===28?1.25:m.mode===29?.6:m.mode===4?.32:m.mode===5?.50:.58;
+    const force=m.mode===30?2.5:m.mode===26?2.8:m.mode===27?(p.material==='concrete'?3.4:1.6):m.mode===28?(p.material==='steel'?3.9:2.2):m.mode===29?2.7:m.mode===4?1.2:m.mode===5?1.55:1.9;
+    const cut=m.mode===30?1.15:m.mode===26?.48:m.mode===27?.34:m.mode===28?.85:m.mode===29?1.25:m.mode===4?.40:m.mode===5?.62:.72,depth=m.mode===30?.65:m.mode===26?1.35:m.mode===27?1.6:m.mode===28?1.25:m.mode===29?.6:m.mode===4?.32:m.mode===5?.50:.58;
     if(chipAt(p,h.point,h.localNormal,cut,depth,force)>0)m.cooldowns.set(p,simulationTime);
    }
   }
@@ -2540,7 +2542,7 @@ function moveToolTip(m,input,dt){
  const current=machinePose(m);
  if(Math.hypot(input.x,input.y)<.001)return current;
  const axes=screenGroundAxes(),speed=m.mode===4?2.7:m.mode===7?1.35:3.5;
- const low=m.root.position.y+(m.mode===7?m.radius+.88:m.radius+.10);
+ const low=m.root.position.y+(m.mode===30?.36:m.mode===7?m.radius+.88:m.radius+.10);
  const horizontal=axes.right.multiplyScalar(input.x*speed*dt);
  const vertical=new THREE.Vector3(0,input.y*speed*dt,0);
  // A requested movement can stop at a mechanical limit, but cannot reverse.
@@ -2623,6 +2625,7 @@ function updateMachine(dt){
   m.head.position.copy(m.ballPos);positionCable(m,anchor);if(frame%4===0)showCraneLengths(m);
  }else{
   const pos=anchor;
+  if(m.mode===30&&!worker.active&&!brake&&(power>.04||Math.hypot(tip.x,tip.y)>.04)&&pos.y<1.25){for(const p of elements){if(p.broken||p.h>.42||p.mesh.position.y>.45)continue;const point=new THREE.Vector3(pos.x,p.mesh.position.y+p.h*.5,pos.z);if(worldBox(p).distanceToPoint(point)>.95||simulationTime-(m.cooldowns.get(p)??-100)<.16)continue;const hit=point.clone().clamp(worldBox(p).min,worldBox(p).max);if(chipAt(p,hit,new THREE.Vector3(0,1,0).applyQuaternion(p.mesh.quaternion.clone().invert()),1.05,.65,2.2))m.cooldowns.set(p,simulationTime);}}
   const vel=m.lastHead?pos.clone().sub(m.lastHead).divideScalar(dt):new THREE.Vector3();
   const active=!brake&&(Math.hypot(tip.x,tip.y)>.08||power>.08||vel.length()>.55);
   if(active||vel.lengthSq()>.002)toolContacts(m,pos,vel,active);
@@ -2819,9 +2822,9 @@ function updateWorkerUI(){
  $('camera-interior').hidden=worker.active||machineView.active;$('camera-interior').classList.toggle('active',interiorMode);
  view.classList.toggle('worker-mode',worker.active);
  $('worker-view').textContent=worker.third?'一人称に切替':'三人称に切替';
- $('worker-action').innerHTML=bombTool(save.tool)&&save.tool<22?'💣<br>投げる':handTool(worker.handTool)?.hold?'🌀<br>穴あけ':'🔨<br>解体';
+ $('worker-action').innerHTML=bombTool(save.tool)?'💣<br>投げる':handTool(worker.handTool)?.hold?'🌀<br>穴あけ':'🔨<br>解体';
  $('worker-board').hidden=!worker.active||!machine||worker.pos.distanceTo(machine.root.position)>3.7||Math.abs(worker.pos.y-machine.root.position.y)>.75;
- if(worker.active)$('target').textContent='左レバー：歩く ｜ Space：ジャンプ ｜ E：道具使用 ｜ '+(bombTool(save.tool)&&save.tool<22?'照準に向けて投げる': '扉に近づくと開く・階段は歩いて登る');
+ if(worker.active)$('target').textContent='左レバー：歩く ｜ Space：ジャンプ ｜ E：道具使用 ｜ '+(bombTool(save.tool)?'照準に向けて投げる': '扉に近づくと開く・階段は歩いて登る');
  updateFloorUI();
 }
 function setWorkerMode(active,restored=null){
@@ -2887,7 +2890,7 @@ function updateWorkerCamera(){
 }
 function workerJump(){if(!worker.active||!worker.grounded)return;worker.vy=5.3;worker.grounded=false;}
 function workerStrike(){
- if(worker.active&&bombTool(save.tool)&&save.tool<22){if(simulationTime-worker.lastAction<.35)return;worker.lastAction=simulationTime;const rect=renderer.domElement.getBoundingClientRect();throwBomb(rect.left+rect.width/2,rect.top+rect.height/2);return;}
+ if(worker.active&&bombTool(save.tool)){if(simulationTime-worker.lastAction<.35)return;worker.lastAction=simulationTime;const rect=renderer.domElement.getBoundingClientRect();throwBomb(rect.left+rect.width/2,rect.top+rect.height/2);return;}
  const spec=handTool(worker.handTool)||HAND_TOOLS[0];
  if(!worker.active||simulationTime-worker.lastAction<spec.rate)return;
  const h=workerAim();if(!h)return;const p=h.object.userData.part;if(!p||p.broken)return;
