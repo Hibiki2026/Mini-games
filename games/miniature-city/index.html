@@ -21,18 +21,70 @@ function validZones(raw){
  return result;
 }
 
-const SIZE=64, ENTRY='0,0', STORE='workshop.miniature-city.v1', milestones=[100,1000,5000,10000,100000], dirs=[[1,0],[-1,0],[0,1],[0,-1]];
-function fresh(){return {version:1,money:5000,pop:0,xp:0,time:600,weather:0,tick:0,claimed:[],zones:[],cells:[{x:0,z:0,t:'road',l:1},{x:0,z:1,t:'road',l:1},{x:0,z:2,t:'road',l:1}],sound:true,savedAt:Date.now()}}
-function valid(s){if(!s||s.version!==1||!Array.isArray(s.cells)||s.cells.length>SIZE*SIZE||!['money','pop','xp','time','tick','savedAt'].every(k=>Number.isFinite(s[k])&&s[k]>=0&&s[k]<=1e15))return null;const seen=new Set();for(const c of s.cells){if(!c||!Object.prototype.hasOwnProperty.call(D,c.t)||!Number.isInteger(c.x)||!Number.isInteger(c.z)||c.x<0||c.z<0||c.x>=SIZE||c.z>=SIZE||!Number.isInteger(c.l)||c.l<1||c.l>3||seen.has(key(c.x,c.z)))return null;seen.add(key(c.x,c.z))}if(!s.cells.some(c=>c.x===0&&c.z===0&&c.t==='road'))return null;s.claimed=Array.isArray(s.claimed)?milestones.filter(n=>s.claimed.includes(n)):[];s.weather=Number.isInteger(s.weather)?clamp(s.weather,0,3):0;s.sound=s.sound!==false;s.zones=validZones(s.zones);return s}
+const SIZE=64, ROAD_W=.64, ROAD_CAP=4800, STROKE_CAP=720, ENTRY='0,0', STORE='workshop.miniature-city.v1', milestones=[100,1000,5000,10000,100000], dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+function fresh(){return {version:1,money:5000,pop:0,xp:0,time:600,weather:0,tick:0,claimed:[],zones:[],freeRoads:[],cells:[{x:0,z:0,t:'road',l:1},{x:0,z:1,t:'road',l:1},{x:0,z:2,t:'road',l:1}],sound:true,savedAt:Date.now()}}
+function valid(s){if(!s||s.version!==1||!Array.isArray(s.cells)||s.cells.length>SIZE*SIZE||!['money','pop','xp','time','tick','savedAt'].every(k=>Number.isFinite(s[k])&&s[k]>=0&&s[k]<=1e15))return null;const seen=new Set();for(const c of s.cells){if(!c||!Object.prototype.hasOwnProperty.call(D,c.t)||!Number.isInteger(c.x)||!Number.isInteger(c.z)||c.x<0||c.z<0||c.x>=SIZE||c.z>=SIZE||!Number.isInteger(c.l)||c.l<1||c.l>3||seen.has(key(c.x,c.z)))return null;seen.add(key(c.x,c.z))}if(!s.cells.some(c=>c.x===0&&c.z===0&&c.t==='road'))return null;s.claimed=Array.isArray(s.claimed)?milestones.filter(n=>s.claimed.includes(n)):[];s.weather=Number.isInteger(s.weather)?clamp(s.weather,0,3):0;s.sound=s.sound!==false;s.zones=validZones(s.zones);s.freeRoads=validFreeRoads(s.freeRoads);return s}
+function roadLen(r){return Math.hypot(r[2]-r[0],r[3]-r[1])}
+function validFreeRoads(raw){
+ if(!Array.isArray(raw))return [];
+ return raw.slice(0,ROAD_CAP).filter(r=>Array.isArray(r)&&r.length===4&&r.every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=-.5&&n<=SIZE-.5)&&roadLen(r)>=.025&&roadLen(r)<=1);
+}
 function load(){for(const k of [STORE,STORE+'.backup']){try{const s=valid(JSON.parse(localStorage.getItem(k)));if(s)return s}catch{}}return fresh()}
-let S=load(), cells=new Map(S.cells.map(c=>[key(c.x,c.z),c])), zones=new Map(S.zones.map(([x,z,t])=>[key(x,z),[x,z,t]])), selected='house', zoneType='res', inspected=null, lastBuild=0,combo=0, stats, dirty=true, messageUntil=0;
+let S=load(), cells=new Map(S.cells.map(c=>[key(c.x,c.z),c])), freeRoads=S.freeRoads, roadTopology=null, zones=new Map(S.zones.map(([x,z,t])=>[key(x,z),[x,z,t]])), selected='house', zoneType='res', inspected=null, lastBuild=0,combo=0, stats, dirty=true, messageUntil=0;
 const level=()=>Math.min(100,1+Math.floor(Math.sqrt(S.xp/100))), limit=()=>level()>=30?64:level()>=15?32:level()>=5?16:8;
 function notify(t){$('notice').textContent=t;messageUntil=performance.now()+4500}
-function save(){try{S.cells=[...cells.values()];S.zones=[...zones.values()];S.savedAt=Date.now();const old=localStorage.getItem(STORE);if(old&&valid(JSON.parse(old)))localStorage.setItem(STORE+'.backup',old);localStorage.setItem(STORE,JSON.stringify(S));$('save').textContent='保存済み';return true}catch{try{localStorage.setItem(STORE,JSON.stringify(S));$('save').textContent='保存済み';return true}catch{$('save').textContent='保存できません';return false}}}
+function save(){try{S.cells=[...cells.values()];S.zones=[...zones.values()];S.freeRoads=freeRoads;S.savedAt=Date.now();const old=localStorage.getItem(STORE);if(old&&valid(JSON.parse(old)))localStorage.setItem(STORE+'.backup',old);localStorage.setItem(STORE,JSON.stringify(S));$('save').textContent='保存済み';return true}catch{try{localStorage.setItem(STORE,JSON.stringify(S));$('save').textContent='保存済み';return true}catch{$('save').textContent='保存できません';return false}}}
 function adjacent(c){return dirs.map(([x,z])=>key(c.x+x,c.z+z))}
-function calculate(){const roads=new Set([ENTRY]),q=[cells.get(ENTRY)];for(let i=0;i<q.length;i++)for(const k of adjacent(q[i]))if(!roads.has(k)&&cells.get(k)?.t==='road'){roads.add(k);q.push(cells.get(k))}
-let supply=0,demand=0,cap=0,base=0,green=0,services=0;const connected=new Set();for(const [k,c] of cells){if(c.t==='road')continue;if(!adjacent(c).some(n=>roads.has(n)))continue;connected.add(k);const d=D[c.t];supply+=d[5]*c.l;demand+=d[4]*c.l;green+=d[7]*c.l;if(['park','school','hospital','stadium','landmark'].includes(c.t))services+=c.l}
-const ratio=demand?Math.min(1,supply/demand):1;for(const k of connected){const c=cells.get(k),d=D[c.t];cap+=d[3]*c.l;base+=d[6]*c.l}const env=clamp(85+green,10,100),happy=clamp(55+services*5+(env-70)*.4+ratio*15,20,100),capacity=Math.floor(cap*ratio),income=Math.max(15,Math.floor(S.pop*.35+base*ratio+15));return {roads,connected,supply,demand,ratio,capacity,env,happy,income}}
+function rectHit(r,x,z,rad){
+ let from=0,to=1;
+ for(let a=0;a<2;a++){
+  const val=a===0?x:z,start=r[a],d=r[a+2]-start,lo=val-rad,hi=val+rad;
+  if(Math.abs(d)<1e-8){if(start<lo||start>hi)return false;continue}
+  const u=(lo-start)/d,v=(hi-start)/d;from=Math.max(from,Math.min(u,v));to=Math.min(to,Math.max(u,v));
+  if(from>to)return false;
+ }
+ return true;
+}
+function pointRoadDistance(x,z,r){
+ const dx=r[2]-r[0],dz=r[3]-r[1],t=clamp(((x-r[0])*dx+(z-r[1])*dz)/(dx*dx+dz*dz||1),0,1);
+ return Math.hypot(x-r[0]-t*dx,z-r[1]-t*dz);
+}
+function roadsTouch(a,b){
+ const ax=a[2]-a[0],az=a[3]-a[1],bx=b[2]-b[0],bz=b[3]-b[1],det=ax*bz-az*bx;
+ if(Math.abs(det)>1e-7){
+  const x=b[0]-a[0],z=b[1]-a[1],u=(x*bz-z*bx)/det,v=(x*az-z*ax)/det;
+  if(u>=0&&u<=1&&v>=0&&v<=1)return true;
+ }
+ return Math.min(pointRoadDistance(a[0],a[1],b),pointRoadDistance(a[2],a[3],b),pointRoadDistance(b[0],b[1],a),pointRoadDistance(b[2],b[3],a))<=ROAD_W;
+}
+function roadBuckets(r,margin,fn){
+ for(let z=Math.ceil(Math.min(r[1],r[3])-margin);z<=Math.floor(Math.max(r[1],r[3])+margin);z++){
+  for(let x=Math.ceil(Math.min(r[0],r[2])-margin);x<=Math.floor(Math.max(r[0],r[2])+margin);x++)fn(x,z,key(x,z));
+ }
+}
+function buildTopology(){
+ const graph=new Map(),bucket=new Map(),link=(a,b)=>{graph.get(a).add(b);graph.get(b).add(a)};
+ for(const [k,c] of cells)if(c.t==='road')graph.set(k,new Set());
+ for(const [k,c] of cells)if(c.t==='road')for(const n of adjacent(c))if(graph.has(n))link(k,n);
+ freeRoads.forEach((r,i)=>{
+  const id='r'+i,near=new Set();graph.set(id,new Set());
+  roadBuckets(r,1.24,(x,z,k)=>{
+   if(cells.get(k)?.t==='road'&&rectHit(r,x,z,.5+ROAD_W/2))link(id,k);
+   const list=bucket.get(k)??[];for(const j of list)near.add(j);list.push(i);bucket.set(k,list);
+  });
+  for(const j of near)if(roadsTouch(r,freeRoads[j]))link(id,'r'+j);
+ });
+ const visited=new Set([ENTRY]),q=[ENTRY];
+ for(let i=0;i<q.length;i++)for(const n of graph.get(q[i])??[])if(!visited.has(n)){visited.add(n);q.push(n)}
+ const roads=new Set([...visited].filter(k=>k[0]!=='r'));
+ const active=new Set([...visited].filter(k=>k[0]==='r').map(k=>Number(k.slice(1))));
+ return {roads,active,bucket,graph};
+}
+function topology(){return roadTopology??=buildTopology()}
+function roadOccupies(x,z){return (topology().bucket.get(key(x,z))??[]).some(i=>rectHit(freeRoads[i],x,z,.46+ROAD_W/2))}
+function calculate(){const {roads,active,bucket}=topology();
+let supply=0,demand=0,cap=0,base=0,green=0,services=0;const connected=new Set();for(const [k,c] of cells){if(c.t==='road')continue;if(!adjacent(c).some(n=>roads.has(n))&&!(bucket.get(k)??[]).some(i=>active.has(i)&&pointRoadDistance(c.x,c.z,freeRoads[i])<=1.08))continue;connected.add(k);const d=D[c.t];supply+=d[5]*c.l;demand+=d[4]*c.l;green+=d[7]*c.l;if(['park','school','hospital','stadium','landmark'].includes(c.t))services+=c.l}
+const ratio=demand?Math.min(1,supply/demand):1;for(const k of connected){const c=cells.get(k),d=D[c.t];cap+=d[3]*c.l;base+=d[6]*c.l}const env=clamp(85+green,10,100),happy=clamp(55+services*5+(env-70)*.4+ratio*15,20,100),capacity=Math.floor(cap*ratio),income=Math.max(15,Math.floor(S.pop*.35+base*ratio+15));return {roads,active,connected,supply,demand,ratio,capacity,env,happy,income}}
 function growth(seconds){const target=Math.floor(stats.capacity*stats.happy/100);const rate=Math.max(1,Math.ceil(stats.capacity*.025));S.pop=clamp(S.pop+clamp(target-S.pop,-rate*seconds,rate*seconds),0,1000000);S.money=clamp(S.money+stats.income*seconds,0,1e12)}
 stats=calculate();const away=clamp((Date.now()-S.savedAt)/1000,0,28800);if(away>60){const reward=Math.floor(stats.income*away*.5);S.money=Math.min(1e12,S.money+reward);{const before=S.money;growth(Math.min(away,300));S.money=before;}notify('おかえり！ 放置報酬 ¥'+fmt(reward));save()}
 let T;try{T=await import('./three.module.js').catch(()=>import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'))}catch{fail('3Dライブラリを読み込めません。ネット接続を確認して再読み込みしてください。');throw Error('Three.js unavailable')}
@@ -96,11 +148,34 @@ if(c.t==='landmark')p(cylinder,0xf6c369,0,h+.42,0,.6,.72,.6);return a}
 function rebuild(){const groups=new Map();for(const [k,c] of cells)for(const p of model(c)){const id=p.g.uuid+':'+p.c+':'+p.em;if(!groups.has(id))groups.set(id,{p,items:[]});groups.get(id).items.push({c,p,k})}
 for(const b of batches.values()){buildings.remove(b.mesh);b.mesh.dispose()}batches.clear();
 for(const [id,b] of groups){const m=new T.InstancedMesh(b.p.g,mat(b.p.c,b.p.em),b.items.length);m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;buildings.add(m);batches.set(id,{mesh:m,items:b.items})}updateInstances(performance.now());
-if(layoutSize!==limit()){layoutSize=limit();ground.position.set((layoutSize-1)/2,-.2,(layoutSize-1)/2);ground.scale.set(layoutSize,.4,layoutSize);if(grid){scene.remove(grid);grid.geometry.dispose();grid.material.dispose()}grid=new T.GridHelper(layoutSize,layoutSize,0x689a68,0x689a68);grid.position.set((layoutSize-1)/2,.006,(layoutSize-1)/2);scene.add(grid)}
-rebuildTraffic();drawZones();dirty=false}
+if(layoutSize!==limit()){layoutSize=limit();ground.position.set((layoutSize-1)/2,-.2,(layoutSize-1)/2);ground.scale.set(layoutSize,.4,layoutSize);if(grid){scene.remove(grid);grid.geometry.dispose();grid.material.dispose()}grid=new T.GridHelper(layoutSize,layoutSize,0x689a68,0x689a68);grid.position.set((layoutSize-1)/2,.006,(layoutSize-1)/2);grid.visible=selected!=='road';scene.add(grid)}
+drawFreeRoads();rebuildTraffic();drawZones();dirty=false}
 function updateInstances(now){for(const b of batches.values()){b.items.forEach(({c,p,k},i)=>{let s=1;const start=animations.get(k);if(start!==undefined){const t=clamp((now-start)/450,0,1);s=t===1?1:Math.max(.1,1+Math.sin(t*Math.PI*2.5)*(1-t)*.33);}dummy.position.set(c.x+p.x,p.y*s,c.z+p.z);dummy.rotation.set(0,p.ry,0);dummy.scale.set(p.sx,p.sy*s,p.sz);dummy.updateMatrix();b.mesh.setMatrixAt(i,dummy.matrix)});b.mesh.instanceMatrix.needsUpdate=true}for(const [k,start] of animations)if(now-start>=450)animations.delete(k)}
-const carMat=mat(0xef765f),personMat=mat(0x497bb2);function rebuildTraffic(){traffic.clear();movers=[];const r=[...stats.roads].map(k=>cells.get(k));for(let i=0;i<Math.min(24,r.length);i++){const c=r[i],m=new T.Mesh(box,carMat);m.scale.set(.14,.10,.25);traffic.add(m);movers.push({m,c,next:null,t:Math.random(),car:true})}for(const k of [...stats.connected].slice(0,24)){const c=cells.get(k),m=new T.Mesh(sphere,personMat);traffic.add(m);movers.push({m,c,t:Math.random()*6,car:false})}}
-function move(dt){for(const a of movers){if(a.car){if(!a.next){const opts=adjacent(a.c).filter(k=>stats.roads.has(k));a.next=opts.length?cells.get(opts[Math.floor(Math.random()*opts.length)]):a.c}a.t+=dt*.7;if(a.t>=1){a.c=a.next;a.next=null;a.t=0}const n=a.next||a.c;a.m.position.set(T.MathUtils.lerp(a.c.x,n.x,a.t)+.12,.13,T.MathUtils.lerp(a.c.z,n.z,a.t)+.12);a.m.rotation.y=n.x!==a.c.x?Math.PI/2:0}else{a.t+=dt*1.4;a.m.position.set(a.c.x+Math.cos(a.t)*.42,.14,a.c.z+Math.sin(a.t)*.42)}}}
+const carMat=mat(0xef765f),personMat=mat(0x497bb2);function rebuildTraffic(){traffic.clear();movers=[];const r=[...stats.roads].map(k=>cells.get(k));for(let i=0;i<Math.min(24,r.length);i++){const c=r[i],m=new T.Mesh(box,carMat);m.scale.set(.14,.10,.25);traffic.add(m);movers.push({m,c,next:null,t:Math.random(),car:true})}const paved=[...stats.active];
+for(let k=0,n=Math.min(10,Math.ceil(paved.length/10));k<n;k++){
+ const i=paved[Math.floor(k*paved.length/n)],m=new T.Mesh(box,carMat);m.scale.set(.14,.10,.25);traffic.add(m);
+ movers.push({m,free:true,i,forward:k%2===0,t:k*.31%1});
+}
+for(const k of [...stats.connected].slice(0,24)){const c=cells.get(k),m=new T.Mesh(sphere,personMat);traffic.add(m);movers.push({m,c,t:Math.random()*6,car:false})}}
+function roadCar(a,dt){
+ let r=freeRoads[a.i];if(!r)return;
+ a.t+=dt*.93/roadLen(r);
+ if(a.t>=1){
+  const at=a.forward?2:0,x=r[at],z=r[at+1];
+  let next=null;
+  for(const id of topology().graph.get('r'+a.i)??[]){
+   if(id[0]!=='r')continue;const j=Number(id.slice(1)),v=freeRoads[j];
+   if(Math.hypot(x-v[0],z-v[1])<.018){next={i:j,forward:true};break}
+   if(Math.hypot(x-v[2],z-v[3])<.018){next={i:j,forward:false};break}
+  }
+  if(next){a.i=next.i;a.forward=next.forward;r=freeRoads[a.i]}
+  else a.forward=!a.forward;
+  a.t=0;
+ }
+ const u=a.forward?a.t:1-a.t,dx=r[2]-r[0],dz=r[3]-r[1];
+ a.m.position.set(r[0]+dx*u,.129,r[1]+dz*u);a.m.rotation.y=Math.atan2(dx,dz)+(a.forward?0:Math.PI);
+}
+function move(dt){for(const a of movers){if(a.free){roadCar(a,dt);continue}if(a.car){if(!a.next){const opts=adjacent(a.c).filter(k=>stats.roads.has(k));a.next=opts.length?cells.get(opts[Math.floor(Math.random()*opts.length)]):a.c}a.t+=dt*.7;if(a.t>=1){a.c=a.next;a.next=null;a.t=0}const n=a.next||a.c;a.m.position.set(T.MathUtils.lerp(a.c.x,n.x,a.t)+.12,.13,T.MathUtils.lerp(a.c.z,n.z,a.t)+.12);a.m.rotation.y=n.x!==a.c.x?Math.PI/2:0}else{a.t+=dt*1.4;a.m.position.set(a.c.x+Math.cos(a.t)*.42,.14,a.c.z+Math.sin(a.t)*.42)}}}
 const pool=new T.InstancedMesh(sphere,new T.MeshBasicMaterial({color:0xffffff}),240);pool.count=0;pool.frustumCulled=false;scene.add(pool);function burst(x,z,n=20){for(let i=0;i<n&&particles.length<240;i++)particles.push({x,y:.4,z,vx:(Math.random()-.5)*5,vy:2+Math.random()*4,vz:(Math.random()-.5)*5,t:1+Math.random()*.6,color:new T.Color().setHSL(Math.random(),.8,.6)})}
 function fx(dt){particles=particles.filter(p=>p.t>0);particles.forEach((p,i)=>{p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=7*dt;dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(0,0,0);dummy.scale.setScalar(Math.max(.01,p.t*.45));dummy.updateMatrix();pool.setMatrixAt(i,dummy.matrix);pool.setColorAt(i,p.color)});pool.count=particles.length;pool.instanceMatrix.needsUpdate=true;if(pool.instanceColor)pool.instanceColor.needsUpdate=true}
 const weatherGeo=new T.BufferGeometry(),weatherPos=new Float32Array(180*3);weatherGeo.setAttribute('position',new T.BufferAttribute(weatherPos,3));const weatherMat=new T.PointsMaterial({color:0xffffff,size:.08,transparent:true,opacity:.7});const weather=new T.Points(weatherGeo,weatherMat);weather.frustumCulled=false;scene.add(weather);for(let i=0;i<180;i++){weatherPos[i*3]=Math.random()*64;weatherPos[i*3+1]=Math.random()*12;weatherPos[i*3+2]=Math.random()*64}
@@ -108,18 +183,18 @@ let audio;function beep(){if(!S.sound)return;try{audio??=new (window.AudioContex
 const toolButtons=new Map();for(const [t,d] of Object.entries(D)){const b=document.createElement('button');b.innerHTML=d[9]+' '+d[0]+'<small></small>';b.onclick=()=>{selected=t;inspected=null;ui()};$('tools').append(b);toolButtons.set(t,b)}for(const [t,label] of [['inspect','🔎 確認'],['remove','🚧 撤去'],['zone','🗺️ 区画設定'],['camera','✋ 視点']]){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{selected=t;inspected=null;ui()};$('tools').append(b);toolButtons.set(t,b)}
 $('tools').insertBefore(toolButtons.get('zone'),toolButtons.get('house'));
 $('zone-type').onchange=e=>{zoneType=e.target.value;clearInput();ui()};
-function ui(){$('zone-options').hidden=selected!=='zone';const l=level(),floor=100*(l-1)**2,next=100*l*l;$('money').textContent='¥'+fmt(S.money);$('pop').textContent=fmt(S.pop);$('happy').textContent=Math.round(stats.happy)+'%';$('power').textContent=stats.demand+'/'+stats.supply;$('env').textContent=stats.env+'%';$('income').textContent='+¥'+fmt(stats.income*60);$('level').textContent='Lv.'+l+' · '+limit()+'×'+limit();$('xp').max=next-floor;$('xp').value=S.xp-floor;
+function ui(){if(grid)grid.visible=selected!=='road';$('zone-options').hidden=selected!=='zone';const l=level(),floor=100*(l-1)**2,next=100*l*l;$('money').textContent='¥'+fmt(S.money);$('pop').textContent=fmt(S.pop);$('happy').textContent=Math.round(stats.happy)+'%';$('power').textContent=stats.demand+'/'+stats.supply;$('env').textContent=stats.env+'%';$('income').textContent='+¥'+fmt(stats.income*60);$('level').textContent='Lv.'+l+' · '+limit()+'×'+limit();$('xp').max=next-floor;$('xp').value=S.xp-floor;
 const milestone=milestones.find(n=>!S.claimed.includes(n));$('mission').textContent=!cells.has('1,0')&&S.pop===0&&!Array.from(cells.values()).some(c=>c.t==='house')?'まず道路の横に住宅を建てよう':stats.supply===0?'発電所を道路の隣に建てよう':milestone?'次の目標 人口 '+fmt(milestone)+'人（'+fmt(S.pop)+'人）':'次の目標：街をさらに発展させよう';
-for(const [t,b] of toolButtons){b.classList.toggle('active',selected===t);if(D[t]){b.disabled=l<D[t][2];b.querySelector('small').textContent=b.disabled?'Lv.'+D[t][2]+'で解放':'¥'+fmt(D[t][1])}}
-const c=cells.get(inspected);$('upgrade').disabled=!c||c.t==='road'||c.l>=3||S.money<D[c.t][1]*c.l;$('upgrade').textContent=c&&c.t!=='road'&&c.l<3?'強化 ¥'+fmt(D[c.t][1]*c.l):'強化';$('info').textContent=c?D[c.t][0]+' Lv.'+c.l+' · '+(c.t==='road'?(stats.roads.has(inspected)?'接続済み':'入口に未接続'):!stats.connected.has(inspected)?'道路に未接続':stats.ratio<1?'電力不足':'稼働中'):selected==='zone'?(zoneType==='erase'?'ドラッグで区画を解除（建物は残る）':ZONE[zoneType][0]+'区画：タップかドラッグで範囲を指定'):selected==='road'?'道路：なぞって敷く。指を離すと確定':D[selected]?D[selected][0]+'：空き地をタップで建設':selected==='remove'?'撤去したい建物をタップ':selected==='inspect'?'建物をタップして状態確認':orbitMode?'ドラッグで回転・もう一度「回転」で移動に戻る':'ドラッグで移動・「回転」で見回す';$('orbit').setAttribute('aria-pressed',String(orbitMode&&selected==='camera'));$('sound').textContent=S.sound?'♫':'♪×'}
-function commit(x,z){if(x<0||z<0||x>=limit()||z>=limit())return;const k=key(x,z),c=cells.get(k);if(selected==='camera'||selected==='zone')return;if(selected==='inspect'||(c&&selected!=='remove')){inspected=k;ui();return}if(selected==='remove'){if(!c||k===ENTRY)return;cells.delete(k);animations.delete(k);S.money+=Math.floor(D[c.t][1]*.25);inspected=null;changed();return}const d=D[selected],zone=zones.get(k)?.[2];if(zone&&selected!=='road'&&d&&!ZONE[zone][2].includes(selected)){notify(ZONE[zone][0]+'区画には、対応する建物を置けるよ');return}if(!d||c||level()<d[2]||S.money<d[1]){notify('建設できません：資金または空き地を確認');return}S.money-=d[1];cells.set(k,{x,z,t:selected,l:1});recordBuild(k,d[1]);burst(x,z);beep();notify(D[selected][0]+' 完成！'+(combo>1?' '+combo+' コンボ':''));changed()}
+for(const [t,b] of toolButtons){b.classList.toggle('active',selected===t);if(D[t]){b.disabled=l<D[t][2];b.querySelector('small').textContent=b.disabled?'Lv.'+D[t][2]+'で解放':t==='road'?'¥50／長さ1':'¥'+fmt(D[t][1])}}
+const c=cells.get(inspected);$('upgrade').disabled=!c||c.t==='road'||c.l>=3||S.money<D[c.t][1]*c.l;$('upgrade').textContent=c&&c.t!=='road'&&c.l<3?'強化 ¥'+fmt(D[c.t][1]*c.l):'強化';$('info').textContent=c?D[c.t][0]+' Lv.'+c.l+' · '+(c.t==='road'?(stats.roads.has(inspected)?'接続済み':'入口に未接続'):!stats.connected.has(inspected)?'道路に未接続':stats.ratio<1?'電力不足':'稼働中'):selected==='zone'?(zoneType==='erase'?'ドラッグで区画を解除（建物は残る）':ZONE[zoneType][0]+'区画：タップかドラッグで範囲を指定'):selected==='road'?'道路：自由になぞる。緑なら設置、赤は不可。離すと確定（長さで課金）':D[selected]?D[selected][0]+'：空き地をタップで建設':selected==='remove'?'撤去したい建物をタップ':selected==='inspect'?'建物をタップして状態確認':orbitMode?'ドラッグで回転・もう一度「回転」で移動に戻る':'ドラッグで移動・「回転」で見回す';$('orbit').setAttribute('aria-pressed',String(orbitMode&&selected==='camera'));$('sound').textContent=S.sound?'♫':'♪×'}
+function commit(x,z){if(x<0||z<0||x>=limit()||z>=limit())return;const k=key(x,z),c=cells.get(k);if(selected==='camera'||selected==='zone')return;if(selected==='inspect'||(c&&selected!=='remove')){inspected=k;ui();return}if(selected==='remove'){if(!c||k===ENTRY)return;cells.delete(k);animations.delete(k);S.money+=Math.floor(D[c.t][1]*.25);inspected=null;changed();return}const d=D[selected],zone=zones.get(k)?.[2];if(d&&selected!=='road'&&roadOccupies(x,z)){notify('道路の上には建てられないよ');return}if(zone&&selected!=='road'&&d&&!ZONE[zone][2].includes(selected)){notify(ZONE[zone][0]+'区画には、対応する建物を置けるよ');return}if(!d||c||level()<d[2]||S.money<d[1]){notify('建設できません：資金または空き地を確認');return}S.money-=d[1];cells.set(k,{x,z,t:selected,l:1});recordBuild(k,d[1]);burst(x,z);beep();notify(D[selected][0]+' 完成！'+(combo>1?' '+combo+' コンボ':''));changed()}
 function recordBuild(k,cost,now=performance.now()){
  combo=now-lastBuild<3500?Math.min(8,combo+1):1;lastBuild=now;
  S.xp+=Math.max(5,Math.round(cost/20))+combo*3;animations.set(k,now);
 }
-function changed(){stats=calculate();dirty=true;ui();save()}
+function changed(){roadTopology=null;stats=calculate();dirty=true;ui();save()}
 $('upgrade').onclick=()=>{const c=cells.get(inspected);if(!c||c.t==='road'||c.l>=3)return;const cost=D[c.t][1]*c.l;if(S.money<cost)return;S.money-=cost;c.l++;S.xp+=Math.round(cost/20);animations.set(inspected,performance.now());burst(c.x,c.z);beep();changed()};
-$('saveBtn').onclick=()=>{notify(save()?'街を保存しました':'保存できませんでした')};$('reset').onclick=()=>{if(!confirm('街を最初から作り直しますか？'))return;S=fresh();cells=new Map(S.cells.map(c=>[key(c.x,c.z),c]));zones.clear();clearInput();selected='house';inspected=null;animations.clear();particles=[];lastBuild=combo=0;try{localStorage.removeItem(STORE);localStorage.removeItem(STORE+'.backup')}catch{}changed();home()};
+$('saveBtn').onclick=()=>{notify(save()?'街を保存しました':'保存できませんでした')};$('reset').onclick=()=>{if(!confirm('街を最初から作り直しますか？'))return;S=fresh();cells=new Map(S.cells.map(c=>[key(c.x,c.z),c]));zones.clear();freeRoads=S.freeRoads;roadTopology=null;clearInput();selected='house';inspected=null;animations.clear();particles=[];lastBuild=combo=0;try{localStorage.removeItem(STORE);localStorage.removeItem(STORE+'.backup')}catch{}changed();home()};
 function home(snap=false){
  const center=(limit()-1)/2;Object.assign(pose,{x:center,z:center,a:angle+Math.atan2(Math.sin(.72-angle),Math.cos(.72-angle)),p:.82,d:Math.min(110,Math.max(12,limit()*1.5))});
  if(snap===true)cameraFrame(0,true);
@@ -135,7 +210,8 @@ function groundAt(cam,cx,cy,out,r=canvas.getBoundingClientRect()){
  ndc.set((cx-r.left)/r.width*2-1,1-(cy-r.top)/r.height*2);ray.setFromCamera(ndc,cam);
  return !!ray.ray.intersectPlane(plane,out)&&out.distanceTo(cam.position)<180;
 }
-function point(e){return groundAt(camera,e.clientX,e.clientY,hit)?{x:Math.floor(hit.x+.5),z:Math.floor(hit.z+.5)}:null}
+function groundPoint(e){return groundAt(camera,e.clientX,e.clientY,hit)?{x:hit.x,z:hit.z}:null}
+function point(e){const p=groundPoint(e);return p?{x:Math.floor(p.x+.5),z:Math.floor(p.z+.5)}:null}
 function boundPose(){pose.x=clamp(pose.x,-2,limit()+2);pose.z=clamp(pose.z,-2,limit()+2)}
 function aim(){aimCamera.projectionMatrix.copy(camera.projectionMatrix);aimCamera.projectionMatrixInverse.copy(camera.projectionMatrixInverse);setCamera(aimCamera,pose.x,pose.z,pose.a,pose.p,pose.d)}
 function pan(dx,dy,r=canvas.getBoundingClientRect()){
@@ -155,86 +231,160 @@ function zoomAt(ratio,x,y){
  if(x===undefined||y===undefined){pose.d=clamp(pose.d*ratio,5,110);return}
  slideZoom(x,y,x,y,ratio);
 }
-// Preview the whole stroke; only releasing it changes the town.
+// Roads follow the world-space pointer trace. Internal short segments only
+// describe the curve; none of the road geometry is snapped to building tiles.
 const paintMat=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.62,depthWrite:false});
+const blockedMat=paintMat.clone();blockedMat.depthTest=false;blockedMat.opacity=.78;
 const zoneMat=paintMat.clone();zoneMat.opacity=.47;
-const strokeMesh=new T.InstancedMesh(box,paintMat,SIZE*SIZE),zoneMesh=new T.InstancedMesh(box,zoneMat,SIZE*SIZE);
-for(const mesh of [strokeMesh,zoneMesh]){mesh.count=0;mesh.frustumCulled=false;scene.add(mesh)}
-strokeMesh.renderOrder=3;zoneMesh.renderOrder=2;
+const roadMat=mat(0x697681),capGeo=new T.CylinderGeometry(.5,.5,1,16);
+function layer(g,m,n,order){
+ const mesh=new T.InstancedMesh(g,m,n);mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=order;scene.add(mesh);return mesh;
+}
+const strokeMesh=layer(box,paintMat,SIZE*SIZE,3),zoneMesh=layer(box,zoneMat,SIZE*SIZE,2);
+const traceGreen=layer(box,paintMat,STROKE_CAP,4),traceRed=layer(box,blockedMat,STROKE_CAP,5);
+const roadMesh=layer(box,roadMat,ROAD_CAP,0),roadCaps=layer(capGeo,roadMat,ROAD_CAP*2,0);
 const overlayPart=new T.Object3D(),paintColor=new T.Color();
+function updateLayer(mesh,count){
+ mesh.count=count;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+}
 function tileTint(mesh,i,x,z,color,y,size){
- overlayPart.position.set(x,y,z);overlayPart.scale.set(size,.009,size);overlayPart.updateMatrix();
+ overlayPart.position.set(x,y,z);overlayPart.rotation.y=0;overlayPart.scale.set(size,.009,size);overlayPart.updateMatrix();
  mesh.setMatrixAt(i,overlayPart.matrix);mesh.setColorAt(i,paintColor.setHex(color));
+}
+function roadStrip(mesh,i,r,y,w,color=null){
+ overlayPart.position.set((r[0]+r[2])/2,y,(r[1]+r[3])/2);
+ overlayPart.rotation.y=-Math.atan2(r[3]-r[1],r[2]-r[0]);
+ overlayPart.scale.set(roadLen(r)+(color===null ? .014 : .048),.009,w);overlayPart.updateMatrix();
+ mesh.setMatrixAt(i,overlayPart.matrix);if(color!==null)mesh.setColorAt(i,paintColor.setHex(color));
+}
+function drawFreeRoads(){
+ let n=0;
+ for(const r of freeRoads){
+  roadStrip(roadMesh,n,r,.055,ROAD_W);
+  for(let j=0;j<2;j++){
+   overlayPart.position.set(r[j*2],.055,r[j*2+1]);overlayPart.rotation.y=0;overlayPart.scale.set(ROAD_W,.009,ROAD_W);
+   overlayPart.updateMatrix();roadCaps.setMatrixAt(n*2+j,overlayPart.matrix);
+  }
+  n++;
+ }
+ updateLayer(roadMesh,n);updateLayer(roadCaps,n*2);
 }
 function drawZones(){
  let n=0;
- for(const [k,[x,z,t]] of zones)if(x<limit()&&z<limit()&&!cells.has(k))tileTint(zoneMesh,n++,x,z,ZONE[t][1],.02,.94);
- zoneMesh.count=n;zoneMesh.instanceMatrix.needsUpdate=true;if(zoneMesh.instanceColor)zoneMesh.instanceColor.needsUpdate=true;
+ for(const [k,[x,z,t]] of zones)if(x<limit()&&z<limit()&&!cells.has(k)&&!roadOccupies(x,z))tileTint(zoneMesh,n++,x,z,ZONE[t][1],.02,.94);
+ updateLayer(zoneMesh,n);
 }
-const within=q=>!!q&&q.x>=0&&q.z>=0&&q.x<limit()&&q.z<limit();
 let stroke=null;
-function cancelStroke(){stroke=null;strokeMesh.count=0}
-function roadSegment(from,to,add){
- let {x,z}=from,i=0,j=0;
- const dx=Math.abs(to.x-x),dz=Math.abs(to.z-z),sx=Math.sign(to.x-x),sz=Math.sign(to.z-z);
- add(x,z);
- while(i<dx||j<dz){
-  if(i<dx&&(j===dz||(2*i+1)*dz<=(2*j+1)*dx)){x+=sx;i++}else{z+=sz;j++}
-  add(x,z);
+function cancelStroke(){stroke=null;strokeMesh.count=0;traceGreen.count=0;traceRed.count=0}
+function tracePoint(e){
+ const q=groundPoint(e);
+ if(!q){stroke.last=null;return}
+ const prev=stroke.last;
+ if(!prev){stroke.last=q;return}
+ const span=Math.hypot(q.x-prev.x,q.z-prev.z);if(span<.028)return;
+ const pieces=Math.ceil(span/.25);let x=prev.x,z=prev.z;
+ for(let i=1;i<=pieces&&stroke.segments.length<STROKE_CAP;i++){
+  const u=i/pieces,X=prev.x+(q.x-prev.x)*u,Z=prev.z+(q.z-prev.z)*u;
+  stroke.segments.push([x,z,X,Z]);x=X;z=Z;
  }
+ stroke.last=q;
+}
+function planTrace(segments){
+ const chosen=[],bad=[];let dist=0,limitHit=false,poor=false;
+ const topologyNow=topology(), edge=limit()-.5-ROAD_W/2, min=-.5+ROAD_W/2;
+ for(const r of segments){
+  let blocked=r.some(v=>v<min||v>edge);
+  const hits=new Set();
+  if(!blocked)roadBuckets(r,.46+ROAD_W/2,(x,z,k)=>{
+   const c=cells.get(k);
+   if(c?.t==='road'){
+    if(r.every((v,i)=>Math.abs(v-(i%2===0?x:z))<=.48))blocked=true;
+   }else if(c&&rectHit(r,x,z,.46+ROAD_W/2))blocked=true;
+   for(const i of topologyNow.bucket.get(k)??[])hits.add(i);
+  });
+  if(!blocked)for(const i of hits){
+   const old=freeRoads[i];
+   if(pointRoadDistance(r[0],r[1],old)<.075&&pointRoadDistance(r[2],r[3],old)<.075){blocked=true;break}
+  }
+  if(blocked){bad.push(r);continue}
+  if(chosen.length+freeRoads.length>=ROAD_CAP){limitHit=true;bad.push(r);continue}
+  const next=dist+roadLen(r);
+  if(Math.ceil(next*D.road[1]-1e-7)>S.money){bad.push(r);poor=true;continue}
+  dist=next;chosen.push(r);
+ }
+ return {chosen,bad,dist,poor,limitHit,cost:Math.ceil(dist*D.road[1]-1e-7)};
+}
+function showTrace(){
+ if(!stroke.segments.length){
+  if(!stroke.last){traceGreen.count=0;traceRed.count=0;return}
+  const {x,z}=stroke.last,r=[x-.034,z,x+.034,z];
+  const ok=planTrace([r]).chosen.length>0;
+  const mesh=ok?traceGreen:traceRed;roadStrip(mesh,0,r,.078,.48,ok?0x42ed75:0xff4949);
+  updateLayer(mesh,1);return;
+ }
+ const {chosen,bad}=planTrace(stroke.segments);
+ chosen.forEach((r,i)=>roadStrip(traceGreen,i,r,.078,ROAD_W,0x42ed75));
+ bad.forEach((r,i)=>roadStrip(traceRed,i,r,.081,ROAD_W,0xff4949));
+ updateLayer(traceGreen,chosen.length);updateLayer(traceRed,bad.length);
 }
 function strokeCells(e){
- const q=point(e);
- if(!within(q)){
-  if(stroke.mode==='road')stroke.last=null;
-  else if(stroke.first&&q)zoneRect({x:clamp(q.x,0,limit()-1),z:clamp(q.z,0,limit()-1)});
-  return;
+ if(stroke.mode==='road'){
+  if(typeof e.getCoalescedEvents==='function')for(const sample of e.getCoalescedEvents())tracePoint(sample);
+  tracePoint(e);showTrace();return;
  }
- if(stroke.mode==='zone'){stroke.first??=q;zoneRect(q);return}
- if(stroke.last?.x===q.x&&stroke.last.z===q.z)return;
- roadSegment(stroke.last??q,q,(x,z)=>{const k=key(x,z);if(!stroke.tiles.has(k))stroke.tiles.set(k,{x,z})});
- stroke.last=q;drawStroke();
-}
-function zoneRect(q){
- if(stroke.last?.x===q.x&&stroke.last.z===q.z)return;
- const start=stroke.first;stroke.last=q;stroke.tiles.clear();
- for(let z=Math.min(start.z,q.z);z<=Math.max(start.z,q.z);z++)for(let x=Math.min(start.x,q.x);x<=Math.max(start.x,q.x);x++)stroke.tiles.set(key(x,z),{x,z});
- drawStroke();
-}
-function drawStroke(){
- let i=0,budget=Math.floor(S.money/D.road[1]);
- for(const [k,{x,z}] of stroke.tiles){
-  const cell=cells.get(k);
-  const color=stroke.mode==='road'?(cell?.t==='road'?0x68ccba:cell||budget--<=0?0xff705f:0x34e6cb):
-   stroke.zone==='erase'?0xffb16b:cell?0xff705f:ZONE[stroke.zone][1];
-  tileTint(strokeMesh,i++,x,z,color,.09,.88);
+ const q=point(e);if(!q)return;
+ const valid=q.x>=0&&q.z>=0&&q.x<limit()&&q.z<limit();
+ if(!stroke.first){if(!valid)return;stroke.first=q}
+ const x=clamp(q.x,0,limit()-1),z=clamp(q.z,0,limit()-1),start=stroke.first;
+ if(stroke.last?.x===x&&stroke.last.z===z)return;
+ stroke.last={x,z};stroke.tiles.clear();let i=0;
+ for(let j=Math.min(start.z,z);j<=Math.max(start.z,z);j++)for(let k=Math.min(start.x,x);k<=Math.max(start.x,x);k++){
+  const id=key(k,j);stroke.tiles.set(id,{x:k,z:j});
+  const color=stroke.zone==='erase'?0xffb16b:cells.has(id)||roadOccupies(k,j)?0xff705f:ZONE[stroke.zone][1];
+  tileTint(strokeMesh,i++,k,j,color,.09,.88);
  }
- strokeMesh.count=i;strokeMesh.instanceMatrix.needsUpdate=true;if(strokeMesh.instanceColor)strokeMesh.instanceColor.needsUpdate=true;
+ updateLayer(strokeMesh,i);
 }
 function finishStroke(){
- const {mode,zone,tiles}=stroke;cancelStroke();
- let count=0,blocked=0;
- if(mode==='road'){
-  const cost=D.road[1],now=performance.now();let poor=false;
-  for(const [k,{x,z}] of tiles){
-   const cell=cells.get(k);if(cell){if(cell.t!=='road')blocked++;continue}
-   if(S.money<cost){poor=true;break}
-   S.money-=cost;cells.set(k,{x,z,t:'road',l:1});recordBuild(k,cost,now);
-   if(count<5)burst(x,z,8);count++;
+ const done=stroke;cancelStroke();
+ if(done.mode==='road'){
+  const {chosen,bad,poor,limitHit,cost,dist}=planTrace(done.segments);
+  if(chosen.length){
+   S.money-=cost;freeRoads.push(...chosen);
+   S.xp+=Math.max(5,Math.round(cost/20));
+   const end=chosen.at(-1);burst(end[2],end[3],15);beep();changed();
   }
-  if(count){beep();changed()}
-  const tips=[blocked?'建物のマスは避けてね':'',poor?'資金不足':''].filter(Boolean);
-  if(count||tips.length)notify((count?'道路を'+count+'マス敷いた！':'道路を敷けなかった')+(tips.length?' · '+tips.join(' · '):''));
- }else{
-  for(const [k,{x,z}] of tiles){
-   if(zone==='erase'){if(zones.delete(k))count++;continue}
-   if(cells.has(k)){blocked++;continue}
-   if(zones.get(k)?.[2]===zone)continue;
-   zones.set(k,[x,z,zone]);count++;
-  }
-  if(count){drawZones();ui();save()}
-  if(count||blocked)notify((count?(zone==='erase'?'区画を解除：':ZONE[zone][0]+'区画を設定：')+count+'マス':'空き地に区画を設定できるよ')+(count&&blocked?' · 建物・道路のマスは変更なし':''));
+  const tips=[poor?'資金不足':'',limitHit?'道路の上限':'',bad.length&&!poor&&!limitHit?'赤い部分は設置不可':''].filter(Boolean);
+  notify((chosen.length?'道路を敷いた！ ¥'+fmt(cost):dist===0&&!bad.length?'なぞってから指を離すと道路ができるよ':'ここには道路を敷けなかった')+(tips.length?' · '+tips.join(' · '):''));
+  return;
  }
+ const {zone,tiles}=done;let count=0,blocked=0;
+ for(const [k,{x,z}] of tiles){
+  if(zone==='erase'){if(zones.delete(k))count++;continue}
+  if(cells.has(k)||roadOccupies(x,z)){blocked++;continue}
+  if(zones.get(k)?.[2]===zone)continue;
+  zones.set(k,[x,z,zone]);count++;
+ }
+ if(count){drawZones();ui();save()}
+ if(count||blocked)notify((count?(zone==='erase'?'区画を解除：':ZONE[zone][0]+'区画を設定：')+count+'マス':'空き地に区画を設定できるよ')+(count&&blocked?' · 建物・道路のマスは変更なし':''));
+}
+function freeRoadTap(e){
+ if(selected!=='inspect'&&selected!=='remove')return false;
+ const p=groundPoint(e);if(!p)return false;
+ let best=.34,index=-1;
+ freeRoads.forEach((r,i)=>{const d=pointRoadDistance(p.x,p.z,r);if(d<=best){best=d;index=i}});
+ if(index<0)return false;
+ if(selected==='remove'){
+  const picked=freeRoads[index],px=picked[2]-picked[0],pz=picked[3]-picked[1];
+  let deleted=0;freeRoads=freeRoads.filter((r,i)=>{
+   const aligned=Math.abs(px*(r[2]-r[0])+pz*(r[3]-r[1]))>=roadLen(picked)*roadLen(r)*.73;
+   if(i!==index&&(!aligned||pointRoadDistance(p.x,p.z,r)>.54))return true;
+   deleted+=roadLen(r);return false;
+  });
+  S.money+=Math.floor(deleted*D.road[1]*.25);
+  inspected=null;changed();notify('道路の一部を撤去した');
+ }else notify(stats.active.has(index)?'道路：入口に接続済み':'道路：入口に未接続');
+ return true;
 }
 const fingers=new Map();let gesture=false,pinchUsed=false;
 function clearInput(){fingers.clear();gesture=false;pinchUsed=false;ghost.visible=false;cancelStroke()}
@@ -242,13 +392,13 @@ function zoneMismatch(k,t){const zone=zones.get(k)?.[2];return !!zone&&t!=='road
 function preview(e){
  if(stroke||gesture||e.pointerType==='touch'){ghost.visible=false;return}
  const p=point(e);if(!p||!D[selected]||p.x<0||p.z<0||p.x>=limit()||p.z>=limit()){ghost.visible=false;return}
- ghost.visible=true;ghost.position.set(p.x,.065,p.z);ghost.material.color.set(cells.has(key(p.x,p.z))||S.money<D[selected][1]||zoneMismatch(key(p.x,p.z),selected)?0xff6555:0x55ff99);
+ ghost.visible=true;ghost.position.set(p.x,.065,p.z);ghost.material.color.set(cells.has(key(p.x,p.z))||roadOccupies(p.x,p.z)||S.money<D[selected][1]||zoneMismatch(key(p.x,p.z),selected)?0xff6555:0x55ff99);
 }
 canvas.addEventListener('pointerdown',e=>{
  if(e.button<0||e.button>2)return;
  if(!fingers.size){
   gesture=false;pinchUsed=false;cancelStroke();
-  if(e.button===0&&(selected==='road'||selected==='zone')){stroke={mode:selected,zone:zoneType,owner:e.pointerId,first:null,last:null,tiles:new Map()};strokeCells(e)}
+  if(e.button===0&&(selected==='road'||selected==='zone')){stroke={mode:selected,zone:zoneType,owner:e.pointerId,first:null,last:null,tiles:new Map(),segments:[]};strokeCells(e)}
  }
  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,button:e.button});
  try{canvas.setPointerCapture(e.pointerId)}catch{}
@@ -280,7 +430,7 @@ function endPointer(e,allowTap){
  if(stroke?.owner===e.pointerId){
   if(allowTap&&!pinchUsed){strokeCells(e);finishStroke()}else cancelStroke();
  }else if(allowTap&&!gesture&&!pinchUsed&&fingers.size===1&&p.button===0&&Math.hypot(e.clientX-p.sx,e.clientY-p.sy)<=7){
-  const cell=point(e);if(cell)commit(cell.x,cell.z);
+  if(!freeRoadTap(e)){const cell=point(e);if(cell)commit(cell.x,cell.z)}
  }
  fingers.delete(e.pointerId);if(!fingers.size){gesture=false;pinchUsed=false}
  if(allowTap)preview(e);else ghost.visible=false;
