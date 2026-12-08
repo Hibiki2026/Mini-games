@@ -3,7 +3,7 @@
   'use strict';
   const marker = 'data-workshop-tutorial-target';
   const root = document.documentElement;
-  const noop = {signal(){return false;},isStep(){return false;}};
+  const noop = {signal(){return false;},isStep(){return false;},restart(){}};
   let idInUse = null;
   const style = document.createElement('style');
   style.textContent = `
@@ -129,7 +129,11 @@
         else {position++;paint();}
         return true;
       },
-      isStep(name) {return position>=0&&steps[position].event===name;}
+      isStep(name) {return position>=0&&steps[position].event===name;},
+      restart({resetProgress=false}={}) {
+        if(resetProgress)try{localStorage.removeItem(key);}catch{}
+        start();
+      }
     };
   }
   window.WorkshopTutorial=Object.freeze({register});
