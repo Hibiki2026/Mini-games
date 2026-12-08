@@ -35,16 +35,17 @@ select{background:transparent;border:0;padding:3px 0}button[aria-pressed=true]:n
 <button type="button" id="replay" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>もう一度倒す</button>
 <button type="button" id="reset">リセット</button>
 <button type="button" id="audio" aria-pressed="false">ミュート</button>
-<button type="button" id="demo">お手本</button>
+<button type="button" id="generate">自動生成</button>
 </nav>
 <script type="module">
 const CONFIG = Object.freeze({
   colors: {coral:0xd76d57, amber:0xeeb051, jade:0x82aa82, teal:0x4b8582, ink:0x314548, ivory:0xffedc9},
   domino: {width:.32, height:.74, depth:.135, spacing:.296, turnSpacing:.215, max:300},
-  physics: {gravity:-12, friction:.48, restitution:.06, step:1/120, stall:.76, tipVelocity:5.1, pushTorque:.48, toolTorque:.54, contactTorque:.31, rescueTorque:1.2},
+  physics: {gravity:-12, friction:.48, restitution:.06, step:1/120, stall:.76, tipVelocity:5.1, pushTorque:.48, contactTorque:.31, rescueTorque:1.2},
   table: {width:22, depth:17},
   stroke: {pointGap:.073, maxPoints:1400, maxLength:102, minLength:.40},
-  crossing: {angle:.30, pathSeparation:1.12, mergeRadius:.62, clearance:.77, relayDelay:.16},
+  crossing: {angle:.30, pathSeparation:1.12, mergeRadius:.62, clearance:.86},
+  toolPower: {marbleMass:.64, cargoMass:.54, releaseSpeed:3.9, retrySpeed:5.8, armReach:.37, retryReach:.46},
   gadgets: {min:12, max:20, clearance:.84, widthScale:1.48, heightScale:1.83, weights:{jump:1, marble:1, seesaw:1, fork:1, helix:1, belt:1, wheel:1, confetti:1}},
   modules: [
     'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js',
@@ -66,7 +67,7 @@ try {
 }
 
 function createWorkshop(T, C) {
-  const {colors, domino: D, physics: P, table, stroke, crossing, gadgets: G} = CONFIG;
+  const {colors, domino: D, physics: P, table, stroke, crossing, gadgets: G, toolPower: power} = CONFIG;
   const PI = Math.PI, UP = new T.Vector3(0,1,0), swatches = Object.values(colors);
   const v = (x=0,y=0,z=0) => new T.Vector3(x,y,z);
   const lerp = T.MathUtils.lerp, clamp = T.MathUtils.clamp;
@@ -376,37 +377,51 @@ function createWorkshop(T, C) {
   const signalGold=new T.MeshBasicMaterial({color:0xffdb83,transparent:true,opacity:.70,depthWrite:false});
   const signalIvory=new T.MeshBasicMaterial({color:0xfff3c9,transparent:true,opacity:.54,depthWrite:false});
   const brass=new T.MeshStandardMaterial({color:0xe7a946,metalness:.46,roughness:.36});
-  function cog(parent,y,radius,teeth) {
-    const gear=new T.Group();gear.position.y=y;parent.add(gear);
-    disc(gear,brass,0,0,0,radius,.075);
-    for(let i=0;i<teeth;i++){
-      const tooth=new T.Group();tooth.rotation.y=2*PI*i/teeth;gear.add(tooth);
-      box(tooth,brass,0,0,radius,.060,.062,.070);
-    }
-    return gear;
-  }
   const gadgets = {
     cross(parent) {
-      bracket(parent);
-      disc(parent,ink,0,.30,0,.15,.31);
-      const drive=cog(parent,.35,.245,12);
-      disc(parent,teal,0,.53,0,.105,.46);
-      const rotor=new T.Group();rotor.position.y=.74;parent.add(rotor);
-      for(let i=0;i<4;i++) {
-        const blade=new T.Group();blade.rotation.y=i*PI/2;rotor.add(blade);
-        box(blade,paints[i],0,0,.245,.18,.075,.38);
-        const paddle=box(blade,paints[i],.025,.012,.352,.29,.065,.21);
-        paddle.rotation.y=.30;
-        box(blade,ivory,.018,.057,.366,.134,.015,.050);
-        sphere(blade,gold,0,.025,.46,.057);
+      const path=new T.CatmullRomCurve3([
+        v(0,.94,-.69),v(0,.87,-.40),v(0,.78,0),v(0,.67,.36),v(0,.36,.69)
+      ]);
+      const deck=path.getSpacedPoints(14);
+      const deckLength=path.getLength()/14;
+      for(const [index,p] of deck.entries()){
+        const plank=box(parent,index%2?ivory:gold,p.x,p.y-.12,p.z,.48,.070,deckLength*.96);
+        const tangent=path.getTangentAt(index/14);
+        plank.rotation.x=-Math.atan2(tangent.y,tangent.z);
       }
-      disc(rotor,brass,0,.07,0,.135,.123);
-      sphere(rotor,ivory,0,.151,0,.059);
-      const ring=torus(parent,gold,0,.164,0,.335);ring.rotation.x=PI/2;
-      return {name:'風車ハブ',duration:.74,animate(t){
-        const spin=1-Math.pow(1-t,2);
-        rotor.rotation.y=spin*4*PI;
-        drive.rotation.y=-spin*7*PI;
+      for(const x of [-.245,.245]) {
+        const rail=deck.map(p=>v(x,p.y+.015,p.z));
+        wire(parent,rail,teal,.032);
+        for(const i of [0,4,8,12,14])disc(parent,brass,x,rail[i].y-.06,rail[i].z,.023,.15);
+        // The arch leaves the tabletop open for the lower lane.
+        const arch=[v(x,.085,-.62),v(x,.35,-.51),v(x,.61,-.27),
+          v(x,.66,0),v(x,.53,.30),v(x,.32,.49),v(x,.085,.60)];
+        wire(parent,arch,teal,.060);
+        bookend(x,-.62);
+        bookend(x,.60);
+      }
+      function bookend(x,z) {
+        box(parent,ink,x,.049,z,.15,.098,.13);
+        disc(parent,brass,x,.104,z,.027,.017);
+      }
+      const gate=new T.Group();
+      gate.position.set(.25,.87,-.56);
+      parent.add(gate);
+      box(gate,coral,-.22,.023,0,.44,.046,.047);
+      wire(parent,[v(.254,.15,-.71),v(.254,.49,-.64),v(.254,.87,-.56)],brass,.018);
+      const lever=new T.Group();lever.position.set(0,.16,-.70);parent.add(lever);
+      box(lever,brass,0,.019,-.084,.060,.043,.18);
+      sphere(lever,coral,0,.026,-.173,.048);
+      const ball=sphere(parent,brass,0,.97,-.69,.113);
+      const drop=(path.points[0].y-path.points.at(-1).y)*G.heightScale;
+      const releaseSpeed=.82*Math.sqrt(-2*P.gravity*drop);
+      return {name:'立体交差橋',duration:.83,actor:ball,releaseSpeed,animate(t){
+        const lift=Math.min(1,t*5);
+        lever.rotation.x=-.59*lift;
+        gate.rotation.z=-1.2*lift;
+        const progress=clamp((t-.13)/.87,0,1);
+        ball.position.copy(path.getPointAt(progress*progress));
+        ball.position.y+=.025;
       }};
     },
     jump(parent) {
@@ -518,10 +533,12 @@ function createWorkshop(T, C) {
     });
     const clearance=(kind==='cross'?crossing.clearance:G.clearance)*footprint/G.widthScale;
     const baseHeight=.094*G.heightScale;
-    const body=new C.Body({mass:0,shape:new C.Cylinder(.29*footprint,.34*footprint,baseHeight,16),
-      position:new C.Vec3(p.x,baseHeight/2,p.z),collisionFilterGroup:4,collisionFilterMask:2});
-    world.addBody(body);
-    const machine={kind,parent,legs,rings,clearance,...mechanism,begun:Infinity,relayAt:Infinity,firstOutput:null,sent:false,outputs:new Set()};
+    if(kind!=='cross') {
+      const body=new C.Body({mass:0,shape:new C.Cylinder(.29*footprint,.34*footprint,baseHeight,16),
+        position:new C.Vec3(p.x,baseHeight/2,p.z),collisionFilterGroup:4,collisionFilterMask:2});
+      world.addBody(body);
+    }
+    const machine={kind,parent,legs,rings,clearance,...mechanism,begun:Infinity,sent:false,outputs:new Set()};
     machines.push(machine);
     return machine;
   }
@@ -531,10 +548,13 @@ function createWorkshop(T, C) {
     for(const cross of crosses) {
       const legs=cross.legs.filter(s=>s<end.s-.12);
       if(legs.length<2)continue;
-      // Keep the wider pedestal clear of the start, finish and neighboring hubs.
+      const upper=Math.max(...legs);
+      const tangent=track.tangentAt(upper);
+      const rotation=Math.atan2(tangent.x,tangent.z);
+      // Only the upper route is interrupted. The earlier lane continues under the deck.
       const room=Math.min(cross.p.distanceTo(positions[0].p),cross.p.distanceTo(end.p),
         ...crosses.filter(other=>other!==cross).map(other=>other.p.distanceTo(cross.p)));
-      makeMachine('cross',cross.p,0,legs,clamp((room-.10)/.91,.88,G.widthScale));
+      makeMachine('cross',track.pointAt(upper),rotation,[upper],clamp((room-.10)/.91,.88,G.widthScale));
     }
     const random=randomSeed(positions.length*63+machines.length*29);
     const interval=()=>CONFIG.gadgets.min+Math.floor(random()*(1+CONFIG.gadgets.max-CONFIG.gadgets.min));
@@ -595,7 +615,7 @@ function createWorkshop(T, C) {
         const after=items.find(item=>item.s>s);
         if(!before || !after)continue;
         if(!signals.has(before))signals.set(before,[]);
-        signals.get(before).push({machine,after});
+        signals.get(before).push(machine);
         machine.outputs.add(after);
         // A receiver is released by its tool, even when another branch falls beside it.
         after.outputTool ??= machine;
@@ -691,7 +711,7 @@ function createWorkshop(T, C) {
     }
   }
 
-  function driveTile(item,force) {
+  function supportTile(item) {
     item.body.wakeUp();
     if(!item.hinge) {
       // The bottom front edge acts as a pivot while the tile is tipping.
@@ -702,6 +722,9 @@ function createWorkshop(T, C) {
       });
       world.addConstraint(item.hinge);
     }
+  }
+  function driveTile(item,force) {
+    supportTile(item);
     item.hinge.enableMotor();
     item.hinge.setMotorSpeed(P.tipVelocity);
     item.hinge.setMotorMaxForce(force);
@@ -743,6 +766,8 @@ function createWorkshop(T, C) {
     item.outputTool=machine;
     item.body.collisionFilterMask=5;
     item.pressed=sim;
+    // The output tile has a passive pivot. The tool supplies all of the force.
+    supportTile(item);
     const actor=machine.actor;
     const color=machine.kind==='wheel'?teal:machine.kind==='confetti'?coral:gold;
     const mesh=actor || sphere(field,color,0,0,0,.108);
@@ -750,41 +775,66 @@ function createWorkshop(T, C) {
     const anchor=machine.parent.localToWorld(v(0,.28,0));
     const origin=actor?(machine.releasePoint ??= actor.getWorldPosition(v())).clone():anchor.clone();
     const radius=actor ? .15 : .108;
-    const destination=v(item.body.position.x,actor ? .34 : .46,item.body.position.z);
-    const approach=destination.clone().addScaledVector(item.dir,-(radius+D.depth/2+.19));
-    destination.addScaledVector(item.dir,-(radius+D.depth/2-.032));
-    const side=v(item.dir.z,0,-item.dir.x);
-    const exit=actor?destination.clone().addScaledVector(side,.36).addScaledVector(item.dir,-.22):anchor;
-    if(actor)exit.y=radius;
-    const shape=machine.kind==='belt'?new C.Box(new C.Vec3(.14,.12,.13)):new C.Sphere(radius);
-    const body=new C.Body({type:C.Body.KINEMATIC,shape,collisionFilterGroup:4,collisionFilterMask:0,
+    const target=v(item.body.position.x,actor ? .43 : .48,item.body.position.z);
+    const clearance=radius+D.depth/2;
+    const approach=target.clone().addScaledVector(item.dir,-(clearance+(actor ? .34 : .19)));
+    const destination=target.clone().addScaledVector(item.dir,(retry?power.retryReach:power.armReach)-clearance);
+    const cargo=machine.kind==='belt';
+    const shape=cargo?new C.Box(new C.Vec3(.14,.13,.14)):new C.Sphere(radius);
+    const body=new C.Body({type:C.Body.KINEMATIC,mass:actor?(cargo?power.cargoMass:power.marbleMass):0,shape,
+      collisionFilterGroup:4,collisionFilterMask:0,linearDamping:.08,angularDamping:.12,
       position:new C.Vec3(origin.x,origin.y,origin.z)});
     body.quaternion.setFromEuler(0,item.rotation,0);
     world.addBody(body);
-    transfers.set(body,{machine,item,mesh,arm,anchor,origin,approach,destination,exit,start:sim,retry,hit:false});
+    transfers.set(body,{machine,item,mesh,arm,anchor,origin,approach,destination,start:sim,retry,radius,hit:false});
+  }
+  function advanceToolArm(body,transfer,elapsed) {
+    const {mesh,arm,anchor,origin,approach,destination}=transfer;
+    const t=clamp(elapsed/.55,0,1);
+    const next=v();
+    if(t<.28)next.copy(origin).lerp(approach,t/.28);
+    else if(t<.79)next.copy(approach).lerp(destination,(t-.28)/.51);
+    else next.copy(destination).lerp(anchor,(t-.79)/.21);
+    body.collisionFilterMask=t>=.25 && t<.81?2:0;
+    body.velocity.set((next.x-body.position.x)/P.step,(next.y-body.position.y)/P.step,(next.z-body.position.z)/P.step);
+    mesh.position.copy(next);
+    const link=next.clone().sub(anchor);
+    arm.position.copy(anchor).addScaledVector(link,.5);
+    if(link.lengthSq()>.00001)arm.quaternion.setFromUnitVectors(UP,link.clone().normalize());
+    arm.scale.y=link.length();
+    return t===1;
+  }
+  function advanceToolCargo(body,transfer,elapsed) {
+    const {machine,item,mesh,origin,approach,retry,radius}=transfer;
+    const guideTime=.23;
+    if(elapsed<guideTime) {
+      const next=origin.clone().lerp(approach,elapsed/guideTime);
+      body.velocity.set((next.x-body.position.x)/P.step,(next.y-body.position.y)/P.step,(next.z-body.position.z)/P.step);
+    } else if(body.type===C.Body.KINEMATIC) {
+      // Once it leaves the track, the cargo moves under its own inertia and gravity.
+      body.type=C.Body.DYNAMIC;
+      body.updateMassProperties();
+      body.position.set(approach.x,approach.y,approach.z);
+      body.aabbNeedsUpdate=true;
+      body.collisionFilterMask=3;
+      const speed=retry?power.retrySpeed:(machine.releaseSpeed ?? power.releaseSpeed);
+      body.velocity.set(item.dir.x*speed,.24,item.dir.z*speed);
+      if(machine.kind!=='belt')body.angularVelocity.set(item.dir.z*speed/radius,0,-item.dir.x*speed/radius);
+    } else if(item.tipped) {
+      body.collisionFilterMask=1;
+    }
+    const position=v(body.position.x,body.position.y,body.position.z);
+    mesh.position.copy(mesh.parent.worldToLocal(position));
+    return elapsed>=.88;
   }
   function updateTransfers() {
     for(const [body,transfer] of transfers) {
-      const {machine,item,mesh,arm,anchor,origin,approach,destination,exit,start}=transfer;
-      const t=clamp((sim-start)/(machine.actor ? .52 : .41),0,1);
-      const next=v();
-      if(t<.53)next.copy(origin).lerp(approach,t/.53);
-      else if(t<.77)next.copy(approach).lerp(destination,(t-.53)/.24);
-      else next.copy(destination).lerp(exit,(t-.77)/.23);
-      body.collisionFilterMask=!item.tipped && t>=.46 && t<=.82?2:0;
-      body.velocity.set((next.x-body.position.x)/P.step,(next.y-body.position.y)/P.step,(next.z-body.position.z)/P.step);
-      if(machine.actor)mesh.position.copy(mesh.parent.worldToLocal(next.clone()));
-      else {
-        mesh.position.copy(next);
-        const link=next.clone().sub(anchor);
-        arm.position.copy(anchor).addScaledVector(link,.5);
-        if(link.lengthSq()>.00001)arm.quaternion.setFromUnitVectors(UP,link.clone().normalize());
-        arm.scale.y=link.length();
-      }
-      if(t<1)continue;
+      const elapsed=sim-transfer.start;
+      const done=transfer.arm?advanceToolArm(body,transfer,elapsed):advanceToolCargo(body,transfer,elapsed);
+      if(!done)continue;
       world.removeBody(body);
       transfers.delete(body);
-      if(arm){field.remove(arm);field.remove(mesh);}
+      if(transfer.arm){field.remove(transfer.arm);field.remove(transfer.mesh);}
     }
   }
   function updateMachines() {
@@ -800,13 +850,8 @@ function createWorkshop(T, C) {
       const t=clamp((sim-m.begun)/m.duration,0,1);
       m.animate(t);
       if(t<1)continue;
-      if(m.kind==='cross' && !Number.isFinite(m.relayAt)) {
-        sendFromTool(m,m.firstOutput);
-        m.relayAt=sim+crossing.relayDelay;
-      }
-      if(m.kind==='cross' && sim<m.relayAt)continue;
       m.sent=true;
-      for(const item of m.outputs)if(m.kind!=='cross' || item!==m.firstOutput)sendFromTool(m,item);
+      for(const item of m.outputs)sendFromTool(m,item);
     }
     for(let i=kicks.length-1;i>=0;i--) {
       const k=kicks[i],t=(sim-k.start)/.34;
@@ -833,18 +878,16 @@ function createWorkshop(T, C) {
       if(toolHit) {
         toolHits.delete(item);
         item.body.collisionFilterMask=7;
-        driveTile(item,toolHit.retry?P.rescueTorque:P.toolTorque);
         if(!reducedMotion)particles(v(item.p.x,.33,item.p.z),true,9);
-      } else if(impacts.has(item) && !item.hinge)driveTile(item,P.contactTorque);
+      } else if(impacts.has(item) && !item.hinge && !item.outputTool)driveTile(item,P.contactTorque);
       if(bodyUp.y>.76 && item.body.position.y>D.height*.27)continue;
       item.tipped=true;item.fellAt=sim;tipped++;lastTip=sim;latest=item;
       if(impacts.has(item) || sim-item.pressed<.42)clickSound(i);
       impacts.delete(item);
       particles(v(item.body.position.x,.014,item.body.position.z));
-      for(const {machine,after} of signals.get(item)||[]) {
+      for(const machine of signals.get(item)||[]) {
         if(Number.isFinite(machine.begun))continue;
         machine.begun=sim;
-        machine.firstOutput=after;
         spotlight=machine;
         show(machine.name+' 作動！');
         machineSound(machine);
@@ -1050,10 +1093,47 @@ function createWorkshop(T, C) {
     if(cameraAuto)homeView();
     setup(drawn);
   });
-  byId('demo').addEventListener('click',()=>{
+  function draftRoute(rng) {
+    const ratios=[[2,1],[3,2],[2,3],[3,1]];
+    const [nx,nz]=ratios[Math.floor(rng()*ratios.length)];
+    const shift=(rng()<.5?-1:1)*(.39+rng()*.35);
+    const tilt=(rng()-.5)*.55;
+    const begin=rng()*2*PI, span=(.90+rng()*.075)*2*PI;
+    const xWidth=6.8+rng()*2, zWidth=3.9+rng()*1.45;
+    const ripple=.25+rng()*.7, flip=rng()<.5?-1:1;
+    const route=Array.from({length:152},(_,index)=>{
+      const t=begin+index/151*span;
+      return v(Math.sin(nx*t+shift)*xWidth+Math.sin(t*2+.5)*ripple,
+        0,flip*(Math.cos(nz*t)*zWidth+Math.sin(t+shift)*ripple)).applyAxisAngle(UP,tilt);
+    });
+    const fit=Math.min(1,9.6/Math.max(...route.map(p=>Math.abs(p.x))),
+      6.75/Math.max(...route.map(p=>Math.abs(p.z))));
+    return route.map(p=>p.multiplyScalar(fit));
+  }
+  function generateRoute(seed) {
+    const rng=randomSeed(seed);
+    let bestRoute=null,bestScore=Infinity;
+    // Avoid pinched loops and nearly overlapping parallel lanes when generating a course.
+    for(let attempt=0;attempt<6;attempt++) {
+      const route=draftRoute(rng);
+      const track=samplePath(route);
+      const turns=track.points.map((p,i)=>track.points[Math.min(i+2,track.points.length-1)]
+        .clone().sub(track.points[Math.max(0,i-2)]).normalize());
+      let score=findCrossings(track).length?0:1000;
+      for(let i=0;i<track.points.length;i+=3) {
+        for(let j=i+15;j<track.points.length;j+=3) {
+          if(track.points[i].distanceToSquared(track.points[j])<.42**2 && Math.abs(cross2(turns[i],turns[j]))<.45)score++;
+        }
+      }
+      if(score<bestScore){bestScore=score;bestRoute=route;}
+      if(score<=3)break;
+    }
+    return bestRoute;
+  }
+  byId('generate').addEventListener('click',()=>{
     initAudio();clearStroke();cameraTouched=false;homeView();setMode('draw');
-    const route=[[-7,-3],[-5,-3.9],[-2,-3.5],[1,-1],[4,2],[7,2],[8,.4],[7,-2],[4,-3],[1,-1.1],[-2,1.4],[-4.2,3],[-7.4,3.4]];
-    setup(route.map(([x,z])=>v(x,0,z)));
+    const seed=Math.floor(Math.random()*0x100000000);
+    setup(generateRoute(seed));
   });
   canvas.addEventListener('webglcontextlost',event=>{
     event.preventDefault();show('3Dの表示が一時停止しました','再開しないときはページを再読み込みしてね。');
