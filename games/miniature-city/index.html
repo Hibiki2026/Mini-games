@@ -156,7 +156,7 @@ let supply=0,demand=0,cap=0,base=0,green=0,services=0;const connected=new Set(),
   const c=cells.get(k),d=D[c.t];supply+=d[5]*c.l;demand+=d[4]*c.l;green+=d[7]*c.l;
   services+=(CITY_SERVICES[c.t]||0)*c.l;
  }
-const ratio=demand?Math.min(1,supply/demand):1;for(const k of connected){const c=cells.get(k),d=D[c.t];cap+=d[3]*c.l;base+=d[6]*c.l*(1+factoryBoost(factories.get(k))/100)}const env=clamp(85+green,10,100),happy=clamp(55+services*5+(env-70)*.4+ratio*15,20,100),capacity=Math.floor(cap*ratio),income=Math.max(2,Math.floor((5+Math.sqrt(S.pop)*1.8+base*ratio*2.4)*(1+Math.sqrt(level()-1)*.23)));return {roads,active,connected,supply,demand,ratio,capacity,env,happy,income}}
+const ratio=demand?Math.min(1,supply/demand):1;for(const k of connected){const c=cells.get(k),d=D[c.t];cap+=d[3]*c.l;base+=d[6]*c.l*(1+factoryBoost(factories.get(k))/100)}const env=clamp(85+green,10,100),happy=clamp(55+services*5+(env-70)*.4+ratio*15,20,100),capacity=Math.floor(cap*ratio),income=Math.max(2,Math.floor((15+Math.sqrt(S.pop)*5.4+base*ratio*7.2)*(1+Math.sqrt(level()-1)*.23)));return {roads,active,connected,supply,demand,ratio,capacity,env,happy,income}}
 function growth(seconds){const target=Math.floor(stats.capacity*stats.happy/100);const rate=Math.max(1,Math.ceil(stats.capacity*.025));S.pop=clamp(S.pop+clamp(target-S.pop,-rate*seconds,rate*seconds),0,1000000);S.money=clamp(S.money+stats.income*seconds,0,1e12)}
 function awayEarnings(seconds){
  return stats.connected.size&&stats.ratio>0?Math.floor(stats.income*Math.min(seconds,2700)*.35):0;
