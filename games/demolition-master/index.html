@@ -685,9 +685,9 @@ function blastRubble(center,radius){
   if(strength<.07)return null;
   const v=pos.clone().sub(center);v.y=0;
   if(v.lengthSq()<1e-5)v.set(.3,0,.2);
-  v.normalize().multiplyScalar(2.65*strength);
-  v.y=.22+.72*strength;
-  return {velocity:v,fraction:strength*.65,limitHorizontal:3.2,spinScale:.22};
+  v.normalize().multiplyScalar(3.5*strength);
+  v.y=.30+1.15*strength;
+  return {velocity:v,fraction:strength*.65,limitHorizontal:4.2,spinScale:.38};
  },160,28,{minX:center.x-reach,maxX:center.x+reach,minZ:center.z-reach,maxZ:center.z+reach});
 }
 function machineRubble(m,dt){
@@ -1787,15 +1787,15 @@ function queueSpecialBlast(center,id){
  // Purely fictional game effect: select a fraction of remaining destructible game objects.
  const alive=elements.filter(p=>!p.broken);
  alive.sort((a,b)=>a.mesh.position.distanceToSquared(center)-b.mesh.position.distanceToSquared(center));
- const fraction=id===21?.45:.30,count=Math.max(1,Math.ceil(alive.length*fraction));
+ const fraction=id===21?.65:.30,count=Math.max(1,Math.ceil(alive.length*fraction));
  const ids=alive.slice(0,count).map(p=>p.id);
- const r=Math.max(2,Math.min(12,siteRadius*.20*(id===21?3:2)));
+ const r=Math.max(2,Math.min(id===21?24:12,siteRadius*(id===21?.85:.40)));
  explosionVisual(center,r,4);specialJobs.push({id,ids});hudDirty=true;saveGame();
 }
 function updateSpecialJobs(){
  if(!specialJobs.length||frame%4!==0)return;
  const job=specialJobs[0];let n=0;
- while(job.ids.length&&n<12){const p=elements[job.ids.shift()];if(p&&!p.broken){fracture(p,.58,14);n++}}
+ while(job.ids.length&&n<12){const p=elements[job.ids.shift()];if(p&&!p.broken){fracture(p,1.35,14);n++}}
  if(!job.ids.length){specialJobs.shift();toast('大型解体パルス：まとめて解体完了！');saveGame()}
 }
 // Coarse local fracture cells. Visible open geometry, not a painted damage mark.
@@ -1861,7 +1861,7 @@ function finishChippedPart(p){
  if(p.broken)return;p.broken=true;p.falling=false;p.hp=0;p.mass=0;removed++;scene.remove(p.mesh);supportDirty=true;hudDirty=true;
 }
 function checkLocalSupport(p){supportDirty=true}
-function chipAt(p,point,normal,radius=.32,depth=.27,power=1){
+function chipAt(p,point,normal,radius=.32,depth=.27,power=1,arcadeScatter=false){
  if(!p||p.broken||!point)return 0;
  const g=ensureChipGrid(p),local=point.clone().sub(p.mesh.position).applyQuaternion(p.mesh.quaternion.clone().invert());
  const n=normal?.clone().normalize()||local.clone().normalize();if(n.lengthSq()<.01)n.set(0,0,1);
@@ -1882,6 +1882,7 @@ function chipAt(p,point,normal,radius=.32,depth=.27,power=1){
   g.solid[id]=0;g.remaining--;p.chips.push(id);
   const at=chipCenter(g,id).applyQuaternion(q).add(p.mesh.position);
   const velocity=new THREE.Vector3(rnd(-.45,.45),rnd(.08,.72),rnd(-.45,.45)).addScaledVector(worldNormal,.58*power).multiplyScalar(Math.min(1.65,power));
+  if(arcadeScatter){velocity.multiplyScalar(1.6);velocity.y+=.35;}
   if(p.body)velocity.add(p.body.v);
   const size=Math.max(.035,Math.min(.145,Math.cbrt(mass/MAT[p.material].weight)));
   spawnFragment(at,new THREE.Vector3(size,size*.84,size*.95),p.material,velocity,q,mass,color,Math.max(1,Math.round(mass/MAT[p.material].weight/GRAIN_VOLUME)));
@@ -1927,7 +1928,7 @@ function throwBomb(x,y){
  saveGame();toast(spec.sticky?'設置型を投げた！ 命中したら起爆ボタン':'衝突型を投げた！');return true;
 }
 function explosionVisual(center,radius,grade=0){
- const rank=grade|| (radius>=6?3:radius>=4?2:1),visualR=Math.min(radius,14);
+ const rank=grade|| (radius>=6?3:radius>=4?2:1),visualR=Math.min(radius,grade===4?24:14);
  const tint=rank===4?0x98dbff:rank===3?0xff9345:rank===2?0xffb75c:0xffd18b;
  function effect(geometry,color,life,size,kind,origin=center,velocity=null,delay=0){
   if(blastEffects.length>=190){geometry.dispose();return;}
@@ -1941,7 +1942,7 @@ function explosionVisual(center,radius,grade=0){
   const origin=center.clone();origin.y+=.045+j*.075;
   effect(new THREE.RingGeometry(.91,1,48),j===0?0xfff4cd:tint,.48+rank*.12,visualR*(1.15+j*.12),'ring',origin,null,j*.10);
  }
- const sparks=8+rank*7;
+ const sparks=12+rank*9;
  for(let i=0;i<sparks;i++){
   const angle=rnd(0,Math.PI*2),u=rnd(.15,1),v=new THREE.Vector3(Math.cos(angle)*rnd(2,5),u*rnd(2,6),Math.sin(angle)*rnd(2,5));
   effect(new THREE.BoxGeometry(.035,.035,.22),i%3?0xffbe68:0xfff4c0,rnd(.35,.85),.8+rank*.14,'spark',center,v);
@@ -1975,7 +1976,7 @@ function explodeAt(position,radius=2.35,power=1){
   const strength=Math.pow(t,1.45),sticky=radius>2.5?1.12:1;
   const cut=(.15+.78*strength)*material*sticky*Math.sqrt(power);
   const depth=(.09+.48*strength)*material*sticky*power;
-  chipAt(p,hit.point,hit.localNormal,cut,depth,.46+.12*t);
+  chipAt(p,hit.point,hit.localNormal,cut,depth,.46+.12*t,true);
  }
  supportDirty=true;hudDirty=true;updateHud();saveGame();
 }
