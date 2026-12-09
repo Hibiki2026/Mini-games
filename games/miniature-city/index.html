@@ -557,6 +557,7 @@ function roadCar(a,dt){
   a.i=p.i;a.forward=p.forward;a.t=p.t;a.rampMove=null;a.rampCool=1.2;dt=0;
  }
  let r=freeRoads[a.i];if(!r)return;
+ const oldYaw=a.m.rotation.y,oldPitch=a.m.rotation.x,oldX=a.m.position.x,oldZ=a.m.position.z;
  a.rampCool=Math.max(0,(a.rampCool||0)-dt);
  a.t+=dt*kindOf(r).speed*tollSpeed(a)/roadLen(r);
  if(a.t>=1){
@@ -585,6 +586,7 @@ function roadCar(a,dt){
  const yaw=Math.atan2(dx,dz)+(a.forward?0:Math.PI);
  placeTrafficCar(a,r[0]+dx*u,.129+roadElevation(a.i,u),r[1]+dz*u,yaw,laneWidth(r));
  a.m.rotation.order='YXZ';a.m.rotation.x=-Math.atan2((roadElevation(a.i,1)-roadElevation(a.i,0))*(a.forward?1:-1),roadLen(r));
+ if(dt>0&&r[4]==='highway'){const f=1-Math.exp(-dt*13),delta=Math.atan2(Math.sin(yaw-oldYaw),Math.cos(yaw-oldYaw));a.m.rotation.y=oldYaw+delta*f;a.m.rotation.x=oldPitch+(a.m.rotation.x-oldPitch)*f;const centerX=r[0]+dx*u,centerZ=r[1]+dz*u;a.m.position.x=centerX-Math.cos(a.m.rotation.y)*laneWidth(r);a.m.position.z=centerZ+Math.sin(a.m.rotation.y)*laneWidth(r)}
 }
 function laneWidth(r){return .19}
 function placeTrafficCar(a,x,y,z,yaw,lane){
@@ -863,7 +865,7 @@ function zoomAt(ratio,x,y){
 const paintMat=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.62,depthWrite:false});
 const blockedMat=paintMat.clone();blockedMat.depthTest=false;blockedMat.opacity=.78;
 const zoneMat=paintMat.clone();zoneMat.opacity=.47;
-const roadMat=mat(0xffffff),capGeo=new T.CylinderGeometry(.5,.5,1,16);
+const roadMat=mat(0xffffff),capGeo=new T.CylinderGeometry(.5,.5,1,32);
 function layer(g,m,n,order){
  const mesh=new T.InstancedMesh(g,m,n);mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=order;scene.add(mesh);return mesh;
 }
@@ -873,6 +875,7 @@ const traceTip=layer(capGeo,paintMat,1,6);
 const roadMesh=layer(box,roadMat,ROAD_CAP,0),roadCaps=layer(capGeo,roadMat,ROAD_CAP*2,0);
 const expressDashes=layer(box,new T.MeshBasicMaterial({color:0xffffff}),ROAD_CAP*3,1);
 const roadRails=layer(box,mat(0xa6b8c3),ROAD_CAP*2,0);
+const highwayRibbon=new T.Mesh(new T.BufferGeometry(),[new T.MeshStandardMaterial({color:0x374355,roughness:.85,side:T.DoubleSide}),new T.MeshStandardMaterial({color:0xa6b8c3,roughness:.85,side:T.DoubleSide})]);highwayRibbon.receiveShadow=true;scene.add(highwayRibbon);
 const roadPiers=layer(box,mat(0xaeb0a2),ROAD_CAP,0);
 const roadPart=new T.Object3D();
 let highwayProfile=[],tollSpecs=[],tollGates=[];
@@ -946,20 +949,44 @@ function gradeHighways(){
 function roadElevation(i,u){
  const h=highwayProfile[i];return h?h[0]+(h[1]-h[0])*u:0;
 }
+function drawHighwayRibbon(){
+ const pos=[],indices=[],groups=[];let chain=[];
+ const face=(a,b,c,d)=>{const k=pos.length/3;for(const p of [a,b,c,d])pos.push(...p);indices.push(k,k+1,k+2,k,k+2,k+3)};
+ const flush=()=>{
+  if(chain.length<2){chain=[];return}
+  const sections=chain.map((p,i)=>{
+   const a=chain[Math.max(0,i-1)],b=chain[Math.min(chain.length-1,i+1)];
+   let dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1;
+   const nx=-dz/len,nz=dx/len;
+   return {p,nx,nz};
+  });
+  const edge=(v,d,y)=>[v.p.x+v.nx*d,v.p.y+y,v.p.z+v.nz*d];
+  for(let i=1;i<sections.length;i++){
+   const a=sections[i-1],b=sections[i],start=indices.length;
+   face(edge(a,-.38,.037),edge(b,-.38,.037),edge(b,.38,.037),edge(a,.38,.037));
+   for(const side of [-1,1])face(edge(a,side*.38,-.035),edge(b,side*.38,-.035),edge(b,side*.38,.037),edge(a,side*.38,.037));
+   groups.push([start,indices.length-start,0]);
+   if(Math.min(a.p.y,b.p.y)>.205){const st=indices.length;for(const side of [-1,1]){const d=side*.35;face(edge(a,d,.045),edge(b,d,.045),edge(b,d,.12),edge(a,d,.12));face(edge(a,d-.016,.12),edge(b,d-.016,.12),edge(b,d+.016,.12),edge(a,d+.016,.12))}groups.push([st,indices.length-st,1])}
+  }
+  chain=[];
+ };
+ freeRoads.forEach((r,i)=>{if(r[4]!=='highway'){flush();return}const a={x:r[0],z:r[1],y:.055+roadElevation(i,0)},b={x:r[2],z:r[3],y:.055+roadElevation(i,1)};if(chain.length&&Math.hypot(chain.at(-1).x-a.x,chain.at(-1).z-a.z)>.002)flush();if(!chain.length)chain.push(a);chain.push(b)});flush();
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(indices);geo.computeVertexNormals();for(const g of groups)geo.addGroup(...g);highwayRibbon.geometry.dispose();highwayRibbon.geometry=geo;
+}
 function drawFreeRoads(){
- highwayProfile=gradeHighways();rebuildTolls();
+ highwayProfile=gradeHighways();rebuildTolls();drawHighwayRibbon();
  let n=0,dashes=0,rails=0,piers=0,phase=0,last=null,nextPier=.85;
  for(const r of freeRoads){
   const {width,color}=kindOf(r),len=roadLen(r),upper=r[4]==='highway';
   const h0=roadElevation(n,0),h1=roadElevation(n,1),dy=h1-h0;
   const continuous=last&&kindOf(last)===kindOf(r)&&Math.hypot(last[2]-r[0],last[3]-r[1])<.03;
   if(!continuous){phase=0;nextPier=.85}
-  placeRoadBox(roadMesh,n,r,.055+(h0+h1)/2,width,color,dy,upper ? .067:.009);
+  placeRoadBox(roadMesh,n,r,(upper?.028:.055)+(h0+h1)/2,upper?width*.86:width,color,dy,upper ? .032:.009);
   const yaw=-Math.atan2(r[3]-r[1],r[2]-r[0]),pitch=Math.atan2(dy,len);
   for(let j=0;j<2;j++){
-   roadPart.position.set(r[j*2],.055+(j?h1:h0),r[j*2+1]);
+   roadPart.position.set(r[j*2],(upper?.028:.055)+(j?h1:h0),r[j*2+1]);
    roadPart.rotation.set(0,yaw,pitch,'YXZ');
-   roadPart.scale.set(width,upper ? .065:.009,width);roadPart.updateMatrix();
+   roadPart.scale.set(upper?width*.86:width,upper ? .032:.009,upper?width*.86:width);roadPart.updateMatrix();
    roadCaps.setMatrixAt(n*2+j,roadPart.matrix);roadCaps.setColorAt(n*2+j,paintColor.setHex(color));
   }
   const style=upper?[.68,.29,.040,0xf9cd61]:r[4]==='branch'?[.52,.19,.026,0xf2f5ee]:[.58,.23,.030,0xf7efe0];
@@ -972,7 +999,7 @@ function drawFreeRoads(){
   }
   phase=(phase+len)%period;
   if(upper){
-   if(Math.min(h0,h1)>.15){
+   if(false&&Math.min(h0,h1)>.15){
     const ax=(r[3]-r[1])/len*width*.46,az=-(r[2]-r[0])/len*width*.46;
     for(const sign of [-1,1]){
      placeRoadBox(roadRails,rails++,[r[0]+ax*sign,r[1]+az*sign,r[2]+ax*sign,r[3]+az*sign],.136+(h0+h1)/2,.042,null,dy,.072,.022);
@@ -1177,12 +1204,31 @@ function smoothTrace(raw){
  }
  return out.filter(r=>roadLen(r)>=.025);
 }
+function smoothHighway(raw){
+ if(raw.length<3)return smoothTrace(raw);
+ const out=[];let chain=[];
+ const flush=()=>{
+  if(chain.length<2){chain=[];return}
+  // Smooth only within a continuous stroke; endpoints remain exactly snapped.
+  let points=chain;
+  for(let pass=0;pass<5;pass++){
+   const next=[points[0]];
+   for(let i=1;i<points.length-1;i++)next.push({x:points[i-1].x*.25+points[i].x*.5+points[i+1].x*.25,z:points[i-1].z*.25+points[i].z*.5+points[i+1].z*.25});
+   next.push(points[points.length-1]);points=next;
+  }
+  let last=points[0];
+  for(let i=1;i<points.length;i++){const p=points[i],len=Math.hypot(p.x-last.x,p.z-last.z);if(len<.045&&i<points.length-1)continue;if(len>=.025){const n=Math.ceil(len/.25);let x=last.x,z=last.z;for(let j=1;j<=n;j++){const u=j/n,X=last.x+(p.x-last.x)*u,Z=last.z+(p.z-last.z)*u;out.push([x,z,X,Z,'highway']);x=X;z=Z}}last=p}
+  chain=[];
+ };
+ for(const r of raw){if(chain.length&&Math.hypot(chain.at(-1).x-r[0],chain.at(-1).z-r[1])>.001)flush();if(!chain.length)chain.push({x:r[0],z:r[1]});chain.push({x:r[2],z:r[3]})}flush();
+ return out.length<=STROKE_CAP?out:smoothTrace(raw);
+}
 function strokeRoadPlan(s){
- const route=s.straight?s.segments:smoothTrace(s.segments);
+ const route=s.straight?s.segments:s.road==='highway'?smoothHighway(s.segments):smoothTrace(s.segments);
  if(s.tooLong)return {route,chosen:[],bad:route,cost:0,dist:0,tooLong:true};
  const plan=planTrace(route,s.noBranch);
  // Straight roads are one placement; never build two pieces with a gap.
- if((s.straight||s.road==='branch')&&plan.bad.length)return {...plan,route,chosen:[],bad:route,cost:0,dist:0};
+ if((s.straight||s.road==='branch'||s.road==='highway')&&plan.bad.length)return {...plan,route,chosen:[],bad:route,cost:0,dist:0};
  return {...plan,route};
 }
 function showTrace(){
