@@ -234,39 +234,129 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
   .cell{border-radius:8px}
   h1{font-size:42px}
 }
+
+/* 2048-only presentation: no changes to tile pitch or solver timing. */
+body.game2048{--bg:#edf0f5;--panel:#fff;--text:#212a3b;--muted:#667388;--board:#aeb7c6;--empty:#e1e6ef;--accent:#514bc8;--edge:#d6dce7;--soft:#f4f6fa;--sub:#e8ecf4;--subtext:#35415b;--primary:#fff;--danger:#a1344a;--danger-bg:#fce8ec;padding:14px 12px 24px;transition:none}
+body.game2048.dark{--bg:#111722;--panel:#1e2735;--text:#edf1f9;--muted:#aeb9cd;--board:#4b576d;--empty:#333f52;--accent:#a49aff;--edge:#39465b;--soft:#151d2a;--sub:#303b50;--subtext:#e5ebf8;--primary:#211b44;--danger:#ffb4c2;--danger-bg:#502b39}
+.game2048 [hidden]{display:none!important}
+.game2048 .mode-nav{display:flex;gap:5px;padding:4px;background:var(--panel);border:1px solid var(--edge);border-radius:12px;width:min(100%,350px);margin:0 auto 16px}
+.game2048 .mode-nav button{flex:1;background:transparent;color:var(--muted);border:0;min-height:38px;padding:7px 10px}
+.game2048 .mode-nav button[aria-pressed=true]{background:var(--accent);color:var(--primary)}
+.game2048 button{min-height:40px;border-radius:10px;padding:9px 10px;border:1px solid transparent;background:var(--accent);color:var(--primary);font:750 13px/1.35 system-ui,-apple-system,sans-serif;transition:none;touch-action:manipulation;box-shadow:none}
+.game2048 button.secondary,.game2048 button.pink{background:var(--sub);color:var(--subtext);border-color:var(--edge)}
+.game2048 button:hover{transform:none;filter:brightness(1.045)}
+.game2048 button:active{transform:none;filter:brightness(.94)}
+.game2048 button:disabled{opacity:.42;filter:none;cursor:default}
+.game2048 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.game2048 .mini-game-layout,.game2048 .game2048-test-layout{display:grid;grid-template-columns:minmax(0,7fr) minmax(270px,3fr);max-width:1320px;gap:18px;align-items:start;margin-inline:auto}
+.game2048 .container{width:100%;max-width:550px;margin-inline:auto}
+.game2048 .game2048-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;text-align:left}
+.game2048 h1{font-size:clamp(35px,5vw,53px);line-height:1;font-weight:850;letter-spacing:-.065em;background:none;color:var(--text);white-space:nowrap}
+.game2048 .scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0;flex:1;max-width:290px;min-width:0}
+.game2048 .score-box{padding:8px 5px;border:1px solid var(--edge);border-radius:12px;box-shadow:none;min-width:0}
+.game2048 .score-label{font-size:10px;letter-spacing:.06em}
+.game2048 .score-value{font-size:clamp(13px,2.5vw,23px);font-variant-numeric:tabular-nums;font-weight:850;line-height:1.3;overflow-wrap:anywhere}
+.game2048 .board{border-radius:15px;box-shadow:none}
+.game2048 .cell{font-variant-numeric:tabular-nums;font-weight:850}
+.game2048 .board.fast-board{border-radius:13px}
+.game2048 .board.fast-board .cell,.game2048 .board.fast-board .ai-face{border-radius:4px}
+.game2048 .game2048-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0 0}
+.game2048 .game2048-actions button{min-width:0;width:100%;font-size:12px;padding:7px 5px}
+.game2048 .controls{margin:11px auto 5px;gap:5px;grid-template-columns:repeat(3,48px)}
+.game2048 .controls button,.game2048 .battle-keys button{min-height:38px;height:38px;padding:0;background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:9px;font-size:17px}
+.game2048 .help{font-size:12px;line-height:1.55;color:var(--muted)}
+.game2048 .game-message{min-height:0;margin:8px 0;font-size:12px;line-height:1.5}
+.game2048 .game-message:empty,.game2048 p[role="status"]:empty{display:none}
+.game2048 .game2048-test-side,.game2048 .mini-game-sidebar{min-width:0;max-width:100%;background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:16px;padding:13px;box-shadow:none}
+.game2048 .game2048-test-side{position:sticky;top:10px;max-height:calc(100dvh - 20px);overflow:auto}
+.game2048 .section,.game2048 .mini-game-sidebar .section{margin:0;padding:0;border:0;background:transparent;box-shadow:none;color:var(--text);text-align:left}
+.game2048 .game2048-test-side>.section+.section{border-top:1px solid var(--edge);margin-top:20px;padding-top:17px}
+.game2048 .section h2,.game2048 .mini-game-sidebar h2{font-size:16px;line-height:1.4;font-weight:800;margin:0 0 12px;color:var(--text)}
+.game2048 .auto-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.game2048 .auto-controls label{grid-column:1/-1;display:grid;grid-template-columns:1fr minmax(0,2fr);gap:8px;align-items:center;font-size:12px;color:var(--muted);font-weight:750}
+.game2048 .auto-controls button{width:100%;min-width:0;min-height:44px}
+.game2048 #autoStop,.game2048 .mini-game-sidebar .mini-ai-quick-stop,.game2048 #battlePause{color:var(--danger);background:var(--danger-bg);border-color:transparent}
+.game2048 .auto-clock{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:11px;margin:0 0 8px;background:var(--soft);border:1px solid var(--edge);border-radius:12px}
+.game2048 .auto-clock span:first-child{font-size:11px;color:var(--muted)}
+.game2048 #autoClockValue{font-size:clamp(22px,3vw,33px);font-weight:800;line-height:1.2;letter-spacing:-.035em}
+.game2048 .auto-status{min-height:0;margin:8px 0 12px;color:var(--muted);font-size:12px;line-height:1.5}
+.game2048 label.help,.game2048 .mini-game-sidebar label.help{display:block;text-align:left;font-size:12px;font-weight:750;color:var(--muted);margin:12px 0 5px}
+.game2048 .code-area,.game2048 .mini-game-sidebar textarea,.game2048 .mini-game-sidebar input,.game2048 .mini-game-sidebar select,.game2048 .auto-controls select,.game2048 .battle-toolbar select,.game2048 .battle-auth input{width:100%;min-width:0;max-width:100%;background:var(--soft);color:var(--text);border:1px solid var(--edge);border-radius:9px;padding:9px;font:13px/1.4 system-ui,-apple-system,sans-serif;outline-offset:2px}
+.game2048 .mini-game-sidebar textarea,.game2048 .code-area{min-height:55px;resize:vertical;font-family:ui-monospace,monospace;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.game2048 .code-buttons{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:7px;margin:7px 0 11px}
+.game2048 .code-buttons button{min-width:0}
+.game2048 .mini-side-tabs{background:var(--panel);gap:4px;top:-13px;padding:5px 0 12px}
+.game2048 .mini-side-tabs button,.game2048 .mini-game-sidebar .mini-side-action,.game2048 .mini-game-sidebar .mini-rank-btn{border-color:var(--edge);background:var(--sub);color:var(--subtext);box-shadow:none}
+.game2048 .mini-side-tabs button[aria-selected=true]{background:var(--accent);color:var(--primary);border-color:transparent}
+.game2048 .mini-game-sidebar .mini-rank-dialog li{background:var(--soft);border:1px solid var(--edge)}
+.game2048 .mini-game-sidebar p,.game2048 .mini-game-sidebar small,.game2048 .mini-game-sidebar label{color:var(--muted)}
+.game2048 .mini-game-sidebar .mini-rank-dialog small:first-of-type,.game2048 .mini-game-sidebar .mini-transfer-note:first-of-type{display:none}
+.game2048 .mini-game-sidebar .mini-transfer-box h2{margin:12px 0 8px}
+.game2048 .mini-game-sidebar [data-mini-transfer] h2{margin-top:0}
+.game2048 .mini-game-sidebar .mini-transfer-box>[data-mini-transfer]{padding:0 0 13px;margin:0 0 13px;border-bottom:1px solid var(--edge)}
+/* Versus: independent boards, fixed cells, no animation waits. */
+.game2048 .battle-view{max-width:1120px;margin:auto}
+.game2048 .battle-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px}
+.game2048 .battle-heading h1{font-size:clamp(24px,4vw,36px);letter-spacing:-.035em}
+.game2048 .battle-time{font-size:clamp(18px,3vw,29px);font-weight:850;font-variant-numeric:tabular-nums;white-space:nowrap}
+.game2048 .battle-toolbar{display:grid;grid-template-columns:minmax(110px,1.2fr) repeat(3,minmax(0,1fr));gap:7px;margin-bottom:13px;align-items:stretch}
+.game2048 .battle-toolbar select{min-height:42px;font-weight:750}
+.game2048 .battle-toolbar button{min-width:0;min-height:42px;padding:8px 4px}
+.game2048 .battle-arena{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(7px,2vw,20px)}
+.game2048 .battle-player{background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:clamp(5px,1.25vw,14px);min-width:0}
+.game2048 .battle-player.player-human{border-top:3px solid var(--accent)}
+.game2048 .battle-player.player-ai{border-top:3px solid #da9c49}
+.game2048 .battle-player-head{display:flex;justify-content:space-between;align-items:baseline;gap:5px;margin-bottom:9px;min-width:0;flex-wrap:wrap}
+.game2048 .battle-player-name{font-size:clamp(13px,2.5vw,19px);font-weight:850}
+.game2048 .battle-player-score{font-size:clamp(14px,3vw,27px);font-weight:850;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;min-width:0}
+.game2048 .battle-board{--tile-gap:4px;gap:4px;padding:4px;border-radius:10px;overflow:hidden;box-shadow:none;touch-action:none;user-select:none;-webkit-user-select:none}
+.game2048 .battle-board .cell{font-size:clamp(10px,3.3vw,36px);font-weight:850;border-radius:5px;overflow:visible}
+.game2048 .battle-face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;white-space:nowrap;line-height:1;font-size:inherit;border-radius:5px;pointer-events:none;z-index:1;box-shadow:none}
+.game2048 .battle-face.moving{z-index:2}
+.game2048 .battle-face.ghost{z-index:3}
+.game2048 .battle-face.wide{font-size:.72em}
+.game2048 .battle-face.long{font-size:.50em}
+.game2048 .battle-face.v2048{background:#7966d4}
+.game2048 .battle-face.vhigh{background:#5544a9}
+.game2048 .battle-finished{font-size:12px;color:var(--muted);margin:6px 0 0;text-align:center;font-weight:750}
+.game2048 .battle-veil{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#182133b8;color:white;border-radius:16px;pointer-events:none;text-align:center;padding:12px}
+.game2048 .battle-veil strong{font-size:clamp(32px,10vw,100px);line-height:1.1;letter-spacing:-.04em;font-weight:900;font-variant-numeric:tabular-nums}
+.game2048 .battle-veil:not([data-counting]) strong{font-size:clamp(22px,5vw,48px)}
+.game2048 .battle-veil span{font-size:clamp(12px,2vw,17px);margin-top:10px;font-weight:700}
+.game2048 .battle-input-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.game2048 .battle-keys{display:grid;grid-template-columns:repeat(3,minmax(30px,48px));gap:5px;justify-content:center}
+.game2048 .battle-keys button:first-child{grid-column:2}
+.game2048 .battle-keys button:nth-child(2){grid-row:2;grid-column:1}
+.game2048 .battle-keys button:nth-child(3){grid-row:2;grid-column:2}
+.game2048 .battle-keys button:nth-child(4){grid-row:2;grid-column:3}
+.game2048 .battle-auth{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:12px;margin-bottom:12px}
+.game2048 .battle-auth label{display:block;font-size:12px;font-weight:750;margin-bottom:5px}
+.game2048 .battle-auth .code-buttons{margin-bottom:0}
+.game2048 #battleNotice{font-size:12px;color:var(--danger);margin:7px 0}
+@media(max-width:740px){.game2048 .mini-game-layout,.game2048 .game2048-test-layout{grid-template-columns:minmax(0,1fr);gap:14px}.game2048 .mini-game-sidebar,.game2048 .game2048-test-side{position:static;max-height:none;overflow:visible}.game2048 .mini-side-tabs{position:static}.game2048 .battle-toolbar{grid-template-columns:repeat(3,minmax(0,1fr))}.game2048 .battle-toolbar select{grid-column:1/-1}}
+@media(max-width:380px){body.game2048{padding:10px 7px 20px}.game2048 .game2048-header{gap:6px}.game2048 .battle-player{border-radius:9px}.game2048 .battle-board{border-radius:7px}.game2048 .battle-keys{grid-template-columns:repeat(3,32px)}.game2048 .battle-keys button{height:34px;min-height:34px}.game2048 .mode-nav{margin-bottom:10px}}
 </style>
 <script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=2"><script src="../rankings.js?v=3" data-game="2048"></script></head>
-<body data-mini-layout="2048"><div class="mini-game-layout"><div class="mini-game-main" id="miniGameMain">
+<body class="game2048" data-mini-layout="2048"><nav class="mode-nav" aria-label="ゲームモード"><button type="button" id="modeSolo" aria-pressed="true">通常</button><button type="button" id="modeBattle" aria-pressed="false">AI対戦</button></nav><div id="soloView"><div class="mini-game-layout"><div class="mini-game-main" id="miniGameMain">
 <div class="container">
-<header>
-  <h1>2048</h1>
-  <p class="subtitle">NUMBER PUZZLE · MERGE YOUR WAY UP</p>
-</header>
-
-<div class="top-buttons">
-  <button id="newGameButton" onclick="newGame()">↻ 新しく始める</button>
-  <button class="secondary" onclick="toggleTheme()">🌙 テーマ切替</button>
-</div>
-<div class="best-formation-controls">
-  <button id="undoMoveButton" class="secondary" onclick="undoOneMove()" disabled>↶ 1手戻る</button>
-  <button style="margin-top:6px" id="bestFormationRestore" class="pink" onclick="restoreBestFormation()" disabled>↶ 一番良かった盤面に戻る</button>
-  <p id="bestFormationInfo" aria-live="off">良い盤面を自動保存します。</p>
-  <p class="best-formation-note">最高得点ではなく、最大タイルと理想形への近さで保存します。</p>
-</div>
-
-<div class="scores">
+<header class="game2048-header"><h1>2048</h1><div class="scores">
   <div class="score-box">
-    <div class="score-label">SCORE</div>
+    <div class="score-label">スコア</div>
     <div class="score-value" id="score">0</div>
   </div>
   <div class="score-box">
-    <div class="score-label">BEST</div>
+    <div class="score-label">最高</div>
     <div class="score-value" id="best">0</div>
   </div>
-</div>
+</div></header>
 
-<div class="game-message" id="message">2048を目指そう！</div>
-<div class="board" id="board"></div>
+
+
+
+
+
+
+<div class="board" id="board"></div><div class="game2048-actions"><button id="newGameButton" onclick="newGame()">↻ 新規ゲーム</button><button class="secondary" onclick="toggleTheme()">テーマ切替</button><button id="undoMoveButton" class="secondary" onclick="undoOneMove()" disabled>↶ 1手戻る</button><button id="bestFormationRestore" class="pink" onclick="restoreBestFormation()" disabled>↶ 最良盤面</button><p id="bestFormationInfo" hidden aria-live="off"></p></div>
 
 <div class="controls">
   <button class="up" onclick="move('up')">▲</button>
@@ -275,16 +365,13 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
   <button class="right" onclick="move('right')">▶</button>
 </div>
 
-<div class="help">
-  キーボードの ↑ ↓ ← → または WASD で操作<br>
-  スマホは盤面をスワイプして操作できるよ！
-</div>
+<div class="help">矢印・WASD ／ 盤面をスワイプ</div><div class="game-message" id="message" role="status"></div>
 
 
 
 
 
-<div class="footer">2048 PUZZLE · HAVE FUN!</div>
+
 </div>
 
 <div class="overlay" id="overlay">
@@ -298,25 +385,25 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 </div>
 
 </div><aside class="mini-game-sidebar" id="miniGameSidebar" aria-label="ランキング・引き継ぎ"><div class="section" data-mini-transfer>
-  <h2>🔑 引き継ぎシステム</h2>
-  <label for="transferExportCode" class="help">発行した引き継ぎコード（自動更新）</label>
-  <p id="transferExportInfo" class="help" aria-live="off"></p>
+  <h2>引き継ぎ</h2>
+  <label for="transferExportCode" class="help">現在の引き継ぎコード</label>
+  <p id="transferExportInfo" class="help" aria-live="off" hidden></p>
   <textarea class="code-area" id="transferExportCode" readonly spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="引き継ぎコード"></textarea>
   <div class="code-buttons">
-    <button onclick="createCode()">最新コードを発行</button>
-    <button class="pink" onclick="copyCode()">最新コードをコピー</button>
+    <button onclick="createCode()">コード発行</button>
+    <button class="pink" onclick="copyCode()">コピー</button>
   </div>
-  <label for="transferCode" class="help">読み込む引き継ぎコード</label>
+  <label for="transferCode" class="help">コードを読み込む</label>
   <textarea class="code-area" id="transferCode" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="2048- で始まるコードをここに貼り付け"></textarea>
   <div class="code-buttons">
-    <button id="loadCodeButton" class="secondary" onclick="loadCode()">コードから引き継ぐ</button>
+    <button id="loadCodeButton" class="secondary" onclick="loadCode()">読み込む</button>
   </div>
   <p id="codeMessage" role="status"></p>
 </div>
 <div data-mini-ai class="section" id="autoPanel">
-  <h2>🤖 天才AI 自動プレイ</h2>
+  <h2>自動プレイ</h2>
   <div class="auto-controls">
-    <button id="autoStart" onclick="startAuto()">▶ 自動プレイ開始</button>
+    <button id="autoStart" onclick="startAuto()">▶ スタート</button>
     <button id="autoStop" class="secondary" onclick="stopAuto('手動で停止しました。')" disabled>■ ストップ</button>
     <label for="autoSpeed">速度
       <select id="autoSpeed"><option value="1">爆速</option><option value="5" selected>最強・高速</option><option value="250">最強・普通</option></select>
@@ -326,18 +413,54 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
     <span id="autoClockLabel">AI起動時間</span>
     <span id="autoClockValue" role="timer" aria-labelledby="autoClockLabel" aria-live="off">00:00:00.0</span>
   </div>
-  <p class="auto-status" id="autoStatus" role="status">停止中。開始にはパスワードが必要です。</p>
-  <p id="autoThinking" aria-live="off">AI：待機中</p>
-  <p id="autoHealth" aria-live="off">継続監視：待機中</p>
-  <p id="autoOffline" aria-live="polite">オフライン準備：確認中…</p>
-  <p id="autoBackupInfo">自動セーブ：まだありません。</p>
-  <label for="autoCode" class="help">過去も含む最高得点の保存コード（今回のプレイとは別）</label>
+  <p class="auto-status" id="autoStatus" role="status">停止中</p>
+  <p id="autoThinking" aria-live="off" hidden></p>
+  <p id="autoHealth" aria-live="off" hidden></p>
+  <p id="autoOffline" aria-live="polite" hidden></p>
+  <p id="autoBackupInfo" hidden></p>
+  <label for="autoCode" class="help">最高得点の保存コード</label>
   <textarea id="autoCode" class="code-area auto-code" readonly placeholder="自動セーブすると表示されます"></textarea>
   <div class="code-buttons">
     <button id="autoCopy" class="pink" onclick="copyAutoCode()" disabled>保存コードをコピー</button>
     <button id="autoRestore" class="secondary" onclick="restoreAutoBackup()" disabled>保存盤面を復元</button>
   </div>
 </div></aside></div>
+</div>
+<section id="battleView" class="battle-view" hidden aria-label="AI対戦">
+  <div class="battle-heading"><h1>AI対戦</h1><span class="battle-time" id="battleClock" role="timer" aria-live="off">00:00:00.0</span></div>
+  <div class="battle-toolbar">
+    <select id="battleSpeed" aria-label="AIモード"><option value="1">爆速</option><option value="5" selected>最強・高速</option><option value="250">最強・普通</option></select>
+    <button id="battleStart" type="button">▶ スタート</button>
+    <button id="battlePause" type="button" disabled>Ⅱ 一時停止</button>
+    <button id="battleEnd" type="button" class="secondary" disabled>終了</button>
+  </div>
+  <form class="battle-auth" id="battleAuth" hidden autocomplete="off">
+    <label for="battlePassword">自動プレイ用パスワード</label>
+    <input id="battlePassword" type="password" maxlength="128" required autocomplete="off" autocapitalize="none" spellcheck="false">
+    <div class="code-buttons"><button id="battleAuthSubmit" type="submit">認証して開始</button><button id="battleAuthCancel" type="button" class="secondary">キャンセル</button></div>
+  </form>
+  <div id="battleNotice" role="status"></div>
+  <div class="battle-arena">
+    <section class="battle-player player-ai" aria-label="AIの盤面">
+      <div class="battle-player-head"><span class="battle-player-name">AI</span><span id="battleAIScore" class="battle-player-score">0</span></div>
+      <div id="battleAIBoard" class="board battle-board" aria-label="AIの盤面"></div>
+      <p id="battleAIOver" class="battle-finished" hidden>GAME OVER</p>
+    </section>
+    <section class="battle-player player-human" aria-label="自分の盤面">
+      <div class="battle-player-head"><span class="battle-player-name">自分</span><span id="battlePlayerScore" class="battle-player-score">0</span></div>
+      <div id="battlePlayerBoard" class="board battle-board" tabindex="0" aria-label="自分の盤面"></div>
+      <p id="battlePlayerOver" class="battle-finished" hidden>GAME OVER</p>
+    </section>
+    <div id="battleVeil" class="battle-veil" hidden><strong id="battleVeilTitle"></strong><span id="battleVeilText"></span></div>
+  </div>
+  <div class="battle-input-row"><div></div><div><div class="battle-keys" aria-label="自分の方向ボタン">
+    <button data-battle-dir="up" aria-label="上" disabled>▲</button>
+    <button data-battle-dir="left" aria-label="左" disabled>◀</button>
+    <button data-battle-dir="down" aria-label="下" disabled>▼</button>
+    <button data-battle-dir="right" aria-label="右" disabled>▶</button>
+  </div><p class="help">矢印・WASD ／ 右の盤面をスワイプ</p></div></div>
+</section>
+
 <script>
 const SIZE=4;
 const KEY='2048_game_save_v3';
@@ -554,7 +677,7 @@ function newGame(){
   over=false;
   hasShownWin=false;
   el('overlay').classList.remove('show');
-  el('message').textContent='2048を目指そう！';
+  el('message').textContent='';
   addRandom();
   addRandom();
   resetAutoClock(true);
@@ -922,10 +1045,10 @@ function move(direction,automatic=false,planned=null,reviewFrame=null){
   previousGrid=old;
 
   if(gained>0){
-    el('message').textContent='✨ '+gained+' ポイント獲得！';
+    el('message').textContent='';
     if(!automatic&&mergedPositions.length)celebrate();
   }else{
-    el('message').textContent='いい感じ！';
+    el('message').textContent='';
   }
 
   if(!won&&grid.some(row=>row.includes(2048))){
@@ -2574,10 +2697,10 @@ const autoSearch=(()=>{
       for(let i=0;i<q.groups.length;i++)workers[i].postMessage({id:q.id,board:q.board,options:{budget,maxDepth,directions:q.groups[i],turbo:q.policy.turbo===true}});
     }catch(error){fallback(true);}
   }
-  function search(board){
+  function search(board,speedOverride=null,recoveryOverride=null){
     if(request)return Promise.reject(Error('Search already in progress'));
     const legal=AUTO_DIRS.filter(d=>calculateMove(board,d).changed);
-    const speed=Number(el('autoSpeed').value);
+    const speed=speedOverride===null?Number(el('autoSpeed').value):speedOverride;
     // In turbo mode, even a forced swipe can have many different spawn
     // outcomes. Evaluate them instead of skipping the search entirely.
     if(!legal.length||legal.length===1&&speed!==1)return Promise.resolve({directions:legal,depth:0,nodes:0,workers:0,forced:true});
@@ -2589,7 +2712,7 @@ const autoSearch=(()=>{
     legal.forEach((d,i)=>groups[i%count].push(d));
     const policy=autoQualityPolicy(board,speed,count);
     return new Promise(resolve=>{
-      request={id:0,resolve,board,legal,groups,policy,phase:1,firstResult:null,results:[],remaining:0,timeout:null,reviewDeadline:0,recovery:!!(auto.rotation||auto.undoAvoid||(auto.attemptsByBoard.get(board.flat().join(','))||[]).length)};
+      request={id:0,resolve,board,legal,groups,policy,phase:1,firstResult:null,results:[],remaining:0,timeout:null,reviewDeadline:0,recovery:recoveryOverride===null?!!(auto.rotation||auto.undoAvoid||(auto.attemptsByBoard.get(board.flat().join(','))||[]).length):recoveryOverride};
       // The fallback must not keep extending its own cooldown; allow worker recovery.
       if(performance.now()<degradedUntil){fallback(false);return;}
       dispatch(policy.first,policy.initialDepth||7);
@@ -3584,6 +3707,319 @@ function initOffline2048(){
   void verifyCache();
 }
 initOffline2048();
+</script>
+<script>
+// Versus state is deliberately separate from ordinary progress and ranking.
+// Same seeded stream of random spawn values/positions, indexed by each
+// side's own successful move count. Neither side can choose a spawn or undo.
+function createBattleMatch(api){
+  const copy=b=>b.map(r=>r.slice());
+  const empty=()=>Array.from({length:4},()=>[0,0,0,0]);
+  const mix=x=>{x=Math.imul(x^(x>>>16),0x7feb352d);x=Math.imul(x^(x>>>15),0x846ca68b);return (x^(x>>>16))>>>0};
+  function spawn(b,seed,turn){
+    const holes=[];
+    for(let i=0;i<16;i++)if(!b[i>>2][i&3])holes.push(i);
+    if(!holes.length)return;
+    const rnd=mix(seed^Math.imul(turn+1,0x9e3779b9))/4294967296;
+    const value=mix(seed^Math.imul(turn+1,0x85ebca6b)^0x3c6ef372)/4294967296;
+    const i=holes[Math.floor(rnd*holes.length)];
+    b[i>>2][i&3]=value<.1?4:2;
+  }
+  const side=b=>({board:copy(b),score:0,moves:0,dead:false});
+  let state={phase:'ready',mode:5,count:0,ai:null,player:null,seed:0,reason:''};
+  let generation=0,timer=null,aiTimer=null,started=null,elapsed=0;
+  const active=()=>state.phase==='running'||state.phase==='countdown';
+  const valid=t=>t===generation&&state.phase==='running';
+  const time=()=>elapsed+(started===null?0:Math.max(0,api.now()-started));
+  function freeze(){elapsed=time();started=null;}
+  function cancel(){
+    generation++;
+    if(timer!==null)api.clearTimer(timer);
+    if(aiTimer!==null)api.clearTimer(aiTimer);
+    timer=aiTimer=null;
+    api.cancelSearch();
+  }
+  function reset(){
+    freeze();cancel();elapsed=0;
+    const seed=api.seed()>>>0,b=empty();spawn(b,seed,0);spawn(b,seed,1);
+    state={phase:'ready',mode:5,count:0,ai:side(b),player:side(b),seed,reason:''};
+    api.change('reset',state);return state;
+  }
+  function finish(){
+    if(!active()&&state.phase!=='paused')return false;
+    freeze();cancel();state.phase='finished';state.count=0;
+    state.reason='';api.change('phase',state);return true;
+  }
+  function pause(reason=''){
+    if(!active())return false;
+    freeze();cancel();state.phase='paused';state.count=0;state.reason=reason;
+    api.change('phase',state);return true;
+  }
+  function moveSide(key,direction){
+    if(state.phase!=='running'||!['up','down','left','right'].includes(direction))return false;
+    const s=state[key];
+    if(!s||s.dead)return false;
+    const before=s.board,m=api.move(before,direction);
+    if(!m.changed)return false;
+    spawn(m.next,state.seed,s.moves+2);
+    s.board=m.next;s.score+=m.gained;s.moves++;
+    s.dead=!api.legal(s.board);
+    api.change('move',state,{key,before,direction});
+    if(state.ai.dead&&state.player.dead)finish();
+    return true;
+  }
+  function schedule(delay=0){
+    if(state.phase!=='running'||state.ai.dead||aiTimer!==null)return;
+    const t=generation;
+    aiTimer=api.setTimer(()=>{aiTimer=null;void aiStep(t)},delay);
+  }
+  async function aiStep(t){
+    if(!valid(t)||state.ai.dead)return;
+    const b=state.ai.board,mode=state.mode;
+    try{
+      const result=await api.search(b,mode);
+      if(!valid(t)||state.ai.board!==b)return;
+      const direction=api.choose(b,mode,result);
+      if(!moveSide('ai',direction)){
+        if(!api.legal(b)){
+          state.ai.dead=true;api.change('phase',state);
+          if(state.player.dead)finish();
+        }else pause('AIの計算を再試行してください。');
+        return;
+      }
+      if(valid(t))schedule(mode===250?16:0);
+    }catch(error){if(valid(t))pause('AIの計算に失敗しました。再開してください。');}
+  }
+  function start(mode){
+    if(state.phase!=='ready'&&state.phase!=='paused')return false;
+    if(state.phase==='ready'){
+      if(![1,5,250].includes(mode))return false;
+      state.mode=mode;
+    }
+    cancel();state.phase='countdown';state.count=3;state.reason='';
+    const token=generation,end=api.now()+3000;
+    api.change('phase',state);
+    function tick(){
+      if(token!==generation||state.phase!=='countdown')return;
+      const left=end-api.now();
+      if(left<=0){
+        timer=null;state.count=0;state.phase='running';started=api.now();
+        api.change('phase',state);schedule();return;
+      }
+      state.count=Math.ceil(left/1000);api.change('count',state);
+      timer=api.setTimer(tick,Math.max(1,left-(state.count-1)*1000));
+    }
+    timer=api.setTimer(tick,1000);return true;
+  }
+  return {reset,start,pause,finish,playerMove:d=>moveSide('player',d),state:()=>state,time,active};
+}
+
+(function initBattleMode(){
+  const solo=el('soloView'),view=el('battleView'),modeSolo=el('modeSolo'),modeBattle=el('modeBattle');
+  let visible=false,initialized=false,clockTicker=null,authRevision=0,authorized=false,swipe=null;
+  const select=el('battleSpeed'),startButton=el('battleStart'),pauseButton=el('battlePause'),endButton=el('battleEnd');
+  const auth=el('battleAuth'),password=el('battlePassword'),authSubmit=el('battleAuthSubmit');
+  const requireAuth=typeof autoAuth!=='undefined'&&typeof autoAuth.verifyBattlePassword==='function';
+  const directionButtons=[...view.querySelectorAll('[data-battle-dir]')];
+  const boards={ai:el('battleAIBoard'),player:el('battlePlayerBoard')};
+  function painter(node){
+    const cells=[],animations=[];
+    const fragment=document.createDocumentFragment();
+    for(let i=0;i<16;i++){
+      const cell=document.createElement('div');cell.className='cell';
+      const faces=[];
+      for(let j=0;j<3;j++){
+        const f=document.createElement('span');f.className='battle-face';f.hidden=true;
+        if(j)f.setAttribute('aria-hidden','true');
+        cell.appendChild(f);faces.push(f);
+      }
+      cells.push(faces);fragment.appendChild(cell);
+    }
+    node.replaceChildren(fragment);
+    function cancel(){for(const a of animations.splice(0)){try{a.cancel()}catch(error){}}}
+    function set(face,value,ghost=false){
+      const label=value?String(value):'';
+      const cls='battle-face'+(ghost?' ghost':'')+(value?' '+(value<=2048?'v'+value:'vhigh'):'')+(label.length>=8?' long':label.length>=5?' wide':'');
+      if(face.className!==cls)face.className=cls;
+      if(face.textContent!==label)face.textContent=label;
+      face.hidden=!value;
+    }
+    function animate(face,keyframes,duration){
+      if(typeof face.animate!=='function')return false;
+      try{animations.push(face.animate(keyframes,{duration,easing:'linear',fill:'both'}));return true;}catch(error){return false;}
+    }
+    function offset(from,to){
+      const x=(from&3)-(to&3),y=(from>>2)-(to>>2),coord=d=>d===0?'0px':'calc('+(d*100)+'% '+(d<0?'-':'+')+' '+Math.abs(d)*4+'px)';
+      return 'translate3d('+coord(x)+','+coord(y)+',0)';
+    }
+    function paint(b,before,direction,duration){
+      cancel();
+      const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const motion=before&&direction&&!reduced&&document.visibilityState!=='hidden'&&typeof cells[0][0].animate==='function'?traceTileMotion(before,direction):null;
+      for(let i=0;i<16;i++){
+        const value=b[i>>2][i&3],[f,g1,g2]=cells[i];set(f,value);g1.hidden=g2.hidden=true;
+        if(!motion||!value)continue;
+        const m=motion[i];
+        if(!m){animate(f,[{opacity:.35,transform:'scale(.9)'},{opacity:1,transform:'scale(1)'}],duration*.65);continue;}
+        if(m.sources.length===2){
+          let ok=true;
+          for(let j=0;j<2;j++){
+            const ghost=cells[i][j+1],source=m.sources[j];set(ghost,source.value,true);
+            if(!animate(ghost,[{transform:offset(source.from,i),opacity:1},{transform:'translate3d(0,0,0)',opacity:1,offset:.99},{transform:'translate3d(0,0,0)',opacity:0}],duration*.78))ok=false;
+          }
+          if(!ok||!animate(f,[{opacity:0,offset:0},{opacity:0,offset:.76},{opacity:1,transform:'scale(1.04)',offset:.79},{opacity:1,transform:'scale(1)',offset:1}],duration)){g1.hidden=g2.hidden=true;}
+        }else if(m.sources[0].from!==i){f.classList.add('moving');animate(f,[{transform:offset(m.sources[0].from,i)},{transform:'translate3d(0,0,0)'}],duration);}
+      }
+    }
+    return {paint,cancel};
+  }
+  const paints={ai:painter(boards.ai),player:painter(boards.player)};
+  function choose(board,speed,result){
+    if(!result||result.error||!Array.isArray(result.directions))throw Error('search failed');
+    const guard=geniusEngine.guardMoves(board,result);
+    const choices=guard.choices.length?guard.choices:result.directions;
+    const level=result.levels?.[result.depth];
+    const planned=speed===1?geniusEngine.turboReferenceTrial(board,choices,[],level,result.levels?.[1]):geniusEngine.referenceTrial(board,choices,[],level);
+    // Use only the chosen direction. Both contestants receive ordinary
+    // random spawns, so the solo AI's favorable-spawn/rewind assistance
+    // cannot give it an unfair advantage.
+    if(planned)return planned.direction;
+    return choices.find(d=>calculateMove(board,d).changed)||AUTO_DIRS.find(d=>calculateMove(board,d).changed);
+  }
+  const match=createBattleMatch({
+    now:()=>performance.now(),seed:()=>Math.floor(Math.random()*4294967296),
+    setTimer:(fn,ms)=>setTimeout(fn,ms),clearTimer:id=>clearTimeout(id),
+    move:calculateMove,legal:hasLegalMove,search:(b,s)=>autoSearch.search(b,s,false),
+    cancelSearch:()=>autoSearch.cancel(),choose,change:renderMatch
+  });
+  function updateClock(){
+    const v=formatAutoClock(Math.floor(match.time()));
+    if(el('battleClock').textContent!==v)el('battleClock').textContent=v;
+  }
+  function setClock(running){
+    if(running&&clockTicker===null)clockTicker=setInterval(updateClock,100);
+    if(!running&&clockTicker!==null){clearInterval(clockTicker);clockTicker=null;}
+    updateClock();
+  }
+  function scoreUI(state){
+    setDisplayText(el('battleAIScore'),state.ai.score.toLocaleString());
+    setDisplayText(el('battlePlayerScore'),state.player.score.toLocaleString());
+    el('battleAIOver').hidden=!state.ai.dead;el('battlePlayerOver').hidden=!state.player.dead;
+  }
+  function renderMatch(kind,state,move){
+    if(kind==='move'){
+      const s=state[move.key],speed=state.mode;
+      paints[move.key].paint(s.board,move.before,move.direction,move.key==='player'?115:speed===1?65:speed===5?90:135);
+      scoreUI(state);if(state.player.dead)directionButtons.forEach(b=>b.disabled=true);return;
+    }
+    if(kind==='reset'||kind==='phase'){
+      for(const key of ['ai','player'])paints[key].paint(state[key].board);
+      scoreUI(state);
+      swipe=null;
+    }
+    const {phase,count}=state,veil=el('battleVeil'),title=el('battleVeilTitle'),detail=el('battleVeilText');
+    const running=phase==='running',counting=phase==='countdown',paused=phase==='paused',finished=phase==='finished';
+    startButton.disabled=running||counting;
+    startButton.textContent=paused?'▶ 再開':finished?'↻ もう一度':'▶ スタート';
+    pauseButton.disabled=!running&&!counting;
+    endButton.disabled=!(running||counting||paused);
+    select.disabled=running||counting||paused;
+    directionButtons.forEach(b=>b.disabled=!running||state.player.dead);
+    veil.hidden=!counting&&!paused&&!finished;
+    if(counting){veil.setAttribute('data-counting','');title.textContent=String(count);detail.textContent='';}
+    else{
+      veil.removeAttribute('data-counting');
+      if(paused){title.textContent='一時停止';detail.textContent='';}
+      else if(finished){
+        title.textContent=state.player.score===state.ai.score?'引き分け':state.player.score>state.ai.score?'あなたの勝ち！':'AIの勝ち';
+        detail.textContent='AI '+state.ai.score.toLocaleString()+' ／ 自分 '+state.player.score.toLocaleString();
+      }
+    }
+    el('battleNotice').textContent=state.reason||'';
+    setClock(running);
+    if(running&&kind==='phase'&&visible)try{boards.player.focus({preventScroll:true});}catch(error){}
+  }
+  function cancelAuth(){
+    authRevision++;auth.hidden=true;password.value='';password.disabled=false;authSubmit.disabled=false;
+  }
+  function showBattle(){
+    if(visible)return;
+    if(auto.running){
+      if(!confirm('通常モードのAIを停止して対戦に切り替えますか？'))return;
+      stopAuto('手動で停止しました。');
+    }
+    if(typeof autoAuth!=='undefined')autoAuth.cancel();
+    clearManualMotion();
+    visible=true;solo.hidden=true;view.hidden=false;
+    modeSolo.setAttribute('aria-pressed','false');modeBattle.setAttribute('aria-pressed','true');
+    if(!initialized){initialized=true;match.reset();}
+    else renderMatch('phase',match.state());
+  }
+  function showSolo(){
+    if(!visible)return;
+    cancelAuth();match.pause();visible=false;view.hidden=true;solo.hidden=false;
+    modeSolo.setAttribute('aria-pressed','true');modeBattle.setAttribute('aria-pressed','false');
+  }
+  function begin(){
+    if(!visible||auto.running)return;
+    if(match.state().phase==='finished'){authorized=false;match.reset();}
+    if(match.state().phase!=='ready'&&match.state().phase!=='paused')return;
+    if(requireAuth&&!authorized){
+      auth.hidden=false;password.focus();return;
+    }
+    match.start(Number(select.value));
+  }
+  auth.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(!visible||!requireAuth||auth.hidden||authSubmit.disabled)return;
+    const value=password.value;if(!value)return;
+    const token=++authRevision;password.value='';password.disabled=true;authSubmit.disabled=true;
+    try{
+      const ok=await autoAuth.verifyBattlePassword(value);
+      if(token!==authRevision||!visible)return;
+      if(!ok){el('battleNotice').textContent='パスワードが違います。';return;}
+      authorized=true;cancelAuth();begin();
+    }catch(error){if(token===authRevision)el('battleNotice').textContent='認証できませんでした。';}
+    finally{if(token===authRevision){password.disabled=false;authSubmit.disabled=false;}}
+  });
+  el('battleAuthCancel').addEventListener('click',()=>{cancelAuth();el('battleNotice').textContent='';});
+  modeSolo.addEventListener('click',showSolo);modeBattle.addEventListener('click',showBattle);
+  startButton.addEventListener('click',begin);pauseButton.addEventListener('click',()=>match.pause());
+  endButton.addEventListener('click',()=>{cancelAuth();match.finish();});
+  function playerMove(direction){
+    if(visible)match.playerMove(direction);
+  }
+  for(const button of directionButtons)button.addEventListener('click',()=>playerMove(button.dataset.battleDir));
+  const keys={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'};
+  // Capture before the existing solo document listener. Do not consume
+  // typing or native select controls; every other movement key belongs
+  // exclusively to the human's right-hand board.
+  window.addEventListener('keydown',event=>{
+    if(!visible)return;
+    const d=keys[event.key]||keys[event.key.toLowerCase()];
+    if(!d)return;
+    const target=event.target;
+    if(target instanceof Element&&target.closest('input,textarea,select,[contenteditable]'))return;
+    event.preventDefault();event.stopImmediatePropagation();playerMove(d);
+  },true);
+  boards.player.addEventListener('pointerdown',event=>{
+    if(!visible||match.state().phase!=='running'||match.state().player.dead||!event.isPrimary)return;
+    swipe={id:event.pointerId,x:event.clientX,y:event.clientY};
+    try{boards.player.setPointerCapture(event.pointerId);}catch(error){}
+  });
+  boards.player.addEventListener('pointerup',event=>{
+    if(!swipe||event.pointerId!==swipe.id)return;
+    const dx=event.clientX-swipe.x,dy=event.clientY-swipe.y;swipe=null;
+    if(Math.max(Math.abs(dx),Math.abs(dy))<20)return;
+    playerMove(Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up');
+  });
+  boards.player.addEventListener('pointercancel',()=>{swipe=null});
+  boards.player.addEventListener('lostpointercapture',()=>{swipe=null});
+  // Leaving the visible game pauses a fair contest rather than letting
+  // the AI gain time while the human cannot interact.
+  document.addEventListener('visibilitychange',()=>{if(visible&&document.visibilityState==='hidden')match.pause();});
+  window.addEventListener('pagehide',()=>{if(visible)match.pause();});
+})();
 </script>
 </body>
 </html>
