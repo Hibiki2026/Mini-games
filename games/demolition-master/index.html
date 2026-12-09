@@ -2160,22 +2160,26 @@ function newMachine(mode){
  const mat=(color,metal=.35)=>{if(!mats.has(color))mats.set(color,new THREE.MeshStandardMaterial({color,roughness:.54,metalness:metal}));return mats.get(color)};
  const paint=extra?.color??(mode===26?0xd98037:mode===27?0x3f9aa6:mode===28?0xb35745:mode===29?0xd5b53b:mode===6?0xda8542:mode===5?0xe3bd42:0xe1a32e),frameColor=0x4c5356,dark=0x2a3032,glass=0x86bacd;
  function block(parent,x,y,z,w,h,d,color,geo=GEO){const a=new THREE.Mesh(geo,mat(color));a.position.set(x,y,z);a.scale.set(w,h,d);a.castShadow=true;a.receiveShadow=true;parent.add(a);return a}
+ const style=({4:'compact',5:'excavator',6:'crusher',7:'crane',26:'hammer',27:'saw',28:'shear',29:'dozer',30:'miller',31:'ram',32:'robot',33:'loader',34:'long',35:'drum',36:'grapple',37:'disc',38:'ripper',39:'pile',40:'scraper',41:'giant',42:'precision',43:'tower'})[mode];
+ const wheeled=['loader','scraper','miller'].includes(style),remote=['robot','precision'].includes(style),low=['dozer','ram','miller','scraper','ripper'].includes(style),tall=['crane','tower','long','pile'].includes(style);
+ const trackLen=low?3.0:remote?1.85:style==='compact'?2.0:2.7,trackH=remote?.40:low?.74:.62;
  for(const s of [-1,1]){
   const x=s*.92*scale;
-  if(extra?.kind==='loader'||extra?.kind==='scraper'){for(const z of [-.9,.9]){const wheel=block(root,x,.49*scale,z*scale,1.0*scale,.43*scale,1.0*scale,dark,machineCylinder);wheel.rotation.z=Math.PI/2;const hub=block(root,x+s*.24*scale,.49*scale,z*scale,.48*scale,.09,.48*scale,frameColor,machineCylinder);hub.rotation.z=Math.PI/2;}continue;}
-  block(root,x,.34,0,.57*scale,.62,2.7*scale,dark);
+  if(wheeled){for(const z of [-.9,.9]){const wheel=block(root,x,.49*scale,z*scale,1.0*scale,.43*scale,1.0*scale,dark,machineCylinder);wheel.rotation.z=Math.PI/2;const hub=block(root,x+s*.24*scale,.49*scale,z*scale,.48*scale,.09,.48*scale,frameColor,machineCylinder);hub.rotation.z=Math.PI/2;}continue;}
+  block(root,x,trackH*.5,0,(low?.70:.57)*scale,trackH,trackLen*scale,dark);
   for(let j=0;j<9;j++){
-   const z=(j-4)*.28*scale;
-   block(root,x,.64,z,.61*scale,.085,.20*scale,frameColor);
+   const z=(j-4)*trackLen/10*scale;
+   block(root,x,trackH+.02,z,(low?.74:.61)*scale,.085,trackLen/12*scale,frameColor);
    const wheel=block(root,x+s*.025,.32,z,.42,.20,.42,0x555b5d,machineCylinder);wheel.rotation.z=Math.PI/2;
   }
  }
  block(root,0,.76,0,1.9*scale,.37,2.48*scale,frameColor);
  block(root,0,.95,0,1.37*scale,.22,1.37*scale,dark,machineCylinder);
  root.add(upper);upper.position.y=1.08;
- block(upper,0,.28,-.30,1.75*scale,.64,1.97*scale,paint);
- block(upper,0,.26,-1.09*scale,1.72*scale,.55,.52*scale,paint);
- const cabX=-.51*scale,cabZ=.09*scale,cabW=.68*scale,cabD=.95*scale;
+ block(upper,0,remote?.12:.28,-.30,(low?1.96:1.75)*scale,remote?.30:low?.47:.64,(tall?2.25:1.97)*scale,paint);
+ block(upper,0,.26,-1.09*scale,1.72*scale,remote?.22:.55,.52*scale,paint);
+ const cabX=(low||wheeled?0:-.51)*scale,cabZ=(low||wheeled?-.55:.09)*scale,cabW=(low||wheeled?1.02:.68)*scale,cabD=.95*scale;
+ const cabStart=upper.children.length;
  block(upper,cabX,.49,cabZ,cabW,.31,cabD,frameColor);
  for(const x of [-1,1])for(const z of [-1,1])
   block(upper,cabX+x*cabW*.45,1.06,cabZ+z*cabD*.45,.065*scale,.93,.065*scale,frameColor);
@@ -2194,6 +2198,13 @@ function newMachine(mode){
   window.castShadow=false;m.cabGlass.push(window);
  }
  m.cabEye=new THREE.Vector3(cabX,1.18,cabZ+.12*scale);
+ if(remote){for(const obj of upper.children.slice(cabStart))obj.visible=false;m.cabGlass=[];block(upper,0,.38,-.25,.60*scale,.28,.55*scale,frameColor);block(upper,0,.53,-.25,.28,.10,.28,0x58d5e9);m.cabEye.set(0,.72,.15);}
+ if(tall){for(const side of [-1,1]){block(upper,side*.66*scale,.32,-1.0*scale,.32,.48,.75*scale,frameColor);block(root,side*.78*scale,.80,-.95*scale,.17,.12,.65,paint);}}
+ if(low){for(const side of [-1,1]){block(root,side*.76*scale,.88,.65*scale,.27,.28,1.25*scale,frameColor);block(upper,side*.73*scale,.42,-.2,.12,.25,.9,0x20282c);}}
+ if(style==='ram'){block(upper,0,.80,.38,1.8*scale,.72,.30,frameColor);for(let j=-2;j<=2;j++)block(upper,j*.32,.82,.55,.16,.60,.09,dark);}
+ if(style==='miller'||style==='drum'){block(upper,0,.60,-.84,1.58*scale,.52,.88*scale,paint);for(let j=0;j<6;j++)block(upper,0,.88,-1.17+j*.10,1.1*scale,.045,.045,dark);}
+ if(style==='giant'||style==='crusher'||style==='shear'){for(const side of [-1,1])block(upper,side*.80*scale,.55,-.75,.22,.50,.85,frameColor);}
+ if(!remote){block(upper,cabX,1.68,cabZ-.25,.20,.12,.20,0xf6ac32,machineCylinder);block(upper,.62*scale,.76,-.83,.12,.38,.12,dark,machineCylinder);}
  for(let k=0;k<5;k++)block(upper,.55*scale,.61,-.55+k*.12,.49,.035,.055,dark);
  upper.add(boom);boom.position.set(.26*scale,.48,.45*scale);
  if(heavy||extra?.kind==='tower'){
@@ -2202,10 +2213,16 @@ function newMachine(mode){
    const z=j*baseLength/12;block(boom,0,0,z,.60,.095,.11,frameColor);
    for(const s of [-1,1]){const br=block(boom,s*.25,0,z,.09,.09,Math.min(.76,baseLength/12),frameColor);br.rotation.x=(j%2?-.58:.58)}
   }
- }else{
-  block(boom,0,0,baseLength*.5,.34,.40,baseLength,paint);
-  block(boom,0,-.26,baseLength*.43,.17,.17,baseLength*.62,frameColor);
-  block(boom,0,0,baseLength*.83,.25,.24,baseLength*.34,0xe8c66b);
+ }else if(low||wheeled){
+  for(const side of [-1,1]){block(boom,side*.33,-.04,baseLength*.5,.25,.27,baseLength,paint);block(boom,side*.33,.17,baseLength*.48,.14,.14,baseLength*.65,frameColor);}
+  block(boom,0,0,baseLength*.85,.80,.22,.18,frameColor);
+ }else if(style==='long'||style==='pile'){for(let j=0;j<3;j++){const w=.50-j*.12;block(boom,0,0,baseLength*(j+.5)/3,w,w,baseLength/3+.12,j===1?frameColor:paint);block(boom,0,-.31,baseLength*(j+.5)/3,.13,.13,baseLength/3,0xaebbc4);}}
+ else{
+  const wide=['giant','crusher','shear'].includes(style),w=wide?.52:remote?.22:.34;
+  block(boom,0,0,baseLength*.35,w,w*1.25,baseLength*.70,paint);
+  block(boom,0,0,baseLength*.83,w*.68,w*.85,baseLength*.34,paint);
+  for(const side of [-1,1]){block(boom,side*w*.55,-.24,baseLength*.35,.12,.14,baseLength*.50,frameColor);block(boom,side*w*.55,-.24,baseLength*.70,.075,.075,baseLength*.24,0xc4cdd1);}
+  block(boom,0,0,baseLength*.68,w*1.22,.36,.20,frameColor,machineCylinder).rotation.z=Math.PI/2;
  }
  tip.position.set(0,0,baseLength);boom.add(tip);
  if(heavy){
@@ -2220,7 +2237,9 @@ function newMachine(mode){
   else if(kind==='grapple'||kind==='pile'){m.jaws=[];for(const side of [-1,1])for(let j=0;j<(kind==='grapple'?3:2);j++){const jaw=block(head,side*.4,-.25,j*.24,.17,.8,.28,paint);jaw.rotation.z=side*.32;m.jaws.push(jaw)}}
   else if(kind==='ripper'){for(const x of [-.48,0,.48]){const tooth=block(head,x,-.22,.35,.20,.80,.26,frameColor);tooth.rotation.x=-.35;block(head,x,-.53,.59,.17,.20,.30,0xaeb9bf)}}
   else if(kind==='scraper'){block(head,0,-.32,.30,2.55,.65,.20,paint);block(head,0,-.61,.40,2.65,.13,.30,frameColor);}
-  else if(kind==='mini'||kind==='long'||kind==='tower'){block(head,0,0,.40,.36,.35,.95,frameColor);block(head,0,0,.94,.15,.15,.35,0xb5c2c7);}
+  else if(kind==='mini'){block(head,0,0,.30,.34,.33,.65,frameColor);block(head,0,0,.75,.13,.13,.32,0xb5c2c7);}
+  else if(kind==='long'){block(head,0,0,.20,.64,.46,.60,frameColor);for(const side of [-1,1]){const jaw=block(head,side*.28,-.16,.62,.21,.48,.83,paint);jaw.rotation.z=side*.35;}}
+  else if(kind==='tower'){block(head,0,0,.2,.75,.55,.65,frameColor);for(const x of [-.30,.30]){block(head,x,-.10,.72,.24,.50,1.10,paint);block(head,x,-.28,1.12,.15,.18,.30,0xb5c2c7);}}
   else{block(head,0,-.22,.18,1.3*scale,.38,.85*scale,frameColor);for(const side of [-1,1])block(head,side*.64*scale,-.1,.18,.12,.65,.95*scale,paint);for(let j=-3;j<=3;j++)block(head,j*.18*scale,-.36,.65*scale,.13,.13,.28,0x89959c);}
  }else if(mode===26){
   block(head,0,0,0,.62,.62,1.1,paint);block(head,0,-.05,.74,.20,.20,.70,frameColor);block(head,0,-.05,1.06,.12,.12,.25,dark);
@@ -3077,7 +3096,7 @@ window.addEventListener('keydown',e=>{
 });
 
 function mountAdmin(){
- const b=document.createElement('button');b.type='button';b.textContent='管理者';b.style.cssText='position:fixed;right:2px;bottom:3px;z-index:999;font-size:10px;padding:3px 5px;opacity:.75';document.body.append(b);
+ const b=document.createElement('button');b.type='button';b.textContent='⚙ 管理者';b.style.cssText='position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom, 0px));z-index:9999;font-size:14px;font-weight:700;min-height:44px;min-width:100px;padding:10px 14px;opacity:1;background:#223e59;color:white;border:1px solid #a3c9e7;border-radius:10px;box-shadow:0 3px 12px #0006;touch-action:manipulation';document.body.append(b);
  const dialog=document.createElement('dialog');dialog.style.cssText='max-width:90vw;width:300px;padding:18px;border:1px solid #888;border-radius:12px;background:#172838;color:white';
  dialog.innerHTML='<form><h3>管理者ログイン</h3><input type="password" autocomplete="current-password" required placeholder="パスワード" style="width:100%;padding:9px;box-sizing:border-box"><p role="status" style="font-size:12px"></p><button type="submit">ログイン</button> <button type="button">閉じる</button></form>';document.body.append(dialog);
  const picker=document.createElement('dialog');picker.style.cssText='width:360px;max-width:90vw;padding:18px;border:1px solid #888;border-radius:12px;background:#172838;color:white';
@@ -3086,11 +3105,11 @@ function mountAdmin(){
  const search=picker.querySelector('input'),list=picker.querySelector('div');
  function renderAdminStages(){list.replaceChildren();const query=search.value.trim().toLowerCase();campaign.stages.forEach((site,i)=>{const label='Lv.'+(i+1)+' '+site.name;if(query&&!label.toLowerCase().includes(query)&&String(i+1)!==query)return;const item=document.createElement('button');item.type='button';item.textContent=label+(i===stage?'（現在）':'');item.style.cssText='padding:8px;text-align:left';item.onclick=()=>{if(!adminMode||practiceReturn)return;if(!confirm(label+' に移動する？ 現在の管理者用現場はリセットされます。'))return;picker.close();resetInputState();loadStage(i,false);setWorkerMode(true);toast(label)};list.append(item)})}
  search.oninput=renderAdminStages;picker.querySelector('button').onclick=()=>picker.close();picker.addEventListener('close',focusGame);picker.addEventListener('keydown',e=>e.stopPropagation());picker.addEventListener('keyup',e=>e.stopPropagation());
- const levelButton=document.createElement('button');levelButton.type='button';levelButton.textContent='レベル選択';levelButton.hidden=true;levelButton.style.cssText='position:fixed;right:2px;bottom:32px;z-index:999;font-size:11px;padding:5px';document.body.append(levelButton);levelButton.onclick=()=>{if(!adminMode||practiceReturn)return;search.value='';renderAdminStages();picker.showModal()};
+ const levelButton=document.createElement('button');levelButton.type='button';levelButton.textContent='レベル選択';levelButton.hidden=true;levelButton.style.cssText='position:fixed;right:12px;bottom:calc(66px + env(safe-area-inset-bottom, 0px));z-index:9999;font-size:14px;font-weight:700;min-height:44px;padding:10px 14px;background:#223e59;color:white;border:1px solid #a3c9e7;border-radius:10px;touch-action:manipulation';document.body.append(levelButton);levelButton.onclick=()=>{if(!adminMode||practiceReturn)return;search.value='';renderAdminStages();picker.showModal()};
  const form=dialog.querySelector('form'),input=form.querySelector('input'),status=form.querySelector('p'),submit=form.querySelector('[type=submit]');
  form.querySelector('[type=button]').onclick=()=>dialog.close();
  dialog.addEventListener('close',()=>{input.value='';focusGame()});
- b.onclick=()=>{if(practiceReturn){toast('練習を終えてから使用してね');return}if(adminMode){if(!confirm('管理者モードを終了し、通常の現場に戻る？ 管理者モード中の変更は保存されません。'))return;adminMode=false;save=adminBackup;adminBackup=null;clearSticks();keys={};loadStage(save.site?.stage??save.level,true);b.textContent='管理者';levelButton.hidden=true;toast('通常モードに戻りました');return}status.textContent='';dialog.showModal();input.focus()};
+ b.onclick=()=>{if(practiceReturn){toast('練習を終えてから使用してね');return}if(adminMode){if(!confirm('管理者モードを終了し、通常の現場に戻る？ 管理者モード中の変更は保存されません。'))return;adminMode=false;save=adminBackup;adminBackup=null;clearSticks();keys={};loadStage(save.site?.stage??save.level,true);b.textContent='⚙ 管理者';levelButton.hidden=true;toast('通常モードに戻りました');return}status.textContent='';dialog.showModal();input.focus()};
  form.addEventListener('keydown',e=>e.stopPropagation());form.addEventListener('keyup',e=>e.stopPropagation());
  form.onsubmit=async e=>{e.preventDefault();if(submit.disabled)return;submit.disabled=true;status.textContent='認証中…';try{
  const response=await fetch('https://script.google.com/macros/s/AKfycbyUFsO4mobbrL-W9tDcSfcuqGJQffL1R_7zEzpUp0RVl0_qY1Et2b813CvdELcgFaSE/exec',{method:'POST',body:new URLSearchParams({password:input.value}),credentials:'omit',redirect:'follow'});
