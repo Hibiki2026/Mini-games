@@ -2003,19 +2003,28 @@ function updateBlastEffects(dt){
  for(let i=blastEffects.length-1;i>=0;i--){
   const fx=blastEffects[i];fx.life-=dt;
   if(fx.kind==='tankOrb'){
-   const t=Math.min(1,1-Math.max(0,fx.life)/fx.max);
-   fx.mesh.position.copy(fx.origin).lerp(fx.destination,t);
-   fx.mesh.scale.setScalar(1+.15*Math.sin(t*Math.PI));
-   if(fx.life<=0){
+   // Straight-line fictional arcade sprite movement; no timer-triggered effect.
+   const from=fx.mesh.position.clone(),next=from.clone().addScaledVector(fx.direction,dt*24);
+   const sweep=new THREE.Box3().setFromPoints([from,next]).expandByScalar(.04);
+   const targets=[];
+   for(const part of elements){if(part.broken)continue;const bound=part.boundRadius??(part.boundRadius=Math.hypot(part.w,part.h,part.d)*.5);if(sweep.distanceToPoint(part.mesh.position)>bound+.04)continue;part.mesh.updateMatrixWorld(true);targets.push(part.mesh)}
+   ray.set(from,fx.direction);ray.near=0;ray.far=from.distanceTo(next);
+   const hit=ray.intersectObjects(targets,false)[0];
+   const ground=next.y<=terrainFloor(next.x,next.z);
+   if(hit||ground){
     removeBombMesh(fx.mesh);blastEffects.splice(i,1);
-    const point=fx.destination;
-    if(!fx.targetPart||fx.targetPart.broken)continue;
+    const point=hit?hit.point.clone():next.clone();
+    if(ground&&!hit)point.y=terrainFloor(point.x,point.z);
     explosionVisual(point,4,3);
+    const part=hit?.object?.userData?.part;
+    if(part&&!part.broken)fracture(part,.65,24);
     const nearby=elements.filter(p=>!p.broken&&worldBox(p).distanceToPoint(point)<3).sort((a,b)=>a.mesh.position.distanceToSquared(point)-b.mesh.position.distanceToSquared(point));
-    if(fx.targetPart&&!fx.targetPart.broken)fracture(fx.targetPart,.65,24);
     for(const p of nearby.slice(0,5))if(!p.broken)fracture(p,.65,24);
     supportDirty=true;hudDirty=true;saveGame();
-   }
+   }else if(Math.abs(next.x)>260||Math.abs(next.z)>260||next.y>520){
+    // Only clean up after leaving the playable world, never in mid-site.
+    removeBombMesh(fx.mesh);blastEffects.splice(i,1);
+   }else fx.mesh.position.copy(next);
    continue;
   }
   if(fx.life<=0){scene.remove(fx.mesh);fx.mesh.geometry.dispose();fx.mesh.material.dispose();blastEffects.splice(i,1);continue}
@@ -2863,7 +2872,7 @@ function updateMachine(dt){
  const m=machine;if(!m||dt<=0)return;
  if(m.sink>0){m.sink+=dt;waterSinkEffect(m.root.position.x,m.root.position.z,m.sink,dt);const drop=dt*(.8+Math.min(2.8,m.sink*1.5));m.root.rotation.z=Math.sin(Math.min(1,m.sink/1.8)*Math.PI*.5)*.17;m.root.position.y-=drop;m.head.position.y-=drop;m.ballPos.y-=drop;if(m.mode===7)positionCable(m,machinePose(m));if(m.sink>2.6){m.sink=0;m.root.rotation.z=0;resetMachinePosition();m.head.position.copy(m.mode===7?m.ballPos:m.lastAnchor);if(m.cable)positionCable(m,m.lastAnchor);saveGame();toast('重機を安全な陸地に戻した')}return;}
  if(waterAt(m.root.position.x,m.root.position.z)){m.sink=.001;waterEntry(m.root.position.x,m.root.position.z);clearSticks();keys={};toast('重機が水没！ 陸地に戻ります');return;}
- if(m.mode===44&&m.pulsePod){m.pulsePod.position.z=THREE.MathUtils.lerp(m.pulsePod.position.z,.15,Math.min(1,dt*8));const b=$('tank-pulse');const wait=Math.max(0,1.5-(simulationTime-(m.lastPulse??-100)));b.disabled=false;b.textContent=wait>0?'充填中 '+wait.toFixed(1)+'秒':'💥 発射（長押し・Space）';if(!worker.active&&!document.hidden&&!document.querySelector('dialog[open]')&&(tankHold!==null||tankSpaceHeld))tankArcadePulse();}
+ if(m.mode===44&&m.pulsePod){m.pulsePod.position.z=THREE.MathUtils.lerp(m.pulsePod.position.z,.15,Math.min(1,dt*8));const b=$('tank-pulse');b.disabled=false;b.textContent='💥 発射（長押し・Space）';if(!worker.active&&!document.hidden&&!document.querySelector('dialog[open]')&&(tankHold!==null||tankSpaceHeld)&&simulationTime-(m.lastPulse??-100)>=.18)tankArcadePulse();}
  const {drive,tool}=machineAxes(),brake=!!keys.b;
  const fixed=m.mode===30||m.mode===31||m.mode===44;const power=driveScreen(m,drive,dt,brake),tip=brake||fixed?{x:0,y:0}:tool;
  adjustCrane(m,dt,brake);
@@ -2897,20 +2906,17 @@ function updateMachine(dt){
 }
 bindStick('drive');bindStick('tool');bindCraneControls();
 function tankArcadePulse(){
- const m=machine;if(!m||m.mode!==44||worker.active||m.sink||stageTransition)return;
- if(simulationTime-(m.lastPulse??-100)<1.5)return;
- m.lastPulse=simulationTime;
- machinePose(m);const origin=m.pulseOrigin?m.pulseOrigin.getWorldPosition(new THREE.Vector3()):m.tip.getWorldPosition(new THREE.Vector3()),direction=new THREE.Vector3(Math.sin(m.yaw),0,Math.cos(m.yaw));
- const point=origin.clone().addScaledVector(direction,3);
- const rect=renderer.domElement.getBoundingClientRect();
- const chosen=castAt(rect.left+rect.width/2,rect.top+rect.height/2);
- const targetPart=chosen?.object?.userData?.part;
- if(targetPart&&!targetPart.broken)point.copy(chosen.point);
- if(m.pulsePod)m.pulsePod.position.z=.04;
+ const m=machine;if(!m||m.mode!==44||!m.pulseOrigin||worker.active||m.sink||stageTransition)return;
+ if(blastEffects.filter(f=>f.kind==='tankOrb').length>=40)return;
+ machinePose(m);
+ const origin=m.pulseOrigin.getWorldPosition(new THREE.Vector3());
+ // The game model's local positive Z axis is the visible launch direction.
+ const direction=new THREE.Vector3(0,0,1).transformDirection(m.pulseOrigin.matrixWorld);
  const mesh=createBombMesh(2);mesh.scale.setScalar(.95);
- mesh.position.copy(origin);scene.add(mesh);
- // Visual-only flight for the existing fictional demolition ability.
- blastEffects.push({kind:'tankOrb',mesh,origin:origin.clone(),destination:point,targetPart,life:.65,max:.65,radius:1});
+ mesh.position.copy(origin);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction);scene.add(mesh);
+ if(m.pulsePod)m.pulsePod.position.z=.04;
+ blastEffects.push({kind:'tankOrb',mesh,direction,life:Infinity});
+ m.lastPulse=simulationTime;
 }
 let tankHold=null,tankSpaceHeld=false;
 const tankButton=$('tank-pulse');
