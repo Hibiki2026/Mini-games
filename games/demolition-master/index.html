@@ -2706,26 +2706,45 @@ window.addEventListener('focus',()=>{resetInputState();focusGame()});
 window.addEventListener('pagehide',resetInputState);
 window.addEventListener('pageshow',()=>{resetInputState();focusGame()});
 document.addEventListener('visibilitychange',()=>{resetInputState();if(!document.hidden)focusGame()});
+let stageTransition=false,stageClearBonus=0;
+function showStageTransition(next,loading=false){
+ let el=document.getElementById('stage-transition');
+ if(!el){el=document.createElement('div');el.id='stage-transition';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.style.cssText='position:fixed;inset:0;z-index:20000;background:rgba(10,23,34,.88);display:grid;place-items:center;padding:20px;box-sizing:border-box;color:#fff;touch-action:none';el.innerHTML='<div style="width:min(440px,90vw);text-align:center;background:#182f42;border:1px solid #5e859e;border-radius:20px;padding:28px 20px;box-shadow:0 18px 60px #0007;box-sizing:border-box"><div data-mark style="font-size:42px"></div><h2 data-title style="font-size:30px;margin:10px 0"></h2><p data-reward style="color:#ffe29a;font-size:20px"></p><div data-next style="background:#253f53;padding:14px;border-radius:10px;font-weight:bold"></div><p data-status style="font-size:14px;color:#c5dce9"></p><div style="height:7px;overflow:hidden;background:#30495c;border-radius:9px"><div data-progress style="height:100%;background:#67d9b3;width:0%;border-radius:9px"></div></div></div>';document.body.append(el);}
+ el.style.display='grid';
+ el.querySelector('[data-mark]').textContent=loading?'🏗️':'✓';
+ el.querySelector('[data-title]').textContent=loading?'次の現場を準備中':'解体完了！';
+ el.querySelector('[data-reward]').textContent=loading?'':'クリア報酬 ¥'+stageClearBonus.toLocaleString();
+ el.querySelector('[data-next]').textContent='NEXT STAGE '+(next+1)+' / '+campaign.stages.length+'　'+stageName(next);
+ el.querySelector('[data-status]').textContent=loading?'建物・道路・物理演算を準備しています':'解体100%・がれき回収完了　まもなく次の現場へ';
+ const bar=el.querySelector('[data-progress]');bar.style.transition='none';bar.style.width=loading?'100%':'0%';if(!loading)requestAnimationFrame(()=>{bar.style.transition='width 1.8s linear';bar.style.width='100%'});
+}
+function hideStageTransition(){const el=document.getElementById('stage-transition');if(el)el.style.display='none';}
 function goNextStage(){
- if(practiceReturn)return;
+ if(practiceReturn||stageTransition)return;
  if(removed!==total||rubble.length!==0||fineDustCount!==0||specialJobs.length||projectiles.length||charges.length||stage+1>=campaign.stages.length)return;
  const next=stage+1;
  if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null}
- save.level=Math.max(save.level||0,next);
- save.unlocked=Math.max(save.unlocked,next);
- save.site=null;
- loadStage(next,false);
- setWorkerMode(true);saveGame();
- toast('新しい現場：'+stageName(next));
+ stageTransition=true;resetInputState();showStageTransition(next,true);
+ // Yield two frames so the browser paints the loading screen before synchronous generation.
+ requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{
+  try{
+   save.level=Math.max(save.level||0,next);save.unlocked=Math.max(save.unlocked,next);save.site=null;
+   loadStage(next,false);setWorkerMode(true);saveGame();
+   requestAnimationFrame(()=>{hideStageTransition();stageTransition=false;resetInputState();toast('新しい現場：'+stageName(next));});
+  }catch(error){
+   console.error('Stage generation failed',error);stageTransition=false;
+   const el=document.getElementById('stage-transition');el.querySelector('[data-title]').textContent='現場の読み込みに失敗';el.querySelector('[data-status]').textContent='保存済みの進行から再開してください。';const btn=document.createElement('button');btn.textContent='再読み込み';btn.style.cssText='margin-top:16px;padding:12px 20px';btn.onclick=()=>location.reload();el.querySelector('[data-status]').after(btn);
+  }
+ },0)));
 }
 function advanceIfClean(){
- if(practiceReturn)return;
+ if(practiceReturn||stageTransition||!total)return;
  if(removed!==total||rubble.length!==0||fineDustCount!==0||specialJobs.length||projectiles.length||charges.length||advanceTimer||(finished&&stage+1>=campaign.stages.length))return;
  if(!finished){
    finished=true;
    const alreadyCleared=(save.cleared||[]).includes(stage);
    const bonus=alreadyCleared?0:Math.round((stage<10?6500+stage*1200:stage<25?18000+(stage-10)*1300:37500+(stage-25)*600)*(1+Math.min(.5,(save.streak||0)*.025)));
-   save.money+=bonus;save.exp+=bonus;
+   stageClearBonus=bonus;save.money+=bonus;save.exp+=bonus;
    save.cleared=[...new Set([...(save.cleared||[]),stage])].slice(-500);
    save.streak=(save.streak||0)+(alreadyCleared?0:1);save.bestStreak=Math.max(save.bestStreak||0,save.streak);
    save.level=Math.max(save.level||0,Math.min(stage+1,campaign.stages.length-1));
@@ -2735,7 +2754,7 @@ function advanceIfClean(){
  }
  if(stage+1<campaign.stages.length){
    // Resume safely even when the user closed the tab during the completion animation.
-   advanceTimer=setTimeout(()=>{advanceTimer=null;goNextStage()},1800);
+   showStageTransition(stage+1);advanceTimer=setTimeout(()=>{advanceTimer=null;goNextStage()},1800);
  }else {toast('全'+campaign.stages.length+'現場を完全制覇！');updateHud();}
 }
 
