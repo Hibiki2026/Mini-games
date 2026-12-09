@@ -1766,7 +1766,7 @@ function queueSpecialBlast(center,id){
  // Purely fictional game effect: select a fraction of remaining destructible game objects.
  const alive=elements.filter(p=>!p.broken);
  alive.sort((a,b)=>a.mesh.position.distanceToSquared(center)-b.mesh.position.distanceToSquared(center));
- const fraction=id===21?.24:.14,count=Math.max(1,Math.ceil(alive.length*fraction));
+ const fraction=id===21?.45:.30,count=Math.max(1,Math.ceil(alive.length*fraction));
  const ids=alive.slice(0,count).map(p=>p.id);
  const r=Math.max(2,Math.min(12,siteRadius*.20*(id===21?3:2)));
  explosionVisual(center,r,4);specialJobs.push({id,ids});hudDirty=true;saveGame();
@@ -1775,7 +1775,7 @@ function updateSpecialJobs(){
  if(!specialJobs.length||frame%4!==0)return;
  const job=specialJobs[0];let n=0;
  while(job.ids.length&&n<12){const p=elements[job.ids.shift()];if(p&&!p.broken){fracture(p,.58,14);n++}}
- if(!job.ids.length){specialJobs.shift();toast('特殊解体パルスの処理完了');saveGame()}
+ if(!job.ids.length){specialJobs.shift();toast('大型解体パルス：まとめて解体完了！');saveGame()}
 }
 // Coarse local fracture cells. Visible open geometry, not a painted damage mark.
 function chipCenter(g,index){
