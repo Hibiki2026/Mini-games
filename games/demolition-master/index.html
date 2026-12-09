@@ -119,7 +119,7 @@ const MACHINE_EXTRA={
 const handTool=id=>HAND_TOOLS[id]||null,bombTool=id=>BOMB_TOOLS[id]||null,machineTool=id=>(id>=4&&id<=7)||(id>=26&&id<=43);
 let adminMode=false,adminBackup=null;
 const stockOf=id=>Math.max(0,Math.floor(Number(save.stock?.[id])||0));
-const gateOf=id=>({0:0,1:0,4:0,32:0,5:2,7:3,6:4,26:5,33:5,30:6,29:7,31:8,27:8,28:9,34:10,35:11,36:12,37:13,38:14,39:15,40:16,41:19,42:20,43:24}[id]??Math.floor((handTool(id)?.gate??bombTool(id)?.gate??0)*.5));
+const gateOf=id=>0;
 let toolCategory='all';
 const $=id=>document.getElementById(id);const view=$('view');
 const demoTutor=window.WorkshopTutorial?.register({id:"demolition-master",title:"はじめての解体",mount:"#demolition-tutorial",steps:[
@@ -1449,7 +1449,6 @@ function buyTool(i){
  if(adminMode)return selectTool(i);
  const b=bombTool(i);
  if(ownsTool(i)&&!b?.single)return selectTool(i);
- if(save.unlocked<gateOf(i)){toast('現場 '+(gateOf(i)+1)+' 到達で解放');return false}
  if(save.money<TOOLS[i][1]){toast('資金が足りない');return false}
  if(b?.single&&stockOf(i)>=999){toast('所持数が上限です');return false}
  save.money-=TOOLS[i][1];
@@ -1468,18 +1467,18 @@ function refreshTools(){
  const box=$('tools');box.replaceChildren();
  const count=save.owned.filter(i=>TOOLS[i]&&!bombTool(i)?.single).length,permanent=TOOLS.filter((_,i)=>!bombTool(i)?.single).length;
  const unlocked=TOOLS.filter((_,i)=>save.unlocked>=gateOf(i)||ownsTool(i)).length;
- $('tool-collection').textContent='永久道具 '+count+' / '+permanent+' ｜ 解放 '+unlocked+' / '+TOOLS.filter(Boolean).length;
+ $('tool-collection').textContent='永久道具 '+count+' / '+permanent+' ｜ 全道具購入可能';
  let lastGroup='';const ids=TOOLS.map((_,i)=>i).filter(Number.isInteger).sort((a,b)=>{const group=i=>machineTool(i)?0:handTool(i)?1:2;return group(a)-group(b)||a-b});
  ids.forEach(i=>{const tool=TOOLS[i];if(!toolCategoryMatches(i))return;
   const group=machineTool(i)?'重機類':handTool(i)?'手工具類':'爆弾類';if(group!==lastGroup){const heading=document.createElement('h4');heading.textContent=group;heading.style.cssText='grid-column:1/-1;margin:10px 0 2px;color:#9fd4ee;font-size:13px';box.append(heading);lastGroup=group;}
-  const hand=handTool(i),bomb=bombTool(i),single=!!bomb?.single,owned=ownsTool(i),locked=!owned&&save.unlocked<gateOf(i);
+  const hand=handTool(i),bomb=bombTool(i),single=!!bomb?.single,owned=ownsTool(i),locked=false;
   const card=document.createElement('div');card.className='shop-card'+(save.tool===i?' selected':'')+(locked?' locked':'');
   if(machineTool(i)){const img=document.createElement('img');img.className='bomb-icon';img.alt='';img.src=machineShopIcon(i);card.appendChild(img)}
   if(bomb){const img=document.createElement('img');img.className='bomb-icon';img.alt='';img.src=shopBombIcon(i);card.appendChild(img)}
   const button=document.createElement('button');button.textContent=tool[0]+(single?(adminMode?' (無制限)':' ('+stockOf(i)+'個)'):owned?'':' ¥'+tool[1].toLocaleString());
-  button.classList.toggle('active',save.tool===i);button.disabled=locked||single&&!owned;button.onclick=()=>owned?selectTool(i):buyTool(i);card.appendChild(button);
+  button.classList.toggle('active',save.tool===i);button.disabled=single&&!owned;button.onclick=()=>owned?selectTool(i):buyTool(i);card.appendChild(button);
   const desc=document.createElement('small');desc.textContent=locked?'STAGE '+(gateOf(i)+1)+' で解放':hand?.desc||bomb?.desc||MACHINE_EXTRA[i]?.desc||'永久道具・重機';card.appendChild(desc);
-  if(single&&!adminMode){const stock=document.createElement('small');stock.className='stock';stock.textContent='1回購入＝1個 ｜ 所持 '+stockOf(i);card.appendChild(stock);const purchase=document.createElement('button');purchase.className='buy-one';purchase.textContent='＋1個 ¥'+tool[1].toLocaleString();purchase.disabled=save.unlocked<gateOf(i);purchase.onclick=()=>buyTool(i);card.appendChild(purchase)}
+  if(single&&!adminMode){const stock=document.createElement('small');stock.className='stock';stock.textContent='1回購入＝1個 ｜ 所持 '+stockOf(i);card.appendChild(stock);const purchase=document.createElement('button');purchase.className='buy-one';purchase.textContent='＋1個 ¥'+tool[1].toLocaleString();purchase.disabled=save.money<tool[1];purchase.onclick=()=>buyTool(i);card.appendChild(purchase)}
   box.appendChild(card);
  });syncMachine();
 }
