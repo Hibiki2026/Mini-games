@@ -876,6 +876,16 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
    else if(kind==='station'){foldedStation(x,z,12,5);path(x,z+4,11,2);}
    else if(kind==='park'){lawn(x,z,13,13);path(x,z,12,1.5);path(x,z,1.5,12);for(const dx of [-4,4])for(const dz of [-4,4])tree(x+dx,z+dz,1.1);garden(x,z+3,4,2);}
    else if(kind==='water'){water(x,z,12,12);path(x,z+7,12,1.5);}
+   else if(kind==='hotel'){apartment(x,z,11,8,5+n%3,c,accent,'hotel');parking(x,z+6,11,2.5);}
+   else if(kind==='market'){arcade(x,z,13,6,3.2,c,accent,'market');retail(x,z-5,9,3.4,1,c,accent,'FOOD');}
+   else if(kind==='arena'){ring(x,z,6,2,c,accent,'arena');path(x,z+7,12,1.5);}
+   else if(kind==='museum'){flatShell(x,z,12,9,2,3.8,c,accent,{parapet:true,facade:()=> 'glass'});garden(x,z+6,9,2);}
+   else if(kind==='garage'){flatShell(x,z,11,9,3,2.7,c,accent,{core:true,facade:()=> 'open'});parking(x,z+6,11,2.3);}
+   else if(kind==='tower'){tower(x,z,9,9,10+n%5,0x86b9ce,accent,n%2?'step':'blade');}
+   else if(kind==='plaza'){path(x,z,13,13);garden(x-4,z-4,4,3);garden(x+4,z+4,4,3);D(x,.6,z,1.2,1.2,1.2,0xb8a481,SPHERE);}
+   else if(kind==='tank'){tank(x-3,z,1.7,6.2,c);tank(x+3,z,2.1,8.2,accent);industrial(x,z+5,10,3.4,2.8,c,accent,'gable','PUMP');}
+   else if(kind==='wheel'){observationWheel(x,z,5.7);path(x,z+6,12,2);}
+   else if(kind==='green'){greenhouse(x,z,12,7,2.8);garden(x,z+5,12,2);}
    else if(kind==='yard'){cargoStack(x-2,z-2,[0xb86952,0x6494a9,0xd9b755],2);industrial(x,z+4,11,4,3,c,accent,'gable','DEPOT');}
    lamp(x-spacing*.38,z+spacing*.38);
    if(kind!=='park'&&kind!=='water')tree(x+spacing*.35,z+spacing*.34,.9);
@@ -976,7 +986,45 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
  entry("大都市の東地区","十二街区に住宅、学校、商店、オフィスが並ぶ。",()=>cityDistrict({"cols":4,"rows":3,"spacing":19,"plots":["home","apart","school","shops","office","park","shops","apart","station","office","home","factory"]})),
  entry("大都市の西地区","高層街と商業施設、工業地帯を含む十二街区。",()=>cityDistrict({"cols":4,"rows":3,"spacing":19,"plots":["office","shops","office","apart","station","park","factory","yard","apart","shops","office","home"]})),
  entry("メトロポリス中央街区","十六街区の道路網と複合都市。",()=>cityDistrict({"cols":4,"rows":4,"spacing":19,"plots":["office","apart","shops","office","home","park","station","shops","factory","office","park","apart","home","shops","school","office"]})),
- entry("巨大都市・全地区再開発","十六街区、住宅・商業・高層・物流・水辺の最終都市。",()=>cityDistrict({"cols":4,"rows":4,"spacing":19,"plots":["home","office","station","water","apart","shops","office","water","school","park","factory","yard","shops","apart","office","factory"]}))
+ entry("巨大都市・全地区再開発","十六街区、住宅・商業・高層・物流・水辺の最終都市。",()=>cityDistrict({"cols":4,"rows":4,"spacing":19,"plots":["home","office","station","water","apart","shops","office","water","school","park","factory","yard","shops","apart","office","factory"]})),
+ entry("温泉観光街","6街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":3,"rows":2,"spacing":19,"plots":["hotel","market","home","park","shops","plaza"]})),
+ entry("古いレンガ商店街","6街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":3,"rows":2,"spacing":19,"plots":["market","shops","home","museum","plaza","apart"]})),
+ entry("競技場周辺の街","6街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":3,"rows":2,"spacing":19,"plots":["arena","garage","shops","hotel","plaza","station"]})),
+ entry("研究学園都市","6街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":3,"rows":2,"spacing":19,"plots":["school","museum","office","green","park","apart"]})),
+ entry("海辺の観光都市","6街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":3,"rows":2,"spacing":19,"plots":["water","hotel","wheel","market","shops","plaza"]})),
+ entry("物流と燃料の工業街","6街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":3,"rows":2,"spacing":19,"plots":["tank","factory","yard","garage","station","shops"]})),
+ entry("駅北の住宅地区","9街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":3,"rows":3,"spacing":19,"plots":["station","home","home","apart","school","park","shops","garage","office"]})),
+ entry("駅南の飲食街","9街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":3,"rows":3,"spacing":19,"plots":["station","market","shops","hotel","garage","plaza","apart","shops","office"]})),
+ entry("文化芸術地区","9街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":3,"rows":3,"spacing":19,"plots":["museum","arena","plaza","market","hotel","park","office","shops","apart"]})),
+ entry("新興オフィス地区","9街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":3,"rows":3,"spacing":19,"plots":["tower","office","garage","shops","plaza","office","station","hotel","apart"]})),
+ entry("臨海工業都市","9街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":3,"rows":3,"spacing":19,"plots":["water","yard","tank","factory","garage","tank","yard","station","shops"]})),
+ entry("植物園と住宅都市","9街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":3,"rows":3,"spacing":19,"plots":["green","park","home","school","apart","shops","museum","green","station"]})),
+ entry("環状道路の商業街","12街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":4,"rows":3,"spacing":19,"plots":["shops","garage","market","hotel","plaza","station","office","apart","shops","garage","park","home"]})),
+ entry("高層住宅ニュータウン","12街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":4,"rows":3,"spacing":19,"plots":["apart","tower","school","home","park","apart","shops","station","tower","garage","green","apart"]})),
+ entry("港町の旧市街","12街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":4,"rows":3,"spacing":19,"plots":["water","market","home","shops","museum","hotel","yard","station","plaza","apart","factory","park"]})),
+ entry("巨大観光リゾート","12街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":4,"rows":3,"spacing":19,"plots":["hotel","wheel","water","market","plaza","hotel","arena","garage","green","shops","museum","station"]})),
+ entry("都市交通の結節点","12街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":4,"rows":3,"spacing":19,"plots":["station","garage","office","station","shops","plaza","hotel","apart","garage","market","tower","park"]})),
+ entry("工場と高層街の境界","12街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":4,"rows":3,"spacing":19,"plots":["factory","yard","tank","office","shops","garage","station","tower","apart","home","park","school"]})),
+ entry("西湾再開発地区","12街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":4,"rows":3,"spacing":19,"plots":["water","yard","factory","hotel","shops","plaza","station","garage","tower","apart","museum","park"]})),
+ entry("東湾再開発地区","12街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":4,"rows":3,"spacing":19,"plots":["water","hotel","market","wheel","station","office","garage","tower","shops","park","apart","school"]})),
+ entry("超高層ビジネス街","16街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":4,"rows":4,"spacing":22,"plots":["tower","office","tower","garage","office","plaza","station","shops","tower","hotel","office","park","tower","shops","apart","garage"]})),
+ entry("巨大学園と住宅地区","16街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":4,"rows":4,"spacing":22,"plots":["school","home","apart","park","green","school","museum","shops","station","garage","apart","home","tower","park","shops","school"]})),
+ entry("大都市の文化中心部","16街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":4,"rows":4,"spacing":22,"plots":["museum","hotel","arena","plaza","market","station","office","tower","shops","wheel","park","garage","hotel","apart","museum","shops"]})),
+ entry("巨大コンテナ港","16街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":4,"rows":4,"spacing":22,"plots":["water","yard","tank","factory","water","yard","garage","station","tank","factory","shops","office","yard","park","apart","hotel"]})),
+ entry("海沿いの超高層地区","16街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":4,"rows":4,"spacing":22,"plots":["water","tower","hotel","office","water","plaza","shops","tower","water","station","garage","apart","market","museum","park","tower"]})),
+ entry("大都市・中央駅周辺","16街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":4,"rows":4,"spacing":22,"plots":["station","shops","tower","hotel","garage","plaza","office","apart","market","station","tower","shops","home","park","museum","office"]})),
+ entry("大都市・住宅環状区","16街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":4,"rows":4,"spacing":22,"plots":["home","apart","school","home","apart","park","shops","garage","school","tower","green","station","home","shops","apart","park"]})),
+ entry("大都市・工業環状区","16街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":4,"rows":4,"spacing":22,"plots":["factory","tank","yard","factory","station","garage","shops","office","tank","factory","yard","park","tower","apart","station","shops"]})),
+ entry("首都の金融街","16街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":4,"rows":4,"spacing":22,"plots":["tower","tower","office","garage","office","plaza","station","tower","hotel","shops","museum","office","tower","apart","park","tower"]})),
+ entry("首都の観光街","16街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":4,"rows":4,"spacing":22,"plots":["hotel","museum","market","wheel","plaza","shops","arena","garage","station","park","hotel","tower","water","apart","market","museum"]})),
+ entry("首都の物流・商業街","16街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":4,"rows":4,"spacing":22,"plots":["yard","factory","tank","station","garage","shops","office","market","tower","apart","hotel","plaza","factory","yard","water","shops"]})),
+ entry("湾岸メガシティ","16街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":4,"rows":4,"spacing":22,"plots":["water","yard","hotel","tower","water","factory","station","shops","water","market","office","apart","wheel","park","garage","tower"]})),
+ entry("複合都市・北区","16街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":4,"rows":4,"spacing":22,"plots":["home","school","apart","tower","shops","park","station","garage","museum","hotel","market","office","factory","yard","green","plaza"]})),
+ entry("複合都市・南区","16街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":4,"rows":4,"spacing":22,"plots":["tower","office","hotel","water","station","shops","market","water","arena","garage","apart","park","home","school","factory","yard"]})),
+ entry("複合都市・中央区","16街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":4,"rows":4,"spacing":22,"plots":["tower","station","tower","office","market","plaza","shops","hotel","garage","museum","park","tower","apart","school","arena","shops"]})),
+ entry("最終巨大都市・第一工区","16街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":4,"rows":4,"spacing":22,"plots":["tower","office","shops","station","hotel","garage","apart","park","factory","yard","tank","shops","school","home","museum","plaza"]})),
+ entry("最終巨大都市・第二工区","16街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":4,"rows":4,"spacing":22,"plots":["water","tower","market","hotel","yard","station","garage","shops","factory","tank","office","tower","apart","green","park","arena"]})),
+ entry("最終巨大都市・第三工区","16街区の道路・施設・建物をまとめて解体する都市現場。",()=>cityDistrict({"cols":4,"rows":4,"spacing":22,"plots":["tower","tower","station","tower","office","shops","plaza","hotel","market","arena","garage","museum","apart","school","home","park"]}))
  ];
  return {stages,build(index){if(!Number.isInteger(index)||index<0||index>=stages.length)throw Error('Invalid curated stage');group=0;plotCount=0;decorMats=new Map();propJobs=[];excavation=null;detailBoost=expanded&&index<43;if(expanded&&index===0){complex(0,0,10.5,8.2,2,1,'home',0xf0dfbf,0xb54b36,{h:2.8,roof:'gable',mat:'wood',tex:'siding',basementKinds:['storage'],span:4.6});}else{stages[index].build();if(expanded)expandedAnnex(index)}for(const buildProp of propJobs)buildProp();propJobs=[];return {count:plotCount,name:stages[index].name,description:stages[index].description,excavation};}};
 }
