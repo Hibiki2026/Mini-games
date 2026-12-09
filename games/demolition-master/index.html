@@ -3080,7 +3080,7 @@ $('camera-interior').onclick=()=>{
 };
 $('floor-select').addEventListener('pointerdown',refreshFloorChoices);
 $('floor-go').onclick=()=>worker.active?goWorkerFloor():showInteriorFloor();
-$('floor-select').addEventListener('change',()=>{if(interiorMode&&!worker.active)showInteriorFloor()});
+$('floor-select').addEventListener('change',()=>{if(worker.active)goWorkerFloor();else showInteriorFloor()});
 $('worker-board').onclick=boardMachine;$('worker-jump').onclick=workerJump;
 $('worker-view').onclick=()=>{worker.third=!worker.third;if(worker.model)worker.model.visible=worker.third;updateWorkerUI();updateCamera();saveGame()};
 $('worker-action').addEventListener('pointerdown',e=>{
