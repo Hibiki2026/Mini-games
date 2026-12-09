@@ -440,11 +440,12 @@ function clearDebris(){
  activeGrainCount=0;fineDustCount=0;fineDustValue=0;pilesDirty=true;compactedAt=-1;rubbleSurfaceCache=null;rubbleSurfaceFrame=-1;
  settledVisuals=[];aggregateVisuals.clear();pileChangedKeys.clear();exactByKey.clear();allPilesDirty=true;lastPileRender=-100;for(const m of materials){movingBatches[m].count=0;settledBatches[m].count=0;}
 }
+function debrisFloor(x,z){return waterAt(x,z)?-3:terrainFloor(x,z)}
 function pileKey(pos,material,color){
  const limit=siteRadius*.75+28;
  const x=Math.round(THREE.MathUtils.clamp(pos.x,siteCenter.x-limit,siteCenter.x+limit)/PILE_CELL);
  const z=Math.round(THREE.MathUtils.clamp(pos.z,siteCenter.z-limit,siteCenter.z+limit)/PILE_CELL);
- return [x,z,material,color,terrainFloor(pos.x,pos.z)].join(':');
+ return [x,z,material,color,debrisFloor(pos.x,pos.z)].join(':');
 }
 function deposit(pos,material,color,mass,n=1,delay=0,floorOverride=null){
  const key=floorOverride===null?pileKey(pos,material,color):pileKey(pos,material,color).split(':').slice(0,4).concat(floorOverride).join(':');
@@ -554,8 +555,8 @@ function fragmentHalfHeight(m,material){
 function compactDebris(){
  for(let i=rubble.length-1;i>=0;i--){
   const r=rubble[i],m=r.mesh;
-  if(m.position.y-fragmentHalfHeight(m,r.material)<=terrainFloor(m.position.x,m.position.z)+.025&&r.v.lengthSq()<.12&&(r.sleep>7||r.rest>1.15)){
-   m.position.y=terrainFloor(m.position.x,m.position.z)+fragmentHalfHeight(m,r.material);
+  if(m.position.y-fragmentHalfHeight(m,r.material)<=debrisFloor(m.position.x,m.position.z)+.025&&r.v.lengthSq()<.12&&(r.sleep>7||r.rest>1.15)){
+   m.position.y=debrisFloor(m.position.x,m.position.z)+fragmentHalfHeight(m,r.material);
    deposit(m.position,r.material,r.color,r.mass,r.grains);
    if(settledVisuals.length<MAX_SETTLED_EXACT)addExact({p:m.position.toArray(),s:m.scale.toArray(),q:m.quaternion.toArray(),material:r.material,color:r.color,mass:r.mass,grains:r.grains});
    activeGrainCount-=r.grains;
@@ -568,8 +569,8 @@ function spawnFragment(position,dimensions,material,velocity,rotation,mass,color
  if(rubble.length>=MAX_ACTIVE_DEBRIS&&compactedAt!==frame){compactedAt=frame;compactDebris()}
  if(rubble.length>=MAX_ACTIVE_DEBRIS){
   // Even when physical samples are full, the newest collapse still emits visible sand.
-  const floor=terrainFloor(position.x,position.z),fall=Math.max(.12,(velocity.y+Math.sqrt(velocity.y*velocity.y+36*Math.max(0,position.y-floor)))/18);
-  const landing=position.clone().addScaledVector(velocity,fall*.68);landing.y=terrainFloor(landing.x,landing.z);
+  const floor=debrisFloor(position.x,position.z),fall=Math.max(.12,(velocity.y+Math.sqrt(velocity.y*velocity.y+36*Math.max(0,position.y-floor)))/18);
+  const landing=position.clone().addScaledVector(velocity,fall*.68);landing.y=debrisFloor(landing.x,landing.z);
   deposit(landing,material,color,mass,grains,fall);
   const v={start:position.clone(),landing,vy:velocity.y,time:simulationTime,duration:fall,color,material,dimensions:dimensions.clone(),rotation:rotation.clone(),seed:((frame+1)*191+(overflowVisual.length+overflowCursor)*73)>>>0,grains};
   if(overflowVisual.length<MAX_OVERFLOW_VISUAL)overflowVisual.push(v);
@@ -619,7 +620,7 @@ function wakeSettledRubble(force,budget=220,bounds=null){
  function launch(v,key,hit){
   const p=pileCells.get(key),amount=takeFromPile(p,v.mass,v.grains);if(!amount)return false;
   const pos=new THREE.Vector3(...v.p),size=new THREE.Vector3(...v.s),q=new THREE.Quaternion(...v.q).normalize();
-  pos.y=Math.max(pos.y,terrainFloor(pos.x,pos.z)+.065);
+  pos.y=Math.max(pos.y,debrisFloor(pos.x,pos.z)+.065);
   spawnFragment(pos,size,v.material,hit.velocity.clone(),q,amount.mass,v.color,amount.n);
   count++;return true;
  }
@@ -724,7 +725,7 @@ function renderActiveDebris(){
   if(t>=v.duration){overflowVisual[i]=overflowVisual[overflowVisual.length-1];overflowVisual.pop();continue}
   const u=t/v.duration;
   fragmentTransform.position.copy(v.start).lerp(v.landing,u);
-  fragmentTransform.position.y=Math.max(terrainFloor(fragmentTransform.position.x,fragmentTransform.position.z)+v.dimensions.y*.5,v.start.y+v.vy*t-9*t*t);
+  fragmentTransform.position.y=Math.max(debrisFloor(fragmentTransform.position.x,fragmentTransform.position.z)+v.dimensions.y*.5,v.start.y+v.vy*t-9*t*t);
   fragmentTransform.scale.copy(v.dimensions);fragmentTransform.quaternion.copy(v.rotation);
   fragmentTransform.rotateX(t*(v.seed%8-4));fragmentTransform.rotateZ(t*(v.seed%6-3));
   drawFragment(movingBatches[v.material],counts[v.material]++,fragmentTransform,v.color);
@@ -868,7 +869,7 @@ function updateRubble(dt){
   const step=sparse?Math.min(.066,dt*2):dt;
   let half=fragmentHalfHeight(m,r.material),bottom=m.position.y-half;
   if(r.sleep>12){
-   const terrain=terrainFloor(m.position.x,m.position.z);if(bottom<=terrain+.025){m.position.y=terrain+half;continue}
+   const terrain=debrisFloor(m.position.x,m.position.z);if(bottom<=terrain+.025){m.position.y=terrain+half;continue}
    let supported=false;
    for(const rec of near(m.position.x,m.position.z)){
     if(rec.p.broken||rec.p.falling&&!rec.p.body?.resting)continue;
@@ -879,11 +880,13 @@ function updateRubble(dt){
    r.sleep=0;r.rest=0;r.v.y=-.1;
   }
   const previousBottom=bottom;
-  r.v.y=Math.max(-36,r.v.y-18*step);
+  const submerged=waterAt(m.position.x,m.position.z)&&m.position.y<.03;
+  if(submerged){r.v.multiplyScalar(Math.exp(-3.8*step));r.v.y=Math.max(-3.2,r.v.y-5*step);}else r.v.y=Math.max(-36,r.v.y-18*step);
   m.position.addScaledVector(r.v,step);
+  if(!r.waterHit&&previousBottom>.04&&m.position.y-half<=.04&&waterAt(m.position.x,m.position.z)){r.waterHit=true;if(!r.light&&frame%3===0)spawnDust(m.position.x,.12,m.position.z,2,0xbcebf4);r.v.multiplyScalar(.36);}
   if(r.sleep<3){m.rotation.x+=r.spinX*step;m.rotation.z+=r.spinZ*step;}
   half=fragmentHalfHeight(m,r.material);const nextBottom=m.position.y-half;
-  let floor=terrainFloor(m.position.x,m.position.z),contact=null;
+  let floor=debrisFloor(m.position.x,m.position.z),contact=null;
   if(r.v.y<=0&&previousBottom>floor){
    for(const rec of near(m.position.x,m.position.z)){
     if(rec.p.broken||rec.p.falling&&!rec.p.body?.resting)continue;
@@ -895,7 +898,7 @@ function updateRubble(dt){
    m.position.y=floor+half;
    const speed=Math.abs(r.v.y);
    if(contact&&speed>1.2)impactStructural(contact,speed*r.mass,m.position);
-   if(speed>5&&!r.hit&&!r.light)spawnDust(m.position.x,m.position.y,m.position.z,1,0xb9b3a6);
+   if(speed>5&&!r.hit&&!r.light&&!submerged)spawnDust(m.position.x,m.position.y,m.position.z,1,0xb9b3a6);
    r.hit=true;r.v.y=speed>1.4?Math.min(2.4,speed*.11):0;
    const friction=Math.exp(-6*step)*(speed>1.4?.78:1);r.v.x*=friction;r.v.z*=friction;
    r.spinX*=Math.exp(-8*step);r.spinZ*=Math.exp(-8*step);
