@@ -259,7 +259,15 @@ function createWorkshop(T, C) {
   }
 
   const world = new C.World({gravity:new C.Vec3(0,P.gravity,0),allowSleep:true});
-  world.broadphase=new C.SAPBroadphase(world);
+  class CourseBroadphase extends C.SAPBroadphase {
+    needBroadphaseCollision(a,b) {
+      const left=a.courseTile,right=b.courseTile;
+      if(left && right && !(left.next===right && !right.fold || right.next===left && !left.fold))return false;
+      if(left && b.toolTarget && b.toolTarget!==left || right && a.toolTarget && a.toolTarget!==right)return false;
+      return super.needBroadphaseCollision(a,b);
+    }
+  }
+  world.broadphase=new CourseBroadphase(world);
   world.defaultContactMaterial.friction=P.friction;
   world.defaultContactMaterial.restitution=P.restitution;
   world.solver.iterations=12;
@@ -268,7 +276,6 @@ function createWorkshop(T, C) {
   world.addBody(ground);
   const hingeBase=new C.Body({mass:0,collisionFilterMask:0});
   world.addBody(hingeBase);
-  const dominoShape=new C.Box(new C.Vec3(D.width/2,D.height/2,D.depth/2));
   const items=[], machines=[], debris=[], kicks=[];
   const signals = new Map(), transfers = new Map(), toolHits = new Map();
   const camFollow = v();
@@ -322,6 +329,19 @@ function createWorkshop(T, C) {
   function samplePath(path) {
     const curve = new T.CatmullRomCurve3(path,false,'centripetal');
     curve.arcLengthDivisions=Math.max(240,path.length*6);
+    const corners=path.map((p,i)=>i>0 && i<path.length-1 &&
+      p.clone().sub(path[i-1]).normalize().dot(path[i+1].clone().sub(p).normalize())<.43);
+    const interpolate=curve.getPoint.bind(curve);
+    curve.getPoint=(t,target)=>{
+      const point=interpolate(t,target);
+      const i=Math.min(path.length-2,Math.floor(t*(path.length-1)));
+      if(corners[i] || corners[i+1]) {
+        const a=path[i],b=path[i+1];
+        point.x=clamp(point.x,Math.min(a.x,b.x),Math.max(a.x,b.x));
+        point.z=clamp(point.z,Math.min(a.z,b.z),Math.max(a.z,b.z));
+      }
+      return point;
+    };
     const length=curve.getLength();
     const points=curve.getSpacedPoints(Math.ceil(length/.090));
     const arc=[0];
@@ -459,11 +479,18 @@ function createWorkshop(T, C) {
     },
     jump(parent) {
       bracket(parent);
-      const ramp=box(parent,coral,0,.22,-.07,.38,.11,.68);ramp.rotation.x=-.47;
-      for(const x of [-.205,.205])box(parent,ivory,x,.23,-.07,.035,.13,.66).rotation.x=-.47;
-      const ball=sphere(parent,gold,0,.34,-.36,.14);
-      return {name:'ぴょんとジャンプ台',duration:.80,actor:ball,animate(t){
-        ball.position.set(0,.34+1.04*Math.sin(t*PI),lerp(-.36,.61,t));
+      const ramp=box(parent,coral,0,.22,-.25,.38,.11,.42);ramp.rotation.x=-.47;
+      for(const x of [-.205,.205])box(parent,ivory,x,.23,-.25,.035,.13,.42).rotation.x=-.47;
+      const landing=box(parent,jade,0,.37,.49,.40,.085,.36);landing.rotation.x=.34;
+      const ball=sphere(parent,gold,0,.39,-.40,.112);
+      const airtime=.39;
+      const lift=-P.gravity*airtime/(2*G.heightScale);
+      return {name:'ぴょんとジャンプ台',duration:.62,actor:ball,animate(t){
+        if(t<.28)ball.position.set(0,lerp(.39,.52,t/.28),lerp(-.40,-.12,t/.28));
+        else {
+          const flight=(t-.28)/.72*airtime;
+          ball.position.set(0,.52+lift*flight+P.gravity*flight*flight/(2*G.heightScale),lerp(-.12,.61,flight/airtime));
+        }
       }};
     },
     marble(parent) {
@@ -472,11 +499,12 @@ function createWorkshop(T, C) {
       box(parent,gold,0,.90,-.16,.39,.09,.35);
       disc(parent,ivory,0,.833,-.16,.20,.090);
       for(const x of [-.17,.17])box(parent,ivory,x,.59,-.14,.035,.51,.045);
-      const rails=[v(0,.72,-.19),v(0,.62,-.03),v(0,.36,.18),v(0,.2,.45)];
+      const rails=[v(0,.72,-.19),v(0,.59,-.03),v(0,.33,.18),v(0,.17,.49)];
+      const path=new T.CatmullRomCurve3(rails);
       for(const x of [-.12,.12])wire(parent,rails.map(p=>p.clone().add(v(x))),jade);
-      const ball=sphere(parent,coral,0,.80,-.19,.145);
-      return {name:'ビー玉ポスト',duration:.62,actor:ball,animate(t){
-        ball.position.set(0,lerp(.80,.15,t*t),lerp(-.19,.53,t));
+      const ball=sphere(parent,coral,0,.82,-.19,.112);
+      return {name:'ビー玉ポスト',duration:.55,actor:ball,animate(t){
+        ball.position.copy(path.getPointAt(t*t));ball.position.y+=.10;
       }};
     },
     seesaw(parent) {
@@ -486,22 +514,23 @@ function createWorkshop(T, C) {
       box(beam,teal,0,0,0,.32,.083,.97);
       for(const z of [-.40,.40])disc(beam,ivory,0,.06,z,.117,.045);
       const ball=sphere(beam,gold,0,.17,-.34,.108);
-      beam.rotation.x=.28;
-      return {name:'シーソー桟橋',duration:.57,actor:ball,animate(t){
-        beam.rotation.x=lerp(.28,-.29,t);
-        ball.position.z=lerp(-.34,.43,t);
+      beam.rotation.x=-.28;
+      return {name:'シーソー桟橋',duration:.68,actor:ball,animate(t){
+        beam.rotation.x=lerp(-.28,.28,Math.min(1,t*3));
+        ball.position.z=lerp(-.34,.43,clamp((t-.25)/.75,0,1)**2);
       }};
     },
     fork(parent) {
       bracket(parent);
-      const balls=[];
+      let channel;
       for(const side of [-1,1]) {
-        const path=new T.CatmullRomCurve3([v(0,.14,-.41),v(side*.36,.19,0),v(0,.14,.43)]);
-        tube(parent,path.points,.052,side<0?coral:teal,25);
-        balls.push({path,ball:sphere(parent,gold,0,.24,-.41,.085)});
+        const points=[v(side*.08,.34,-.46),v(side*.36,.23,0),v(0,.13,.43)];
+        tube(parent,points,.052,side<0?coral:teal,25);
+        if(side===1)channel=new T.CatmullRomCurve3(points);
       }
-      return {name:'ふたまたレール',duration:.61,actor:balls[0].ball,animate(t){
-        for(const {path,ball} of balls){ball.position.copy(path.getPoint(t));ball.position.y+=.1;}
+      const ball=sphere(parent,gold,.08,.44,-.46,.085);
+      return {name:'ふたまたレール',duration:.59,actor:ball,animate(t){
+        ball.position.copy(channel.getPointAt(t*t));ball.position.y+=.10;
       }};
     },
     helix(parent) {
@@ -564,7 +593,8 @@ function createWorkshop(T, C) {
       ring.visible=false;
       return ring;
     });
-    const clearance=(kind==='cross'?crossing.clearance:G.clearance)*footprint/G.widthScale;
+    const clearance=mechanism.actor ? footprint*.70+.51 :
+      (kind==='cross'?crossing.clearance:G.clearance)*footprint/G.widthScale;
     const baseHeight=.094*G.heightScale;
     if(kind!=='cross') {
       const body=new C.Body({mass:0,shape:new C.Cylinder(.29*footprint,.34*footprint,baseHeight,16),
@@ -595,8 +625,9 @@ function createWorkshop(T, C) {
     let prev='';
     for(let i=interval();i<positions.length-3;i+=interval()) {
       const spot=positions[i];
-      if(machines.some(m=>m.parent.position.distanceToSquared(spot.p)<1.65**2 || m.legs.some(s=>Math.abs(s-spot.s)<1.43)))continue;
-      // Keep room around the mechanism, including for nearby parallel parts of the same stroke.
+      if(machines.some(m=>m.parent.position.distanceToSquared(spot.p)<1.65**2 || m.legs.some(s=>Math.abs(s-spot.s)<1.75)))continue;
+      // Keep mechanisms off hairpins and clear of neighboring lanes.
+      if(track.tangentAt(spot.s-1).dot(track.tangentAt(spot.s+1.45))<.84)continue;
       if(positions.some(other=>Math.abs(other.s-spot.s)>1.38 && spot.p.distanceToSquared(other.p)<.86**2))continue;
       const choices=eligible.filter(([key])=>key!==prev);
       let draw=random()*choices.reduce((sum,[,weight])=>sum+weight,0);
@@ -616,10 +647,18 @@ function createWorkshop(T, C) {
     scheduleMachines(track,positions);
     const mask=machines.flatMap(machine=>machine.legs.map(s=>({s,r:machine.clearance})));
     const occupied=new Map();
+    const laneCells=new Map();
+    const laneCell=.50;
+    const laneKey=(x,z)=>x+','+z;
+    for(const spot of positions) {
+      const key=laneKey(Math.floor(spot.p.x/laneCell),Math.floor(spot.p.z/laneCell));
+      if(!laneCells.has(key))laneCells.set(key,[]);
+      laneCells.get(key).push(spot);
+    }
     for(let i=0;i<positions.length;i++) {
       const spot=positions[i];
       if(i!==0 && i!==positions.length-1 && mask.some(gap=>Math.abs(spot.s-gap.s)<gap.r))continue;
-      const cell=.18,gx=Math.floor(spot.p.x/cell),gz=Math.floor(spot.p.z/cell);
+      const cell=.045,gx=Math.floor(spot.p.x/cell),gz=Math.floor(spot.p.z/cell);
       let crowded=false;
       for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++) {
         const near=occupied.get((gx+dx)+','+(gz+dz));
@@ -627,13 +666,28 @@ function createWorkshop(T, C) {
       }
       if(crowded)continue;
       occupied.set(gx+','+gz,spot.p);
+      let width=D.width;
+      const lx=Math.floor(spot.p.x/laneCell),lz=Math.floor(spot.p.z/laneCell);
+      for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++) {
+        for(const other of laneCells.get(laneKey(lx+dx,lz+dz)) || []) {
+          if(Math.abs(other.s-spot.s)<.62 || Math.abs(other.dir.dot(spot.dir))<.86)continue;
+          const offset=other.p.clone().sub(spot.p);
+          if(Math.abs(offset.dot(spot.dir))>.38)continue;
+          width=Math.min(width,Math.max(.035,Math.abs(cross2(spot.dir,offset))-.018));
+        }
+      }
       const style=variants[items.length%variants.length];
       const mesh=shape(field,style.geometry,style.material,spot.p.x,D.height/2+1,spot.p.z);
-      mesh.rotation.y=spot.rotation;mesh.visible=false;
-      const body=new C.Body({mass:.22,shape:dominoShape,angularDamping:.09,linearDamping:.09,allowSleep:true,sleepTimeLimit:.36,
+      mesh.rotation.y=spot.rotation;mesh.visible=false;mesh.scale.x=width/D.width;
+      const body=new C.Body({mass:.22,shape:new C.Box(new C.Vec3(width/2,D.height/2,D.depth/2)),angularDamping:.09,linearDamping:.09,allowSleep:true,sleepTimeLimit:.36,
         position:new C.Vec3(spot.p.x,D.height/2+.013,spot.p.z),collisionFilterGroup:2,collisionFilterMask:7});
       body.quaternion.setFromEuler(0,spot.rotation,0);
-      const item={...spot,mesh,body,tipped:false,pressed:-Infinity};
+      const previous=items.at(-1);
+      const fold=!!previous && (previous.dir.dot(spot.dir)<.64 || spot.s-previous.s>.48
+        || spot.p.clone().sub(previous.p).dot(previous.dir)<.12);
+      const item={...spot,mesh,body,previous,fold,narrow:width<.12,tipped:false,pressed:-Infinity};
+      if(previous)previous.next=item;
+      body.courseTile=item;
       items.push(item);
     }
     if(items.length<2){
@@ -650,6 +704,7 @@ function createWorkshop(T, C) {
         if(!signals.has(before))signals.set(before,[]);
         signals.get(before).push(machine);
         machine.outputs.add(after);
+        if(machine.actor)buildToolChute(machine,after);
         // A receiver is released by its tool, even when another branch falls beside it.
         after.outputTool ??= machine;
         after.body.collisionFilterMask=1;
@@ -797,6 +852,38 @@ function createWorkshop(T, C) {
     following=cameraAuto && mode==='draw';
     launch(items[0]);
   }
+  function buildToolChute(machine,item) {
+    const actor=machine.actor;
+    const startPose=actor.position.clone();
+    machine.animate(1);
+    const origin=actor.getWorldPosition(v());
+    machine.animate(0);
+    actor.position.copy(startPose);
+    const radius=machine.kind==='belt'?.13:actor.getWorldScale(v()).x;
+    const exit=item.p.clone().addScaledVector(item.dir,-(radius+D.depth/2+.22));
+    exit.y=clamp(origin.y-.08,radius+.02,.49);
+    const span=exit.distanceTo(origin);
+    const forward=v(0,0,1).applyAxisAngle(UP,machine.parent.rotation.y);
+    const run=exit.clone().sub(origin);
+    if(run.dot(forward)<.045 || run.dot(item.dir)<.045)return;
+    const lead=Math.min(.23,span*.28);
+    const inlet=origin.clone().addScaledVector(forward,lead);
+    const outlet=exit.clone().addScaledVector(item.dir,-lead);
+    const track=new T.CubicBezierCurve3(origin,inlet,outlet,exit);
+    const points=track.getSpacedPoints(14);
+    for(const side of [-1,1]) {
+      const rail=points.map((point,i)=>{
+        const tangent=track.getTangentAt(i/14);
+        return point.clone().add(v(tangent.z*side*radius,-radius*.72,-tangent.x*side*radius));
+      });
+      wire(field,rail,side<0?ivory:brass,.022);
+    }
+    for(const index of [4,10,14]) {
+      const p=points[index], height=p.y-radius;
+      if(height>.07)box(field,teal,p.x,height/2,p.z,.075,height,.075);
+    }
+    machine.chute={track,exit,radius};
+  }
   function sendFromTool(machine,item,retry=false) {
     if(item.tipped)return;
     item.outputTool=machine;
@@ -804,25 +891,29 @@ function createWorkshop(T, C) {
     item.pressed=sim;
     // The output tile has a passive pivot. The tool supplies all of the force.
     supportTile(item);
-    const actor=machine.actor;
+    item.toolAttempts=(item.toolAttempts ?? 0)+1;
+    const chute=item.toolAttempts<3?machine.chute:null;
+    const actor=chute?machine.actor:null;
     const color=machine.kind==='wheel'?teal:machine.kind==='confetti'?coral:gold;
-    const mesh=actor || sphere(field,color,0,0,0,.108);
+    const mesh=actor?(retry?actor.clone():actor):sphere(field,color,0,0,0,.108);
+    if(actor && retry)actor.parent.add(mesh);
     const arm=actor?null:box(field,brass,0,0,0,.085,1,.085);
     const anchor=machine.parent.localToWorld(v(0,.28,0));
-    const origin=actor?(machine.releasePoint ??= actor.getWorldPosition(v())).clone():anchor.clone();
-    const radius=actor ? .15 : .108;
-    const target=v(item.body.position.x,actor ? .43 : .48,item.body.position.z);
+    const origin=chute?chute.track.getPoint(0):anchor.clone();
+    const radius=chute?.radius ?? .108;
+    const target=v(item.p.x,.48,item.p.z);
     const clearance=radius+D.depth/2;
     const approach=target.clone().addScaledVector(item.dir,-(clearance+(actor ? .34 : .19)));
     const destination=target.clone().addScaledVector(item.dir,(retry?power.retryReach:power.armReach)-clearance);
     const cargo=machine.kind==='belt';
-    const shape=cargo?new C.Box(new C.Vec3(.14,.13,.14)):new C.Sphere(radius);
+    const shape=cargo && actor?new C.Box(new C.Vec3(.14,.13,.14)):new C.Sphere(radius);
     const body=new C.Body({type:C.Body.KINEMATIC,mass:actor?(cargo?power.cargoMass:power.marbleMass):0,shape,
       collisionFilterGroup:4,collisionFilterMask:0,linearDamping:.08,angularDamping:.12,
       position:new C.Vec3(origin.x,origin.y,origin.z)});
     body.quaternion.setFromEuler(0,item.rotation,0);
+    body.toolTarget=item;
     world.addBody(body);
-    transfers.set(body,{machine,item,mesh,arm,anchor,origin,approach,destination,start:sim,retry,radius,hit:false});
+    transfers.set(body,{machine,item,mesh,arm,anchor,origin,approach,destination,chute,start:sim,retry,radius,hit:false});
   }
   function advanceToolArm(body,transfer,elapsed) {
     const {mesh,arm,anchor,origin,approach,destination}=transfer;
@@ -841,27 +932,28 @@ function createWorkshop(T, C) {
     return t===1;
   }
   function advanceToolCargo(body,transfer,elapsed) {
-    const {machine,item,mesh,origin,approach,retry,radius}=transfer;
-    const guideTime=.23;
+    const {machine,mesh,chute,retry,radius}=transfer;
+    const guideTime=Math.max(.12,chute.track.getLength()/2.7);
     if(elapsed<guideTime) {
-      const next=origin.clone().lerp(approach,elapsed/guideTime);
+      const progress=elapsed/guideTime;
+      const next=chute.track.getPointAt(progress*(.66+.34*progress));
       body.velocity.set((next.x-body.position.x)/P.step,(next.y-body.position.y)/P.step,(next.z-body.position.z)/P.step);
     } else if(body.type===C.Body.KINEMATIC) {
-      // Once it leaves the track, the cargo moves under its own inertia and gravity.
       body.type=C.Body.DYNAMIC;
       body.updateMassProperties();
-      body.position.set(approach.x,approach.y,approach.z);
+      body.position.set(chute.exit.x,chute.exit.y,chute.exit.z);
       body.aabbNeedsUpdate=true;
       body.collisionFilterMask=3;
       const speed=retry?power.retrySpeed:(machine.releaseSpeed ?? power.releaseSpeed);
-      body.velocity.set(item.dir.x*speed,.24,item.dir.z*speed);
-      if(machine.kind!=='belt')body.angularVelocity.set(item.dir.z*speed/radius,0,-item.dir.x*speed/radius);
-    } else if(item.tipped) {
+      const tangent=chute.track.getTangent(1);
+      body.velocity.set(tangent.x*speed,tangent.y*speed,tangent.z*speed);
+      if(machine.kind!=='belt')body.angularVelocity.set(tangent.z*speed/radius,0,-tangent.x*speed/radius);
+    } else if(transfer.item.tipped) {
       body.collisionFilterMask=1;
     }
     const position=v(body.position.x,body.position.y,body.position.z);
     mesh.position.copy(mesh.parent.worldToLocal(position));
-    return elapsed>=.88;
+    return elapsed>=guideTime+.66;
   }
   function updateTransfers() {
     for(const [body,transfer] of transfers) {
@@ -902,6 +994,8 @@ function createWorkshop(T, C) {
     for(let i=0;i<items.length;i++) {
       const item=items[i];
       const toolHit=toolHits.get(item);
+      if(item.narrow && !item.tipped && !item.outputTool && !item.hinge && !impacts.has(item) &&
+        item.previous?.tipped && sim-item.previous.fellAt>.17 && sim-item.pressed>.26)launch(item);
       if(item.body.sleepState===C.Body.SLEEPING && !item.hinge && !impacts.has(item) && !toolHit)continue;
       item.body.quaternion.vmult(cannonUp,bodyUp);
       if(item.tipped) {
@@ -920,6 +1014,7 @@ function createWorkshop(T, C) {
       item.tipped=true;item.fellAt=sim;tipped++;lastTip=sim;latest=item;
       if(impacts.has(item) || sim-item.pressed<.42)clickSound(i);
       impacts.delete(item);
+      if(item.next?.fold && !item.next.outputTool)launch(item.next);
       particles(v(item.body.position.x,.014,item.body.position.z));
       for(const machine of signals.get(item)||[]) {
         if(Number.isFinite(machine.begun))continue;
