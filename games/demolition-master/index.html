@@ -201,7 +201,7 @@ const camera=new THREE.PerspectiveCamera(54,1,.08,520);let angle=.7,tilt=.24,dis
 const machineView={active:false,yaw:0,pitch:.10,fov:72,exterior:null,tipOnly:false,tipZoom:1,tipYaw:0,tipPitch:0};
 const tipCamera=new THREE.PerspectiveCamera(54,16/9,.06,520);
 let tipPreviewTarget=null,tipPreviewScene=null,tipPreviewOrtho=null,tipPreviewLast=-Infinity;
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.17;view.insertBefore(renderer.domElement,view.firstChild);renderer.domElement.tabIndex=0;renderer.domElement.style.outline='none';renderer.domElement.setAttribute('aria-label','ゲーム画面・キーボード操作');
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.17;view.insertBefore(renderer.domElement,view.firstChild);renderer.domElement.tabIndex=0;renderer.domElement.setAttribute('inputmode','none');renderer.domElement.setAttribute('autocorrect','off');renderer.domElement.setAttribute('autocapitalize','off');renderer.domElement.setAttribute('spellcheck','false');renderer.domElement.style.outline='none';renderer.domElement.setAttribute('aria-label','ゲーム画面・キーボード操作');
 scene.add(new THREE.HemisphereLight(0xf1f9ff,0x7b9270,2.1));const light=new THREE.DirectionalLight(0xfff4de,2.1);light.position.set(-24,42,28);light.castShadow=true;light.shadow.mapSize.set(1024,1024);light.shadow.camera.left=-46;light.shadow.camera.right=46;light.shadow.camera.top=46;light.shadow.camera.bottom=-46;light.shadow.bias=-.0003;light.shadow.normalBias=.03;scene.add(light);
 const ground=new THREE.Mesh(new THREE.BoxGeometry(520,.5,520),new THREE.MeshStandardMaterial({color:0x729751,roughness:1}));ground.position.y=-.25;ground.receiveShadow=true;scene.add(ground);
 let excavation=null,terrainMeshes=[],cutHeight=null,basementLevel=0,remainingMode=false,remainingId=-1;
@@ -2229,7 +2229,32 @@ renderer.domElement.addEventListener('lostpointercapture',e=>{if(pointers.has(e.
 renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
 renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();if(worker.active)return;if(machineView.active&&machine){zoomInCab(Math.exp(e.deltaY*.0008));return}const old=dist;dist=THREE.MathUtils.clamp(old*Math.exp(e.deltaY*.001),minZoomDistance(),maxZoomDistance());if(dist<old)target.addScaledVector(zoomAnchorAt(e.clientX,e.clientY).sub(target),(1-dist/old)*.8);updateCamera()},{passive:false});
 
-let keys={};window.addEventListener('keydown',e=>{if(document.hidden||stageTransition||e.target?.closest?.('input,textarea,select,dialog,[contenteditable=true]')||document.querySelector('dialog[open]')||e.repeat&&!keys[e.key.toLowerCase()])return;if(e.key.toLowerCase()==='c'&&machine&&!worker.active&&!e.repeat){e.preventDefault();setTipOnly(!machineView.tipOnly);saveGame();return}if(e.key.toLowerCase()==='v'&&machine&&!worker.active&&!e.repeat){e.preventDefault();setMachineView(!machineView.active);saveGame();return}keys[e.key.toLowerCase()]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let keys={};
+function gameKey(e){
+ const code=e.code||'';
+ if(/^Key[A-Z]$/.test(code))return code.slice(3).toLowerCase();
+ if(/^Arrow(Up|Down|Left|Right)$/.test(code))return code.toLowerCase();
+ if(code==='Space')return ' ';
+ return String(e.key||'').toLowerCase();
+}
+function gameKeyboardBlocked(e){
+ return document.hidden||stageTransition||!!document.querySelector('dialog[open]')||!!e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable=false])')||!!document.activeElement?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable=false])');
+}
+window.addEventListener('keydown',e=>{
+ if(gameKeyboardBlocked(e)||e.metaKey||e.ctrlKey||e.altKey)return;
+ const k=gameKey(e);
+ const handled=['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' ','b','c','v','e','f','z','x'].includes(k);
+ if(!handled)return;
+ if(e.cancelable)e.preventDefault();
+ if(k==='c'&&machine&&!worker.active&&!e.repeat){setTipOnly(!machineView.tipOnly);saveGame();return}
+ if(k==='v'&&machine&&!worker.active&&!e.repeat){setMachineView(!machineView.active);saveGame();return}
+ if(!e.repeat||keys[k])keys[k]=true;
+},{capture:true});
+window.addEventListener('keyup',e=>{keys[gameKey(e)]=false;},{capture:true});
+for(const type of ['beforeinput','keypress','compositionstart','compositionupdate'])window.addEventListener(type,e=>{
+ if(gameKeyboardBlocked(e)||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.cancelable)e.preventDefault();
+},{capture:true});
 for(let direction of ['left','right','up','down']){let b=$(direction);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[direction==='left'?'a':direction==='right'?'d':direction==='up'?'w':'s']=true});for(let event of ['pointerup','pointercancel','pointerleave'])b.addEventListener(event,()=>keys[direction==='left'?'a':direction==='right'?'d':direction==='up'?'w':'s']=false)}
 // Operable game machines: a tracked chassis, independent turret, telescoping boom,
 // and either a contact tool or a gravity-driven suspended game ball.
@@ -2303,6 +2328,10 @@ function machineAxes(){
  if(worker.active)return {drive:{x:0,y:0},tool:{x:0,y:0}};
  const key=(positive,negative)=>(keys[positive]?1:0)-(keys[negative]?1:0);
  const combine=(s,x,y)=>s.id!==null?{x:s.x,y:s.y}:stickAxes(x,y);
+ if(machine?.mode===44){
+  const axis=(a,b,c,d)=>Number(!!(keys[a]||keys[b]))-Number(!!(keys[c]||keys[d]));
+  return {drive:combine(sticks.drive,axis('d','arrowright','a','arrowleft'),axis('w','arrowup','s','arrowdown')),tool:{x:0,y:0}};
+ }
  return {drive:combine(sticks.drive,key('d','a'),key('w','s')),tool:combine(sticks.tool,key('arrowright','arrowleft'),key('arrowup','arrowdown'))};
 }
 function removeMachine(){
@@ -2487,7 +2516,7 @@ function syncMachine(){
  $('machine-panel').hidden=false;$('crane-extension').hidden=mode!==7;showCraneLengths(machine);view.classList.add('machine-mode');updateCabUI();
  const fixed=mode===30||mode===31||mode===44; $('upper-turn').style.display=fixed?'none':'grid';$('tool-stick').parentElement.style.display=fixed?'none':'';
  $('tool-stick-label').textContent=mode===7?'鉄球':'先端工具';
- $('target').textContent=mode===30?'移動だけで路面を切削・先端は最低位置に固定':mode===31?'移動して体当たり・重装甲ラムで壁を破砕':mode===44?'上下：前進・後退 ｜ 左右：車体旋回 ｜ 解体パルスボタン':'左レバー：車体移動・体当たりで解体　右レバー：'+(mode===7?'左右に振って鉄球に勢いをつける。速い衝突ほど強く壊れる。中央で伸縮':'先端を直接上下左右に動かす')+'。';
+ $('target').textContent=mode===30?'移動だけで路面を切削・先端は最低位置に固定':mode===31?'移動して体当たり・重装甲ラムで壁を破砕':mode===44?'WASD・矢印キー：移動／旋回 ｜ Space：発射':'左レバー：車体移動・体当たりで解体　右レバー：'+(mode===7?'左右に振って鉄球に勢いをつける。速い衝突ほど強く壊れる。中央で伸縮':'先端を直接上下左右に動かす')+'。';
 }
 function packMachine(){
  const m=machine;if(!m)return null;
@@ -2923,8 +2952,8 @@ const tankButton=$('tank-pulse');
 tankButton.addEventListener('pointerdown',e=>{if(e.button!==0||tankHold!==null)return;e.preventDefault();tankHold=e.pointerId;tankButton.setPointerCapture(e.pointerId);tankArcadePulse();focusGame()});
 for(const type of ['pointerup','pointercancel','lostpointercapture'])tankButton.addEventListener(type,e=>{if(tankHold===e.pointerId)tankHold=null});
 tankButton.onclick=e=>{if(e.detail===0)tankArcadePulse()};
-window.addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat||document.hidden||worker.active||machine?.mode!==44)return;const el=document.activeElement;if(el?.matches('input,textarea,select,[contenteditable=true]')||document.querySelector('dialog[open]'))return;e.preventDefault();tankSpaceHeld=true;tankArcadePulse();});
-window.addEventListener('keyup',e=>{if(e.code==='Space')tankSpaceHeld=false});
+window.addEventListener('keydown',e=>{if(gameKey(e)!==' '||e.repeat||gameKeyboardBlocked(e)||e.metaKey||e.ctrlKey||e.altKey||worker.active||machine?.mode!==44)return;const el=document.activeElement;if(el?.matches('input,textarea,select,[contenteditable=true]')||document.querySelector('dialog[open]'))return;e.preventDefault();tankSpaceHeld=true;tankArcadePulse();});
+window.addEventListener('keyup',e=>{if(gameKey(e)===' ')tankSpaceHeld=false});
 function focusGame(){if(document.hidden)return;const el=document.activeElement;if(el&&(/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)||el.isContentEditable))return;renderer.domElement.focus({preventScroll:true});}
 function resetInputState(){clearSticks();keys={};held=false;holding=0;drag=false;changed=false;pointers.clear();if(machine){machine.driveSpeed=0;machine.driveHeading=null;}}
 window.addEventListener('blur',resetInputState);
