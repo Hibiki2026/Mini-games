@@ -117,6 +117,40 @@ const MACHINE_EXTRA={
 43:{kind:'tower',scale:1.48,len:12,reach:32,color:0x788fa4,cut:.95,depth:1.1,power:3.2,speed:1.4,gate:42,desc:'超高所用の長尺解体アーム'},
 44:{kind:'tank',scale:1.8,len:2.6,reach:4,color:0x596849,cut:1.9,depth:1.4,power:4.5,speed:3.5,gate:0,desc:'最上級の装甲解体車。大型ラムで体当たり・破砕'}
 };
+// Distinct game balance for all civil demolition machinery.
+const MACHINE_WORK={};
+for(const [id,label,speed,arm,turn,rate,cut,depth,power,mat,focus,bonus,contacts,ram] of [
+ [4,'小回り・住宅向け',3.5,3.2,4.2,.20,.44,.38,1.2,[1.2,.65,.35,1.2],'wall',1.1,2,.55],
+ [5,'広い壁・一般解体',2.7,2.7,3.1,.19,.91,.68,1.8,[1.15,1,.55,1.1],'wall',1.18,3,.8],
+ [6,'厚い壁・圧砕',2.1,2.3,2.6,.25,1.03,1.12,2.3,[.95,1.5,.7,1.1],'wall',1.18,2,.75],
+ [7,'振り子の勢いで解体',1.25,1.35,1.7,.20,1,1,1,[1,1,1,1],'swing',1,3,.45],
+ [26,'コンクリート・連続打撃',2,2,2.5,.11,.42,1.45,2.4,[.65,1.65,.35,.8],'pillar',1.2,1,.55],
+ [27,'コンクリート・細い切断線',2.4,2.1,3,.09,.29,1.72,2,[.75,1.6,.65,.8],'floor',1.22,1,.45],
+ [28,'鉄骨・梁を切る',1.9,2,2.4,.23,.58,1.4,2.8,[.7,.45,2.1,.6],'beam',1.45,2,.55],
+ [29,'地上・広い壁を押す',3.7,1.7,3.1,.19,1.48,.59,2,[1.25,1,.4,1],'ground',1.4,5,2.8],
+ [30,'道路・薄い床を連続剥離',3.5,0,3.2,.10,1.2,.62,2.2,[.7,1.4,.65,.65],'floor',1.35,4,1],
+ [31,'移動して体当たり',4.1,0,2.8,.22,1.5,1.2,3.5,[1,1,1,1],'ram',1,3,1],
+ [32,'狭い場所・小物に強い',4.6,4.4,5.1,.09,.30,.46,1.1,[1.35,.55,.35,1.5],'small',1.65,1,.25],
+ [33,'瓦礫移動・低い場所',4.3,3,4.2,.20,1.15,.55,1.9,[1.2,.8,.4,1.1],'ground',1.35,4,1.6],
+ [34,'高所の壁・長いアーム',1.65,2.1,1.9,.21,.90,.77,2.1,[1,.95,.6,1.1],'high',1.4,2,.45],
+ [35,'広い面・高速ローラー',2.15,2,2.1,.10,1.12,.50,2.3,[1.3,1.2,.55,1.3],'wall',1.25,5,.9],
+ [36,'木材・小物をつかむ',2.7,3,3.4,.20,.82,.85,1.8,[1.8,.65,.65,1.4],'small',1.35,3,.6],
+ [37,'鉄骨と厚板・深い精密切断',2.25,1.85,2.7,.08,.27,1.95,2.3,[.85,1.25,1.75,1],'beam',1.15,1,.45],
+ [38,'厚い床・地面付近',2.8,2.5,3,.17,1.04,1.24,2.3,[1,1.35,.65,.8],'floor',1.5,3,1.15],
+ [39,'杭・細い柱に特化',2,1.8,2.2,.26,.48,1.65,2.8,[.9,1.1,1.25,.7],'pillar',1.8,1,.5],
+ [40,'地表・広い薄板をはがす',3.6,2.6,3.3,.11,1.55,.35,2,[1.25,1,.6,1],'thin',1.6,5,1.3],
+ [41,'大型コンクリート・重い一撃',1.45,1.45,1.6,.33,1.65,1.35,3.2,[1.05,1.5,.85,1],'wall',1.3,4,1.65],
+ [42,'狭い場所・鉄骨を精密処理',3.7,3.8,4.4,.065,.23,1.55,1.8,[1,.75,1.55,1.3],'small',1.55,1,.2],
+ [43,'超高層・高所に強い',1.2,1.55,1.45,.26,1.15,1.08,2.8,[.95,1.1,.9,1.15],'high',1.6,3,.4],
+ [44,'装甲車体・専用操作',3.5,0,1.35,.12,1.9,1.4,4.5,[1,1,1,1],'ram',1,3,1]
+])MACHINE_WORK[id]={label,speed,arm,turn,rate,cut,depth,power,mat,focus,bonus,contacts,ram};
+function machineWorkProfile(mode,p,point){
+ const b=MACHINE_WORK[mode]||MACHINE_WORK[5],affinity=b.mat[Math.max(0,['wood','concrete','steel','glass'].indexOf(p.material))];
+ const size=Math.max(p.w,p.h,p.d),thin=Math.min(p.w,p.h,p.d);
+ const match=b.focus==='wall'?p.type==='wall':b.focus==='beam'?p.type==='beam':b.focus==='pillar'?p.type==='pillar':b.focus==='floor'?p.type==='floor':b.focus==='thin'?thin<.40:b.focus==='small'?size<1.8:b.focus==='high'?point.y>6:b.focus==='ground'?point.y<1.8:false;
+ const specialty=match?b.bonus:1;
+ return {rate:b.rate/Math.sqrt(affinity),cut:b.cut*Math.sqrt(affinity*specialty),depth:b.depth*affinity*specialty,power:b.power*Math.sqrt(affinity),match,affinity};
+}
 const handTool=id=>HAND_TOOLS[id]||null,bombTool=id=>BOMB_TOOLS[id]||null,machineTool=id=>(id>=4&&id<=7)||(id>=26&&id<=44);
 let adminMode=false,adminBackup=null;
 const ADMIN_RELOAD_KEY='factory.demolitionMaster.adminReload.v1';
@@ -1547,7 +1581,7 @@ function selectTool(i){
  const hand=handTool(i),bomb=bombTool(i);
  if(hand)$('target').textContent=(hand.hold?'長押しで連続解体：':'タップして解体：')+hand.desc;
  else if(bomb)$('target').textContent=(i===2?'タップで投げる・長押しで連投 ｜ ':'')+(bomb.single?(adminMode?'無制限 ｜ ':'使い切り・残り '+stockOf(i)+' 個 ｜ '):'')+bomb.desc;
- else if(i!==30&&i!==31&&i!==44)$('target').textContent='左レバーで車体移動・体当たり、右レバーで先端を操作';
+ else if(i!==30&&i!==31&&i!==44)$('target').textContent=(MACHINE_WORK[i]?.label??'')+' ｜ 左：移動・右：先端操作';
  if(worker.active)updateWorkerUI();saveGame();return true;
 }
 function buyTool(i){
@@ -1592,7 +1626,8 @@ function refreshTools(){
   if(bomb){const img=document.createElement('img');img.className='bomb-icon';img.alt='';img.src=shopBombIcon(i);card.appendChild(img)}
   const button=document.createElement('button');button.textContent=tool[0]+(single?(adminMode?' (無制限)':' ('+stockOf(i)+'個)'):owned?'':' ¥'+tool[1].toLocaleString());
   button.classList.toggle('active',save.tool===i);button.disabled=single&&!owned;button.onclick=()=>owned?selectTool(i):buyTool(i);card.appendChild(button);
-  const desc=document.createElement('small');desc.textContent=locked?'STAGE '+(gateOf(i)+1)+' で解放':hand?.desc||bomb?.desc||MACHINE_EXTRA[i]?.desc||'永久道具・重機';card.appendChild(desc);
+  const desc=document.createElement('small');desc.textContent=locked?'STAGE '+(gateOf(i)+1)+' で解放':hand?.desc||bomb?.desc||MACHINE_WORK[i]?.label||MACHINE_EXTRA[i]?.desc||'永久道具・重機';card.appendChild(desc);
+  if(machineTool(i)&&MACHINE_WORK[i]){const work=MACHINE_WORK[i],stats=document.createElement('small');stats.style.cssText='display:block;color:#b6dbe8;font-size:10px;line-height:1.3;margin-top:2px';const best=work.mat.indexOf(Math.max(...work.mat));stats.textContent='移動 '+work.speed.toFixed(1)+' ｜ '+(i===7?'振り子式':i===30?'路面専用':i===31||i===44?'車体操作':('得意：'+['木材','コンクリート','鉄骨','ガラス'][best]+' ・先端 '+work.arm.toFixed(1)));card.appendChild(stats);}
   if(single&&!adminMode){const stock=document.createElement('small');stock.className='stock';stock.textContent='1回購入＝1個 ｜ 所持 '+stockOf(i);card.appendChild(stock);const purchase=document.createElement('button');purchase.className='buy-one';purchase.textContent='＋1個 ¥'+tool[1].toLocaleString();purchase.disabled=save.money<tool[1];purchase.onclick=()=>buyTool(i);card.appendChild(purchase)}
   box.appendChild(card);
  });updateShopAffordability();syncMachine();
@@ -2623,7 +2658,8 @@ function ramChassis(m,hits,direction,strength){
   if(incoming<.12||time-(cooldown.get(h.p)??-100)<.19)continue;
   const material=h.p.material==='steel'?.67:h.p.material==='concrete'?.84:1;
   const power=m.mode===44?4*strength*incoming:m.mode===31?2.5*strength*incoming:.45+.50*strength*incoming;
-  const cells=chipAt(h.p,h.point,h.localNormal,cut*material*(.65+.35*strength),(m.mode===44?1.5:m.mode===31?1.2:(.19+.24*strength))*material,power);
+  const ram=MACHINE_WORK[m.mode]?.ram??1;
+  const cells=chipAt(h.p,h.point,h.localNormal,cut*material*(.65+.35*strength)*Math.sqrt(ram),(m.mode===44?1.5:m.mode===31?1.2:(.19+.24*strength))*material*ram,power);
   if(cells){cooldown.set(h.p,time);damage+=cells;}
  }
  return damage;
@@ -2684,7 +2720,7 @@ function toolContacts(m,pos,vel,active,dt=0){
    else contacts.set(p,current.has(p)?0:age+dt);
   }
  }
- for(const h of hits.slice(0,3)){
+ for(const h of hits.slice(0,MACHINE_WORK[m.mode]?.contacts||3)){
   const p=h.p;if(p.broken)continue;
   const last=m.cooldowns.get(p)??-100;
   if(ball){
@@ -2716,10 +2752,10 @@ function toolContacts(m,pos,vel,active,dt=0){
    }else if(chipped)vel.multiplyScalar(.985);
   }else{
    const incoming=Math.max(0,-vel.dot(h.normal));
-   if((incoming>.65||active)&&simulationTime-last>.12){
-    const extra=MACHINE_EXTRA[m.mode];const force=extra?.power??(m.mode===31?3.5:m.mode===30?2.5:m.mode===26?2.8:m.mode===27?(p.material==='concrete'?3.4:1.6):m.mode===28?(p.material==='steel'?3.9:2.2):m.mode===29?2.7:m.mode===4?1.2:m.mode===5?1.55:1.9);
-    const cut=extra?.cut??(m.mode===31?1.5:m.mode===30?1.15:m.mode===26?.48:m.mode===27?.34:m.mode===28?.85:m.mode===29?1.25:m.mode===4?.40:m.mode===5?.62:.72),depth=extra?.depth??(m.mode===31?1.2:m.mode===30?.65:m.mode===26?1.35:m.mode===27?1.6:m.mode===28?1.25:m.mode===29?.6:m.mode===4?.32:m.mode===5?.50:.58);
-    if(chipAt(p,h.point,h.localNormal,cut,depth,force)>0)m.cooldowns.set(p,simulationTime);
+   const profile=machineWorkProfile(m.mode,p,h.point);
+   if(m.mode===30)continue;
+   if((incoming>.65||active)&&simulationTime-last>=profile.rate){
+    if(chipAt(p,h.point,h.localNormal,profile.cut,profile.depth,profile.power)>0)m.cooldowns.set(p,simulationTime);
    }
   }
  }
@@ -2827,7 +2863,7 @@ function driveScreen(m,drive,dt,brake){
   m.driveHeading=heading;m.driveGear=Math.cos(signedAngle(heading-m.yaw))<-.30?-1:1;
  }
  const facing=heading+(m.driveGear<0?Math.PI:0);
- const speed=(MACHINE_EXTRA[m.mode]?.speed??(m.mode===4?3.1:m.mode===7?1.25:m.mode===31?4.1:m.mode===30?3.5:2.7))*strength;
+ const speed=(MACHINE_WORK[m.mode]?.speed??2.7)*strength;
  m.driveSpeed=speed;
  const delta=direction.clone().multiplyScalar(speed*dt),next=m.root.position.clone().add(delta);
  let moved=false;
@@ -2842,7 +2878,8 @@ function driveScreen(m,drive,dt,brake){
   for(const d of sides){const p=m.root.position.clone().add(d);if(canDrive(m,p)&&tryMachineTranslation(m,p)){moved=true;break}}
  }
  if(moved){
-  const turn=THREE.MathUtils.clamp(signedAngle(facing-m.yaw),-dt*3.6,dt*3.6);
+  const turnSpeed=MACHINE_WORK[m.mode]?.turn??3.6;
+  const turn=THREE.MathUtils.clamp(signedAngle(facing-m.yaw),-dt*turnSpeed,dt*turnSpeed);
   m.yaw+=turn;
   // Driving must not unexpectedly turn the upper arm.
   m.slew=m.mode===30||m.mode===31||m.mode===44?0:signedAngle(m.slew-turn);
@@ -2868,7 +2905,7 @@ function applyToolPose(m,pose){m.slew=signedAngle(pose.slew);m.elev=pose.elev;m.
 function moveToolTip(m,input,dt){
  const current=machinePose(m);
  if(Math.hypot(input.x,input.y)<.001)return current;
- const axes=screenGroundAxes(),speed=m.mode===4?2.7:m.mode===7?1.35:3.5;
+ const axes=screenGroundAxes(),speed=MACHINE_WORK[m.mode]?.arm??3.5;
  const low=m.root.position.y+(m.mode===30?.36:m.mode===7?m.radius+.88:m.radius+.10);
  const horizontal=axes.right.multiplyScalar(input.x*speed*dt);
  const vertical=new THREE.Vector3(0,input.y*speed*dt,0);
@@ -2937,7 +2974,7 @@ function updateMachine(dt){
  const {drive,tool}=machineAxes(),brake=!!keys.b;
  const fixed=m.mode===30||m.mode===31||m.mode===44;const power=driveScreen(m,drive,dt,brake),tip=brake||fixed?{x:0,y:0}:tool;
  adjustCrane(m,dt,brake);
- if(!fixed&&!worker.active&&!brake){const turn=craneAxis('slew-left','slew-right','z','x');if(turn)tryArmPose(m,{slew:m.slew+turn*dt*1.45,elev:m.elev,len:m.boomLength});}
+ if(!fixed&&!worker.active&&!brake){const turn=craneAxis('slew-left','slew-right','z','x');if(turn)tryArmPose(m,{slew:m.slew+turn*dt*Math.min(2.2,(MACHINE_WORK[m.mode]?.turn??3.6)*.48),elev:m.elev,len:m.boomLength});}
  const screen=screenGroundAxes(),anchor=fixed?machinePose(m):moveToolTip(m,tip,dt);
  if(m.mode===7){
   const start=m.lastAnchor||anchor,anchorV=anchor.clone().sub(start).divideScalar(dt);
