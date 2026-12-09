@@ -301,6 +301,20 @@ body.game2048.dark{--bg:#111722;--panel:#1e2735;--text:#edf1f9;--muted:#aeb9cd;-
 .game2048 .mini-game-sidebar [data-mini-transfer] h2{margin-top:0}
 .game2048 .mini-game-sidebar .mini-transfer-box>[data-mini-transfer]{padding:0 0 13px;margin:0 0 13px;border-bottom:1px solid var(--edge)}
 /* Versus: independent boards, fixed cells, no animation waits. */
+.game2048 .battle-score-stack{display:flex;align-items:baseline;justify-content:flex-end;gap:4px;flex-wrap:wrap;min-width:0}
+.game2048 .battle-score-unit{font-size:10px;font-weight:750;color:var(--muted);white-space:nowrap}
+.game2048 .battle-metrics{display:flex;justify-content:space-between;align-items:baseline;gap:5px;flex-wrap:wrap;margin:-3px 0 9px;font-size:clamp(10px,1.5vw,13px);color:var(--muted)}
+.game2048 .battle-metrics strong{color:var(--text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.game2048 .battle-player[data-leading="true"]{border-color:var(--accent)}
+.game2048 .battle-breakdown{background:var(--panel);border:1px solid var(--edge);border-radius:12px;margin:12px 0 0;padding:10px 12px;font-size:13px}
+.game2048 .battle-breakdown summary{cursor:pointer;font-weight:800;color:var(--text);touch-action:manipulation}
+.game2048 .battle-breakdown table{border-collapse:collapse;width:100%;margin-top:8px;table-layout:fixed;font-variant-numeric:tabular-nums}
+.game2048 .battle-breakdown th,.game2048 .battle-breakdown td{padding:6px 3px;border-bottom:1px solid var(--edge);text-align:right;overflow-wrap:anywhere;font-size:clamp(11px,1.7vw,14px)}
+.game2048 .battle-breakdown th:first-child{text-align:left;width:40%}
+.game2048 .battle-breakdown thead th{color:var(--muted);font-weight:700}
+.game2048 .battle-breakdown tbody th{font-weight:650;color:var(--muted)}
+.game2048 .battle-breakdown tfoot th,.game2048 .battle-breakdown tfoot td{font-weight:850;color:var(--text);border-bottom:0}
+
 .game2048 .battle-view{max-width:1120px;margin:auto}
 .game2048 .battle-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px}
 .game2048 .battle-heading h1{font-size:clamp(24px,4vw,36px);letter-spacing:-.035em}
@@ -453,13 +467,15 @@ body.game2048.dark{--bg:#111722;--panel:#1e2735;--text:#edf1f9;--muted:#aeb9cd;-
   </form>
   <div id="battleNotice" role="status"></div>
   <div class="battle-arena">
-    <section class="battle-player player-ai" aria-label="AIの盤面">
-      <div class="battle-player-head"><span class="battle-player-name">AI</span><span id="battleAIScore" class="battle-player-score">0</span></div>
+    <section class="battle-player player-ai" id="battleAICard" aria-label="AIの盤面">
+      <div class="battle-player-head"><span class="battle-player-name">AI</span><div class="battle-score-stack"><span class="battle-score-unit">総合点</span><span id="battleAIScore" class="battle-player-score">0</span></div></div>
+      <div class="battle-metrics"><span>通常得点 <strong id="battleAIRegular">0</strong></span><span>最大 <strong id="battleAIMax">0</strong></span></div>
       <div id="battleAIBoard" class="board battle-board" aria-label="AIの盤面"></div>
       <p id="battleAIOver" class="battle-finished" hidden>GAME OVER</p>
     </section>
-    <section class="battle-player player-human" aria-label="自分の盤面">
-      <div class="battle-player-head"><span class="battle-player-name">自分</span><span id="battlePlayerScore" class="battle-player-score">0</span></div>
+    <section class="battle-player player-human" id="battlePlayerCard" aria-label="自分の盤面">
+      <div class="battle-player-head"><span class="battle-player-name">自分</span><div class="battle-score-stack"><span class="battle-score-unit">総合点</span><span id="battlePlayerScore" class="battle-player-score">0</span></div></div>
+      <div class="battle-metrics"><span>通常得点 <strong id="battlePlayerRegular">0</strong></span><span>最大 <strong id="battlePlayerMax">0</strong></span></div>
       <div id="battlePlayerBoard" class="board battle-board" tabindex="0" aria-label="自分の盤面"></div>
       <p id="battlePlayerOver" class="battle-finished" hidden>GAME OVER</p>
     </section>
@@ -471,6 +487,20 @@ body.game2048.dark{--bg:#111722;--panel:#1e2735;--text:#edf1f9;--muted:#aeb9cd;-
     <button data-battle-dir="down" aria-label="下" disabled>▼</button>
     <button data-battle-dir="right" aria-label="右" disabled>▶</button>
   </div><p class="help">矢印・WASD ／ 右の盤面をスワイプ</p></div></div>
+  <details id="battleBreakdown" class="battle-breakdown">
+    <summary>総合点の内訳</summary>
+    <table aria-label="総合得点の比較">
+      <thead><tr><th scope="col">評価項目</th><th scope="col">AI</th><th scope="col">自分</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">通常得点</th><td id="battleDetailAI_regular">0</td><td id="battleDetailPlayer_regular">0</td></tr>
+        <tr><th scope="row">最大タイル ×3</th><td id="battleDetailAI_maxBonus">0</td><td id="battleDetailPlayer_maxBonus">0</td></tr>
+        <tr><th scope="row">全タイル合計</th><td id="battleDetailAI_mass">0</td><td id="battleDetailPlayer_mass">0</td></tr>
+        <tr><th scope="row">空きマスボーナス</th><td id="battleDetailAI_space">0</td><td id="battleDetailPlayer_space">0</td></tr>
+        <tr><th scope="row">配置ボーナス</th><td id="battleDetailAI_layout">0</td><td id="battleDetailPlayer_layout">0</td></tr>
+      </tbody>
+      <tfoot><tr><th scope="row">総合点</th><td id="battleDetailAI_total">0</td><td id="battleDetailPlayer_total">0</td></tr></tfoot>
+    </table>
+  </details>
 </section>
 
 <script>
@@ -3794,6 +3824,65 @@ initOffline2048();
 // Versus state is deliberately separate from ordinary progress and ranking.
 // Same seeded stream of random spawn values/positions, indexed by each
 // side's own successful move count. Neither side can choose a spawn or undo.
+// Public versus scoring, separate from the AI's own search evaluator.
+// Eight equivalent snakes ensure that every board orientation is valued equally.
+const BATTLE_SCORE_PATHS=(()=>{
+  const paths=[];
+  for(let flip=0;flip<2;flip++)for(let rotation=0;rotation<4;rotation++){
+    const path=[];
+    for(let i=0;i<16;i++){
+      let r=i>>2,c=(r&1)?3-(i&3):i&3;
+      if(flip)c=3-c;
+      for(let k=0;k<rotation;k++){const old=r;r=c;c=3-old;}
+      path.push(r*4+c);
+    }
+    paths.push(path);
+  }
+  return paths;
+})();
+const battleScoreCache=new WeakMap();
+function calculateBattleScore(side){
+  const old=battleScoreCache.get(side.board);
+  if(old&&old.regular===side.score)return old;
+  const tiles=side.board.flat(),max=Math.max(0,...tiles);
+  let mass=0,empty=0,mergePairs=0,spread=0;
+  for(let i=0;i<16;i++){
+    const v=tiles[i];
+    mass+=v;
+    if(!v){empty++;continue;}
+    if((i&3)!==3&&v===tiles[i+1])mergePairs++;
+    if(i<12&&v===tiles[i+4])mergePairs++;
+    for(let j=i+1;j<16;j++)if(tiles[j])spread+=Math.abs(v-tiles[j]);
+  }
+  let minInversions=spread;
+  if(spread){
+    for(const path of BATTLE_SCORE_PATHS){
+      let inversions=0;
+      for(let i=0;i<16;i++){
+        const v=tiles[path[i]];
+        if(!v)continue;
+        for(let j=i+1;j<16;j++){
+          const next=tiles[path[j]];
+          if(next>v)inversions+=next-v;
+        }
+      }
+      if(inversions<minInversions)minInversions=inversions;
+      if(!minInversions)break;
+    }
+  }
+  const ordered=spread?1-minInversions/spread:1;
+  const corner=max>0&&[tiles[0],tiles[3],tiles[12],tiles[15]].includes(max);
+  const regular=side.score,maxBonus=max*3,space=Math.floor(max*empty/16);
+  const layout=Math.round(max*(.4*Number(corner)+.4*ordered+.2*Math.min(1,mergePairs/4)));
+  const result={regular,max,maxBonus,mass,empty,space,layout,total:regular+maxBonus+mass+space+layout};
+  battleScoreCache.set(side.board,result);
+  return result;
+}
+function battleResult(state){
+  const ai=calculateBattleScore(state.ai),player=calculateBattleScore(state.player);
+  return {ai,player,winner:player.total===ai.total?'draw':player.total>ai.total?'player':'ai'};
+}
+
 function createBattleMatch(api){
   const copy=b=>b.map(r=>r.slice());
   const empty=()=>Array.from({length:4},()=>[0,0,0,0]);
@@ -3984,8 +4073,16 @@ function createBattleMatch(api){
     updateClock();
   }
   function scoreUI(state){
-    setDisplayText(el('battleAIScore'),state.ai.score.toLocaleString());
-    setDisplayText(el('battlePlayerScore'),state.player.score.toLocaleString());
+    const result=battleResult(state);
+    for(const [key,prefix,points] of [['ai','AI',result.ai],['player','Player',result.player]]){
+      setDisplayText(el('battle'+prefix+'Score'),points.total.toLocaleString());
+      setDisplayText(el('battle'+prefix+'Regular'),points.regular.toLocaleString());
+      setDisplayText(el('battle'+prefix+'Max'),points.max.toLocaleString());
+      for(const field of ['regular','maxBonus','mass','space','layout','total']){
+        setDisplayText(el('battleDetail'+prefix+'_'+field),points[field].toLocaleString());
+      }
+      el('battle'+prefix+'Card').setAttribute('data-leading',String(result.winner===key));
+    }
     el('battleAIOver').hidden=!state.ai.dead;el('battlePlayerOver').hidden=!state.player.dead;
   }
   function renderMatch(kind,state,move){
@@ -3995,6 +4092,7 @@ function createBattleMatch(api){
       scoreUI(state);if(state.player.dead)directionButtons.forEach(b=>b.disabled=true);return;
     }
     if(kind==='reset'||kind==='phase'){
+      if(kind==='reset')el('battleBreakdown').open=false;
       for(const key of ['ai','player'])paints[key].paint(state[key].board);
       scoreUI(state);
       swipe=null;
@@ -4013,8 +4111,10 @@ function createBattleMatch(api){
       veil.removeAttribute('data-counting');
       if(paused){title.textContent='一時停止';detail.textContent='';}
       else if(finished){
-        title.textContent=state.player.score===state.ai.score?'引き分け':state.player.score>state.ai.score?'あなたの勝ち！':'AIの勝ち';
-        detail.textContent='AI '+state.ai.score.toLocaleString()+' ／ 自分 '+state.player.score.toLocaleString();
+        const result=battleResult(state);
+        title.textContent=result.winner==='draw'?'引き分け':result.winner==='player'?'あなたの勝ち！':'AIの勝ち';
+        detail.textContent='総合点　AI '+result.ai.total.toLocaleString()+' ／ 自分 '+result.player.total.toLocaleString();
+        el('battleBreakdown').open=true;
       }
     }
     el('battleNotice').textContent=state.reason||'';
