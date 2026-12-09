@@ -130,12 +130,13 @@ const demoTutor=window.WorkshopTutorial?.register({id:"demolition-master",title:
 let practiceReturn=null, realStageLoaded=false;
 const practiceMarks=['practice-broken','practice-clean'];
 function syncPractice(){
+ if(stageTransition)return;
  const wantsPractice=practiceMarks.some(event=>demoTutor?.isStep(event));
  if(wantsPractice&&!practiceReturn)startPractice();
  else if(!wantsPractice&&practiceReturn)finishPractice();
 }
 function restartPractice(resetProgress=false){
- if(!demoTutor||practiceReturn)return;
+ if(!demoTutor||practiceReturn||stageTransition)return;
  if(typeof demoTutor.restart==="function")demoTutor.restart({resetProgress});
  else $('demolition-tutorial').querySelector('.ws-lesson-replay')?.click();
  syncPractice();
@@ -180,19 +181,20 @@ function updateDemoBeacon(rect,now){
 
 let save;try{save=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
 const initialSave=()=>({money:10000,exp:0,level:0,unlocked:0,owned:[0,1,4,32],stock:{},tool:4,site:null,cleared:[],streak:0,bestStreak:0,starterBalance:2});
-if(!save||typeof save!=='object')save=initialSave();
+if(!save||typeof save!=='object'||Array.isArray(save))save=initialSave();
+for(const k of ['money','exp','streak','bestStreak'])save[k]=Math.max(0,Number.isFinite(Number(save[k]))?Number(save[k]):0);
 if(!Array.isArray(save.owned))save.owned=[0];
 if(save.starterBalance!==2){save.owned=[...new Set([...save.owned,0,1,4,32])];save.money=Math.max(0,Number(save.money)||0)+10000;save.starterBalance=2;}
 if(!Array.isArray(save.cleared))save.cleared=[];
 if(!save.stock||typeof save.stock!=='object')save.stock={};
 if(!Number.isInteger(save.tool)||!TOOLS[save.tool])save.tool=0;
-for(const id of [22,23,24,25]){delete save.stock[id];}save.owned=save.owned.filter(id=>!!TOOLS[id]);
+for(const id of [22,23,24,25]){delete save.stock[id];}save.owned=[...new Set([0,...save.owned.filter(id=>Number.isInteger(id)&&!!TOOLS[id])])];
 for(const [id,b] of Object.entries(BOMB_TOOLS))if(b.single){save.stock[id]=Math.min(999,stockOf(id));save.owned=save.owned.filter(i=>i!==Number(id))}
 // Legacy saves may have accessed advanced stages before the campaign was locked.
 // Preserve their already-reached stage, but never unlock new ones out of sequence.
 save.unlocked=Math.max(0,Number.isSafeInteger(save.unlocked)?save.unlocked:Math.max(save.level||0,save.site?.stage||0));
 save.level=Math.max(0,Math.min(save.level||0,save.unlocked));
-let layoutVersion=6,siteDecor=[],siteBuildings=[],motionBodies=[],supportOrder=[],supportDirty=true,hudDirty=false,advanceTimer=null,lastWarn=0;let stage=Math.min(save.site?.stage??save.level??0,save.unlocked);let held=false,holding=0,highlight=false,downAt=0,changed=false,selected=null,drag=false,frame=0,projectiles=[],charges=[],blastEffects=[],lastStrike=0,drillTime=0,rubble=[],falling=[],elements=[],dust=[],fineDustValue=0,fineDustCount=0,total=0,removed=0,earned=0,finished=false;
+let layoutVersion=6,siteDecor=[],siteBuildings=[],motionBodies=[],supportOrder=[],supportDirty=true,hudDirty=false,advanceTimer=null,lastWarn=0;let stage=Math.min(Number.isInteger(save.site?.stage)&&save.site.stage>=0?save.site.stage:save.level,save.unlocked);let held=false,holding=0,highlight=false,downAt=0,changed=false,selected=null,drag=false,frame=0,projectiles=[],charges=[],blastEffects=[],lastStrike=0,drillTime=0,rubble=[],falling=[],elements=[],dust=[],fineDustValue=0,fineDustCount=0,total=0,removed=0,earned=0,finished=false;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xb7d9f2);scene.fog=new THREE.Fog(0xb7d9f2,180,410);
 const camera=new THREE.PerspectiveCamera(54,1,.08,520);let angle=.7,tilt=.24,dist=25,target=new THREE.Vector3(0,4,0),siteHeight=8,siteRadius=10,siteCenter=new THREE.Vector3(0,4,0),fitDistance=25,siteBottom=0,siteTop=8;const CAMERA_MIN=-1.18,CAMERA_MAX=1.48;
 const machineView={active:false,yaw:0,pitch:.10,fov:72,exterior:null,tipOnly:false,tipZoom:1,tipYaw:0,tipPitch:0};
@@ -331,7 +333,7 @@ function convertSiteDecorToParts(scale){
 }
 function disposeSite(){resetWorker();groundDecor=null;clearTerrain();remainingMode=false;remainingId=-1;stressedCount=0;stressElapsed=0;removeMachine();if(advanceTimer)clearTimeout(advanceTimer);advanceTimer=null;motionBodies=[];supportOrder=[];supportDirty=true;pending.clear();falling=[];for(const m of siteDecor){scene.remove(m);m.material.dispose()}siteDecor=[];siteBuildings=[];for(const a of [...projectiles,...charges])removeBombMesh(a.mesh);projectiles=[];charges=[];specialJobs=[];for(const fx of blastEffects){scene.remove(fx.mesh);fx.mesh.geometry.dispose();fx.mesh.material.dispose()}blastEffects=[];fineDustValue=0;fineDustCount=0;for(let p of elements){scene.remove(p.mesh);p.uniqueTexture?.dispose();p.chipGeometry?.dispose();p.mesh.material.dispose()}clearDebris();for(let d of dust){scene.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose()}elements=[];rubble=[];dust=[];selected=null;total=0;removed=0;finished=false;earned=0}
 function captureSite(){if(!elements.length)return null;let states=elements.map(p=>({broken:p.broken,hp:p.hp,x:p.mesh.position.x,y:p.mesh.position.y,z:p.mesh.position.z,q:p.mesh.quaternion.toArray(),falling:!!p.falling,velocity:p.body?.v.y||p.vy||0,chips:p.chips?.length?p.chips:undefined,loose:p.forceLoose||undefined,strain:p.strain||undefined}));const debris=rubble.map(packDebris);const piles=packPiles();const settled=packSettled();return {stage,layoutVersion,grainSize:GRAIN_SIZE,machineState:packMachine(),workerState:packWorker(),states,debris,piles,settled,earned,finished,fineDustValue,fineDustCount,bodies:motionBodies.map(b=>({ids:b.parts.filter(p=>!p.broken).map(p=>p.id),v:b.v.toArray(),axis:b.axis.toArray(),omega:b.omega})),charges:charges.map(packBomb),projectiles:projectiles.map(packBomb),specialJobs:specialJobs.map(j=>({id:j.id,ids:j.ids.slice()}))};}
-function saveGame(){if(adminMode||practiceReturn)return true;const packed=captureSite();if(!packed)return;save.site=packed;try{localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e){try{localStorage.removeItem('factory.demolitionMaster.v1');localStorage.removeItem('factory.demolitionMaster.curated.v1');localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e2){return false}}}
+function saveGame(){if(adminMode||practiceReturn)return true;if(stageLoadFailed)return false;const packed=captureSite();if(!packed)return;save.site=packed;try{localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e){try{localStorage.removeItem('factory.demolitionMaster.v1');localStorage.removeItem('factory.demolitionMaster.curated.v1');localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e2){return false}}}
 function loadStage(i,resume=true,persist=true){
  if(practiceReturn)return;
  renderer.shadowMap.needsUpdate=true;
@@ -959,8 +961,8 @@ function createBody(parts,saved=null){
  const omega=Math.min(1.4,lever.length()*.32);
  const body={parts,center,mass,axis,v:new THREE.Vector3(0,-.15,0),omega,resting:false,contacts:[],quiet:0};
  if(saved){
-  if(Array.isArray(saved.v))body.v.fromArray(saved.v);
-  if(Array.isArray(saved.axis))body.axis.fromArray(saved.axis).normalize();
+  if(Array.isArray(saved.v)&&saved.v.length===3&&saved.v.every(Number.isFinite))body.v.fromArray(saved.v);
+  if(Array.isArray(saved.axis)&&saved.axis.length===3&&saved.axis.every(Number.isFinite)&&saved.axis.some(v=>v!==0))body.axis.fromArray(saved.axis).normalize();
   if(Number.isFinite(saved.omega))body.omega=saved.omega;
  }else if(parts.some(p=>Number.isFinite(p.vy)&&p.vy<-.15))body.v.y=Math.min(...parts.map(p=>p.vy||-.15));
  for(const p of parts){p.falling=true;p.supported=false;p.body=body}
@@ -1497,7 +1499,8 @@ function shopBombIcon(i){
  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 44">'+shape+Array.from({length:rank},(_,j)=>'<rect x="'+(4+j*6)+'" y="39" width="4" height="4" rx="1" fill="'+light+'"/>').join('')+'</svg>');
 }
 function selectTool(i){
- if(practiceReturn||!TOOLS[i]||!ownsTool(i))return false;
+ if(practiceReturn||stageTransition||!TOOLS[i]||!ownsTool(i))return false;
+ resetInputState();
  
  if(handTool(i))worker.handTool=i;
  if(machineTool(i)&&worker.active)setWorkerMode(false);
@@ -1505,11 +1508,11 @@ function selectTool(i){
  const hand=handTool(i),bomb=bombTool(i);
  if(hand)$('target').textContent=(hand.hold?'長押しで連続解体：':'タップして解体：')+hand.desc;
  else if(bomb)$('target').textContent=(i===2?'タップで投げる・長押しで連投 ｜ ':'')+(bomb.single?(adminMode?'無制限 ｜ ':'使い切り・残り '+stockOf(i)+' 個 ｜ '):'')+bomb.desc;
- else $('target').textContent='左レバーで車体移動・体当たり、右レバーで先端を操作';
+ else if(i!==30&&i!==31&&i!==44)$('target').textContent='左レバーで車体移動・体当たり、右レバーで先端を操作';
  if(worker.active)updateWorkerUI();saveGame();return true;
 }
 function buyTool(i){
- if(practiceReturn||!TOOLS[i])return false;
+ if(practiceReturn||stageTransition||!TOOLS[i])return false;
  if(adminMode)return selectTool(i);
  const b=bombTool(i);
  if(ownsTool(i)&&!b?.single)return selectTool(i);
@@ -1755,8 +1758,8 @@ function restoreBomb(a,charge=false){
  let attached=charge&&Number.isInteger(a.attached)?elements[a.attached]:null;if(attached?.broken)attached=null;
  const v=new THREE.Vector3();if(Array.isArray(a.v)&&a.v.length===3&&a.v.every(Number.isFinite))v.fromArray(a.v);
  if(charge){
-  const local=attached?(Array.isArray(a.local)?new THREE.Vector3(...a.local):mesh.position.clone().sub(attached.mesh.position).applyQuaternion(attached.mesh.quaternion.clone().invert())):null;
-  const localQ=attached?(Array.isArray(a.localQ)?new THREE.Quaternion(...a.localQ):attached.mesh.quaternion.clone().invert().multiply(mesh.quaternion)):null;
+  const local=attached?(Array.isArray(a.local)&&a.local.length===3&&a.local.every(Number.isFinite)?new THREE.Vector3(...a.local):mesh.position.clone().sub(attached.mesh.position).applyQuaternion(attached.mesh.quaternion.clone().invert())):null;
+  const localQ=attached?(Array.isArray(a.localQ)&&a.localQ.length===4&&a.localQ.every(Number.isFinite)?new THREE.Quaternion(...a.localQ).normalize():attached.mesh.quaternion.clone().invert().multiply(mesh.quaternion)):null;
   charges.push({mesh,id,attached,local,localQ,velocity:v});
  }else projectiles.push({mesh,id,velocity:v,sticky:spec.sticky,ttl:Math.max(.1,Math.min(5,a.ttl||3.5)),age:0});
 }
@@ -1888,6 +1891,7 @@ function castAt(clientX,clientY){
  return hits[0]||null;
 }
 function throwBomb(x,y){
+ if(stageTransition||practiceReturn||worker.sink)return false;
  const id=save.tool,spec=bombTool(id);
  if(!spec)return false;
  if(spec.single&&!adminMode&&stockOf(id)<1){toast('所持数が0個です。道具ショップで1個購入してね');return false}
@@ -2109,6 +2113,7 @@ function processTouchGesture(){
  updateCamera();Object.assign(g,now);
 }
 renderer.domElement.addEventListener('pointerdown',e=>{
+ if(stageTransition)return;
  e.preventDefault();focusGame();renderer.domElement.setPointerCapture(e.pointerId);
  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,repeatUsed:false,repeatAt:0,basicHold:e.button===0&&save.tool===2,touch:e.pointerType==='touch'||e.pointerType==='pen'});
  if(pointers.size>=2){
@@ -2160,7 +2165,7 @@ renderer.domElement.addEventListener('lostpointercapture',e=>{if(pointers.has(e.
 renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
 renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();if(worker.active)return;if(machineView.active&&machine){zoomInCab(Math.exp(e.deltaY*.0008));return}const old=dist;dist=THREE.MathUtils.clamp(old*Math.exp(e.deltaY*.001),minZoomDistance(),maxZoomDistance());if(dist<old)target.addScaledVector(zoomAnchorAt(e.clientX,e.clientY).sub(target),(1-dist/old)*.8);updateCamera()},{passive:false});
 
-let keys={};window.addEventListener('keydown',e=>{if(document.hidden||e.repeat&&!keys[e.key.toLowerCase()])return;if(e.key.toLowerCase()==='c'&&machine&&!worker.active&&!e.repeat){e.preventDefault();setTipOnly(!machineView.tipOnly);saveGame();return}if(e.key.toLowerCase()==='v'&&machine&&!worker.active&&!e.repeat){e.preventDefault();setMachineView(!machineView.active);saveGame();return}keys[e.key.toLowerCase()]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let keys={};window.addEventListener('keydown',e=>{if(document.hidden||stageTransition||e.target?.closest?.('input,textarea,select,dialog,[contenteditable=true]')||document.querySelector('dialog[open]')||e.repeat&&!keys[e.key.toLowerCase()])return;if(e.key.toLowerCase()==='c'&&machine&&!worker.active&&!e.repeat){e.preventDefault();setTipOnly(!machineView.tipOnly);saveGame();return}if(e.key.toLowerCase()==='v'&&machine&&!worker.active&&!e.repeat){e.preventDefault();setMachineView(!machineView.active);saveGame();return}keys[e.key.toLowerCase()]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 for(let direction of ['left','right','up','down']){let b=$(direction);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[direction==='left'?'a':direction==='right'?'d':direction==='up'?'w':'s']=true});for(let event of ['pointerup','pointercancel','pointerleave'])b.addEventListener(event,()=>keys[direction==='left'?'a':direction==='right'?'d':direction==='up'?'w':'s']=false)}
 // Operable game machines: a tracked chassis, independent turret, telescoping boom,
 // and either a contact tool or a gravity-driven suspended game ball.
@@ -2859,7 +2864,7 @@ window.addEventListener('focus',()=>{resetInputState();focusGame()});
 window.addEventListener('pagehide',resetInputState);
 window.addEventListener('pageshow',()=>{resetInputState();focusGame()});
 document.addEventListener('visibilitychange',()=>{resetInputState();if(!document.hidden)focusGame()});
-let stageTransition=false,stageClearBonus=0;
+let stageTransition=false,stageClearBonus=0,stageLoadFailed=false;
 function showStageTransition(next,loading=false){
  let el=document.getElementById('stage-transition');
  if(!el){el=document.createElement('div');el.id='stage-transition';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.style.cssText='position:fixed;inset:0;z-index:20000;background:rgba(10,23,34,.88);display:grid;place-items:center;padding:20px;box-sizing:border-box;color:#fff;touch-action:none';el.innerHTML='<div style="width:min(440px,90vw);text-align:center;background:#182f42;border:1px solid #5e859e;border-radius:20px;padding:28px 20px;box-shadow:0 18px 60px #0007;box-sizing:border-box"><div data-mark style="font-size:42px"></div><h2 data-title style="font-size:30px;margin:10px 0"></h2><p data-reward style="color:#ffe29a;font-size:20px"></p><div data-next style="background:#253f53;padding:14px;border-radius:10px;font-weight:bold"></div><p data-status style="font-size:14px;color:#c5dce9"></p><div style="height:7px;overflow:hidden;background:#30495c;border-radius:9px"><div data-progress style="height:100%;background:#67d9b3;width:0%;border-radius:9px"></div></div></div>';document.body.append(el);}
@@ -2873,7 +2878,7 @@ function showStageTransition(next,loading=false){
 }
 function hideStageTransition(){const el=document.getElementById('stage-transition');if(el)el.style.display='none';}
 function goNextStage(){
- if(practiceReturn||stageTransition)return;
+ if(practiceReturn||stageTransition||!total)return;
  if(removed!==total||rubble.length!==0||fineDustCount!==0||specialJobs.length||projectiles.length||charges.length||stage+1>=campaign.stages.length)return;
  const next=stage+1;
  if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null}
@@ -2885,7 +2890,7 @@ function goNextStage(){
    loadStage(next,false);setWorkerMode(true);saveGame();
    requestAnimationFrame(()=>{hideStageTransition();stageTransition=false;resetInputState();toast('新しい現場：'+stageName(next));});
   }catch(error){
-   console.error('Stage generation failed',error);stageTransition=false;
+   console.error('Stage generation failed',error);stageLoadFailed=true;stageTransition=true;
    const el=document.getElementById('stage-transition');el.querySelector('[data-title]').textContent='現場の読み込みに失敗';el.querySelector('[data-status]').textContent='保存済みの進行から再開してください。';const btn=document.createElement('button');btn.textContent='再読み込み';btn.style.cssText='margin-top:16px;padding:12px 20px';btn.onclick=()=>location.reload();el.querySelector('[data-status]').after(btn);
   }
  },0)));
@@ -2961,7 +2966,7 @@ function repeatBasicThrow(){
  p.repeatAt=now;p.repeatUsed=true;
  if(worker.active)workerStrike();else throwBomb(p.x,p.y);
 }
-function tick(){requestAnimationFrame(tick);syncPractice();const raw=clock.getDelta();adaptGraphics(raw);let dt=Math.min(.05,raw);frame++;processTouchGesture();repeatBasicThrow();if(held&&pointers.size===1&&performance.now()-downAt>160&&handTool(save.tool)?.hold)hit(selected,dt);updateMachine(dt);updateBombs(dt);updateSpecialJobs();updateBlastEffects(dt);
+function tick(){requestAnimationFrame(tick);if(stageLoadFailed)return;syncPractice();const raw=clock.getDelta();adaptGraphics(raw);let dt=Math.min(.05,raw);frame++;processTouchGesture();repeatBasicThrow();if(held&&pointers.size===1&&performance.now()-downAt>160&&handTool(save.tool)?.hold)hit(selected,dt);updateMachine(dt);updateBombs(dt);updateSpecialJobs();updateBlastEffects(dt);
 if(frame%120===0)supportDirty=true;if(supportDirty)recompute();updateStructuralStress(dt);if(frame%6===0){if(pending.size){let batch=[...pending].slice(0,24);batch.forEach(p=>{pending.delete(p);fracture(p,1.3)});recompute()}if(removed===total&&(rubble.length||fineDustCount)&&performance.now()-lastWarn>7000){lastWarn=performance.now();toast('⚠️ 破壊100%！ がれきを回収してね')}if(removed===total&&!rubble.length&&!fineDustCount)advanceIfClean()}
 updateFalling(dt);
 if(supportDirty)recompute();
@@ -3132,6 +3137,7 @@ function updateWorkerCamera(){
 }
 function workerJump(){if(!worker.active||!worker.grounded)return;worker.vy=5.3;worker.stepGrace=0;worker.grounded=false;}
 function workerStrike(){
+ if(stageTransition||worker.sink)return;
  if(worker.active&&bombTool(save.tool)){if(simulationTime-worker.lastAction<.35)return;worker.lastAction=simulationTime;const rect=renderer.domElement.getBoundingClientRect();throwBomb(rect.left+rect.width/2,rect.top+rect.height/2);return;}
  const spec=handTool(worker.handTool)||HAND_TOOLS[0];
  if(!worker.active||simulationTime-worker.lastAction<spec.rate)return;
@@ -3250,6 +3256,7 @@ function selectedFloor(){
  if(!row)return null;return row;
 }
 function goWorkerFloor(){
+ if(stageTransition||worker.sink)return;
  const row=selectedFloor();if(!row)return;
  const parts=row.parts.filter(p=>!p.broken&&(!p.falling||p.body?.resting)).sort((a,b)=>a.mesh.position.distanceToSquared(worker.pos)-b.mesh.position.distanceToSquared(worker.pos));
  worker.grid=null;
@@ -3289,13 +3296,13 @@ $('floor-select').addEventListener('change',()=>{if(worker.active)goWorkerFloor(
 $('worker-board').onclick=boardMachine;$('worker-jump').onclick=workerJump;
 $('worker-view').onclick=()=>{worker.third=!worker.third;if(worker.model)worker.model.visible=worker.third;updateWorkerUI();updateCamera();saveGame()};
 $('worker-action').addEventListener('pointerdown',e=>{
- if(!worker.active||worker.actionId!==null||e.button>0)return;
+ if(!worker.active||stageTransition||worker.sink||worker.actionId!==null||e.button>0)return;
  e.preventDefault();e.stopPropagation();worker.action=true;worker.actionId=e.pointerId;$('worker-action').setPointerCapture(e.pointerId);$('worker-action').classList.add('pressed');workerStrike();
 });
 for(const type of ['pointerup','pointercancel','lostpointercapture'])$('worker-action').addEventListener(type,e=>{if(worker.actionId===e.pointerId){stopWorkerAction();saveGame()}});
 bindStick('walk');
 window.addEventListener('keydown',e=>{
- if(!worker.active)return;
+ if(!worker.active||stageTransition||e.target?.closest?.('input,textarea,select,dialog,[contenteditable=true]')||document.querySelector('dialog[open]'))return;
  if(e.code==='Space'&&!e.repeat){e.preventDefault();workerJump();}if(e.key.toLowerCase()==='e'&&!e.repeat)workerStrike();
  if(e.key.toLowerCase()==='v'&&!e.repeat){e.preventDefault();$('worker-view').click()}
  if(e.key.toLowerCase()==='f'&&!e.repeat){e.preventDefault();boardMachine()}
