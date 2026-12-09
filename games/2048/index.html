@@ -284,12 +284,12 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 
 <div class="section" id="autoPanel">
   <h2>🤖 天才AI 自動プレイ</h2>
-  <p>天才AIが複数のWorkerで候補を並列比較し、最大7手の全候補先読み（時間内に完了した深さ）で、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。16以上の最大タイルから角を守ります。安全な手の中では角を維持するか角に戻すことを優先し、その後で土台方向や評価値を比較します。大きな数字を土台側に、小さな数字を反対側に集める蛇行配置を優先します。上下左右の回転・反転形を自動比較して土台を選び、各探索内ではその向きを固定します。土台から離れる方向は原則として他の安全な手がない場合だけ許可します。手持ちの大きな数字を角から順番に並べ、土台の隙間を埋めることを重視します。実際の手だけでなく先読み中も土台を守り、安全な固定手がある場合は崩す手を候補から外します。次のランダム出現とその次の手も確認し、合体や詰み回避が必要なときだけ保護を緩和します。4つの角を利用できます。合体・詰み回避に必要な手は選択できます。AIのアニメーションは探索やセーブと独立して動き、次の手を待たせません。連続で手が進む場合は最新盤面を優先します。探索精度と保存処理は変更せず、採用できる手と出現結果が安定したかを確認します。迷う場面では1段階ずつ深読みし、安定した時点で次の手へ進みます。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。AI専用の先読みでは、出現する2・4の全候補を比較し、1手戻れることを前提に将来の最良の出現結果まで評価します。比較が完了した探索結果を実際の手に利用します。見た目のためだけに表示済みの手を戻さず、候補が尽きた場合だけ近い履歴から再探索します。詰み・同じ盤面の繰り返し・点数が伸びない状態では、今回のプレイで最大タイルが端や角にあった盤面を優先して再探索します。読み込んだ盤面を過去の最高得点で勝手に置き換えません。AIの再試行は手動プレイとは異なります。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
+  <p>天才AIが複数のWorkerで候補を並列比較し、最大7手の全候補先読み（時間内に完了した深さ）で、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。16以上の最大タイルから角を守ります。安全な手の中では角を維持するか角に戻すことを優先し、その後で土台方向や評価値を比較します。大きな数字を土台側に、小さな数字を反対側に集める蛇行配置を優先します。上下左右の回転・反転形を自動比較して土台を選び、各探索内ではその向きを固定します。土台から離れる方向は原則として他の安全な手がない場合だけ許可します。手持ちの大きな数字を角から順番に並べ、土台の隙間を埋めることを重視します。実際の手だけでなく先読み中も土台を守り、安全な固定手がある場合は崩す手を候補から外します。次のランダム出現とその次の手も確認し、合体や詰み回避が必要なときだけ保護を緩和します。4つの角を利用できます。合体・詰み回避に必要な手は選択できます。AIのアニメーションは探索やセーブと独立して動き、次の手を待たせません。連続で手が進む場合は最新盤面を優先します。探索精度と保存処理は変更せず、採用できる手と出現結果が安定したかを確認します。迷う場面では1段階ずつ深読みし、安定した時点で次の手へ進みます。爆速は通常2〜3手先、密集・高タイルの難しい盤面は4手先を目安に全候補を比較します。詰みや土台崩壊の危険・再探索時だけ最大5手先まで追加で読み、単なる候補の拮抗では長考しません。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。AI専用の先読みでは、出現する2・4の全候補を比較し、1手戻れることを前提に将来の最良の出現結果まで評価します。比較が完了した探索結果を実際の手に利用します。見た目のためだけに表示済みの手を戻さず、候補が尽きた場合だけ近い履歴から再探索します。詰み・同じ盤面の繰り返し・点数が伸びない状態では、今回のプレイで最大タイルが端や角にあった盤面を優先して再探索します。読み込んだ盤面を過去の最高得点で勝手に置き換えません。AIの再試行は手動プレイとは異なります。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
   <div class="auto-controls">
     <button id="autoStart" onclick="startAuto()">▶ 自動プレイ開始</button>
     <button id="autoStop" class="secondary" onclick="stopAuto('手動で停止しました。')" disabled>■ ストップ</button>
     <label for="autoSpeed">速度
-      <select id="autoSpeed"><option value="5" selected>最強・高速</option><option value="250">最強・普通</option></select>
+      <select id="autoSpeed"><option value="1">爆速</option><option value="5" selected>最強・高速</option><option value="250">最強・普通</option></select>
     </label>
   </div>
   <form class="auto-auth" id="autoAuthForm" hidden autocomplete="off">
@@ -570,7 +570,8 @@ function renderFastBoard(board,pending=null){
   // Do not invent a move across a restore or coalesced frames.
   const animate=!!pending&&samePaintGrid(aiPaintedGrid,pending.before)&&
     document.visibilityState!=='hidden'&&!reduced&&typeof board.children[0].children[0].animate==='function';
-  const base=Number(el('autoSpeed').value)===5?90:135;
+  const speed=Number(el('autoSpeed').value);
+  const base=speed===1?65:speed===5?90:135;
   const duration=Math.max(24,Math.min(base,aiPaintTime?(now-aiPaintTime)*.85:base));
   const motion=animate?traceTileMotion(pending.before,pending.direction):null;
   for(let i=0;i<16;i++){
@@ -2212,7 +2213,36 @@ function mergeAutoResults(results,legal){
   return {directions:values.map(x=>x[0]),values:values.map(x=>x[1]),depth,levels,nodes:results.reduce((s,r)=>s+r.nodes,0),workers:results.length,reference:results.every(r=>r.reference),reusedDepth:Math.min(...results.map(r=>r.reusedDepth||0)),cacheHits:results.reduce((sum,r)=>sum+(r.cacheHits||0),0)};
 }
 
+// Separate speed-focused mode. Keep full move/spawn enumeration at
+// every completed horizon and preserve the normal solver and its guard.
+function turboQualityPolicy(board,workers){
+  const tiles=board.flat(),empty=tiles.filter(v=>!v).length,max=Math.max(...tiles);
+  const tight=empty<=3,late=max>=8192;
+  const initialDepth=tight||late&&empty<=5?4:empty<=6||late?3:2;
+  const first=tight?125:late?105:empty<=6?70:40;
+  const extra=tight?180:late?140:empty<=6?90:55;
+  return {turbo:true,adaptive:true,initialDepth,reviewDepth:Math.min(5,initialDepth+1),
+    first:Math.round(first*(workers===1?1.15:1)),extra,minimum:initialDepth,margin:0};
+}
+function needsTurboReview(result,policy,board,recovery){
+  if(result.depth>=policy.reviewDepth||!result.directions.length)return false;
+  if(result.depth<policy.minimum||recovery)return true;
+  if(!result.reference||!result.levels?.[result.depth])return true;
+  const guard=geniusEngine.guardMoves(board,result);
+  const winner=geniusEngine.referenceTrial(board,guard.choices,[],result.levels[result.depth]);
+  if(!winner||winner.risk>0)return true;
+  const after=geniusEngine.inspectUndoOutcome(winner.board);
+  if(after.dead||after.risk>.02)return true;
+  const max=Math.max(...board.flat());
+  if(max<128)return false;
+  const before=geniusEngine.inspectUndoOutcome(board);
+  if(after.max>before.max)return false;
+  return after.anchor<before.anchor||after.blockers>before.blockers||
+    after.debt>before.debt+8||after.tier>=2&&after.tier>before.tier;
+}
+
 function autoQualityPolicy(board,speed,workers){
+  if(speed===1)return turboQualityPolicy(board,workers);
   const flat=board.flat(),empty=flat.filter(v=>!v).length,max=Math.max(...flat);
   const cramped=empty<=3,late=max>=8192;
   if(speed!==5){
@@ -2226,6 +2256,7 @@ function autoQualityPolicy(board,speed,workers){
 }
 
 function needsAutoReview(result,policy,board,recovery=false){
+  if(policy.turbo)return needsTurboReview(result,policy,board,recovery);
   if(!policy.adaptive||result.directions.length<2||result.depth>=7)return false;
   if(result.depth<policy.minimum)return true;
   const depth=result.depth,levels=result.levels;
@@ -2336,7 +2367,7 @@ const autoSearch=(()=>{
       }
     }
     const remaining=Math.floor(q.reviewDeadline-performance.now());
-    if(remaining<=0||q.firstResult.depth>=7){
+    if(remaining<=0||q.firstResult.depth>=(q.policy.reviewDepth||7)){
       settle({...q.firstResult,reviewed:true});return;
     }
     // Reassess each complete common horizon. Unresolved searches retain
@@ -2352,7 +2383,7 @@ const autoSearch=(()=>{
       degradedUntil=performance.now()+15000;
     }
     try{
-      const result=geniusEngine.rank(q.board,{budget:Math.min(160,q.policy.first),maxDepth:7});
+      const result=geniusEngine.rank(q.board,{budget:Math.min(160,q.policy.first),maxDepth:q.policy.initialDepth||7});
       const first=q.firstResult;
       const chosen=first&&first.depth>=result.depth?first:result;
       settle({...chosen,nodes:(first?first.nodes:0)+result.nodes,fallback:true,reviewed:!!first,workers:0});
@@ -2378,11 +2409,14 @@ const autoSearch=(()=>{
   function search(board){
     if(request)return Promise.reject(Error('Search already in progress'));
     const legal=AUTO_DIRS.filter(d=>calculateMove(board,d).changed);
-    if(legal.length<=1)return Promise.resolve({directions:legal,depth:0,nodes:0,workers:0,forced:true});
     const speed=Number(el('autoSpeed').value);
+    // In turbo mode, even a forced swipe can have many different spawn
+    // outcomes. Evaluate them instead of skipping the search entirely.
+    if(!legal.length||legal.length===1&&speed!==1)return Promise.resolve({directions:legal,depth:0,nodes:0,workers:0,forced:true});
     const cores=Number(navigator.hardwareConcurrency)||2;
     const cap=cores>=8?4:cores>=4?2:1;
-    const count=Math.min(legal.length,cap);
+    const turboOpen=speed===1&&board.flat().filter(v=>!v).length>=7&&Math.max(...board.flat())<8192;
+    const count=Math.min(legal.length,turboOpen?1:cap);
     const groups=Array.from({length:count},()=>[]);
     legal.forEach((d,i)=>groups[i%count].push(d));
     const policy=autoQualityPolicy(board,speed,count);
@@ -2390,7 +2424,7 @@ const autoSearch=(()=>{
       request={id:0,resolve,board,legal,groups,policy,phase:1,firstResult:null,results:[],remaining:0,timeout:null,reviewDeadline:0,recovery:!!(auto.rotation||auto.undoAvoid||(auto.attemptsByBoard.get(board.flat().join(','))||[]).length)};
       // The fallback must not keep extending its own cooldown; allow worker recovery.
       if(performance.now()<degradedUntil){fallback(false);return;}
-      dispatch(policy.first);
+      dispatch(policy.first,policy.initialDepth||7);
     });
   }
   function expire(){
@@ -2690,7 +2724,7 @@ function clearAutoTimer(){
 function scheduleAuto(retryDelay=0){
   if(!auto.running||auto.paused||auto.blocked||auto.timer!==null||autoSearch.busy())return;
   const speed=Number(el('autoSpeed').value);
-  const delay=retryDelay||(speed===5?0:16);
+  const delay=retryDelay||(speed===1||speed===5?0:16);
   const epoch=autoSearch.epoch();
   auto.timerDue=Date.now()+delay;
   let timer;
