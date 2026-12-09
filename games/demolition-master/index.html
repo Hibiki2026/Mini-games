@@ -85,7 +85,7 @@ function seededRandom(seed){
 }
 // Keep the original tool IDs; the new catalog extends the existing save.
 const TOOLS=[['🔨 ハンマー',0,1.5,1],['🌀 電動ドリル',350,2.7,1.1],['💣 衝突爆弾',1200,1,3],['🧲 粘着リモコン爆弾',2300,1,3],['🚜 小型ショベル',2500,6,2],['🏗️ 大型ショベル',6500,10,2.4],['🦾 油圧クラッシャー',11000,16,3],['⚫ 解体鉄球',21000,50,3.5],
- ['🔨 大ハンマー',2800],['🪓 解体斧',5300],['⛏️ コンクリートピック',9800],['🌀 ハイパワードリル',15000],['🛠️ 電動ハツリ機',26000],['⚙️ ダイヤモンドカッター',42000],['🔧 油圧手持ち破砕機',65000],['🔶 超硬ブレーカー',100000],['🟠 広範囲衝撃球',32000],['🟦 精密リモートパック',45000],['🟣 高出力衝撃球',82000],['🟩 大型リモートパック',120000],['💥 大型解体パルス・投擲',18000],['💥 大型解体パルス・設置',22000],,,,,['🔨 油圧ブレーカー車',18000],['⚙️ 回転式コンクリートカッター',34000],['🦾 大型鉄骨切断機',52000],['🚜 大型ブルドーザー',68000],['🛣️ 路面切削・剥離機',42000],['🚜 重装甲ラム車',85000],['ミニ解体ロボット',4800],['ホイールローダー',12500],['ロングアーム解体機',38000],['ツインドラム破砕車',46000],['大型グラップル車',27500],['ダイヤモンド円盤車',56000],['多爪リッパー車',32500],['大型杭抜き機',49000],['ワイドスクレーパー',39000],['超大型破砕ショベル',92000],['精密解体ロボット',64000],['高所解体タワー車',115000]];
+ ['🔨 大ハンマー',2800],['🪓 解体斧',5300],['⛏️ コンクリートピック',9800],['🌀 ハイパワードリル',15000],['🛠️ 電動ハツリ機',26000],['⚙️ ダイヤモンドカッター',42000],['🔧 油圧手持ち破砕機',65000],['🔶 超硬ブレーカー',100000],['🟠 広範囲衝撃球',32000],['🟦 精密リモートパック',45000],['🟣 高出力衝撃球',82000],['🟩 大型リモートパック',120000],['💥 大型解体パルス・投擲',18000],['💥 大型解体パルス・設置',22000],,,,,['🔨 油圧ブレーカー車',18000],['⚙️ 回転式コンクリートカッター',34000],['🦾 大型鉄骨切断機',52000],['🚜 大型ブルドーザー',68000],['🛣️ 路面切削・剥離機',42000],['🚜 重装甲ラム車',85000],['ミニ解体ロボット',4800],['ホイールローダー',12500],['ロングアーム解体機',38000],['ツインドラム破砕車',46000],['大型グラップル車',27500],['ダイヤモンド円盤車',56000],['多爪リッパー車',32500],['大型杭抜き機',49000],['ワイドスクレーパー',39000],['超大型破砕ショベル',92000],['精密解体ロボット',64000],['高所解体タワー車',115000],['超重装甲解体戦車',2500000]];
 const HAND_TOOLS={};
 for(const [id,gate,rate,cut,depth,power,hold,material,mult,desc] of [
  [0,0,.17,.32,.25,1.05,false,'',1,'狭い場所を正確に叩く'],[1,0,.075,.30,.38,1.1,true,'',1,'長押しで連続穴あけ'],
@@ -114,9 +114,10 @@ const MACHINE_EXTRA={
 40:{kind:'scraper',scale:1.35,len:2.8,reach:7,color:0xc5aa52,cut:1.35,depth:.55,power:2.4,speed:3.0,gate:18,desc:'広い薄板や床を削る'},
 41:{kind:'giant',scale:1.65,len:7.2,reach:18,color:0xb65c47,cut:1.5,depth:1.3,power:3.7,speed:1.5,gate:34,desc:'大型コンクリート向けの強力ショベル'},
 42:{kind:'precision',scale:.72,len:3.8,reach:9,color:0x60b4aa,cut:.28,depth:1.7,power:2.9,speed:2.8,gate:28,desc:'狭い箇所を深く正確に切断'},
-43:{kind:'tower',scale:1.48,len:12,reach:32,color:0x788fa4,cut:.95,depth:1.1,power:3.2,speed:1.4,gate:42,desc:'超高所用の長尺解体アーム'}
+43:{kind:'tower',scale:1.48,len:12,reach:32,color:0x788fa4,cut:.95,depth:1.1,power:3.2,speed:1.4,gate:42,desc:'超高所用の長尺解体アーム'},
+44:{kind:'tank',scale:1.8,len:2.6,reach:4,color:0x596849,cut:1.9,depth:1.4,power:4.5,speed:3.5,gate:0,desc:'最上級の装甲解体車。大型ラムで体当たり・破砕'}
 };
-const handTool=id=>HAND_TOOLS[id]||null,bombTool=id=>BOMB_TOOLS[id]||null,machineTool=id=>(id>=4&&id<=7)||(id>=26&&id<=43);
+const handTool=id=>HAND_TOOLS[id]||null,bombTool=id=>BOMB_TOOLS[id]||null,machineTool=id=>(id>=4&&id<=7)||(id>=26&&id<=44);
 let adminMode=false,adminBackup=null;
 const stockOf=id=>Math.max(0,Math.floor(Number(save.stock?.[id])||0));
 const gateOf=id=>0;
@@ -1520,7 +1521,7 @@ function buyTool(i){
 }
 function machineShopIcon(i){
  const extra=MACHINE_EXTRA[i],kind=extra?.kind??({4:'mini',5:'loader',6:'grapple',7:'ball',26:'long',27:'disc',28:'pile',29:'scraper',30:'drum',31:'ram'}[i]),color='#'+(extra?.color??0xd9a638).toString(16).padStart(6,'0');
- const heads={mini:'<path d="M57 22l9 4-2 9h-9z"/>',loader:'<path d="M55 25h15v10H54l-5-5z"/>',long:'<path d="M62 10h5v17l-4 4-4-4z"/>',tower:'<path d="M61 5h7v16l-4 4-3-4z"/>',ball:'<path d="M60 7v18" stroke="#bbc8d0"/><circle cx="60" cy="32" r="7"/>',drum:'<circle cx="57" cy="32" r="6"/><circle cx="67" cy="32" r="6"/>',grapple:'<path d="M55 22l-4 10 6 6 4-8 4 8 6-6-4-10z"/>',pile:'<path d="M55 20l-2 15 6 3 2-10 2 10 6-3-2-15z"/>',disc:'<circle cx="62" cy="29" r="9" stroke="#d2dce0" stroke-dasharray="2 2"/><circle cx="62" cy="29" r="3" fill="#d2dce0"/>',precision:'<circle cx="64" cy="27" r="6"/><path d="M55 20l9 7" stroke="#d2dce0"/>',ripper:'<path d="M53 24h17v4l-3 10-4-8-4 8-4-10z"/>',scraper:'<path d="M53 21h17v15H50z"/>',giant:'<path d="M49 20h22v15H47l-3-6z"/>',ram:'<path d="M50 21h20v15H50z M70 23l5 5-5 5z"/>'};
+ const heads={tank:'<path d="M48 21h22v14H48z M70 24l5 4-5 4z"/>',mini:'<path d="M57 22l9 4-2 9h-9z"/>',loader:'<path d="M55 25h15v10H54l-5-5z"/>',long:'<path d="M62 10h5v17l-4 4-4-4z"/>',tower:'<path d="M61 5h7v16l-4 4-3-4z"/>',ball:'<path d="M60 7v18" stroke="#bbc8d0"/><circle cx="60" cy="32" r="7"/>',drum:'<circle cx="57" cy="32" r="6"/><circle cx="67" cy="32" r="6"/>',grapple:'<path d="M55 22l-4 10 6 6 4-8 4 8 6-6-4-10z"/>',pile:'<path d="M55 20l-2 15 6 3 2-10 2 10 6-3-2-15z"/>',disc:'<circle cx="62" cy="29" r="9" stroke="#d2dce0" stroke-dasharray="2 2"/><circle cx="62" cy="29" r="3" fill="#d2dce0"/>',precision:'<circle cx="64" cy="27" r="6"/><path d="M55 20l9 7" stroke="#d2dce0"/>',ripper:'<path d="M53 24h17v4l-3 10-4-8-4 8-4-10z"/>',scraper:'<path d="M53 21h17v15H50z"/>',giant:'<path d="M49 20h22v15H47l-3-6z"/>',ram:'<path d="M50 21h20v15H50z M70 23l5 5-5 5z"/>'};
  const tall=kind==='tower'||kind==='long'||kind==='ball',low=kind==='ram'||kind==='scraper'||kind==='drum';
  const arm=tall?'M32 23L43 5 62 7':low?'M32 24L51 27 57 26':'M32 23L44 11 58 23';
  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 44"><rect x="3" y="30" width="36" height="10" rx="5" fill="#303a43"/><path d="M8 35h26" stroke="#87959d" stroke-dasharray="3 2"/><rect x="7" y="20" width="33" height="10" rx="2" fill="'+color+'"/><path d="M14 20V9h14l4 11z" fill="'+color+'"/><path d="M17 11h9l3 7H17z" fill="#a7d9e9"/><path d="'+arm+'" fill="none" stroke="'+color+'" stroke-width="6" stroke-linejoin="round"/><g fill="#647580">'+(heads[kind]||heads.loader)+'</g></svg>';
@@ -2134,6 +2135,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
    changed=true;held=false;panScreen(sx,sy);
   }
  }else if((e.buttons&2)!==0){held=false;changed=true;panScreen(dx,dy)}
+ else if(prev.basicHold&&save.tool===2&&!changed&&moved<=12){}
  else if(!selected||changed||(moved>12&&(!handTool(save.tool)?.hold||performance.now()-downAt<230))){
   changed=true;held=false;orbitScreen(dx,dy);
  }
@@ -2250,8 +2252,8 @@ function newMachine(mode){
  const mat=(color,metal=.35)=>{if(!mats.has(color))mats.set(color,new THREE.MeshStandardMaterial({color,roughness:.54,metalness:metal}));return mats.get(color)};
  const paint=extra?.color??(mode===26?0xd98037:mode===27?0x3f9aa6:mode===28?0xb35745:mode===29?0xd5b53b:mode===6?0xda8542:mode===5?0xe3bd42:0xe1a32e),frameColor=0x4c5356,dark=0x2a3032,glass=0x86bacd;
  function block(parent,x,y,z,w,h,d,color,geo=GEO){const a=new THREE.Mesh(geo,mat(color));a.position.set(x,y,z);a.scale.set(w,h,d);a.castShadow=true;a.receiveShadow=true;parent.add(a);return a}
- const style=({4:'compact',5:'excavator',6:'crusher',7:'crane',26:'hammer',27:'saw',28:'shear',29:'dozer',30:'miller',31:'ram',32:'robot',33:'loader',34:'long',35:'drum',36:'grapple',37:'disc',38:'ripper',39:'pile',40:'scraper',41:'giant',42:'precision',43:'tower'})[mode];
- const wheeled=['loader','scraper','miller'].includes(style),remote=['robot','precision'].includes(style),low=['dozer','ram','miller','scraper','ripper'].includes(style),tall=['crane','tower','long','pile'].includes(style);
+ const style=({4:'compact',5:'excavator',6:'crusher',7:'crane',26:'hammer',27:'saw',28:'shear',29:'dozer',30:'miller',31:'ram',32:'robot',33:'loader',34:'long',35:'drum',36:'grapple',37:'disc',38:'ripper',39:'pile',40:'scraper',41:'giant',42:'precision',43:'tower',44:'tank'})[mode];
+ const wheeled=['loader','scraper','miller'].includes(style),remote=['robot','precision'].includes(style),low=['dozer','ram','miller','scraper','ripper','tank'].includes(style),tall=['crane','tower','long','pile'].includes(style);
  const trackLen=low?3.0:remote?1.85:style==='compact'?2.0:2.7,trackH=remote?.40:low?.74:.62;
  for(const s of [-1,1]){
   const x=s*.92*scale;
@@ -2309,6 +2311,7 @@ function newMachine(mode){
  if(remote){for(const obj of upper.children.slice(cabStart))obj.visible=false;m.cabGlass=[];block(upper,0,.38,-.25,.60*scale,.28,.55*scale,frameColor);block(upper,0,.53,-.25,.28,.10,.28,0x58d5e9);m.cabEye.set(0,.72,.15);}
  if(tall){for(const side of [-1,1]){block(upper,side*.66*scale,.32,-1.0*scale,.32,.48,.75*scale,frameColor);block(root,side*.78*scale,.80,-.95*scale,.17,.12,.65,paint);}}
  if(low){for(const side of [-1,1]){block(root,side*.76*scale,.88,.65*scale,.27,.28,1.25*scale,frameColor);block(upper,side*.73*scale,.42,-.2,.12,.25,.9,0x20282c);}}
+ if(style==='tank'){block(root,0,.94,0,2.1*scale,.48,2.9*scale,0x414b38);block(upper,0,.68,0,1.65*scale,.62,1.65*scale,paint);for(const side of [-1,1]){block(root,side*1.02*scale,.83,0,.22,.52,2.9*scale,paint);block(upper,side*.68*scale,.88,-.48,.30,.28,.72,0x303b30);}block(upper,0,1.57,-.66,.55,.10,.52,0x384332,machineCylinder);}
  if(style==='ram'){block(upper,0,.80,.38,1.8*scale,.72,.30,frameColor);for(let j=-2;j<=2;j++)block(upper,j*.32,.82,.55,.16,.60,.09,dark);}
  if(style==='miller'||style==='drum'){block(upper,0,.60,-.84,1.58*scale,.52,.88*scale,paint);for(let j=0;j<6;j++)block(upper,0,.88,-1.17+j*.10,1.1*scale,.045,.045,dark);}
  if(style==='giant'||style==='crusher'||style==='shear'){for(const side of [-1,1])block(upper,side*.80*scale,.55,-.75,.22,.50,.85,frameColor);}
@@ -2340,7 +2343,8 @@ function newMachine(mode){
  }else if(extra){
   const kind=extra.kind;
   block(head,0,0,0,.55*scale,.48*scale,.6*scale,paint);
-  if(kind==='disc'||kind==='precision'){const disc=block(head,0,0,.48,1.25*scale,.12,1.25*scale,frameColor,machineCylinder);disc.rotation.z=Math.PI/2;m.cutter=disc;for(let j=0;j<14;j++){const q=j*Math.PI/7;block(head,0,Math.sin(q)*.63*scale,.48+Math.cos(q)*.63*scale,.15,.12,.12,0xc4cbd0)}}
+  if(kind==='tank'){block(head,0,0,.15,2.6,.72,.7,0x414b38);block(head,0,0,.57,2.4,.55,.23,0x889080);for(const x of [-.9,0,.9])block(head,x,0,.76,.35,.45,.30,0x333d32);}
+  else if(kind==='disc'||kind==='precision'){const disc=block(head,0,0,.48,1.25*scale,.12,1.25*scale,frameColor,machineCylinder);disc.rotation.z=Math.PI/2;m.cutter=disc;for(let j=0;j<14;j++){const q=j*Math.PI/7;block(head,0,Math.sin(q)*.63*scale,.48+Math.cos(q)*.63*scale,.15,.12,.12,0xc4cbd0)}}
   else if(kind==='drum'){for(const z of [-.24,.42]){const drum=block(head,0,-.22,z,.78,1.55,.78,frameColor,machineCylinder);drum.rotation.z=Math.PI/2;if(z>0)m.cutter=drum;for(let j=0;j<6;j++)block(head,(j-2.5)*.24,-.51,z,.13,.19,.18,0xc0c8cb)}}
   else if(kind==='grapple'||kind==='pile'){m.jaws=[];for(const side of [-1,1])for(let j=0;j<(kind==='grapple'?3:2);j++){const jaw=block(head,side*.4,-.25,j*.24,.17,.8,.28,paint);jaw.rotation.z=side*.32;m.jaws.push(jaw)}}
   else if(kind==='ripper'){for(const x of [-.48,0,.48]){const tooth=block(head,x,-.22,.35,.20,.80,.26,frameColor);tooth.rotation.x=-.35;block(head,x,-.53,.59,.17,.20,.30,0xaeb9bf)}}
@@ -2378,7 +2382,7 @@ function newMachine(mode){
  return m;
 }
 function machinePose(m){
- if(m.mode===30||m.mode===31){m.slew=0;m.boomLength=m.baseLength;m.elev=Math.asin(THREE.MathUtils.clamp(((m.mode===30?.86:.85)-m.upper.position.y-m.boom.position.y)/m.baseLength,-.95,.95));}
+ if(m.mode===30||m.mode===31||m.mode===44){m.slew=0;m.boomLength=m.baseLength;m.elev=Math.asin(THREE.MathUtils.clamp(((m.mode===30?.86:.85)-m.upper.position.y-m.boom.position.y)/m.baseLength,-.95,.95));}
  m.root.rotation.y=m.yaw;m.upper.rotation.y=m.slew;m.boom.rotation.x=-m.elev;
  m.boom.scale.z=m.boomLength/m.baseLength;
  m.root.updateMatrixWorld(true);return m.tip.getWorldPosition(new THREE.Vector3());
@@ -2405,7 +2409,7 @@ function syncMachine(){
  if(!active){if(machine)removeMachine();return}
  if(!machine||machine.mode!==mode){removeMachine();newMachine(mode);focusMachine()}
  $('machine-panel').hidden=false;$('crane-extension').hidden=mode!==7;showCraneLengths(machine);view.classList.add('machine-mode');updateCabUI();
- const fixed=mode===30||mode===31; $('upper-turn').style.display=fixed?'none':'grid';$('tool-stick').parentElement.style.display=fixed?'none':'';
+ const fixed=mode===30||mode===31||mode===44; $('upper-turn').style.display=fixed?'none':'grid';$('tool-stick').parentElement.style.display=fixed?'none':'';
  $('tool-stick-label').textContent=mode===7?'鉄球':'先端工具';
  $('target').textContent=mode===30?'移動だけで路面を切削・先端は最低位置に固定':mode===31?'移動して体当たり・重装甲ラムで壁を破砕':'左レバー：車体移動・体当たりで解体　右レバー：'+(mode===7?'左右に振って鉄球に勢いをつける。速い衝突ほど強く壊れる。中央で伸縮':'先端を直接上下左右に動かす')+'。';
 }
@@ -2474,15 +2478,15 @@ function canDrive(m,pos){
 }
 function ramChassis(m,hits,direction,strength){
  if(!hits.length||strength<.13)return 0;
- const time=simulationTime,cut=m.mode===31?1.45:m.mode===30?.85:m.mode===4?.32:m.mode===5?.45:m.mode===6?.43:.49;
+ const time=simulationTime,cut=m.mode===44?2.0:m.mode===31?1.45:m.mode===30?.85:m.mode===4?.32:m.mode===5?.45:m.mode===6?.43:.49;
  const cooldown=m.ramCooldowns||(m.ramCooldowns=new Map());let damage=0;
  for(const h of hits.slice(0,2)){
   if(h.p.broken)continue;
   const incoming=Math.max(0,-direction.dot(h.normal));
   if(incoming<.12||time-(cooldown.get(h.p)??-100)<.19)continue;
   const material=h.p.material==='steel'?.67:h.p.material==='concrete'?.84:1;
-  const power=m.mode===31?2.5*strength*incoming:.45+.50*strength*incoming;
-  const cells=chipAt(h.p,h.point,h.localNormal,cut*material*(.65+.35*strength),(m.mode===31?1.2:(.19+.24*strength))*material,power);
+  const power=m.mode===44?4*strength*incoming:m.mode===31?2.5*strength*incoming:.45+.50*strength*incoming;
+  const cells=chipAt(h.p,h.point,h.localNormal,cut*material*(.65+.35*strength),(m.mode===44?1.5:m.mode===31?1.2:(.19+.24*strength))*material,power);
   if(cells){cooldown.set(h.p,time);damage+=cells;}
  }
  return damage;
@@ -2691,7 +2695,7 @@ function driveScreen(m,drive,dt,brake){
   const turn=THREE.MathUtils.clamp(signedAngle(facing-m.yaw),-dt*3.6,dt*3.6);
   m.yaw+=turn;
   // Driving must not unexpectedly turn the upper arm.
-  m.slew=m.mode===30||m.mode===31?0:signedAngle(m.slew-turn);
+  m.slew=m.mode===30||m.mode===31||m.mode===44?0:signedAngle(m.slew-turn);
  }else m.driveSpeed=0;
  return moved?strength:0;
 }
@@ -2780,7 +2784,7 @@ function updateMachine(dt){
  if(m.sink>0){m.sink+=dt;waterSinkEffect(m.root.position.x,m.root.position.z,m.sink,dt);const drop=dt*(.8+Math.min(2.8,m.sink*1.5));m.root.rotation.z=Math.sin(Math.min(1,m.sink/1.8)*Math.PI*.5)*.17;m.root.position.y-=drop;m.head.position.y-=drop;m.ballPos.y-=drop;if(m.mode===7)positionCable(m,machinePose(m));if(m.sink>2.6){m.sink=0;m.root.rotation.z=0;resetMachinePosition();m.head.position.copy(m.mode===7?m.ballPos:m.lastAnchor);if(m.cable)positionCable(m,m.lastAnchor);saveGame();toast('重機を安全な陸地に戻した')}return;}
  if(waterAt(m.root.position.x,m.root.position.z)){m.sink=.001;waterEntry(m.root.position.x,m.root.position.z);clearSticks();keys={};toast('重機が水没！ 陸地に戻ります');return;}
  const {drive,tool}=machineAxes(),brake=!!keys.b;
- const fixed=m.mode===30||m.mode===31;const power=driveScreen(m,drive,dt,brake),tip=brake||fixed?{x:0,y:0}:tool;
+ const fixed=m.mode===30||m.mode===31||m.mode===44;const power=driveScreen(m,drive,dt,brake),tip=brake||fixed?{x:0,y:0}:tool;
  adjustCrane(m,dt,brake);
  if(!fixed&&!worker.active&&!brake){const turn=craneAxis('slew-left','slew-right','z','x');if(turn)tryArmPose(m,{slew:m.slew+turn*dt*1.45,elev:m.elev,len:m.boomLength});}
  const screen=screenGroundAxes(),anchor=fixed?machinePose(m):moveToolTip(m,tip,dt);
@@ -2916,7 +2920,7 @@ function adaptGraphics(raw){
 function repeatBasicThrow(){
  if(save.tool!==2||pointers.size!==1||changed||wasMultiTouch||machine&&!worker.active||stageTransition)return;
  const p=pointers.values().next().value,now=performance.now();
- if(!p.basicHold||now-downAt<350||now-p.repeatAt<500||(!worker.active&&!held))return;
+ if(!p.basicHold||now-downAt<350||now-p.repeatAt<500)return;
  p.repeatAt=now;p.repeatUsed=true;
  if(worker.active)workerStrike();else throwBomb(p.x,p.y);
 }
