@@ -32,27 +32,63 @@ button:active,button.held{background:#ffba59;color:#182329}
 @media(pointer:coarse),(any-pointer:coarse),(max-width:780px){
   #drive{display:flex}#actions{bottom:calc(74px + env(safe-area-inset-bottom))}#help{display:none}}
 @media(max-height:400px){.panel{padding:5px 8px}h1{margin-bottom:3px}dl{gap:1px 10px}}
+
+#tools{display:flex;gap:6px;margin-top:7px;justify-content:flex-end;pointer-events:auto}
+#tools button{min-height:34px}
+#courseName{display:block;color:#c2cdd3;margin-bottom:7px;font-size:12px}
+#drive button[data-drive="slide"]{min-width:46px}
+body:not(.drift) [data-drive="slide"]{display:none}
+#garage{border:1px solid #ffffff44;border-radius:18px;background:#141e24;color:#fff;width:min(500px,95vw);
+  max-height:95dvh;padding:clamp(14px,3vw,26px);overscroll-behavior:contain;touch-action:pan-y}
+#garage::backdrop{background:#071019bd}
+#garage h2{margin:0;color:#ffba59;font-size:23px}
+#garage form{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:14px}
+#garage label{display:grid;gap:4px;min-width:0;color:#d0dce1}
+#garage select,#garage input{width:100%;min-height:40px;border-radius:7px;border:1px solid #ffffff40;
+  background:#26343c;color:#fff;font:inherit;padding:4px 7px}
+#garage footer{grid-column:1/-1;display:flex;justify-content:flex-end;gap:7px;margin-top:3px}
+#apply{background:#ffba59;color:#20262a;border-color:#ffba59}
+@media(max-width:420px){#drive{gap:5px}#drive div{gap:3px}#drive button{min-width:40px;padding:4px 6px}
+  #tools button{padding:3px 7px}#actions{gap:4px}}
+@media(max-height:470px){#garage form{gap:6px}#garage select,#garage input{min-height:32px}}
 </style>
 </head>
 <body>
 <div id="hud">
   <section class="panel">
     <h1>クォーリー・ラッシュ</h1>
-    <dl><dt>ラップ</dt><dd id="lap">0</dd><dt>タイム</dt><dd id="time">0:00.00</dd>
+    <span id="courseName"></span>
+    <dl><dt>順位</dt><dd id="rank">—</dd><dt>ラップ</dt><dd id="lap">0</dd>
+      <dt>タイム</dt><dd id="time">0:00.00</dd>
       <dt>ベスト</dt><dd id="best">—</dd></dl>
   </section>
+  <div class="dashboard">
   <section class="panel" aria-label="車両状態">
     <strong id="speed">0</strong> km/h
     <div>損傷 <span id="damage">0%</span></div>
     <meter id="meter" min="0" max="1" low=".35" high=".7" optimum="0" value="0" aria-label="損傷"></meter>
   </section>
+    <div id="tools"><button id="mode" title="走り方を切り替え"></button><button id="setup">ガレージ</button></div>
+  </div>
 </div>
 <div id="message" role="status">読み込み中…</div>
 <div id="help">矢印 / WASD で運転　 C 視点　 R 修理・再スタート</div>
+<dialog id="garage" aria-labelledby="garageTitle">
+  <h2 id="garageTitle">ガレージ</h2>
+  <form id="options">
+    <label>コース<select name="track"></select></label>
+    <label>車種<select name="vehicle"></select></label>
+    <label>走り方<select name="mode"><option value="normal">通常</option><option value="drift">ドリフト</option></select></label>
+    <label>対戦<select name="rivals"><option value="on">CPU 5台</option><option value="off">タイムアタック</option></select></label>
+    <label>車体色<input name="paint" type="color"></label>
+    <label>ライン色<input name="accent" type="color"></label>
+    <footer><button type="button" id="cancel">閉じる</button><button id="apply">この設定で走る</button></footer>
+  </form>
+</dialog>
 <div id="actions"><button id="view">視点</button><button id="repair">修理</button></div>
 <div id="drive">
   <div><button data-drive="left" aria-label="左">◀</button><button data-drive="right" aria-label="右">▶</button></div>
-  <div><button data-drive="down">ブレーキ・後退</button><button data-drive="up">加速</button></div>
+  <div><button data-drive="slide">サイド</button><button data-drive="down">ブレーキ</button><button data-drive="up">加速</button></div>
 </div>
 <script type="module">
 const el = id => document.getElementById(id);
@@ -64,19 +100,82 @@ try {
   console.error(error);
 }
 function start(T) {
+  const courses = {
+    quarry:{name:'採石場',width:24,ground:0xb89468,sky:0xb1d9ec,rock:.085,
+      points:[[0,-61],[59,-62],[87,-35],[88,13],[61,48],[18,44],[-15,70],[-66,63],[-89,30],[-74,-10],[-80,-47],[-40,-61]]},
+    coast:{name:'潮風ベイ',width:25,ground:0xd3c394,sky:0x9adfeb,rock:.14,water:true,
+      points:[[-45,-62],[18,-62],[71,-48],[93,-5],[79,39],[35,39],[17,81],[-37,83],[-80,57],[-100,6],[-91,-44]]},
+    mesa:{name:'赤岩メサ',width:26,ground:0xc47e63,sky:0xf6cfad,rock:.035,
+      points:[[-52,-66],[25,-66],[80,-60],[105,-23],[95,30],[52,51],[17,77],[-18,60],[-39,24],[-84,33],[-110,-8],[-98,-49]]},
+    frost:{name:'白嶺スノーパス',width:23,ground:0xc9dce3,sky:0xc3d9ee,rock:.55,trees:true,
+      points:[[-32,-71],[32,-71],[80,-83],[119,-47],[103,0],[57,3],[42,45],[69,88],[14,108],[-55,93],[-90,57],[-81,9],[-107,-35],[-86,-67]]},
+    pine:{name:'霧森リング',width:24,ground:0x7e9066,sky:0xb9d8d6,rock:.23,trees:true,
+      points:[[-32,-61],[36,-61],[80,-43],[92,-4],[66,40],[22,59],[-19,41],[-54,70],[-91,44],[-105,-5],[-82,-51]]},
+    runway:{name:'スカイポート',width:28,ground:0x869592,sky:0xb9cce2,rock:.53,
+      points:[[-56,-48],[28,-48],[109,-48],[136,-11],[120,27],[54,32],[45,76],[-9,87],[-34,52],[-89,49],[-135,12],[-121,-36]]}
+  };
+  const cars = {
+    rally:{name:'フォージ・ラリー',color:'#f16b35',line:'#ffe2a5',w:2.08,l:4.26,h:.75,cabin:.48,mass:930,speed:37,power:16,grip:1},
+    coupe:{name:'セイバー・クーペ',color:'#387de8',line:'#f1f4fb',w:2.05,l:4.47,h:.62,cabin:.39,mass:1010,speed:42,power:17,grip:.91},
+    compact:{name:'ピコ・ハッチ',color:'#e9d94b',line:'#232c3c',w:1.80,l:3.55,h:.72,cabin:.59,mass:790,speed:34,power:17,grip:1.14},
+    muscle:{name:'バイソン V8',color:'#ac3d46',line:'#f6e7cf',w:2.22,l:4.83,h:.79,cabin:.42,mass:1260,speed:43,power:17,grip:.79},
+    truck:{name:'グラベル・ピックアップ',color:'#3a9990',line:'#f6d483',w:2.24,l:4.74,h:.94,cabin:.67,mass:1430,speed:35,power:15,grip:1.07},
+    wedge:{name:'プリズム GT',color:'#914fe2',line:'#8bf0da',w:2.20,l:4.39,h:.58,cabin:.34,mass:1060,speed:45,power:19,grip:.98},
+    buggy:{name:'ダスト・バギー',color:'#e3af58',line:'#242a30',w:1.94,l:3.75,h:.62,cabin:.53,mass:750,speed:37,power:18,grip:.87},
+    touring:{name:'ノルド・ツーリング',color:'#d6e7ee',line:'#213c74',w:2.10,l:4.62,h:.75,cabin:.56,mass:1120,speed:39,power:16,grip:1.12}
+  };
+  const storageKey='quarry-rush-options-v2';
+  const readStorage=key=>{try{return localStorage.getItem(key);}catch{return null;}};
+  const writeStorage=(key,value)=>{try{localStorage.setItem(key,value);}catch{}};
+  const params=new URLSearchParams(location.search);
+  let saved={};
+  try {saved=JSON.parse(readStorage(storageKey))||{};} catch {}
+  const opts={...saved,...Object.fromEntries(params)};
+  const trackId=Object.hasOwn(courses,opts.track)?opts.track:'quarry';
+  const carId=Object.hasOwn(cars,opts.vehicle)?opts.vehicle:'rally';
+  const course=courses[trackId], spec=cars[carId];
+  const mode=opts.mode==='drift'?'drift':'normal', racing=opts.rivals!=='off';
+  const hex=(value,fallback)=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value:fallback;
+  const paintHex=hex(opts.paint,spec.color), accentHex=hex(opts.accent,spec.line);
+  const garage=el('garage'), fields=el('options').elements;
+  for(const [name,choices,value] of [['track',courses,trackId],['vehicle',cars,carId]]) {
+    for(const [id,item] of Object.entries(choices)) fields[name].add(new Option(item.name,id));
+    fields[name].value=value;
+  }
+  fields.mode.value=mode;fields.rivals.value=racing?'on':'off';
+  fields.paint.value=paintHex;fields.accent.value=accentHex;
+  function applyOptions(settings) {
+    writeStorage(storageKey,JSON.stringify(settings));
+    location.search=new URLSearchParams(settings).toString();
+  }
+  function settings(){return Object.fromEntries(new FormData(el('options')));}
+  fields.vehicle.onchange=()=>{
+    const selected=cars[fields.vehicle.value];
+    fields.paint.value=selected.color;fields.accent.value=selected.line;
+  };
+  el('options').onsubmit=e=>{e.preventDefault();applyOptions(settings());};
+  el('cancel').onclick=()=>garage.close();
+  el('setup').onclick=()=>{clearInput();garage.showModal();};
+  el('mode').textContent=mode==='drift'?'ドリフト':'通常';
+  el('mode').onclick=()=>applyOptions({track:trackId,vehicle:carId,mode:mode==='drift'?'normal':'drift',
+    rivals:racing?'on':'off',paint:paintHex,accent:accentHex});
+  if(mode==='drift') document.body.classList.add('drift');
+  el('help').textContent='矢印 / WASD 運転　 C 視点　 R 修理'+(mode==='drift'?'　 Space サイドブレーキ':'');
+  el('courseName').textContent=course.name;
+
   const cfg = {
-    width:12.6, topSpeed:37, acceleration:16, reverseSpeed:9, brake:27,
+    width:course.width, reverseSpeed:9, brake:27,
     grip:7.5, steer:1.85, restitution:.24, friction:.38, barrelMass:54,
-    dentStrength:.020, dentRadius:1.43, maxDent:.54, damageRate:.016,
+    dentStrength:.037, dentRadius:1.62, maxDent:.86, damageRate:.016,
     smokeAt:.37, step:1/60, substeps:3
   };
   const V = (x=0,z=0) => new T.Vector2(x,z);
   const vec3 = (x=0,y=0,z=0) => new T.Vector3(x,y,z);
   const cross = (a,b) => a.x*b.y-a.y*b.x;
   const clamp = T.MathUtils.clamp;
-  const scene = new T.Scene(), sky = 0xb1d9ec;
+  const scene = new T.Scene(), sky = course.sky;
   scene.background = new T.Color(sky);
-  scene.fog = new T.Fog(sky,70,210);
+  scene.fog = new T.Fog(sky,course.trees?55:90,230);
   const camera = new T.PerspectiveCamera(61,1,.12,280);
   const renderer = new T.WebGLRenderer({antialias:true});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
@@ -99,13 +198,11 @@ function start(T) {
   }
   const box = (w,h,d,m,p,x=0,y=0,z=0,s=true) =>
     mesh(new T.BoxGeometry(w,h,d),m,p,x,y,z,s);
-  const ground = mesh(new T.PlaneGeometry(900,900),mat(0xb89468),scene,0,-.04,0,false);
+  const ground = mesh(new T.PlaneGeometry(900,900),mat(course.ground),scene,0,-.04,0,false);
   ground.rotation.x = -Math.PI/2;
   const curve = new T.CatmullRomCurve3(
-    [[0,-44],[46,-44],[65,-23],[62,12],[36,30],[13,26],
-     [-10,48],[-48,43],[-63,20],[-50,-5],[-50,-33],[-29,-44]]
-      .map(([x,z])=>vec3(x,0,z)),true,'centripetal');
-  const N=240, half=cfg.width/2;
+    course.points.map(([x,z])=>vec3(x,0,z)),true,'centripetal');
+  const N=300, half=cfg.width/2;
   const frames = Array.from({length:N},(_,i)=>{
     const p=curve.getPointAt(i/N), d=curve.getTangentAt(i/N);
     return {p:V(p.x,p.z),f:V(d.x,d.z).normalize(),r:V(d.z,-d.x).normalize()};
@@ -128,6 +225,7 @@ function start(T) {
   }
   strip(-half,half,.01,[0x383d41,0x3b4145],9);
   for(const side of [-1,1]) strip(side*(half-.49),side*half,.029,[0xf1e7ca,0xd34b36],2);
+  strip(-.08,.08,.021,[0xffeed0,0x444a4d,0x444a4d],2);
   const wallGrid=new Map(), cell=8;
   const railGeo=new T.BoxGeometry(.45,.83,1);
   const rails=new T.InstancedMesh(railGeo,mat(0xffffff),N*2);
@@ -164,55 +262,109 @@ function start(T) {
 
   let seed=73;
   const rng=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
-  const rocks=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),mat(0xffffff),200);
-  for(let i=0;i<200;i++) {
+  if(course.water) {
+    const water=mesh(new T.CircleGeometry(60,48),mat(0x399da8),scene,148,-.02,55,false);
+    water.rotation.x=-Math.PI/2;
+  }
+  const rockGeo=course.trees?new T.ConeGeometry(1,2,7):new T.IcosahedronGeometry(1,0);
+  const rocks=new T.InstancedMesh(rockGeo,mat(0xffffff),210);
+  for(let i=0;i<rocks.count;i++) {
     let x,z;
     do {x=(rng()-.5)*365;z=(rng()-.5)*330;}
-    while(frames.some(f=>(f.p.x-x)**2+(f.p.y-z)**2<13**2));
-    const s=1+rng()*(Math.hypot(x,z)>85?13:4);
-    dummy.position.set(x,s*.13,z);dummy.rotation.set(.1,rng()*6.28,.1);
-    dummy.scale.set(s*1.4,s*(.4+rng()),s);
+    while(frames.some(f=>(f.p.x-x)**2+(f.p.y-z)**2<(half+10)**2)||
+      (course.water&&Math.hypot(x-148,z-55)<64));
+    const s=1+rng()*(Math.hypot(x,z)>105?13:4);
+    dummy.position.set(x,course.trees?s: s*.13,z);dummy.rotation.set(.1,rng()*6.28,.1);
+    dummy.scale.set(s*(course.trees?.48:1.4),s*(course.trees?1.4:.4+rng()),s*(course.trees?.48:1));
     dummy.updateMatrix();rocks.setMatrixAt(i,dummy.matrix);
-    rocks.setColorAt(i,new T.Color().setHSL(.065+rng()*.04,.31,.33+rng()*.17));
+    rocks.setColorAt(i,new T.Color().setHSL(course.rock+rng()*.04,.31,.33+rng()*.17));
   }
   rocks.receiveShadow=true;scene.add(rocks);
 
-  // 車体のメッシュと衝突用の平面剛体
-  const carModel=new T.Group();scene.add(carModel);
-  const shell=new T.BoxGeometry(2.08,.75,4.26,22,10,36);
-  const verts=shell.attributes.position;
-  for(let i=0;i<verts.count;i++) {
-    const p=vec3().fromBufferAttribute(verts,i);
-    const core=vec3(clamp(p.x,-.88,.88),clamp(p.y,-.22,.22),clamp(p.z,-1.96,1.96));
-    const round=p.sub(core).setLength(.155).add(core);
-    verts.setXYZ(i,round.x,round.y+.72,round.z);
-  }
-  shell.computeVertexNormals();shell.computeBoundingSphere();shell.boundingSphere.radius+=cfg.maxDent;
-  const original=verts.array.slice();
-  const colors=new T.Float32BufferAttribute(new Float32Array(original.length),3);
-  shell.setAttribute('color',colors);
-  const paint=new T.Color(0xf16b35);
-  mesh(shell,new T.MeshStandardMaterial({vertexColors:true,roughness:.44,metalness:.28}),carModel);
-  const glass=mat(0x203946);
-  box(1.55,.48,1.68,glass,carModel,0,1.18,-.22);
-  box(1.51,.11,1.64,orange,carModel,0,1.46,-.28);
-  for(const x of [-.68,.68]) {
-    box(.36,.15,.08,white,carModel,x,.76,2.09);
-    box(.35,.14,.08,mat(0xe32827),carModel,x,.77,-2.09);
-  }
-  const wheels=[];
-  for(const x of [-.99,.99]) for(const z of [-1.29,1.29]) {
-    const hub=new T.Group();hub.position.set(x,.39,z);carModel.add(hub);
-    const tire=mesh(new T.CylinderGeometry(.4,.4,.34,16),dark,hub);
-    tire.rotation.z=Math.PI/2;
-    const rim=mesh(new T.CylinderGeometry(.23,.23,.36,12),white,hub);
-    rim.rotation.z=Math.PI/2;
-    wheels.push({hub,tire,rim,front:z>0});
+  // 共通の車体。プレイヤー車とCPU車は同じ衝突形状を使う。
+  function makeCar(modelSpec,paintColor,accentColor,detailed) {
+    const model=new T.Group();scene.add(model);
+    const {w,l,h,cabin}=modelSpec;
+    const color=mat(paintColor), accentMaterial=mat(accentColor), glass=mat(0x203946);
+    const bodyY=.36+h/2;
+    const geo=new T.BoxGeometry(w,h,l,...(detailed?[24,11,42]:[5,3,9]));
+    const pos=geo.attributes.position, radius=.115;
+    const core=vec3(), p=vec3();
+    for(let i=0;i<pos.count;i++) {
+      p.fromBufferAttribute(pos,i);
+      core.set(clamp(p.x,-w/2+radius,w/2-radius),clamp(p.y,-h/2+radius,h/2-radius),
+        clamp(p.z,-l/2+radius,l/2-radius));
+      p.sub(core).setLength(radius).add(core);
+      pos.setXYZ(i,p.x,p.y+bodyY,p.z);
+    }
+    geo.computeVertexNormals();geo.computeBoundingSphere();geo.boundingSphere.radius+=cfg.maxDent;
+    const shellMaterial=detailed?new T.MeshStandardMaterial({vertexColors:true,roughness:.46,metalness:.21}):color;
+    mesh(geo,shellMaterial,model);
+    const roofLength=l*(modelSpec===cars.truck?.34:modelSpec===cars.touring?.58:.43);
+    const roofZ=l*(modelSpec===cars.truck?.10:-.07);
+    box(w*.75,cabin,roofLength,glass,model,0,.36+h+cabin*.43,roofZ);
+    box(w*.76,.11,roofLength*.91,color,model,0,.36+h+cabin*.94,roofZ);
+    box(w*.19,.115,roofLength*.91,accentMaterial,model,0,.36+h+cabin*.94,roofZ,false);
+    if(!detailed) box(w*.19,.025,l*.97,accentMaterial,model,0,.366+h,0,false);
+    if(modelSpec===cars.truck) {
+      for(const x of [-1,1]) box(.14,.23,l*.31,color,model,x*w*.44,.36+h,l*-.325);
+    }
+    if(modelSpec===cars.wedge||modelSpec===cars.coupe) {
+      for(const x of [-1,1]) box(.09,.19,.13,dark,model,x*w*.3,.43+h,-l*.431);
+      box(w*.91,.09,.37,color,model,0,.54+h,-l*.43);
+    }
+    if(modelSpec===cars.buggy) {
+      for(const x of [-1,1]) box(.08,cabin,.08,dark,model,x*w*.43,.37+h+cabin*.48,roofZ);
+      box(w*.92,.09,.1,accentMaterial,model,0,.36+h+cabin,roofZ);
+    }
+    const anchors=[];
+    function trim(w,h,d,material,x,y,z) {
+      const part=box(w,h,d,material,model,x,y,z);
+      if(!detailed) return;
+      const home=part.position.clone();
+      let closest=0, best=Infinity;
+      for(let i=0;i<pos.count;i++) {
+        const distance=p.fromBufferAttribute(pos,i).distanceToSquared(home);
+        if(distance<best){closest=i;best=distance;}
+      }
+      anchors.push({part,home,index:closest});
+    }
+    for(const side of [-1,1]) {
+      for(const x of [-.32,.32]) trim(w*.22,.125,.065,
+        (side>0?white:mat(0xec3634)).clone(),x*w,bodyY+h*.21,side*l*.499);
+      for(const x of [-.26,.26]) trim(w*.51,.13,.095,dark.clone(),x*w,.48,side*l*.501);
+      for(const z of [-.22,0,.22])
+        trim(.045,.09,l*.2,accentMaterial.clone(),side*w*.499,.36+h*.52,z*l);
+    }
+    const wheelset=[];
+    const tireGeo=new T.CylinderGeometry(.39,.39,.31,detailed?16:10);
+    const rimGeo=new T.CylinderGeometry(.21,.21,.32,detailed?12:8);
+    for(const x of [-.47,.47]) for(const z of [-.31,.31]) {
+      const hub=new T.Group();hub.position.set(x*w,.39,z*l);model.add(hub);
+      const tire=mesh(tireGeo,dark,hub), rim=mesh(rimGeo,white,hub);
+      tire.rotation.z=rim.rotation.z=Math.PI/2;
+      wheelset.push({hub,tire,rim,front:z>0});
+    }
+    const r=w*.49;
+    const b=body(model,modelSpec.mass,modelSpec.mass*(w*w+l*l)/12,r,[-l/2+r,0,l/2-r]);
+    return Object.assign(b,{spec:modelSpec,geo,wheels:wheelset,anchors,spin:0,steering:0});
   }
   function body(model,mass,inertia,r,offsets) {
-    return {model,p:V(),v:V(),angle:0,w:0,im:1/mass,ii:1/inertia,r,offsets};
+    return {model,p:V(),v:V(),angle:0,w:0,im:1/mass,ii:1/inertia,r,offsets,reach:r+Math.max(...offsets)};
   }
-  const car=body(carModel,930,1550,1.025,[-1.09,0,1.09]);
+  const car=makeCar(spec,paintHex,accentHex,true);
+  const shell=car.geo, verts=shell.attributes.position, original=verts.array.slice();
+  const colors=new T.Float32BufferAttribute(new Float32Array(original.length),3);
+  const scars=new Float32Array(verts.count);
+  shell.setAttribute('color',colors);
+  const paint=new T.Color(paintHex), stripe=new T.Color(accentHex), metal=new T.Color(0x282b2d);
+  const color=new T.Color();
+  const cpuColors=['#ebc147','#358cda','#ad5cd4','#69ba84','#d95c63'];
+  const rivals=racing?cpuColors.map((paint,i)=>{
+    const opponent=makeCar(cars[['compact','coupe','rally','touring','muscle'][i]],paint,'#e6ece8',false);
+    return Object.assign(opponent,{lane:[-5.5,4.7,0,-3,3][i],pace:[.91,.95,1,.94,.97][i]});
+  }):[];
+  const drivers=[car,...rivals];
   const barrels=[];
   const drumGeo=new T.CylinderGeometry(.46,.46,.94,14);
   const rimGeo=new T.CylinderGeometry(.478,.478,.08,14);
@@ -225,31 +377,45 @@ function start(T) {
     b.home=edge(frames[26+Math.floor(i/2)*34],(i%2?.9:2.25)*(i%4<2?1:-1));
     barrels.push(b);
   }
-  const bodies=[car,...barrels], fwd=b=>V(Math.cos(b.angle),Math.sin(b.angle));
+  const bodies=[...drivers,...barrels], fwd=b=>V(Math.cos(b.angle),Math.sin(b.angle));
   const circles=b=>{const f=fwd(b);return b.offsets.map(z=>b.p.clone().addScaledVector(f,z));};
-  let damage=0, shake=0, cameraMode=0, spin=0, smokeClock=0;
+  let damage=0, shake=0, cameraMode=0, smokeClock=0;
   function recolor() {
     for(let i=0;i<verts.count;i++) {
       const j=i*3;
-      const depth=Math.hypot(verts.array[j]-original[j],verts.array[j+1]-original[j+1],
-        verts.array[j+2]-original[j+2]);
-      const shade=1-.73*clamp(depth/cfg.maxDent,0,1);
-      colors.setXYZ(i,paint.r*shade,paint.g*shade,paint.b*shade);
+      const depth=Math.hypot(verts.getX(i)-original[j],verts.getY(i)-original[j+1],verts.getZ(i)-original[j+2]);
+      const base=Math.abs(original[j])<spec.w*.105&&original[j+1]>.35+spec.h?stripe:paint;
+      const abrasion=clamp(scars[i]+depth*.9,0,1);
+      color.copy(base).lerp(metal,abrasion*.93).multiplyScalar(1-depth*.45);
+      colors.setXYZ(i,color.r,color.g,color.b);
+    }
+    for(const {part,home,index} of car.anchors) {
+      const j=index*3, dx=verts.getX(index)-original[j], dy=verts.getY(index)-original[j+1];
+      const dz=verts.getZ(index)-original[j+2], bend=Math.hypot(dx,dy,dz);
+      part.position.set(home.x+dx,home.y+dy-bend*.24,home.z+dz);
+      part.rotation.set(dz*.94,dx*.75,dy+dx*.58);
+      part.material.color.copy(part.userData.originalColor??=part.material.color.clone())
+        .lerp(metal,clamp(scars[index]+bend*.65,0,.94));
     }
     verts.needsUpdate=true;colors.needsUpdate=true;shell.computeVertexNormals();
   }
   function dent(point,inward,severity) {
     const f=fwd(car), r=V(f.y,-f.x), relative=point.clone().sub(car.p);
     const x=relative.dot(r), z=relative.dot(f), dx=inward.dot(r), dz=inward.dot(f);
+    const centerY=.38+spec.h*.52;
     for(let i=0;i<verts.count;i++) {
       const j=i*3, ox=original[j], oy=original[j+1], oz=original[j+2];
-      const dist=Math.hypot(ox-x,oy-.71,oz-z);
+      const dist=Math.hypot(ox-x,(oy-centerY)*1.12,oz-z);
       if(dist>=cfg.dentRadius) continue;
-      const fade=(1-dist/cfg.dentRadius)**2;
-      const push=Math.min(.32,severity*cfg.dentStrength)*fade;
+      const fade=(1-dist/cfg.dentRadius)**1.6;
+      const ripple=Math.sin(ox*13+oz*9+oy*15);
+      const push=Math.min(.65,severity*cfg.dentStrength)*fade;
       const ax=verts.getX(i)-ox+dx*push, az=verts.getZ(i)-oz+dz*push;
-      const limit=Math.min(1,cfg.maxDent/Math.max(.0001,Math.hypot(ax,az)));
-      verts.setXYZ(i,ox+ax*limit,oy,oz+az*limit);
+      const ay=verts.getY(i)-oy+(ripple*.22-Math.sign(oy-centerY)*.21)*push;
+      const limit=Math.min(1,cfg.maxDent/Math.max(.0001,Math.hypot(ax,ay,az)));
+      verts.setXYZ(i,ox+ax*limit,oy+ay*limit,oz+az*limit);
+      const scratches=.5+.5*Math.sin((ox*.95+oz*.62+oy*1.8)*61);
+      scars[i]=Math.min(.95,scars[i]+Math.min(.53,severity*.046)*fade*(.48+scratches**4*.9));
     }
     recolor();
   }
@@ -360,7 +526,7 @@ function start(T) {
   }
 
   const keyMap={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',
-    ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
+    ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'slide'};
   const keys=new Set(), fingers=new Map();
   const on=action=>[...keys].some(key=>keyMap[key]===action)||[...fingers.values()].includes(action);
   const steer=()=>Number(on('right'))-Number(on('left'));
@@ -369,6 +535,7 @@ function start(T) {
     document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'));
   }
   window.addEventListener('keydown',e=>{
+    if(garage.open) return;
     if(keyMap[e.code]) {e.preventDefault();keys.add(e.code);}
     if(!e.repeat&&e.code==='KeyC') changeView();
     if(!e.repeat&&e.code==='KeyR') reset();
@@ -385,73 +552,162 @@ function start(T) {
       fingers.delete(e.pointerId);button.classList.toggle('held',on(button.dataset.drive));
     };
   });
-  function changeView(){cameraMode=(cameraMode+1)%3;cameraReady=false;}
+  function changeView(){cameraMode=(cameraMode+1)%4;cameraReady=false;}
   el('view').onclick=changeView;el('repair').onclick=reset;
 
-  const gates=Array.from({length:10},(_,i)=>frames[i*N/10]);
-  const bestKey='quarry-rush-best-v1';
-  let laps, nextGate, running, time, best=Infinity, cameraReady=false, toast=0;
-  try {best=Number(localStorage.getItem(bestKey))||Infinity;} catch {}
+  const gates=Array.from({length:12},(_,i)=>frames[i*N/12]);
+  const lapGoal=3, baseGrip=cfg.grip, startingCell=[[-5,-19],[0,-11],[5,-11],[-5,-11],[0,-19],[5,-19]];
+  const bestKey='quarry-rush-best-v2:'+trackId+':'+carId+':'+mode;
+  let best=Number(readStorage(bestKey))||Infinity, cameraReady=false, toast=0;
+  let phase, countdown, raceTime, finishedCount;
+  function notice(content) {
+    el('message').textContent=content;el('message').hidden=!content;
+  }
   function reset() {
-    clearInput();damage=shake=spin=smokeClock=0;
-    laps=nextGate=time=toast=0;running=false;cameraReady=false;
-    car.p.copy(startFrame.p).addScaledVector(startFrame.f,-5);
-    car.angle=Math.atan2(startFrame.f.y,startFrame.f.x);
+    clearInput();damage=shake=smokeClock=0;
+    phase='ready';countdown=racing?3:0;raceTime=finishedCount=toast=0;cameraReady=false;
+    for(const [i,b] of drivers.entries()) {
+      const [lane,distance]=racing?startingCell[i]:[0,-5];
+      b.p.copy(startFrame.p).addScaledVector(startFrame.f,distance).addScaledVector(startFrame.r,lane);
+      b.angle=Math.atan2(startFrame.f.y,startFrame.f.x);
+      Object.assign(b,{laps:0,nextGate:0,started:false,lapTime:0,finish:0,guide:N-6,
+        score:distance,spin:0,steering:0,stalled:0});
+    }
     for(const b of barrels){b.p.copy(b.home);b.angle=0;}
     for(const b of bodies){b.v.set(0,0);b.w=0;}
     for(const p of particles)p.life=0;
-    verts.array.set(original);recolor();
-    el('message').textContent='加速してスタートラインへ';el('message').hidden=false;
+    verts.array.set(original);scars.fill(0);recolor();
+    notice(racing?'加速ボタンでレース開始':'加速してスタートラインへ');
   }
-  function checkGate(before,dt) {
-    if(running) time+=dt;
-    const gate=gates[nextGate], a=before.clone().sub(gate.p), b=car.p.clone().sub(gate.p);
+  function checkGate(driver,before,dt) {
+    if(driver.finish) return;
+    if(driver.started) driver.lapTime+=dt;
+    const gate=gates[driver.nextGate], a=before.clone().sub(gate.p), b=driver.p.clone().sub(gate.p);
     const u=a.dot(gate.f), v=b.dot(gate.f);
     if(u>=0||v<0) return;
     const hit=a.lerp(b,-u/(v-u));
     if(Math.abs(hit.dot(gate.r))>half) return;
-    if(nextGate===0) {
-      if(running) {
-        const lapTime=time-dt*(1+u/(v-u));
-        laps++;
-        if(lapTime<best) {
+    if(driver.nextGate===0) {
+      const after=dt*(1+u/(v-u));
+      if(driver.started) {
+        const lapTime=driver.lapTime-after;
+        driver.laps++;
+        if(driver===car&&lapTime<best) {
           best=lapTime;
-          try {localStorage.setItem(bestKey,String(best));} catch {}
-          el('message').textContent='ベスト更新 '+format(best);el('message').hidden=false;toast=2.3;
+          writeStorage(bestKey,String(best));
+          notice('ベスト更新 '+format(best));toast=2.3;
         }
-      } else {running=true;el('message').hidden=true;}
-      time=dt*(1+u/(v-u));
+        if(racing&&driver.laps===lapGoal) {
+          driver.finish=++finishedCount;
+          if(driver===car) {
+            phase='finished';toast=0;
+            notice(driver.finish+'位でゴール　'+format(raceTime-after)+'　修理で再レース');
+          }
+          return;
+        }
+      } else {
+        driver.started=true;
+        if(driver===car) notice('');
+      }
+      driver.lapTime=after;
     }
-    nextGate=(nextGate+1)%gates.length;
+    driver.nextGate=(driver.nextGate+1)%gates.length;
+  }
+  function guideIndex(b) {
+    let bestIndex=b.guide, nearest=Infinity;
+    for(let j=-10;j<=10;j++) {
+      const index=(b.guide+j+N)%N, distance=b.p.distanceToSquared(frames[index].p);
+      if(distance<nearest){bestIndex=index;nearest=distance;}
+    }
+    b.guide=bestIndex;
+    return bestIndex;
+  }
+  function raceProgress(b) {
+    const gateDist=N/gates.length;
+    if(!b.started) {
+      b.score=Math.min(0,b.p.clone().sub(startFrame.p).dot(startFrame.f));
+      return;
+    }
+    const confirmed=((b.nextGate+gates.length-1)%gates.length)*gateDist;
+    let fraction=((b.guide-confirmed+N/2+N)%N)-N/2;
+    fraction=clamp(fraction,0,gateDist-.01);
+    b.score=b.laps*N+confirmed+fraction;
+  }
+  function drive(b,dt,steering,throttle,braking,slide,pace) {
+    const f=fwd(b), r=V(f.y,-f.x);
+    let forward=b.v.dot(f), lateral=b.v.dot(r);
+    const damageLevel=b===car?damage:0;
+    const drifting=b===car&&mode==='drift', grip=baseGrip*b.spec.grip*(slide?.19:drifting?.56:1);
+    const limit=b.spec.speed*pace*(1-.52*damageLevel);
+    if(throttle>0) forward+=(forward<-.5?cfg.brake:
+      b.spec.power*(1-.56*damageLevel)*clamp(1-(forward/limit)**4,0,1))*throttle*dt;
+    if(braking>0) forward=Math.max(-cfg.reverseSpeed,forward-(forward>.15?cfg.brake:6)*braking*dt);
+    if(slide&&forward>0) forward*=Math.exp(-.72*dt);
+    forward*=Math.exp(-(.11+.12*damageLevel)*dt);lateral*=Math.exp(-grip*dt);
+    b.v.copy(f).multiplyScalar(forward).addScaledVector(r,lateral);
+    // 世界の XZ 平面ではプラス角が進行方向から見て右へ回る。
+    const turn=steering*cfg.steer*(slide?1.35:drifting?1.13:1)*clamp(forward/6,-.65,1)/
+      (1+Math.abs(forward)*.031);
+    b.w+=(turn-b.w)*(1-Math.exp(-(slide?6:4.8)*dt));
+    b.steering=steering;b.spin+=forward*dt/.39;
+  }
+  function cpuDrive(b,dt) {
+    const i=b.guide, f=fwd(b), speed=b.v.dot(f);
+    const look=Math.floor(clamp(4+Math.max(0,speed)*.15,4,12));
+    const frame=frames[(i+look)%N], future=frames[(i+look+7)%N];
+    const corner=Math.acos(clamp(frames[i].f.dot(future.f),-1,1));
+    const lane=b.lane*(1-.48*clamp(corner,0,1));
+    const waypoint=edge(frame,lane).sub(b.p);
+    const angle=Math.atan2(cross(f,waypoint),f.dot(waypoint));
+    const aimSpeed=(corner>.67?20:corner>.40?24:32)*b.pace;
+    b.stalled=speed<2&&Math.abs(angle)>1.21?b.stalled+dt:Math.max(0,b.stalled-dt*2);
+    // CPU が押し出された場合はハンドルを切ったまま後退して進路を取り直す。
+    if(b.stalled>.7&&b.stalled<1.85) {
+      drive(b,dt,-Math.sign(angle),0,1,false,1);
+      return;
+    }
+    if(b.stalled>=1.85) b.stalled=0;
+    const brake=speed>Math.max(11,aimSpeed-Math.abs(angle)*3);
+    drive(b,dt,clamp(angle*2.4,-1,1),brake?0:1,brake?.62:0,false,1.05*b.pace);
   }
   function step(dt) {
-    const before=car.p.clone(), f=fwd(car), r=V(f.y,-f.x);
-    let forward=car.v.dot(f), lateral=car.v.dot(r);
-    const limit=cfg.topSpeed*(1-.52*damage);
-    if(on('up')) forward+=forward<-.5?cfg.brake*dt:
-      cfg.acceleration*(1-.56*damage)*clamp(1-(forward/limit)**4,0,1)*dt;
-    if(on('down')) forward=Math.max(-cfg.reverseSpeed,forward-(forward>.15?cfg.brake:6)*dt);
-    forward*=Math.exp(-(.11+.12*damage)*dt);lateral*=Math.exp(-cfg.grip*dt);
-    car.v.copy(f).multiplyScalar(forward).addScaledVector(r,lateral);
-    const turn=-steer()*cfg.steer*clamp(forward/6,-.65,1)/(1+Math.abs(forward)*.031);
-    car.w+=(turn-car.w)*(1-Math.exp(-4.8*dt));
+    if(garage.open) return;
+    if(phase==='ready') {
+      if(!racing) phase='running';
+      else if(on('up')) phase='countdown';
+      else return;
+    }
+    if(phase==='countdown') {
+      if(countdown===3||Math.ceil(countdown)!==Math.ceil(countdown-dt)) notice(String(Math.max(1,Math.ceil(countdown-dt))));
+      countdown-=dt;
+      if(countdown>0) return;
+      phase='running';notice('スタート！');toast=.8;
+    }
+    if(racing&&phase==='running') raceTime+=dt;
+    const previous=drivers.map(b=>b.p.clone());
+    drive(car,dt,steer(),Number(on('up')),Number(on('down')),mode==='drift'&&on('slide'),1);
+    for(const b of rivals) cpuDrive(b,dt);
     for(const b of bodies) {
-      if(b!==car){b.v.multiplyScalar(Math.exp(-.9*dt));b.w*=Math.exp(-1.25*dt);}
+      if(!b.spec){b.v.multiplyScalar(Math.exp(-.9*dt));b.w*=Math.exp(-1.25*dt);}
       b.p.addScaledVector(b.v,dt);b.angle+=b.w*dt;
       hitWall(b,circles(b));
     }
     for(let i=0;i<bodies.length;i++) for(let j=i+1;j<bodies.length;j++) {
       const a=bodies[i], b=bodies[j];
-      if(a.p.distanceToSquared(b.p)<9) hitPair(a,b,circles(a),circles(b));
+      const reach=a.reach+b.reach;
+      if(a.p.distanceToSquared(b.p)<reach*reach) hitPair(a,b,circles(a),circles(b));
     }
-    checkGate(before,dt);
-    spin+=forward*dt/.4;
+    for(const [i,b] of drivers.entries()) {
+      checkGate(b,previous[i],dt);
+      guideIndex(b);raceProgress(b);
+    }
     smokeClock-=dt;
     if(damage>=cfg.smokeAt&&smokeClock<=0) {
-      emit(car.p.clone().addScaledVector(f,1.42),1,car.v.x*.24,1.25,car.v.y*.24,1.35,true);
+      const f=fwd(car);
+      emit(car.p.clone().addScaledVector(f,spec.l*.37),1,car.v.x*.24,1.25,car.v.y*.24,1.35,true);
       smokeClock=.18-.11*damage;
     }
-    if(toast>0&&(toast-=dt)<=0) el('message').hidden=true;
+    if(toast>0&&(toast-=dt)<=0) notice('');
   }
   function format(t) {
     if(!Number.isFinite(t)) return '—';
@@ -459,19 +715,20 @@ function start(T) {
     return Math.floor(cs/6000)+':'+String(Math.floor(cs/100)%60).padStart(2,'0')+
       '.'+String(cs%100).padStart(2,'0');
   }
-  const hud={lap:el('lap'),time:el('time'),best:el('best'),speed:el('speed'),damage:el('damage'),meter:el('meter')};
+  const hud={rank:el('rank'),lap:el('lap'),time:el('time'),best:el('best'),speed:el('speed'),damage:el('damage'),meter:el('meter')};
   function draw(dt) {
     for(const b of bodies) {
       b.model.position.set(b.p.x,0,b.p.y);
       b.model.rotation.y=Math.PI/2-b.angle;
     }
-    for(const wheel of wheels) {
-      wheel.hub.rotation.y=wheel.front?steer()*.32:0;
-      wheel.tire.rotation.x=wheel.rim.rotation.x=spin;
+    for(const b of drivers) for(const wheel of b.wheels) {
+      wheel.hub.rotation.y=wheel.front?-b.steering*.32:0;
+      wheel.tire.rotation.x=wheel.rim.rotation.x=b.spin;
     }
     const speed=car.v.length(), f=fwd(car);
-    const [back,height,ahead]=[[8.9,4.1,4.7],[-1.5,1.32,13],[12.8,9,3.8]][cameraMode];
-    const target=vec3(car.p.x-f.x*back,height,car.p.y-f.y*back);
+    const [back,height,ahead,side]=[[8.9,4.1,4.7,0],[-1.5,1.32,13,0],
+      [12.8,9,3.8,0],[-4.4,2.8,0,4.6]][cameraMode];
+    const target=vec3(car.p.x-f.x*back+f.y*side,height,car.p.y-f.y*back-f.x*side);
     const focus=vec3(car.p.x+f.x*ahead,.88,car.p.y+f.y*ahead);
     const blend=1-Math.exp(-dt*8);
     if(cameraReady) camera.position.lerp(target,blend);else camera.position.copy(target);
@@ -483,7 +740,10 @@ function start(T) {
     sun.target.position.set(car.p.x,0,car.p.y);
     sun.position.set(car.p.x-45,73,car.p.y-31);
     effects(dt);
-    hud.lap.textContent=laps;hud.time.textContent=format(time);hud.best.textContent=format(best);
+    const aheadCount=rivals.filter(b=>b.finish||b.score>car.score).length;
+    hud.rank.textContent=racing?(car.finish||aheadCount+1)+' / '+drivers.length:'—';
+    hud.lap.textContent=racing?car.laps+' / '+lapGoal:car.laps;
+    hud.time.textContent=format(racing?raceTime:car.lapTime);hud.best.textContent=format(best);
     hud.speed.textContent=Math.round(speed*3.6);hud.damage.textContent=Math.round(damage*100)+'%';
     hud.meter.value=damage;
     renderer.render(scene,camera);
