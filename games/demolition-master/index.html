@@ -119,7 +119,7 @@ const MACHINE_EXTRA={
 const handTool=id=>HAND_TOOLS[id]||null,bombTool=id=>BOMB_TOOLS[id]||null,machineTool=id=>(id>=4&&id<=7)||(id>=26&&id<=43);
 let adminMode=false,adminBackup=null;
 const stockOf=id=>Math.max(0,Math.floor(Number(save.stock?.[id])||0));
-const gateOf=id=>handTool(id)?.gate??bombTool(id)?.gate??({26:8,27:15,28:23,29:30,30:18,31:24}[id]??MACHINE_EXTRA[id]?.gate??0);
+const gateOf=id=>({0:0,1:0,4:0,32:0,5:2,7:3,6:4,26:5,33:5,30:6,29:7,31:8,27:8,28:9,34:10,35:11,36:12,37:13,38:14,39:15,40:16,41:19,42:20,43:24}[id]??Math.floor((handTool(id)?.gate??bombTool(id)?.gate??0)*.5));
 let toolCategory='all';
 const $=id=>document.getElementById(id);const view=$('view');
 const demoTutor=window.WorkshopTutorial?.register({id:"demolition-master",title:"はじめての解体",mount:"#demolition-tutorial",steps:[
@@ -178,9 +178,10 @@ function updateDemoBeacon(rect,now){
 }
 
 let save;try{save=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
-const initialSave=()=>({money:250,exp:0,level:0,unlocked:0,owned:[0],stock:{},tool:0,site:null,cleared:[],streak:0,bestStreak:0});
+const initialSave=()=>({money:10000,exp:0,level:0,unlocked:0,owned:[0,1,4,32],stock:{},tool:4,site:null,cleared:[],streak:0,bestStreak:0,starterBalance:2});
 if(!save||typeof save!=='object')save=initialSave();
 if(!Array.isArray(save.owned))save.owned=[0];
+if(save.starterBalance!==2){save.owned=[...new Set([...save.owned,0,1,4,32])];save.money=Math.max(0,Number(save.money)||0)+10000;save.starterBalance=2;}
 if(!Array.isArray(save.cleared))save.cleared=[];
 if(!save.stock||typeof save.stock!=='object')save.stock={};
 if(!Number.isInteger(save.tool)||!TOOLS[save.tool])save.tool=0;
@@ -370,7 +371,7 @@ function startPractice(){
  practiceReturn={save,stage,site:realStageLoaded?captureSite():save.site, cameraState, targetText:$('target').textContent, shadow:[light.shadow.camera.left,light.shadow.camera.right,light.shadow.camera.top,light.shadow.camera.bottom]};
  resetInputState();
  disposeSite();
- save=initialSave();save.money=0;
+ save=initialSave();save.money=0;save.owned=[0];save.tool=0;
  document.documentElement.setAttribute('data-demolition-practice','');
  const add=(type,x,y,z,w,h,d,color)=>{
   const p=part(type,x,y,z,w,h,d,'wood',0);
@@ -1435,6 +1436,7 @@ function selectTool(i){
  if(practiceReturn||!TOOLS[i]||!ownsTool(i))return false;
  
  if(handTool(i))worker.handTool=i;
+ if(machineTool(i)&&worker.active)setWorkerMode(false);
  save.tool=i;held=false;refreshTools();updateHud();
  const hand=handTool(i),bomb=bombTool(i);
  if(hand)$('target').textContent=(hand.hold?'長押しで連続解体：':'タップして解体：')+hand.desc;
@@ -2723,7 +2725,7 @@ function advanceIfClean(){
  if(!finished){
    finished=true;
    const alreadyCleared=(save.cleared||[]).includes(stage);
-   const bonus=alreadyCleared?0:Math.round(450*(stage+1)*(1+Math.min(.5,(save.streak||0)*.025)));
+   const bonus=alreadyCleared?0:Math.round((stage<10?6500+stage*1200:stage<25?18000+(stage-10)*1300:37500+(stage-25)*600)*(1+Math.min(.5,(save.streak||0)*.025)));
    save.money+=bonus;save.exp+=bonus;
    save.cleared=[...new Set([...(save.cleared||[]),stage])].slice(-500);
    save.streak=(save.streak||0)+(alreadyCleared?0:1);save.bestStreak=Math.max(save.bestStreak||0,save.streak);
@@ -2744,7 +2746,7 @@ function recycleSite(){
   demoTutor?.signal('practice-clean');return;
  }
  if(!rubble.length&&!fineDustCount){toast('回収するがれきがない');advanceIfClean();return}
- const value=Math.round(fineDustValue+rubble.reduce((s,r)=>s+r.mass*(r.material==='steel'?23:r.material==='wood'?12:r.material==='glass'?9:8),0));
+ const value=Math.round((fineDustValue+rubble.reduce((s,r)=>s+r.mass*debrisPrice(r.material),0))*(practiceReturn?1:stage<10?3:stage<25?2:1.5));
  clearDebris();
  rubble=[];fineDustCount=0;fineDustValue=0;save.money+=value;earned+=value;save.exp+=Math.round(value/4);
  updateHud();saveGame();
