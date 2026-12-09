@@ -1100,7 +1100,7 @@ function physicalGraph(parts,gap=CONTACT_GAP){
   for(const n of regions){
    n.edges=[];n.depth=Infinity;nodes.push(n);const candidates=new Set();
    visit(n.box,k=>{for(const q of cells.get(k)||[])candidates.add(q)});
-   for(const q of candidates){if(q.p!==p&&regionsTouch(n,q,gap)){n.edges.push(q);q.edges.push(n)}}
+   for(const q of candidates){if(q.p!==p&&!!q.p.scenery===!!p.scenery&&regionsTouch(n,q,gap)){n.edges.push(q);q.edges.push(n)}}
    visit(n.box,k=>{let bucket=cells.get(k);if(!bucket)cells.set(k,bucket=[]);bucket.push(n)});
   }
  }
@@ -1219,7 +1219,7 @@ function splitMotionBodies(){
   const remaining=new Set(survivors),groups=[];
   while(remaining.size){
    const first=remaining.values().next().value,g=[first];remaining.delete(first);
-   for(let j=0;j<g.length;j++)for(const q of [...remaining])if(partsTouch(g[j],q)){remaining.delete(q);g.push(q)}
+   for(let j=0;j<g.length;j++)for(const q of [...remaining])if(!!g[j].scenery===!!q.scenery&&partsTouch(g[j],q)){remaining.delete(q);g.push(q)}
    groups.push(g);
   }
   if(groups.length===1&&survivors.length===b.parts.length)continue;
@@ -1308,6 +1308,7 @@ function overlapDepth(a,b){
 }
 function actualRestContact(body,p,q){
  if(p.broken||p.body!==body||q?.broken||q?.body===body)return false;
+ if(q?.scenery&&!p.scenery)return false;
  if(!q){for(const a of partRegions(p))for(const b of a.boxes)if(Math.abs(b.box.min.y-fallingTerrainSupport(b.box))<=.04)return true;return false}
  if(q.body&&!q.body.resting||!q.body&&!q.supported)return false;
  for(const a of partRegions(p))for(const b of partRegions(q)){
@@ -1373,6 +1374,8 @@ function updateFalling(dt){
     const crossed=horiz&&before.min.y>=other.max.y-.025&&after.min.y<=other.max.y&&after.max.y>=other.min.y;
     if(!crossed&&current<=Math.max(.035,prior+.012))continue;
     if(!partsTouch(p,q,.09))continue;
+    // Landscaping can be crushed by falling structural pieces, never hold them up.
+    if(q.scenery&&!p.scenery){fracture(q,.8,32);supportDirty=true;continue;}
     const strength=crossed?1+current:current;
     if(strength>score){score=strength;contact={p:q,vertical:crossed,lift:crossed?Math.max(0,other.max.y-after.min.y):0}}
    }
