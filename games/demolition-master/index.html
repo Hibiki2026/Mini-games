@@ -1183,7 +1183,37 @@ function assignContactLinks(graph){
  }
 }
 function liveLinks(p){return (p.physicalLinks||p.links).filter(q=>!q.broken&&q.supported&&!q.forceLoose&&(!q.falling||q.body?.resting))}
-function supportsBalanced(p,live){return true}
+function supportsBalanced(p,live){
+ const box=worldBox(p),spanX=box.max.x-box.min.x,spanZ=box.max.z-box.min.z;
+ if(Math.min(spanX,spanZ)<2||p.physicalDepth===0)return true;
+ const supports=live.filter(q=>!q.scenery).map(q=>worldBox(q)).filter(b=>b.min.y<box.min.y-.08&&b.max.y>=box.min.y-.22);
+ if(!supports.length)return true;
+ const area=supports.reduce((n,b)=>n+Math.max(0,Math.min(box.max.x,b.max.x)-Math.max(box.min.x,b.min.x))*Math.max(0,Math.min(box.max.z,b.max.z)-Math.max(box.min.z,b.min.z)),0);
+ const x0=Math.min(...supports.map(b=>b.min.x)),x1=Math.max(...supports.map(b=>b.max.x)),z0=Math.min(...supports.map(b=>b.min.z)),z1=Math.max(...supports.map(b=>b.max.z));
+ const c=p.mesh.position;
+ return area>=spanX*spanZ*.22||(supports.length>=3&&c.x>=x0-.12&&c.x<=x1+.12&&c.z>=z0-.12&&c.z<=z1+.12&&(x1-x0)>=spanX*.32&&(z1-z0)>=spanZ*.32);
+}
+function checkSparseBuildingBases(graph){
+ const seen=new Set();
+ for(const p of graph.byPart.keys()){
+  if(p.scenery||p.broken||p.falling||seen.has(p))continue;
+  const group=[p];seen.add(p);
+  for(let i=0;i<group.length;i++)for(const q of group[i].physicalNeighbors||[])if(!q.scenery&&!q.broken&&!q.falling&&!seen.has(q)){seen.add(q);group.push(q)}
+  if(group.length<12)continue;
+  const bounds=new THREE.Box3(),center=new THREE.Vector3();let mass=0;
+  for(const q of group){bounds.union(worldBox(q));center.addScaledVector(q.mesh.position,q.mass);mass+=q.mass}
+  if(mass<=0||bounds.max.y-bounds.min.y<2.5)continue;
+  center.divideScalar(mass);
+  const base=group.filter(q=>q.physicalDepth===0);
+  if(!base.length||base.length>2||!base.every(q=>q.type==='pillar'))continue;
+  const footprint=new THREE.Box3();for(const q of base)footprint.union(worldBox(q));
+  const width=bounds.max.x-bounds.min.x,depth=bounds.max.z-bounds.min.z;
+  if(width<2.5||depth<2.5)continue;
+  const narrow=(footprint.max.x-footprint.min.x)<width*.40||(footprint.max.z-footprint.min.z)<depth*.40;
+  const outside=center.x<footprint.min.x-.15||center.x>footprint.max.x+.15||center.z<footprint.min.z-.15||center.z>footprint.max.z+.15;
+  if(narrow||outside)for(const q of base){q.forceLoose=true;q.supported=false;pending.add(q);}
+ }
+}
 function calculateLoads(initial=false){
  const parts=elements.filter(p=>!p.broken&&p.supported&&(!p.falling||p.body?.resting));
  for(const p of elements)p.load=0;
@@ -1248,7 +1278,7 @@ function recompute(){
   for(let j=0;j<g.length;j++)for(const q of g[j].physicalNeighbors||[])if(loose.delete(q))g.push(q);
   createBody(g);
  }
- calculateLoads();checkRestingSupports();
+ calculateLoads();checkSparseBuildingBases(graph);checkRestingSupports();
 }
 let stressElapsed=0,stressedCount=0;
 function updateStructuralStress(dt){
@@ -1260,14 +1290,14 @@ function updateStructuralStress(dt){
   const capacity=Math.max(.025,p.capacity*(.60+.40*fraction));
   const overload=Math.max(0,p.load/capacity-1);
   const links=liveLinks(p);
-  const unbalanced=!!p.isFrameDeck&&!supportsBalanced(p,links);
+  const unbalanced=(p.isFrameDeck||p.type==='floor')&&!supportsBalanced(p,links);
   if(overload>.04||unbalanced){
    stressed++;
    // Incremental damage instead of an automatic whole-building collapse.
    p.strain=Math.min(2,p.strain+step*(Math.min(1.5,overload)*.38+(unbalanced?.23:0)));
    p.hp-=p.max*step*(Math.min(1.6,overload)*.075+(unbalanced?.045:0));
    if(p.hp<=0)pending.add(p);
-   else if(p.isFrameDeck&&p.strain>1.25)releasePart(p);
+   else if(unbalanced&&p.strain>.55)releasePart(p);
   }else p.strain=Math.max(0,p.strain-step*.20);
  }
  if(stressed!==stressedCount){stressedCount=stressed;hudDirty=true}
@@ -1321,7 +1351,15 @@ function actualRestContact(body,p,q){
  }
  return false;
 }
-function validRest(body){return body.contacts.some(({p,q})=>actualRestContact(body,p,q))}
+function validRest(body){
+ const contacts=body.contacts.filter(({p,q})=>actualRestContact(body,p,q));
+ if(!contacts.length)return false;
+ const supports=contacts.map(({p,q})=>{const b=worldBox(p);if(q)b.intersect(worldBox(q).expandByScalar(.05));return b;}).filter(b=>!b.isEmpty());
+ if(!supports.length)return false;
+ const footprint=new THREE.Box3();for(const b of supports)footprint.union(b);
+ const c=new THREE.Vector3();let mass=0;for(const p of body.parts)if(!p.broken){c.addScaledVector(p.mesh.position,p.mass);mass+=p.mass}if(mass<=0)return false;c.divideScalar(mass);
+ return c.x>=footprint.min.x-.18&&c.x<=footprint.max.x+.18&&c.z>=footprint.min.z-.18&&c.z<=footprint.max.z+.18;
+}
 function checkRestingSupports(){
  // Resting bodies cannot support themselves through a circular chain.
  const grounded=new Set(),dependents=new Map(),queue=[];
@@ -1413,7 +1451,7 @@ function updateFalling(dt){
    body.v.x*=.58;body.v.z*=.58;body.omega*=.47;
    const stable=contacts.every(k=>!k.q?.body||k.q.body.resting);
    body.quiet=stable&&largestSpeed<1.7&&Math.abs(body.omega)<.25?body.quiet+1:0;
-   if(body.quiet>=2){body.resting=true;body.contacts=contacts;if(validRest(body)){body.v.set(0,0,0);body.omega=0}else wakeBody(body)}
+   if(body.quiet>=2){body.resting=true;body.contacts=contacts;if(validRest(body)){body.v.set(0,0,0);body.omega=0}else{wakeBody(body);const pivot=new THREE.Vector3();for(const k of contacts)pivot.add(k.q?k.q.mesh.position:k.p.mesh.position);pivot.divideScalar(contacts.length);const lever=body.center.clone().sub(pivot);lever.y=0;if(lever.lengthSq()>.01){body.axis.set(lever.z,0,-lever.x).normalize();body.omega=Math.max(.65,body.omega);body.v.addScaledVector(lever.normalize(),.18);}}}
   }else if(side){
    // Rewind the angular step on an obstructed side; allow the piece to slide down.
    const inv=rotation.clone().invert();
