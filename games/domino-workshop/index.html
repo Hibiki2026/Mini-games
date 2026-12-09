@@ -40,10 +40,10 @@ select{background:transparent;border:0;padding:3px 0}button[aria-pressed=true]:n
 <script type="module">
 const CONFIG = Object.freeze({
   colors: {coral:0xd76d57, amber:0xeeb051, jade:0x82aa82, teal:0x4b8582, ink:0x314548, ivory:0xffedc9},
-  domino: {width:.32, height:.74, depth:.135, spacing:.296, turnSpacing:.215, max:300},
+  domino: {width:.32, height:.74, depth:.135, spacing:.296, turnSpacing:.215},
   physics: {gravity:-12, friction:.48, restitution:.06, step:1/120, stall:.76, tipVelocity:5.1, pushTorque:.48, contactTorque:.31, rescueTorque:1.2},
   table: {width:22, depth:17},
-  stroke: {pointGap:.073, maxPoints:1400, maxLength:102, minLength:.40},
+  stroke: {pointGap:.073, minLength:.40},
   crossing: {angle:.30, pathSeparation:1.12, mergeRadius:.62, clearance:.86},
   toolPower: {marbleMass:.64, cargoMass:.54, releaseSpeed:3.9, retrySpeed:5.8, armReach:.37, retryReach:.46},
   gadgets: {min:12, max:20, clearance:.84, widthScale:1.48, heightScale:1.83, weights:{jump:1, marble:1, seesaw:1, fork:1, helix:1, belt:1, wheel:1, confetti:1}},
@@ -272,10 +272,12 @@ function createWorkshop(T, C) {
   const items=[], machines=[], debris=[], kicks=[];
   const signals = new Map(), transfers = new Map(), toolHits = new Map();
   const camFollow = v();
-  let phase='idle', drawn=null, raw=[], drawLength=0, drawId=null, previewDirty=false;
+  let phase='idle', drawn=null, raw=[], drawId=null, previewDirty=false;
   let started=0, accumulator=0, sim=0, tipped=0, lastTip=0, latest=null, spotlight=null, finalTime=0, cameraTouched=false;
-  let assisted=0, capped=false, speed=1, following=false;
-  let railLimit=false;
+  let assisted=0, speed=1, following=false;
+  const previewTail=new T.Group();
+  let previewStart=0;
+  const pathSection=128;
   const impacts = new Set();
   const pathMat=new T.MeshBasicMaterial({color:0x407c72,transparent:true,opacity:.23,depthWrite:false});
   const previewOuter=new T.MeshBasicMaterial({color:0xffe3ac,transparent:true,opacity:.43,depthWrite:false});
@@ -285,6 +287,7 @@ function createWorkshop(T, C) {
   function tube(parent,points,radius,material,segments=points.length) {
     if(points.length<2)return;
     const path = new T.CatmullRomCurve3(points,false,'centripetal');
+    path.arcLengthDivisions=Math.max(200,points.length*3);
     const mesh=new T.Mesh(new T.TubeGeometry(path,Math.max(2,segments),radius,6,false),material);
     mesh.userData.disposable=true;
     parent.add(mesh);
@@ -293,17 +296,32 @@ function createWorkshop(T, C) {
     group.traverse(object => {if(object.userData.disposable)object.geometry.dispose();});
     group.clear();
   }
-  function updatePreview() {
+  function clearPreview() {
+    clearGroup(previewTail);
     clearGroup(preview);
-    if(raw.length)disc(preview,previewInner,raw[0].x,.035,raw[0].z,.105,.029);
-    if(raw.length<2)return;
-    const points=raw.map(p=>v(p.x,.031,p.z));
-    tube(preview,points,.067,previewOuter,Math.min(900,points.length*2));
-    tube(preview,points,.024,previewInner,Math.min(900,points.length*2));
+    previewStart=0;
+  }
+  function drawPreviewSection(parent,section) {
+    const points=section.map(p=>v(p.x,.031,p.z));
+    tube(parent,points,.067,previewOuter,points.length*2);
+    tube(parent,points,.024,previewInner,points.length*2);
+  }
+  function updatePreview() {
+    if(!raw.length)return;
+    if(!previewTail.parent) {
+      preview.add(previewTail);
+      disc(preview,previewInner,raw[0].x,.035,raw[0].z,.105,.029);
+    }
+    while(raw.length>previewStart+pathSection+1) {
+      drawPreviewSection(preview,raw.slice(previewStart,previewStart+pathSection+1));
+      previewStart+=pathSection;
+    }
+    clearGroup(previewTail);
+    drawPreviewSection(previewTail,raw.slice(previewStart));
   }
   function samplePath(path) {
     const curve = new T.CatmullRomCurve3(path,false,'centripetal');
-    curve.arcLengthDivisions=Math.min(5000,Math.max(240,path.length*6));
+    curve.arcLengthDivisions=Math.max(240,path.length*6);
     const length=curve.getLength();
     const points=curve.getSpacedPoints(Math.ceil(length/.090));
     const arc=[0];
@@ -322,9 +340,25 @@ function createWorkshop(T, C) {
   const cross2=(a,b)=>a.x*b.z-a.z*b.x;
   function findCrossings(track) {
     const {points,arc,total}=track, found=[];
+    const bins=new Map();
+    const cells=points.slice(1).map((b,i)=>{
+      const a=points[i], keys=[];
+      const cell=.36, margin=1e-6;
+      for(let x=Math.floor((Math.min(a.x,b.x)-margin)/cell);x<=Math.floor((Math.max(a.x,b.x)+margin)/cell);x++) {
+        for(let z=Math.floor((Math.min(a.z,b.z)-margin)/cell);z<=Math.floor((Math.max(a.z,b.z)+margin)/cell);z++) {
+          const key=x+','+z;
+          if(!bins.has(key))bins.set(key,[]);
+          bins.get(key).push(i);
+          keys.push(key);
+        }
+      }
+      return keys;
+    });
     for(let i=0;i<points.length-3;i++) {
       const a=points[i], b=points[i+1], dx=b.x-a.x, dz=b.z-a.z;
-      for(let j=i+3;j<points.length-1;j++) {
+      const candidates=new Set();
+      for(const key of cells[i])for(const j of bins.get(key))if(j>=i+3)candidates.add(j);
+      for(const j of [...candidates].sort((a,b)=>a-b)) {
         if(arc[j]-arc[i]<crossing.pathSeparation)continue;
         const c=points[j],d=points[j+1];
         if(Math.min(a.x,b.x)>Math.max(c.x,d.x)+1e-6||Math.max(a.x,b.x)<Math.min(c.x,d.x)-1e-6||
@@ -347,7 +381,7 @@ function createWorkshop(T, C) {
   function sortedPositions(track) {
     const positions=[];
     let s=0, previous=null;
-    while(s<=track.total && positions.length<D.max) {
+    while(s<=track.total) {
       const dir=track.tangentAt(s),p=track.pointAt(s);
       const rotation=Math.atan2(dir.x,dir.z);
       positions.push({s,p,rotation,dir});
@@ -355,7 +389,6 @@ function createWorkshop(T, C) {
       s+=lerp(D.spacing,D.turnSpacing,clamp(turn*3,0,1));
       previous=dir;
     }
-    capped=s<=track.total || railLimit;
     return positions;
   }
 
@@ -623,14 +656,17 @@ function createWorkshop(T, C) {
       }
     }
     const route=track.points.slice(0,Math.ceil(items.at(-1).s/track.total*(track.points.length-1))+1);
-    tube(field,route.map(point=>v(point.x,.009,point.z)),.026,pathMat,Math.min(900,route.length));
+    for(let i=0;i<route.length-1;i+=pathSection) {
+      const points=route.slice(i,i+pathSection+1).map(point=>v(point.x,.009,point.z));
+      tube(field,points,.026,pathMat);
+    }
     disc(field,teal,items[0].p.x,.011,items[0].p.z,.24,.017);
     const finish=items.at(-1).p;
     const goal=torus(field,gold,finish.x,.021,finish.z,.25,.025);goal.rotation.x=PI/2;
     setCounts();
     phase='placing';started=0;
     byId('replay').disabled=false;
-    show('ドミノを並べています',capped?'ドミノは最大300個。描いた線の途中まで並べるよ。':'');
+    show('ドミノを並べています');
   }
   function setCounts() {
     byId('count').textContent=items.length;
@@ -641,7 +677,7 @@ function createWorkshop(T, C) {
     for(const constraint of [...world.constraints])world.removeConstraint(constraint);
     for(const body of [...world.bodies])if(body!==ground && body!==hingeBase)world.removeBody(body);
     items.length=0;machines.length=0;debris.length=0;kicks.length=0;signals.clear();impacts.clear();transfers.clear();toolHits.clear();
-    clearGroup(field);clearGroup(preview);
+    clearGroup(field);clearPreview();
     phase='idle';accumulator=0;sim=0;lastTip=0;tipped=0;latest=null;spotlight=null;assisted=0;following=false;
     lamp.color.copy(daylight);
     setCounts();
@@ -934,7 +970,7 @@ function createWorkshop(T, C) {
     const frame=dt*speed;
     if(phase==='placing') {
       started+=frame;
-      const stagger=lerp(.28,.92,items.length/D.max);
+      const stagger=Math.min(.92,.28+items.length*.0021);
       items.forEach((item,i)=>{
         const local=(started-i/Math.max(1,items.length-1)*stagger)/.36;
         if(local<0)return;
@@ -973,19 +1009,15 @@ function createWorkshop(T, C) {
   }
 
   function clearStroke() {
-    drawId=null;raw=[];drawLength=0;railLimit=false;previewDirty=false;
-    clearGroup(preview);
+    drawId=null;raw=[];previewDirty=false;
+    clearPreview();
   }
   function addPoint(x,y,finishing=false) {
     const p=tracePoint(x,y,true);
     if(!p)return;
     const distance=p.distanceTo(raw.at(-1));
-    if(railLimit || distance<(finishing?.009:stroke.pointGap))return;
-    const lengthLeft=stroke.maxLength-drawLength;
-    if(distance>lengthLeft)p.lerp(raw.at(-1),1-lengthLeft/distance);
+    if(distance<(finishing?.009:stroke.pointGap))return;
     raw.push(p);
-    drawLength+=Math.min(lengthLeft,distance);
-    if(drawLength>=stroke.maxLength-1e-5||raw.length>=stroke.maxPoints)railLimit=true;
     previewDirty=true;
   }
   function canDraw(){return phase==='idle'||phase==='finished';}
@@ -1049,15 +1081,13 @@ function createWorkshop(T, C) {
     pointers.delete(event.pointerId);
     if(event.pointerId!==drawId)return;
     if(!cancelled)addPoint(event.clientX,event.clientY,true);
-    const path=raw,limited=railLimit;
+    const path=raw;
     clearStroke();
     if(cancelled) {show('床に一筆書きしてみよう','指を離すと倒れはじめるよ。');return;}
     if(path.length<2 || path.every(p=>p.distanceToSquared(path[0])<.014) && path.length<4) {
       show('もう少し長く描いてね','床に指を置いて、そのまま線を伸ばそう。');return;
     }
-    railLimit=limited;
     setup(path);
-    railLimit=false;
   }
   canvas.addEventListener('pointerup',event=>endPointer(event,false));
   canvas.addEventListener('pointercancel',event=>endPointer(event,true));
