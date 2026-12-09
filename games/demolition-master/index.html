@@ -454,6 +454,7 @@ function clearDebris(){
  settledVisuals=[];aggregateVisuals.clear();pileChangedKeys.clear();exactByKey.clear();allPilesDirty=true;lastPileRender=-100;for(const m of materials){movingBatches[m].count=0;settledBatches[m].count=0;}
 }
 function debrisFloor(x,z){return waterAt(x,z)?-3:terrainFloor(x,z)}
+function fallingTerrainSupport(box){const corners=[[box.min.x,box.min.z],[box.min.x,box.max.z],[box.max.x,box.min.z],[box.max.x,box.max.z]];return corners.every(([x,z])=>waterAt(x,z))?-3:terrainSupport(box)}
 function pileKey(pos,material,color){
  const limit=siteRadius*.75+28;
  const x=Math.round(THREE.MathUtils.clamp(pos.x,siteCenter.x-limit,siteCenter.x+limit)/PILE_CELL);
@@ -508,6 +509,7 @@ function restoreSettled(items){
  for(const a of items.slice(0,MAX_SETTLED_EXACT)){
   if(!Array.isArray(a)||a.length<12||!a.slice(0,12).every(Number.isFinite)||!materials[a[10]]||a.slice(3,6).some(n=>n<=0||n>.4))continue;
   const v={p:a.slice(0,3),s:a.slice(3,6),q:a.slice(6,10),material:materials[a[10]],color:a[11],mass:a[12],grains:a[13]};
+  if(waterAt(v.p[0],v.p[2])&&v.p[1]>-2.5)v.p[1]=-3+v.s[1]*.5;
   const key=settledKey(v);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(v);
  }
  for(const [key,records] of groups){
@@ -542,7 +544,7 @@ function restoreSettled(items){
 function restorePiles(items,oldSize){
  if(!Array.isArray(items))return;
  for(const a of items)if(Array.isArray(a)&&a.length>=6&&materials[a[2]]&&a[4]>0&&a[5]>0){
-  deposit(new THREE.Vector3(a[0]*PILE_CELL,0,a[1]*PILE_CELL),materials[a[2]],a[3],a[4],oldSize===GRAIN_SIZE?a[5]:Math.max(1,Math.round(a[4]/MAT[materials[a[2]]].weight/GRAIN_VOLUME)),0,Number.isFinite(a[6])?a[6]:0);
+  deposit(new THREE.Vector3(a[0]*PILE_CELL,0,a[1]*PILE_CELL),materials[a[2]],a[3],a[4],oldSize===GRAIN_SIZE?a[5]:Math.max(1,Math.round(a[4]/MAT[materials[a[2]]].weight/GRAIN_VOLUME)),0,waterAt(a[0]*PILE_CELL,a[1]*PILE_CELL)?-3:Number.isFinite(a[6])?a[6]:0);
  }
 }
 function restoreDebris(a,oldSize){
@@ -782,11 +784,11 @@ function syncAggregateVisuals(){
   for(let i=0;i<count;i++){
    const theta=rand()*Math.PI*2,d=Math.sqrt(rand())*reach;
    let x=p.x*PILE_CELL+Math.cos(theta)*d,z=p.z*PILE_CELL+Math.sin(theta)*d;
-   if(excavation&&p.floor<0){x=THREE.MathUtils.clamp(x,excavation.minX+.035,excavation.maxX-.035);z=THREE.MathUtils.clamp(z,excavation.minZ+.035,excavation.maxZ-.035)}else if(inPit(x,z)){const q=excavation;const edges=[[Math.abs(x-q.minX),'x',q.minX-.05],[Math.abs(x-q.maxX),'x',q.maxX+.05],[Math.abs(z-q.minZ),'z',q.minZ-.05],[Math.abs(z-q.maxZ),'z',q.maxZ+.05]].sort((a,b)=>a[0]-b[0]);if(edges[0][1]==='x')x=edges[0][2];else z=edges[0][2]}
+   if(excavation&&p.floor<0&&!waterAt(p.x*PILE_CELL,p.z*PILE_CELL)){x=THREE.MathUtils.clamp(x,excavation.minX+.035,excavation.maxX-.035);z=THREE.MathUtils.clamp(z,excavation.minZ+.035,excavation.maxZ-.035)}else if(inPit(x,z)){const q=excavation;const edges=[[Math.abs(x-q.minX),'x',q.minX-.05],[Math.abs(x-q.maxX),'x',q.maxX+.05],[Math.abs(z-q.minZ),'z',q.minZ-.05],[Math.abs(z-q.maxZ),'z',q.maxZ+.05]].sort((a,b)=>a[0]-b[0]);if(edges[0][1]==='x')x=edges[0][2];else z=edges[0][2]}
    const sx=unit*(.76+rand()*.5),sy=unit*(p.material==='glass'?.35+rand()*.2:.58+rand()*.5),sz=unit*(.80+rand()*.48);
    fragmentTransform.scale.set(sx,sy,sz);fragmentTransform.rotation.set((rand()-.5)*.9,rand()*Math.PI*2,(rand()-.5)*.9);
    const half=fragmentHalfHeight(fragmentTransform,p.material),k=Math.floor(x/.16)+','+Math.floor(z/.16);
-   let h=terrainFloor(x,z);
+   let h=debrisFloor(x,z);
    // Stacked display shards only rest on overlapping footprints of other shards.
    for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)for(const q of heights.get((Math.floor(x/.16)+dx)+','+(Math.floor(z/.16)+dz))||[]){
     if(Math.hypot(x-q.x,z-q.z)<Math.min(unit,q.unit)*.45)h=Math.max(h,q.top);
@@ -881,6 +883,7 @@ function updateRubble(dt){
   if(sparse&&(j+frame)%2)continue;
   const step=sparse?Math.min(.066,dt*2):dt;
   let half=fragmentHalfHeight(m,r.material),bottom=m.position.y-half;
+  if(r.sleep>12&&waterAt(m.position.x,m.position.z)&&bottom> -2.95){r.sleep=0;r.rest=0;r.v.y=-.2;}
   if(r.sleep>12){
    const terrain=debrisFloor(m.position.x,m.position.z);if(bottom<=terrain+.025){m.position.y=terrain+half;continue}
    let supported=false;
@@ -1305,7 +1308,7 @@ function overlapDepth(a,b){
 }
 function actualRestContact(body,p,q){
  if(p.broken||p.body!==body||q?.broken||q?.body===body)return false;
- if(!q){for(const a of partRegions(p))for(const b of a.boxes)if(Math.abs(b.box.min.y-terrainSupport(b.box))<=.04)return true;return false}
+ if(!q){for(const a of partRegions(p))for(const b of a.boxes)if(Math.abs(b.box.min.y-fallingTerrainSupport(b.box))<=.04)return true;return false}
  if(q.body&&!q.body.resting||!q.body&&!q.supported)return false;
  for(const a of partRegions(p))for(const b of partRegions(q)){
   if(a.box.min.y>b.box.max.y+.045||a.box.max.y<b.box.max.y-.045)continue;
@@ -1349,7 +1352,7 @@ function updateFalling(dt){
    if(validRest(body))continue;
    wakeBody(body);
   }
-  body.v.y=Math.max(-36,body.v.y-15*dt);
+  if(waterAt(body.center.x,body.center.z)&&body.center.y<.1){body.v.multiplyScalar(Math.exp(-2.5*dt));body.v.y=Math.max(-3,body.v.y-5*dt);body.omega*=Math.exp(-dt*2);}else body.v.y=Math.max(-36,body.v.y-15*dt);
   const delta=body.v.clone().multiplyScalar(dt),rotation=new THREE.Quaternion().setFromAxisAngle(body.axis,body.omega*dt);
   const beforeCenter=body.center.clone();body.center.add(delta);
   const hits=[];
@@ -1358,7 +1361,8 @@ function updateFalling(dt){
    p.mesh.position.sub(beforeCenter).applyQuaternion(rotation).add(body.center);p.mesh.quaternion.premultiply(rotation);
    const after=worldBox(p);
    let contact=null,score=0;
-   const floor=terrainSupport(after);
+   const floor=fallingTerrainSupport(after);
+   if(floor<-.1&&waterAt(p.mesh.position.x,p.mesh.position.z)&&before.min.y>.02&&after.min.y<=.02){spawnDust(p.mesh.position.x,.12,p.mesh.position.z,5,0xbcebf4);body.v.multiplyScalar(.55);body.omega*=.6;}
    if(after.min.y<floor&&after.min.y<=before.min.y+.002){contact={ground:true,vertical:true,lift:floor-after.min.y};score=1+contact.lift}
    const sweep=before.clone().union(after);
    for(const rec of query(sweep)){
