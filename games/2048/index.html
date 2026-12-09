@@ -312,7 +312,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 </div>
 <div data-mini-ai class="section" id="autoPanel">
   <h2>🤖 天才AI 自動プレイ</h2>
-  <p>天才AIが複数のWorkerで候補を並列比較し、最大7手の全候補先読み（時間内に完了した深さ）で、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。16以上の最大タイルから角を守ります。安全な手の中では角を維持するか角に戻すことを優先し、その後で土台方向や評価値を比較します。大きな数字を土台側に、小さな数字を反対側に集める蛇行配置を優先します。上下左右の回転・反転形を自動比較して土台を選び、各探索内ではその向きを固定します。土台から離れる方向は原則として他の安全な手がない場合だけ許可します。手持ちの大きな数字を角から順番に並べ、土台の隙間を埋めることを重視します。実際の手だけでなく先読み中も土台を守り、安全な固定手がある場合は崩す手を候補から外します。次のランダム出現とその次の手も確認し、合体や詰み回避が必要なときだけ保護を緩和します。4つの角を利用できます。合体・詰み回避に必要な手は選択できます。AIのアニメーションは探索やセーブと独立して動き、次の手を待たせません。連続で手が進む場合は最新盤面を優先します。探索精度と保存処理は変更せず、採用できる手と出現結果が安定したかを確認します。迷う場面では1段階ずつ深読みし、安定した時点で次の手へ進みます。爆速は通常2〜3手先、密集・高タイルの難しい盤面は4手先を目安に全候補を比較します。詰みや土台崩壊の危険・再探索時だけ最大5手先まで追加で読み、単なる候補の拮抗では長考しません。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。AI専用の先読みでは、出現する2・4の全候補を比較し、1手戻れることを前提に将来の最良の出現結果まで評価します。比較が完了した探索結果を実際の手に利用します。見た目のためだけに表示済みの手を戻さず、候補が尽きた場合だけ近い履歴から再探索します。詰み・同じ盤面の繰り返し・点数が伸びない状態では、今回のプレイで最大タイルが端や角にあった盤面を優先して再探索します。読み込んだ盤面を過去の最高得点で勝手に置き換えません。AIの再試行は手動プレイとは異なります。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
+  <p>天才AIが複数のWorkerで候補を並列比較し、最大7手の全候補先読み（時間内に完了した深さ）で、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。16以上の最大タイルから角を守ります。安全な手の中では角を維持するか角に戻すことを優先し、その後で土台方向や評価値を比較します。大きな数字を土台側に、小さな数字を反対側に集める蛇行配置を優先します。上下左右の回転・反転形を自動比較して土台を選び、各探索内ではその向きを固定します。土台から離れる方向は原則として他の安全な手がない場合だけ許可します。手持ちの大きな数字を角から順番に並べ、土台の隙間を埋めることを重視します。実際の手だけでなく先読み中も土台を守り、安全な固定手がある場合は崩す手を候補から外します。次のランダム出現とその次の手も確認し、合体や詰み回避が必要なときだけ保護を緩和します。4つの角を利用できます。合体・詰み回避に必要な手は選択できます。AIのアニメーションは探索やセーブと独立して動き、次の手を待たせません。連続で手が進む場合は最新盤面を優先します。探索精度と保存処理は変更せず、採用できる手と出現結果が安定したかを確認します。迷う場面では1段階ずつ深読みし、安定した時点で次の手へ進みます。爆速は通常2〜3手先、密集・高タイルの難しい盤面は4手先を目安に全候補を比較します。詰みや土台崩壊の危険・再探索時だけ最大5手先まで追加で読み、単なる候補の拮抗では長考しません。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。AI専用の先読みでは、出現する2・4の全候補を比較し、1手戻れることを前提に将来の最良の出現結果まで評価します。比較が完了した探索結果を実際の手に利用します。見た目のためだけに表示済みの手を戻さず、候補が尽きた場合だけ近い履歴から再探索します。詰み、または未探索の合法的な出現結果がなくなったときだけ、今回のプレイで最大タイルが端や角にあった盤面を優先して再探索します。点数が伸びないこと、同じ盤面の再調査、探索エラーだけでは巻き戻しません。読み込んだ盤面を過去の最高得点で勝手に置き換えません。AIの再試行は手動プレイとは異なります。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
   <div class="auto-controls">
     <button id="autoStart" onclick="startAuto()">▶ 自動プレイ開始</button>
     <button id="autoStop" class="secondary" onclick="stopAuto('手動で停止しました。')" disabled>■ ストップ</button>
@@ -3118,14 +3118,28 @@ async function autoStep(){
   const epoch=autoSearch.epoch();
   let retryDelay=0;
   try{
-    if(auto.edgeIdle>=AUTO_EDGE_IDLE_LIMIT||auto.stalled>=AUTO_RETRY_INTERVAL){restartExploration();return;}
+    if(auto.edgeIdle>=AUTO_EDGE_IDLE_LIMIT||auto.stalled>=AUTO_RETRY_INTERVAL){
+      const current=takeSnapshot();
+      if(!freshRecoveryBoard(current)){
+        if(playableSnapshot(current))rememberExhaustedBoard(current.grid);
+        restartExploration();return;
+      }
+      // Still an actual, untried legal continuation: do not rewind just
+      // because the historical high score has not been overtaken.
+      auto.edgeIdle=0;auto.stalled=0;
+    }
     if(over||!hasLegalMove(grid)){recoverAuto();if(auto.blocked)return;}
     let frame=auto.pending;
     auto.pending=null;
     if(!frame){
       const state=takeSnapshot();
       if(auto.exhaustedBoards.has(geniusEngine.loopBoardKey(state.grid))){restartExploration();return;}
-      if(repeatedEdgeBoard(state)&&restartFromEdge())return;
+      // A repeat may be an intentional backtrack with untried outcomes or
+      // a retry after a worker error. Only exhausted repeats require recovery.
+      if(repeatedEdgeBoard(state)&&!freshRecoveryBoard(state)){
+        rememberExhaustedBoard(state.grid);
+        restartExploration();return;
+      }
       el('autoThinking').textContent='AI：最善手を探索中…';
       const result=await autoSearch.search(state.grid);
       if(!auto.running||autoSearch.epoch()!==epoch||!result)return;
@@ -3138,7 +3152,15 @@ async function autoStep(){
         if(different.length)choices=different;
         auto.undoAvoid=null;
       }
-      if(!choices.length){recoverAuto();return;}
+      if(!choices.length){
+        if(!freshRecoveryBoard(state)){
+          rememberExhaustedBoard(state.grid);
+          recoverAuto();return;
+        }
+        // An incomplete/invalid search result is not a reason to restore
+        // an older playable board. Re-run search on this exact state.
+        throw Error('No admissible search result for a playable board');
+      }
       if(auto.rotation&&choices.length>1){
         const bestValue=result.values?.[result.directions.indexOf(choices[0])];
         const eligible=Number.isFinite(bestValue)?choices.filter(d=>{
@@ -3190,18 +3212,36 @@ async function autoStep(){
       el('autoThinking').textContent='AI：最善手を探索中…';
       return;
     }
+    if(!moved&&playableSnapshot(takeSnapshot())&&sameFormationSnapshot(frame.state,takeSnapshot())){
+      // The rejected move did not change the board. Its outcome is already
+      // recorded in frame.tried; compare a different one on the same board.
+      auto.pending=frame;
+      el('autoThinking').textContent='AI：別の候補を比較中…';
+      return;
+    }
     if(moved){auto.moves++;trackEdgeMove(takeSnapshot());}
     if(moved&&!over&&hasLegalMove(grid))checkpointAuto();
-    else recoverAuto();
+    else if(!freshRecoveryBoard(takeSnapshot()))recoverAuto();
     auto.errors=0;
     autoStatus('自動プレイ中：'+score.toLocaleString()+' 点 ／ '+auto.moves.toLocaleString()+' 手');
   }catch(error){
     if(!auto.running||autoSearch.epoch()!==epoch)return;
     auto.errors++;
-    try{restartExploration();}catch(recoveryError){}
+    auto.pending=null;
+    // Worker, UI and save errors are not game-over conditions. Keep the
+    // current board whenever it has a legal, untried continuation.
+    let retained=false;
+    try{
+      const current=takeSnapshot();
+      retained=freshRecoveryBoard(current);
+      if(!retained){
+        if(playableSnapshot(current))rememberExhaustedBoard(current.grid);
+        restartExploration();
+      }
+    }catch(recoveryError){}
     if(auto.blocked)return;
     retryDelay=Math.min(10000,250*Math.pow(2,Math.min(auto.errors,6)));
-    autoStatus('エラーから自動復旧・再試行中（'+auto.errors+' 回）');
+    autoStatus((retained?'現在の盤面を維持して再試行中（':'エラーから自動復旧・再試行中（')+auto.errors+' 回）');
   }finally{
     if(auto.running&&!auto.paused&&autoSearch.epoch()===epoch)scheduleAuto(retryDelay);
   }
