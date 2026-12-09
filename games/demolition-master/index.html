@@ -1989,6 +1989,7 @@ function updateBlastEffects(dt){
    if(fx.life<=0){
     removeBombMesh(fx.mesh);blastEffects.splice(i,1);
     const point=fx.destination;
+    if(!fx.targetPart||fx.targetPart.broken)continue;
     explosionVisual(point,4,3);
     const nearby=elements.filter(p=>!p.broken&&worldBox(p).distanceToPoint(point)<3).sort((a,b)=>a.mesh.position.distanceToSquared(point)-b.mesh.position.distanceToSquared(point));
     if(fx.targetPart&&!fx.targetPart.broken)fracture(fx.targetPart,.65,24);
@@ -2024,6 +2025,7 @@ function updateBombs(dt){
   const hit=ray.intersectObjects(targets,false)[0];b.mesh.position.add(delta);
   b.mesh.rotation.x+=dt*7;b.mesh.rotation.z+=dt*4;
   const groundLevel=terrainFloor(b.mesh.position.x,b.mesh.position.z),ground=b.mesh.position.y<=groundLevel+.19;
+  if(b.ttl<=0&&!hit&&!ground&&!b.sticky){projectiles.splice(i,1);removeBombMesh(b.mesh);continue;}
   if(hit||ground||b.ttl<=0){
    const target=hit?.object?.userData?.part||null,pos=hit?hit.point.clone():b.mesh.position.clone();
    if(ground&&!hit)pos.y=groundLevel+.18;projectiles.splice(i,1);
@@ -2249,7 +2251,7 @@ function releaseStick(name,id=null){
  const pad=$(name+'-stick');pad.classList.remove('is-active');
  if(previous!==null&&pad.hasPointerCapture?.(previous))pad.releasePointerCapture(previous);
 }
-function clearSticks(){tankHold=null;releaseStick('drive');releaseStick('tool');releaseStick('walk');clearCraneControls();stopWorkerAction()}
+function clearSticks(){tankHold=null;tankSpaceHeld=false;releaseStick('drive');releaseStick('tool');releaseStick('walk');clearCraneControls();stopWorkerAction()}
 function bindStick(name){
  const s=sticks[name],pad=$(name+'-stick');
  function move(e){
@@ -2841,7 +2843,7 @@ function updateMachine(dt){
  const m=machine;if(!m||dt<=0)return;
  if(m.sink>0){m.sink+=dt;waterSinkEffect(m.root.position.x,m.root.position.z,m.sink,dt);const drop=dt*(.8+Math.min(2.8,m.sink*1.5));m.root.rotation.z=Math.sin(Math.min(1,m.sink/1.8)*Math.PI*.5)*.17;m.root.position.y-=drop;m.head.position.y-=drop;m.ballPos.y-=drop;if(m.mode===7)positionCable(m,machinePose(m));if(m.sink>2.6){m.sink=0;m.root.rotation.z=0;resetMachinePosition();m.head.position.copy(m.mode===7?m.ballPos:m.lastAnchor);if(m.cable)positionCable(m,m.lastAnchor);saveGame();toast('重機を安全な陸地に戻した')}return;}
  if(waterAt(m.root.position.x,m.root.position.z)){m.sink=.001;waterEntry(m.root.position.x,m.root.position.z);clearSticks();keys={};toast('重機が水没！ 陸地に戻ります');return;}
- if(m.mode===44&&m.pulsePod){m.pulsePod.position.z=THREE.MathUtils.lerp(m.pulsePod.position.z,.15,Math.min(1,dt*8));const b=$('tank-pulse');const wait=Math.max(0,1.5-(simulationTime-(m.lastPulse??-100)));b.disabled=false;b.textContent=wait>0?'充填中 '+wait.toFixed(1)+'秒':'💥 発射（長押し・Space）';if(!worker.active&&!document.hidden&&!document.querySelector('dialog[open]')&&(tankHold!==null||keys[' ']))tankArcadePulse();}
+ if(m.mode===44&&m.pulsePod){m.pulsePod.position.z=THREE.MathUtils.lerp(m.pulsePod.position.z,.15,Math.min(1,dt*8));const b=$('tank-pulse');const wait=Math.max(0,1.5-(simulationTime-(m.lastPulse??-100)));b.disabled=false;b.textContent=wait>0?'充填中 '+wait.toFixed(1)+'秒':'💥 発射（長押し・Space）';if(!worker.active&&!document.hidden&&!document.querySelector('dialog[open]')&&(tankHold!==null||tankSpaceHeld))tankArcadePulse();}
  const {drive,tool}=machineAxes(),brake=!!keys.b;
  const fixed=m.mode===30||m.mode===31||m.mode===44;const power=driveScreen(m,drive,dt,brake),tip=brake||fixed?{x:0,y:0}:tool;
  adjustCrane(m,dt,brake);
@@ -2890,12 +2892,13 @@ function tankArcadePulse(){
  // Visual-only flight for the existing fictional demolition ability.
  blastEffects.push({kind:'tankOrb',mesh,origin:origin.clone(),destination:point,targetPart,life:.65,max:.65,radius:1});
 }
-let tankHold=null;
+let tankHold=null,tankSpaceHeld=false;
 const tankButton=$('tank-pulse');
 tankButton.addEventListener('pointerdown',e=>{if(e.button!==0||tankHold!==null)return;e.preventDefault();tankHold=e.pointerId;tankButton.setPointerCapture(e.pointerId);tankArcadePulse();focusGame()});
 for(const type of ['pointerup','pointercancel','lostpointercapture'])tankButton.addEventListener(type,e=>{if(tankHold===e.pointerId)tankHold=null});
 tankButton.onclick=e=>{if(e.detail===0)tankArcadePulse()};
-window.addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat||document.hidden||worker.active||machine?.mode!==44)return;const el=document.activeElement;if(el?.matches('input,textarea,select,[contenteditable=true]')||document.querySelector('dialog[open]'))return;e.preventDefault();tankArcadePulse();});
+window.addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat||document.hidden||worker.active||machine?.mode!==44)return;const el=document.activeElement;if(el?.matches('input,textarea,select,[contenteditable=true]')||document.querySelector('dialog[open]'))return;e.preventDefault();tankSpaceHeld=true;tankArcadePulse();});
+window.addEventListener('keyup',e=>{if(e.code==='Space')tankSpaceHeld=false});
 function focusGame(){if(document.hidden)return;const el=document.activeElement;if(el&&(/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)||el.isContentEditable))return;renderer.domElement.focus({preventScroll:true});}
 function resetInputState(){clearSticks();keys={};held=false;holding=0;drag=false;changed=false;pointers.clear();if(machine){machine.driveSpeed=0;machine.driveHeading=null;}}
 window.addEventListener('blur',resetInputState);
