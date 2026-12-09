@@ -1498,7 +1498,7 @@ function selectTool(i){
  save.tool=i;held=false;refreshTools();updateHud();
  const hand=handTool(i),bomb=bombTool(i);
  if(hand)$('target').textContent=(hand.hold?'長押しで連続解体：':'タップして解体：')+hand.desc;
- else if(bomb)$('target').textContent=(bomb.single?(adminMode?'無制限 ｜ ':'使い切り・残り '+stockOf(i)+' 個 ｜ '):'')+bomb.desc;
+ else if(bomb)$('target').textContent=(i===2?'タップで投げる・長押しで連投 ｜ ':'')+(bomb.single?(adminMode?'無制限 ｜ ':'使い切り・残り '+stockOf(i)+' 個 ｜ '):'')+bomb.desc;
  else $('target').textContent='左レバーで車体移動・体当たり、右レバーで先端を操作';
  if(worker.active)updateWorkerUI();saveGame();return true;
 }
@@ -2103,7 +2103,7 @@ function processTouchGesture(){
 }
 renderer.domElement.addEventListener('pointerdown',e=>{
  e.preventDefault();focusGame();renderer.domElement.setPointerCapture(e.pointerId);
- pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,touch:e.pointerType==='touch'||e.pointerType==='pen'});
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,repeatUsed:false,repeatAt:0,basicHold:e.button===0&&save.tool===2,touch:e.pointerType==='touch'||e.pointerType==='pen'});
  if(pointers.size>=2){
   wasMultiTouch=true;held=false;selected=null;changed=true;
   const pair=touchPair();lastTouch=pair?{...pair,mode:null,switchCount:0}:null;return;
@@ -2136,10 +2136,10 @@ renderer.domElement.addEventListener('pointermove',e=>{
 });
 function endPointer(e){
  const orig=pointers.get(e.pointerId);
- if(worker.active&&orig&&e.type==='pointerup'&&pointers.size===1&&!changed&&!wasMultiTouch)workerStrike();
+ if(worker.active&&orig&&!orig.repeatUsed&&e.type==='pointerup'&&pointers.size===1&&!changed&&!wasMultiTouch)workerStrike();
  if(orig&&e.type==='pointerup'&&pointers.size===1&&!changed&&!wasMultiTouch&&held){
   if(handTool(save.tool))strikeAt(e.clientX,e.clientY);
-  else if(bombTool(save.tool))throwBomb(e.clientX,e.clientY);
+  else if(bombTool(save.tool)&&!orig.repeatUsed)throwBomb(e.clientX,e.clientY);
  }
  pointers.delete(e.pointerId);
  if(pointers.size===2){const pair=touchPair();lastTouch={...pair,mode:null,switchCount:0}}
@@ -2908,7 +2908,14 @@ function adaptGraphics(raw){
  else if(fps>48){if(++perfFast>=4){next=Math.min(maxPixelRatio,old+.1);perfFast=0}}else perfFast=0;
  if(Math.abs(next-old)>.01)renderer.setPixelRatio(next);
 }
-function tick(){requestAnimationFrame(tick);syncPractice();const raw=clock.getDelta();adaptGraphics(raw);let dt=Math.min(.05,raw);frame++;processTouchGesture();if(held&&pointers.size===1&&performance.now()-downAt>160&&handTool(save.tool)?.hold)hit(selected,dt);updateMachine(dt);updateBombs(dt);updateSpecialJobs();updateBlastEffects(dt);
+function repeatBasicThrow(){
+ if(save.tool!==2||pointers.size!==1||changed||wasMultiTouch||machine&&!worker.active||stageTransition)return;
+ const p=pointers.values().next().value,now=performance.now();
+ if(!p.basicHold||now-downAt<350||now-p.repeatAt<500||(!worker.active&&!held))return;
+ p.repeatAt=now;p.repeatUsed=true;
+ if(worker.active)workerStrike();else throwBomb(p.x,p.y);
+}
+function tick(){requestAnimationFrame(tick);syncPractice();const raw=clock.getDelta();adaptGraphics(raw);let dt=Math.min(.05,raw);frame++;processTouchGesture();repeatBasicThrow();if(held&&pointers.size===1&&performance.now()-downAt>160&&handTool(save.tool)?.hold)hit(selected,dt);updateMachine(dt);updateBombs(dt);updateSpecialJobs();updateBlastEffects(dt);
 if(frame%120===0)supportDirty=true;if(supportDirty)recompute();updateStructuralStress(dt);if(frame%6===0){if(pending.size){let batch=[...pending].slice(0,24);batch.forEach(p=>{pending.delete(p);fracture(p,1.3)});recompute()}if(removed===total&&(rubble.length||fineDustCount)&&performance.now()-lastWarn>7000){lastWarn=performance.now();toast('⚠️ 破壊100%！ がれきを回収してね')}if(removed===total&&!rubble.length&&!fineDustCount)advanceIfClean()}
 updateFalling(dt);
 if(supportDirty)recompute();
@@ -3154,6 +3161,7 @@ function updateWorker(dt){
   const swing=moved&&worker.grounded?Math.sin(worker.walkPhase)*.48:0;
   for(let j=0;j<2;j++){worker.legs[j].rotation.x=swing*(j?1:-1);worker.arms[j].rotation.x=-swing*(j?1:-1)}
  }
+ if((worker.action||keys.e)&&save.tool===2&&simulationTime-worker.lastAction>=.5)workerStrike();
  if(worker.action&&!bombTool(save.tool)&&handTool(worker.handTool)?.hold)workerStrike();
  if(frame%4===0){updateWalkDoors();$('worker-reticle').classList.toggle('ready',!!workerAim());$('worker-board').hidden=!machine||worker.pos.distanceTo(machine.root.position)>3.7||Math.abs(worker.pos.y-machine.root.position.y)>.75}
 }
