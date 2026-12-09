@@ -1964,6 +1964,20 @@ function explodeAt(position,radius=2.35,power=1){
 function updateBlastEffects(dt){
  for(let i=blastEffects.length-1;i>=0;i--){
   const fx=blastEffects[i];fx.life-=dt;
+  if(fx.kind==='tankOrb'){
+   const t=Math.min(1,1-Math.max(0,fx.life)/fx.max);
+   fx.mesh.position.copy(fx.origin).lerp(fx.destination,t);
+   fx.mesh.scale.setScalar(1+.15*Math.sin(t*Math.PI));
+   if(fx.life<=0){
+    scene.remove(fx.mesh);fx.mesh.geometry.dispose();fx.mesh.material.dispose();blastEffects.splice(i,1);
+    const point=fx.destination;
+    explosionVisual(point,4,3);
+    const nearby=elements.filter(p=>!p.broken&&worldBox(p).distanceToPoint(point)<3).sort((a,b)=>a.mesh.position.distanceToSquared(point)-b.mesh.position.distanceToSquared(point));
+    for(const p of nearby.slice(0,5))fracture(p,.65,24);
+    supportDirty=true;hudDirty=true;saveGame();
+   }
+   continue;
+  }
   if(fx.life<=0){scene.remove(fx.mesh);fx.mesh.geometry.dispose();fx.mesh.material.dispose();blastEffects.splice(i,1);continue}
   if(fx.life>fx.max)continue;
   const t=1-fx.life/fx.max,fade=1-t;
@@ -2320,7 +2334,7 @@ function newMachine(mode){
  if(style==='tank'){block(root,0,.94,0,2.1*scale,.48,2.9*scale,0x414b38);block(upper,0,.68,0,1.65*scale,.62,1.65*scale,paint);for(const side of [-1,1]){block(root,side*1.02*scale,.83,0,.22,.52,2.9*scale,paint);block(upper,side*.68*scale,.88,-.48,.30,.28,.72,0x303b30);}block(upper,0,1.57,-.66,.55,.10,.52,0x384332,machineCylinder);}
  if(style==='tank'){
   const pod=new THREE.Group();pod.position.set(.88*scale,1.62,.15);upper.add(pod);m.pulsePod=pod;
-  block(pod,0,0,0,.74,.57,1.38,0x394737);block(pod,0,.06,.06,.64,.46,1.4,0x71805a);
+  block(pod,0,0,0,.84,.66,1.38,0x394737);block(pod,0,.06,.06,.74,.53,1.4,0x71805a);block(pod,0,.36,-.16,.72,.10,.85,0x303b30);for(const side of [-1,1]){block(pod,side*.43,.02,0,.08,.42,1.12,0x4d5d46);for(let j=0;j<4;j++)block(pod,side*.48,.04,-.39+j*.24,.035,.20,.08,0x98ad86);}
   for(const x of [-.19,.19])for(const y of [-.10,.13]){block(pod,x,y,.77,.15,.15,.09,0x202a31);block(pod,x,y,.825,.10,.10,.025,0x79d8ef);}
   block(pod,0,-.32,0,.36,.18,.62,0x303b30);m.pulseOrigin=new THREE.Object3D();m.pulseOrigin.position.set(0,.04,.88);pod.add(m.pulseOrigin);
  }
@@ -2847,13 +2861,11 @@ function tankArcadePulse(){
  m.lastPulse=simulationTime;
  machinePose(m);const origin=m.pulseOrigin?m.pulseOrigin.getWorldPosition(new THREE.Vector3()):m.tip.getWorldPosition(new THREE.Vector3()),direction=new THREE.Vector3(Math.sin(m.yaw),0,Math.cos(m.yaw));
  const point=origin.clone().addScaledVector(direction,3);
- explosionVisual(origin,1.8,2);
  if(m.pulsePod)m.pulsePod.position.z=.04;
- // A fictional, short-range demolition ability; no physical weapon simulation.
- explosionVisual(point,4,3);
- const nearby=elements.filter(p=>!p.broken&&worldBox(p).distanceToPoint(point)<3).sort((a,b)=>a.mesh.position.distanceToSquared(point)-b.mesh.position.distanceToSquared(point));
- for(const p of nearby.slice(0,5))fracture(p,.65,24);
- supportDirty=true;hudDirty=true;saveGame();
+ const mesh=new THREE.Mesh(new THREE.SphereGeometry(.18,12,8),new THREE.MeshBasicMaterial({color:0x8deeff,transparent:true,opacity:.95}));
+ mesh.position.copy(origin);scene.add(mesh);
+ // Visual-only flight for the existing fictional demolition ability.
+ blastEffects.push({kind:'tankOrb',mesh,origin:origin.clone(),destination:point,life:.65,max:.65,radius:1});
 }
 $('tank-pulse').onclick=()=>{tankArcadePulse();focusGame()};
 window.addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat||document.hidden||worker.active||machine?.mode!==44)return;const el=document.activeElement;if(el?.matches('input,textarea,select,[contenteditable=true]')||document.querySelector('dialog[open]'))return;e.preventDefault();tankArcadePulse();});
