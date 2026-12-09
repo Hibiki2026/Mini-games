@@ -78,7 +78,7 @@ function createGameFrame(game,hidden=false){
   const frame=document.createElement('iframe');
   frame.dataset.gameId=game.id;
   frame.title=game.name;
-  frame.src=game.src||'games/'+game.id+'/index.html'+(game.id==='tetris'?'?v=versus1':'');
+  frame.src=game.src||'games/'+game.id+'/index.html'+(game.id==='tetris'?'?v=versus2':'');
   frame.allow='fullscreen; autoplay';
   frame.setAttribute('allowfullscreen','');
   frame.hidden=hidden;

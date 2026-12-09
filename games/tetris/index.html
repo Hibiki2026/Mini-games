@@ -73,6 +73,8 @@ body.battle-mode[data-mini-layout=tetris] #boardWrap,#cpuWrap{width:100%;margin:
 #cpuWrap{border:2px solid #a891ff;background:#080d1c;overflow:hidden;border-radius:8px}
 .board-column{min-width:0}
 .battle-label{padding:3px 0 6px;font-size:clamp(10px,2.8vw,14px);color:#d0d8ff;overflow-wrap:anywhere}
+.battle-next{display:inline-flex;gap:1px;vertical-align:middle;margin-left:2px}
+.next-block{width:clamp(4px,1.3vw,9px);height:clamp(4px,1.3vw,9px);border-radius:2px}
 #battleStatus{color:#ffe1a3;font-weight:700;margin:5px auto;min-height:1.5em;font-size:14px}
 body.battle-mode #mobileControls{grid-template-columns:repeat(5,minmax(0,1fr))}
 #game:focus-visible{outline:2px solid #c7bcff;outline-offset:-2px}
@@ -125,7 +127,7 @@ body.battle-mode #overlay button{font-size:clamp(11px,2.7vw,16px);padding:8px}
  <p id="battleStatus" aria-live="polite" hidden></p>
  <div id="fields">
   <div class="board-column">
-   <div id="playerBattleLabel" class="battle-label" hidden>あなた · おじゃま <b id="playerGarbage">0</b></div>
+   <div id="playerBattleLabel" class="battle-label" hidden>あなた · おじゃま <b id="playerGarbage">0</b><br>次 <span id="playerNext" class="battle-next"></span></div>
  <div id="boardWrap">
   <canvas id="game" width="300" height="600" tabindex="0" aria-label="テトリスの盤面"></canvas>
   <div id="overlay" class="show">
@@ -136,7 +138,7 @@ body.battle-mode #overlay button{font-size:clamp(11px,2.7vw,16px);padding:8px}
  </div>
   </div>
   <div id="cpuColumn" class="board-column" hidden>
-   <div class="battle-label">AI · <b id="cpuLines">0</b> ライン · おじゃま <b id="cpuGarbage">0</b></div>
+   <div class="battle-label">AI · <b id="cpuLines">0</b> ライン · おじゃま <b id="cpuGarbage">0</b><br>次 <span id="cpuNext" class="battle-next"></span></div>
    <div id="cpuWrap"><canvas id="cpuBoard" width="300" height="600" aria-label="AIの盤面"></canvas></div>
   </div>
  </div>
@@ -158,7 +160,7 @@ body.battle-mode #overlay button{font-size:clamp(11px,2.7vw,16px);padding:8px}
 </section>
 
 </div><aside class="mini-game-sidebar" id="miniGameSidebar" aria-label="ランキング・引き継ぎ"></aside></div>
-<script src="versus-cpu.js?v=1"></script>
+<script src="versus-cpu.js?v=2"></script>
 <script>
 'use strict';
 
@@ -250,6 +252,7 @@ function restartGame(){
   battle={level:battle.level,cpuBoard:emptyBoard(),cpuLines:0,cpuPiece:null,timer:0,bag:[],cursor:[0,0],pending:[0,0]};
   battleStatus('2ライン以上を一度に消すと、相手におじゃま！');
   updateBattleStats();
+  showBattleNext(1);
  }
  sand.fill(0);
  particles=[];
@@ -290,6 +293,7 @@ function updateStats(){
 function spawnNormal(){
  const n=battle?nextBattleShape(0):Math.floor(Math.random()*SHAPES.length);
  piece={shape:SHAPES[n].map(r=>r.slice()),x:3,y:0,color:n+1};
+ if(battle)showBattleNext(0);
  if(normalCollides(piece,0,0))endGame();
 }
 
@@ -376,8 +380,8 @@ function startBattle(){
  document.getElementById('battleLoadError').hidden=true;
  startGame('normal',document.getElementById('battleLevel').value);
 }
-function nextBattleShape(side,preview=false){
- const n=battle.cursor[side]+(preview?1:0);
+function peekBattleShape(side,offset=0){
+ const n=battle.cursor[side]+offset;
  while(battle.bag.length<=n){
   const bag=Array.from({length:SHAPES.length},(_,i)=>i);
   for(let i=bag.length-1;i>0;i--){
@@ -386,8 +390,28 @@ function nextBattleShape(side,preview=false){
   }
   battle.bag.push(...bag);
  }
- if(!preview)battle.cursor[side]++;
  return battle.bag[n];
+}
+function nextBattleShape(side){
+ const shape=peekBattleShape(side);
+ battle.cursor[side]++;
+ return shape;
+}
+function showBattleNext(side){
+ const n=peekBattleShape(side);
+ const shape=SHAPES[n];
+ const next=document.getElementById(side?'cpuNext':'playerNext');
+ next.textContent='';
+ next.style.display='inline-grid';
+ next.style.gridTemplateColumns='repeat('+shape[0].length+',auto)';
+ next.setAttribute('role','img');
+ next.setAttribute('aria-label',['I','J','L','O','S','T','Z'][n]+'の形');
+ for(const row of shape)for(const occupied of row){
+  const cell=document.createElement('span');
+  cell.className='next-block';
+  if(occupied)cell.style.background=COLORS[n];
+  next.appendChild(cell);
+ }
 }
 function battleLines(target,count){
  if(!battle)return true;
@@ -437,8 +461,9 @@ function stepBattle(ms){
  let p=battle.cpuPiece;
  if(!p){
   if(battle.timer<config.wait)return;
-  const peek=SHAPES[nextBattleShape(1,true)];
   const n=nextBattleShape(1);
+  const peek=SHAPES[peekBattleShape(1)];
+  showBattleNext(1);
   if(normalCollides({shape:SHAPES[n],x:3,y:0},0,0,battle.cpuBoard)){
    endGame('win');return;
   }

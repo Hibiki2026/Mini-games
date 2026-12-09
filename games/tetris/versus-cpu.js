@@ -149,7 +149,7 @@
       a.landing.x - b.landing.x);
     // Easy deliberately samples middling drops. Normal occasionally picks a
     // near-best drop; only Hard evaluates the visible next piece every turn.
-    const roll = level === 'hard' ? 0 : rng();
+    const roll = level === 'hard' ? 1 : rng();
     const mistake = level === 'easy' ? .55 : .2;
     const poolSize = Math.min(choices.length, level === 'easy' ? 12 : 4);
     const index = roll < mistake ? Math.min(poolSize - 1, Math.floor(rng() * poolSize)) : 0;
