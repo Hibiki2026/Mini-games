@@ -860,12 +860,20 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
   return {deck:topDeck,top:above*h};
  }
  // New city districts are laid out as complete blocks, with streets between plots.
+ let cityGrowthLevel=-1;
+ function cityPlan(index){
+  const n=Math.max(0,index-80);
+  const count=n<=11?4+Math.ceil(n*12/11):16+Math.floor((n-11)/10);
+  const cols=Math.ceil(Math.sqrt(count)),rows=Math.ceil(count/cols);
+  return {count,cols,rows,spacing:19+n*.045};
+ }
  function cityDistrict(cfg){
-  const cols=cfg.cols,rows=cfg.rows,spacing=cfg.spacing||19, width=cols*spacing+6,depth=rows*spacing+6;
+  const plan=cityGrowthLevel>=80?cityPlan(cityGrowthLevel):{cols:cfg.cols,rows:cfg.rows,spacing:cfg.spacing||19,count:cfg.cols*cfg.rows};
+  const {cols,rows,spacing,count}=plan,width=cols*spacing+6,depth=rows*spacing+6;
   for(let col=0;col<=cols;col++)roadX((col-cols/2)*spacing,depth);
   for(let row=0;row<=rows;row++)roadZ((row-rows/2)*spacing,width);
   for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
-   const n=row*cols+col,x=(col-(cols-1)/2)*spacing,z=(row-(rows-1)/2)*spacing;
+   const n=row*cols+col;if(n>=count)continue;const x=(col-(cols-1)/2)*spacing,z=(row-(rows-1)/2)*spacing;
    const kind=cfg.plots[n%cfg.plots.length],c=[0xe3cbb3,0xc2d7d7,0xd8c69f,0xc5d3bc,0xd6bcb0][n%5],accent=[0x597d91,0x9c6554,0x527c72,0x858a9d][(n+row)%4];
    if(kind==='home'){home(x-3.6,z,5.7,5.4,1+n%2,c,accent,{porch:false,interior:false,rise:1.1});home(x+3.6,z,5.2,4.8,1,c,0x865a50,{porch:false,interior:false});garden(x,z+4,7,2);}
    else if(kind==='shops'){retail(x,z-2,12,6,2,c,accent,['MARKET','BOOKS','CAFE','MALL'][n%4],{h:3.0});parking(x,z+4,12,2.7);car(x-3,z+4,accent);}
@@ -1104,5 +1112,6 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
  entry("巨大複合首都・西部","20街区の市街地。道路網と巨大複合首都の施設を解体する。",()=>cityDistrict({"cols":5,"rows":4,"spacing":24,"plots":["school","apart","tower","station","air","arena","market","factory","yard","school","air","office","museum","hotel","arena","school","apart","tower","station","air"]})),
  entry("巨大複合首都・中央部","20街区の市街地。道路網と巨大複合首都の施設を解体する。",()=>cityDistrict({"cols":5,"rows":4,"spacing":24,"plots":["station","air","office","museum","hotel","school","apart","tower","station","air","market","factory","yard","school","apart","museum","hotel","arena","market","factory"]}))
  ];
- return {stages,build(index){if(!Number.isInteger(index)||index<0||index>=stages.length)throw Error('Invalid curated stage');group=0;plotCount=0;decorMats=new Map();propJobs=[];excavation=null;detailBoost=expanded&&index<43;if(expanded&&index===0){complex(0,0,10.5,8.2,2,1,'home',0xf0dfbf,0xb54b36,{h:2.8,roof:'gable',mat:'wood',tex:'siding',basementKinds:['storage'],span:4.6});}else{stages[index].build();if(expanded)expandedAnnex(index)}for(const buildProp of propJobs)buildProp();propJobs=[];return {count:plotCount,name:stages[index].name,description:stages[index].description,excavation};}};
+ function describe(index,progressiveCities=false){const st=stages[index];if(!st)return '';return progressiveCities&&index>=80?cityPlan(index).count+'街区の市街地。道路・施設・建物をまとめて解体する。':st.description;}
+ return {stages,describe,build(index,progressiveCities=false){if(!Number.isInteger(index)||index<0||index>=stages.length)throw Error('Invalid curated stage');group=0;plotCount=0;decorMats=new Map();propJobs=[];excavation=null;cityGrowthLevel=progressiveCities?index:-1;detailBoost=expanded&&index<43;if(expanded&&index===0){complex(0,0,10.5,8.2,2,1,'home',0xf0dfbf,0xb54b36,{h:2.8,roof:'gable',mat:'wood',tex:'siding',basementKinds:['storage'],span:4.6});}else{stages[index].build();if(expanded)expandedAnnex(index)}for(const buildProp of propJobs)buildProp();propJobs=[];return {count:plotCount,name:stages[index].name,description:describe(index,progressiveCities),excavation};}};
 }
