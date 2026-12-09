@@ -1377,10 +1377,29 @@ function actualRestContact(body,p,q){
  }
  return false;
 }
+function actualSupportPatch(p,q){
+ const footprint=new THREE.Box3();
+ const others=q?partRegions(q).flatMap(r=>r.boxes):null;
+ for(const r of partRegions(p))for(const b of r.boxes){
+  const floor=q?null:fallingTerrainSupport(b.box);
+  const low=b.box.min.y;
+  const points=[];
+  for(const sx of [-1,1])for(const sy of [-1,1])for(const sz of [-1,1]){
+   const v=b.center.clone();[sx,sy,sz].forEach((sign,i)=>v.addScaledVector(b.axes[i],sign*b.half[i]));
+   if(v.y<=low+.06)points.push(v);
+  }
+  if(!q){if(Math.abs(low-floor)<=.06)for(const v of points)footprint.expandByPoint(v);continue}
+  for(const o of others){
+   if(Math.abs(low-o.box.max.y)>.065||!orientedContact(b,o,.045))continue;
+   for(const v of points)if(v.x>=o.box.min.x-.05&&v.x<=o.box.max.x+.05&&v.z>=o.box.min.z-.05&&v.z<=o.box.max.z+.05)footprint.expandByPoint(v);
+  }
+ }
+ return footprint;
+}
 function validRest(body){
  const contacts=body.contacts.filter(({p,q})=>actualRestContact(body,p,q));
  if(!contacts.length)return false;
- const supports=contacts.map(({p,q})=>{const b=worldBox(p);if(q)b.intersect(worldBox(q).expandByScalar(.05));return b;}).filter(b=>!b.isEmpty());
+ const supports=contacts.map(({p,q})=>actualSupportPatch(p,q)).filter(b=>!b.isEmpty());
  if(!supports.length)return false;
  const footprint=new THREE.Box3();for(const b of supports)footprint.union(b);
  const c=new THREE.Vector3();let mass=0;for(const p of body.parts)if(!p.broken){c.addScaledVector(p.mesh.position,p.mass);mass+=p.mass}if(mass<=0)return false;c.divideScalar(mass);
@@ -1477,7 +1496,7 @@ function updateFalling(dt){
    body.v.x*=.58;body.v.z*=.58;body.omega*=.47;
    const stable=contacts.every(k=>!k.q?.body||k.q.body.resting);
    body.quiet=stable&&largestSpeed<1.7&&Math.abs(body.omega)<.25?body.quiet+1:0;
-   if(body.quiet>=2){body.resting=true;body.contacts=contacts;if(validRest(body)){body.v.set(0,0,0);body.omega=0}else{wakeBody(body);const pivot=new THREE.Vector3();for(const k of contacts)pivot.add(k.q?k.q.mesh.position:k.p.mesh.position);pivot.divideScalar(contacts.length);const lever=body.center.clone().sub(pivot);lever.y=0;if(lever.lengthSq()>.01){body.axis.set(lever.z,0,-lever.x).normalize();body.omega=Math.max(.65,body.omega);body.v.addScaledVector(lever.normalize(),.18);}}}
+   if(body.quiet>=2){body.resting=true;body.contacts=contacts;if(validRest(body)){body.v.set(0,0,0);body.omega=0;body.unstableTime=0}else{body.unstableTime=(body.unstableTime||0)+dt*2;wakeBody(body);const pivot=new THREE.Vector3();let pivotCount=0;for(const k of contacts){const patch=actualSupportPatch(k.p,k.q);if(!patch.isEmpty()){pivot.add(patch.getCenter(new THREE.Vector3()));pivotCount++}}if(pivotCount)pivot.divideScalar(pivotCount);else pivot.copy(contacts[0].p.mesh.position);const lever=body.center.clone().sub(pivot);lever.y=0;if(lever.lengthSq()>.01){body.axis.set(lever.z,0,-lever.x).normalize();body.omega=Math.max(.85,body.omega);body.v.addScaledVector(lever.normalize(),.18);}if(body.unstableTime>2&&alive.length>=4){const low=contacts.map(k=>k.p).filter(p=>!p.broken).sort((a,b)=>a.mass-b.mass)[0];if(low){fracture(low,.8,20);body.unstableTime=0;supportDirty=true;}}}}
   }else if(side){
    // Rewind the angular step on an obstructed side; allow the piece to slide down.
    const inv=rotation.clone().invert();
