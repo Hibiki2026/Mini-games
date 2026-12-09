@@ -324,7 +324,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
   </div>
   <div class="auto-clock" id="autoClockPanel">
     <span id="autoClockLabel">AI起動時間</span>
-    <span id="autoClockValue" role="timer" aria-labelledby="autoClockLabel" aria-live="off">00:00:00</span>
+    <span id="autoClockValue" role="timer" aria-labelledby="autoClockLabel" aria-live="off">00:00:00.0</span>
   </div>
   <p class="auto-status" id="autoStatus" role="status">停止中。開始にはパスワードが必要です。</p>
   <p id="autoThinking" aria-live="off">AI：待機中</p>
@@ -369,41 +369,45 @@ const auto={running:false,timer:null,history:[],pending:null,moves:0,rewinds:0,r
 
 const el=id=>document.getElementById(id);
 
-// Stopwatch measures a run started from a fresh two-tile board only.
-// A transferred/resumed intermediate position has no known total time.
+// Accumulated AI runtime. Stop pauses it; only a new game resets it.
+// An imported code without runtime has unknown elapsed time, not zero.
 const AUTO_CLOCK_KEY='2048_autoplay_stopwatch_v2';
 let autoClock={enabled:true,elapsed:0,startedAt:null};
 let autoClockTicker=null;
-function freshClockBoard(board,points){
-  const tiles=board.flat().filter(Boolean);
-  return points===0&&tiles.length===2&&tiles.every(v=>v===2||v===4);
-}
+function validClockTime(value){return Number.isSafeInteger(value)&&value>=0;}
 function readAutoClock(){
   try{
     const data=JSON.parse(sessionStorage.getItem(AUTO_CLOCK_KEY)||'null');
-    if(data&&typeof data.enabled==='boolean'&&Number.isSafeInteger(data.elapsed)&&data.elapsed>=0&&
-       (data.startedAt===null||Number.isSafeInteger(data.startedAt)&&data.startedAt>=0))return data;
+    if(data&&typeof data.enabled==='boolean'&&validClockTime(data.elapsed)&&
+       (data.startedAt===null||validClockTime(data.startedAt)))return data;
   }catch(error){}
   return null;
 }
 function saveAutoClock(){try{sessionStorage.setItem(AUTO_CLOCK_KEY,JSON.stringify(autoClock));}catch(error){}}
 function autoClockElapsed(now=Date.now()){
-  return autoClock.elapsed+(autoClock.startedAt===null?0:Math.max(0,now-autoClock.startedAt));
+  return Math.min(Number.MAX_SAFE_INTEGER,autoClock.elapsed+(autoClock.startedAt===null?0:Math.max(0,now-autoClock.startedAt)));
+}
+function clockSnapshotTime(){
+  // Quantize to the displayed precision so the transfer encoding cache
+  // remains effective even when the AI commits several moves in 100 ms.
+  return autoClock.enabled?Math.floor(autoClockElapsed()/100)*100:null;
 }
 function formatAutoClock(ms){
-  const seconds=Math.floor(Math.max(0,ms)/1000),pad=n=>String(n).padStart(2,'0');
-  return pad(Math.floor(seconds/3600))+':'+pad(Math.floor(seconds/60)%60)+':'+pad(seconds%60);
+  const tenths=Math.floor(Math.max(0,ms)/100),seconds=Math.floor(tenths/10);
+  const pad=n=>String(n).padStart(2,'0');
+  return pad(Math.floor(seconds/3600))+':'+pad(Math.floor(seconds/60)%60)+':'+pad(seconds%60)+'.'+tenths%10;
 }
 function renderAutoClock(){
   const panel=el('autoClockPanel'),node=el('autoClockValue');
   if(!panel||!node)return;
-  panel.hidden=!autoClock.enabled;
+  if(panel.hidden===autoClock.enabled)panel.hidden=!autoClock.enabled;
+  if(!autoClock.enabled)return;
   const value=formatAutoClock(autoClockElapsed());
   if(node.textContent!==value)node.textContent=value;
 }
 function armAutoClock(){
   if(autoClock.enabled&&autoClock.startedAt!==null&&autoClockTicker===null)
-    autoClockTicker=setInterval(renderAutoClock,1000);
+    autoClockTicker=setInterval(renderAutoClock,100);
   renderAutoClock();
 }
 function resetAutoClock(enabled=true){
@@ -411,21 +415,38 @@ function resetAutoClock(enabled=true){
   autoClock={enabled,elapsed:0,startedAt:null};
   saveAutoClock();renderAutoClock();
 }
+function importAutoClock(data){
+  // Called only for an explicit code load, which is locked during autoplay.
+  // The caller persists this state only after the board saves successfully.
+  autoClock={enabled:validClockTime(data.aiElapsedMs),
+    elapsed:validClockTime(data.aiElapsedMs)?data.aiElapsedMs:0,startedAt:null};
+}
 function initAutoClock(){
-  const saved=readAutoClock();
-  autoClock=saved||{enabled:freshClockBoard(grid,score),elapsed:0,startedAt:null};
+  const saved=readAutoClock(),board=readOrdinarySnapshot();
+  if(saved){
+    autoClock={...saved};
+    // A stale active timestamp without an active run must not count idle time.
+    let running=false;
+    try{running=sessionStorage.getItem(AUTO_RUN_KEY)==='1';}catch(error){}
+    if(autoClock.startedAt!==null&&!running){
+      autoClock.elapsed=Math.max(autoClock.elapsed,validClockTime(board?.aiElapsedMs)?board.aiElapsedMs:0);
+      autoClock.startedAt=null;
+    }
+  }else if(board&&Object.prototype.hasOwnProperty.call(board,'aiElapsedMs')){
+    importAutoClock(board);
+  }else{
+    // Ordinary legacy saves may still start a new local stopwatch.
+    autoClock={enabled:true,elapsed:0,startedAt:null};
+  }
   renderAutoClock();
 }
 function startAutoClock(resuming=false){
-  const now=Date.now(),saved=readAutoClock();
-  if(resuming){
-    // Preserve time only if this exact timed run was already measured.
-    if(!saved?.enabled||saved.startedAt===null){resetAutoClock(false);return;}
-    autoClock={...saved,startedAt:Math.min(saved.startedAt,now)};
-  }else{
-    if(!freshClockBoard(grid,score)){resetAutoClock(false);return;}
-    autoClock={enabled:true,elapsed:0,startedAt:now};
-  }
+  if(!autoClock.enabled){renderAutoClock();return;}
+  const now=Date.now();
+  // A normal Start follows Stop (or a code import): retain accumulated
+  // elapsed time, but never add the interval spent stopped.
+  if(!resuming||autoClock.startedAt===null)autoClock.startedAt=now;
+  else autoClock.startedAt=Math.min(autoClock.startedAt,now);
   saveAutoClock();armAutoClock();
 }
 function continueAutoClock(){
@@ -440,6 +461,17 @@ function finishAutoClock(){
   }
   if(autoClockTicker!==null){clearInterval(autoClockTicker);autoClockTicker=null;}
   renderAutoClock();
+}
+function persistStoppedClock(){
+  // Store the final runtime in the ordinary saved board as well, without
+  // replacing the board or its ranking fields. Never touch another board.
+  try{
+    const raw=JSON.parse(localStorage.getItem(KEY)||'null');
+    if(valid(raw)&&raw.score===score&&raw.grid.every((row,r)=>row.every((v,c)=>v===grid[r][c]))){
+      const time=clockSnapshotTime();
+      if(raw.aiElapsedMs!==time)localStorage.setItem(KEY,JSON.stringify({...raw,aiElapsedMs:time}));
+    }
+  }catch(error){auto.storageWarning=true;}
 }
 
 function emptyGrid(){
@@ -496,10 +528,10 @@ function save(){
       if(keep){
         if(playableSnapshot(previous)&&compareAuto(previous,keep)>0&&!preserveTransferBackup(previous))
           throw Error('以前の盤面を保護できませんでした。');
-        writeIfChanged(localStorage,KEY,JSON.stringify({...keep,best:Math.max(best,keep.best||0),manualRanking:false}));
+        writeIfChanged(localStorage,KEY,JSON.stringify({...keep,best:Math.max(best,keep.best||0),manualRanking:false,aiElapsedMs:clockSnapshotTime()}));
       }
     }else{
-    localStorage.setItem(KEY,JSON.stringify({grid,score,best,won,over,hasShownWin,manualRanking:globalThis.MiniRank?.eligible('2048')===true}));
+    localStorage.setItem(KEY,JSON.stringify({grid,score,best,won,over,hasShownWin,aiElapsedMs:clockSnapshotTime(),manualRanking:globalThis.MiniRank?.eligible('2048')===true}));
     }
   }catch(error){
     if(!auto.running)throw error;
@@ -986,13 +1018,16 @@ function encodeTransfer(data){
 }
 
 function takeSnapshot(){
-  return {version:1,grid:grid.map(row=>row.slice()),score,best,won,over,hasShownWin};
+  return {version:1,grid:grid.map(row=>row.slice()),score,best,won,over,hasShownWin,aiElapsedMs:clockSnapshotTime()};
 }
 
 function transferSnapshot(){
   const current=takeSnapshot();
   if(!auto.running)return current;
-  return strongestAutoSave()||current;
+  const selected=strongestAutoSave()||current;
+  // The transfer represents the accumulated time of this chosen AI run,
+  // even if the highest-score playable checkpoint was captured earlier.
+  return {...selected,aiElapsedMs:current.aiElapsedMs};
 }
 function refreshTransferExport(force=false){
   const s=transferSnapshot();
@@ -1042,7 +1077,7 @@ function decodeTransfer(input){
     data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
   }catch(error){throw Error('コードを最後までコピーしてから、もう一度貼り付けてください。');}
   if(data.version!==1||!valid(data))throw Error('引き継ぎデータが無効です。');
-  return {version:1,grid:data.grid.map(row=>row.slice()),score:data.score,best:Math.max(data.score,data.best||0),won:!!data.won||Math.max(...data.grid.flat())>=2048,over:!hasLegalMove(data.grid),hasShownWin:!!data.hasShownWin||Math.max(...data.grid.flat())>=2048};
+  return {version:1,grid:data.grid.map(row=>row.slice()),score:data.score,best:Math.max(data.score,data.best||0),won:!!data.won||Math.max(...data.grid.flat())>=2048,over:!hasLegalMove(data.grid),hasShownWin:!!data.hasShownWin||Math.max(...data.grid.flat())>=2048,aiElapsedMs:validClockTime(data.aiElapsedMs)?data.aiElapsedMs:null};
 }
 // Check the actual storage string on every read, including cross-tab changes.
 // Parse/validate only when it changes. All returned snapshots are read-only
@@ -1129,17 +1164,21 @@ function loadCode(){
     return;
   }
   globalThis.MiniRank?.assist();
+  const priorClock=autoClock;
   try{
+    importAutoClock(data);
     assignTransferSnapshot(data);
     save();
   }catch(error){
+    autoClock=priorClock;
+    renderAutoClock();
     assignTransferSnapshot(before);
     refreshTransferExport(true);
     status.textContent='❌ 保存できなかったため元の盤面に戻しました。ブラウザの保存領域を確認してください。';
     return;
   }
   resetChosenRun();
-  resetAutoClock(false);
+  saveAutoClock();renderAutoClock();
   refreshTransferExport(true);
   el('message').textContent='✅ 引き継ぎ成功！';
   status.textContent='🎉 '+score.toLocaleString()+' 点の盤面を読み込みました。AIもこの盤面から開始します。'+(auto.backup&&compareAuto(auto.backup,data)>0?' 以前の最高得点の盤面はAIタブに別保存しました。':'');
@@ -2728,7 +2767,6 @@ function restoreBestFormation(){
     el('autoThinking').textContent='AI：最善手を探索中…';
     scheduleAuto();
   }else{
-    resetAutoClock(false);
     autoStatus('最良盤面を復元しました。');
   }
   refreshTransferExport(true);
@@ -3006,6 +3044,7 @@ function stopAuto(message='停止しました。'){
   }catch(error){auto.storageWarning=true;}
   if(rankBotStop)globalThis.MiniRank?.botCheckpoint(score);
   resetChosenRun(true);
+  persistStoppedClock();
   updateAutoBackupUI(true);
   refreshTransferExport(true);
   autoStatus(message+'（操作 '+auto.moves.toLocaleString()+' 手）');
@@ -3425,7 +3464,6 @@ function restoreAutoBackup(){
     globalThis.MiniRank?.assist();
     applyAutoSnapshot(target);
     resetChosenRun();
-    resetAutoClock(false);
     refreshTransferExport(true);
     el('message').textContent='✅ 自動セーブから復元しました！';
     autoStatus('保存盤面を復元しました。自動プレイを開始できます。');
