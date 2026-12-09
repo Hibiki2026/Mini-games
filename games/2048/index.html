@@ -2008,7 +2008,7 @@ function referenceQuickRow(code){
   const index=(code&15)|((code>>>2)&240)|((code>>>4)&3840)|((code>>>6)&61440);
   return REFERENCE_SMALL_ROWS[index]||(REFERENCE_SMALL_ROWS[index]=referenceRow(code));
 }
-function referenceSearchMoves(rows,away){
+function referenceSearchMoves(rows,away,withGain=false){
   const cols=autoTranspose(rows);
   const h0=referenceQuickRow(rows[0]),h1=referenceQuickRow(rows[1]),h2=referenceQuickRow(rows[2]),h3=referenceQuickRow(rows[3]);
   const v0=referenceQuickRow(cols[0]),v1=referenceQuickRow(cols[1]),v2=referenceQuickRow(cols[2]),v3=referenceQuickRow(cols[3]);
@@ -2028,6 +2028,15 @@ function referenceSearchMoves(rows,away){
     else if(!safe)safe=referenceHasSafeSpawn(item[1]);
   }
   if(safe&&excluded>=0)moves.splice(excluded,1);
+  // Cached row merges already contain the actual gain. No extra board
+  // simulation or omitted candidates are needed to evaluate progress.
+  if(withGain)for(const move of moves){
+    const d=move[0];
+    move[2]=d===0?v0.rightGain+v1.rightGain+v2.rightGain+v3.rightGain:
+      d===1?h0.rightGain+h1.rightGain+h2.rightGain+h3.rightGain:
+      d===2?h0.leftGain+h1.leftGain+h2.leftGain+h3.leftGain:
+      v0.leftGain+v1.leftGain+v2.leftGain+v3.leftGain;
+  }
   return moves;
 }
 function compareReferenceValue(a,b){
@@ -2152,7 +2161,11 @@ function referenceContext(rows){
 let referenceResume=null;
 function rank(board,options={}){
   const rows=autoEncode(board),group=AUTO_DIRS.filter(d=>!options.directions||options.directions.includes(d));
-  const signature=AUTO_KEY(rows)+':'+group.join(',');
+  // Early turbo searches can distinguish paths that actually merge tiles,
+  // rather than judging only the final layout. From 512 onward the
+  // established formation evaluator takes precedence. Other modes are exact.
+  const turbo=options.turbo===true&&Math.max(...autoRanks(rows))<9;
+  const signature=AUTO_KEY(rows)+':'+group.join(',')+':'+Number(turbo);
   let work=referenceResume;
   if(!work||work.signature!==signature){
     const context=referenceContext(rows);
@@ -2174,6 +2187,7 @@ function rank(board,options={}){
   function check(){if(++nodes>=maxNodes||((nodes&63)===0&&performance.now()>=deadline))throw timeout;}
   function keep(cache,key,v){if(cache.size<40000)cache.set(key,v);return v;}
   function better(a,b){return !b||compareReferenceValue(a,b)<0;}
+  function reward(value,gain){return turbo&&gain&&value[0]===0?[value[0],value[1],value[2],value[3],value[4]+3*Math.log2(1+gain)]:value;}
   function eachSpawn(b,fn){
     // Synchronous visits never retain the temporary board itself.
     const next=b.slice();let n=0;
@@ -2195,11 +2209,11 @@ function rank(board,options={}){
     if(remaining===0)return context.evaluate(b);
     const key=AUTO_KEY(b),cache=players[remaining],cached=cache.get(key);
     if(cached){cacheHits++;return cached;}
-    const moves=referenceSearchMoves(b,context.awayIndex);
+    const moves=referenceSearchMoves(b,context.awayIndex,turbo);
     if(!moves.length)return keep(cache,key,context.evaluate(b));
     let best=null;
     for(const x of moves){
-      const value=chance(x[1],remaining-1);
+      const value=reward(chance(x[1],remaining-1),x[2]);
       if(better(value,best))best=value;
     }
     return keep(cache,key,best);
@@ -2220,9 +2234,9 @@ function rank(board,options={}){
     if(cached){cacheHits++;return cached;}
     const outcomes=[];
     let best=null;
-    if(depth===0)best=context.evaluate(x.m.next);
+    if(depth===0)best=reward(context.evaluate(x.m.next),x.m.gained);
     else eachSpawn(x.m.next,(next,index,tile)=>{
-      const value=player(next,depth-1);
+      const value=reward(player(next,depth-1),x.m.gained);
       outcomes.push({index,tile,value,dead:!referenceAliveRanks(autoRanks(next))});
       if(better(value,best))best=value;
     });
@@ -2325,14 +2339,19 @@ function turboReferenceTrial(board,choices,tried,entries,immediateEntries){
     }
   }
   candidates.sort((a,b)=>b.blend-a.blend||b.value-a.value);
-  const winner=candidates[0];
-  if(!winner||winner.key===base.key)return base;
-  // Never trade away immediate safety, the maximum tile, or its corner
-  // for a modest improvement in a heuristic. Inspect only the two finalists.
-  const a=inspectUndoOutcome(base.board),b=inspectUndoOutcome(winner.board);
-  if(b.dead||b.max<a.max||b.anchor<a.anchor||b.risk>a.risk+1e-8||
-     b.tier>a.tier||b.blockers>a.blockers)return base;
-  return winner;
+  if(!candidates.length||candidates[0].key===base.key)return base;
+  // If the highest blended candidate is unsafe, consider the next safe
+  // contender instead of abandoning the entire refinement. The narrow
+  // score band, lexicographic priorities and safety checks are unchanged.
+  const a=inspectUndoOutcome(base.board);
+  for(const candidate of candidates.slice(0,5)){
+    if(candidate.key===base.key)return base;
+    const b=inspectUndoOutcome(candidate.board);
+    if(b.dead||b.max<a.max||b.anchor<a.anchor||b.risk>a.risk+1e-8||
+       b.tier>a.tier||b.blockers>a.blockers)continue;
+    return candidate;
+  }
+  return base;
 }
 return {rank,autoEncode,autoDecode,autoMoveRows,autoMobility,autoEvaluateRows,protectionCost,bottomLayerScore,formationMoveGuard,formationRisk,guardMoves,retrySpawn,formationFor,snakeGoal,layoutDebt,planAutoTrial,inspectUndoOutcome,auditAutoMistake,referenceContext,referenceTrial,turboReferenceTrial,referenceAllMoves,referenceAliveRanks,referenceHasSafeSpawn,referenceSearchMoves,loopBoardKey,scanLoopOutcomes};
 }
@@ -2532,7 +2551,7 @@ const autoSearch=(()=>{
       degradedUntil=performance.now()+15000;
     }
     try{
-      const result=geniusEngine.rank(q.board,{budget:Math.min(160,q.policy.first),maxDepth:q.policy.initialDepth||7});
+      const result=geniusEngine.rank(q.board,{budget:Math.min(160,q.policy.first),maxDepth:q.policy.initialDepth||7,turbo:q.policy.turbo===true});
       const first=q.firstResult;
       const chosen=first&&first.depth>=result.depth?first:result;
       settle({...chosen,nodes:(first?first.nodes:0)+result.nodes,fallback:true,reviewed:!!first,workers:0});
@@ -2552,7 +2571,7 @@ const autoSearch=(()=>{
     try{
       setup(q.groups.length);
       q.timeout=setTimeout(()=>fallback(true),budget+4000);
-      for(let i=0;i<q.groups.length;i++)workers[i].postMessage({id:q.id,board:q.board,options:{budget,maxDepth,directions:q.groups[i]}});
+      for(let i=0;i<q.groups.length;i++)workers[i].postMessage({id:q.id,board:q.board,options:{budget,maxDepth,directions:q.groups[i],turbo:q.policy.turbo===true}});
     }catch(error){fallback(true);}
   }
   function search(board){
