@@ -61,6 +61,23 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
 #overlay.show{display:flex}
 #overlay h2{font-size:30px;margin:0}
 .note{color:#aab6dc;font-size:12px;margin:12px}
+[hidden]{display:none!important}
+#battlePick{margin:22px 0 8px;padding-top:15px;border-top:1px solid #ffffff35}
+#battlePick label{display:flex;justify-content:center;align-items:center;gap:8px}
+#battlePick select{font:inherit;padding:8px;border-radius:8px;color:#fff;background:#29365b;border:1px solid #8292c9}
+#battlePick button{margin-bottom:4px}
+body.battle-mode .mini-game-layout{display:block}
+body.battle-mode .mini-game-sidebar,body.battle-mode #bestStat{display:none}
+body.battle-mode #fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:clamp(4px,2vw,22px);max-width:min(96%,54vh,650px);min-width:min(96%,290px);margin:auto}
+body.battle-mode[data-mini-layout=tetris] #boardWrap,#cpuWrap{width:100%;margin:0;border-width:2px}
+#cpuWrap{border:2px solid #a891ff;background:#080d1c;overflow:hidden;border-radius:8px}
+.board-column{min-width:0}
+.battle-label{padding:3px 0 6px;font-size:clamp(10px,2.8vw,14px);color:#d0d8ff;overflow-wrap:anywhere}
+#battleStatus{color:#ffe1a3;font-weight:700;margin:5px auto;min-height:1.5em;font-size:14px}
+body.battle-mode #mobileControls{grid-template-columns:repeat(5,minmax(0,1fr))}
+#game:focus-visible{outline:2px solid #c7bcff;outline-offset:-2px}
+body.battle-mode #overlay h2{font-size:clamp(15px,4vw,30px)}
+body.battle-mode #overlay button{font-size:clamp(11px,2.7vw,16px);padding:8px}
 </style>
 <script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=2"><script src="../rankings.js?v=3" data-game="tetris"></script></head>
 <body data-mini-layout="tetris"><div class="mini-game-layout"><div class="mini-game-main" id="miniGameMain">
@@ -77,6 +94,17 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
    🏖️ 砂テトリス
    <small>着地すると砂になって崩れる！</small>
   </button>
+  <div id="battlePick">
+   <label for="battleLevel">AIの強さ
+    <select id="battleLevel">
+     <option value="easy">やさしい</option>
+     <option value="normal" selected>ふつう</option>
+     <option value="hard">つよい</option>
+    </select>
+   </label>
+   <button class="mode-button" onclick="startBattle()">🤖 AI対戦<small>相手より長く生き残ろう</small></button>
+   <p id="battleLoadError" class="note" role="status" hidden>AIを読み込めなかったよ。ページを再読み込みしてね。</p>
+  </div>
   <p class="note">砂テトリスは同じ色の砂が左右の端をつなぐと消えるよ。</p>
  </div>
 </section>
@@ -91,15 +119,25 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
  <div class="stats">
   <div class="stat"><span>SCORE</span><b id="score">0</b></div>
   <div class="stat"><span>LINES</span><b id="lines">0</b></div>
-  <div class="stat"><span>BEST</span><b id="best">0</b></div>
+  <div id="bestStat" class="stat"><span>BEST</span><b id="best">0</b></div>
  </div>
 
+ <p id="battleStatus" aria-live="polite" hidden></p>
+ <div id="fields">
+  <div class="board-column">
+   <div id="playerBattleLabel" class="battle-label" hidden>あなた · おじゃま <b id="playerGarbage">0</b></div>
  <div id="boardWrap">
-  <canvas id="game" width="300" height="600"></canvas>
+  <canvas id="game" width="300" height="600" tabindex="0" aria-label="テトリスの盤面"></canvas>
   <div id="overlay" class="show">
    <h2 id="overlayTitle">PAUSE</h2>
    <button id="overlayResume" onclick="togglePause()">再開</button>
    <button id="overlayRestart" onclick="restartGame()">もう一度</button>
+  </div>
+ </div>
+  </div>
+  <div id="cpuColumn" class="board-column" hidden>
+   <div class="battle-label">AI · <b id="cpuLines">0</b> ライン · おじゃま <b id="cpuGarbage">0</b></div>
+   <div id="cpuWrap"><canvas id="cpuBoard" width="300" height="600" aria-label="AIの盤面"></canvas></div>
   </div>
  </div>
 
@@ -112,13 +150,15 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
   <button onclick="move(-1)">◀</button>
   <button onclick="rotate()">⟳</button>
   <button onclick="move(1)">▶</button>
-  <button onclick="softDrop()">▼</button>
+  <button onclick="softDrop()" aria-label="少し落とす">▼</button>
+  <button id="battleDrop" onclick="hardDrop()" aria-label="一気に落とす" hidden>⤓</button>
  </div>
 
  <div class="note" id="help"></div>
 </section>
 
 </div><aside class="mini-game-sidebar" id="miniGameSidebar" aria-label="ランキング・引き継ぎ"></aside></div>
+<script src="versus-cpu.js?v=1"></script>
 <script>
 'use strict';
 
@@ -166,7 +206,17 @@ try{best=Number(localStorage.getItem('rainbowTetrisBest')||0)}catch(e){}
 function idx(x,y){return y*SW+x}
 function inside(x,y){return x>=0&&x<SW&&y>=0&&y<SH}
 
-function startGame(m){
+function setBattleView(on){
+ document.body.classList.toggle('battle-mode',on);
+ for(const id of ['battleStatus','playerBattleLabel','cpuColumn','battleDrop']){
+  document.getElementById(id).hidden=!on;
+ }
+}
+function focusBoard(){canvas.focus({preventScroll:true});}
+
+function startGame(m,level){
+ battle=level&&Object.prototype.hasOwnProperty.call(BATTLE_LEVELS,level)?{level}:null;
+ setBattleView(!!battle);
  pointerStart=null;
  sandClock=0;
  mode=m;
@@ -174,6 +224,7 @@ function startGame(m){
  document.getElementById('gameScreen').classList.add('active');
 
  document.getElementById('modeName').textContent=
+  battle?'🤖 AI対戦 · '+BATTLE_LEVELS[battle.level].name:
   m==='sand'?'🏖️ 砂テトリス':'🧱 テトリス';
 
  document.getElementById('help').textContent=
@@ -186,14 +237,20 @@ function startGame(m){
 
 function backToMenu(){
  running=false;
+ battle=null;setBattleView(false);
  if(animationId)cancelAnimationFrame(animationId);
  document.getElementById('gameScreen').classList.remove('active');
  document.getElementById('menuScreen').classList.add('active');
 }
 
 function restartGame(){
- globalThis.MiniRank?.start('tetris:'+mode);
- board=Array.from({length:H},()=>Array(W).fill(0));
+ if(!battle)globalThis.MiniRank?.start('tetris:'+mode);
+ board=emptyBoard();
+ if(battle){
+  battle={level:battle.level,cpuBoard:emptyBoard(),cpuLines:0,cpuPiece:null,timer:0,bag:[],cursor:[0,0],pending:[0,0]};
+  battleStatus('2ライン以上を一度に消すと、相手におじゃま！');
+  updateBattleStats();
+ }
  sand.fill(0);
  particles=[];
  nextSandShape=null;
@@ -214,12 +271,15 @@ function restartGame(){
 
  lastTime=performance.now();
  if(animationId)cancelAnimationFrame(animationId);
+ draw();
+ focusBoard();
  animationId=requestAnimationFrame(loop);
 }
 
 function updateStats(){
  document.getElementById('score').textContent=score;
  document.getElementById('lines').textContent=lines;
+ if(battle)return;
  best=Math.max(best,score);
  document.getElementById('best').textContent=best;
  try{localStorage.setItem('rainbowTetrisBest',String(best))}catch(e){}
@@ -228,18 +288,18 @@ function updateStats(){
 /* 通常テトリス */
 
 function spawnNormal(){
- const n=Math.floor(Math.random()*SHAPES.length);
+ const n=battle?nextBattleShape(0):Math.floor(Math.random()*SHAPES.length);
  piece={shape:SHAPES[n].map(r=>r.slice()),x:3,y:0,color:n+1};
  if(normalCollides(piece,0,0))endGame();
 }
 
-function normalCollides(p,dx,dy){
+function normalCollides(p,dx,dy,target=board){
  for(let y=0;y<p.shape.length;y++){
   for(let x=0;x<p.shape[y].length;x++){
    if(!p.shape[y][x])continue;
    const nx=p.x+x+dx,ny=p.y+y+dy;
    if(nx<0||nx>=W||ny>=H)return true;
-   if(ny>=0&&board[ny][nx])return true;
+   if(ny>=0&&target[ny][nx])return true;
   }
  }
  return false;
@@ -269,22 +329,140 @@ function normalLock(){
   }
  }
 
- let count=0;
- for(let y=H-1;y>=0;y--){
-  if(board[y].every(v=>v)){
-   board.splice(y,1);
-   board.unshift(Array(W).fill(0));
-   count++;y++;
-  }
- }
-
+ const count=clearNormalLines(board);
  if(count){
   lines+=count;
   score+=[0,100,300,500,800][count]||count*250;
   normalInterval=Math.max(120,700-lines*13);
  }
  updateStats();
- spawnNormal();
+ if(battleLines(board,count))spawnNormal();
+}
+
+function clearNormalLines(target){
+ let count=0;
+ for(let y=H-1;y>=0;y--){
+  if(target[y].every(Boolean)){
+   target.splice(y,1);target.unshift(Array(W).fill(0));
+   count++;y++;
+  }
+ }
+ return count;
+}
+
+/* AI対戦: 両者に同じ7種バッグ、複数ライン消しで相手におじゃま */
+const battleCanvas=document.getElementById('cpuBoard');
+const battleCtx=battleCanvas.getContext('2d');
+const BATTLE_LEVELS={
+ easy:{name:'やさしい',wait:760,fall:36},
+ normal:{name:'ふつう',wait:510,fall:30},
+ hard:{name:'つよい',wait:270,fall:22}
+};
+let battle=null;
+
+function emptyBoard(){return Array.from({length:H},()=>Array(W).fill(0));}
+function battleStatus(message){document.getElementById('battleStatus').textContent=message;}
+function updateBattleStats(){
+ if(!battle)return;
+ document.getElementById('cpuLines').textContent=battle.cpuLines;
+ document.getElementById('playerGarbage').textContent=battle.pending[0];
+ document.getElementById('cpuGarbage').textContent=battle.pending[1];
+}
+function startBattle(){
+ if(!window.TetrisVersusCPU){
+  document.getElementById('battleLoadError').hidden=false;
+  return;
+ }
+ document.getElementById('battleLoadError').hidden=true;
+ startGame('normal',document.getElementById('battleLevel').value);
+}
+function nextBattleShape(side,preview=false){
+ const n=battle.cursor[side]+(preview?1:0);
+ while(battle.bag.length<=n){
+  const bag=Array.from({length:SHAPES.length},(_,i)=>i);
+  for(let i=bag.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1));
+   [bag[i],bag[j]]=[bag[j],bag[i]];
+  }
+  battle.bag.push(...bag);
+ }
+ if(!preview)battle.cursor[side]++;
+ return battle.bag[n];
+}
+function battleLines(target,count){
+ if(!battle)return true;
+ const side=target===battle.cpuBoard?1:0;
+ let attack=[0,0,1,2,4][count]||0;
+ const cancelled=Math.min(attack,battle.pending[side]);
+ attack-=cancelled;
+ battle.pending[side]-=cancelled;
+ battle.pending[1-side]+=attack;
+ if(!count&&battle.pending[side]){
+  const incoming=Math.min(8,battle.pending[side]);
+  battle.pending[side]-=incoming;
+  const hole=Math.floor(Math.random()*W);
+  for(let i=0;i<incoming;i++){
+   if(target[0].some(Boolean)){
+    endGame(side===1?'win':'lose');
+    return false;
+   }
+   target.shift();
+   target.push(Array.from({length:W},(_,x)=>x===hole?0:8));
+  }
+ }
+ updateBattleStats();
+ return true;
+}
+function drawBattle(){
+ if(!battle)return;
+ battleCtx.fillStyle='#080d1c';
+ battleCtx.fillRect(0,0,300,600);
+ battleCtx.strokeStyle='#ffffff14';
+ battleCtx.beginPath();
+ for(let x=1;x<W;x++){battleCtx.moveTo(x*S,0);battleCtx.lineTo(x*S,600);}
+ for(let y=1;y<H;y++){battleCtx.moveTo(0,y*S);battleCtx.lineTo(300,y*S);}
+ battleCtx.stroke();
+ const tile=(x,y,value)=>{
+  battleCtx.fillStyle=COLORS[value-1]||'#8394ab';
+  battleCtx.fillRect(x*S+1,y*S+1,S-2,S-2);
+ };
+ battle.cpuBoard.forEach((row,y)=>row.forEach((v,x)=>{if(v)tile(x,y,v);}));
+ const p=battle.cpuPiece;
+ if(p)p.shape.forEach((row,y)=>row.forEach((v,x)=>{if(v)tile(x+p.x,y+p.y,p.color);}));
+}
+function stepBattle(ms){
+ if(!battle||gameOver)return;
+ battle.timer+=ms;
+ const config=BATTLE_LEVELS[battle.level];
+ let p=battle.cpuPiece;
+ if(!p){
+  if(battle.timer<config.wait)return;
+  const peek=SHAPES[nextBattleShape(1,true)];
+  const n=nextBattleShape(1);
+  if(normalCollides({shape:SHAPES[n],x:3,y:0},0,0,battle.cpuBoard)){
+   endGame('win');return;
+  }
+  const choice=window.TetrisVersusCPU.choose(battle.cpuBoard,SHAPES[n],battle.level,peek);
+  if(!choice){endGame('win');return;}
+  battle.cpuPiece={shape:SHAPES[n],x:3,y:0,endY:choice.y,color:n+1,moves:choice.moves||[]};
+  battle.timer=0;
+  return;
+ }
+ if(battle.timer<config.fall)return;
+ battle.timer-=config.fall;
+ if(p.moves.length){
+  const move=p.moves.shift();
+  if(move==='rotate')p.shape=p.shape[0].map((_,i)=>p.shape.map(row=>row[i]).reverse());
+  else p.x+=move==='left'?-1:1;
+  return;
+ }
+ if(p.y<p.endY){p.y++;return;}
+ p.shape.forEach((row,y)=>row.forEach((v,x)=>{if(v)battle.cpuBoard[p.y+y][p.x+x]=p.color;}));
+ const count=clearNormalLines(battle.cpuBoard);
+ battle.cpuLines+=count;
+ battle.cpuPiece=null;
+ battle.timer=0;
+ battleLines(battle.cpuBoard,count);
 }
 
 /* 砂テトリス */
@@ -733,7 +911,7 @@ function drawNormal(){
  for(let y=0;y<H;y++){
   for(let x=0;x<W;x++){
    const c=board[y][x];
-   if(c)drawBlock(x,y,COLORS[c-1]);
+   if(c)drawBlock(x,y,COLORS[c-1]||'#8394ab');
   }
  }
 
@@ -785,6 +963,7 @@ function draw(){
    ctx.beginPath();ctx.moveTo(0,y*S);ctx.lineTo(300,y*S);ctx.stroke();
   }
   drawNormal();
+  drawBattle();
  }else{
   drawSand();
  }
@@ -792,11 +971,13 @@ function draw(){
 
 /* ゲーム進行 */
 
-function endGame(){
- globalThis.MiniRank?.finish(score);
+function endGame(result='lose'){
+ if(gameOver)return;
+ if(!battle)globalThis.MiniRank?.finish(score);
+ if(battle)battleStatus(result==='win'?'勝ち！ AIが積み上がったよ。':'負け。もう一度挑戦しよう！');
  running=false;
  gameOver=true;
- document.getElementById('overlayTitle').textContent='GAME OVER';
+ document.getElementById('overlayTitle').textContent=battle?(result==='win'?'勝ち！':'負け'):'GAME OVER';
  document.getElementById('overlayResume').textContent='もう一度';
  document.getElementById('overlayResume').onclick=restartGame;
  document.getElementById('overlayRestart').hidden=true;
@@ -814,6 +995,7 @@ function togglePause(){
  document.getElementById('overlay').classList.toggle('show',paused);
 
  if(!paused){
+  focusBoard();
   lastTime=performance.now();
   sandClock=0;
   if(animationId)cancelAnimationFrame(animationId);
@@ -824,7 +1006,7 @@ function togglePause(){
 function loop(time){
  if(!running)return;
 
- const delta=Math.min((time-lastTime)/1000,.04);
+ const delta=Math.max(0,Math.min((time-lastTime)/1000,.04));
  lastTime=time;
 
  if(!paused&&!gameOver){
@@ -837,6 +1019,7 @@ function loop(time){
     if(!normalCollides(piece,0,1))piece.y++;
     else normalLock();
    }
+   if(battle&&!gameOver)stepBattle(delta*1000);
   }else{
    updateSandDrag(delta);
    sandClock+=Math.max(0,delta);
@@ -850,24 +1033,36 @@ function loop(time){
   draw();
  }
 
- animationId=requestAnimationFrame(loop);
+ if(running)animationId=requestAnimationFrame(loop);
 }
 
 /* キーボード */
 
-window.addEventListener('keydown',e=>{
- const keys=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'];
- if(keys.includes(e.code))e.preventDefault();
-
- if(!document.getElementById('gameScreen').classList.contains('active'))return;
-
- if(e.code==='ArrowLeft')move(-1);
- if(e.code==='ArrowRight')move(1);
- if(e.code==='ArrowUp')rotate();
- if(e.code==='ArrowDown')softDrop();
- if(e.code==='Space'&&!e.repeat)hardDrop();
- if(e.code==='KeyP'||e.code==='Escape')togglePause();
-},{passive:false});
+const TETRIS_KEYS=Object.assign(Object.create(null),{
+ ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',
+ Left:'left',Right:'right',Up:'up',Down:'down',
+ Space:'drop',' ':'drop',Spacebar:'drop',KeyP:'pause',p:'pause',P:'pause',
+ Escape:'pause',Esc:'pause',37:'left',38:'up',39:'right',40:'down',32:'drop',80:'pause',27:'pause'
+});
+function tetrisKey(e,arrowsOnly=false){
+ if(e.defaultPrevented||e.isComposing||e.keyCode===229||e.altKey||e.ctrlKey||e.metaKey)return false;
+ if(e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="textbox"]'))return false;
+ const key=TETRIS_KEYS[e.key]||TETRIS_KEYS[e.code]||TETRIS_KEYS[e.which||e.keyCode];
+ if(!running||gameOver||!key||!document.getElementById('gameScreen').classList.contains('active'))return false;
+ if(arrowsOnly&&(key==='drop'||key==='pause'))return false;
+ if(key==='drop'&&e.target?.closest?.('button,a,[role="button"]'))return false;
+ if(paused&&key!=='pause')return false;
+ e.preventDefault();
+ if(key==='left')move(-1);
+ else if(key==='right')move(1);
+ else if(key==='up')rotate();
+ else if(key==='down')softDrop();
+ else if(!e.repeat&&key==='drop')hardDrop();
+ else if(!e.repeat&&key==='pause')togglePause();
+ return true;
+}
+window.addEventListener('keydown',tetrisKey,{passive:false});
+window.handleTetrisHubKey=e=>tetrisKey(e,true);
 
 /* スワイプ・タップ */
 
@@ -969,6 +1164,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
 
 globalThis.MiniTransfer={
  export(){
+  if(battle)throw Error("AI対戦中の引き継ぎはできないよ。");
   if(!running||gameOver)throw Error("先にゲームを始めてね。");
   return {mode,score,lines,elapsed,normalTimer,board:mode==='normal'?board:null,piece:mode==='normal'?piece:null,sand:mode==='sand'?Array.from(sand):null,particles:mode==='sand'?particles:null};
  },

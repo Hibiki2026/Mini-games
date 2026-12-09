@@ -78,7 +78,7 @@ function createGameFrame(game,hidden=false){
   const frame=document.createElement('iframe');
   frame.dataset.gameId=game.id;
   frame.title=game.name;
-  frame.src=game.src||'games/'+game.id+'/index.html';
+  frame.src=game.src||'games/'+game.id+'/index.html'+(game.id==='tetris'?'?v=versus1':'');
   frame.allow='fullscreen; autoplay';
   frame.setAttribute('allowfullscreen','');
   frame.hidden=hidden;
@@ -109,6 +109,12 @@ function route(pickedGameId){
   if(pickedGameId===game.id)launchEntrance(game,stage);
 }
 $('back').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);route()};$('reload').onclick=()=>{if(confirm('ゲームを再起動しますか？未保存の進行は失われます。')){cancelEntrance();const frame=Array.from($('stage').querySelectorAll('iframe')).find(f=>!f.hidden&&f.dataset.gameId===current?.id);if(frame)frame.src=frame.src}};$('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('player').requestFullscreen)await $('player').requestFullscreen();else $('fullscreen').textContent='このブラウザでは非対応'}catch{$('fullscreen').textContent='全画面にできません'}};addEventListener('hashchange',route);
+// Only route outer-frame arrow keys while Tetris is the active game.
+addEventListener('keydown',e=>{
+  if(current?.id!=='tetris'||e.defaultPrevented)return;
+  const frame=$('stage').querySelector('iframe[data-game-id="tetris"]:not([hidden])');
+  try{frame?.contentWindow?.handleTetrisHubKey?.(e);}catch(error){}
+},{passive:false});
 addEventListener('pagehide',cancelEntrance);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelEntrance();});
 reduceMotion.addEventListener?.('change',()=>{if(reduceMotion.matches)cancelEntrance();});
