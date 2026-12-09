@@ -30,7 +30,7 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
   }
   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;textures.set(kind,t);return t;
  }
- let group=0,decorMats=new Map(),plotCount=0,propJobs=[],detailBoost=false,excavation=null;
+ let group=0,decorMats=new Map(),plotCount=0,propJobs=[],detailBoost=false,excavation=null,basementUpgrade=false,basementPits=[],basementBudget=0,buildLevel=0;
  function D(x,y,z,w,h,d,color,geometry=GEO){
   if(!decorMats.has(color))decorMats.set(color,new THREE.MeshStandardMaterial({color,roughness:.93}));
   const m=new THREE.Mesh(geometry,decorMats.get(color));m.position.set(x,y,z);m.scale.set(w,h,d);m.receiveShadow=true;m.castShadow=h>.5;addDecor(m);return m;
@@ -58,7 +58,7 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
   const Z=side%2===0;
   const make=(u,y,ww,hh,m,c,depth=.15,t=null)=>ww>.03&&hh>.03?P('wall',x+(Z?u:0),y,z+(Z?0:u),Z?ww:depth,hh,Z?depth:ww,m,c,links,false,null,t):null;
   if(kind==='solid'){return [make(0,base+h/2,w,h,mat,color,.18,tex)]}
-  const door=kind==='door'||kind==='garage',big=kind==='shop'||kind==='glass',hole=w*(kind==='garage'?.82:door?.48:big?.84:kind==='wide'?.73:.56),bottom=door?0:big?.22:h*.31,top=door?h*.84:big?h*.91:h*.82,oh=top-bottom;
+  const door=kind==='door'||kind==='garage',big=kind==='shop'||kind==='glass',originalHole=w*(kind==='garage'?.82:door?.48:big?.84:kind==='wide'?.73:.56),hole=door&&basementUpgrade?Math.min(w-.16,Math.max(originalHole,.92)):originalHole,bottom=door?0:big?.22:h*.31,top=door?(basementUpgrade?Math.min(h-.10,Math.max(h*.84,2.06)):h*.84):big?h*.91:h*.82,oh=top-bottom;
   const all=[make(-(w+hole)/4,base+h/2,(w-hole)/2,h,mat,color,.18,tex),make((w+hole)/4,base+h/2,(w-hole)/2,h,mat,color,.18,tex),make(0,base+bottom/2,hole,bottom,mat,color,.18,tex),make(0,base+(top+h)/2,hole,h-top,mat,color,.18,tex)];
   const closure=make(0,base+bottom+oh/2,hole-.045,oh-.035,door?(kind==='garage'?'steel':'wood'):'glass',door?(kind==='garage'?0x9eabb0:0x74513c):0x86bcd5,.085,door?(kind==='garage'?'metal':'siding'):'glass');if(closure&&door)closure.walkDoor=true;all.push(closure);
   if(!door){
@@ -79,9 +79,46 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
   for(const s of [-1,1])out.push(P('wall',x,y+rise/2,z+s*d/2,w,rise,.15,mat,gableColor,links,false,TRI,'siding'));
   out.push(P('beam',x,y+rise+.07,z,.15,.14,d+.58,mat,color,links));return out;
  }
+ function registerPit(x,z,w,d,below){
+  const p={minX:x-w/2-.06,maxX:x+w/2+.06,minZ:z-d/2-.06,maxZ:z+d/2+.06,depth:below*3.2+.34};
+  basementPits.push(p);
+  if(!excavation)excavation={...p};
+  else{excavation.minX=Math.min(excavation.minX,p.minX);excavation.maxX=Math.max(excavation.maxX,p.maxX);excavation.minZ=Math.min(excavation.minZ,p.minZ);excavation.maxZ=Math.max(excavation.maxZ,p.maxZ);excavation.depth=Math.max(excavation.depth,p.depth)}
+ }
+ function maybeBasement(x,z,w,d,levels,mat){
+  if(!basementUpgrade||basementBudget<=0||w<4.8||d<4.1)return;
+  if(basementPits.some(p=>x+w/2+.30>p.minX&&x-w/2-.30<p.maxX&&z+d/2+.30>p.minZ&&z-d/2-.30<p.maxZ))return;
+  basementBudget--;
+  const below=levels>=6&&buildLevel>=80?Math.min(3,2+Math.floor((buildLevel-80)/60)):1;
+  registerPit(x,z,w,d,below);
+  let deck=slabTiles(x,-below*3.2-.19,z,w-.10,d-.10,[],0x899993,true,4.5);
+  for(let f=-below;f<0;f++){
+   const y=f*3.2,posts=[],pw=.30;
+   for(const xx of [x-w*.42,x,x+w*.42])for(const zz of [z-d*.42,z+d*.42])posts.push(post(xx,zz,y-.04,3.24,pw,'concrete',0xa2aaa3,deck,false));
+   for(let side=0;side<4;side++){
+    const len=side%2?d-.22:w-.22,n=Math.max(2,Math.ceil(len/2.5));
+    for(let j=0;j<n;j++){
+     const u=(j+.5-n/2)*len/n,xx=x+(side===1?w/2-.12:side===3?-w/2+.12:u),zz=z+(side===0?d/2-.12:side===2?-d/2+.12:u);
+     panel(xx,zz,y-.035,len/n-.01,3.23,side,'concrete',0xa5b4b4,posts,'solid','plaster');
+    }
+   }
+   const sx=x+w*.30,sz=z-d*.35,flight=Math.min(2.6,d*.60);
+   const beams=[beamBetween([sx-.37,y+.02,sz],[sx-.37,y+3.17,sz+flight],.20,'steel',0x758784,deck),beamBetween([sx+.37,y+.02,sz],[sx+.37,y+3.17,sz+flight],.20,'steel',0x758784,deck)];
+   for(let j=0;j<11;j++)P('floor',sx,y+.08+(j+1)*3.12/11,sz+(j+.5)*flight/11,1.05,.16,flight/11+.035,'concrete',0xc1c8c0,beams).walkStair=true;
+   furniture(mat==='wood'?'shelf':levels>=5?'rack':'crate',x-w*.25,y+.01,z-d*.20,deck);
+   if(w>7)furniture(levels>=5?'server':'crate',x-w*.24,y+.01,z+d*.20,deck);
+   if(f<-1)deck=slabTiles(x,y+3.05,z,w-.10,d-.10,posts,0xb6c2b9,false,4.5);
+  }
+ }
+ function entranceBay(n,len,centralPost=false){
+  let best=0,score=Infinity;
+  for(let j=0;j<n;j++){const u=(j+.5-n/2)*len/n;if(centralPost&&Math.abs(u)<.60&&n>1)continue;const d=Math.abs(u)+((j===0||j===n-1)&&n>2?.15:0);if(d<score){score=d;best=j}}
+  return best;
+ }
  function flatShell(x,z,w,d,levels,h,wallColor,accent,opts={}){
   plotCount++;group++;
   const mat=opts.mat||'concrete',tex=opts.tex||'plaster',base=opts.base||.16;
+  maybeBasement(x,z,w+.28,d+.28,levels,mat);
   P('floor',x,.075,z,w+.28,.15,d+.28,'concrete',0xbdbfb1,[],true).walkFloor=true;
   let prev=null,firstPosts=null,top=0,posts=[],decks=[],previousPosts=[];
   for(let f=0;f<levels;f++){
@@ -102,7 +139,8 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
     for(let j=0;j<n;j++){
      const off=(j+.5-n/2)*len/n,px=x+(side===1?w/2:side===3?-w/2:off),pz=z+(side===0?d/2:side===2?-d/2:off);
      const nearest=posts.slice().sort((a,b)=>Math.hypot(a.mesh.position.x-px,a.mesh.position.z-pz)-Math.hypot(b.mesh.position.x-px,b.mesh.position.z-pz)).slice(0,2);
-     const type=opts.facade?opts.facade(side,j,n,f):side===0&&f===0&&j===Math.floor(n/2)?'door':'window';
+     let type=opts.facade?opts.facade(side,j,n,f):side===0&&f===0&&j===Math.floor(n/2)?'door':'window';
+     if(basementUpgrade&&side===0&&f===0&&j===entranceBay(n,len,w>=6)&&type!=='open'&&type!=='garage')type='door';
      if(type==='open')continue;
      panel(px,pz,y,len/n-.015,h-.06,side,mat==='steel'?'concrete':mat,wallColor,nearest,type,tex,opts.trim||0xece5d3);
      if(opts.balcony&&side===0&&f>0){
@@ -170,7 +208,7 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
   return a;
  }
  function tower(x,z,w,d,n,glass,accent,shape='step'){
-  plotCount++;group++;P('floor',x,.09,z,w+.7,.18,d+.7,'concrete',0xbec2b9,[],true).walkFloor=true;
+  plotCount++;group++;maybeBasement(x,z,w+.7,d+.7,n,'concrete');P('floor',x,.09,z,w+.7,.18,d+.7,'concrete',0xbec2b9,[],true).walkFloor=true;
   let prev=null,first=null,top=0,previousPosts=[];
   for(let f=0;f<n;f++){
    if(shape==='step'&&(f===Math.floor(n*.55)||f===Math.floor(n*.82))){w*=.78;d*=.84;}
@@ -187,6 +225,7 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
     const len=side%2?d:w,bays=Math.max(2,Math.ceil(len/2.1));
     for(let j=0;j<bays;j++){
      const u=(j+.5-bays/2)*len/bays,px=x+(side===1?w/2:side===3?-w/2:u),pz=z+(side===0?d/2:side===2?-d/2:u);
+     if(basementUpgrade&&f===0&&side===0&&j===entranceBay(bays,len,false)){panel(px,pz,y,len/bays-.035,2.66,side,'concrete',accent,posts,'door','plaster');continue;}
      const pane=P('wall',px,y+1.43,pz,side%2?.12:len/bays-.035,2.66,side%2?len/bays-.035:.12,'glass',f%4===2?new THREE.Color(glass).multiplyScalar(.84).getHex():glass,posts,false,null,'glass');
      P('beam',px,y+2.73,pz,side%2?.18:len/bays,.18,side%2?len/bays:.18,'steel',accent,posts);
      if(j===0)P('beam',px,y+1.43,pz,.075,2.67,.075,'steel',accent,[pane]);
@@ -788,7 +827,8 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
  function complex(x,z,w,d,above,below,kind,skin,accent,options={}){
   group++;plotCount++;
   const h=options.h||3.25,bh=3.20,base=-below*bh,step=options.span||5.5;
-  if(below){
+  if(below&&basementUpgrade){registerPit(x,z,w+.22,d+.22,below);}
+  else if(below){
    const extent={minX:x-w/2-5,maxX:x+w/2+5,minZ:z-d/2-5,maxZ:z+d/2+5,depth:below*bh+.34};
    if(!excavation)excavation=extent;else{excavation.minX=Math.min(extent.minX,excavation.minX);excavation.maxX=Math.max(extent.maxX,excavation.maxX);excavation.minZ=Math.min(extent.minZ,excavation.minZ);excavation.maxZ=Math.max(extent.maxZ,excavation.maxZ);excavation.depth=Math.max(extent.depth,excavation.depth)}
   }
@@ -811,7 +851,7 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
      else if(options.open&&side===0&&f===0&&j%2===0){P('beam',xx,y+fh-.28,zz,len/n-.03,.46,.35,'steel',accent,links)}
      else {
       // Glass bands, stone piers, and distinct ground-floor entrances.
-      const type=f===0&&side===0&&j===Math.floor(n/2)?'door':options.glass?'shop':kind==='factory'&&side===0?'garage':f%3===2?'wide':options.facade||'window';
+      const type=f===0&&side===0&&j===(basementUpgrade?entranceBay(n,len,nx%2===0):Math.floor(n/2))?'door':options.glass?'shop':kind==='factory'&&side===0?'garage':f%3===2?'wide':options.facade||'window';
       panel(xx,zz,y-.03,len/n-.018,fh-.07,side,options.mat||'concrete',f%3===1?new THREE.Color(skin).multiplyScalar(.92).getHex():skin,links,type,options.tex||'plaster',accent);
      }
     }
@@ -1113,5 +1153,5 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
  entry("巨大複合首都・中央部","20街区の市街地。道路網と巨大複合首都の施設を解体する。",()=>cityDistrict({"cols":5,"rows":4,"spacing":24,"plots":["station","air","office","museum","hotel","school","apart","tower","station","air","market","factory","yard","school","apart","museum","hotel","arena","market","factory"]}))
  ];
  function describe(index,progressiveCities=false){const st=stages[index];if(!st)return '';return progressiveCities&&index>=80?cityPlan(index).count+'街区の市街地。道路・施設・建物をまとめて解体する。':st.description;}
- return {stages,describe,build(index,progressiveCities=false){if(!Number.isInteger(index)||index<0||index>=stages.length)throw Error('Invalid curated stage');group=0;plotCount=0;decorMats=new Map();propJobs=[];excavation=null;cityGrowthLevel=progressiveCities?index:-1;detailBoost=expanded&&index<43;if(expanded&&index===0){complex(0,0,10.5,8.2,2,1,'home',0xf0dfbf,0xb54b36,{h:2.8,roof:'gable',mat:'wood',tex:'siding',basementKinds:['storage'],span:4.6});}else{stages[index].build();if(expanded)expandedAnnex(index)}for(const buildProp of propJobs)buildProp();propJobs=[];return {count:plotCount,name:stages[index].name,description:describe(index,progressiveCities),excavation};}};
+ return {stages,describe,build(index,progressiveCities=false,upgradeBasements=false){if(!Number.isInteger(index)||index<0||index>=stages.length)throw Error('Invalid curated stage');group=0;plotCount=0;decorMats=new Map();propJobs=[];excavation=null;basementUpgrade=upgradeBasements;basementPits=[];buildLevel=index;basementBudget=index<80?1:2+Math.floor((index-80)/40);cityGrowthLevel=progressiveCities?index:-1;detailBoost=expanded&&index<43;if(expanded&&index===0){complex(0,0,10.5,8.2,2,1,'home',0xf0dfbf,0xb54b36,{h:2.8,roof:'gable',mat:'wood',tex:'siding',basementKinds:['storage'],span:4.6});}else{stages[index].build();if(expanded)expandedAnnex(index)}for(const buildProp of propJobs)buildProp();propJobs=[];return {count:plotCount,name:stages[index].name,description:describe(index,progressiveCities),excavation:excavation&&basementUpgrade?{...excavation,pits:basementPits}:excavation};}};
 }
