@@ -1658,12 +1658,12 @@ function updateDamageCamera(m,aspect){
 function setDamageCamera(active){
  if(!machine||worker.active)return;
  if(active&&!machineView.active)setMachineView(true);
- machineView.damageOnly=!!active;machineView.damageOnly=false;machineView.tipOnly=!!active;machineView.tipYaw=0;machineView.tipPitch=0;machineView.tipZoom=1;machine.damageFocus=null;tipPreviewLast=-Infinity;updateCabUI();updateCamera();
+ machineView.damageOnly=!!active;machineView.tipOnly=!!active;machineView.tipYaw=0;machineView.tipPitch=0;machineView.tipZoom=1;machine.damageFocus=null;tipPreviewLast=-Infinity;updateCabUI();updateCamera();
 }
 function setTipOnly(active){
  if(!machine||worker.active)return;
  if(active&&!machineView.active)setMachineView(true);
- machineView.tipOnly=!!active;machineView.tipYaw=0;machineView.tipPitch=0;tipPreviewLast=-Infinity;
+ machineView.damageOnly=false;machineView.tipOnly=!!active;machineView.tipYaw=0;machineView.tipPitch=0;tipPreviewLast=-Infinity;
  updateCabUI();updateCamera();
 }
 function prepareTipPreview(){
