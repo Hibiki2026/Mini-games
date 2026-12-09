@@ -859,6 +859,28 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
   if(options.label)sign(x,above*h-.65,z+d/2+.13,Math.min(w*.70,9),.64,topDeck,options.label,'#345465');
   return {deck:topDeck,top:above*h};
  }
+ // New city districts are laid out as complete blocks, with streets between plots.
+ function cityDistrict(cfg){
+  const cols=cfg.cols,rows=cfg.rows,spacing=cfg.spacing||19, width=cols*spacing+6,depth=rows*spacing+6;
+  for(let col=0;col<=cols;col++)roadX((col-cols/2)*spacing,depth);
+  for(let row=0;row<=rows;row++)roadZ((row-rows/2)*spacing,width);
+  for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+   const n=row*cols+col,x=(col-(cols-1)/2)*spacing,z=(row-(rows-1)/2)*spacing;
+   const kind=cfg.plots[n%cfg.plots.length],c=[0xe3cbb3,0xc2d7d7,0xd8c69f,0xc5d3bc,0xd6bcb0][n%5],accent=[0x597d91,0x9c6554,0x527c72,0x858a9d][(n+row)%4];
+   if(kind==='home'){home(x-3.6,z,5.7,5.4,1+n%2,c,accent,{porch:false,interior:false,rise:1.1});home(x+3.6,z,5.2,4.8,1,c,0x865a50,{porch:false,interior:false});garden(x,z+4,7,2);}
+   else if(kind==='shops'){retail(x,z-2,12,6,2,c,accent,['MARKET','BOOKS','CAFE','MALL'][n%4],{h:3.0});parking(x,z+4,12,2.7);car(x-3,z+4,accent);}
+   else if(kind==='apart'){apartment(x,z,10.5,7,3+(n%3),c,accent);garden(x,z+5,10,2);}
+   else if(kind==='office'){tower(x,z,8.5,8,6+(n%4),c,accent,n%2?'step':'blade');path(x,z+5,9,2);}
+   else if(kind==='factory'){industrial(x,z,12,8,4,c,accent,n%2?'saw':'arch','WORKS');parking(x,z+5,10,2.4);}
+   else if(kind==='school'){flatShell(x,z-1,12,6,2,3,c,accent,{parapet:true,facade:()=> 'wide'});court(x,z+5,11,3);}
+   else if(kind==='station'){foldedStation(x,z,12,5);path(x,z+4,11,2);}
+   else if(kind==='park'){lawn(x,z,13,13);path(x,z,12,1.5);path(x,z,1.5,12);for(const dx of [-4,4])for(const dz of [-4,4])tree(x+dx,z+dz,1.1);garden(x,z+3,4,2);}
+   else if(kind==='water'){water(x,z,12,12);path(x,z+7,12,1.5);}
+   else if(kind==='yard'){cargoStack(x-2,z-2,[0xb86952,0x6494a9,0xd9b755],2);industrial(x,z+4,11,4,3,c,accent,'gable','DEPOT');}
+   lamp(x-spacing*.38,z+spacing*.38);
+   if(kind!=='park'&&kind!=='water')tree(x+spacing*.35,z+spacing*.34,.9);
+  }
+ }
  const entry=(name,description,build)=>({name,description,build});
  const stages=[
  entry('赤い屋根の地下倉庫付き住宅','二階建ての木造住宅。地下倉庫と室内の家具まで解体。',()=>{lawn(0,0,17,15);home(0,0,3.9,3.0,1,0xf2dfb8,0xb54b36,{h:2.15,rise:.85,porch:false,interior:false,bays:[2,1,1,1]});path(0,3.7,1.1,4.5);garden(-4,2.5,4,2);tree(5,-3,.9);fence(0,-5.4,13);roadZ(7,20)}),
@@ -942,7 +964,19 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
  entry('地下食品街の大型百貨店','地上6階の売り場と地下2階の食品売り場、バックヤード。',()=>{complex(0,0,38,29,6,2,'shop',0xe4d6bd,0xae7c58,{label:'DEPARTMENT STORE',glass:true,atrium:true,basementKinds:['storage','shop'],span:7.4,h:3.8});}),
  entry('連絡橋のある超大型複合ビル','二つの高さの異なるオフィス棟と共有の地下階、空中連絡橋。',()=>{const a=complex(-13,0,22,20,8,2,'office',0xa6c8d0,0x658b9b,{glass:true,span:7,basementKinds:['parking','shop']});const b=complex(13,0,21,19,6,2,'hotel',0xd6d7c4,0x8f9f8d,{glass:true,span:7,basementKinds:['storage','station']});group++;const links=[...a.deck,...b.deck];const deck=P('floor',0,18.8,0,5.8,.32,5.2,'concrete',0xaebabb,links);for(const s of [-1,1])P('wall',0,20.15,s*2.6,5.8,2.4,.16,'glass',0x89bac9,[deck],false,null,'glass');P('floor',0,21.45,0,5.8,.26,5.4,'steel',0x6d8997,[deck]);}),
  entry('巨大中央駅・地下都市','全長約50mの駅舎、地下3階の商業・設備フロアと大屋根。',()=>{complex(0,0,52,32,5,3,'station',0xdfe3d7,0x648e9d,{label:'CENTRAL STATION',glass:true,atrium:true,basementKinds:['factory','station','shop'],span:8.5,bay:4.8,h:4.2});})
-
+,
+ entry("住宅街・四つの街区","住宅と商店、公園が並ぶ小さな街区。",()=>cityDistrict({"cols":2,"rows":2,"spacing":19,"plots":["home","shops","apart","park"]})),
+ entry("駅前の商業地区","駅と商店、集合住宅が囲む交差点。",()=>cityDistrict({"cols":3,"rows":2,"spacing":19,"plots":["station","shops","apart","shops","home","park"]})),
+ entry("工業団地の道路網","工場、物流倉庫、駐車場のある工業地区。",()=>cityDistrict({"cols":3,"rows":2,"spacing":19,"plots":["factory","yard","factory","shops","yard","park"]})),
+ entry("学園都市の街並み","校舎と住宅、商店、公園のある街。",()=>cityDistrict({"cols":3,"rows":2,"spacing":19,"plots":["school","home","park","apart","shops","school"]})),
+ entry("運河沿いの市街地","水辺と道路が交互に並ぶ商業住宅地区。",()=>cityDistrict({"cols":3,"rows":3,"spacing":19,"plots":["home","water","shops","apart","water","office","park","water","station"]})),
+ entry("郊外ニュータウン","住宅、集合住宅、学校と商店が広がる九街区。",()=>cityDistrict({"cols":3,"rows":3,"spacing":19,"plots":["home","apart","home","school","park","shops","home","apart","station"]})),
+ entry("中心駅と繁華街","駅前の店舗、高層ビル、広場の九街区。",()=>cityDistrict({"cols":3,"rows":3,"spacing":19,"plots":["office","station","shops","shops","park","office","apart","shops","office"]})),
+ entry("港湾物流都市","港の水面、倉庫、作業棟を囲む街路。",()=>cityDistrict({"cols":4,"rows":3,"spacing":19,"plots":["yard","factory","yard","water","factory","shops","factory","water","apart","station","park","water"]})),
+ entry("大都市の東地区","十二街区に住宅、学校、商店、オフィスが並ぶ。",()=>cityDistrict({"cols":4,"rows":3,"spacing":19,"plots":["home","apart","school","shops","office","park","shops","apart","station","office","home","factory"]})),
+ entry("大都市の西地区","高層街と商業施設、工業地帯を含む十二街区。",()=>cityDistrict({"cols":4,"rows":3,"spacing":19,"plots":["office","shops","office","apart","station","park","factory","yard","apart","shops","office","home"]})),
+ entry("メトロポリス中央街区","十六街区の道路網と複合都市。",()=>cityDistrict({"cols":4,"rows":4,"spacing":19,"plots":["office","apart","shops","office","home","park","station","shops","factory","office","park","apart","home","shops","school","office"]})),
+ entry("巨大都市・全地区再開発","十六街区、住宅・商業・高層・物流・水辺の最終都市。",()=>cityDistrict({"cols":4,"rows":4,"spacing":19,"plots":["home","office","station","water","apart","shops","office","water","school","park","factory","yard","shops","apart","office","factory"]}))
  ];
  return {stages,build(index){if(!Number.isInteger(index)||index<0||index>=stages.length)throw Error('Invalid curated stage');group=0;plotCount=0;decorMats=new Map();propJobs=[];excavation=null;detailBoost=expanded&&index<43;if(expanded&&index===0){complex(0,0,10.5,8.2,2,1,'home',0xf0dfbf,0xb54b36,{h:2.8,roof:'gable',mat:'wood',tex:'siding',basementKinds:['storage'],span:4.6});}else{stages[index].build();if(expanded)expandedAnnex(index)}for(const buildProp of propJobs)buildProp();propJobs=[];return {count:plotCount,name:stages[index].name,description:stages[index].description,excavation};}};
 }
