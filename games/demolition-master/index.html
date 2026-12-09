@@ -338,6 +338,7 @@ function loadStage(i,resume=true,persist=true){
  const oldSite=resume&&save.site?.stage===i&&save.site.layoutVersion===6?save.site:null;
  disposeSite();stage=i;layoutVersion=6;
  const info=campaign.build(i);siteBuildings=Array(info.count).fill(info.name);
+ if(i===5){for(const p of elements){if(p.type==='floor'&&p.mesh.position.y>3&&p.group===elements[0]?.group)p.arcadeRoof=true;}}
  // More actual demolition volume, with a moderate increase on already-large city sites.
  const scale=i===0?1.36:i<12?1.48:i<42?1.44:i<68?1.32:1.16;
  for(const p of elements){
@@ -1184,6 +1185,10 @@ function assignContactLinks(graph){
 }
 function liveLinks(p){return (p.physicalLinks||p.links).filter(q=>!q.broken&&q.supported&&!q.forceLoose&&(!q.falling||q.body?.resting))}
 function supportsBalanced(p,live){
+ // Curved arcade roof panels carry load laterally through neighbouring panels.
+ if(p.arcadeRoof)return true;
+ if(!p.isFrameDeck&&p.mesh.quaternion.angleTo(new THREE.Quaternion())>.15)return true;
+ if(p.initialSupportCount!==undefined&&live.length>=p.initialSupportCount&&!(p.chips?.length))return true;
  const box=worldBox(p),spanX=box.max.x-box.min.x,spanZ=box.max.z-box.min.z;
  if(Math.min(spanX,spanZ)<2||p.physicalDepth===0)return true;
  const supports=live.filter(q=>!q.scenery).map(q=>worldBox(q)).filter(b=>b.min.y<box.min.y-.08&&b.max.y>=box.min.y-.22);
@@ -1211,7 +1216,7 @@ function checkSparseBuildingBases(graph){
   if(width<2.5||depth<2.5)continue;
   const narrow=(footprint.max.x-footprint.min.x)<width*.40||(footprint.max.z-footprint.min.z)<depth*.40;
   const outside=center.x<footprint.min.x-.15||center.x>footprint.max.x+.15||center.z<footprint.min.z-.15||center.z>footprint.max.z+.15;
-  if(narrow||outside)for(const q of base){q.forceLoose=true;q.supported=false;pending.add(q);}
+  if((narrow||outside)&&base.some(q=>q.initialSupportCount!==undefined)&&group.some(q=>q.chips?.length||q.hp<q.max*.95||q.initialSupportCount>liveLinks(q).length))for(const q of base){q.forceLoose=true;q.supported=false;pending.add(q);}
  }
 }
 function calculateLoads(initial=false){
@@ -1225,7 +1230,7 @@ function calculateLoads(initial=false){
   const weights=links.map(q=>q===p.columnLink?4:q.type==='pillar'?2:1),sum=weights.reduce((s,n)=>s+n,0);
   for(let j=0;j<links.length;j++)links[j].load+=p.load*weights[j]/sum;
  }
- if(initial)for(const p of elements)p.capacity=Math.max(.10,p.load*(p.type==='pillar'?2.5:3.0),p.mass*4);
+ if(initial)for(const p of elements){p.capacity=Math.max(.10,p.load*(p.type==='pillar'?2.5:3.0),p.mass*4);p.initialSupportCount=liveLinks(p).length;}
 }
 function shedIslands(p,ids){
  const g=p.chipGrid;if(!g||!ids.length)return;
