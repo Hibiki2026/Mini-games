@@ -2876,7 +2876,7 @@ function closeWalkDoors(){for(const p of worker.openDoors)if(!p.broken)p.mesh.vi
 function stopWorkerAction(){worker.action=false;worker.actionId=null;$('worker-action').classList.remove('pressed')}
 function resetWorker(){
  if(worker.active)setWorkerMode(false);
- worker.active=false;worker.sink=0;worker.vy=0;worker.grid=null;worker.grounded=false;worker.pos.set(0,0,0);closeWalkDoors();interiorMode=false;floorChoices=[];if(worker.model)worker.model.visible=false;updateFloorUI();
+ worker.active=false;worker.sink=0;worker.stepGrace=0;worker.vy=0;worker.grid=null;worker.grounded=false;worker.pos.set(0,0,0);closeWalkDoors();interiorMode=false;floorChoices=[];if(worker.model)worker.model.visible=false;updateFloorUI();
 }
 function updateWorkerUI(){
  $('worker-panel').hidden=!worker.active;$('worker-reticle').hidden=!worker.active;
@@ -2950,7 +2950,7 @@ function updateWorkerCamera(){
  }
  if(!worker.third){const right=new THREE.Vector3(-Math.cos(worker.yaw),0,Math.sin(worker.yaw));const up=new THREE.Vector3().crossVectors(right,dir).normalize();const basis=new THREE.Matrix4().makeBasis(right,up,dir.clone().negate());camera.quaternion.setFromRotationMatrix(basis);}else camera.lookAt(eye.clone().addScaledVector(dir,4));camera.updateMatrixWorld();
 }
-function workerJump(){if(!worker.active||!worker.grounded)return;worker.vy=5.3;worker.grounded=false;}
+function workerJump(){if(!worker.active||!worker.grounded)return;worker.vy=5.3;worker.stepGrace=0;worker.grounded=false;}
 function workerStrike(){
  if(worker.active&&bombTool(save.tool)){if(simulationTime-worker.lastAction<.35)return;worker.lastAction=simulationTime;const rect=renderer.domElement.getBoundingClientRect();throwBomb(rect.left+rect.width/2,rect.top+rect.height/2);return;}
  const spec=handTool(worker.handTool)||HAND_TOOLS[0];
@@ -2979,14 +2979,38 @@ function updateWorker(dt){
   const next=worker.pos.clone();next[axis]+=delta[axis];
   const lim=siteRadius*.85+26;
   if(Math.abs(next.x-siteCenter.x)>lim||Math.abs(next.z-siteCenter.z)>lim)continue;
-  const floor=floorUnder(next.x,next.z,next.y+WALK_STEP,next.y-.65);
-  if(worker.grounded&&Number.isFinite(floor)&&floor>=next.y-.045)next.y=floor+.003;
-  if(workerClear(next)){worker.pos.copy(next);moved=true}
+  const baseY=worker.pos.y,dir=Math.sign(delta[axis]);
+  // Probe both the foot centre and the leading edge of the collision capsule.
+  // A riser otherwise blocks the capsule before its centre reaches the tread.
+  let stepped=false;
+  if(worker.grounded&&worker.vy<=0){
+   const heights=[];
+   for(const offset of [0,WALK_RADIUS*.55,WALK_RADIUS+.035]){
+    const x=next.x+(axis==='x'?dir*offset:0),z=next.z+(axis==='z'?dir*offset:0);
+    const y=floorUnder(x,z,baseY+WALK_STEP,baseY-.09);
+    if(Number.isFinite(y)&&y>baseY+.015&&y<=baseY+WALK_STEP)heights.push(y);
+   }
+   heights.sort((a,b)=>a-b);
+   for(const height of heights){
+    const lifted=next.clone();lifted.y=height+.003;
+    const rise=worker.pos.clone();rise.y=lifted.y;
+    // Check headroom during the rise and at the destination, never phase through walls.
+    if(!workerClear(rise)||!workerClear(lifted))continue;
+    worker.pos.copy(lifted);worker.vy=0;worker.stepGrace=.13;worker.stepAxis=axis;worker.stepDir=dir;worker.stepTop=height;moved=true;stepped=true;break;
+   }
+  }
+  if(!stepped&&workerClear(next)){worker.pos.copy(next);moved=true}
+
  }
  // A downward ray hits actual solid triangles, including chipped stair treads.
  // The player is never held at a former storey height after its floor is gone.
  const prev=worker.pos.y,support=floorUnder(worker.pos.x,worker.pos.z,prev+.065,prev-.13);
- if(Number.isFinite(support)&&Math.abs(prev-support)<=.075&&worker.vy<=0){
+ worker.stepGrace=Math.max(0,(worker.stepGrace||0)-dt);
+ // While the leading edge is on a real tread, allow the centre to catch up.
+ const stepMoving=moved&&worker.stepGrace>0&&Math.sign(delta[worker.stepAxis]||0)===worker.stepDir&&worker.vy<=0;
+ const lead=stepMoving?floorUnder(worker.pos.x+(worker.stepAxis==='x'?worker.stepDir*(WALK_RADIUS+.035):0),worker.pos.z+(worker.stepAxis==='z'?worker.stepDir*(WALK_RADIUS+.035):0),prev+.065,prev-.10):-Infinity;
+ if(stepMoving&&Number.isFinite(lead)&&Math.abs(lead-prev)<.075&&workerClear(worker.pos)){worker.vy=0;worker.grounded=true;}
+ else if(Number.isFinite(support)&&Math.abs(prev-support)<=.075&&worker.vy<=0){
   worker.pos.y=support+.003;worker.vy=0;worker.grounded=true;
  }else{
   worker.grounded=false;worker.vy=Math.max(-24,worker.vy-16*dt);
