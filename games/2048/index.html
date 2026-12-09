@@ -199,6 +199,7 @@ body .board.fast-board .ai-face.vhigh{background:#5544a9;color:white}
 .auto-controls select{font:inherit;color:var(--text);background:var(--bg);border:2px solid var(--empty);border-radius:10px;padding:9px}
 button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 .auto-clock{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 11px;margin:8px 0;border:1px solid var(--empty);border-radius:10px;background:var(--bg);color:var(--text)}
+.auto-clock[hidden]{display:none!important}
 .auto-clock span:first-child{font-size:12px;font-weight:800;color:var(--muted)}
 #autoClockValue{font-size:clamp(20px,3vw,28px);font-weight:850;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
 .auto-status{min-height:2.8em;overflow-wrap:anywhere}
@@ -287,7 +288,6 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 
 <div class="section" id="autoPanel">
   <h2>🤖 天才AI 自動プレイ</h2>
-  <p>天才AIが複数のWorkerで候補を並列比較し、最大7手の全候補先読み（時間内に完了した深さ）で、タイル配置・合体の連鎖・ランダム出現・詰みのリスクを比較します。16以上の最大タイルから角を守ります。安全な手の中では角を維持するか角に戻すことを優先し、その後で土台方向や評価値を比較します。大きな数字を土台側に、小さな数字を反対側に集める蛇行配置を優先します。上下左右の回転・反転形を自動比較して土台を選び、各探索内ではその向きを固定します。土台から離れる方向は原則として他の安全な手がない場合だけ許可します。手持ちの大きな数字を角から順番に並べ、土台の隙間を埋めることを重視します。実際の手だけでなく先読み中も土台を守り、安全な固定手がある場合は崩す手を候補から外します。次のランダム出現とその次の手も確認し、合体や詰み回避が必要なときだけ保護を緩和します。4つの角を利用できます。合体・詰み回避に必要な手は選択できます。AIのアニメーションは探索やセーブと独立して動き、次の手を待たせません。連続で手が進む場合は最新盤面を優先します。探索精度と保存処理は変更せず、採用できる手と出現結果が安定したかを確認します。迷う場面では1段階ずつ深読みし、安定した時点で次の手へ進みます。爆速は通常2〜3手先、密集・高タイルの難しい盤面は4手先を目安に全候補を比較します。詰みや土台崩壊の危険・再探索時だけ最大5手先まで追加で読み、単なる候補の拮抗では長考しません。最強・普通は同じAIで、最初からより長く探索します。実際の深さと速度は盤面や端末性能で変わります。AI専用の先読みでは、出現する2・4の全候補を比較し、1手戻れることを前提に将来の最良の出現結果まで評価します。比較が完了した探索結果を実際の手に利用します。見た目のためだけに表示済みの手を戻さず、候補が尽きた場合だけ近い履歴から再探索します。詰み、または未探索の合法的な出現結果がなくなったときだけ、今回のプレイで最大タイルが端や角にあった盤面を優先して再探索します。点数が伸びないこと、同じ盤面の再調査、探索エラーだけでは巻き戻しません。読み込んだ盤面を過去の最高得点で勝手に置き換えません。AIの再試行は手動プレイとは異なります。停止はストップボタンから行います。応答が途絶えた場合は自動復旧し、ゲーム一覧に戻っても実行を保持します。OSやブラウザが処理を凍結した場合は復帰時に再開します。</p>
   <div class="auto-controls">
     <button id="autoStart" onclick="startAuto()">▶ 自動プレイ開始</button>
     <button id="autoStop" class="secondary" onclick="stopAuto('手動で停止しました。')" disabled>■ ストップ</button>
@@ -304,7 +304,7 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
     </div>
     <p id="autoAuthMessage" role="status" aria-live="polite"></p>
   </form>
-  <div class="auto-clock" title="AIの起動から停止までの経過時間です。画面非表示・一時的なブラウザ休止の時間も含みます。">
+  <div class="auto-clock" id="autoClockPanel">
     <span id="autoClockLabel">AI起動時間</span>
     <span id="autoClockValue" role="timer" aria-labelledby="autoClockLabel" aria-live="off">00:00:00</span>
   </div>
@@ -312,7 +312,6 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
   <p id="autoThinking" aria-live="off">AI：待機中</p>
   <p id="autoHealth" aria-live="off">継続監視：待機中</p>
   <p id="autoOffline" aria-live="polite">オフライン準備：確認中…</p>
-  <p>初回はオンラインで開き、オフライン準備完了を確認してください。通信が切れてもAIは端末内で計算し、同じタブで再読み込みしても続きから再開します。OS・ブラウザが処理を凍結する場合は復帰時に再開します。</p>
   <p id="autoBackupInfo">自動セーブ：まだありません。</p>
   <label for="autoCode" class="help">過去も含む最高得点の保存コード（今回のプレイとは別）</label>
   <textarea id="autoCode" class="code-area auto-code" readonly placeholder="自動セーブすると表示されます"></textarea>
@@ -320,12 +319,10 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
     <button id="autoCopy" class="pink" onclick="copyAutoCode()" disabled>保存コードをコピー</button>
     <button id="autoRestore" class="secondary" onclick="restoreAutoBackup()" disabled>保存盤面を復元</button>
   </div>
-  <p>AI実行中は今回のプレイの最高到達盤面を毎手確認して保存します。過去の最高得点は別枠で保持し、手動で復元できます。引き継ぎタブの発行欄も自動更新します。自動プレイ中は手動操作・引き継ぎ・新規ゲームをロックします。同じタブで再読み込みすると再開します。ブラウザがページを凍結・破棄した場合は実行できません。</p>
 </div>
 
 <div class="section">
   <h2>🔑 引き継ぎシステム</h2>
-  <p>盤面の引き継ぎ専用です。点数が低くても、確認して好きな盤面を読み込めます。AIは選んだ盤面から始めます。AI実行中のコードは今回のプレイの最高到達盤面、停止中は現在の盤面です。過去の最高得点の盤面はAIタブに別保存します。</p>
   <label for="transferExportCode" class="help">発行した引き継ぎコード（自動更新）</label>
   <p id="transferExportInfo" class="help" aria-live="off"></p>
   <textarea class="code-area" id="transferExportCode" readonly spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="引き継ぎコード"></textarea>
@@ -385,69 +382,78 @@ const auto={running:false,timer:null,history:[],pending:null,moves:0,rewinds:0,r
 
 const el=id=>document.getElementById(id);
 
-// A wall-clock stopwatch, independent of moves, search and animation.
-// Persist only on lifecycle transitions, not on every move or display tick.
-const AUTO_CLOCK_KEY='2048_autoplay_stopwatch_v1';
-let autoClock={elapsed:0,startedAt:null};
+// Stopwatch measures a run started from a fresh two-tile board only.
+// A transferred/resumed intermediate position has no known total time.
+const AUTO_CLOCK_KEY='2048_autoplay_stopwatch_v2';
+let autoClock={enabled:true,elapsed:0,startedAt:null};
 let autoClockTicker=null;
+function freshClockBoard(board,points){
+  const tiles=board.flat().filter(Boolean);
+  return points===0&&tiles.length===2&&tiles.every(v=>v===2||v===4);
+}
 function readAutoClock(){
   try{
     const data=JSON.parse(sessionStorage.getItem(AUTO_CLOCK_KEY)||'null');
-    if(data&&Number.isSafeInteger(data.elapsed)&&data.elapsed>=0&&
-       (data.startedAt===null||Number.isSafeInteger(data.startedAt)&&data.startedAt>=0))
-      return data;
+    if(data&&typeof data.enabled==='boolean'&&Number.isSafeInteger(data.elapsed)&&data.elapsed>=0&&
+       (data.startedAt===null||Number.isSafeInteger(data.startedAt)&&data.startedAt>=0))return data;
   }catch(error){}
   return null;
 }
-function saveAutoClock(){
-  try{sessionStorage.setItem(AUTO_CLOCK_KEY,JSON.stringify(autoClock));}catch(error){}
-}
+function saveAutoClock(){try{sessionStorage.setItem(AUTO_CLOCK_KEY,JSON.stringify(autoClock));}catch(error){}}
 function autoClockElapsed(now=Date.now()){
   return autoClock.elapsed+(autoClock.startedAt===null?0:Math.max(0,now-autoClock.startedAt));
 }
 function formatAutoClock(ms){
-  const seconds=Math.floor(Math.max(0,ms)/1000);
-  const pad=n=>String(n).padStart(2,'0');
+  const seconds=Math.floor(Math.max(0,ms)/1000),pad=n=>String(n).padStart(2,'0');
   return pad(Math.floor(seconds/3600))+':'+pad(Math.floor(seconds/60)%60)+':'+pad(seconds%60);
 }
 function renderAutoClock(){
-  const node=el('autoClockValue');
-  if(!node)return;
+  const panel=el('autoClockPanel'),node=el('autoClockValue');
+  if(!panel||!node)return;
+  panel.hidden=!autoClock.enabled;
   const value=formatAutoClock(autoClockElapsed());
   if(node.textContent!==value)node.textContent=value;
 }
 function armAutoClock(){
-  if(autoClockTicker===null)autoClockTicker=setInterval(renderAutoClock,1000);
+  if(autoClock.enabled&&autoClock.startedAt!==null&&autoClockTicker===null)
+    autoClockTicker=setInterval(renderAutoClock,1000);
   renderAutoClock();
+}
+function resetAutoClock(enabled=true){
+  if(autoClockTicker!==null){clearInterval(autoClockTicker);autoClockTicker=null;}
+  autoClock={enabled,elapsed:0,startedAt:null};
+  saveAutoClock();renderAutoClock();
 }
 function initAutoClock(){
   const saved=readAutoClock();
-  if(saved&&saved.startedAt===null)autoClock=saved;
+  autoClock=saved||{enabled:freshClockBoard(grid,score),elapsed:0,startedAt:null};
   renderAutoClock();
 }
 function startAutoClock(resuming=false){
-  const now=Date.now(),saved=resuming?readAutoClock():null;
-  // Automatic same-tab resume retains the original start timestamp.
-  autoClock=saved?{elapsed:saved.elapsed,startedAt:saved.startedAt===null?now:Math.min(saved.startedAt,now)}:
-    {elapsed:0,startedAt:now};
+  const now=Date.now(),saved=readAutoClock();
+  if(resuming){
+    // Preserve time only if this exact timed run was already measured.
+    if(!saved?.enabled||saved.startedAt===null){resetAutoClock(false);return;}
+    autoClock={...saved,startedAt:Math.min(saved.startedAt,now)};
+  }else{
+    if(!freshClockBoard(grid,score)){resetAutoClock(false);return;}
+    autoClock={enabled:true,elapsed:0,startedAt:now};
+  }
   saveAutoClock();armAutoClock();
 }
 function continueAutoClock(){
-  if(autoClock.startedAt===null){
-    autoClock.startedAt=Date.now();saveAutoClock();
-  }
+  if(!autoClock.enabled)return;
+  if(autoClock.startedAt===null){autoClock.startedAt=Date.now();saveAutoClock();}
   armAutoClock();
 }
 function finishAutoClock(){
   if(autoClock.startedAt!==null){
-    autoClock={elapsed:autoClockElapsed(),startedAt:null};
+    autoClock={...autoClock,elapsed:autoClockElapsed(),startedAt:null};
     saveAutoClock();
   }
   if(autoClockTicker!==null){clearInterval(autoClockTicker);autoClockTicker=null;}
   renderAutoClock();
 }
-
-
 
 function emptyGrid(){
   return Array.from({length:SIZE},()=>Array(SIZE).fill(0));
@@ -530,6 +536,7 @@ function newGame(){
   el('message').textContent='2048を目指そう！';
   addRandom();
   addRandom();
+  resetAutoClock(true);
   render();
   save();
 }
@@ -1142,6 +1149,7 @@ function loadCode(){
     return;
   }
   resetChosenRun();
+  resetAutoClock(false);
   refreshTransferExport(true);
   el('message').textContent='✅ 引き継ぎ成功！';
   status.textContent='🎉 '+score.toLocaleString()+' 点の盤面を読み込みました。AIもこの盤面から開始します。'+(auto.backup&&compareAuto(auto.backup,data)>0?' 以前の最高得点の盤面はAIタブに別保存しました。':'');
@@ -1852,7 +1860,9 @@ function auditAutoMistake(before,after,trial,choices,tried){
   if(b.max>a.max&&!b.dead)return null;
   if(trial.reference&&!b.dead&&trial.board.every((row,r)=>row.every((v,c)=>v===after[r][c])))return null;
   const mature=a.max>=128;
-  const bad=b.dead||b.risk>a.risk+.02||mature&&(
+  const shift=mature?formationMoveGuard(autoEncode(before),trial.direction):null;
+  const largeDisplaced=!!shift&&!shift.maxMerged&&(shift.maxMoved>0||shift.foundationMoved>0);
+  const bad=b.dead||b.risk>a.risk+.02||mature&&largeDisplaced&&(
     b.anchor<a.anchor||b.blockers>a.blockers||
     b.debt>=a.debt+8&&b.quality<a.quality-15||
     b.tier>=2&&b.tier>a.tier);
@@ -2256,7 +2266,46 @@ function referenceTrial(board,choices,tried,entries){
   return winner||null;
 }
 
-return {rank,autoEncode,autoDecode,autoMoveRows,autoMobility,autoEvaluateRows,protectionCost,bottomLayerScore,formationMoveGuard,formationRisk,guardMoves,retrySpawn,formationFor,snakeGoal,layoutDebt,planAutoTrial,inspectUndoOutcome,auditAutoMistake,referenceContext,referenceTrial,referenceAllMoves,referenceAliveRanks,referenceHasSafeSpawn,referenceSearchMoves,loopBoardKey,scanLoopOutcomes};
+// Turbo-only root refinement. Keep the full search, survival and repair
+// priorities. Within a narrow quality band, prefer immediate formation
+// and productive merges instead of relying solely on the last search leaf.
+function turboReferenceTrial(board,choices,tried,entries,immediateEntries){
+  const base=referenceTrial(board,choices,tried,entries);
+  if(!base||!Array.isArray(immediateEntries)||!immediateEntries.length)return base;
+  const rows=autoEncode(board),highest=Math.max(...autoRanks(rows));
+  if(highest<7)return base;
+  const seen=new Set(tried),candidates=[];
+  for(const d of choices){
+    const m=autoMoveRows(rows,d),entry=entries.find(x=>x[0]===d),im=immediateEntries.find(x=>x[0]===d);
+    if(!m||!entry||!im||entry[2].priority[0]!==base.restriction)continue;
+    const guard=formationMoveGuard(rows,d);
+    for(const o of entry[2].outcomes){
+      if(o.dead||o.index<0||o.value[4]<base.value-24)continue;
+      if(o.value.slice(0,4).some((v,i)=>Math.abs(v-base.priority[i])>1e-9*Math.max(1,Math.abs(v),Math.abs(base.priority[i]))))continue;
+      const instant=im[2].outcomes.find(x=>x.index===o.index&&x.tile===o.tile);
+      if(!instant||instant.dead)continue;
+      const r=o.index>>2,c=o.index&3,shift=c*6;
+      if((m.next[r]>>>shift)&63)continue;
+      const spawned=m.next.slice();spawned[r]|=o.tile<<shift;
+      const key=d+':'+AUTO_KEY(spawned);
+      if(seen.has(key)||!referenceAliveRanks(autoRanks(spawned)))continue;
+      const layout=layoutDebt(spawned);
+      const blend=o.value[4]+.30*instant.value[4]+2*Math.log2(1+m.gained)-.65*layout.debt-5*layout.blockers;
+      candidates.push({direction:d,board:autoDecode(spawned),key,tier:guard.tier,reference:true,
+        value:o.value[4],priority:o.value,restriction:entry[2].priority[0],risk:o.value[0],layout,blend});
+    }
+  }
+  candidates.sort((a,b)=>b.blend-a.blend||b.value-a.value);
+  const winner=candidates[0];
+  if(!winner||winner.key===base.key)return base;
+  // Never trade away immediate safety, the maximum tile, or its corner
+  // for a modest improvement in a heuristic. Inspect only the two finalists.
+  const a=inspectUndoOutcome(base.board),b=inspectUndoOutcome(winner.board);
+  if(b.dead||b.max<a.max||b.anchor<a.anchor||b.risk>a.risk+1e-8||
+     b.tier>a.tier||b.blockers>a.blockers)return base;
+  return winner;
+}
+return {rank,autoEncode,autoDecode,autoMoveRows,autoMobility,autoEvaluateRows,protectionCost,bottomLayerScore,formationMoveGuard,formationRisk,guardMoves,retrySpawn,formationFor,snakeGoal,layoutDebt,planAutoTrial,inspectUndoOutcome,auditAutoMistake,referenceContext,referenceTrial,turboReferenceTrial,referenceAllMoves,referenceAliveRanks,referenceHasSafeSpawn,referenceSearchMoves,loopBoardKey,scanLoopOutcomes};
 }
 const geniusEngine=createGeniusEngine();
 
@@ -2300,7 +2349,7 @@ function needsTurboReview(result,policy,board,recovery){
   if(result.depth<policy.minimum||recovery)return true;
   if(!result.reference||!result.levels?.[result.depth])return true;
   const guard=geniusEngine.guardMoves(board,result);
-  const winner=geniusEngine.referenceTrial(board,guard.choices,[],result.levels[result.depth]);
+  const winner=geniusEngine.turboReferenceTrial(board,guard.choices,[],result.levels[result.depth],result.levels[1]);
   if(!winner||winner.risk>0)return true;
   const after=geniusEngine.inspectUndoOutcome(winner.board);
   if(after.dead||after.risk>.02)return true;
@@ -2689,6 +2738,7 @@ function restoreBestFormation(){
     el('autoThinking').textContent='AI：最善手を探索中…';
     scheduleAuto();
   }else{
+    resetAutoClock(false);
     autoStatus('最良盤面を復元しました。');
   }
   refreshTransferExport(true);
@@ -2991,7 +3041,6 @@ const autoAuth=(()=>{
     auto.checkpoints=[];
     clearManualMotion();
     auto.running=true;
-    startAutoClock(resuming);
     startAutoWatchdog();
     el('autoHealth').textContent='継続監視：稼働中';
     try{
@@ -3002,6 +3051,7 @@ const autoAuth=(()=>{
       closeDialog();
       const resumePoint=strongestAutoSave(restored)||bestPlayableAuto(auto.backup,readAutoBackup());
       if(resumePoint&&(!playableSnapshot(takeSnapshot())||compareAuto(resumePoint,takeSnapshot())>0))applyAutoSnapshot(resumePoint);
+    startAutoClock(resuming);
       auto.origin=takeSnapshot();
     loadEdgeMemory();
     auto.edgeVisits.clear();auto.edgeCooldown=0;auto.edgeLast='';
@@ -3270,10 +3320,24 @@ function restartExploration(){
 
 function recoverAuto(){
   auto.edgeFailures++;
-  if((over||!hasLegalMove(grid)||auto.edgeFailures>=3)&&restartFromEdge())return;
   if(!rewindAuto())restartExploration();
 }
 
+function selectFrameTrial(frame,choices){
+  const trial=frame.turbo
+    ?geniusEngine.turboReferenceTrial(grid,choices,frame.tried,frame.reference,frame.immediate)
+    :geniusEngine.referenceTrial(grid,choices,frame.tried,frame.reference);
+  return trial||geniusEngine.planAutoTrial(grid,choices,frame.tried,frame.variation);
+}
+function isKnownDeadSuccessor(trial){
+  if(!trial)return false;
+  const key=geniusEngine.loopBoardKey(trial.board);
+  if(auto.exhaustedBoards.has(key))return true;
+  const tried=auto.attemptsByBoard.get(trial.board.flat().join(','));
+  // A newly reached board has no prior trial list. No expensive extra
+  // continuation scan in the ordinary, fast forward-playing path.
+  return !!tried?.length&&!geniusEngine.scanLoopOutcomes(trial.board,tried,auto.exhaustedBoards);
+}
 async function autoStep(){
   if(!auto.running||auto.paused||auto.blocked||autoSearch.busy())return;
   const epoch=autoSearch.epoch();
@@ -3336,27 +3400,32 @@ async function autoStep(){
         }
       }
       auto.rotation=0;
-      frame={state,choices,tried:attemptsForBoard(state.grid),variation:auto.restarts,guardTier:guard.tier,guardExcluded:guard.excluded,reference:result.reference?result.levels?.[result.depth]:null};
+      frame={state,choices,tried:attemptsForBoard(state.grid),variation:auto.restarts,guardTier:guard.tier,guardExcluded:guard.excluded,reference:result.reference?result.levels?.[result.depth]:null,turbo:Number(el('autoSpeed').value)===1,immediate:result.depth>=2?result.levels?.[1]:null};
       auto.history.push(frame);
       if(auto.history.length>AUTO_HISTORY_LIMIT)auto.history.shift();
       el('autoThinking').textContent=result.forced?'AI：唯一の合法手を即時選択 ／ 大タイル保護':'AI：'+result.depth+' 手先まで比較 ／ '+result.nodes.toLocaleString()+' 探索ノード ／ '+(result.fallback?'互換モード':result.workers+'並列')+' ／ '+(guard.tier===0?'土台固定優先（除外 '+guard.excluded+'手）':'保護緩和・詰み回避')+(result.reviewed?' ／ 深読み済み':'');
     }
     // Animation is a separate frame consumer: never wait for it here.
     excludeExhaustedSuccessors(frame);
-    let trial=frame.auditTrial||geniusEngine.referenceTrial(grid,frame.choices,frame.tried,frame.reference)||geniusEngine.planAutoTrial(grid,frame.choices,frame.tried,frame.variation);
+    let trial=frame.auditTrial||selectFrameTrial(frame,frame.choices);
     frame.auditTrial=null;
     if(!trial){
       // A guarded branch can exhaust all its spawn outcomes. Do not repeatedly
       // restore the same board without considering its other legal moves.
       const remaining=AUTO_DIRS.filter(d=>!frame.choices.includes(d)&&calculateMove(grid,d).changed);
-      trial=geniusEngine.referenceTrial(grid,remaining,frame.tried,frame.reference)||geniusEngine.planAutoTrial(grid,remaining,frame.tried,frame.variation);
+      trial=selectFrameTrial(frame,remaining);
       if(trial)frame.choices.push(...remaining);
+    }
+    if(trial&&isKnownDeadSuccessor(trial)){
+      // Never show a previously exhausted successor and then immediately
+      // undo it. Record this option privately and try another on this frame.
+      rememberExhaustedBoard(trial.board);
+      frame.tried.push(trial.key);auto.pending=frame;return;
     }
     if(!trial){
       frame.choices=[];
       rememberExhaustedBoard(frame.state.grid);
       auto.edgeFailures++;
-      if(restartFromEdge())return;
       if(rewindAuto())return;
       restartExploration();
       return;
@@ -3439,6 +3508,7 @@ function restoreAutoBackup(){
   try{
     applyAutoSnapshot(target);
     resetChosenRun();
+    resetAutoClock(false);
     refreshTransferExport(true);
     el('message').textContent='✅ 自動セーブから復元しました！';
     autoStatus('保存盤面を復元しました。自動プレイを開始できます。');
