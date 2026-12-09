@@ -332,7 +332,7 @@ function convertSiteDecorToParts(scale){
  for(const m of props){if(m.material.color.getHex()!==0xe3b86b||m.geometry.type!=='CylinderGeometry'||m.geometry.parameters.radiusTop!==0)continue;const y0=.05*scale,y1=m.position.y-m.scale.y*.5+.02*scale;const p=part('pillar',m.position.x,(y0+y1)/2,m.position.z,.07*scale,y1-y0,.07*scale,'steel',0);p.mesh.material.color.setHex(0x766958);p.fragmentColor=0x766958;p.scenery=true;p.links=[];}
  for(const mat of new Set(props.map(m=>m.material)))if(!keep.some(m=>m.material===mat))mat.dispose();
 }
-function disposeSite(){resetWorker();groundDecor=null;clearTerrain();remainingMode=false;remainingId=-1;stressedCount=0;stressElapsed=0;removeMachine();if(advanceTimer)clearTimeout(advanceTimer);advanceTimer=null;motionBodies=[];supportOrder=[];supportDirty=true;pending.clear();falling=[];for(const m of siteDecor){scene.remove(m);m.material.dispose()}siteDecor=[];siteBuildings=[];for(const a of [...projectiles,...charges])removeBombMesh(a.mesh);projectiles=[];charges=[];specialJobs=[];for(const fx of blastEffects){scene.remove(fx.mesh);fx.mesh.geometry.dispose();fx.mesh.material.dispose()}blastEffects=[];fineDustValue=0;fineDustCount=0;for(let p of elements){scene.remove(p.mesh);p.uniqueTexture?.dispose();p.chipGeometry?.dispose();p.mesh.material.dispose()}clearDebris();for(let d of dust){scene.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose()}elements=[];rubble=[];dust=[];selected=null;total=0;removed=0;finished=false;earned=0}
+function disposeSite(){resetWorker();groundDecor=null;clearTerrain();remainingMode=false;remainingId=-1;stressedCount=0;stressElapsed=0;removeMachine();if(advanceTimer)clearTimeout(advanceTimer);advanceTimer=null;motionBodies=[];supportOrder=[];supportDirty=true;pending.clear();falling=[];for(const m of siteDecor){scene.remove(m);m.material.dispose()}siteDecor=[];siteBuildings=[];for(const a of [...projectiles,...charges])removeBombMesh(a.mesh);projectiles=[];charges=[];specialJobs=[];for(const fx of blastEffects){if(fx.kind==='tankOrb')removeBombMesh(fx.mesh);else{scene.remove(fx.mesh);fx.mesh.geometry.dispose();fx.mesh.material.dispose()}}blastEffects=[];fineDustValue=0;fineDustCount=0;for(let p of elements){scene.remove(p.mesh);p.uniqueTexture?.dispose();p.chipGeometry?.dispose();p.mesh.material.dispose()}clearDebris();for(let d of dust){scene.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose()}elements=[];rubble=[];dust=[];selected=null;total=0;removed=0;finished=false;earned=0}
 function captureSite(){if(!elements.length)return null;let states=elements.map(p=>({broken:p.broken,hp:p.hp,x:p.mesh.position.x,y:p.mesh.position.y,z:p.mesh.position.z,q:p.mesh.quaternion.toArray(),falling:!!p.falling,velocity:p.body?.v.y||p.vy||0,chips:p.chips?.length?p.chips:undefined,loose:p.forceLoose||undefined,strain:p.strain||undefined}));const debris=rubble.map(packDebris);const piles=packPiles();const settled=packSettled();return {stage,layoutVersion,grainSize:GRAIN_SIZE,machineState:packMachine(),workerState:packWorker(),states,debris,piles,settled,earned,finished,fineDustValue,fineDustCount,bodies:motionBodies.map(b=>({ids:b.parts.filter(p=>!p.broken).map(p=>p.id),v:b.v.toArray(),axis:b.axis.toArray(),omega:b.omega})),charges:charges.map(packBomb),projectiles:projectiles.map(packBomb),specialJobs:specialJobs.map(j=>({id:j.id,ids:j.ids.slice()}))};}
 function saveGame(){if(adminMode||practiceReturn)return true;if(stageLoadFailed)return false;const packed=captureSite();if(!packed)return;save.site=packed;try{localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e){try{localStorage.removeItem('factory.demolitionMaster.v1');localStorage.removeItem('factory.demolitionMaster.curated.v1');localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e2){return false}}}
 function loadStage(i,resume=true,persist=true){
@@ -1987,11 +1987,12 @@ function updateBlastEffects(dt){
    fx.mesh.position.copy(fx.origin).lerp(fx.destination,t);
    fx.mesh.scale.setScalar(1+.15*Math.sin(t*Math.PI));
    if(fx.life<=0){
-    scene.remove(fx.mesh);fx.mesh.geometry.dispose();fx.mesh.material.dispose();blastEffects.splice(i,1);
+    removeBombMesh(fx.mesh);blastEffects.splice(i,1);
     const point=fx.destination;
     explosionVisual(point,4,3);
     const nearby=elements.filter(p=>!p.broken&&worldBox(p).distanceToPoint(point)<3).sort((a,b)=>a.mesh.position.distanceToSquared(point)-b.mesh.position.distanceToSquared(point));
-    for(const p of nearby.slice(0,5))fracture(p,.65,24);
+    if(fx.targetPart&&!fx.targetPart.broken)fracture(fx.targetPart,.65,24);
+    for(const p of nearby.slice(0,5))if(!p.broken)fracture(p,.65,24);
     supportDirty=true;hudDirty=true;saveGame();
    }
    continue;
@@ -2248,7 +2249,7 @@ function releaseStick(name,id=null){
  const pad=$(name+'-stick');pad.classList.remove('is-active');
  if(previous!==null&&pad.hasPointerCapture?.(previous))pad.releasePointerCapture(previous);
 }
-function clearSticks(){releaseStick('drive');releaseStick('tool');releaseStick('walk');clearCraneControls();stopWorkerAction()}
+function clearSticks(){tankHold=null;releaseStick('drive');releaseStick('tool');releaseStick('walk');clearCraneControls();stopWorkerAction()}
 function bindStick(name){
  const s=sticks[name],pad=$(name+'-stick');
  function move(e){
@@ -2840,7 +2841,7 @@ function updateMachine(dt){
  const m=machine;if(!m||dt<=0)return;
  if(m.sink>0){m.sink+=dt;waterSinkEffect(m.root.position.x,m.root.position.z,m.sink,dt);const drop=dt*(.8+Math.min(2.8,m.sink*1.5));m.root.rotation.z=Math.sin(Math.min(1,m.sink/1.8)*Math.PI*.5)*.17;m.root.position.y-=drop;m.head.position.y-=drop;m.ballPos.y-=drop;if(m.mode===7)positionCable(m,machinePose(m));if(m.sink>2.6){m.sink=0;m.root.rotation.z=0;resetMachinePosition();m.head.position.copy(m.mode===7?m.ballPos:m.lastAnchor);if(m.cable)positionCable(m,m.lastAnchor);saveGame();toast('重機を安全な陸地に戻した')}return;}
  if(waterAt(m.root.position.x,m.root.position.z)){m.sink=.001;waterEntry(m.root.position.x,m.root.position.z);clearSticks();keys={};toast('重機が水没！ 陸地に戻ります');return;}
- if(m.mode===44&&m.pulsePod){m.pulsePod.position.z=THREE.MathUtils.lerp(m.pulsePod.position.z,.15,Math.min(1,dt*8));const b=$('tank-pulse');const wait=Math.max(0,1.5-(simulationTime-(m.lastPulse??-100)));b.disabled=wait>0;b.textContent=wait>0?'充填中 '+wait.toFixed(1)+'秒':'💥 発射（Space）';}
+ if(m.mode===44&&m.pulsePod){m.pulsePod.position.z=THREE.MathUtils.lerp(m.pulsePod.position.z,.15,Math.min(1,dt*8));const b=$('tank-pulse');const wait=Math.max(0,1.5-(simulationTime-(m.lastPulse??-100)));b.disabled=false;b.textContent=wait>0?'充填中 '+wait.toFixed(1)+'秒':'💥 発射（長押し・Space）';if(!worker.active&&!document.hidden&&!document.querySelector('dialog[open]')&&(tankHold!==null||keys[' ']))tankArcadePulse();}
  const {drive,tool}=machineAxes(),brake=!!keys.b;
  const fixed=m.mode===30||m.mode===31||m.mode===44;const power=driveScreen(m,drive,dt,brake),tip=brake||fixed?{x:0,y:0}:tool;
  adjustCrane(m,dt,brake);
@@ -2879,13 +2880,21 @@ function tankArcadePulse(){
  m.lastPulse=simulationTime;
  machinePose(m);const origin=m.pulseOrigin?m.pulseOrigin.getWorldPosition(new THREE.Vector3()):m.tip.getWorldPosition(new THREE.Vector3()),direction=new THREE.Vector3(Math.sin(m.yaw),0,Math.cos(m.yaw));
  const point=origin.clone().addScaledVector(direction,3);
+ const rect=renderer.domElement.getBoundingClientRect();
+ const chosen=castAt(rect.left+rect.width/2,rect.top+rect.height/2);
+ const targetPart=chosen?.object?.userData?.part;
+ if(targetPart&&!targetPart.broken)point.copy(chosen.point);
  if(m.pulsePod)m.pulsePod.position.z=.04;
- const mesh=new THREE.Mesh(new THREE.SphereGeometry(.18,12,8),new THREE.MeshBasicMaterial({color:0x8deeff,transparent:true,opacity:.95}));
+ const mesh=createBombMesh(2);mesh.scale.setScalar(.95);
  mesh.position.copy(origin);scene.add(mesh);
  // Visual-only flight for the existing fictional demolition ability.
- blastEffects.push({kind:'tankOrb',mesh,origin:origin.clone(),destination:point,life:.65,max:.65,radius:1});
+ blastEffects.push({kind:'tankOrb',mesh,origin:origin.clone(),destination:point,targetPart,life:.65,max:.65,radius:1});
 }
-$('tank-pulse').onclick=()=>{tankArcadePulse();focusGame()};
+let tankHold=null;
+const tankButton=$('tank-pulse');
+tankButton.addEventListener('pointerdown',e=>{if(e.button!==0||tankHold!==null)return;e.preventDefault();tankHold=e.pointerId;tankButton.setPointerCapture(e.pointerId);tankArcadePulse();focusGame()});
+for(const type of ['pointerup','pointercancel','lostpointercapture'])tankButton.addEventListener(type,e=>{if(tankHold===e.pointerId)tankHold=null});
+tankButton.onclick=e=>{if(e.detail===0)tankArcadePulse()};
 window.addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat||document.hidden||worker.active||machine?.mode!==44)return;const el=document.activeElement;if(el?.matches('input,textarea,select,[contenteditable=true]')||document.querySelector('dialog[open]'))return;e.preventDefault();tankArcadePulse();});
 function focusGame(){if(document.hidden)return;const el=document.activeElement;if(el&&(/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)||el.isContentEditable))return;renderer.domElement.focus({preventScroll:true});}
 function resetInputState(){clearSticks();keys={};held=false;holding=0;drag=false;changed=false;pointers.clear();if(machine){machine.driveSpeed=0;machine.driveHeading=null;}}
@@ -2927,7 +2936,7 @@ function goNextStage(){
 }
 function advanceIfClean(){
  if(practiceReturn||stageTransition||!total)return;
- if(removed!==total||rubble.length!==0||fineDustCount!==0||specialJobs.length||projectiles.length||charges.length||advanceTimer||(finished&&stage+1>=campaign.stages.length))return;
+ if(removed!==total||rubble.length!==0||fineDustCount!==0||specialJobs.length||projectiles.length||charges.length||blastEffects.some(f=>f.kind==='tankOrb')||advanceTimer||(finished&&stage+1>=campaign.stages.length))return;
  if(!finished){
    finished=true;
    const alreadyCleared=(save.cleared||[]).includes(stage);
