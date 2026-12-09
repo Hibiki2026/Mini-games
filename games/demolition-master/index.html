@@ -2339,6 +2339,7 @@ function chassisContacts(m,pos,from=null){
   const broad=(p.boundRadius??(p.boundRadius=Math.hypot(p.w,p.h,p.d)*.5))+2.1*s;
   if(Math.abs(pos.x-p.mesh.position.x)>broad||Math.abs(pos.z-p.mesh.position.z)>broad||Math.abs(pos.y+.70-p.mesh.position.y)>broad)continue;
   const box=worldBox(p);
+  if(m.mode===30&&box.max.y<=pos.y+.48&&box.min.y>=pos.y-.35)continue;
   if(box.min.y>pos.y+1.38||box.max.y<=pos.y+.26||box.max.x<pos.x-2.1*s||box.min.x>pos.x+2.1*s||box.max.z<pos.z-2.1*s||box.min.z>pos.z+2.1*s)continue;
   let closest=null;
   for(const probe of probes){
@@ -2547,6 +2548,9 @@ function tryArmPose(m,pose,damage=true){
  applyToolPose(m,prev);machinePose(m);return false;
 }
 function tryMachineTranslation(m,next){
+ // The fixed milling assembly is a cutting head, not an independently movable boom.
+ // Its contact is handled by the milling pass even when the chassis is stationary.
+ if(m.mode===30){m.root.position.copy(next);machinePose(m);return true;}
  const old=m.root.position.clone(),from=armFrame(m);
  m.root.position.copy(next);const to=armFrame(m);
  if(!armCollision(m,from,to,true))return true;
@@ -2562,7 +2566,7 @@ function driveScreen(m,drive,dt,brake){
   m.driveHeading=heading;m.driveGear=Math.cos(signedAngle(heading-m.yaw))<-.30?-1:1;
  }
  const facing=heading+(m.driveGear<0?Math.PI:0);
- const speed=(MACHINE_EXTRA[m.mode]?.speed??(m.mode===4?3.1:m.mode===7?1.25:m.mode===31?4.1:2.7))*strength;
+ const speed=(MACHINE_EXTRA[m.mode]?.speed??(m.mode===4?3.1:m.mode===7?1.25:m.mode===31?4.1:m.mode===30?3.5:2.7))*strength;
  m.driveSpeed=speed;
  const delta=direction.clone().multiplyScalar(speed*dt),next=m.root.position.clone().add(delta);
  let moved=false;
@@ -2687,9 +2691,10 @@ function updateMachine(dt){
   m.head.position.copy(m.ballPos);positionCable(m,anchor);if(frame%4===0)showCraneLengths(m);
  }else{
   const pos=anchor;
-  if(m.mode===30&&!worker.active&&!brake&&(power>.04||Math.hypot(tip.x,tip.y)>.04)&&pos.y<1.25){for(const p of elements){if(p.broken||p.h>.42||p.mesh.position.y>.45)continue;const point=new THREE.Vector3(pos.x,p.mesh.position.y+p.h*.5,pos.z);if(worldBox(p).distanceToPoint(point)>.95||simulationTime-(m.cooldowns.get(p)??-100)<.16)continue;const hit=point.clone().clamp(worldBox(p).min,worldBox(p).max);if(chipAt(p,hit,new THREE.Vector3(0,1,0).applyQuaternion(p.mesh.quaternion.clone().invert()),1.05,.65,2.2))m.cooldowns.set(p,simulationTime);}}
+  const milling=m.mode===30&&!worker.active&&!brake&&Math.hypot(drive.x,drive.y)>.04;
+  if(milling){for(const p of elements){if(p.broken||p.h>.48)continue;const box=worldBox(p);if(box.max.y>m.root.position.y+.55||box.min.y<m.root.position.y-.4||simulationTime-(m.cooldowns.get(p)??-100)<.12)continue;const point=new THREE.Vector3(pos.x,box.max.y,pos.z);if(box.distanceToPoint(point)>.95)continue;const hit=point.clone().clamp(box.min,box.max);if(chipAt(p,hit,new THREE.Vector3(0,1,0).applyQuaternion(p.mesh.quaternion.clone().invert()),1.05,.65,2.2))m.cooldowns.set(p,simulationTime);}}
   const vel=m.lastHead?pos.clone().sub(m.lastHead).divideScalar(dt):new THREE.Vector3();
-  const active=!brake&&(Math.hypot(tip.x,tip.y)>.08||power>.08||vel.length()>.55);
+  const active=!brake&&(milling||Math.hypot(tip.x,tip.y)>.08||power>.08||vel.length()>.55);
   if(active||vel.lengthSq()>.002)toolContacts(m,pos,vel,active);
   m.head.position.copy(pos);m.head.rotation.y=m.yaw+m.slew;
   if(m.jaws)for(let j=0;j<m.jaws.length;j++)m.jaws[j].rotation.z=(j===0?-1:1)*(active?.08:.36);
