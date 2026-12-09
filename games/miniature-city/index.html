@@ -49,9 +49,9 @@ function validZones(raw){
 }
 
 const ROAD_KIND={
- local:{label:'普通の道路',width:.64,cost:50,speed:.93,color:0x697681},
- branch:{label:'分岐',width:.50,cost:65,speed:.82,color:0x627d8b},
- highway:{label:'高速道路',width:1.06,cost:120,speed:1.85,color:0x374355}
+ local:{label:'普通の道路',width:.76,cost:50,speed:.93,color:0x697681},
+ branch:{label:'分岐',width:.76,cost:65,speed:.82,color:0x627d8b},
+ highway:{label:'高速道路',width:.76,cost:120,speed:1.85,color:0x374355}
 };
 const kindOf=r=>ROAD_KIND[r[4]]??ROAD_KIND.local;
 const WORLD_EDGE=1000000, CELL_CAP=14000, ZONE_STROKE_CAP=64, ROAD_CAP=12500, STROKE_CAP=720, ENTRY='0,0', STORE='workshop.miniature-city.v1', milestones=[100,1000,5000,10000,100000], dirs=[[1,0],[-1,0],[0,1],[0,-1]];
@@ -285,7 +285,7 @@ function cityLandmarkGeometries(){
  };
 }
 let cityLandmarkModels;
-function model(c){const d=D[c.t],col=d[8],a=[],p=(...v)=>a.push(piece(...v));if(c.t==='road'){p(box,0x697681,0,.025,0,.99,.05,.99);const k=key(c.x,c.z);for(const [dx,dz] of dirs)if(cells.get(key(c.x+dx,c.z+dz))?.t==='road')p(box,0xf7e7a4,dx*.28,.056,dz*.28,dx?.28:.045,.008,dz?.28:.045);return a}
+function model(c){const d=D[c.t],col=d[8],a=[],p=(...v)=>a.push(piece(...v));if(c.t==='road'){p(box,0x697681,0,.025,0,.76,.05,.76);for(const [dx,dz] of dirs)if(cells.get(key(c.x+dx,c.z+dz))?.t==='road'){p(box,0x697681,dx*.43,.025,dz*.43,dx?.15:.76,.05,dz?.15:.76);p(box,0xf7e7a4,dx*.28,.056,dz*.28,dx?.28:.045,.008,dz?.28:.045)}return a}
 const same=(dx,dz)=>{const n=cells.get(key(c.x+dx,c.z+dz));return n?.t===c.t?n:null};
 const east=same(1,0),west=same(-1,0),south=same(0,1),north=same(0,-1);
 const attached=east||west||south||north;
@@ -552,13 +552,13 @@ function rampSwitch(a,r,x,z){
 function roadCar(a,dt){
  if(a.rampMove){
   const p=a.rampMove,t=Math.min(1,(p.time+=dt)/p.duration);
-  a.m.position.set(p.x+(p.toX-p.x)*t,p.fromY+(p.toY-p.fromY)*t,p.z+(p.toZ-p.z)*t);
+  a.m.position.set(p.x+(p.toX-p.x)*t,p.fromY+(p.toY-p.fromY)*t,p.z+(p.toZ-p.z)*t);a.m.rotation.x=-Math.atan2(p.toY-p.fromY,Math.hypot(p.toX-p.x,p.toZ-p.z)||.01);
   if(t<1)return;
   a.i=p.i;a.forward=p.forward;a.t=p.t;a.rampMove=null;a.rampCool=1.2;dt=0;
  }
  let r=freeRoads[a.i];if(!r)return;
  a.rampCool=Math.max(0,(a.rampCool||0)-dt);
- a.t+=dt*kindOf(r).speed/roadLen(r);
+ a.t+=dt*kindOf(r).speed*tollSpeed(a)/roadLen(r);
  if(a.t>=1){
   const at=a.forward?2:0,x=r[at],z=r[at+1];
   if(!a.rampCool&&Math.random()<.38){
@@ -572,6 +572,7 @@ function roadCar(a,dt){
    if(id[0]!=='r')continue;const j=Number(id.slice(1)),v=freeRoads[j];
    const forward=Math.hypot(x-v[0],z-v[1])<.018,backward=Math.hypot(x-v[2],z-v[3])<.018;
    if(!forward&&!backward)continue;
+   if(Math.abs(roadElevation(a.i,a.forward?1:0)-roadElevation(j,forward?0:1))>.16)continue;
    const sign=forward?1:-1,score=(dx*(v[2]-v[0])+dz*(v[3]-v[1]))*sign/(roadLen(v)||1)+(kindOf(r)===kindOf(v)? .08:0);
    turnOptions.push({i:j,forward,score});if(score>alignment){next={i:j,forward};alignment=score}
   }
@@ -583,10 +584,11 @@ function roadCar(a,dt){
  const u=a.forward?a.t:1-a.t,dx=r[2]-r[0],dz=r[3]-r[1];
  const yaw=Math.atan2(dx,dz)+(a.forward?0:Math.PI);
  placeTrafficCar(a,r[0]+dx*u,.129+roadElevation(a.i,u),r[1]+dz*u,yaw,laneWidth(r));
+ a.m.rotation.order='YXZ';a.m.rotation.x=-Math.atan2((roadElevation(a.i,1)-roadElevation(a.i,0))*(a.forward?1:-1),roadLen(r));
 }
-function laneWidth(r){return r[4]==='highway'?.25:r[4]==='branch'?.150:.169}
+function laneWidth(r){return .19}
 function placeTrafficCar(a,x,y,z,yaw,lane){
- a.m.rotation.y=yaw;
+ a.m.rotation.x=0;a.m.rotation.y=yaw;
  a.m.position.set(x-Math.cos(yaw)*lane,y,z+Math.sin(yaw)*lane);
 }
 function legacyCar(a,dt){
@@ -603,7 +605,7 @@ function legacyCar(a,dt){
  if(a.next===a.c)a.t=0;
  const n=a.next,dx=n.x-a.c.x,dz=n.z-a.c.z;
  const yaw=dx||dz?Math.atan2(dx,dz):a.m.rotation.y;
- placeTrafficCar(a,a.c.x+dx*a.t,.13,a.c.z+dz*a.t,yaw,.22);
+ placeTrafficCar(a,a.c.x+dx*a.t,.13,a.c.z+dz*a.t,yaw,.19);
 }
 function blockedTraffic(a,b,x=a.m.position.x,z=a.m.position.z){
  const p=a.m.position,q=b.m.position,dx=q.x-x,dz=q.z-z;
@@ -621,18 +623,18 @@ function addTrafficCar(a){
 }
 let trafficTurn=0;
 function trafficStep(a,others,dt){
- const p=a.m.position,x=p.x,y=p.y,z=p.z,yaw=a.m.rotation.y;
+ const p=a.m.position,x=p.x,y=p.y,z=p.z,yaw=a.m.rotation.y,pitch=a.m.rotation.x;
  const {t,i,forward,rampMove,rampCool,c,next,prev}=a,rampTime=rampMove?.time;
  (a.free?roadCar:legacyCar)(a,dt);
  const midX=(x+p.x)/2,midZ=(z+p.z)/2,wide=(p.x-x)**2+(p.z-z)**2>.015;
  if(others.some(b=>b!==a&&(blockedTraffic(a,b)||(wide&&blockedTraffic(a,b,midX,midZ))))){
   Object.assign(a,{t,i,forward,rampMove,rampCool,c,next,prev});
   if(rampMove)rampMove.time=rampTime;
-  p.set(x,y,z);a.m.rotation.y=yaw;
+  p.set(x,y,z);a.m.rotation.y=yaw;a.m.rotation.x=pitch;
  }
 }
 function move(dt){
- const cars=movers.filter(a=>a.free||a.car),n=cars.length;
+ const cars=movers.filter(a=>a.free||a.car),n=cars.length;animateTolls(dt,cars);
  if(n&&dt>0){
   const steps=Math.max(1,Math.ceil(dt/.03)),step=dt/steps;
   for(let k=0;k<steps;k++){
@@ -873,7 +875,8 @@ const expressDashes=layer(box,new T.MeshBasicMaterial({color:0xffffff}),ROAD_CAP
 const roadRails=layer(box,mat(0xa6b8c3),ROAD_CAP*2,0);
 const roadPiers=layer(box,mat(0xaeb0a2),ROAD_CAP,0);
 const roadPart=new T.Object3D();
-let highwayProfile=[];
+let highwayProfile=[],tollSpecs=[],tollGates=[];
+const tollGroup=new T.Group();scene.add(tollGroup);
 const overlayPart=new T.Object3D(),paintColor=new T.Color();
 function updateLayer(mesh,count){
  mesh.count=count;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
@@ -903,14 +906,15 @@ function actualRoadJunction(a,b){
 }
 function gradeHighways(){
  const graph=topology().graph,nodes=new Map(),ends=[],q=[];
- const run=2.65, deck=1.06;
+ const run=4.2, deck=1.06;tollSpecs=[];
  function at(x,z){
   const id=Math.round(x*1000)+','+Math.round(z*1000);
-  if(!nodes.has(id))nodes.set(id,{d:Infinity,links:[]});
+  if(!nodes.has(id))nodes.set(id,{d:Infinity,links:[],junction:false,source:null});
   return nodes.get(id);
  }
- function seed(node){
-  if(node.d>0){node.d=0;q.push(node)}
+ function seed(node,junction=false){
+  if(junction)node.junction=true;
+  if(node.d>0||junction){node.d=0;node.source=node;q.push(node)}
  }
  for(let i=0;i<freeRoads.length;i++){
   const r=freeRoads[i];if(r[4]!=='highway')continue;
@@ -919,10 +923,10 @@ function gradeHighways(){
   for(const id of graph.get('r'+i)??[]){
    if(id[0]==='r'){
     const other=freeRoads[Number(id.slice(1))];
-    if(other&&other[4]!=='highway'&&actualRoadJunction(r,other)){seed(a);seed(b);break}
+    if(other&&other[4]!=='highway'&&actualRoadJunction(r,other)){seed(a,true);seed(b,true);break}
    }else{
     const c=cells.get(id);
-    if(c&&rectHit(r,c.x,c.z,.49)){seed(a);seed(b);break}
+    if(c&&rectHit(r,c.x,c.z,.49)){seed(a,true);seed(b,true);break}
    }
   }
  }
@@ -931,17 +935,19 @@ function gradeHighways(){
   const nd=q[k];
   for(const [next,len] of nd.links){
    const d=nd.d+len;if(d>=run||d+1e-6>=next.d)continue;
-   next.d=d;q.push(next);
+   next.d=d;next.source=nd.source;q.push(next);
   }
  }
  const height=nd=>{const s=Math.min(1,nd.d/run);return deck*s*s*(3-2*s)};
- return ends.map(pair=>pair.map(height));
+ const result=ends.map(pair=>pair.map(height));
+ for(let i=0;i<ends.length;i++){const pair=ends[i];if(!pair)continue;const [a,b]=pair,lo=a.d<b.d?a:b,hi=lo===a?b:a;if(!lo.source?.junction||lo.d>=.58||hi.d<.58||!Number.isFinite(hi.d))continue;const r=freeRoads[i],u=clamp((.58-a.d)/(b.d-a.d),0,1),x=r[0]+(r[2]-r[0])*u,z=r[1]+(r[3]-r[1])*u;if(tollSpecs.some(g=>Math.hypot(g.x-x,g.z-z)<.85))continue;if(tollSpecs.length>=160)break;tollSpecs.push({x,z,y:.055+result[i][0]+(result[i][1]-result[i][0])*u,yaw:Math.atan2(r[2]-r[0],r[3]-r[1])});}
+ return result;
 }
 function roadElevation(i,u){
  const h=highwayProfile[i];return h?h[0]+(h[1]-h[0])*u:0;
 }
 function drawFreeRoads(){
- highwayProfile=gradeHighways();
+ highwayProfile=gradeHighways();rebuildTolls();
  let n=0,dashes=0,rails=0,piers=0,phase=0,last=null,nextPier=.85;
  for(const r of freeRoads){
   const {width,color}=kindOf(r),len=roadLen(r),upper=r[4]==='highway';
@@ -985,6 +991,50 @@ function drawFreeRoads(){
  }
  updateLayer(roadMesh,n);updateLayer(roadCaps,n*2);updateLayer(expressDashes,dashes);
  updateLayer(roadRails,rails);updateLayer(roadPiers,piers);
+}
+function rebuildTolls(){
+ for(const gate of tollGates)for(const lane of gate.lanes)lane.lamp.material.dispose();tollGroup.clear();tollGates=[];
+ const part=(parent,color,x,y,z,w,h,d)=>{const m=new T.Mesh(box,mat(color));m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m};
+ for(const spec of tollSpecs){
+  const g=new T.Group();g.position.set(spec.x,spec.y,spec.z);g.rotation.y=spec.yaw;tollGroup.add(g);
+  // Narrow central booth and edge pillars preserve both traffic lanes.
+  part(g,0xe6e8df,0,.13,0,.071,.24,.21);
+  part(g,0x4c879e,0,.16,.108,.068,.095,.012);
+  for(const side of [-1,1]){part(g,0xbec9c8,side*.345,.21,0,.055,.42,.075)}
+  part(g,0x246955,0,.435,0,.79,.055,.31);
+  part(g,0xf1f2db,0,.402,.164,.72,.03,.022);
+  const lanes=[];
+  for(const side of [-1,1]){
+   const pivot=new T.Group();pivot.position.set(side*.345,.13,.10*side);g.add(pivot);
+   const arm=new T.Group();pivot.add(arm);
+   for(let j=0;j<6;j++)part(arm,j%2?0xf6f0dc:0xe24e41,-side*(j+.5)*.043,0,0,.044,.023,.024);
+   const lamp=part(g,0xe34b38,side*.30,.32,.06*side,.035,.045,.038);
+   // Lamp material is independent because its state changes per lane.
+   lamp.material=new T.MeshBasicMaterial({color:0xe34b38});
+   lanes.push({side,pivot,lamp,open:0});
+  }
+  tollGates.push({...spec,g,lanes});
+ }
+}
+function animateTolls(dt,cars){
+ for(const gate of tollGates){
+  const sn=Math.sin(gate.yaw),cs=Math.cos(gate.yaw);
+  for(const lane of gate.lanes){
+   const near=cars.some(a=>{if(!a.free)return false;const p=a.m.position,dx=p.x-gate.x,dz=p.z-gate.z,across=dx*cs-dz*sn,along=dx*sn+dz*cs;return Math.abs(p.y-gate.y)<.6&&Math.abs(across-lane.side*.19)<.23&&Math.abs(along)<.85});
+   lane.open=clamp(lane.open+dt*(near?2.6:-1.7),0,1);
+   const eased=lane.open*lane.open*(3-2*lane.open);lane.pivot.rotation.z=-lane.side*eased*Math.PI*.48;
+   lane.lamp.material.color.setHex(lane.open>.78?0x42e77e:0xe34b38);
+  }
+ }
+}
+function tollSpeed(a){
+ let speed=1;const p=a.m.position;
+ for(const gate of tollGates){const dx=p.x-gate.x,dz=p.z-gate.z;if(Math.abs(dx)>1.1||Math.abs(dz)>1.1||Math.abs(p.y-gate.y)>.6)continue;
+  const sn=Math.sin(gate.yaw),cs=Math.cos(gate.yaw),across=dx*cs-dz*sn,along=dx*sn+dz*cs,heading=Math.sin(a.m.rotation.y)*sn+Math.cos(a.m.rotation.y)*cs;
+  if(Math.abs(across)>.44||Math.abs(heading)<.55||along*heading>.32)continue;
+  const lane=gate.lanes[across<0?0:1];speed=Math.min(speed,Math.abs(along)<.39&&lane.open<.82?0:.38);
+ }
+ return speed;
 }
 function drawZones(){
  let n=0;
