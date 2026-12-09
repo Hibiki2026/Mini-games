@@ -97,9 +97,9 @@ for(const [id,gate,rate,cut,depth,power,hold,material,mult,desc] of [
 const BOMB_TOOLS={};
 for(const [id,gate,sticky,radius,power,tier,color,light,desc] of [
  [2,0,false,2.35,1,0,0xef9226,0x27cfff,'投げて接触すると起爆'],[3,0,true,3.2,1.25,0,0x158e9e,0xc2f84d,'接触した場所に設置・あとから起爆'],
- [16,13,false,3.6,1.22,0,0xde7131,0xffd45c,'広めの範囲を削る'],[17,20,true,3.0,1.48,0,0x2986b8,0x7dffff,'狙った場所を深く削る'],
- [18,34,false,4.5,1.65,0,0x774fa6,0xf7a6ff,'大型の壁向け'],[19,46,true,4.8,1.85,0,0x397e54,0xbaf68c,'大型建築の部分解体'],
- [20,18,false,0,1,1,0xd77a2a,0xffec8b,'一部をまとめて解体'],[21,18,true,0,1,1,0xca8e34,0xffec8b,'設置式・使い切り'],
+ [16,13,false,4.8,1.65,0,0xde7131,0xffd45c,'中級・広い範囲をまとめて解体'],[17,20,true,4.6,2.0,0,0x2986b8,0x7dffff,'中級・狙った場所を大きく解体'],
+ [18,34,false,7.0,2.6,0,0x774fa6,0xf7a6ff,'上級・広範囲の大型解体'],[19,46,true,7.8,3.0,0,0x397e54,0xbaf68c,'上級・大型建築の部分解体'],
+ [20,18,false,0,1,1,0xd77a2a,0xffec8b,'一部をまとめて解体'],[21,18,true,0,1,2,0xca8e34,0xffec8b,'特別・設置式の解体パルス・使い切り'],
 
 ])BOMB_TOOLS[id]={gate,sticky,radius,power,tier,single:tier>0,color,light,desc};
 const MACHINE_EXTRA={
@@ -1441,8 +1441,9 @@ function ownsTool(i){if(adminMode&&TOOLS[i])return true;return bombTool(i)?.sing
 function toolCategoryMatches(i){const b=bombTool(i);return toolCategory==='all'||toolCategory==='owned'&&ownsTool(i)||toolCategory==='hand'&&!!handTool(i)||toolCategory==='machine'&&machineTool(i)||toolCategory==='bomb'&&!!b||toolCategory==='single'&&!!b?.single}
 function shopBombIcon(i){
  const b=bombTool(i),color='#'+b.color.toString(16).padStart(6,'0'),light='#'+b.light.toString(16).padStart(6,'0');
+ const rank=({2:1,3:1,16:2,17:2,18:3,19:3,20:4,21:4})[i]||1;
  const shape=b.sticky?'<path d="M9 16 22 5H54L67 16 64 30 51 38H24L11 30Z" fill="#252e3c"/><path d="M12 16 24 7H52L64 16 61 28 50 34H25L15 28Z" fill="'+color+'"/><path d="m26 12 24 0 7 8-7 8H26l-7-8Z" fill="#bac4d0"/><path d="m31 15 14 0 4 5-4 5H31l-4-5Z" fill="'+light+'"/><circle cx="16" cy="24" r="4" fill="#4b5461"/><circle cx="60" cy="24" r="4" fill="#4b5461"/>':'<circle cx="38" cy="22" r="20" fill="'+color+'"/><ellipse cx="38" cy="22" rx="20" ry="6" fill="#263344"/><ellipse cx="38" cy="21" rx="19" ry="3" fill="'+light+'"/><ellipse cx="38" cy="7" rx="10" ry="5" fill="#344151"/><ellipse cx="38" cy="7" rx="5" ry="2.5" fill="'+light+'"/><path d="M19 11q-5 10 0 20l7-3 1-15Z M57 11q5 10 0 20l-7-3-1-15Z" fill="#303a49"/>';
- return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 44">'+shape+'</svg>');
+ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 44">'+shape+Array.from({length:rank},(_,j)=>'<rect x="'+(4+j*6)+'" y="39" width="4" height="4" rx="1" fill="'+light+'"/>').join('')+'</svg>');
 }
 function selectTool(i){
  if(practiceReturn||!TOOLS[i]||!ownsTool(i))return false;
@@ -1704,9 +1705,9 @@ function queueSpecialBlast(center,id){
  // Purely fictional game effect: select a fraction of remaining destructible game objects.
  const alive=elements.filter(p=>!p.broken);
  alive.sort((a,b)=>a.mesh.position.distanceToSquared(center)-b.mesh.position.distanceToSquared(center));
- const fraction=[0,.14,.47,.88][spec.tier],count=Math.max(1,Math.ceil(alive.length*fraction));
+ const fraction=id===21?.24:.14,count=Math.max(1,Math.ceil(alive.length*fraction));
  const ids=alive.slice(0,count).map(p=>p.id);
- const r=Math.max(2,Math.min(12,siteRadius*.20*(spec.tier+1)));
+ const r=Math.max(2,Math.min(12,siteRadius*.20*(id===21?3:2)));
  explosionVisual(center,r);specialJobs.push({id,ids});hudDirty=true;saveGame();
 }
 function updateSpecialJobs(){
