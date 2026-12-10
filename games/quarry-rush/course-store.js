@@ -11,11 +11,11 @@ export function readCourses() {
 function commit(list) {
   localStorage.setItem(key,JSON.stringify(list));
 }
-export function createCourse(name,points) {
+export function createCourse(name,points,closed=true) {
   const title=name.trim().slice(0,42);
   if(!title)throw new Error('コース名を入力して');
   const course={id:crypto.randomUUID?.()??Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),
-    name:title,points,width:14,createdAt:Date.now(),plays:0,best:null};
+    name:title,points,closed,width:14,createdAt:Date.now(),plays:0,best:null};
   commit([...readCourses(),course]);
   return course;
 }

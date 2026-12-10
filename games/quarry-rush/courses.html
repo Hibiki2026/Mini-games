@@ -22,8 +22,8 @@ small{color:var(--muted)}
   <header class="pagehead"><h1 id="heading">コースを描く</h1><a class="action" href="hub.html">メニュー</a></header>
   <section id="drawing">
     <canvas id="pad" width="1000" height="700" aria-label="ドラッグして周回コースを描く"></canvas>
-    <div class="row"><small id="guide">ドラッグして一筆で描く。線の両端は道路でつながる。</small>
-      <div class="row"><button id="clear" type="button">消す</button><button id="save" class="primary" type="button" disabled>名前をつけて保存</button></div></div>
+    <div class="row"><small id="guide">ドラッグで一筆描き。終点を離して描けば片道コースになる。</small>
+      <div class="row"><select id="routeType" aria-label="コース形式" style="width:auto"><option value="auto">形式を自動判定</option><option value="open">片道</option><option value="loop">周回</option></select><button id="clear" type="button">消す</button><button id="save" class="primary" type="button" disabled>名前をつけて保存</button></div></div>
     <a class="action" href="?view=manage">コースの管理</a>
   </section>
   <section id="management" hidden>
@@ -41,6 +41,6 @@ small{color:var(--muted)}
     <div class="row"><button id="cancel" type="button">キャンセル</button><button id="confirm" class="primary">保存</button></div>
   </form>
 </dialog>
-<script type="module" src="courses.js"></script>
+<script type="module" src="courses.js?v=landmark12"></script>
 </body>
 </html>

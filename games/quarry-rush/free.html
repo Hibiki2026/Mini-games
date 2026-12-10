@@ -11,7 +11,7 @@
 #statusHud,#worldActions,#touch,#credits{position:fixed;z-index:1}
 #statusHud{left:12px;top:12px;padding:9px 12px;border-radius:10px;background:#0d161ee8;pointer-events:none}
 #statusHud strong{font-size:28px;color:#ffca7b}
-#worldActions{right:12px;top:12px;display:flex;gap:5px}
+#worldActions{right:12px;top:12px;display:flex;gap:5px;justify-content:flex-end;flex-wrap:wrap;max-width:55%}
 #worldActions :is(button,a){padding:6px 9px;min-height:36px;font-size:12px}
 #touch{display:none;bottom:max(27px,env(safe-area-inset-bottom));left:9px;right:9px;justify-content:space-between}
 #touch button{min-height:56px;padding:5px 14px;touch-action:none;user-select:none}
@@ -19,6 +19,8 @@
 #touch button.held{background:#ffbd61;color:#141e24}
 #credits{bottom:3px;right:7px;font-size:10px;background:#101822d9;padding:2px 4px}
 #credits a{color:#d6efed}
+#spotHud{position:fixed;z-index:1;left:12px;bottom:24px;background:#101822e8;border-left:3px solid #ffbd61;padding:7px 10px;color:#ffe4ae;pointer-events:none}
+@media(pointer:coarse),(max-width:780px){#spotHud{bottom:91px;font-size:12px}}
 #worldMessage{position:fixed;z-index:2;top:42%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;text-align:center;background:#101822ef;padding:10px 14px;border-radius:9px}
 .controls{font-size:12px;color:var(--muted)}
 @media(pointer:coarse),(max-width:780px){#touch{display:flex}.controls{display:none}}
@@ -41,13 +43,14 @@
 <section id="world" hidden aria-label="フリー走行">
   <div id="statusHud"><div id="locationText"></div><strong id="velocity">0</strong> km/h <span id="timeText"></span>
     <div id="loadText" class="controls">矢印 / WASD 運転 · C 視点 · R 出発地点</div></div>
-  <div id="worldActions"><button id="cameraButton">視点</button><button id="recover">出発地点</button><a class="action" href="hub.html">メニュー</a></div>
+  <div id="worldActions"><button id="spotCamera" aria-pressed="false">名所を見る</button><button id="cameraButton">視点</button><button id="recover">出発地点</button><a class="action" href="hub.html">メニュー</a></div>
   <div id="worldMessage" hidden></div>
+  <div id="spotHud" hidden></div>
   <div id="touch"><section><button data-drive="left" aria-label="左">◀</button><button data-drive="right" aria-label="右">▶</button></section>
     <section><button data-drive="brake">ブレーキ</button><button data-drive="gas">加速</button></section></div>
   <div id="credits">地図 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> ·
     <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a></div>
 </section>
-<script type="module" src="free.js"></script>
+<script type="module" src="free.js?v=landmark12"></script>
 </body>
 </html>

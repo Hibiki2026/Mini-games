@@ -1,5 +1,6 @@
 import {prefectures,vehicleChoices} from './world-data.js';
-import {createCity} from './map-geometry.js';
+import {createCity} from './map-geometry.js?v=landmark12';
+import {buildLandmark} from './landmarks.js?v=landmark12';
 
 const $=id=>document.getElementById(id);
 const place=$('prefecture'), carChoice=$('vehicle'), deformation=$('carDamage');
@@ -70,6 +71,9 @@ async function launch(T,preset,vehicle,damageEnabled) {
   renderer.setPixelRatio(Math.min(devicePixelRatio,lowPower?1.1:1.55));
   renderer.outputColorSpace=T.SRGBColorSpace;
   const city=await createCity(T,scene,lat,lon,preset);
+  const landmarkModel=buildLandmark(T,preset);scene.add(landmarkModel.root);
+  const previewLight=new T.DirectionalLight(0xffe9d2,0);
+  previewLight.position.set(130,180,150);scene.add(previewLight);
   scene.background=new T.Color(0xa2cdda);
   scene.fog=new T.Fog(0xa2cdda,110,455);
   const ground=new T.Mesh(new T.PlaneGeometry(1380,1380),new T.MeshStandardMaterial({color:0x9fa997,roughness:1}));
@@ -156,19 +160,32 @@ async function launch(T,preset,vehicle,damageEnabled) {
     for(let i=0;i<shellPositions.count;i++)paintAttr.setXYZ(i,paintColor.r,paintColor.g,paintColor.b);
     paintAttr.needsUpdate=true;cameraInit=false;shake=0;city.refresh(state.x,state.z);
   }
-  const changeView=()=>{mode=(mode+1)%3;cameraInit=false;};
+  let spotView=true;
+  function setSpotView(enabled) {
+    spotView=enabled;cameraInit=false;
+    city.limitView(enabled&&!lowPower?2:1);
+    city.refresh(enabled?0:state.x,enabled?0:state.z);
+    $('spotCamera').textContent=enabled?'運転視点':'名所を見る';
+    $('spotCamera').setAttribute('aria-pressed',String(enabled));
+    $('spotHud').textContent=landmark+' · 出発すると運転視点に戻る';
+    $('spotHud').hidden=!enabled;
+  }
+  setSpotView(true);
+  $('spotCamera').onclick=()=>setSpotView(!spotView);
+  const changeView=()=>{if(spotView)setSpotView(false);else mode=(mode+1)%3;cameraInit=false;};
   window.addEventListener('keydown',e=>{
-    if(keys[e.code]){e.preventDefault();input.add(e.code);}
+    if(keys[e.code]){e.preventDefault();input.add(e.code);if(spotView)setSpotView(false);}
     if(!e.repeat&&e.code==='KeyC')changeView();
+    if(!e.repeat&&e.code==='KeyL')setSpotView(!spotView);
     if(!e.repeat&&e.code==='KeyR')reset();
   });
   window.addEventListener('keyup',e=>input.delete(e.code));
   window.addEventListener('blur',()=>{input.clear();touch.clear();});
   document.querySelectorAll('[data-drive]').forEach(button=>{
-    button.onpointerdown=e=>{e.preventDefault();button.setPointerCapture(e.pointerId);touch.set(e.pointerId,button.dataset.drive);button.classList.add('held');};
+    button.onpointerdown=e=>{e.preventDefault();if(spotView)setSpotView(false);button.setPointerCapture(e.pointerId);touch.set(e.pointerId,button.dataset.drive);button.classList.add('held');};
     button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>{touch.delete(e.pointerId);button.classList.remove('held');};
   });
-  $('cameraButton').onclick=changeView;$('recover').onclick=reset;
+  $('cameraButton').onclick=changeView;$('recover').onclick=()=>{reset();setSpotView(true);};
   function dentCar(contact,speed) {
     if(!damageEnabled||speed<3)return;
     const f=Math.cos(state.angle), g=Math.sin(state.angle);
@@ -265,10 +282,10 @@ async function launch(T,preset,vehicle,damageEnabled) {
   function frame(now) {
     const dt=Math.min(.08,(now-lastFrame)/1000);lastFrame=now;
     elapsed=(now-timeOrigin)/1000;clock+=dt;streamClock+=dt;
-    for(;clock>=1/120;clock-=1/120)latestSteer=step(1/120);
+    for(;clock>=1/120;clock-=1/120)if(!spotView)latestSteer=step(1/120);
     if(streamClock>.125) {
-      streamClock=0;city.refresh(state.x,state.z);
-      ground.position.x=state.x;ground.position.z=state.z;
+      streamClock=0;city.refresh(spotView?0:state.x,spotView?0:state.z);
+      ground.position.x=spotView?0:state.x;ground.position.z=spotView?0:state.z;
     }
     const lighting=daylight(elapsed,state.x,state.z);
     city.animate(dt,lighting.night);
@@ -291,11 +308,22 @@ async function launch(T,preset,vehicle,damageEnabled) {
         }
       }
     }
+    if(spotView) {
+      const {height,radius,angle}=landmarkModel;
+      const r=Math.max(34,height*1.29,radius*2.32);
+      camTarget.set(Math.cos(angle)*r,Math.max(16,height*.56,radius*1.30+7),Math.sin(angle)*r);
+      focus.set(0,height*.51,0);
+      scene.fog.near=r*.92;scene.fog.far=r+520;
+      previewLight.intensity=1.25;
+    } else {
+      scene.fog.near=110;scene.fog.far=455;
+      previewLight.intensity=0;
+    }
     const blend=1-Math.exp(-dt*8);shake*=Math.exp(-dt*10);
     if(!cameraInit){camera.position.copy(camTarget);head.copy(focus);cameraInit=true;}
     camera.position.lerp(camTarget,blend);head.lerp(focus,blend);
     camera.lookAt(head.x+(Math.random()-.5)*shake,head.y+(Math.random()-.5)*shake,head.z);
-    camera.fov+=(63+Math.min(12,speed*.25)-camera.fov)*blend;camera.updateProjectionMatrix();
+    camera.fov+=(63+Math.min(12,speed*.25)-camera.fov)*blend;camera.far=spotView?1250:565;camera.updateProjectionMatrix();
     $('velocity').textContent=Math.round(speed*3.6);
     $('timeText').textContent=lighting.label+' '+lighting.minutes+':'+String(lighting.seconds).padStart(2,'0');
     renderer.render(scene,camera);

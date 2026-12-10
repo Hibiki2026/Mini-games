@@ -176,7 +176,7 @@ body.preparing #garage::backdrop{background:#071019c9}
 </div>
 <script type="module">
 const el = id => document.getElementById(id);
-const courseStore=await import('./course-store.js').catch(()=>null);
+const courseStore=await import('./course-store.js?v=landmark12').catch(()=>null);
 try {
   const T = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
   start(T);
@@ -232,7 +232,7 @@ function start(T) {
   try {saved=JSON.parse(readStorage(storageKey))||{};} catch {}
   const opts={...saved,...Object.fromEntries(params)};
   for(const entry of courseStore?.readCourses()??[]) {
-    courses['user-'+entry.id]={name:entry.name,width:entry.width,points:entry.points,userId:entry.id,
+    courses['user-'+entry.id]={name:entry.name,width:entry.width,points:entry.points,closed:entry.closed!==false,userId:entry.id,
       ground:0x7c8d72,sky:0xb2d2dd,feature:'自作コース'};
   }
   const requested=params.has('custom')?'user-'+params.get('custom'):opts.track;
@@ -249,7 +249,8 @@ function start(T) {
     return Number.isFinite(number)?Math.min(maxCpu,Math.max(1,Math.trunc(number))):5;
   };
   const cpuCount=cpuNumber(opts.cpuCount);
-  const lapGoal=Math.max(1,Math.min(10,Math.trunc(Number(opts.laps)||3)));
+  const pointToPoint=course.closed===false;
+  const lapGoal=pointToPoint?1:Math.max(1,Math.min(10,Math.trunc(Number(opts.laps)||3)));
   const roadWidth=(track,withCpu,count)=>track.userId?track.width:withCpu?Math.min(34,track.width+(count-5)*.9):track.width;
   const hex=(value,fallback)=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value:fallback;
   const paintHex=hex(opts.paint,spec.color), accentHex=hex(opts.accent,spec.line);
@@ -289,7 +290,10 @@ function start(T) {
     el('cpuField').hidden=el('difficultyField').hidden=!withCpu;
     fields.cpuCount.disabled=fields.difficulty.disabled=!withCpu;
     el('difficultyFeature').textContent=difficulties[fields.difficulty.value].feature;
-    el('trackFeature').textContent=track.feature;
+    const open=track.closed===false;
+    fields.laps.disabled=open;
+    if(open)fields.laps.value='1';
+    el('trackFeature').textContent=track.feature+(open?' ・ 片道レース':'');
     el('vehicleFeature').textContent=selected.feature;
     const width=roadWidth(track,withCpu,count).toLocaleString('ja',{maximumFractionDigits:1});
     el('setupSummary').textContent='道幅 '+width+' m'+(withCpu?' ・ '+(count+1)+'台で走行':'');
@@ -363,19 +367,31 @@ function start(T) {
     mesh(new T.BoxGeometry(w,h,d),m,p,x,y,z,s);
   const ground = mesh(new T.PlaneGeometry(900,900),mat(course.ground),scene,0,-.04,0,false);
   ground.rotation.x = -Math.PI/2;
-  const curve = new T.CatmullRomCurve3(
-    course.points.map(([x,z])=>vec3(x,0,z)),true,'centripetal');
-  const N=300, half=cfg.width/2;
-  const frames = Array.from({length:N},(_,i)=>{
-    const p=curve.getPointAt(i/N), d=curve.getTangentAt(i/N);
-    return {p:V(p.x,p.z),f:V(d.x,d.z).normalize(),r:V(d.z,-d.x).normalize()};
+  const route=course.points.map(([x,z])=>vec3(x,0,z));
+  const firstPoint=route[0], lastPoint=route.at(-1);
+  if(pointToPoint) {
+    const approach=route[1].clone().sub(firstPoint).normalize();
+    const exit=lastPoint.clone().sub(route.at(-2)).normalize();
+    route.unshift(firstPoint.clone().addScaledVector(approach,-39));
+    route.push(lastPoint.clone().addScaledVector(exit,10));
+  }
+  const curve=new T.CatmullRomCurve3(route,!pointToPoint,'centripetal');
+  const N=300, segmentCount=pointToPoint?N-1:N, half=cfg.width/2;
+  const frameIndex=i=>pointToPoint?clamp(i,0,N-1):(i%N+N)%N;
+  const frames=Array.from({length:N},(_,i)=>{
+    const p=curve.getPointAt(i/segmentCount), d=curve.getTangentAt(i/segmentCount);
+    return {p:V(p.x,p.z),f:V(d.x,d.z).normalize(),r:V(d.z,-d.x).normalize(),index:i};
   });
+  const lapLength=curve.getLength();
+  const startIndex=pointToPoint?Math.round(39/lapLength*segmentCount):0;
+  const finishIndex=pointToPoint?Math.round((1-10/lapLength)*segmentCount):0;
+  const finishFrame=frames[finishIndex];
   const edge = (frame,offset) => frame.p.clone().addScaledVector(frame.r,offset);
   function strip(a,b,y,alternate,step=1) {
     const verts=[], colors=[];
-    for(let i=0;i<N;i++) {
+    for(let i=0;i<segmentCount;i++) {
       const c=new T.Color(alternate[Math.floor(i/step)%alternate.length]);
-      const f=frames[i], g=frames[(i+1)%N];
+      const f=frames[i], g=frames[frameIndex(i+1)];
       for(const p of [edge(f,a),edge(f,b),edge(g,a),edge(f,b),edge(g,b),edge(g,a)]) {
         verts.push(p.x,y,p.y); colors.push(c.r,c.g,c.b);
       }
@@ -391,10 +407,10 @@ function start(T) {
   strip(-.08,.08,.021,[0xffeed0,0x444a4d,0x444a4d],2);
   const wallGrid=new Map(), cell=8, wallScanPadding=2.5;
   const railGeo=new T.BoxGeometry(.45,.83,1);
-  const rails=new T.InstancedMesh(railGeo,mat(0xffffff),N*2);
+  const rails=new T.InstancedMesh(railGeo,mat(0xffffff),segmentCount*2);
   const dummy=new T.Object3D();
-  for(const side of [-1,1]) for(let i=0;i<N;i++) {
-    const a=edge(frames[i],side*half), b=edge(frames[(i+1)%N],side*half);
+  for(const side of [-1,1]) for(let i=0;i<segmentCount;i++) {
+    const a=edge(frames[i],side*half), b=edge(frames[frameIndex(i+1)],side*half);
     const d=b.clone().sub(a), len=d.length();
     const wall={a,d,length2:len*len};
     for(let x=Math.floor((Math.min(a.x,b.x)-wallScanPadding)/cell);x<=Math.floor((Math.max(a.x,b.x)+wallScanPadding)/cell);x++) {
@@ -407,13 +423,13 @@ function start(T) {
     dummy.position.set((a.x+b.x)/2,.43,(a.y+b.y)/2);
     dummy.rotation.y=Math.atan2(d.x,d.y); dummy.scale.set(1,1,len+.09);
     dummy.updateMatrix();
-    const k=i+(side===1?N:0);
+    const k=i+(side===1?segmentCount:0);
     rails.setMatrixAt(k,dummy.matrix);
     rails.setColorAt(k,new T.Color(i%12<3?0xefa52d:0x35424c));
   }
   rails.castShadow=true; rails.receiveShadow=true; scene.add(rails);
   const white=mat(0xf6eed8), dark=mat(0x222a30), orange=mat(0xff9e36);
-  const startFrame=frames[0], gate=new T.Group();
+  const startFrame=frames[startIndex], gate=new T.Group();
   gate.position.set(startFrame.p.x,0,startFrame.p.y);
   gate.rotation.y=Math.atan2(startFrame.f.x,startFrame.f.y);
   scene.add(gate);
@@ -424,6 +440,15 @@ function start(T) {
   box(.33,.27,.32,dark,gate,4.6,4.35,-.27);
   box(.16,.13,.06,white,gate,4.6,4.31,-.45,false);
   for(let i=-4;i<=4;i++) box(.35,.16,.49,i%2?white:dark,gate,i*.79,4.8,0,false);
+  if(pointToPoint){
+    const end=new T.Group();scene.add(end);
+    end.position.set(finishFrame.p.x,0,finishFrame.p.y);
+    end.rotation.y=Math.atan2(finishFrame.f.x,finishFrame.f.y);
+    for(let i=0;i<14;i++)box(cfg.width/14,.03,.69,i%2?white:dark,end,(i-6.5)*cfg.width/14,.035,0,false);
+    for(const side of [-1,1])box(.38,4,.37,dark,end,side*(half+.38),2,0);
+    box(cfg.width+1.1,.59,.55,white,end,0,4,0);
+    for(let i=0;i<10;i++)if(i%2)box(cfg.width/10,.62,.58,dark,end,(i-4.5)*cfg.width/10,4,0,false);
+  }
 
   let seed=73;
   const rng=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
@@ -1395,9 +1420,9 @@ function start(T) {
           guideIndex(entry);
           const target=entry.target;
           const ahead=((target.guide-entry.guide)*entry.sign+N)%N;
-          const near=ahead<10||ahead>N-6;
+          const near=pointToPoint?Math.abs(target.guide-entry.guide)<10:ahead<10||ahead>N-6;
           const look=blue?4:5;
-          const aim=near?target.p:frames[(entry.guide+look*entry.sign+N)%N].p;
+          const aim=near?target.p:frames[frameIndex(entry.guide+look*entry.sign)].p;
           const heading=aim.clone().sub(p);
           if(heading.lengthSq()>.001) entry.dir.copy(heading.normalize());
         }
@@ -1475,8 +1500,10 @@ function start(T) {
     updateItemSlot();
   }
 
-  const gates=Array.from({length:12},(_,i)=>frames[i*N/12]);
-  const baseGrip=cfg.grip, lapLength=curve.getLength();
+  const gates=pointToPoint
+    ?Array.from({length:13},(_,i)=>frames[Math.round(startIndex+(finishIndex-startIndex)*i/12)])
+    :Array.from({length:12},(_,i)=>frames[i*N/12]);
+  const baseGrip=cfg.grip;
   const gridColumns=cpuCount>8?4:cpuCount>3?3:2;
   const playerSlot=Math.min(cpuCount,gridColumns);
   const bestKey='quarry-rush-best-v2:'+trackId+':'+carId+':'+mode;
@@ -1521,7 +1548,7 @@ function start(T) {
     el('resultTitle').textContent=overall?'総合順位':'ゴール順位';
     el('resultNote').textContent=overall
       ?'着順点は最大 '+placementMax+'点。コイン1枚 '+coinValue+'点・妨害1回 '+hitValue+'点に、ドリフトとスレスレの点を加算。'
-      :course.name+' ・ '+lapGoal+'周';
+      :course.name+' ・ '+(pointToPoint?'片道':lapGoal+'周');
     const header=document.createElement('tr');
     for(const value of headings) {
       const cell=document.createElement('th');cell.scope='col';cell.textContent=value;header.append(cell);
@@ -1532,7 +1559,7 @@ function start(T) {
       if(b===car) row.className='mine';
       const name=b===car?'自分':('CPU '+drivers.indexOf(b));
       const values=overall?[i+1,name,placement,b.coins+'枚 / '+b.coins*coinValue,
-        b.itemHits+'回 / '+b.itemHits*hitValue,b.driftPoints,b.wallPoints,total]:
+        b.itemHits+'回（＋'+b.itemHits*hitValue+'点）',b.driftPoints,b.wallPoints,total]:
         [arrival,name,b.finishTime===null?'未完走':format(b.finishTime)];
       for(const value of values) {
         const cell=document.createElement('td');cell.textContent=value;row.append(cell);
@@ -1584,12 +1611,12 @@ function start(T) {
       const rowCount=Math.min(gridColumns,drivers.length-row*gridColumns);
       const laneGap=Math.min(4.55,2*(half-1.8)/Math.max(1,gridColumns-1));
       const lane=racing?(column-(rowCount-1)*.5)*laneGap:0;
-      const distance=racing?9+row*7.4:5, fraction=1-distance/lapLength;
+      const distance=racing?9+row*7.4:5, fraction=clamp((pointToPoint?startIndex/segmentCount:1)-distance/lapLength,0,1);
       const pose=curve.getPointAt(fraction), forward=curve.getTangentAt(fraction);
       b.p.set(pose.x,pose.z).addScaledVector(V(forward.z,-forward.x),lane);
       b.angle=Math.atan2(forward.z,forward.x);
-      Object.assign(b,{laps:0,nextGate:0,started:false,lapTime:0,finish:0,guide:Math.round(fraction*N)%N,
-        score:-distance,spin:0,steering:0,stalled:0,gateClock:0,item:null,itemWait:0,roulette:0,boostTime:0,spinTime:0,squash:0,
+      Object.assign(b,{laps:0,nextGate:0,started:false,lapTime:0,finish:0,guide:frameIndex(Math.round(fraction*segmentCount)),
+        score:-distance,spin:0,steering:0,stalled:0,rejoining:0,gateClock:0,item:null,itemWait:0,roulette:0,boostTime:0,spinTime:0,squash:0,
         coins:0,itemHits:0,wallPoints:0,driftPoints:0,wallTime:0,wallClearance:Infinity,wallAwarded:false,
         driftMeters:0,driftFraction:0,finishTime:null,coastTime:0});
       b.model.visible=true;restoreCar(b);
@@ -1605,37 +1632,38 @@ function start(T) {
     if(driver.started) driver.lapTime+=dt;
     const gate=gates[driver.nextGate], a=before.clone().sub(gate.p), b=driver.p.clone().sub(gate.p);
     const u=a.dot(gate.f), v=b.dot(gate.f);
-    if(u>=0||v<0) return;
-    const hit=a.lerp(b,-u/(v-u));
-    if(Math.abs(hit.dot(gate.r))>half) return;
-    if(driver.nextGate===0) {
-      const after=dt*(1+u/(v-u));
-      if(driver.started) {
-        const lapTime=driver.lapTime-after;
-        driver.laps++;
-        if(driver===car&&course.userId) {try{courseStore.editCourse(course.userId,{lap:lapTime});}catch{}}
-        if(driver===car&&lapTime<best) {
-          best=lapTime;
-          writeStorage(bestKey,String(best));
-          notice('ベスト更新 '+format(best));toast=2.3;
-        }
-        if(driver.laps===lapGoal) {
-          driver.finish=++finishedCount;
-          driver.finishTime=Math.max(0,raceTime-after);
-          driver.coastTime=2;
-          driver.spinTime=0;
-          if(driver===car) watchRace();
-          return;
-        }
-      } else {
-        driver.started=true;
-        if(driver===car) {
-          if(course.userId) {try{courseStore.editCourse(course.userId,{play:true});}catch{}}
-          if(!racing) raceTime=after;
-          notice('');
-        }
+    const crosses=u<0&&v>=0&&Math.abs(a.clone().lerp(b,-u/(v-u)).dot(gate.r))<=half;
+    const reachesCheckpoint=pointToPoint&&driver.nextGate>0&&driver.nextGate<gates.length-1&&
+      Math.abs(driver.guide-gate.index)<=4&&b.lengthSq()<(half*.75)**2;
+    if(!crosses&&!reachesCheckpoint)return;
+    const after=crosses?dt*(1+u/(v-u)):0;
+    const start=driver.nextGate===0;
+    const lapEnd=pointToPoint?driver.nextGate===gates.length-1:start;
+    if(driver.started&&lapEnd) {
+      const lapTime=driver.lapTime-after;
+      driver.laps++;
+      if(driver===car&&course.userId) {try{courseStore.editCourse(course.userId,{lap:lapTime});}catch{}}
+      if(driver===car&&lapTime<best) {
+        best=lapTime;
+        writeStorage(bestKey,String(best));
+        notice('ベスト更新 '+format(best));toast=2.3;
+      }
+      if(driver.laps===lapGoal) {
+        driver.finish=++finishedCount;
+        driver.finishTime=Math.max(0,raceTime-after);
+        driver.coastTime=pointToPoint?.72:2;
+        driver.spinTime=0;
+        if(driver===car) watchRace();
+        return;
       }
       driver.lapTime=after;
+    } else if(start&&!driver.started) {
+      driver.started=true;driver.lapTime=after;
+      if(driver===car) {
+        if(course.userId) {try{courseStore.editCourse(course.userId,{play:true});}catch{}}
+        if(!racing) raceTime=after;
+        notice('');
+      }
     }
     driver.nextGate=(driver.nextGate+1)%gates.length;
     driver.gateClock=0;
@@ -1643,7 +1671,7 @@ function start(T) {
   function guideIndex(b) {
     let bestIndex=b.guide, nearest=Infinity;
     for(let j=-10;j<=10;j++) {
-      const index=(b.guide+j+N)%N, distance=b.p.distanceToSquared(frames[index].p);
+      const index=frameIndex(b.guide+j), distance=b.p.distanceToSquared(frames[index].p);
       if(distance<nearest){bestIndex=index;nearest=distance;}
     }
     b.guide=bestIndex;
@@ -1653,6 +1681,11 @@ function start(T) {
     const gateDist=N/gates.length;
     if(!b.started) {
       b.score=Math.min(0,b.p.clone().sub(startFrame.p).dot(startFrame.f));
+      return;
+    }
+    if(pointToPoint){
+      const previous=gates[Math.max(0,b.nextGate-1)].index,target=gates[b.nextGate].index;
+      b.score=clamp(b.guide,previous,target-.01);
       return;
     }
     const confirmed=((b.nextGate+gates.length-1)%gates.length)*gateDist;
@@ -1685,35 +1718,45 @@ function start(T) {
   function recoverCpu(b) {
     // 接触で動けなくなったCPUは、通過済みのチェックポイント付近から復帰する。
     const step=N/gates.length;
-    const index=b.started?(b.nextGate*step-step+N+3)%N:N-4;
-    const frame=frames[index];
-    for(const lane of [b.lane,0,-4,4,-8,8]) {
-      const position=edge(frame,lane);
+    const index=pointToPoint?Math.max(0,gates[b.nextGate].index-4):
+      b.started?(b.nextGate*step-step+N+3)%N:N-4;
+    const frame=pointToPoint?gates[b.nextGate]:frames[index];
+    for(const lane of pointToPoint?[0,-2,2]:[b.lane,0,-4,4,-8,8]) {
+      const position=edge(frame,lane).addScaledVector(frame.f,pointToPoint?-1.8:0);
       if(bodies.some(other=>other!==b&&position.distanceToSquared(other.p)<(b.reach+other.reach+.8)**2)) continue;
       b.p.copy(position);b.v.copy(frame.f).multiplyScalar(7);
       b.angle=Math.atan2(frame.f.y,frame.f.x);b.w=0;
-      b.guide=index;b.gateClock=b.stalled=0;
+      b.guide=index;b.gateClock=b.stalled=0;b.rejoining=pointToPoint?.32:0;
       for(const tire of b.rearTracks) tire.point=null;
       return true;
     }
     return false;
   }
   function cpuDrive(b,dt) {
+    if(b.rejoining>0) {
+      b.rejoining=Math.max(0,b.rejoining-dt);
+      drive(b,dt,0,.55,0,false,1);
+      return;
+    }
     if(!b.finish) {
       b.gateClock+=dt;
       if(b.gateClock>16&&recoverCpu(b)) return true;
     }
-    const i=b.guide, f=fwd(b), speed=b.v.dot(f);
-    const look=Math.floor(clamp(4+Math.max(0,speed)*.16,4,13));
-    const frame=frames[(i+look)%N], future=frames[(i+look+7)%N];
+    const nextGate=gates[b.nextGate].index;
+    const lastGate=b.started?gates[Math.max(0,b.nextGate-1)].index:0;
+    const i=pointToPoint?clamp(b.guide,Math.max(0,lastGate-3),nextGate+2):b.guide;
+    const f=fwd(b), speed=b.v.dot(f);
+    const look=Math.floor(pointToPoint?clamp(3+Math.max(0,speed)*.11,3,7):clamp(4+Math.max(0,speed)*.16,4,13));
+    const frame=frames[frameIndex(pointToPoint?Math.min(i+look,nextGate+3):i+look)], future=frames[frameIndex(i+look+7)];
     const current=frames[i], laneOffset=b.p.clone().sub(current.p).dot(current.r);
     const bend=Math.acos(clamp(current.f.dot(future.f),-1,1));
     const corner=clamp((bend-.16)/.65,0,1);
-    const lane=b.lane*(1-.64*corner);
+    const lane=b.lane*(pointToPoint?.35:1-.64*corner);
     const waypoint=edge(frame,lane).sub(b.p);
     const angle=Math.atan2(cross(f,waypoint),f.dot(waypoint));
     const edgePenalty=clamp((Math.abs(laneOffset)-half*.71)*2.3,0,10);
-    const aimSpeed=T.MathUtils.lerp(difficulty.straight,difficulty.corner,corner)*b.pace;
+    const bendSpeed=T.MathUtils.lerp(difficulty.straight,difficulty.corner,corner)*b.pace;
+    const aimSpeed=pointToPoint?Math.min(bendSpeed,(24+8*b.pace)/(1+bend*1.65+Math.abs(angle)*1.9)):bendSpeed;
     b.stalled=speed<2&&Math.abs(angle)>1.21?b.stalled+dt:Math.max(0,b.stalled-dt*2);
     // CPU が押し出された場合はハンドルを切ったまま後退して進路を取り直す。
     if(b.stalled>.7&&b.stalled<1.85) {
@@ -1721,7 +1764,7 @@ function start(T) {
       return;
     }
     if(b.stalled>=1.85) b.stalled=0;
-    const brake=speed>Math.max(10,aimSpeed-Math.abs(angle)*5-edgePenalty);
+    const brake=speed>Math.max(pointToPoint?5.8:10,aimSpeed-Math.abs(angle)*5-edgePenalty);
     drive(b,dt,clamp(angle*2.65,-1,1),brake?0:1,brake?.72:0,false,1.05*b.pace);
   }
   function step(dt) {
@@ -1825,7 +1868,7 @@ function start(T) {
     camera.fov+=(60+Math.min(10,speed*.27)-camera.fov)*blend;
     let lightX=car.p.x, lightZ=car.p.y;
     if(phase==='spectating'||phase==='results') {
-      const {p,f,r}=startFrame;
+      const {p,f,r}=finishFrame;
       camera.position.set(p.x+r.x*4.6-f.x*.51,4.31,p.y+r.y*4.6-f.y*.51);
       camera.lookAt(p.x-f.x*21,1,p.y-f.y*21);
       camera.fov=57;lightX=p.x;lightZ=p.y;
@@ -1848,7 +1891,7 @@ function start(T) {
     effects(dt);
     hud.score.textContent=car.wallPoints+car.driftPoints;hud.coins.textContent=car.coins;
     hud.rank.textContent=racing?rankOf(car)+' / '+drivers.length:'—';
-    hud.lap.textContent=car.laps+' / '+lapGoal;
+    hud.lap.textContent=pointToPoint?(car.finish?'ゴール':'片道'):car.laps+' / '+lapGoal;
     hud.time.textContent=format(car.finishTime??(racing?raceTime:car.lapTime));hud.best.textContent=format(best);
     hud.speed.textContent=Math.round(speed*3.6);hud.damage.textContent=Math.round(car.damage*100)+'%';
     hud.meter.value=car.damage;

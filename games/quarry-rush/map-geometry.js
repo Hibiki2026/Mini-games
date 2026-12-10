@@ -1,4 +1,5 @@
 import {mapEndpoint,readTile} from './map-data.js';
+import {landmarkProfile} from './landmarks.js?v=landmark12';
 import {maxZoom,mercatorSize,tileCoordinates} from './world-data.js';
 
 const split=8, earth=40075016.68557849;
@@ -27,6 +28,8 @@ function nearestOnLine(x,z,a,b) {
 export async function createCity(T,scene,lat,lon,preset) {
   const [originX,originZ]=tileCoordinates(lat,lon);
   const scale=earth/mercatorSize*Math.cos(lat*Math.PI/180);
+  const [spotShape,,spotRadius]=landmarkProfile(preset);
+  const replaceLocal=!['park','garden','fort','torii','cable','stonebridge','woodbridge','dunes'].includes(spotShape);
   const mounted=new Map(), slabs=new Map(), inflight=new Map(), failed=new Map(), cityGround=new Map();
   const damageMemory=new Map();
   const cellSize=23, roadAxes=new T.MeshStandardMaterial({vertexColors:true,roughness:.95});
@@ -98,7 +101,14 @@ export async function createCity(T,scene,lat,lon,preset) {
     for(const [height,outlines,color,base=0] of data.buildings) {
       const raw=outlines[0];
       const rings=outlines.map(line=>ring(tx,tz,extent,line)).filter(line=>line.length>=3);
-      if(!rings.length) continue;
+      if(!rings.length)continue;
+      if(replaceLocal){
+        const b=extentOf(rings[0]), w=b.maxX-b.minX,length=b.maxZ-b.minZ;
+        const x=(b.minX+b.maxX)/2,z=(b.minZ+b.maxZ)/2;
+        const edge=Math.hypot(Math.max(b.minX,-b.maxX,0),Math.max(b.minZ,-b.maxZ,0));
+        const warehouse=spotShape==='warehouse'&&height<42&&edge<spotRadius*1.25&&Math.max(w,length)<180;
+        if(warehouse||Math.hypot(x,z)<spotRadius*.91&&Math.max(w,length)<spotRadius*3.1)continue;
+      }
       const x=raw[0],z=raw[1];
       bucket(x,z).buildings.push({height,base,rings,color,id:tx+':'+tz+':'+lineId(raw)});
     }

@@ -1,4 +1,4 @@
-import {createCourse,deleteCourse,editCourse,lapLabel,readCourses} from './course-store.js';
+import {createCourse,deleteCourse,editCourse,lapLabel,readCourses} from './course-store.js?v=landmark12';
 
 const $=id=>document.getElementById(id);
 const management=new URLSearchParams(location.search).get('view')==='manage';
@@ -24,41 +24,66 @@ form.onsubmit=e=>{
   catch(error) {$('dialogInfo').textContent=error.message||'保存できなかった';}
 };
 const draw=$('pad'), ctx=draw.getContext('2d');
-let path=[], active=null, points=null;
+let path=[], active=null, points=null, closed=false, crossings=[];
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 function angle(a,b,c){return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);}
-function overlaps(track) {
-  for(let i=0;i<track.length;i++){
+function intersections(track,loop) {
+  const hits=[], count=track.length-(loop?0:1);
+  for(let i=0;i<count;i++){
     const a=track[i],b=track[(i+1)%track.length];
-    for(let j=i+2;j<track.length;j++){
-      if(i===0&&j===track.length-1)continue;
+    for(let j=i+2;j<count;j++){
+      if(loop&&i===0&&j===count-1)continue;
       const c=track[j],d=track[(j+1)%track.length];
-      if(angle(a,b,c)*angle(a,b,d)<0&&angle(c,d,a)*angle(c,d,b)<0)return true;
+      const u=angle(a,b,c),v=angle(a,b,d),w=angle(c,d,a),q=angle(c,d,b);
+      if(u*v<0&&w*q<0){
+        const t=w/(w-q);
+        hits.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);
+      }
     }
   }
-  return false;
+  return hits;
 }
 function convert() {
-  const scale=.48;
-  const picked=[];
-  for(const p of path)if(!picked.length||distance(p,picked.at(-1))>=15)picked.push(p);
-  if(picked.length>1&&distance(picked[0],picked.at(-1))<24)picked.pop();
-  if(picked.length<8)return {error:'もう少し長いルートを描く'};
-  if(overlaps(picked))return {error:'道が交差している。交差しないルートを描く'};
-  let length=0;for(let i=0;i<picked.length;i++)length+=distance(picked[i],picked[(i+1)%picked.length]);
-  const xs=picked.map(p=>p[0]), ys=picked.map(p=>p[1]);
-  if(length<320||Math.min(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))<47)
-    return {error:'車が曲がれるように、もっと大きく一周を描く'};
-  const stride=Math.ceil(picked.length/65), sampled=picked.filter((_,i)=>i%stride===0);
-  if(sampled.length>2&&distance(sampled[0],sampled.at(-1))<18)sampled.pop();
-  const smooth=sampled.flatMap((a,i)=>{
-    const b=sampled[(i+1)%sampled.length];
-    return [[a[0]*.76+b[0]*.24,a[1]*.76+b[1]*.24],[a[0]*.24+b[0]*.76,a[1]*.24+b[1]*.76]];
-  });
-  const route=smooth.reduce((out,p)=>{if(!out.length||distance(out.at(-1),p)>10)out.push(p);return out;},[]);
-  if(overlaps(route))return {error:'道路の交差をほどいてから保存する'};
+  const scale=.48, picked=[];
+  for(const p of path)if(!picked.length||distance(p,picked.at(-1))>=13)picked.push(p);
+  if(path.length&&picked.length&&distance(path.at(-1),picked.at(-1))>=6)picked.push(path.at(-1));
+  const mode=$('routeType').value;
+  const loop=mode==='loop'||mode==='auto'&&picked.length>1&&distance(picked[0],picked.at(-1))<=47;
+  if(loop&&picked.length>1&&distance(picked[0],picked.at(-1))<20)picked.pop();
+  const base={closed:loop,crossings:[]};
+  if(picked.length<8)return {...base,error:'もう少し長いルートを描く'};
+  const hits=intersections(picked,loop);
+  if(hits.length)return {...base,crossings:hits,error:loop?'赤丸が交差地点。紫の点線は自動の戻り道。':'赤丸が描いた道路の交差地点。'};
+  let length=0;
+  for(let i=0;i<picked.length-(loop?0:1);i++)length+=distance(picked[i],picked[(i+1)%picked.length]);
+  if(length<(loop?320:220))return {...base,error:'車が走れるようにルートをもう少し長く描く'};
+  if(loop) {
+    const xs=picked.map(p=>p[0]),ys=picked.map(p=>p[1]);
+    if(Math.min(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))<47)
+      return {...base,error:'車が曲がれるように、もっと大きく一周を描く'};
+  }
+  const stride=Math.ceil(picked.length/90), sampled=picked.filter((_,i)=>i%stride===0);
+  if(!loop&&sampled.at(-1)!==picked.at(-1))sampled.push(picked.at(-1));
+  if(loop&&sampled.length>2&&distance(sampled[0],sampled.at(-1))<13)sampled.pop();
+  const smooth=[];
+  if(!loop)smooth.push(sampled[0]);
+  for(let i=0;i<sampled.length-(loop?0:1);i++){
+    const a=sampled[i],b=sampled[(i+1)%sampled.length];
+    smooth.push([a[0]*.76+b[0]*.24,a[1]*.76+b[1]*.24],[a[0]*.24+b[0]*.76,a[1]*.24+b[1]*.76]);
+  }
+  if(!loop)smooth.push(sampled.at(-1));
+  const route=smooth.reduce((out,p)=>{if(!out.length||distance(out.at(-1),p)>8)out.push(p);return out;},[]);
+  const curvedHits=intersections(route,loop);
+  if(curvedHits.length)return {...base,crossings:curvedHits,error:'道路をなめらかにしたときに赤丸で交差する。'};
   const origin=route[0];
-  return {points:route.map(p=>[Math.round((p[0]-origin[0])*scale*10)/10,Math.round((p[1]-origin[1])*scale*10)/10])};
+  return {...base,points:route.map(p=>[Math.round((p[0]-origin[0])*scale*10)/10,Math.round((p[1]-origin[1])*scale*10)/10])};
+}
+function validateDrawing() {
+  const route=convert();
+  points=route.points??null;closed=route.closed;crossings=route.crossings;
+  $('save').disabled=!points;
+  $('guide').textContent=route.error??(closed?'周回コース。紫の点線で始点に戻る。':'片道コース。緑がスタート、黄色がゴール。');
+  paint();
 }
 function paint() {
   ctx.fillStyle='#263744';ctx.fillRect(0,0,1000,700);
@@ -70,10 +95,20 @@ function paint() {
   if(path.length===0)return;
   ctx.beginPath();ctx.moveTo(...path[0]);
   for(const p of path.slice(1))ctx.lineTo(...p);
-  if(active===null&&points)ctx.closePath();
   ctx.lineJoin=ctx.lineCap='round';ctx.strokeStyle='#222c35';ctx.lineWidth=35;ctx.stroke();
   ctx.strokeStyle=points||active!==null?'#ffbe6c':'#ec8a7d';ctx.lineWidth=3;ctx.setLineDash([9,9]);ctx.stroke();ctx.setLineDash([]);
+  if(active===null&&closed&&path.length>1) {
+    ctx.beginPath();ctx.moveTo(...path.at(-1));ctx.lineTo(...path[0]);
+    ctx.strokeStyle='#c9a8ff';ctx.lineWidth=4;ctx.setLineDash([8,6]);ctx.stroke();ctx.setLineDash([]);
+  }
   ctx.beginPath();ctx.fillStyle='#85e5d0';ctx.arc(...path[0],9,0,Math.PI*2);ctx.fill();
+  if(active===null&&!closed&&path.length>1){
+    ctx.beginPath();ctx.fillStyle='#ffcf75';ctx.arc(...path.at(-1),10,0,Math.PI*2);ctx.fill();
+  }
+  for(const [x,y] of crossings){
+    ctx.beginPath();ctx.strokeStyle='#ff4f65';ctx.lineWidth=5;ctx.arc(x,y,13,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.fillStyle='#ff4f65';ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();
+  }
 }
 function position(e){
   const r=draw.getBoundingClientRect();
@@ -83,7 +118,7 @@ if(!management){
   draw.onpointerdown=e=>{
     if(active!==null||e.button!==0)return;
     e.preventDefault();active=e.pointerId;draw.setPointerCapture(active);
-    path=[position(e)];points=null;$('save').disabled=true;paint();
+    path=[position(e)];points=null;crossings=[];closed=false;$('save').disabled=true;paint();
   };
   draw.onpointermove=e=>{
     if(e.pointerId!==active)return;
@@ -93,13 +128,13 @@ if(!management){
   draw.onpointerup=e=>{
     if(e.pointerId!==active)return;
     path.push(position(e));active=null;
-    const route=convert();points=route.points??null;
-    $('save').disabled=!points;$('guide').textContent=route.error??'スタート地点は緑の点。保存してレースで走れる。';paint();
+    validateDrawing();
   };
   draw.onpointercancel=()=>{active=null;points=null;paint();};
-  $('clear').onclick=()=>{path=[];points=null;$('save').disabled=true;$('guide').textContent='ドラッグして一筆で描く。';paint();};
+  $('routeType').onchange=()=>{if(path.length&&active===null)validateDrawing();};
+  $('clear').onclick=()=>{path=[];points=null;crossings=[];closed=false;$('save').disabled=true;$('guide').textContent='ドラッグして一筆で描く。';paint();};
   $('save').onclick=()=>{if(points)ask('コースに名前をつける','',value=>{
-    createCourse(value,points);location.href='courses.html?view=manage';
+    createCourse(value,points,closed);location.href='courses.html?view=manage';
   });};
   paint();
 }
@@ -118,11 +153,11 @@ function renderList() {
     const card=node('article',undefined,'panel');
     const heading=node('h2',entry.name), meta=node('dl',undefined,'courseMeta');
     const date=new Date(entry.createdAt).toLocaleString('ja-JP',{dateStyle:'medium',timeStyle:'short'});
-    for(const [label,value] of [['作成日時',date],['プレイ回数',(entry.plays||0)+'回'],['ベストラップ',lapLabel(entry.best)]]) {
+    for(const [label,value] of [['作成日時',date],['プレイ回数',(entry.plays||0)+'回'],[entry.closed===false?'ベストタイム':'ベストラップ',lapLabel(entry.best)]]) {
       const info=node('div');info.append(node('dt',label),node('dd',value));meta.append(info);
     }
     const buttons=node('div',undefined,'row'), play=node('a','プレイ','action primary');
-    play.href='index.html?v=world11&custom='+encodeURIComponent(entry.id);
+    play.href='index.html?v=landmark12&custom='+encodeURIComponent(entry.id);
     const rename=node('button','名前変更'), remove=node('button','削除');
     rename.onclick=()=>ask('コース名を変更',entry.name,value=>{editCourse(entry.id,{name:value});renderList();});
     remove.onclick=()=>ask('コースを削除','',()=>{deleteCourse(entry.id);renderList();},true,entry.name+' を削除する');
