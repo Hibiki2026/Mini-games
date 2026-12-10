@@ -143,6 +143,12 @@ function environment(scene) {
   const mesh=new T.BufferGeometry();mesh.setAttribute('position',new T.Float32BufferAttribute(strands,3));
   scene.add(new T.LineSegments(mesh,new T.LineBasicMaterial({color:'#344c53',transparent:true,opacity:.48})));
   p('box',0,NET,0,9.51,.065,.045,'#fff5da');p('box',0,NET-.92,0,9.51,.026,.028,'#d5d3b7');
+  // Referee stand outside the antenna, with steps and protective railing.
+  const rx=5.65;
+  p('box',rx,1.32,0,1.05,.13,.95,'#526779');
+  for(const dx of [-.43,.43])for(const dz of [-.38,.38])p('box',rx+dx,.66,dz,.09,1.32,.09,'#e9e7dd');
+  for(let i=0;i<5;i++)p('box',rx, .18+i*.23,.65,.67,.08,.22,'#dce7ec');
+  for(const dx of [-.48,.48]){p('box',rx+dx,1.76,0,.055,.85,.055,'#f5eee5');p('box',rx+dx,2.16,0,.055,.055,.86,'#f5eee5');}
   s.flush();
 }
 function ballMesh() {
@@ -166,9 +172,9 @@ const kits={
   away:{shirt:'#e75945',side:'#ac3c3b',short:'#303958',trim:'#fff0cd'}
 };
 function athlete(d,x,z,lift,dir,type,pose,index) {
-  const kit=type==='hitter'||type==='setter'?kits.home:kits.away;
-  const skin=['#b76e4f','#d79467','#a9684c','#d99c72','#9b634c'][index%5];
-  const hair=['#352e34','#4d3530','#442f34','#463229','#352e34'][index%5];
+  const kit=type==='referee'?{shirt:'#f4f5ff',side:'#717daa',short:'#374269',trim:'#d8b8ef'}:type==='hitter'||type==='setter'?kits.home:kits.away;
+  const skin=['#ffe0cc','#f5c6ae','#edb89c','#ffdbc2','#f4c9b1'][index%5];
+  const hair=['#38263f','#694332','#302c4b','#a45e48','#503142','#394354','#65415b'][index%7];
   const at=(a,b,c)=>V(x+a,lift+b,z+c*dir);
   const ball=(v,w,h,l,c)=>d.put('orb',v.x,v.y,v.z,w,h,l,c);
   const stride=pose.stride||0, crouch=pose.crouch||0, tilt=pose.tilt||0;
@@ -192,13 +198,25 @@ function athlete(d,x,z,lift,dir,type,pose,index) {
   }
   d.put('orb',x,lift+chest+.087,z+dir*tilt,.54,.24,.36,kit.shirt);
   const neck=at(0,head-.19,tilt);ball(neck,.155,.20,.16,skin);
-  const face=at(0,head,tilt+.02);ball(face,.315,.374,.305,skin);
-  ball(at(0,head+.115,tilt-.015),.329,.205,.317,hair);
+  const face=at(0,head,tilt+.02);ball(face,.355,.393,.335,skin);
+  ball(at(0,head+.135,tilt-.025),.375,.235,.355,hair);
+  ball(at(0,head-.045,tilt-.105),.36,.39,.20,hair);
+  for(const side of [-1,1]){ball(at(side*.145,head+.015,tilt+.025),.105,.26,.22,hair);}
+  for(let k=0;k<4;k++)ball(at(-.12+k*.076,head+.106-(k%2)*.035,tilt+.135),.12,.16,.09,hair);
+  const pony=at(index%2?.12:-.12,head+.07,tilt-.205);
+  ball(pony,.20,.24,.19,kit.trim);
+  const tail=at(index%2?.19:-.19,head-.24-.07*Math.sin(lift*3),tilt-.27);
+  d.rod(pony,tail,.19,hair,'taper');ball(tail,.18,.23,.16,hair);
+  ball(at(0,head-.095,tilt+.164),.065,.022,.018,'#bc626b');
   ball(at(-.035,head+.17,tilt+.039),.26,.13,.26,hair);
-  if(index===1||index===3)ball(at(0,head+.05,tilt-.18),.166,.20,.14,hair);
+  
   for(const side of [-1,1]){
     ball(at(side*.146,head-.01,tilt+.01),.064,.099,.062,skin);
-    ball(at(side*.064,head+.012,tilt+.155),.028,.029,.018,'#392e33');
+    ball(at(side*.074,head+.015,tilt+.154),.083,.092,.035,'#fffaf5');
+    ball(at(side*.073,head+.013,tilt+.174),.052,.075,.025,index%2?'#98636e':'#495f83');
+    ball(at(side*.073,head+.009,tilt+.187),.029,.052,.012,'#24213b');
+    ball(at(side*.073-.009,head+.035,tilt+.194),.019,.021,.009,'#ffffff');
+    ball(at(side*.119,head-.049,tilt+.143),.064,.030,.018,'#ed9ca2');
     const shoulder=at(side*.22,chest+.10,tilt);
     const arm=pose.arm(side,at);
     d.rod(shoulder,arm[0],.144,skin,'taper');d.rod(arm[0],arm[1],.119,skin,'taper');
@@ -220,7 +238,7 @@ export function makeArena(canvas) {
   const hemi=new T.HemisphereLight('#fff2d8','#f4b99b',1.78);
   const sun=new T.DirectionalLight('#fff0c9',2.05);sun.position.set(-6,10,-4);scene.add(hemi,sun);
   environment(scene);
-  const moving=batch(scene,225,true),ball=ballMesh();scene.add(ball);
+  const moving=batch(scene,450,true),ball=ballMesh();scene.add(ball);
   const shadowTex=texture(64,64,(g)=>{const v=g.createRadialGradient(32,32,2,32,32,32);v.addColorStop(0,'rgba(20,45,50,.53)');v.addColorStop(.56,'rgba(20,45,50,.27)');v.addColorStop(1,'rgba(20,45,50,0)');g.fillStyle=v;g.fillRect(0,0,64,64);});
   const shadows=Array.from({length:8},()=>plane(scene,shadowTex,1,1,0,.024,0,-Math.PI/2));
   const numbers=['07','02','11','04','08','03'].map(n=>{
@@ -298,6 +316,8 @@ export function makeArena(canvas) {
       const dig=r.counter?.digger===g?clamp(1-(r.t-r.counter.start)/.32,0,1):0;
       person(g.x,g.z,0,1,'guard',{tilt:.075,crouch:.23-.10*dig,arm:(s,at)=>[at(.30*s,.90+.24*dig,.19),at(.16*s,.71+.47*dig,.35)]},i+4);
     });
+    const signal=r.result?(r.result.won?-1:1):0;
+    athlete(moving,5.65,0,1.40,1,'referee',{arm:(side,at)=>signal===side?[at(side*.43,1.42,.04),at(side*.76,1.48,.04)]:[at(side*.28,1.03,.10),at(side*.22,.88,.16)]},6);
     const b=r.ball;ball.position.set(b.x,b.y,b.z);
     ball.rotation.set(r.t*(r.shot==='スマッシュ'?13:3.8),.6+r.t*2.6,.50);
     shadow(7,b.x,b.z,.38+b.y*.026,b.y);
