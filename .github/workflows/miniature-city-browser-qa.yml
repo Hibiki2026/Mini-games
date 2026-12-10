@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fe2e617ae1518ec2693b0de8bcdb5bf1eecc4fba
+          ref: 36b35378ced3a7dea960fcb772223ed740852b48
       - name: Install pinned browser test dependencies
         run: npm install --no-save --ignore-scripts playwright-core@1.51.1 three@0.160.0
       - name: Exercise the actual WebGL game in Chrome
@@ -31,7 +31,8 @@ jobs:
             stopRoof(id){const g=busStopVisual.children.find(v=>v.userData.eraseStop===id);if(!g)return null;const p=g.children.find(v=>Math.abs(v.position.y-.35)<.001&&v.scale.z>.30);g.updateMatrixWorld(true);const v=g.localToWorld(new T.Vector3(p.position.x,p.position.y+p.scale.y/2,p.position.z));return {x:v.x,y:v.y,z:v.z}},
             pickAt(x,z,y,target='auto'){const p=this.project(x,z,y),e={clientX:p.x,clientY:p.y},obj=pickActualObject(e,target);return {obj:obj?{kind:obj.kind,id:obj.id}:null,ground:point(e)}},
             advance(){S.money+=1234;S.tick+=7;S.time+=28;S.xp+=17;ui();save()},
-            preview(){return {outline:eraseOutline.visible,selected:stroke?.eraseObject?.kind,plan:stroke?.directPlan?.count,range:stroke?.path?.length}}
+            height(x,z){const bounds=new T.Box3(),m=new T.Matrix4();scene.updateMatrixWorld(true);for(const item of buildingPickCells.get(key(x,z))||[]){const mesh=item.pickMesh;mesh.getMatrixAt(item.pickIndex,m);m.premultiply(mesh.matrixWorld);if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();bounds.union(mesh.geometry.boundingBox.clone().applyMatrix4(m))}return {height:bounds.max.y-bounds.min.y,width:bounds.max.x-bounds.min.x}},
+            preview(){return {outline:eraseOutline.visible,selected:stroke?.eraseObject?.kind,plan:stroke?.directPlan?.count,range:stroke?.path?.length,dragging:stroke?.hasDragged||false,tiles:strokeMesh.count}}
           };`;
           const html=source.replace('raf=requestAnimationFrame(frame);\n</script>', 'raf=requestAnimationFrame(frame);\n'+hook+'\n</script>');
           if(html===source)throw Error('QA hook insertion failed');
@@ -99,14 +100,26 @@ jobs:
             before=await state();await click(station.x,station.z,station.y);s=await state();assert.equal(s.stations.length,0);assert.deepEqual(s.tracks,before.tracks,'station demolition retains tracks');await undo();assert.deepEqual((await state()).stations,before.stations);
             await page.evaluate(()=>__cityQA.view(0,-7,23));await page.locator('#erase-target').selectOption('rail');
             before=await state();const track={x:5.5,z:-7,y:.142};assert.equal((await pick(track,'rail')).obj?.kind,'track');await click(track.x,track.z,track.y);assert.equal((await state()).tracks.length,12);await undo();assert.deepEqual((await state()).tracks,before.tracks);
+            await page.evaluate(()=>__cityQA.view(3,2,34,1.15));
+            await select('東京タワー','#tools');await click(0,4);
+            await page.waitForFunction(()=>__cityQA.state().cells.some(c=>c.t==='tokyoTower'));
+            await page.waitForTimeout(520);
+            const towerHeight=await page.evaluate(()=>__cityQA.height(0,4)),homeHeight=await page.evaluate(()=>__cityQA.height(4,3));
+            assert.ok(towerHeight.height>=14&&towerHeight.height>homeHeight.height*2.7&&towerHeight.width<2,'Tokyo Tower scale '+JSON.stringify({towerHeight,homeHeight}));
+            await select('撤去');await page.locator('#erase-method').selectOption('tap');await page.locator('#erase-target').selectOption('auto');
+            const deck={x:.67,z:.0+4.5,y:5.22},hit=await pick(deck);console.log('TOWER_PICK',JSON.stringify({towerHeight,homeHeight,hit}));assert.deepEqual(hit.obj,{kind:'building',id:'0,4'});
+            const pt=await at(deck.x,deck.z,deck.y);await page.mouse.move(pt.x,pt.y);await page.mouse.down();await page.mouse.move(pt.x+10,pt.y+4,{steps:3});
+            let direct=await page.evaluate(()=>__cityQA.preview());assert.ok(direct.outline&&!direct.dragging&&direct.tiles===0,'tap-only no rectangle '+JSON.stringify(direct));await page.mouse.up();await page.waitForTimeout(180);
+            assert.equal(count(await state(),'tokyoTower'),0,'remove tower by actual deck');await undo();assert.equal(count(await state(),'tokyoTower'),4);
+            await page.locator('#erase-method').selectOption('range');await page.locator('#erase-target').selectOption('building');await page.evaluate(()=>__cityQA.view(-2,1,18));await drag(-4,1,-1,2);assert.equal(count(await state(),'hospital'),0,'explicit range demolition');await undo();assert.equal(count(await state(),'hospital'),8);
             await page.locator('#saveBtn').click();await page.reload();await page.waitForFunction(()=>!!window.__cityQA);await page.locator('[data-speed="0"]').click();
-            s=await state();assert.equal(count(s,'hospital'),8);assert.equal(count(s,'tower'),4);assert.equal(s.stations.length,1);assert.equal(s.tracks.length,13);assert.ok(await page.locator('#undo-edit').isDisabled(),'history resets on reload');
+            s=await state();assert.equal(count(s,'hospital'),8);assert.equal(count(s,'tower'),4);assert.equal(count(s,'tokyoTower'),4);assert.equal(s.stations.length,1);assert.equal(s.tracks.length,13);assert.ok(await page.locator('#undo-edit').isDisabled(),'history resets on reload');
             await page.setViewportSize({width:1024,height:768});await page.waitForTimeout(250);
             const dims=await page.evaluate(()=>({w:document.documentElement.scrollWidth,h:document.querySelector('#view').clientHeight,canvas:document.querySelector('canvas').getBoundingClientRect().height}));
             assert.ok(dims.w<=1024&&dims.h>300&&dims.canvas>300,'iPad-size canvas layout');
             await page.locator('[data-speed="1"]').click();await page.waitForTimeout(1500);assert.equal(errors.length,0,'no runtime errors');
             await page.screenshot({path:'city-browser-qa.png'});
-            console.log('CITY_QA_PASS '+JSON.stringify({hospitalTiles:8,continuousHospital:true,roofClick:roofHit,upperRoad:upperHit,stationRoof:stationHit,undoBuild:true,undoDemolition:true,undoRange:true,undoTrack:true,simulationPreserved:true,saveRestored:true,viewport:dims,errors}));
+            console.log('CITY_QA_PASS '+JSON.stringify({hospitalTiles:8,tokyoTowerHeight:towerHeight.height,highRiseHeight:homeHeight.height,tapOnly:true,rangeMode:true,continuousHospital:true,roofClick:roofHit,upperRoad:upperHit,stationRoof:stationHit,undoBuild:true,undoDemolition:true,undoRange:true,undoTrack:true,simulationPreserved:true,saveRestored:true,viewport:dims,errors}));
             await browser.close();server.close();
           })().catch(e=>{console.error(e);server.close();process.exit(1)});
           NODE
