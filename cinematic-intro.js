@@ -117,11 +117,11 @@ function playEntrance(id,stage,name,gentle=false){
   const cap=document.createElement('div');cap.style.cssText='color:#fff9;font:650 clamp(10px,1.7vw,18px)/1.5 system-ui;margin-top:7px';cap.textContent=scene.caption;
   title.append(tag,document.createTextNode(name||''),cap);
   layer.append(art,curtain,set,title);stage.append(layer);
-  let dead=false,timer=0,frame=0,fallbackStop=null;
+  let dead=false,timer=0,frame=0,fallbackStop=null,sceneTime=duration;
   const list=[];
   const at=performance.now();
   function animate(el,frames,opts={}){
-    const anim=el.animate(frames,{duration,fill:'both',...opts});list.push(anim);return anim;
+    const anim=el.animate(frames,{duration:sceneTime,fill:'both',...opts});list.push(anim);return anim;
   }
   function stop(){
     if(dead)return;
@@ -135,13 +135,14 @@ function playEntrance(id,stage,name,gentle=false){
   }
   function begin(){
     if(dead||!layer.isConnected)return;
-    if(!ready()&&performance.now()-at<390){frame=requestAnimationFrame(begin);return;}
+    if(!ready()&&performance.now()-at<760){frame=requestAnimationFrame(begin);return;}
     if(!ready()){
       layer.remove();
       fallbackStop=plain.playEntrance(id,stage,name,gentle);
       return;
     }
     try{
+      sceneTime=Math.max(1190,Math.min(duration,1950-(performance.now()-at)));
       layer.dataset.cinemaReady='true';
       const fade=animate(layer,[{opacity:0,offset:0},{opacity:1,offset:.09},{opacity:1,offset:.82},{opacity:0,offset:1}]);
       animate(art,[{opacity:.52,transform:'scale(1.07)',offset:0},{opacity:.67,transform:'scale(1.035)',offset:.45},{opacity:1,transform:'scale(1)',offset:1}]);
@@ -186,7 +187,7 @@ function playEntrance(id,stage,name,gentle=false){
         animate(line,[{opacity:0,transform:'scaleX(.2)',offset:0},{opacity:0,transform:'scaleX(.2)',offset:.58},{opacity:.85,transform:'scaleX(1.03)',offset:.63},{opacity:0,transform:'scaleX(1.15)',offset:.76},{opacity:0,transform:'scaleX(1.15)',offset:1}]);
       }
       fade.addEventListener('finish',stop,{once:true});
-      timer=setTimeout(stop,duration+120);
+      timer=setTimeout(stop,sceneTime+120);
     }catch(error){stop();}
   }
   begin();
