@@ -4,7 +4,7 @@ const [site, output] = process.argv.slice(2);
 const mini = site === 'mini';
 if ((!mini && site !== 'workshop') || !output) throw Error('Usage: node generate.cjs mini|workshop output.json');
 const paths = mini ? [
-  'index.html','app.js','style.css','assets','games','arcade-intro.js','scenes-a.js','scenes-b.js','migration.html','migration.js','offline-2048-sw.js',
+  'index.html','app.js','style.css','assets','games','arcade-intro.js','cinematic-intro.js','scenes-a.js','scenes-b.js','migration.html','migration.js','offline-2048-sw.js',
   ...['scrap-works','deep-clean','pitagora-factory','deep-1000','demolition-master','miniature-city','domino-workshop','mini-railway','gashan'].map(game=>':(exclude)games/'+game)
 ] : [
   'factory-collection','workshop-tutorial.js','games/scrap-works','games/deep-clean','games/deep-1000','games/demolition-master','games/miniature-city','games/domino-workshop','assets/thumbnails/scrap-works.svg'
@@ -14,7 +14,8 @@ const git = (...args) => execFileSync('git', args, {encoding:'utf8', maxBuffer: 
 const names = new Map(Object.entries({
   '2048':'2048','giri-slide':'ギリ止めスライド','quarry-rush':'クォーリー・ラッシュ',
   'block-nuki-volley':'ブロック抜きバレー',
-  'tricky-free-kick':'裏をかくフリーキック','homerun-sign':'当てろ！ホームラン看板',
+  'tricky-free-kick':'裏をかくフリーキック','homerun-sign':'3D野球',
+  'pin-bowling':'ピンで決めろ！ボウリング','smart-ball':'十球スマートボール',
   'table-tennis':'卓球','crane-game':'クレーンハブ','board-games':'将棋・オセロ・チェス',
   'collapse-tower':'崩壊寸前タワー','sway-fruit':'横揺れフルーツ','block-blast':'ブロックブラスト',
   'tetris':'テトリス','suika':'スイカゲーム','garden-gnome':'ガーデンノーム','pacman':'パックマン',
@@ -33,7 +34,7 @@ const boardNames = new Map([['shogi','将棋'],['othello','オセロ'],['chess',
 function fileGame(path) {
   const [, dir] = /^games\/([^/]+)\//.exec(path) || [];
   if (dir) return dir;
-  const [, art] = /^assets\/(?:arcade-covers|thumbnails)\/([^/]+)\.[^/.]+$/.exec(path) || [];
+  const [, art] = /^assets\/(?:arcade-covers|thumbnails|entrance-art)\/([^/]+)\.[^/.]+$/.exec(path) || [];
   return art === 'block-nuki-volley-gal' ? 'block-nuki-volley' : art || null;
 }
 function namedGame(detail) {
@@ -42,6 +43,7 @@ function namedGame(detail) {
   for (const [id, name] of [...names, ...boardNames]) {
     if (id !== 'board-games' && (match[1].trim() === name || match[1].trim() === id)) return id;
   }
+  if (match[1].trim() === '当てろ！ホームラン看板') return 'homerun-sign';
   if (match[1].trim() === 'Quarry Rush') return 'quarry-rush';
   return null;
 }
@@ -110,7 +112,9 @@ const history = records.split('\x1e').filter(record=>record.trim()).map(record=>
   if (maintenanceOnly(sha, changes)) return null;
   let detail = notes[sha] || notes[sha.slice(0,7)] || [custom, original].map(s=>s.trim()).find(japaneseNote) || '';
   if (original === 'ゲーム集にアップデート履歴を追加') detail = 'ホームに「アップデート履歴」を追加。バージョンと更新日時が見られるようになった。';
-  const game = gameFor(changes, detail);
+  // Reviewed exceptions: these shared files only add or change one game's feature.
+  const reviewedGame = {'f117e1e':'homerun-sign','f6a4d12':'pin-bowling','21cc42c':'table-tennis','28be3ec':'pacman'};
+  const game = reviewedGame[sha.slice(0,7)] || gameFor(changes, detail);
   if (!detail) detail = localizedFallback(changes,game);
   const fullDetail = expandedFallback(changes,original,game,detail);
   return {sha,date,detail:detail.slice(0,380),...(fullDetail===detail ? {} : {fullDetail}),game,gameName: game ? names.get(game) || boardNames.get(game) : null};
