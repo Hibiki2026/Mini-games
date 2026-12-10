@@ -28,7 +28,7 @@
       const result = await fetch(url,{cache:'no-cache',signal:ctrl.signal});
       if (!result.ok) throw Error('HTTP '+result.status);
       const data = await result.json();
-      if (data.site !== site || (site === 'mini' && (data.language !== 'ja' || data.format !== 3)) || !Array.isArray(data.history)) throw Error('Invalid history');
+      if (data.site !== site || (site === 'mini' && (data.language !== 'ja' || data.format !== 4)) || !Array.isArray(data.history)) throw Error('Invalid history');
       const rows = data.history.filter(row => row && /^[0-9a-f]{40}$/.test(row.sha) &&
         typeof row.detail === 'string' && row.detail.trim() && typeof row.date === 'string' && Number.isFinite(Date.parse(row.date)));
       if (!rows.length) throw Error('Empty history');
@@ -56,13 +56,13 @@
     time.textContent = label || jst.format(new Date(row.date));
     return time;
   }
-  function updateEntry(row) {
+  function updateEntry(row, expanded = false) {
     const li = document.createElement('li');
     const meta = document.createElement('div');
     meta.className = 'updates-meta';
     meta.append(versionLink(row),timeNode(row));
     const detail = document.createElement('p');
-    detail.textContent = displayDetail(row);
+    detail.textContent = expanded && typeof row.fullDetail === 'string' && row.fullDetail.trim() ? row.fullDetail.trim().slice(0,380) : displayDetail(row);
     li.append(meta,detail);
     return li;
   }
@@ -113,7 +113,7 @@
     group.addEventListener('toggle',()=>{
       if (!group.open || rest.children.length) return;
       const entries = document.createDocumentFragment();
-      for (const row of rows) entries.append(updateEntry(row));
+      for (const row of rows) entries.append(updateEntry(row,true));
       rest.append(entries);
     });
     group.append(toggle,rest);

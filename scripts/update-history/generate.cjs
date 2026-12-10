@@ -69,17 +69,47 @@ function localizedFallback(changes, game) {
   const area = names.get(game) || boardNames.get(game) || (mini ? 'ミニゲーム集' : '工場ゲーム集');
   return area+(art ? '：サムネイルを更新。' : '：軽微な修正。');
 }
+const historyPath = path => /^(?:scripts\/update-history\/|updates\.(?:js|css)$|update-history(?:-backup)?\.json$|\.github\/workflows\/pages\.yml$)/.test(path);
+function maintenanceOnly(sha, changes) {
+  if (!changes.length || !changes.some(historyPath) || !changes.every(p=>p==='index.html'||historyPath(p))) return false;
+  if (!changes.includes('index.html')) return true;
+  const normalized = html => html.replace(/(\bupdates\.(?:css|js))(?:\?v=[\w.-]+)?(?=["'])/g,'$1');
+  try { return normalized(git('show',sha+'^1:index.html')) === normalized(git('show',sha+':index.html')); }
+  catch { return false; }
+}
+const topics = [
+  [/\b(?:ai|cpu|autoplay)\b/i,'AI・CPU'],
+  [/\b(?:save|transfer|backup|restore|import|export|checkpoint)\b/i,'保存・引き継ぎ'],
+  [/\b(?:touch|swipe|pointer|keyboard|drag)\b/i,'タッチやキーの操作'],
+  [/\b(?:paddle|claw|ball|spin|bounce|scoop|smash|pieces?|collisions?|physics)\b/i,'ゲーム内の動き・当たり判定'],
+  [/\b(?:camera|render|view|visual|animation|canvas|webgl)\b/i,'画面表示・演出'],
+  [/\b(?:score|ranking|record|leaderboard)\b/i,'得点・記録'],
+  [/\b(?:replay|start|restart|menu)\b/i,'開始・やり直しの操作']
+];
+function expandedFallback(changes, original, game, detail) {
+  if (!game || !/：軽微な修正。$/.test(detail)) return detail;
+  const title = names.get(game) || boardNames.get(game);
+  const found = topics.filter(([pattern]) => pattern.test(original)).map(([,label])=>label).slice(0,3);
+  if (found.length) return title+'：'+found.join('、')+'に関する実装を更新。';
+  if (changes.some(path=>/\.(?:[cm]?js|html|ts)$/i.test(path) && path.startsWith('games/'))) {
+    return title+'：ゲーム本体の実装を更新。';
+  }
+  if (changes.some(path=>/\.css$/i.test(path))) return title+'：ゲーム画面のスタイルを修正。';
+  return title+'：ゲーム用のファイルを更新。';
+}
 const records = git('log','--first-parent','--full-history','--full-diff','--diff-merges=first-parent',
   '--no-renames','--name-only','-z','--format=%x1e%H%x00%cI%x00%s%x00%(trailers:key=Update-Note-Ja,valueonly,separator=%20)%x00',
   'HEAD','--',...paths);
 const history = records.split('\x1e').filter(record=>record.trim()).map(record=>{
   const [sha, date, original='', custom='', ...rawChanges] = record.split('\0');
   const changes = rawChanges.map(s=>s.replace(/^\n+/, '')).filter(Boolean);
+  if (maintenanceOnly(sha, changes)) return null;
   let detail = notes[sha] || notes[sha.slice(0,7)] || [custom, original].map(s=>s.trim()).find(japaneseNote) || '';
   if (original === 'ゲーム集にアップデート履歴を追加') detail = 'ホームに「アップデート履歴」を追加。バージョンと更新日時が見られるようになった。';
   const game = gameFor(changes, detail);
   if (!detail) detail = localizedFallback(changes,game);
-  return {sha,date,detail:detail.slice(0,380),game,gameName: game ? names.get(game) || boardNames.get(game) : null};
-}).filter(row=>/^[0-9a-f]{40}$/.test(row.sha) && row.detail);
+  const fullDetail = expandedFallback(changes,original,game,detail);
+  return {sha,date,detail:detail.slice(0,380),...(fullDetail===detail ? {} : {fullDetail}),game,gameName: game ? names.get(game) || boardNames.get(game) : null};
+}).filter(row=>row && /^[0-9a-f]{40}$/.test(row.sha) && row.detail);
 if (!history.length) throw Error('No updates found');
-fs.writeFileSync(output, JSON.stringify({site,language:'ja',format:3,history},null,2)+'\n');
+fs.writeFileSync(output, JSON.stringify({site,language:'ja',format:4,history},null,2)+'\n');
