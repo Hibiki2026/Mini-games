@@ -162,7 +162,7 @@ for(const [id,label,speed,arm,turn,rate,cut,depth,power,mat,focus,bonus,contacts
 [52,"低い場所・瓦礫の押し運び",4.5,3.3,3.9,0.23,1.35,0.5,1.65,[1.25,0.75,0.35,1],"ground",1.25,4,1.9]
 ])MACHINE_WORK[id]={label,speed,arm,turn,rate,cut,depth,power,mat,focus,bonus,contacts,ram};
 const fixedMachine=id=>[30,31,44,49,50].includes(id),millingMachine=id=>id===30||id===50;
-function machineHandling(id){const scale=MACHINE_EXTRA[id]?.scale??(id===4?.84:id===5?1.18:id===6?1.08:1.3);const mass=scale*scale*(id===7?1.8:id===49?2:1);return {mass,accel:Math.max(.95,5.6/Math.sqrt(mass)),decel:Math.max(2.1,8.5/Math.sqrt(mass)),rubble:id===52?2.65:id===49?2.1:id===33?1.55:1};}
+function machineHandling(id){const scale=MACHINE_EXTRA[id]?.scale??(id===4?.84:id===5?1.18:id===6?1.08:1.3);const mass=scale*scale*(id===7?1.8:id===49?2:1);return {mass,accel:Math.max(.95,7.0/Math.sqrt(mass)),decel:Math.max(2.1,8.5/Math.sqrt(mass)),rubble:id===52?2.65:id===49?2.1:id===33?1.55:1};}
 function approachMachineSpeed(current,target,dt,handling,brake=false){const step=dt*(brake?handling.decel*3:target>current?handling.accel:handling.decel);return current+Math.max(-step,Math.min(step,target-current));}
 function machineWorkProfile(mode,p,point){
  const b=MACHINE_WORK[mode]||MACHINE_WORK[5],affinity=b.mat[Math.max(0,['wood','concrete','steel','glass'].indexOf(p.material))];
@@ -1816,7 +1816,7 @@ function renderMachineView(size){
  const r=$('tip-preview-image').getBoundingClientRect(),v=view.getBoundingClientRect();
  if(r.width<2||r.height<2)return;
  prepareTipPreview();
- const now=performance.now(),interval=renderer.getPixelRatio()<.96?125:84;
+ const now=performance.now(),interval=renderer.getPixelRatio()<.96?200:110;
  if(now-tipPreviewLast>=interval){
   updateTipCamera(m,16/9);
   const previous=renderer.getRenderTarget();
@@ -2985,11 +2985,12 @@ function machineTravelAxes(m){
  return {right:new THREE.Vector3(-Math.cos(heading),0,Math.sin(heading)),up:new THREE.Vector3(Math.sin(heading),0,Math.cos(heading))};
 }
 function driveScreen(m,drive,dt,brake){
+ if(worker.active){m.driveSpeed=0;m.coastDir=null;return 0;}
  if(m.mode===44){
   const steer=brake?0:drive.x,throttle=brake?0:drive.y;
   const oldYaw=m.yaw;m.yaw-=steer*dt*1.35;
   if(chassisContacts(m,m.root.position).length&&Math.abs(steer)>.01)m.yaw=oldYaw;
-  const desired=throttle*3.5;m.driveSpeed=THREE.MathUtils.lerp(m.driveSpeed||0,desired,Math.min(1,dt*(brake?12:5)));
+  const desired=throttle*4.7;m.driveSpeed=THREE.MathUtils.lerp(m.driveSpeed||0,desired,Math.min(1,dt*(brake?12:5)));
   if(Math.abs(m.driveSpeed)<.03){m.driveSpeed=0;return 0;}
   const direction=new THREE.Vector3(Math.sin(m.yaw),0,Math.cos(m.yaw)).multiplyScalar(Math.sign(m.driveSpeed));
   const next=m.root.position.clone().addScaledVector(direction,Math.abs(m.driveSpeed)*dt);
@@ -2999,7 +3000,7 @@ function driveScreen(m,drive,dt,brake){
   m.driveSpeed=0;return 0;
  }
  const strength=brake?0:Math.min(1,Math.hypot(drive.x,drive.y));
- const handling=machineHandling(m.mode),maxSpeed=MACHINE_WORK[m.mode]?.speed??2.7;
+ const handling=machineHandling(m.mode),maxSpeed=(MACHINE_WORK[m.mode]?.speed??2.7)*1.3;
  if(worker.active){m.driveSpeed=0;m.coastDir=null;return 0;}
  if(strength<.001){
   m.driveSpeed=approachMachineSpeed(m.driveSpeed||0,0,dt,handling,brake);
@@ -3060,7 +3061,7 @@ function applyToolPose(m,pose){m.slew=signedAngle(pose.slew);m.elev=pose.elev;m.
 function moveToolTip(m,input,dt){
  let point=machinePose(m);
  if(Math.hypot(input.x,input.y)<.001)return point;
- const speed=MACHINE_WORK[m.mode]?.arm??3.5;
+ const speed=(MACHINE_WORK[m.mode]?.arm??3.5)*1.2;
  // Left/right is true upper-body rotation, not screen-space IK.
  if(Math.abs(input.x)>.001){
   const rate=THREE.MathUtils.clamp(speed/Math.max(1.5,m.boomLength*.55),.25,1.9);
@@ -3316,7 +3317,7 @@ function adaptGraphics(raw){
  perfElapsed+=Math.min(.25,raw);perfFrames++;if(perfElapsed<1.5)return;
  const fps=perfFrames/perfElapsed;perfElapsed=0;perfFrames=0;
  const old=renderer.getPixelRatio();let next=old;
- if(fps<27){next=Math.max(.8,old-.15);perfFast=0}
+ if(fps<32){next=Math.max(.65,old-.15);perfFast=0}
  else if(fps>48){if(++perfFast>=4){next=Math.min(maxPixelRatio,old+.1);perfFast=0}}else perfFast=0;
  if(Math.abs(next-old)>.01)renderer.setPixelRatio(next);
 }
@@ -3338,7 +3339,7 @@ if(hudDirty&&frame%3===0){hudDirty=false;updateHud()}
 for(let i=dust.length-1;i>=0;i--){let d=dust[i];d.life-=dt;d.mesh.position.addScaledVector(d.v,dt);d.v.multiplyScalar(.985);d.mesh.scale.multiplyScalar(1+dt*.35);d.mesh.material.opacity=Math.max(0,d.life*.2);if(d.life<=0){scene.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose();dust.splice(i,1)}}
 if(highlight&&!remainingMode)for(let p of elements)if(!p.broken&&p.type==='pillar')p.mesh.material.emissiveIntensity=.3+.25*Math.sin(frame*.07);
 let speed=dt*8;if(!machine&&!worker.active){if(keys.w||keys.arrowup)target.z-=speed;if(keys.s||keys.arrowdown)target.z+=speed;if(keys.a||keys.arrowleft)target.x-=speed;if(keys.d||keys.arrowright)target.x+=speed}if(machineView.active&&machine){const pitchInput=(keys.e?1:0)-(keys.q?1:0);if(pitchInput)machineView.pitch=THREE.MathUtils.clamp(machineView.pitch+pitchInput*dt,-1.10,1.22)}else if(!worker.active){if(keys.q)target.y-=speed;if(keys.e)target.y+=speed;}
-if(frame%5===0&&(machine||motionBodies.some(b=>!b.resting)||supportDirty||hudDirty)||frame%45===0)renderer.shadowMap.needsUpdate=true;
+if(frame%(renderer.getPixelRatio()<.96?15:8)===0&&(machine||motionBodies.some(b=>!b.resting)||supportDirty||hudDirty)||frame%60===0)renderer.shadowMap.needsUpdate=true;
 updateCamera();const size=view.getBoundingClientRect();if(renderer.domElement.width!==Math.floor(size.width*renderer.getPixelRatio())||renderer.domElement.height!==Math.floor(size.height*renderer.getPixelRatio())){renderer.setSize(size.width,size.height,false);camera.aspect=size.width/size.height;camera.updateProjectionMatrix()}renderMachineView(size);updateDemoBeacon(size,performance.now());
 }
 // On-foot exploration. Player feet are simulated against surviving geometry.
@@ -3521,7 +3522,7 @@ function updateWorker(dt){
  const s=sticks.walk,key=(a,b,c,d)=>Number(!!(keys[a]||keys[b]))-Number(!!(keys[c]||keys[d])),input=s.id!==null?s:stickAxes(key('d','arrowright','a','arrowleft'),key('w','arrowup','s','arrowdown'));
  const forward=new THREE.Vector3(Math.sin(worker.yaw),0,Math.cos(worker.yaw)),right=new THREE.Vector3(-Math.cos(worker.yaw),0,Math.sin(worker.yaw));
  updateWalkDoors();
- const delta=forward.multiplyScalar(input.y).addScaledVector(right,input.x).multiplyScalar(3.3*dt);
+ const delta=forward.multiplyScalar(input.y).addScaledVector(right,input.x).multiplyScalar(4.2*dt);
  let moved=false;
  for(const axis of ['x','z']){
   if(Math.abs(delta[axis])<1e-6)continue;
