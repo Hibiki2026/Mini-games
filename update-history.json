@@ -2,6 +2,11 @@
   "site": "mini",
   "history": [
     {
+      "sha": "1a5f819d9eb1eaee1d81ffd09a2ffc84a9b95645",
+      "date": "2026-12-10T18:31:27+09:00",
+      "detail": "ギリ止めスライドに氷のコースのサムネイルを追加"
+    },
+    {
       "sha": "9f0c377eed29943f27bb72f6b925c3788e0225e1",
       "date": "2026-12-10T18:28:25+09:00",
       "detail": "Automatically retry missed shots and simulate gravity-driven falls"
@@ -195,11 +200,6 @@
       "sha": "1f2357d42a945f38e6255cfbb58701d2d09e11a8",
       "date": "2026-12-08T20:01:15+09:00",
       "detail": "Guide Sweet Land misses back to the tray and roll wins into the pickup bin (R20)"
-    },
-    {
-      "sha": "8d9ff0896fa51bcc033100012f388d4696b43ffe",
-      "date": "2026-12-08T19:53:27+09:00",
-      "detail": "Release wider Sweet Land tray and smoother scoop (R19)"
     }
   ]
 }
