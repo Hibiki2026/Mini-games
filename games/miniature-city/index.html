@@ -161,7 +161,7 @@ function validTransit(raw){
  return {stops,stopSites,busLines:lines(o.busLines,true),railLines:lines(o.railLines,false),commuters:num(o.commuters,1e12),busRiders:num(o.busRiders,1e12),busRevenue:num(o.busRevenue,1e12),freight:num(o.freight,1e12),goods:num(o.goods,1e6),tax:clamp(Math.round(Number(o.tax)||100),70,130),fare:clamp(Math.round(Number(o.fare)||100),50,150)};
 }
 function load(){for(const k of [STORE,STORE+'.backup']){try{const s=valid(JSON.parse(localStorage.getItem(k)));if(s)return s}catch{}}return fresh()}
-let schoolLayouts=null;
+let schoolLayouts=null,hospitalLayouts=null;
 let trafficFlow=1,trafficSamples=0,trafficBlocked=0,trafficHeat=new Map(),trafficHeatVisible=false;
 let railRelief=0,busRelief=0,railAccess=new Map(),busAccess=new Map(),railDirty=true;
 let economy={jobs:0,workers:0,jobRate:1,goodsRate:1,production:0,need:0,gross:0,maintenance:0};
@@ -257,8 +257,10 @@ let supply=0,demand=0,cap=0,base=0,green=0,services=0;const connected=new Set(),
  for(const [k,c] of cells)if(c.t!=='road'&&(adjacent(c).some(n=>roads.has(n))||(bucket.get(k)??[]).some(i=>active.has(i)&&roadPointHeight(freeRoads[i],c.x,c.z)<.23&&pointRoadDistance(c.x,c.z,freeRoads[i])<=.76+kindOf(freeRoads[i]).width/2))){
   connected.add(c.owner||k);const g=factories.get(k);if(g&&!servedFactories.has(g)){servedFactories.add(g);for(const lot of g.lots)connected.add(lot)}
  }
- const schoolSeen=new Set(),schoolQueue=[];for(const k of connected){const c=cells.get(k);if(c?.t==='school')for(const p of buildingFootprint(c)){schoolSeen.add(p.k);schoolQueue.push(p.k)}}
- for(let i=0;i<schoolQueue.length;i++)for(const n of adjacent(cells.get(schoolQueue[i]))){const c=cells.get(n);if(c?.t==='school'&&!schoolSeen.has(n)){schoolSeen.add(n);schoolQueue.push(n);connected.add(c.owner||n)}}
+ for(const type of ['school','hospital']){
+  const seen=new Set(),queue=[];for(const k of connected){const c=cells.get(k);if(c?.t===type)for(const p of buildingFootprint(c)){seen.add(p.k);queue.push(p.k)}}
+  for(let i=0;i<queue.length;i++)for(const n of adjacent(cells.get(queue[i]))){const c=cells.get(n);if(c?.t===type&&!seen.has(n)){seen.add(n);queue.push(n);connected.add(c.owner||n)}}
+ }
  const parkQueue=[...connected].filter(k=>cells.get(k)?.t==='park');for(let i=0;i<parkQueue.length;i++)for(const n of adjacent(cells.get(parkQueue[i]))){if(cells.get(n)?.t==='park'&&!connected.has(n)){connected.add(n);parkQueue.push(n)}}
  for(const k of connected){
   const c=cells.get(k),d=D[c.t];supply+=d[5]*c.l;demand+=d[4]*c.l;green+=d[7]*c.l;
@@ -393,7 +395,7 @@ function cityLandmarkGeometries(){
  };
 }
 let cityLandmarkModels;
-function model(c){if(c.t==='house')return houseModel(c);if(c.t==='school')return campusModel(c);if(c.owner)return [];if(c.t==='tower'||c.t==='office')return highRiseModel(c);const parts=modelSingle(c);return c.size===2?parts.map(p=>({...p,x:p.x*2+.5,z:p.z*2+.5,sx:p.sx*2,sz:p.sz*2})):parts}
+function model(c){if(c.t==='house')return houseModel(c);if(c.t==='school')return campusModel(c);if(c.t==='hospital')return hospitalModel(c);if(c.owner)return [];if(c.t==='tower'||c.t==='office')return highRiseModel(c);const parts=modelSingle(c);return c.size===2?parts.map(p=>({...p,x:p.x*2+.5,z:p.z*2+.5,sx:p.sx*2,sz:p.sz*2})):parts}
 function houseStyle(c){let h=Math.imul(c.x+1327,73856093)^Math.imul(c.z-587,19349663);h^=h>>>16;return Number.isInteger(c.style)?c.style:(h>>>0)%10}
 const houseLooks=[
  [0xf2e9d5,0xa44c3b,0xeee9de,0],[0xe7d0ad,0x506479,0xf6f1e3,1],[0xf3f2e9,0x384b57,0x8dabb5,2],
@@ -426,6 +428,57 @@ function houseModel(c){
  if(style%2===0){b(0xbabcb2,-.32,.06,.31,.22,.025,.30);b(0x678d65,.33,.14,.31,.14,.16,.19)}
  else{b(0x789b61,-.33,.105,.31,.14,.10,.22);b(0xa4b89d,.34,.10,.34,.14,.09,.18);b(0xe6b46f,.34,.17,.34,.06,.06,.07)}
  if(style%4===0)b(0x8b7b70,.22,top+.17,back-.17,.10,.28,.10);
+ return a;
+}
+function getHospitalLayouts(){
+ if(hospitalLayouts)return hospitalLayouts;
+ const result=new Map(),all=new Set([...cells].filter(([,c])=>c.t==='hospital').map(([k])=>k));
+ for(const first of all){
+  if(result.has(first))continue;const ids=[first],set=new Set(ids),scores=new Map();
+  for(let i=0;i<ids.length;i++){const c=cells.get(ids[i]);for(const n of adjacent(c))if(all.has(n)&&!set.has(n)){set.add(n);ids.push(n)}}
+  for(const id of ids){const c=cells.get(id);for(const [dx,dz] of dirs){
+   if(set.has(key(c.x+dx,c.z+dz)))continue;const px=c.x+dx*.62,pz=c.z+dz*.62;
+   const road=cells.get(key(c.x+dx,c.z+dz))?.t==='road'||(topology().bucket.get(key(Math.round(px),Math.round(pz)))||[]).some(i=>{const r=freeRoads[i];return roadPointHeight(r,px,pz)<.12&&pointRoadDistance(px,pz,r)<.47});
+   if(road){const k=key(dx,dz);scores.set(k,(scores.get(k)||0)+1)}
+  }}
+  const [dx,dz]=[...scores].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0]?.[0].split(',').map(Number)||[0,1];
+  const front=ids.filter(id=>{const c=cells.get(id);return !set.has(key(c.x+dx,c.z+dz))}).sort((a,b)=>{const p=cells.get(a),q=cells.get(b);return p.x*dz-p.z*dx-(q.x*dz-q.z*dx)});
+  const layout={ids:set,dx,dz,entrance:front[Math.floor(front.length/2)],emergency:front[0]};for(const id of ids)result.set(id,layout);
+ }return hospitalLayouts=result;
+}
+function hospitalModel(c){
+ const id=key(c.x,c.z),g=getHospitalLayouts().get(id);if(!g)return [];
+ const {dx,dz}=g,ry=Math.atan2(dx,dz),a=[],p=(geo,col,x,y,z,w,h,d,em=false)=>a.push(piece(geo,col,x*dz+z*dx,y,z*dz-x*dx,w,h,d,ry,em)),b=(...v)=>p(box,...v);
+ const neighbor=(u,v)=>g.ids.has(key(c.x+u*dz+v*dx,c.z-u*dx+v*dz)),left=neighbor(-1,0),right=neighbor(1,0),back=neighbor(0,-1),front=neighbor(0,1);
+ const lo=left?-.5:-.43,hi=right?.5:.43,near=back?-.5:-.43,far=front?.5:.20,x=(lo+hi)/2,z=(near+far)/2,w=hi-lo,d=far-near;
+ const master=rootCell(id)||c,floors=3*master.l,fh=.27,base=.085,top=base+floors*fh;
+ b(0xc8d5ce,0,.025,0,1,.05,1);
+ b(0xf0eee7,x,base+floors*fh/2,z,w,floors*fh,d);
+ for(let f=0;f<floors;f++){
+  const Y=base+f*fh;
+  b(0xc4d0d2,x,Y+.035,z,w,.042,d);
+  for(const side of [-1,1]){
+   if(side===1?front:back)continue;const Z=side===1?far:near;
+   for(const X of [-.30,-.10,.10,.30]){if(f===0&&side===1&&id===g.entrance&&Math.abs(X)<.2)continue;b(0x477a91,X,Y+.155,Z+side*.008,.154,.148,.015,true);b(0xe4eae6,X,Y+.155,Z+side*.019,.013,.153,.010);b(0x9fb5bc,X,Y+.075,Z+side*.012,.172,.022,.023)}
+  }
+  for(const side of [-1,1])if(!(side===1?right:left)){
+   const X=side===1?hi:lo;
+   for(let j=0;j<3;j++){const Z=near+d*(j+.5)/3;b(0x5b879b,X+side*.008,Y+.155,Z,.015,.145,d*.24,true)}
+  }
+ }
+ // Match the slab and roof exactly at every shared edge, including the boundary between purchased hospitals.
+ b(0xb6c4c7,x,top+.025,z,w,.05,d);b(0x879da4,x,top+.060,z,w,.025,d);
+ for(const [u,v,joined] of [[-1,0,left],[1,0,right],[0,-1,back],[0,1,front]])if(!joined)b(0xe7e9e5,u?(u<0?lo:hi):x,top+.115,v?(v<0?near:far):z,u?.034:w,.09,v?.034:d);
+ if(!front){
+  b(0xe0e1d8,0,.059,.36,1,.018,.31);
+  if(id===g.entrance||id===g.emergency){
+   b(0x315b70,0,.23,far+.012,.39,.29,.025,true);b(0xc8d6d5,0,.411,far+.11,.68,.045,.30);
+   for(const X of [-.29,.29])b(0x8ba3a5,X,.23,far+.225,.033,.36,.033);
+   b(0xf8f7ef,0,top+.14,far+.020,.29,.29,.035);b(0xd34851,0,top+.14,far+.042,.22,.068,.016);b(0xd34851,0,top+.14,far+.043,.068,.22,.016);
+   if(id===g.emergency){b(0x537e89,0,.067,.39,.70,.018,.18);for(const X of [-.25,.25])b(0xfff4d7,X,.079,.39,.023,.008,.17)}
+  }else{b(0x648c70,-.31,.125,.37,.13,.14,.17);b(0x648c70,.31,.125,.37,.13,.14,.17)}
+ }
+ if(id===g.entrance){b(0x9daeb2,0,top+.155,z,.40,.16,.30);b(0x778e94,-.14,top+.27,z,.14,.07,.15)}
  return a;
 }
 function getSchoolLayouts(){
@@ -1207,9 +1260,9 @@ function recordBuild(k,cost,now=performance.now()){
  combo=now-lastBuild<3500?Math.min(8,combo+1):1;lastBuild=now;
  S.xp+=Math.max(5,Math.round(cost/20))+combo*3;animations.set(k,now);
 }
-function changed(){schoolLayouts=null;freeRoads=upgradeHighwayHeights(freeRoads,cells);S.freeRoads=freeRoads;roadTopology=null;industrialGroups=null;stats=calculate();dirty=true;ui();save()}
+function changed(){schoolLayouts=null;hospitalLayouts=null;freeRoads=upgradeHighwayHeights(freeRoads,cells);S.freeRoads=freeRoads;roadTopology=null;industrialGroups=null;stats=calculate();dirty=true;ui();save()}
 $('upgrade').onclick=()=>{const c=rootCell(inspected);if(!c||c.t==='road'||c.l>=buildingLimit(c.t))return;const cost=stackLimit(c.t)?floorPrice(c):D[c.t][1]*c.l;if(S.money<cost)return;S.money-=cost;addBuildingFloor(c,cost);S.xp+=Math.round(cost/20);animations.set(inspected,performance.now());burst(c.x,c.z);beep();changed()};
-$('saveBtn').onclick=()=>{notify(save()?'街を保存しました':'保存できませんでした')};$('reset').onclick=()=>resetCity(S.terrain);function resetCity(mode){if(!confirm('現在の街を消して新しい街を作りますか？ この操作は取り消せません。'))return;schoolLayouts=null;S=fresh();S.terrain=mode;S.transit=validTransit(null);resetMobility();signalClock=0;signalRoadRef=null;selectedCrossId=null;crossingRules.clear();railCrossStamp=null;railTracks.clear();railStations.clear();railClock=0;stationLotIndex=null;railAccess.clear();railRelief=0;railDirty=true;civicRewardUntil=0;$('mission-reward').hidden=true;cells=new Map(S.cells.map(c=>[key(c.x,c.z),c]));zones.clear();zoneOrders.clear();zoneBuild='auto';freeRoads=S.freeRoads;roadTopology=null;industrialGroups=null;clearInput();selected='road';roadType='local';zoneType='res';$('road-type').value='local';$('zone-type').value='res';fillZoneBuild();inspected=null;animations.clear();particles=[];lastBuild=combo=0;try{localStorage.removeItem(STORE);localStorage.removeItem(STORE+'.backup')}catch{}changed();home();notify('まっさらな街からスタート！')}
+$('saveBtn').onclick=()=>{notify(save()?'街を保存しました':'保存できませんでした')};$('reset').onclick=()=>resetCity(S.terrain);function resetCity(mode){if(!confirm('現在の街を消して新しい街を作りますか？ この操作は取り消せません。'))return;schoolLayouts=null;hospitalLayouts=null;S=fresh();S.terrain=mode;S.transit=validTransit(null);resetMobility();signalClock=0;signalRoadRef=null;selectedCrossId=null;crossingRules.clear();railCrossStamp=null;railTracks.clear();railStations.clear();railClock=0;stationLotIndex=null;railAccess.clear();railRelief=0;railDirty=true;civicRewardUntil=0;$('mission-reward').hidden=true;cells=new Map(S.cells.map(c=>[key(c.x,c.z),c]));zones.clear();zoneOrders.clear();zoneBuild='auto';freeRoads=S.freeRoads;roadTopology=null;industrialGroups=null;clearInput();selected='road';roadType='local';zoneType='res';$('road-type').value='local';$('zone-type').value='res';fillZoneBuild();inspected=null;animations.clear();particles=[];lastBuild=combo=0;try{localStorage.removeItem(STORE);localStorage.removeItem(STORE+'.backup')}catch{}changed();home();notify('まっさらな街からスタート！')}
 $('map-create').onclick=()=>resetCity($('map-type').value);
 function home(snap=false){
  Object.assign(pose,{x:3.5,z:3.5,a:angle+Math.atan2(Math.sin(.72-angle),Math.cos(.72-angle)),p:.82,d:15});
