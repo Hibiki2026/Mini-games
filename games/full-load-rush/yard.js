@@ -1,4 +1,5 @@
 import * as T from '../deep-clean/vendor/three.module.js';
+import { canvasYard } from './canvas-yard.js';
 
 const cube = new T.BoxGeometry(1, 1, 1);
 const wheel = new T.CylinderGeometry(.48, .48, .32, 16);
@@ -64,9 +65,13 @@ export function makeYard(canvas){
   const scene=new T.Scene();
   scene.background=new T.Color(0x566863);
   scene.fog=new T.Fog(0x566863,30,53);
-  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
-  renderer.outputColorSpace=T.SRGBColorSpace;
+  const options={antialias:true,powerPreference:'high-performance'};
+  const context=canvas.getContext('webgl2',options);
+  const renderer=context?new T.WebGLRenderer({canvas,context,...options}):canvasYard(canvas);
+  if(context){
+    renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
+    renderer.outputColorSpace=T.SRGBColorSpace;
+  }
   const camera=new T.OrthographicCamera(-10,10,7,-7,.1,90);
   scene.add(new T.HemisphereLight(0xe9f3ff,0x746b59,2.05));
   const sun=new T.DirectionalLight(0xffe5b6,2.65);
