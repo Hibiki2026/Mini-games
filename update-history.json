@@ -2,6 +2,11 @@
   "site": "mini",
   "history": [
     {
+      "sha": "cceaa7e43b8064927f1e6be336595b7ae1433bbd",
+      "date": "2026-12-10T17:29:19+09:00",
+      "detail": "クォーリー・ラッシュ：走行ポイントとアイテムレースを追加"
+    },
+    {
       "sha": "65dba3f8ef52e315882c6ca72a2e1baa55a4d118",
       "date": "2026-12-10T16:58:33+09:00",
       "detail": "クォーリー・ラッシュ：CPU車にも衝突損傷と走行性能低下を追加"
@@ -195,11 +200,6 @@
       "sha": "963eb953d7cd95efa83d54917cffc3315ff65134",
       "date": "2026-12-07T23:17:01+09:00",
       "detail": "Revert Collapse Tower to original working 2D gameplay"
-    },
-    {
-      "sha": "fe83b9575c1ca23d951f054d51d2976c685edb98",
-      "date": "2026-12-07T23:15:32+09:00",
-      "detail": "Hinge and tilt standard claw, guide Sweet Land prizes, and make bridge edge presses readable"
     }
   ]
 }
