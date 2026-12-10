@@ -2368,7 +2368,7 @@ $('line-save').onclick=()=>{if(lineDraft.length<2){notify('2地点以上選択')
  if(kind==='bus'&&!routeWithStops(lineDraft,id=>busStopsLive.get(id)?.node,streetNodes)){notify('道路がつながっていない停留所があります');return}
  if(kind==='rail'&&lineDraft.some((id,i)=>i>0&&!railPath(lineDraft[i-1],id,railGraph).length)){notify('線路がつながっていない駅があります');return}
  if(kind==='rail'&&lines.some(l=>l.stops.every(id=>railStations.has(id))&&railPath(l.stops[0],lineDraft[0],railGraph).length)){notify('同じ線路網には1路線まで。既存路線を削除してから作成');return}
- lines.push({stops:lineDraft.slice(),count:1});if(kind==='rail')railDirty=true;else busConfigStamp='';finishLineEdit();changed();notify('路線開通！')};
+ lines.push({stops:lineDraft.slice(),count:1});if(kind==='rail')railDirty=true;else busConfigStamp='';finishLineEdit();changed();rebuild();notify('路線開通！')};
 $('city-tax').onchange=e=>{S.transit.tax=Number(e.target.value);stats=calculate();ui();save()};$('city-fare').onchange=e=>{S.transit.fare=Number(e.target.value);save()};
 
 
