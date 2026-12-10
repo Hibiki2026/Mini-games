@@ -2,6 +2,21 @@
   "site": "mini",
   "history": [
     {
+      "sha": "f48483927cad1447ac93bca1b5042e59c3355cdf",
+      "date": "2026-12-10T18:13:02+09:00",
+      "detail": "Add Giri Slide cover"
+    },
+    {
+      "sha": "ca2f6132a52a29a3d6866666dfa41b256817926f",
+      "date": "2026-12-10T18:12:59+09:00",
+      "detail": "Refresh arcade catalog for Giri Slide"
+    },
+    {
+      "sha": "437e9ce6d3118cecf41677b3e696f99ac58beceb",
+      "date": "2026-12-10T18:12:56+09:00",
+      "detail": "Register Giri Slide without intro delay"
+    },
+    {
       "sha": "009b9aaef68cebc514dd1264bc348e154fafab11",
       "date": "2026-12-10T18:09:20+09:00",
       "detail": "Add Giri Slide deterministic flick game"
@@ -185,21 +200,6 @@
       "sha": "ec3ee9fa9883d544885db06f08be5cf94fce18fc",
       "date": "2026-12-08T07:25:07+09:00",
       "detail": "Add tactile 3D disassembly, vehicles, conveyor logistics and configurable workshop"
-    },
-    {
-      "sha": "9fd463e4aa2f873e2cae8eed985565fd2e1a1913",
-      "date": "2026-12-07T23:53:14+09:00",
-      "detail": "Add more Sweet Land candy and a slower, beveled scoop cycle"
-    },
-    {
-      "sha": "d07da34b843709604ceef9b1de66e68ea51d4e92",
-      "date": "2026-12-07T23:39:00+09:00",
-      "detail": "Upgrade Sway Fruit with illustrated fruit sprites, maritime scenery and premium UI"
-    },
-    {
-      "sha": "3c46adf5e319094ec335381eb39e688cf1a5b0e2",
-      "date": "2026-12-07T23:28:49+09:00",
-      "detail": "Add dedicated large task guidance and free destination auto-walk service"
     }
   ]
 }
