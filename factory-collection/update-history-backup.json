@@ -2,6 +2,16 @@
   "site": "workshop",
   "history": [
     {
+      "sha": "a3effd963cbd327c46c252d86930b4ddd927c1c0",
+      "date": "2026-12-10T16:23:39+09:00",
+      "detail": "工場ゲーム集：過去のアップデートも履歴に表示"
+    },
+    {
+      "sha": "b04a4f1f3211747f76671e98189621c35d62f381",
+      "date": "2026-12-10T16:22:16+09:00",
+      "detail": "ホームに「アップデート履歴」を追加。バージョン・更新日時・改善内容が見られるようになった。"
+    },
+    {
       "sha": "eb3fa5693c5e6d52f22ac8f930ed97221b6f4773",
       "date": "2026-12-10T16:15:50+09:00",
       "detail": "ミニチュアシティ：建物の屋上を直接選んで上の階を建てられるように。地上・屋上で範囲選択を切り替えられる。"
@@ -89,117 +99,107 @@
     {
       "sha": "9abe005d116313e481bd06f2c7f657791401bfbf",
       "date": "2026-12-10T14:48:20+09:00",
-      "detail": "Add drag demolition brush with explicit infrastructure layers, undo preview and refunds"
+      "detail": "ミニチュアシティ：ドラッグで設備を撤去できるように。撤去対象や返金額も事前に確認できる。"
     },
     {
       "sha": "1c15513792a54ce7afae90d87dd405cebe482e24",
       "date": "2026-12-10T14:41:26+09:00",
-      "detail": "Redesign schools as Japanese school campuses with classrooms, gym, sports yard and clock, and finish overpass identification and vehicle collision fixes"
+      "detail": "ミニチュアシティ：学校を教室棟・体育館・校庭のあるデザインに変更。高架と車の当たり判定も改善。"
     },
     {
       "sha": "8a9b5a3a594e28704c6f33d906a3c4472e90bcdb",
       "date": "2026-12-10T14:40:27+09:00",
-      "detail": "Build grade-separated road crossings with persistent ramp heights, guardrails, separated routing and clear construction previews"
+      "detail": "ミニチュアシティ：道路を立体交差にできるように。高さの違う道路は坂道やガードレールでつなぎ、車の経路を分けた。"
     },
     {
       "sha": "4c0588c847063ec2d2d63811dc5bf7fff462650b",
       "date": "2026-12-10T14:38:58+09:00",
-      "detail": "Keep junctions clear with exit checks, correct signal approaches and shared vehicle collision handling"
+      "detail": "ミニチュアシティ：交差点の出口が詰まっていたら車が進入しないように。信号で止まる位置も修正。"
     },
     {
       "sha": "58535e91e75860a86f0a8a601494f207eb5e0403",
       "date": "2026-12-10T14:37:57+09:00",
-      "detail": "Allow same-type buildings to gain floors via tap and bulk construction, with visible facades and proportional capacity"
+      "detail": "ミニチュアシティ：同じ種類の建物を重ねて階を増やせるように。見た目と収容人数も階数に合わせて変わる。"
     },
     {
       "sha": "22ed80f5a7846517a9384f048bb8a14ee5c32b19",
       "date": "2026-12-10T14:33:36+09:00",
-      "detail": "Automatically install synchronized traffic signals at road junctions and enforce stop lights for cars, buses and trucks"
+      "detail": "ミニチュアシティ：交差点に信号を自動設置。車・バス・トラックが赤で止まるように。"
     },
     {
       "sha": "59a5a8936b8d69f54816d2a7b4ead8216cf54788",
       "date": "2026-12-10T14:13:42+09:00",
-      "detail": "Keep all crossing controls visible on narrow screens and clear obstructing overlays during trace gestures"
+      "detail": "ミニチュアシティ：狭い画面でも交差方式を選べるようにし、ドラッグ中に操作を覆う表示を整理。"
     },
     {
       "sha": "4d460e8483adccc76892027f3c7393333cf51a19",
       "date": "2026-12-10T14:12:15+09:00",
-      "detail": "Stabilize compact UI, rewind traced selections, and label crossing choices and previews directly on the map"
+      "detail": "ミニチュアシティ：小さい画面での操作を改善。交差の方式や設置予定位置を地図上で見やすく。"
     },
     {
       "sha": "436c9fe6f2eff34a8377f3187b3ee2a250ff160b",
       "date": "2026-12-10T14:07:52+09:00",
-      "detail": "Connect park services across joined lots, optimize traced preview, and prevent level-crossing queue deadlocks"
+      "detail": "ミニチュアシティ：つながった公園で設備を共有。ドラッグ中の表示を軽くし、踏切で車が詰まる問題も改善。"
     },
     {
       "sha": "dc26af6b06eee3f155bd205a3e17063966abca38",
       "date": "2026-12-10T14:06:53+09:00",
-      "detail": "Simulate railway level crossings, animated barriers and traffic stops, and raised rail ramps for grade separation"
+      "detail": "ミニチュアシティ：列車に合わせて動く踏切と遮断機を追加。坂道で線路を立体交差にできるように。"
     },
     {
       "sha": "ec9446e07dfe4f26450614fcbb8da766356ac307",
       "date": "2026-12-10T14:05:38+09:00",
-      "detail": "Follow every dragged grid cell in road and rail construction and merge adjacent park lawns and paths"
+      "detail": "ミニチュアシティ：なぞった場所を道路や線路が取りこぼさないように。隣り合う公園の芝生と通路もつながる。"
     },
     {
       "sha": "0a57ef322c582e49b765e118a70552a26574683e",
       "date": "2026-12-10T14:04:21+09:00",
-      "detail": "Add road and rail crossing choices, collision-aware grid routing, construction costs and persistent crossing rules"
+      "detail": "ミニチュアシティ：道路と線路の交差方法を選べるように。障害物の回避と建設費の計算も追加。"
     },
     {
       "sha": "eefef7811747757f135ca3a322c1ca4bede52f4d",
       "date": "2026-12-10T14:03:19+09:00",
-      "detail": "Build physical railway buffers and terminal stations with stopping and continuous cab-change turnbacks"
+      "detail": "ミニチュアシティ：線路の車止めと終着駅を追加。列車は停車して向きを変え、折り返せる。"
     },
     {
       "sha": "54e5ca37a55e812d1be0ff95f4ee028fc9ecfeae",
       "date": "2026-12-10T14:00:56+09:00",
-      "detail": "Avoid spawning traffic before the first road is built"
+      "detail": "ミニチュアシティ：最初の道路を引くまで、車が出現しないように。"
     },
     {
       "sha": "f31fdcd504415f6939c18dd774ceb5d6c925bda5",
       "date": "2026-12-10T14:00:40+09:00",
-      "detail": "Add optional river, coastal and mountain maps with automatic bridge and simplified tunnel structures"
+      "detail": "ミニチュアシティ：川・海岸・山のマップを追加。地形に応じて橋やトンネルを作れる。"
     },
     {
       "sha": "ea7808b3a145094fe2df9a451a41235747993ef0",
       "date": "2026-12-10T14:00:12+09:00",
-      "detail": "Route commuter cars between residential and employment districts and integrate their traffic into congestion measurement"
+      "detail": "ミニチュアシティ：車で住宅地から職場に通うようにし、その交通量も渋滞に反映。"
     },
     {
       "sha": "2a3ebe6efc34cd3fa72888a74d0b36c961aee9d9",
       "date": "2026-12-10T13:57:37+09:00",
-      "detail": "Connect manual railway routes and safe multi-train ring operation to transit management"
+      "detail": "ミニチュアシティ：列車の路線を自分で設定できるように。複数の車両が同じ環状線を走る間隔も調整。"
     },
     {
       "sha": "2cf3e447430fa35dacf49d0c9f63f71f71cbc7a8",
       "date": "2026-12-10T13:56:52+09:00",
-      "detail": "Add bus stop and route management, operating transport vehicles, freight logistics and city economy controls"
+      "detail": "ミニチュアシティ：バス停とバス路線、貨物輸送、街の経済を管理する機能を追加。"
     },
     {
       "sha": "69485bb0dc8fb33c46f95fd817fc68c83a111937",
       "date": "2026-12-10T13:54:58+09:00",
-      "detail": "Enable drag rectangle bulk construction for every building and station with live cost and eligibility previews"
+      "detail": "ミニチュアシティ：四角くドラッグして建物や駅を一括で建設できるように。費用や置けない場所を事前表示。"
     },
     {
       "sha": "fa874ddd095ebac41b218a354e90ead3d4179541",
       "date": "2026-12-10T12:53:09+09:00",
-      "detail": "Add rail construction, stations, three-car trains, passenger fares and station-led development"
+      "detail": "ミニチュアシティ：線路・駅・3両編成の列車を追加。運賃収入があり、駅周辺が発展する。"
     },
     {
       "sha": "5a2fc9320e259bc386332b6174055d4c676b6e73",
       "date": "2026-12-10T12:52:21+09:00",
-      "detail": "Replace new road construction with cardinal grid routing and automatic obstacle detours"
-    },
-    {
-      "sha": "531afeba1aa6429e889f1e59ecde81da63c428a8",
-      "date": "2026-12-10T12:30:52+09:00",
-      "detail": "Create automatic road junctions and progression challenges with substantial city rewards"
-    },
-    {
-      "sha": "c6d9b416d77c02aecfee547f9a7c2ea522a0c762",
-      "date": "2026-12-10T12:23:34+09:00",
-      "detail": "Keep construction grid visible and add traffic-flow metrics, congestion heatmap and economic feedback"
+      "detail": "ミニチュアシティ：道路を上下左右に引く方式を追加。建物などの障害物は自動で迂回する。"
     }
   ]
 }
