@@ -75,7 +75,7 @@ function validTransit(raw){
  const stops=[...new Set((Array.isArray(o.stops)?o.stops:[]).filter(coord))].slice(0,128);
  const lines=(v,bus)=>{const result=[];for(const line of Array.isArray(v)?v.slice(0,24):[]){if(!line||!Array.isArray(line.stops))continue;const ids=[...new Set(line.stops.filter(k=>coord(k)&&(!bus||stops.includes(k))))].slice(0,24);if(ids.length>=2)result.push({stops:ids,count:Math.max(1,Math.min(3,Math.floor(Number(line.count)||1)))})}return result};
  const num=(v,max)=>clamp(Number.isFinite(Number(v))?Number(v):0,0,max);
- return {stops,busLines:lines(o.busLines,true),railLines:lines(o.railLines,false),busRiders:num(o.busRiders,1e12),busRevenue:num(o.busRevenue,1e12),freight:num(o.freight,1e12),goods:num(o.goods,1e6),tax:clamp(Math.round(Number(o.tax)||100),70,130),fare:clamp(Math.round(Number(o.fare)||100),50,150)};
+ return {stops,busLines:lines(o.busLines,true),railLines:lines(o.railLines,false),commuters:num(o.commuters,1e12),busRiders:num(o.busRiders,1e12),busRevenue:num(o.busRevenue,1e12),freight:num(o.freight,1e12),goods:num(o.goods,1e6),tax:clamp(Math.round(Number(o.tax)||100),70,130),fare:clamp(Math.round(Number(o.fare)||100),50,150)};
 }
 function load(){for(const k of [STORE,STORE+'.backup']){try{const s=valid(JSON.parse(localStorage.getItem(k)));if(s)return s}catch{}}return fresh()}
 let trafficFlow=1,trafficSamples=0,trafficBlocked=0,trafficHeat=new Map(),trafficHeatVisible=false;
@@ -417,7 +417,7 @@ function rebuild(){const groups=new Map();for(const [k,c] of cells)for(const p o
 for(const b of batches.values()){buildings.remove(b.mesh);b.mesh.dispose()}batches.clear();
 for(const [id,b] of groups){const m=new T.InstancedMesh(b.p.g,mat(b.p.c,b.p.em),b.items.length);m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;buildings.add(m);batches.set(id,{mesh:m,items:b.items})}updateInstances(performance.now());
 followTerrain();
-drawFreeRoads();rebuildTraffic();if(railDirty)rebuildRail();rebuildMobility();drawZones();dirty=false}
+drawFreeRoads();if(railDirty)rebuildRail();rebuildMobility();rebuildTraffic();drawZones();dirty=false}
 function updateInstances(now){for(const b of batches.values()){b.items.forEach(({c,p,k},i)=>{let s=1;const start=animations.get(k);if(start!==undefined){const t=clamp((now-start)/450,0,1);s=t===1?1:Math.max(.1,1+Math.sin(t*Math.PI*2.5)*(1-t)*.33);}dummy.position.set(c.x+p.x,p.y*s,c.z+p.z);dummy.rotation.set(0,p.ry,0);dummy.scale.set(p.sx,p.sy*s,p.sz);dummy.updateMatrix();b.mesh.setMatrixAt(i,dummy.matrix)});b.mesh.instanceMatrix.needsUpdate=true}for(const [k,start] of animations)if(now-start>=450)animations.delete(k)}
 const trafficWhite=mat(0xffffff),trafficGlow=new T.MeshBasicMaterial({color:0xffffff});
 const actorBall=new T.SphereGeometry(.5,8,6),actorWheel=new T.CylinderGeometry(.5,.5,1,10);
@@ -521,11 +521,12 @@ function rebuildTraffic(){
  for(const mesh of trafficBatches)mesh.dispose();
  trafficBatches=[];movers=[];
  const legacy=[...stats.roads].map(k=>cells.get(k)).filter(Boolean),paved=[...stats.active];
- for(let i=0,n=Math.min(22,Math.ceil(legacy.length/2));i<n;i++){
+ const trips=makeCommuteTrips();for(let k=0;k<trips.length;k++){const route=trips[k],ci=Math.floor(k*.73)%Math.max(1,route.length-1);addTrafficCar({m:new T.Object3D(),parts:carVisual(k),car:true,commute:true,route,ci,cd:1,ct:k*.41%1,wait:0})}
+ for(let i=0,n=Math.min(12,Math.ceil(legacy.length/3));i<n;i++){
   const c=legacy[Math.floor(i*legacy.length/n)];
   addTrafficCar({m:new T.Object3D(),parts:carVisual(i),c,next:null,t:.22+i*.37% .55,car:true});
  }
- for(let k=0,n=Math.min(32,Math.ceil(paved.length/7));k<n;k++){
+ for(let k=0,n=Math.min(24,Math.max(1,Math.ceil(paved.length/8)-Math.floor(trips.length/3)));k<n;k++){
   const i=paved[Math.floor(k*paved.length/n)];addTrafficCar({m:new T.Object3D(),parts:carVisual(k+legacy.length),free:true,i,forward:k%2===0,t:k*.31%1});
  }
  let j=0;
@@ -636,23 +637,24 @@ function blockedTraffic(a,b,x=a.m.position.x,z=a.m.position.z){
  return Math.abs(dx*A+dz*B)<l&&Math.abs(dx*B-dz*A)<w&&Math.abs(dx*C+dz*D)<l&&Math.abs(dx*D-dz*C)<w;
 }
 function addTrafficCar(a){
- (a.free?roadCar:legacyCar)(a,0);
+ (a.commute?commuteCar:a.free?roadCar:legacyCar)(a,0);
  if(movers.some(b=>(b.car||b.free)&&blockedTraffic(a,b)))return;
  movers.push(a);
 }
 let trafficTurn=0;
 function trafficStep(a,others,dt){
  const p=a.m.position,x=p.x,y=p.y,z=p.z,yaw=a.m.rotation.y,pitch=a.m.rotation.x;
- const {t,i,forward,rampMove,rampCool,c,next,prev}=a,rampTime=rampMove?.time;trafficSamples++;
- (a.free?roadCar:legacyCar)(a,dt);
+ const {t,i,forward,rampMove,rampCool,c,next,prev,ci,ct,cd,wait}=a,rampTime=rampMove?.time;trafficSamples++;
+ const arrivals=(a.commute?commuteCar:a.free?roadCar:legacyCar)(a,dt)||0;
  const midX=(x+p.x)/2,midZ=(z+p.z)/2,wide=(p.x-x)**2+(p.z-z)**2>.015;
- if(a.free){const h=trafficHeat.get(i)||{n:0,b:0};h.n++;trafficHeat.set(i,h)}
+ const edge=a.commute?streetEdgeIndices.get(streetPair(a.route[ci],a.route[ci+cd])):a.free?i:null;
+ if(edge!==undefined&&edge!==null){const h=trafficHeat.get(edge)||{n:0,b:0};h.n++;trafficHeat.set(edge,h)}
  if(others.some(b=>b!==a&&(blockedTraffic(a,b)||(wide&&blockedTraffic(a,b,midX,midZ))))){
-  trafficBlocked++;if(a.free){const h=trafficHeat.get(i)||{n:0,b:0};h.b++;trafficHeat.set(i,h)}
-  Object.assign(a,{t,i,forward,rampMove,rampCool,c,next,prev});
+  trafficBlocked++;if(edge!==undefined&&edge!==null){const h=trafficHeat.get(edge)||{n:0,b:0};h.b++;trafficHeat.set(edge,h)}
+  Object.assign(a,{t,i,forward,rampMove,rampCool,c,next,prev,ci,ct,cd,wait});
   if(rampMove)rampMove.time=rampTime;
   p.set(x,y,z);a.m.rotation.y=yaw;a.m.rotation.x=pitch;
- }
+ }else if(a.commute&&arrivals)S.transit.commuters=Math.min(1e12,S.transit.commuters+arrivals);
 }
 function move(dt){
  const cars=movers.filter(a=>a.free||a.car),n=cars.length;animateTolls(dt,cars);
@@ -759,6 +761,7 @@ function chooseCivicPlan(c){
  if(stats.supply===0||stats.ratio<1)return {title:'⚡ 道路の横に発電所を建てる',type:'power'};
  if(!c.liveShop)return {title:'🏪 お店を建てて収入アップ',type:'shop'};
  if(!c.livePark)return {title:'🌳 公園を作って幸福度アップ',type:'park'};
+ if(S.pop>=120&&S.transit.stops.length<2)return {title:'🚏 バス停を2つ置こう',type:'busstop',context:'住宅街と商業街を結ぶ路線にしよう'};
  if(S.pop>=35&&railTracks.size<6)return {title:'🚆 住宅街と商業街を線路で結ぼう',type:'rail',context:'線路を6区間以上敷く'};
  if(S.pop>=35&&railStations.size<2)return {title:'🚉 駅を2つ作ると列車が走る',type:'station',context:'直線の線路の中央をタップ'};
  if(S.pop>=70){
@@ -1693,8 +1696,9 @@ function moveTrains(dt){for(const a of railTrains){const route=a.route;if(!route
 
 
 const busStopVisual=new T.Group(),serviceVisual=new T.Group();scene.add(busStopVisual,serviceVisual);
-let streetNodes=new Map(),streetIndex=new Map(),busServices=[],busStopsLive=new Map(),busVehicles=[],freightVehicles=[],busGraphStamp='',busConfigStamp='',lineEdit=null,lineDraft=[],lastRoadStamp='',freightClock=0;
+let streetNodes=new Map(),streetIndex=new Map(),streetEdgeIndices=new Map(),busServices=[],busStopsLive=new Map(),busVehicles=[],freightVehicles=[],busGraphStamp='',busConfigStamp='',lineEdit=null,lineDraft=[],lastRoadStamp='',freightClock=0;
 function streetKey(x,z){return Math.round(x*1000)+','+Math.round(z*1000)}
+function streetPair(a,b){return a<b?a+'|'+b:b+'|'+a}
 function makeStreetNetwork(edges,legacy=[]){
  const g=new Map(),index=new Map(),add=(x,z)=>{const id=streetKey(x,z);if(!g.has(id)){g.set(id,{x,z,edges:new Map()});const k=key(Math.round(x),Math.round(z));if(!index.has(k))index.set(k,[]);index.get(k).push(id)}return id};
  const connect=(a,b)=>{if(a===b)return;const p=g.get(a),q=g.get(b);if(!p||!q)return;const w=Math.hypot(p.x-q.x,p.z-q.z);p.edges.set(b,w);q.edges.set(a,w)};
@@ -1719,6 +1723,32 @@ function streetRoute(g,start,end){
  push([0,start]);let count=0;
  while(heap.length&&count++<50000){const [d,k]=pop();if(d!==dist.get(k))continue;if(k===end){const p=[];let at=k;while(at!==null){p.push(at);at=prev.get(at)}return p.reverse()}for(const [n,w] of g.get(k).edges){const v=d+w;if(v<(dist.get(n)??Infinity)){dist.set(n,v);prev.set(n,k);push([v,n])}}}return [];
 }
+function makeCommuteTrips(){
+ const homes=[],jobs=[];for(const k of stats.connected){const c=cells.get(k);if(!c)continue;if(D[c.t][3]>0)homes.push(c);if(jobCount(c)>0)jobs.push(c)}
+ if(!homes.length||!jobs.length||streetNodes.size<2)return [];
+ const result=[],max=Math.min(26,Math.max(2,Math.ceil(S.pop/8)+2)),seen=new Set();
+ for(let k=0;k<max*4&&result.length<max;k++){
+  const h=homes[(k*7+Math.floor(k/homes.length))%homes.length],w=jobs[(k*11+Math.floor(k/jobs.length))%jobs.length];
+  const a=nearestStreet(h.x,h.z,1.7),b=nearestStreet(w.x,w.z,1.7);if(!a||!b||a===b)continue;
+  const hk=key(h.x,h.z),wk=key(w.x,w.z),hr=railAccess.get(hk),wr=railAccess.get(wk),hb=busAccess.get(hk),wb=busAccess.get(wk);
+  if((hr&&wr&&hr.id!==wr.id&&railStopData.get(hr.id)?.targets.includes(wr.id)||hb&&wb&&hb.id!==wb.id&&busStopsLive.get(hb.id)?.targets.has(wb.id))&&k%3!==0)continue;
+  const signature=a+'>'+b;if(seen.has(signature)&&k%4!==0)continue;seen.add(signature);
+  const path=streetRoute(streetNodes,a,b);if(path.length>=2)result.push(path)
+ }return result
+}
+function commuteCar(a,dt){
+ let arrived=0;if(a.wait>0)a.wait=Math.max(0,a.wait-dt);
+ else {let remaining=dt*.94;for(let guard=0;remaining>0&&guard<12;guard++){
+  const p=streetNodes.get(a.route[a.ci]),q=streetNodes.get(a.route[a.ci+a.cd]);if(!p||!q)break;
+  const len=Math.max(.02,Math.hypot(q.x-p.x,q.z-p.z)),gap=(1-a.ct)*len;
+  if(remaining<gap){a.ct+=remaining/len;break}
+  remaining-=gap;a.ci+=a.cd;a.ct=0;
+  if(a.ci===0||a.ci===a.route.length-1){if(a.ci===a.route.length-1)arrived++;a.cd*=-1;a.wait=.65;break}
+ }}
+ const p=streetNodes.get(a.route[a.ci]),q=streetNodes.get(a.route[a.ci+a.cd]);if(!p||!q)return 0;
+ const yaw=Math.atan2(q.x-p.x,q.z-p.z),x=p.x+(q.x-p.x)*a.ct,z=p.z+(q.z-p.z)*a.ct;
+ placeTrafficCar(a,x,.129,z,yaw,.19);return arrived
+}
 function placeBusStop(x,z){
  const id=key(x,z),node=nearestStreet(x,z,.62);
  if(!node||S.transit.stops.includes(id)||railStations.has(id)||S.money<300||S.transit.stops.length>=128){notify('一般道路上の空いているマスに設置 · ¥300');return}
@@ -1727,7 +1757,7 @@ function placeBusStop(x,z){
 }
 function busStopAction(x,z){const id=key(x,z);if(!S.transit.stops.includes(id))return false;if(selected==='inspect'){const d=busStopsLive.get(id);notify('バス停 · 待ち客 '+fmt(d?.waiting||0)+'人');return true}
  S.transit.stops=S.transit.stops.filter(k=>k!==id);S.transit.busLines=S.transit.busLines.map(l=>({...l,stops:l.stops.filter(k=>k!==id)})).filter(l=>l.stops.length>=2);S.money+=75;busConfigStamp='';changed();notify('バス停撤去');return true}
-function resetMobility(){streetNodes.clear();streetIndex.clear();busServices=[];busStopsLive.clear();busVehicles=[];freightVehicles=[];busStopVisual.clear();serviceVisual.clear();busConfigStamp='';busGraphStamp='';lineDraft=[];lineEdit=null;$('mobility-edit').hidden=true;$('mobility-panel').classList.remove('editing');busAccess.clear();busRelief=0;economy={jobs:0,workers:0,jobRate:1,goodsRate:1,production:0,need:0,gross:0,maintenance:0};}
+function resetMobility(){streetNodes.clear();streetIndex.clear();streetEdgeIndices.clear();busServices=[];busStopsLive.clear();busVehicles=[];freightVehicles=[];busStopVisual.clear();serviceVisual.clear();busConfigStamp='';busGraphStamp='';lineDraft=[];lineEdit=null;$('mobility-edit').hidden=true;$('mobility-panel').classList.remove('editing');busAccess.clear();busRelief=0;economy={jobs:0,workers:0,jobRate:1,goodsRate:1,production:0,need:0,gross:0,maintenance:0};}
 function serviceModel(type){const g=new T.Group();serviceVisual.add(g);const bus=type==='bus',length=bus?.68:.60;
  railPart(g,0x263841,0,.012,0,.23,.06,length);railPart(g,bus?0x2e9e84:0xe5ac53,0,.12,bus?0:-.1,.24,.21,bus?length:.35);
  if(!bus)railPart(g,0xf3f0e6,0,.10,.20,.23,.17,.23);
@@ -1739,7 +1769,7 @@ function routeWithStops(ids,nodeFor,g){
 }
 function rebuildMobility(){
  const legacy=[...stats.roads].map(k=>k.split(',').map(Number)),stamp=freeRoads.length+':'+legacy.length+':'+(S.roadAnchor||[]).join(',');
- if(lastRoadStamp!==stamp||streetNodes.size===0||mobilityRoadRef!==freeRoads){trafficHeat.clear();trafficSamples=trafficBlocked=0;drawTrafficHeat();const net=makeStreetNetwork([...stats.active].map(i=>freeRoads[i]),legacy);streetNodes=net.g;streetIndex=net.index;lastRoadStamp=stamp;mobilityRoadRef=freeRoads;busConfigStamp='';for(const v of freightVehicles){S.transit.goods=Math.min(1e6,S.transit.goods+v.load);serviceVisual.remove(v.model)}freightVehicles=[]}
+ if(lastRoadStamp!==stamp||streetNodes.size===0||mobilityRoadRef!==freeRoads){trafficHeat.clear();trafficSamples=trafficBlocked=0;drawTrafficHeat();const net=makeStreetNetwork([...stats.active].map(i=>freeRoads[i]),legacy);streetNodes=net.g;streetIndex=net.index;streetEdgeIndices=new Map();freeRoads.forEach((r,i)=>{if(r[4]!=='highway')streetEdgeIndices.set(streetPair(streetKey(r[0],r[1]),streetKey(r[2],r[3])),i)});lastRoadStamp=stamp;mobilityRoadRef=freeRoads;busConfigStamp='';for(const v of freightVehicles){S.transit.goods=Math.min(1e6,S.transit.goods+v.load);serviceVisual.remove(v.model)}freightVehicles=[]}
  const config=JSON.stringify([S.transit.stops,S.transit.busLines]);if(config!==busConfigStamp){
   busStopVisual.clear();for(const v of busVehicles)serviceVisual.remove(v.model);busVehicles=[];busServices=[];const old=busStopsLive;busStopsLive=new Map();
   for(const id of S.transit.stops){const [x,z]=id.split(',').map(Number),node=nearestStreet(x,z,.62);if(!node)continue;const p=streetNodes.get(node),g=new T.Group();g.position.set(p.x+.44,.05,p.z);busStopVisual.add(g);railPart(g,0xe8e3d0,0,.03,0,.24,.06,.54);railPart(g,0x547587,0,.22,0,.045,.44,.045);railPart(g,0x267eac,0,.43,0,.17,.12,.045);railPart(g,0x4c9caf,0,.48,.19,.26,.04,.30);busStopsLive.set(id,{node,waiting:old.get(id)?.waiting||0,homes:0,jobs:0,targets:new Set()})}
@@ -1788,7 +1818,7 @@ function refreshEconomy(){
 }
 function lineLabel(kind,l,i){const active=kind==='rail'?railServiceInfo.get(l)?.count||0:busVehicles.filter(v=>v.service.line===l).length;return (kind==='bus'?'バス':'鉄道')+(i+1)+'号線 · '+l.stops.length+'地点 · '+active+'/'+l.count+'台運行'+(kind==='rail'&&active<l.count?'（単線・距離制限）':'')}
 function updateMobilityPanel(force=false){const panel=$('mobility-panel');if(!panel||panel.hidden)return;const d=S.transit;
- $('mobility-summary').textContent='鉄道 '+railTrains.length+'編成　バス '+busVehicles.length+'台　物流 '+freightVehicles.length+'台\nバス輸送 '+fmt(d.busRiders)+'人　運賃 ¥'+fmt(d.busRevenue)+'\n雇用 '+fmt(economy.workers)+'人 / 求人 '+fmt(economy.jobs)+'人　商品在庫 '+fmt(d.goods)+'\n物流配送 '+fmt(d.freight)+'個　供給率 '+Math.round(economy.goodsRate*100)+'%\n毎分収入 ¥'+fmt((stats?.gross||0)*60)+'　維持費 ¥'+fmt((stats?.maintenance||0)*60);
+ $('mobility-summary').textContent='鉄道 '+railTrains.length+'編成　バス '+busVehicles.length+'台　物流 '+freightVehicles.length+'台　通勤到着 '+fmt(d.commuters)+'回\nバス輸送 '+fmt(d.busRiders)+'人　運賃 ¥'+fmt(d.busRevenue)+'\n雇用 '+fmt(economy.workers)+'人 / 求人 '+fmt(economy.jobs)+'人　商品在庫 '+fmt(d.goods)+'\n物流配送 '+fmt(d.freight)+'個　供給率 '+Math.round(economy.goodsRate*100)+'%\n毎分収入 ¥'+fmt((stats?.gross||0)*60)+'　維持費 ¥'+fmt((stats?.maintenance||0)*60);
  if(!force)return;
  $('city-tax').value=String(d.tax);$('city-fare').value=String(d.fare);
  const list=$('mobility-lines');list.replaceChildren();
