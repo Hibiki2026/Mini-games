@@ -10,4 +10,11 @@ s=p.createRun(1,2);const target=p.targetId(s);shot(s,.22);assert.equal(p.targetI
 s=p.createRun(0,3);shot(s,.68);shot(s,.68);assert.equal(p.metric(s),1);
 s=p.createRun(0,4);r=shot(s,.48);assert.equal(r.kind,'hit');assert(r.b.hit.size>0);assert.equal(s.sum,r.h.value+5*r.b.hit.size);
 s=p.createRun(0,5);for(let i=0;i<10;i++)shot(s,.68);assert(s.sum>s.board.goal);assert.equal(p.metric(s),s.sum-s.board.goal);
+// Rapid fire: reservations, several live marbles, weak-shot refund, and finish only after all 10 settle.
+s=p.createRun(0,0);let launched=0,maxLive=0,weak=0,hits=0,misses=0;
+for(let i=0;i<12000&&s.phase!=='done';i++){if(p.canFire(s)){const power=launched===0?.22:[.68,.78,.56,.52,.72][launched%5];if(p.fire(s,power))launched++;}p.step(s,(kind)=>{if(kind==='weak')weak++;if(kind==='hit')hits++;if(kind==='miss')misses++;});maxLive=Math.max(maxLive,s.balls.length);assert(s.n+s.balls.length<=10);assert.equal(s.log.length,s.n);if(s.phase==='done'){assert.equal(s.n,10);assert.equal(s.balls.length,0);}}
+assert.equal(s.phase,'done');assert(maxLive>=2);assert(weak>=1);assert.equal(launched,10+weak);assert.equal(hits+misses,10);assert(!p.fire(s,1));
+s=p.createRun(-1,0);assert(p.fire(s,.7));for(let i=0;i<250;i++){p.step(s);if(s.ball)assert(!p.canFire(s));}
+const a={x:100,y:100,vx:100,vy:0},b={x:120,y:100,vx:0,vy:0};p.collideBalls(a,b,()=>{});assert(a.vx<b.vx);assert(b.x-a.x>=22);
+console.log('PASS: rapid launch, concurrent reservations, weak refund, marble collision, 10 resolved results, tutorial sequential.');
 console.log('PASS: 16 layouts, each rule >=2 boards, weak/strong, collision/capture, 10-ball limit, training, bingo line + duplicate, ordered target, unique colors, peg combo, exact score over target.');
