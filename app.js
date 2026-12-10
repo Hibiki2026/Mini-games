@@ -1,5 +1,6 @@
 'use strict';
 const games=[
+{id:'homerun-sign',name:'当てろ！ホームラン看板',category:'action',color:'#e6b94d55',thumbnail:'assets/thumbnails/homerun-sign.svg',description:'芯とタイミングを合わせて看板を狙う。打撃練習から野球の試合まで。'},
 {id:'tricky-free-kick',name:'裏をかくフリーキック',category:'action',color:'#38b98155',thumbnail:'assets/thumbnails/tricky-free-kick.svg',description:'壁とキーパーの裏をかき、カーブや低い弾道でゴールを狙う3Dフリーキック。'},
 {id:'block-nuki-volley',src:'games/block-nuki-volley/index.html?v=gal-v1',coverRevision:'?v=gal1',name:'ブロック抜きバレー',category:'action',color:'#f4ae6355',thumbnail:'assets/arcade-covers/block-nuki-volley-gal.svg',description:'ギャルVS清楚！ 強打とフェイントで相手ブロックの隙を抜く。'},
 {id:'table-tennis',name:'卓球',category:'action',color:'#2588ad55',thumbnail:'assets/thumbnails/table-tennis.svg',description:'スワイプで打ち返す3D卓球。CPU対戦と回転練習。'},
