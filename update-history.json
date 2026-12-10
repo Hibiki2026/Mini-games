@@ -2,6 +2,11 @@
   "site": "mini",
   "history": [
     {
+      "sha": "65dba3f8ef52e315882c6ca72a2e1baa55a4d118",
+      "date": "2026-12-10T16:58:33+09:00",
+      "detail": "クォーリー・ラッシュ：CPU車にも衝突損傷と走行性能低下を追加"
+    },
+    {
       "sha": "940cd26a412d57ea7150e6d9711c1497fa069de7",
       "date": "2026-12-10T16:53:58+09:00",
       "detail": "クォーリー・ラッシュ：難易度選択とCPU強化、車種ごとの3D形状を追加"
@@ -195,11 +200,6 @@
       "sha": "fe83b9575c1ca23d951f054d51d2976c685edb98",
       "date": "2026-12-07T23:15:32+09:00",
       "detail": "Hinge and tilt standard claw, guide Sweet Land prizes, and make bridge edge presses readable"
-    },
-    {
-      "sha": "791064f56b5d6f8f1f1cfd8845a2732b41134b30",
-      "date": "2026-12-07T23:15:11+09:00",
-      "detail": "Fix exploded fallback polygons with stable isometric block rendering"
     }
   ]
 }
