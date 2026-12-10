@@ -1,0 +1,20 @@
+.update-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.55rem .9rem;min-width:0}
+.update-header button,.updates-close{font:600 .83rem/1.3 system-ui,sans-serif;letter-spacing:0;color:var(--update-accent);border:1px solid var(--update-line);background:transparent;border-radius:.6rem;min-height:42px;padding:.55rem .78rem;cursor:pointer;white-space:nowrap}
+.update-header button:hover,.updates-close:hover{border-color:var(--update-accent)}
+.update-header button:focus-visible,.updates-close:focus-visible,.updates-feed a:focus-visible{outline:2px solid var(--update-accent);outline-offset:3px}
+.updates-ui,.update-header{--update-accent:#66f2ce;--update-panel:#101723;--update-ink:#eef5ff;--update-muted:#a9bacd;--update-line:#3a5262}
+.workshop-updates{--update-accent:#efc06a;--update-panel:#202f2b;--update-ink:#edf4e9;--update-muted:#bacbc0;--update-line:#506358}
+.updates-ui{position:fixed;inset:0;margin:auto;width:min(44rem,calc(100% - 1.75rem));max-height:84vh;max-height:84dvh;padding:0;border:1px solid var(--update-line);border-radius:1.1rem;background:var(--update-panel);color:var(--update-ink);box-shadow:0 20px 90px #0008;overflow:auto;overscroll-behavior:contain;z-index:1000}
+.updates-ui::backdrop{background:#000a}
+.updates-head{position:sticky;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:.65rem;padding:1.1rem 1.25rem;background:var(--update-panel);border-bottom:1px solid var(--update-line);z-index:1}
+.updates-head h2{font-size:clamp(1.1rem,4vw,1.55rem);margin:0 0 .25rem}
+.updates-head p,.updates-status{margin:0;font-size:.82rem;color:var(--update-muted)}
+.updates-status:not(:empty){padding:1rem 1.25rem}
+.updates-feed{padding:0;margin:0;list-style:none}
+.updates-feed li{padding:1rem 1.25rem;border-bottom:1px solid var(--update-line);overflow-wrap:anywhere}
+.updates-feed li:last-child{border:0}
+.updates-feed li:first-child{box-shadow:inset 3px 0 var(--update-accent)}
+.updates-meta{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem .8rem;font-size:.8rem;color:var(--update-muted)}
+.updates-meta a{color:var(--update-accent);font-weight:750}
+.updates-feed p{font-size:.95rem;line-height:1.6;margin:.45rem 0 0}
+@media(max-width:420px){.update-header{gap:.25rem .55rem}.arcade-update-header>span{display:none}.updates-head,.updates-feed li{padding:.8rem .9rem}}
