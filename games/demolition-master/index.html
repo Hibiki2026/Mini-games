@@ -2303,7 +2303,7 @@ function processTouchGesture(){
   if(pan*weight>.05)lookInCab(dx*weight,dy*weight);
   Object.assign(g,now);return;
  }
- // Two-finger translation orbits; finger separation still controls anchored zoom.
+ // Two-finger translation pans the free camera; finger separation still controls anchored zoom.
  const old=dist,ratio=Math.pow(g.d/now.d,1.16);
  dist=THREE.MathUtils.clamp(old*ratio,minZoomDistance(),maxZoomDistance());
  if(dist<old){
@@ -2313,7 +2313,7 @@ function processTouchGesture(){
   target.addScaledVector(siteCenter.clone().sub(target),Math.min(.25,(dist-old)/Math.max(4,fitDistance)*1.2));
  }
  const weight=pan>0?THREE.MathUtils.clamp((pan-Math.abs(dd)*.70)/pan,0,1):0;
- if(pan*weight>.05){orbitScreen(dx*weight,dy*weight);if(weight>.6)g.anchor=null;}
+ if(pan*weight>.05){panScreen(dx*weight,dy*weight);if(weight>.6)g.anchor=null;}
  if(dist>=fitDistance*1.20&&dist>old)target.lerp(siteCenter,.16);
  updateCamera();Object.assign(g,now);
 }
@@ -2340,10 +2340,10 @@ renderer.domElement.addEventListener('pointermove',e=>{
   return;
  }
  if(prev.touch){
-  // Touch swipes pan even when starting directly over a building. Taps still operate tools.
+  // One-finger touch swipes orbit even when starting over a building. Taps still operate tools.
   if(changed||moved>8){
    const sx=changed?dx:e.clientX-prev.startX,sy=changed?dy:e.clientY-prev.startY;
-   changed=true;held=false;panScreen(sx,sy);
+   changed=true;held=false;orbitScreen(sx,sy);
   }
  }else if((e.buttons&2)!==0){held=false;changed=true;panScreen(dx,dy)}
  else if(prev.basicHold&&save.tool===2&&!changed&&moved<=12){}
