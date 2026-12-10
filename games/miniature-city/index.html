@@ -102,14 +102,14 @@ function rootKey(k){return cells.get(k)?.owner||k}
 function rootCell(k){return cells.get(rootKey(k))}
 function buildingFootprint(c){return footprint(c.x,c.z,c.size===2?2:1)}
 function footprintAvailable(type,x,z,zone=null){return footprint(x,z,lotSize(type)).every(p=>validLot(p.x,p.z)&&!cells.has(p.k)&&terrainBuildable(p.x,p.z)&&!roadOccupies(p.x,p.z)&&!railOccupies(p.x,p.z)&&!zoneMismatch(p.k,type)&&(!zone||zones.get(p.k)?.[2]===zone))}
-function placeBuildingGroup(type,x,z,cost){const size=lotSize(type),id=key(x,z),c={x,z,t:type,l:1,paid:cost};if(size>1)c.size=size;cells.set(id,c);for(const p of buildingFootprint(c)){if(p.k!==id)cells.set(p.k,{x:p.x,z:p.z,t:type,l:1,paid:0,owner:id});completeZoneOrder(p.k)}return c}
+function placeBuildingGroup(type,x,z,cost){const size=lotSize(type),id=key(x,z),c={x,z,t:type,l:1,paid:cost};if(size>1)c.size=size;if(type==='house')c.style=Math.floor(Math.random()*10);cells.set(id,c);for(const p of buildingFootprint(c)){if(p.k!==id)cells.set(p.k,{x:p.x,z:p.z,t:type,l:1,paid:0,owner:id});completeZoneOrder(p.k)}return c}
 function addBuildingFloor(c,price){c.paid=(c.paid??(PREVIOUS_PRICE[c.t]??D[c.t][1])*c.l)+price;c.l++;for(const p of buildingFootprint(c)){const ch=cells.get(p.k);if(ch?.owner===key(c.x,c.z))ch.l=c.l}}
 function validateFootprints(list){const map=new Map(list.map(c=>[key(c.x,c.z),c])),keep=new Set();for(const c of list){if(c.owner||c.size!==2||lotSize(c.t)!==2)continue;const id=key(c.x,c.z),parts=footprint(c.x,c.z,2);if(parts.every(p=>p.k===id||map.get(p.k)?.owner===id&&map.get(p.k)?.t===c.t)){keep.add(id);for(const p of parts.slice(1)){const ch=map.get(p.k);ch.l=c.l;ch.paid=0;delete ch.size;keep.add(p.k)}}}return list.filter(c=>!c.owner||keep.has(key(c.x,c.z))).map(c=>{if(!keep.has(key(c.x,c.z)))delete c.size;return c})}
 function stackLimit(t){return ({house:3,shop:12,factory:6,flat:8,school:4,hospital:6,mall:8,tower:8,office:8,power:3}[t]||0)}
 function buildingLimit(t){return stackLimit(t)||3}
 function canAddFloor(c,t){return !!c&&c.t===t&&stackLimit(t)>c.l}
 function floorPrice(c){return D[c.t][1]}
-function valid(s){if(!s||s.version!==1||!Array.isArray(s.cells)||s.cells.length>CELL_CAP||!['money','pop','xp','time','tick','savedAt'].every(k=>Number.isFinite(s[k])&&s[k]>=0&&s[k]<=1e15))return null;const seen=new Set();for(const c of s.cells){if(!c||!Object.prototype.hasOwnProperty.call(D,c.t)||!Number.isInteger(c.x)||!Number.isInteger(c.z)||!validLot(c.x,c.z)||!Number.isInteger(c.l)||c.l<1||c.l>buildingLimit(c.t)||seen.has(key(c.x,c.z)))return null;if(!Number.isFinite(c.paid)||c.paid<0||c.paid>1e9)delete c.paid;seen.add(key(c.x,c.z))}s.cells=validateFootprints(s.cells);s.claimed=Array.isArray(s.claimed)?milestones.filter(n=>s.claimed.includes(n)):[];s.weather=Number.isInteger(s.weather)?clamp(s.weather,0,3):0;s.sound=s.sound!==false;s.zones=validZones(s.zones);s.zoneAuto=s.zoneAuto!==false;s.freeRoads=validFreeRoads(s.freeRoads);s.railTracks=validRails(s.railTracks);s.railStations=validStations(s.railStations);s.crossingRules=validCrossingRules(s.crossingRules);s.railPassengers=clamp(Number(s.railPassengers)||0,0,1e12);s.railRevenue=clamp(Number(s.railRevenue)||0,0,1e12);s.transit=validTransit(s.transit);s.terrain=['flat','river','coast','mountain'].includes(s.terrain)?s.terrain:'flat';
+function valid(s){if(!s||s.version!==1||!Array.isArray(s.cells)||s.cells.length>CELL_CAP||!['money','pop','xp','time','tick','savedAt'].every(k=>Number.isFinite(s[k])&&s[k]>=0&&s[k]<=1e15))return null;const seen=new Set();for(const c of s.cells){if(!c||!Object.prototype.hasOwnProperty.call(D,c.t)||!Number.isInteger(c.x)||!Number.isInteger(c.z)||!validLot(c.x,c.z)||!Number.isInteger(c.l)||c.l<1||c.l>buildingLimit(c.t)||seen.has(key(c.x,c.z)))return null;if(!Number.isFinite(c.paid)||c.paid<0||c.paid>1e9)delete c.paid;if(c.t==='house'&&(!Number.isInteger(c.style)||c.style<0||c.style>=10))delete c.style;seen.add(key(c.x,c.z))}s.cells=validateFootprints(s.cells);s.claimed=Array.isArray(s.claimed)?milestones.filter(n=>s.claimed.includes(n)):[];s.weather=Number.isInteger(s.weather)?clamp(s.weather,0,3):0;s.sound=s.sound!==false;s.zones=validZones(s.zones);s.zoneAuto=s.zoneAuto!==false;s.freeRoads=validFreeRoads(s.freeRoads);s.railTracks=validRails(s.railTracks);s.railStations=validStations(s.railStations);s.crossingRules=validCrossingRules(s.crossingRules);s.railPassengers=clamp(Number(s.railPassengers)||0,0,1e12);s.railRevenue=clamp(Number(s.railRevenue)||0,0,1e12);s.transit=validTransit(s.transit);s.terrain=['flat','river','coast','mountain'].includes(s.terrain)?s.terrain:'flat';
  s.roadAnchor=Array.isArray(s.roadAnchor)&&s.roadAnchor.length===2&&s.roadAnchor.every(n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<=WORLD_EDGE)?s.roadAnchor:null;
  return s}
 function roadLen(r){return Math.hypot(r[2]-r[0],r[3]-r[1])}
@@ -381,7 +381,41 @@ function cityLandmarkGeometries(){
  };
 }
 let cityLandmarkModels;
-function model(c){if(c.t==='school')return campusModel(c);if(c.owner)return [];if(c.t==='tower'||c.t==='office')return highRiseModel(c);const parts=modelSingle(c);return c.size===2?parts.map(p=>({...p,x:p.x*2+.5,z:p.z*2+.5,sx:p.sx*2,sz:p.sz*2})):parts}
+function model(c){if(c.t==='house')return houseModel(c);if(c.t==='school')return campusModel(c);if(c.owner)return [];if(c.t==='tower'||c.t==='office')return highRiseModel(c);const parts=modelSingle(c);return c.size===2?parts.map(p=>({...p,x:p.x*2+.5,z:p.z*2+.5,sx:p.sx*2,sz:p.sz*2})):parts}
+function houseStyle(c){let h=Math.imul(c.x+1327,73856093)^Math.imul(c.z-587,19349663);h^=h>>>16;return Number.isInteger(c.style)?c.style:(h>>>0)%10}
+const houseLooks=[
+ [0xf2e9d5,0xa44c3b,0xeee9de,0],[0xe7d0ad,0x506479,0xf6f1e3,1],[0xf3f2e9,0x384b57,0x8dabb5,2],
+ [0xdab5a2,0x69594f,0xf1e5ce,0],[0xc5d6db,0x3d6576,0xe3e9e7,1],[0xe0c09a,0x5e704f,0xffeed4,0],
+ [0xe5e1d8,0x6d7981,0xa2b7b8,2],[0xc4d1b7,0x566f70,0xf2efe4,1],[0xf2d4b9,0x9c674a,0xe8e0cf,0],[0xd7c9e2,0x525361,0xece8e1,2]
+];
+const houseGable=(()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([-.5,0,-.5,.5,0,-.5,0,1,-.5,-.5,0,.5,.5,0,.5,0,1,.5],3));g.setIndex([0,2,1,3,4,5,0,3,5,0,5,2,1,2,5,1,5,4,0,1,4,0,4,3]);g.computeVertexNormals();return g})();
+function houseModel(c){
+ const a=[],style=houseStyle(c),[wall,roofColor,trim,shape]=houseLooks[style],h=buildingHeight(c),face=buildingFront(c,[null,null,null,null])||{dx:0,dz:1},ry=Math.atan2(face.dx,face.dz);
+ const p=(geo,col,x,y,z,w,H,d,rot=0,em=false)=>a.push(piece(geo,col,x*face.dz+z*face.dx,y,z*face.dz-x*face.dx,w,H,d,ry+rot,em)),b=(...v)=>p(box,...v);
+ const w=style%3===1?.61:.68,d=style%3===2?.63:.69,back=-.055;
+ b(0x9ab47e,0,.028,0,.96,.056,.96);b(0xc5c1b1,0,.064,back,w+.055,.055,d+.055);
+ b(wall,0,.09+h/2,back,w,h,d);
+ for(let f=0;f<c.l;f++){
+  const y=.09+f*h/c.l;
+  if(f>0)b(trim,0,y,back,w+.025,.04,d+.025);
+  for(const side of [-1,1])for(const x of (style%2?[-.18,.16]:[-.205,.205])){
+   const z=back+side*(d/2+.008),Y=y+.29;
+   b(trim,x,Y,z,.17,.205,.022);b(0x4b7184,x,Y,z+side*.015,.137,.166,.012,0,true);b(trim,x,Y,z+side*.024,.013,.168,.01);
+   if(f>0&&side===1&&style%3===2){b(trim,x,Y-.125,z+.046,.25,.033,.14);b(0x849ca0,x,Y-.075,z+.111,.24,.07,.016)}
+  }
+  for(const side of [-1,1]){b(trim,side*(w/2+.006),y+.29,back,.019,.18,.23);b(0x5f8396,side*(w/2+.018),y+.29,back,.012,.145,.19,0,true)}
+ }
+ const top=.09+h;
+ if(shape===0){b(trim,0,top+.013,back,w+.09,.045,d+.085);p(houseGable,roofColor,0,top+.035,back,w+.10,.23,d+.11)}
+ else if(shape===1){p(roof,roofColor,0,top+.12,back,.87,.55,.87,Math.PI/4);b(trim,0,top+.008,back,w+.09,.035,d+.09)}
+ else{b(roofColor,0,top+.042,back,w+.09,.084,d+.08);b(trim,0,top+.105,back,w*.69,.052,d*.67);if(style%2===0)b(0x365d77,-.13,top+.14,back-.08,.27,.018,.21)}
+ b(0x5e554d,0,.21,back+d/2+.016,.14,.25,.028);b(0xe1b46c,.046,.20,back+d/2+.034,.018,.018,.015);
+ b(trim,0,.36,back+d/2+.04,.23,.045,.15);b(0xdacbbb,0,.06,.39,.20,.024,.23);
+ if(style%2===0){b(0xbabcb2,-.32,.06,.31,.22,.025,.30);b(0x678d65,.33,.14,.31,.14,.16,.19)}
+ else{b(0x789b61,-.33,.105,.31,.14,.10,.22);b(0xa4b89d,.34,.10,.34,.14,.09,.18);b(0xe6b46f,.34,.17,.34,.06,.06,.07)}
+ if(style%4===0)b(0x8b7b70,.22,top+.17,back-.17,.10,.28,.10);
+ return a;
+}
 function getSchoolLayouts(){
  if(schoolLayouts)return schoolLayouts;
  const layouts=new Map(),all=new Set([...cells].filter(([,c])=>c.t==='school').map(([k])=>k));
@@ -478,7 +512,7 @@ const plate=(color,y,sY,w,d)=>{
 };
 if(c.t==='park'){
  plate(0x86b96c,.025,.05,1,1);
- const arms=faces.filter(([dx,dz,n])=>n||front?.road&&front.dx===dx&&front.dz===dz);
+ const arms=faces.filter(([dx,dz,n])=>n||parkEntrance(c,dx,dz));
  const degree=faces.filter(v=>v[2]).length;
  if(!arms.length){arms.push([0,1,null],[0,-1,null])}
  p(box,0xe0c8a2,0,.057,0,.20,.018,.20);
@@ -720,6 +754,56 @@ function pedestrianVisual(i){
  if(i%5===3){b(0xf5cd61,0,.18,.009,.084,.031,.07);b(0xf5cd61,0,.172,.048,.069,.01,.035)}
  return p;
 }
+function parkEntrance(c,dx,dz){
+ if(cells.get(key(c.x+dx,c.z+dz))?.t==='road'&&stats.roads.has(key(c.x+dx,c.z+dz)))return true;
+ const x=c.x+dx*.62,z=c.z+dz*.62;
+ return (topology().bucket.get(key(Math.round(x),Math.round(z)))||[]).some(i=>{
+  const r=freeRoads[i];if(!r||!stats.active.has(i)||r[4]==='highway')return false;
+  const p=nearestRoadPoint(x,z,r),u=p.x-c.x,v=p.z-c.z,forward=u*dx+v*dz,lateral=u*dz-v*dx;
+  return forward>.44&&forward<1.25&&Math.abs(lateral)<.32&&Math.hypot(p.x-x,p.z-z)<.43&&roadPointHeight(r,p.x,p.z)<.12;
+ });
+}
+function parkVisitRoutes(){
+ const remaining=new Set([...stats.connected].filter(k=>cells.get(k)?.t==='park')),groups=[];
+ while(remaining.size){
+  const first=remaining.values().next().value,q=[first],entry=[];remaining.delete(first);
+  for(let i=0;i<q.length;i++){const c=cells.get(q[i]);for(const [dx,dz] of dirs){
+   const k=key(c.x+dx,c.z+dz);
+   if(remaining.delete(k))q.push(k);if(parkEntrance(c,dx,dz))entry.push({id:q[i],dx,dz});
+  }}
+  if(entry.length)groups.push({q,entry});
+ }
+ const routes=[];
+ for(const {q,entry} of groups){
+  const count=Math.min(5,Math.max(2,Math.ceil(Math.sqrt(q.length))+1));
+  for(let i=0;i<count&&routes.length<30;i++){
+   const e=entry[i%entry.length],c=cells.get(e.id),allowed=new Set(q),prev=new Map([[e.id,null]]),queue=[e.id];
+   for(let k=0;k<queue.length;k++)for(const n of adjacent(cells.get(queue[k])))if(allowed.has(n)&&!prev.has(n)){prev.set(n,queue[k]);queue.push(n)}
+   const dest=queue[Math.min(queue.length-1,Math.floor((i+1)*queue.length/count))],path=[];for(let k=dest;k!==null;k=prev.get(k))path.unshift(k);
+   const lane=(i%3-1)*.036,tx=-e.dz,tz=e.dx,pt=(x,z,hold=0)=>({x:x+tx*lane,z:z+tz*lane,hold});
+   const points=[pt(c.x+e.dx*.50+tx*.20,c.z+e.dz*.50+tz*.20),pt(c.x+e.dx*.50,c.z+e.dz*.50),...path.map(k=>{const p=cells.get(k);return pt(p.x,p.z)})];
+   const last=points.at(-1);last.hold=.9+i*.3;
+   // Follow the park's joined paths, return to the entrance and re-enter after a short wait.
+   const round=[...points,...points.slice(0,-1).reverse()];round.at(-1).hold=.65+i*.16;
+   routes.push({points:round,park:e.id});
+  }
+ }
+ return routes;
+}
+function walkParkVisitor(a,dt){
+ const path=a.parkRoute.points,n=path.length;let left=Math.max(0,dt),steps=0;
+ while(left>0&&steps++<n*2+2){
+  if(a.pause>0){const use=Math.min(left,a.pause);a.pause-=use;left-=use;if(left<=0)break}
+  const p=path[a.visitIndex],q=path[(a.visitIndex+1)%n],len=Math.hypot(q.x-p.x,q.z-p.z);
+  if(len<.001){a.visitIndex=(a.visitIndex+1)%n;a.visitT=0;a.pause=q.hold||0;continue}
+  const time=(1-a.visitT)*len/a.speed;if(left<time){a.visitT+=left*a.speed/len;left=0;break}
+  left-=time;a.visitIndex=(a.visitIndex+1)%n;a.visitT=0;a.pause=q.hold||0;
+ }
+ const p=path[a.visitIndex],q=path[(a.visitIndex+1)%n],walk=a.pause>0?0:1,yaw=Math.atan2(q.x-p.x,q.z-p.z);
+ if(Math.hypot(q.x-p.x,q.z-p.z)>.001&&walk)a.m.rotation.y+=Math.atan2(Math.sin(yaw-a.m.rotation.y),Math.cos(yaw-a.m.rotation.y))*Math.min(1,dt*12);
+ a.gait+=dt*12*walk;a.swing=Math.sin(a.gait)*.46*walk;
+ a.m.position.set(p.x+(q.x-p.x)*a.visitT,.166+Math.abs(Math.sin(a.gait))*.009*walk,p.z+(q.z-p.z)*a.visitT);
+}
 function routePedestrian(c){
  let dx=0,dz=1;
  const direct=dirs.find(([x,z])=>stats.roads.has(key(c.x+x,c.z+z)));
@@ -737,6 +821,7 @@ function routePedestrian(c){
  return {x:c.x+dx*.505,z:c.z+dz*.505,tx:-dz,tz:dx};
 }
 function walkPerson(a,dt){
+ if(a.parkRoute){walkParkVisitor(a,dt);return}
  a.t+=dt*.64;
  const u=Math.sin(a.t)*.27,dir=Math.cos(a.t)<0?-1:1,r=a.route;
  const yaw=Math.atan2(r.tx*dir,r.tz*dir);
@@ -777,9 +862,10 @@ function rebuildTraffic(){
  }
  let j=0;
  for(const k of [...stats.connected].slice(0,26)){
-  const c=cells.get(k);if(!c||c.t==='road')continue;
+  const c=cells.get(k);if(!c||c.t==='road'||c.t==='park')continue;
   movers.push({m:new T.Object3D(),parts:pedestrianVisual(j++),c,route:routePedestrian(c),t:Math.random()*6,gait:Math.random()*8,car:false});
  }
+ for(const route of parkVisitRoutes()){const idx=j++,a={m:new T.Object3D(),parts:pedestrianVisual(idx),parkRoute:route,visitIndex:0,visitT:0,pause:0,speed:.33+(idx%4)*.045,gait:idx*1.7,car:false};walkParkVisitor(a,idx%7*1.35);movers.push(a)}
  const groups=new Map();
  for(const a of movers)for(const p of a.parts){
   const k=p.geo.uuid+':'+p.glow;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p);
