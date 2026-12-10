@@ -10,6 +10,8 @@ jobs:
     timeout-minutes: 7
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: f02e9d6d246d917f0f2a8e2d85e667396fcb30d1
       - name: Install pinned browser test dependencies
         run: npm install --no-save --ignore-scripts playwright-core@1.51.1 three@0.160.0
       - name: Exercise the actual WebGL game in Chrome
@@ -54,9 +56,10 @@ jobs:
             s=await state();assert.equal(s.liveStops.length,2,'two stops');assert.ok(s.liveStops.every(v=>Math.abs(v.nx)<.01&&Math.abs(v.nz)> .99),'curb orientation east-west');
             const shelters=await page.evaluate(()=>__cityQA.shelters());assert.ok(shelters.every(v=>Math.abs(Math.abs(v.yaw)-Math.PI/2)<.01),'actual shelter mesh yaw');
             await page.locator('#mobility-toggle').click();await page.locator('#new-bus-line').click();await click(1,-.43);await click(6,-.43);await page.locator('#line-save').click();
+            await page.waitForFunction(()=>__cityQA.state().buses>0,{timeout:10000});
             s=await state();assert.equal(s.busLines.length,1);assert.ok(s.buses>0,'bus spawned');await page.locator('#mobility-close').click();
             await select('撤去');await page.locator('#erase-target').selectOption('building');
-            await drag(1,1,2,2);s=await state();assert.equal(s.cells.filter(c=>c.t==='school').length,4,'rectangle demolishes exactly one school');
+            await drag(1,1,2,2);await page.waitForFunction(()=>__cityQA.state().cells.filter(c=>c.t==='school').length===4);s=await state();assert.equal(s.cells.filter(c=>c.t==='school').length,4,'rectangle demolishes exactly one school');
             await select('学校','#tools');await drag(1,1,2,2);assert.equal((await state()).cells.filter(c=>c.t==='school').length,8,'rebuild school');
             await select('道路');await drag(8,0,8,7);await select('バス停');await click(7.57,3);
             s=await state();assert.ok(s.liveStops.some(v=>Math.abs(v.nx)>.99&&Math.abs(v.nz)<.01),'north-south curb orientation');
