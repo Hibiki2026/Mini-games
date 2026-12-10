@@ -1,0 +1,65 @@
+:root{font-family:Inter,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;color:#fffaea;background:#b9d4cc;font-synthesis:weight}
+*,*::before,*::after{box-sizing:border-box}
+html,body,#arena{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+#arena{position:relative;isolation:isolate;background:linear-gradient(178deg,#5dabbc 0%,#9ad4cf 25%,#ffe0b5 54%,#e5c798 68%,#9fcfc9 95%)}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#123d5028,transparent 23%,transparent 86%,#153c4a1a)}
+[hidden]{display:none!important}
+button{color:inherit;font:inherit;font-weight:800;cursor:pointer;touch-action:manipulation;border:0;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #ffed91;outline-offset:3px}
+button:active{transform:translateY(1px)}
+.tools,.scoreboard,#practiceBar,#cue,#feedback,.panel{position:absolute}
+.tools{top:max(15px,env(safe-area-inset-top));right:max(18px,env(safe-area-inset-right));display:flex;gap:8px}
+.icon{height:45px;width:45px;border-radius:50%;border:1px solid #fff5d851;background:#173d4ae8;display:grid;place-items:center}
+.icon svg{height:21px;width:21px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.panel{border:1px solid #98b5ab;padding:clamp(22px,3.6vw,46px);border-radius:20px;background:linear-gradient(118deg,#123947f7,#17535af7);box-shadow:0 12px 35px #15374438}
+.landing{left:max(4.2%,env(safe-area-inset-left));bottom:max(7%,env(safe-area-inset-bottom));max-width:460px}
+.ball-mark{width:47px;height:47px;display:grid;place-items:center;background:#f7b759;color:#173e49;border-radius:50%;margin-bottom:17px}
+.ball-mark svg{height:82%;width:82%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+h1,h2,p{margin:0}
+h1{font-size:clamp(35px,4.8vw,72px);line-height:1.06;letter-spacing:-.06em;font-weight:950}
+h1 em{font-style:normal;color:#ffd082}
+.landing p{font-size:clamp(12px,1.22vw,16px);line-height:1.65;font-weight:550;color:#e3eee5;margin-top:17px;max-width:27em}
+.buttons{display:flex;gap:9px;margin-top:20px}
+.buttons button{min-height:48px;border-radius:10px;padding:0 18px;font-size:15px}
+.primary{background:#ffd080;color:#183c45;min-width:134px;box-shadow:0 3px 0 #c58d49}
+.primary span{padding-left:17px}
+.secondary{background:#ffffff0d;border:1px solid #9fbdb5;color:#fff7df;min-width:75px}
+.scoreboard{left:max(16px,env(safe-area-inset-left));top:max(15px,env(safe-area-inset-top));min-width:152px;padding:12px 15px;border-radius:12px;background:#103d4beb;border:1px solid #c3ceab80;pointer-events:none}
+.board-label{display:flex;gap:7px;align-items:center;font-size:11px;font-weight:750;letter-spacing:.09em;color:#c3e1d8}
+.board-label i{width:7px;height:7px;background:#ffce7d;border-radius:50%}
+.scoreline{display:flex;align-items:baseline;gap:5px;margin-top:1px}
+.scoreline b{font-size:26px;line-height:1.25;font-variant-numeric:tabular-nums}
+.scoreline small{font-size:10px;color:#e1ebe2}
+.divider{align-self:center;width:1px;height:16px;background:#adc3b66e;margin:0 5px}
+#points{color:#ffd080}
+#marks,#summary .marks{display:flex;gap:4px;margin-top:5px}
+.mark{display:inline-block;width:10px;height:5px;border-radius:2px;background:#8baaa273}
+.mark.win{background:#ffd080}.mark.loss{background:repeating-linear-gradient(120deg,#de9185 0 3px,#795f60 3px 4px)}
+#practiceBar{left:max(16px,env(safe-area-inset-left));top:96px}
+#pattern{background:#144751ef;border:1px solid #a0bab0;border-radius:22px;min-height:42px;padding:0 14px;font-size:12px}
+#cue,#feedback{left:50%;transform:translateX(-50%);bottom:max(7%,env(safe-area-inset-bottom));text-align:center;pointer-events:none;white-space:nowrap}
+#cue{font-size:clamp(13px,1.8vw,18px);background:#173e49e8;color:#fff5d9;padding:9px 19px;border-radius:28px;border:1px solid #fff1cd75;font-weight:800}
+#cue.lit{background:#ffda8d;color:#173d4a;border-color:#fff0b8}
+#feedback{background:#143f4df2;border:1px solid #a7bcaa;padding:10px 28px 13px;border-radius:13px}
+#verdict{display:block;letter-spacing:.12em;font-size:11px;color:#e7b5a7;font-weight:750}
+#feedback.win #verdict{color:#ffd17c}
+#reason{display:block;font-size:clamp(21px,3vw,34px);line-height:1.3}
+.dialog{top:50%;left:50%;transform:translate(-50%,-50%);min-width:min(90%,310px);text-align:center}
+.dialog .buttons{justify-content:center}.dialog h2{font-size:28px;white-space:nowrap}
+#summary{margin:12px 0;font-size:18px;color:#f5e6cb}#summary strong{font-size:42px;color:#ffd080}
+#summary .marks{justify-content:center}.dialog .mark{width:15px;height:7px}
+#error{position:absolute;inset:35% 8% auto;background:#254450;border-radius:12px;padding:18px;text-align:center}
+@media(max-width:640px) and (orientation:portrait){
+ .landing{bottom:max(4%,env(safe-area-inset-bottom));left:4%;right:4%;padding:19px 22px;border-radius:16px}
+ .ball-mark{float:right;margin:0;width:39px;height:39px}
+ h1{font-size:33px}h1 br{display:none}.landing p{margin-top:9px;font-size:12px}.buttons{margin-top:13px}
+ .scoreboard{left:9px;top:10px;padding:9px 11px}.tools{top:10px;right:9px}#practiceBar{left:9px;top:85px}
+ #cue,#feedback{bottom:8%}
+}
+@media(max-height:470px){
+ .landing{left:3%;bottom:5%;max-width:315px;padding:16px 20px}.ball-mark{float:right;width:30px;height:30px;margin:0}
+ h1{font-size:30px}.landing p{font-size:12px;margin-top:7px}.buttons{margin-top:10px}
+ .buttons button{min-height:42px}.scoreboard{top:7px;padding:5px 10px}.tools{top:7px}#practiceBar{top:68px}
+ #cue,#feedback{bottom:4%}
+}

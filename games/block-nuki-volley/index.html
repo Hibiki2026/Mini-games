@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#124a57">
+<title>ブロック抜きバレー</title>
+<link rel="stylesheet" href="volley.css">
+</head>
+<body>
+<main id="arena">
+  <canvas id="court" aria-label="バレーコート。タップでジャンプ、スワイプで打つ"></canvas>
+  <div class="shade"></div>
+  <section id="hud" hidden>
+    <div class="scoreboard">
+      <div class="board-label"><i></i><span id="modeName">10本勝負</span></div>
+      <div class="scoreline"><b id="ballNo">01</b><small id="total">/ 10 本目</small><span class="divider"></span><b id="points">0</b><small>得点</small></div>
+      <div id="marks" aria-label="各トスの結果"></div>
+    </div>
+    <div id="practiceBar" hidden><button id="pattern" aria-label="次の守備配置に変更"></button></div>
+    <div id="cue" hidden aria-live="off"></div>
+    <div id="feedback" hidden role="status"><small id="verdict"></small><b id="reason"></b></div>
+  </section>
+  <div class="tools"><button id="sound" class="icon" aria-label="音を消す" aria-pressed="true"></button><button id="pause" class="icon" hidden aria-label="一時停止"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+  <section id="menu" class="panel landing">
+    <span class="ball-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16"/><path d="M20 20c4-5 5-11 2-16m-2 16c-6-1-12 1-15 6m15-6c2 6 6 11 12 12M9 8c6-1 11 2 14 5M4 19c4-3 10-4 15-3m-7 18c1-7 5-11 8-14m12-11c0 6-2 11-6 15"/></svg></span>
+    <h1>ブロック抜き<br><em>バレー</em></h1>
+    <p>タップでジャンプ。速く払うとスマッシュ。<br>短くゆっくり払うとフェイント。</p>
+    <div class="buttons"><button id="match" class="primary">10本勝負 <span>→</span></button><button id="practice" class="secondary">練習</button></div>
+  </section>
+  <section id="dialog" class="panel dialog" hidden>
+    <h2 id="dialogTitle"></h2><div id="summary" hidden></div>
+    <div class="buttons"><button id="resume" class="primary"></button><button id="home" class="secondary">メニュー</button></div>
+  </section>
+  <p id="error" role="alert" hidden>3Dコートを開けませんでした。ページを再読み込みしてください。</p>
+</main>
+<script type="module" src="game.js"></script>
+</body>
+</html>
