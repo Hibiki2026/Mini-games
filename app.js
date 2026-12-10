@@ -19,6 +19,47 @@ const games=[
 {id:'block-blast',name:'Block Blast',category:'puzzle',color:'#3d8e7655',description:'形を見極めて配置。縦と横の列をそろえよう。'},
 {id:'2048',name:'2048',category:'puzzle',color:'#b0813255',description:'同じ数字を重ねて、2048の先へ。'}];
 const $=id=>document.getElementById(id);
+const countsEndpoint="https://script.google.com/macros/s/AKfycbyvCZgryLOrXBwbzMgFZzdrS3hM2Aa4AL4nsoM2N86cXjj_70i3a54nhJ2FPZHuahIeBw/exec";
+const countBadges=new Map();
+const countFormat=new Intl.NumberFormat('ja-JP');
+let countsRequest=0;
+
+function refreshCounts(){
+  const request=++countsRequest;
+  const callback='miniCounts_'+Date.now().toString(36)+'_'+request.toString(36);
+  const script=document.createElement('script');
+  const url=new URL(countsEndpoint);
+  url.searchParams.set('action','counts');
+  url.searchParams.set('callback',callback);
+  let timer;
+  function cleanup(){
+    clearTimeout(timer);
+    delete window[callback];
+    script.remove();
+  }
+  window[callback]=result=>{
+    if(request===countsRequest&&result?.ok===true&&result.counts){
+      for(const [id,badge] of countBadges){
+        const n=result.counts[id];
+        badge.hidden=!Number.isSafeInteger(n)||n<0;
+        if(!badge.hidden)badge.textContent='閲覧 '+countFormat.format(n)+'回';
+      }
+    }
+    cleanup();
+  };
+  script.src=url.href;
+  script.async=true;
+  script.onerror=cleanup;
+  timer=setTimeout(cleanup,12000);
+  document.head.append(script);
+}
+function recordGameOpen(id){
+  const body=new URLSearchParams({action:'click',game:id});
+  fetch(countsEndpoint,{method:'POST',mode:'no-cors',credentials:'omit',keepalive:true,body})
+    .then(()=>{if(!current)refreshCounts();})
+    .catch(()=>{}); // 記録先が使えなくてもプレイは続ける。
+}
+
 let current=null,returnFocus=null,stopEntrance=null,entranceToken=0;
 const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 const loadEntrance=()=>import('./arcade-intro.js?v=1').catch(()=>null);
@@ -48,7 +89,8 @@ for(const g of games){
   b.className='card';
   b.dataset.category=g.category;
   b.style.setProperty('--accent',g.color);
-  b.innerHTML=`<div class="art"><img alt="" width="640" height="360" loading="lazy" decoding="async"></div><div class="info"><small>${g.category.toUpperCase()}</small><h2>${g.name}</h2><p>${g.description}</p><span class="play">PLAY NOW ↗</span></div>`;
+  b.innerHTML=`<div class="art"><img alt="" width="640" height="360" loading="lazy" decoding="async"></div><div class="info"><small>${g.category.toUpperCase()}</small><h2>${g.name}</h2><p>${g.description}</p><div class="card-meta"><span class="play">PLAY NOW ↗</span><span class="open-count" hidden></span></div></div>`;
+  countBadges.set(g.id,b.querySelector('.open-count'));
   const cover=b.querySelector('img');
   const isNewCover=g.id==='collapse-tower'||g.id==='crane-game';
   const fallback=g.thumbnail||'assets/thumbnails/'+g.id+'.jpg';
@@ -107,10 +149,11 @@ function route(pickedGameId){
   $('lobby').hidden=!!game;
   $('player').hidden=!game;
   document.title=game?game.name+' / MINI GAMES':'MINI GAMES / Arcade';
-  if(!game){returnFocus?.focus();return;}
+  if(!game){returnFocus?.focus();refreshCounts();return;}
   if(!frame)frame=createGameFrame(game);
   frame.hidden=false;
   $('gameTitle').textContent=game.name;
+  recordGameOpen(game.id);
   if(pickedGameId===game.id&&game.id!=='giri-slide'&&game.id!=='block-nuki-volley')launchEntrance(game,stage);
 }
 $('back').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);route()};$('reload').onclick=()=>{if(confirm('ゲームを再起動しますか？未保存の進行は失われます。')){cancelEntrance();const frame=Array.from($('stage').querySelectorAll('iframe')).find(f=>!f.hidden&&f.dataset.gameId===current?.id);if(frame)frame.src=frame.src}};$('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('player').requestFullscreen)await $('player').requestFullscreen();else $('fullscreen').textContent='このブラウザでは非対応'}catch{$('fullscreen').textContent='全画面にできません'}};addEventListener('hashchange',route);
@@ -124,6 +167,7 @@ addEventListener('pagehide',cancelEntrance);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelEntrance();});
 reduceMotion.addEventListener?.('change',()=>{if(reduceMotion.matches)cancelEntrance();});
 route();
+if(!current)refreshCounts();
 try{
   if(sessionStorage.getItem('2048_autoplay_active_v1')==='1'&&current?.id!=='2048'&&
      !Array.from($('stage').querySelectorAll('iframe')).some(f=>f.dataset.gameId==='2048')){
