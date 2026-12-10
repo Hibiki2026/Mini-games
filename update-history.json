@@ -2,6 +2,11 @@
   "site": "mini",
   "history": [
     {
+      "sha": "931b99e68208e57d319ff0bf0b74a3158c15d1e9",
+      "date": "2026-12-10T18:37:45+09:00",
+      "detail": "クォーリー・ラッシュ：管理から開く自作コースを固定"
+    },
+    {
       "sha": "1a5f819d9eb1eaee1d81ffd09a2ffc84a9b95645",
       "date": "2026-12-10T18:31:27+09:00",
       "detail": "ギリ止めスライドに氷のコースのサムネイルを追加"
@@ -195,11 +200,6 @@
       "sha": "04191dfbd178ed4ced78d908f51ef2224363640c",
       "date": "2026-12-08T21:08:57+09:00",
       "detail": "Optimize 2048 exact search with direct row lookups and reusable evaluation features"
-    },
-    {
-      "sha": "1f2357d42a945f38e6255cfbb58701d2d09e11a8",
-      "date": "2026-12-08T20:01:15+09:00",
-      "detail": "Guide Sweet Land misses back to the tray and roll wins into the pickup bin (R20)"
     }
   ]
 }
