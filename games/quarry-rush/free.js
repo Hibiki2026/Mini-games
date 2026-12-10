@@ -1,9 +1,10 @@
 import {prefectures,vehicleChoices} from './world-data.js';
-import {createCity} from './map-geometry.js?v=landmark12';
-import {buildLandmark} from './landmarks.js?v=landmark12';
+import {createCity} from './map-geometry.js?v=free14';
+import {buildLandmark} from './landmarks.js?v=free14';
 
 const $=id=>document.getElementById(id);
-const place=$('prefecture'), carChoice=$('vehicle'), deformation=$('carDamage');
+const place=$('prefecture'), carChoice=$('vehicle'), deformation=$('carDamage'), driveMode=$('driveMode');
+const driveModes={normal:'通常',drift:'ドリフト',unlimited:'速度リミッターなし'};
 for(const [i,[pref]] of prefectures.entries())place.add(new Option(pref,String(i)));
 for(const [id,name] of vehicleChoices)carChoice.add(new Option(name,id));
 place.value='12';
@@ -12,6 +13,7 @@ try {
   if(prefectures[saved.place])place.value=saved.place;
   if(vehicleChoices.some(car=>car[0]===saved.car))carChoice.value=saved.car;
   if(saved.damage==='off')deformation.value='off';
+  if(Object.hasOwn(driveModes,saved.mode))driveMode.value=saved.mode;
 } catch {}
 if(!place.value) place.value='12';
 function showPlace() {$('landmark').textContent='出発地点 · '+prefectures[Number(place.value)][1]+'の近く';}
@@ -20,12 +22,12 @@ $('freeForm').onsubmit=async e=>{
   e.preventDefault();
   if($('start').disabled)return;
   $('start').disabled=true;$('setupStatus').textContent='出発地点の街を準備中…';
-  const preset=Number(place.value), damage=deformation.value;
+  const preset=Number(place.value), damage=deformation.value, drivingMode=driveMode.value;
   const vehicle=vehicleChoices.find(car=>car[0]===carChoice.value)??vehicleChoices[0];
   try {
-    try{localStorage.setItem('quarry-free-settings',JSON.stringify({place:preset,car:vehicle[0],damage}));}catch{}
+    try{localStorage.setItem('quarry-free-settings',JSON.stringify({place:preset,car:vehicle[0],damage,mode:drivingMode}));}catch{}
     const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
-    await launch(T,preset,vehicle,damage==='on');
+    await launch(T,preset,vehicle,damage==='on',drivingMode);
   } catch(error) {
     console.error(error);
     $('setupStatus').textContent='街を起動できなかった。ネット接続と WebGL を確認して、もう一度出発して。';
@@ -62,7 +64,8 @@ function edgeContact(x,z,feature,radius) {
     nz:d>.0001?(z-nearest.pz)*sign/d:-nearest.dx/Math.sqrt(nearest.len),depth:radius-d*sign,feature};
 }
 
-async function launch(T,preset,vehicle,damageEnabled) {
+async function launch(T,preset,vehicle,damageEnabled,drivingMode) {
+  const drifting=drivingMode==='drift',unlimited=drivingMode==='unlimited';
   const [pref,landmark,lat,lon]=prefectures[preset];
   const [,name,paint,width,length,height,mass,maxSpeed,power,grip]=vehicle;
   const world=$('world'), scene=new T.Scene(), camera=new T.PerspectiveCamera(65,1,.1,565);
@@ -72,6 +75,7 @@ async function launch(T,preset,vehicle,damageEnabled) {
   renderer.outputColorSpace=T.SRGBColorSpace;
   const city=await createCity(T,scene,lat,lon,preset);
   const landmarkModel=buildLandmark(T,preset);scene.add(landmarkModel.root);
+  city.addLandmarkCollisions(landmarkModel.collision);
   const previewLight=new T.DirectionalLight(0xffe9d2,0);
   previewLight.position.set(130,180,150);scene.add(previewLight);
   scene.background=new T.Color(0xa2cdda);
@@ -154,11 +158,71 @@ async function launch(T,preset,vehicle,damageEnabled) {
   const state={x:city.spawn.x,z:city.spawn.z,angle:city.spawn.angle,vx:0,vz:0,yaw:0,damage:0};
   let elapsed=0,timeOrigin=performance.now(), mode=0, shake=0, cameraInit=false, wheelSpin=0, clock=0, lastFrame=performance.now(), streamClock=0;
   const camTarget=new T.Vector3(), focus=new T.Vector3(), head=new T.Vector3();
+  const markLimit=1200, markTemp=new T.Object3D();
+  const marks=drifting?new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),
+    new T.MeshBasicMaterial({color:0x101216,opacity:.42,transparent:true,depthWrite:false}),markLimit):null;
+  const rearTrack=[null,null];
+  let markCursor=0;
+  if(marks){marks.count=0;marks.frustumCulled=false;scene.add(marks);}
+  function leaveMarks(forward,slip) {
+    if(!marks)return;
+    if(forward<5||slip<Math.max(1.5,forward*.105)){rearTrack.fill(null);return;}
+    const dx=Math.cos(state.angle),dz=Math.sin(state.angle);
+    for(let i=0;i<2;i++){
+      const side=(i*2-1)*width*.47;
+      const x=state.x-dx*length*.32-dz*side,z=state.z-dz*length*.32+dx*side;
+      const before=rearTrack[i];
+      if(before) {
+        const sx=x-before.x,sz=z-before.z,n=Math.hypot(sx,sz);
+        if(n<.34)continue;
+        if(n<3.2){
+          markTemp.position.set((x+before.x)*.5,.071,(z+before.z)*.5);
+          markTemp.rotation.y=Math.atan2(sx,sz);markTemp.scale.set(.18,1,n+.09);markTemp.updateMatrix();
+          marks.setMatrixAt(markCursor,markTemp.matrix);
+          markCursor=(markCursor+1)%markLimit;marks.count=Math.min(marks.count+1,markLimit);
+          marks.instanceMatrix.needsUpdate=true;
+        }
+      }
+      rearTrack[i]={x,z};
+    }
+  }
+  const shardBudget=lowPower?36:64, shardTemp=new T.Object3D();
+  const shards=new T.InstancedMesh(new T.DodecahedronGeometry(.15,0),
+    new T.MeshStandardMaterial({color:0x7d7770,roughness:.96}),shardBudget);
+  shards.count=0;shards.frustumCulled=false;scene.add(shards);
+  const chipSlots=Array.from({length:shardBudget},()=>({life:0}));
+  let nextChip=0;
+  function burst(hit,impact) {
+    if(impact<6)return;
+    const pieces=Math.min(lowPower?9:16,Math.ceil(impact*.52));
+    for(let i=0;i<pieces;i++){
+      const angle=Math.random()*Math.PI*2,speed=(1.3+Math.random()*5)*Math.min(2.5,impact*.13);
+      const chip=chipSlots[nextChip++%shardBudget];
+      Object.assign(chip,{x:hit.px,y:.45+Math.random()*1.2,z:hit.pz,
+        vx:hit.nx*speed+Math.cos(angle)*3,vz:hit.nz*speed+Math.sin(angle)*3,
+        vy:1.5+Math.random()*5,life:.48+Math.random()*.58,size:.35+Math.random()*.8});
+    }
+  }
+  function drawChips(dt) {
+    let n=0;
+    for(const p of chipSlots) {
+      if(p.life<=0)continue;
+      p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=12*dt;
+      if(p.y<.07){p.y=.07;p.vy=Math.max(0,-p.vy*.21);p.vx*=.59;p.vz*=.59;}
+      shardTemp.position.set(p.x,p.y,p.z);shardTemp.scale.setScalar(p.size);
+      shardTemp.rotation.set(p.life*5,p.life*4,p.life*3);shardTemp.updateMatrix();
+      shards.setMatrixAt(n++,shardTemp.matrix);
+    }
+    shards.count=n;if(n)shards.instanceMatrix.needsUpdate=true;
+  }
+
   function reset() {
     Object.assign(state,{x:city.spawn.x,z:city.spawn.z,angle:city.spawn.angle,vx:0,vz:0,yaw:0,damage:0});
     shellPositions.array.set(original);shellPositions.needsUpdate=true;shell.computeVertexNormals();
     for(let i=0;i<shellPositions.count;i++)paintAttr.setXYZ(i,paintColor.r,paintColor.g,paintColor.b);
     paintAttr.needsUpdate=true;cameraInit=false;shake=0;city.refresh(state.x,state.z);
+    rearTrack.fill(null);markCursor=0;if(marks)marks.count=0;
+    for(const chip of chipSlots)chip.life=0;shards.count=0;
   }
   let spotView=true;
   function setSpotView(enabled) {
@@ -217,22 +281,29 @@ async function launch(T,preset,vehicle,damageEnabled) {
       state.yaw+=(moment*impulse+lever*friction)*reciprocal;
       if(-fwd>3.2) {
         city.dentBuilding(hit.feature,hit.px,hit.pz,hit.nx,hit.nz,-fwd*mass/930);
-        dentCar(hit,-fwd);shake=Math.min(.67,-fwd*.017);
+        dentCar(hit,-fwd);burst(hit,-fwd);shake=Math.min(1.05,-fwd*.021);
       }
     }
     const correction=Math.min(hit.depth*.82,1.15);
     state.x+=hit.nx*correction;state.z+=hit.nz*correction;
   }
   function step(dt) {
+    const substeps=Math.max(1,Math.ceil(Math.hypot(state.vx,state.vz)*dt/.62));
+    let steering=0;
+    for(let i=0;i<substeps;i++)steering=driveStep(dt/substeps);
+    return steering;
+  }
+  function driveStep(dt) {
     const fx=Math.cos(state.angle),fz=Math.sin(state.angle), rx=-fz,rz=fx;
     let forward=state.vx*fx+state.vz*fz, side=state.vx*rx+state.vz*rz;
     const throttle=down('gas'), brake=down('brake'), hand=down('handbrake');
-    if(throttle)forward+=forward<-.3?22*dt:power*Math.max(0,1-(forward/(maxSpeed*(1-.27*state.damage)))**4)*dt;
+    const limit=unlimited?1:Math.max(0,1-(forward/(maxSpeed*(1-.27*state.damage)))**4);
+    if(throttle)forward+=forward<-.3?22*dt:power*limit*(unlimited?1.16*(1-.27*state.damage):1)*dt;
     if(brake)forward=Math.max(-9,forward-(forward>.2?26:6)*dt);
-    forward*=Math.exp(-(hand?.85:.095+.10*state.damage)*dt);
-    side*=Math.exp(-(hand?2.0:7.8*grip)*dt);
+    forward*=Math.exp(-(hand?.73:unlimited?.059+.066*state.damage:.095+.10*state.damage)*dt);
+    side*=Math.exp(-(hand?1.5:drifting?3.15*grip:7.8*grip)*dt);
     const steer=Number(down('right'))-Number(down('left'));
-    const desired=steer*1.78*clamp(forward/7,-.55,1)/(1+Math.abs(forward)*.031)*(hand?1.4:1);
+    const desired=steer*1.78*clamp(forward/7,-.55,1)/(1+Math.abs(forward)*.031)*(hand?1.5:drifting?1.14:1);
     state.yaw+=(desired-state.yaw)*(1-Math.exp(-4.7*dt));
     state.vx=fx*forward+rx*side;state.vz=fz*forward+rz*side;
     state.angle+=state.yaw*dt;
@@ -266,6 +337,7 @@ async function launch(T,preset,vehicle,damageEnabled) {
         state.vx*=.96;state.vz*=.96;
       }
     }
+    leaveMarks(forward,Math.abs(side));
     wheelSpin+=forward*dt/.37;
     return steer;
   }
@@ -277,6 +349,8 @@ async function launch(T,preset,vehicle,damageEnabled) {
   $('settings').hidden=true;world.hidden=false;world.prepend(renderer.domElement);
   $('locationText').textContent=pref+' · '+landmark;
   $('velocity').title=name;
+  $('driveLabel').textContent=driveModes[drivingMode];
+  $('sideButton').hidden=!drifting;
   resize();window.addEventListener('resize',resize);
   let latestSteer=0;
   function frame(now) {
@@ -285,10 +359,12 @@ async function launch(T,preset,vehicle,damageEnabled) {
     for(;clock>=1/120;clock-=1/120)if(!spotView)latestSteer=step(1/120);
     if(streamClock>.125) {
       streamClock=0;city.refresh(spotView?0:state.x,spotView?0:state.z);
+      const street=$('streetName'), label=spotView?'':city.roadAt(state.x,state.z);
+      street.hidden=!label;street.textContent=label;
       ground.position.x=spotView?0:state.x;ground.position.z=spotView?0:state.z;
     }
     const lighting=daylight(elapsed,state.x,state.z);
-    city.animate(dt,lighting.night);
+    city.animate(dt,lighting.night);drawChips(dt);
     car.position.set(state.x,0,state.z);car.rotation.y=Math.PI/2-state.angle;
     shadow.position.set(state.x,.069,state.z);shadow.scale.set(width*.65,length*.51,1);shadow.rotation.z=-state.angle;
     for(const {hub,rubber,metal,front} of wheels) {

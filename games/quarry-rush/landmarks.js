@@ -272,12 +272,48 @@ export function buildLandmark(T,index) {
       for(const x of [-14,-7,0,7,14])box('stone',x,4.6,18,.62,9.2,.65);
       box('glass',0,9.4,17,35,.9,7);break;
   }
+  const collision=[];
+  const solidKind=!['dunes','cable','woodbridge','stonebridge'].includes(kind);
   for(const {geo,shade,matrices} of batches.values()) {
-    const mat=new T.MeshStandardMaterial({color:shade,roughness:.79,side:geo===roofGeo?T.DoubleSide:T.FrontSide});
+    const mat=new T.MeshStandardMaterial({color:shade,roughness:.79,transparent:false,opacity:1,
+      depthWrite:true,fog:false,side:geo===roofGeo?T.DoubleSide:T.FrontSide});
     const mesh=new T.InstancedMesh(geo,mat,matrices.length);
-    for(let i=0;i<matrices.length;i++)mesh.setMatrixAt(i,matrices[i]);
+    geo.computeBoundingBox();
+    const neutral=new T.Color(1,1,1);
+    for(const [i,matrix] of matrices.entries()){
+      mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,neutral);
+      if(!solidKind||geo===roofGeo)continue;
+      const bounds=geo.boundingBox.clone().applyMatrix4(matrix), lo=bounds.min, hi=bounds.max;
+      const dx=hi.x-lo.x,dz=hi.z-lo.z;
+      if(lo.y>1.86||hi.y-lo.y<.85||dx<.29||dz<.29)continue;
+      const middle=bounds.getCenter(new T.Vector3()), objectCenter=new T.Vector3();
+      const orientation=new T.Quaternion(), size=new T.Vector3();
+      matrix.decompose(objectCenter,orientation,size);
+      let crushX=0,crushZ=0;
+      const outline=[[lo.x,lo.z],[hi.x,lo.z],[hi.x,hi.z],[lo.x,hi.z]];
+      const compact={rings:[outline.map(p=>[...p])],base:Math.max(0,lo.y),height:hi.y,
+        minX:lo.x,maxX:hi.x,minZ:lo.z,maxZ:hi.z};
+      compact.deform=(nx,nz,severity)=>{
+        const shift=Math.min(.32,severity*.009);
+        crushX=Math.min(.40,crushX+Math.abs(nx)*shift);
+        crushZ=Math.min(.40,crushZ+Math.abs(nz)*shift);
+        // Shrink toward the sound side of the installed landmark part.
+        const sag=1-Math.max(crushX,crushZ)*.35;
+        transform.position.copy(objectCenter).add(v(-nx*dx*crushX*.28,-(hi.y-lo.y)*(1-sag)*.26,-nz*dz*crushZ*.28));
+        transform.quaternion.copy(orientation);
+        transform.scale.set(size.x*(1-crushX),size.y*sag,size.z*(1-crushZ));
+        transform.updateMatrix();mesh.setMatrixAt(i,transform.matrix);mesh.instanceMatrix.needsUpdate=true;
+        const dark=1-Math.max(crushX,crushZ)*.78;
+        mesh.setColorAt(i,new T.Color(dark,dark,dark));mesh.instanceColor.needsUpdate=true;
+        compact.rings[0]=outline.map(([x,z])=>[
+          middle.x+(x-middle.x)*(1-crushX)-nx*dx*crushX*.28,
+          middle.z+(z-middle.z)*(1-crushZ)-nz*dz*crushZ*.28
+        ]);
+      };
+      collision.push(compact);
+    }
     root.add(mesh);
   }
   const angles={tokyo:.72,castle:1.08,temple:.68,station:1.16,oldtown:1.1,warehouse:.66,cable:.63,dome:.71,torii:.38};
-  return {root,height,radius,angle:angles[kind]??.78};
+  return {root,height,radius,collision,angle:angles[kind]??.78};
 }

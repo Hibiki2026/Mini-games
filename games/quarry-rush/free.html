@@ -11,6 +11,8 @@
 #statusHud,#worldActions,#touch,#credits{position:fixed;z-index:1}
 #statusHud{left:12px;top:12px;padding:9px 12px;border-radius:10px;background:#0d161ee8;pointer-events:none}
 #statusHud strong{font-size:28px;color:#ffca7b}
+#streetName{color:#cce2e5;font-size:12px}
+#driveLabel{color:#ffd28d;font-size:12px}
 #worldActions{right:12px;top:12px;display:flex;gap:5px;justify-content:flex-end;flex-wrap:wrap;max-width:55%}
 #worldActions :is(button,a){padding:6px 9px;min-height:36px;font-size:12px}
 #touch{display:none;bottom:max(27px,env(safe-area-inset-bottom));left:9px;right:9px;justify-content:space-between}
@@ -34,6 +36,7 @@
     <label>都道府県<select id="prefecture"></select></label>
     <p class="muted" id="landmark"></p>
     <label>車種<select id="vehicle"></select></label>
+    <label>走行モード<select id="driveMode"><option value="normal">通常</option><option value="drift">ドリフト</option><option value="unlimited">速度リミッターなし</option></select></label>
     <label>自分の車のへこみ<select id="carDamage"><option value="on">あり</option><option value="off">なし</option></select></label>
     <p class="muted">建物とポールは衝突の影響を受ける。</p>
     <div><button class="primary" id="start">出発する</button></div>
@@ -41,16 +44,16 @@
   </form>
 </main>
 <section id="world" hidden aria-label="フリー走行">
-  <div id="statusHud"><div id="locationText"></div><strong id="velocity">0</strong> km/h <span id="timeText"></span>
-    <div id="loadText" class="controls">矢印 / WASD 運転 · C 視点 · R 出発地点</div></div>
+  <div id="statusHud"><div id="locationText"></div><div id="streetName" hidden></div><div id="driveLabel"></div><strong id="velocity">0</strong> km/h <span id="timeText"></span>
+    <div id="loadText" class="controls">矢印 / WASD 運転 · Space サイド · C 視点 · R 出発地点</div></div>
   <div id="worldActions"><button id="spotCamera" aria-pressed="false">名所を見る</button><button id="cameraButton">視点</button><button id="recover">出発地点</button><a class="action" href="hub.html">メニュー</a></div>
   <div id="worldMessage" hidden></div>
   <div id="spotHud" hidden></div>
   <div id="touch"><section><button data-drive="left" aria-label="左">◀</button><button data-drive="right" aria-label="右">▶</button></section>
-    <section><button data-drive="brake">ブレーキ</button><button data-drive="gas">加速</button></section></div>
+    <section><button data-drive="handbrake" id="sideButton" hidden>サイド</button><button data-drive="brake">ブレーキ</button><button data-drive="gas">加速</button></section></div>
   <div id="credits">地図 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> ·
     <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a></div>
 </section>
-<script type="module" src="free.js?v=landmark12"></script>
+<script type="module" src="free.js?v=free14"></script>
 </body>
 </html>

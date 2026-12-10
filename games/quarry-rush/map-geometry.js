@@ -1,5 +1,5 @@
-import {mapEndpoint,readTile} from './map-data.js';
-import {landmarkProfile} from './landmarks.js?v=landmark12';
+import {mapEndpoint,readTile} from './map-data.js?v=free14';
+import {landmarkProfile} from './landmarks.js?v=free14';
 import {maxZoom,mercatorSize,tileCoordinates} from './world-data.js';
 
 const split=8, earth=40075016.68557849;
@@ -7,7 +7,7 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const key=(x,z)=>x+','+z;
 
 export async function spawnExcerpt(index) {
-  const response=await fetch('map-start-'+Math.floor(index/6)+'.json.gz');
+  const response=await fetch('map-start-'+Math.floor(index/6)+'.json.gz?v=free14');
   if(!response.ok)throw new Error('出発地点のデータが見つからない');
   let stream=response.body;
   // Some static hosts apply Content-Encoding for gzip assets themselves.
@@ -31,7 +31,7 @@ export async function createCity(T,scene,lat,lon,preset) {
   const [spotShape,,spotRadius]=landmarkProfile(preset);
   const replaceLocal=!['park','garden','fort','torii','cable','stonebridge','woodbridge','dunes'].includes(spotShape);
   const mounted=new Map(), slabs=new Map(), inflight=new Map(), failed=new Map(), cityGround=new Map();
-  const damageMemory=new Map();
+  const damageMemory=new Map(), landmarkGrid=new Map();
   const cellSize=23, roadAxes=new T.MeshStandardMaterial({vertexColors:true,roughness:.95});
   const buildingMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.85});
   buildingMaterial.onBeforeCompile=shader=>{
@@ -51,8 +51,15 @@ export async function createCity(T,scene,lat,lon,preset) {
   const poleLampGeometry=new T.BoxGeometry(.48,.13,.18);
   const lampMaterial=new T.MeshStandardMaterial({color:0xe3d4a7,emissive:0xb3a975,emissiveIntensity:.2});
   const scratch=new T.Object3D(), pivot=new T.Vector3(), up=new T.Vector3(0,1,0);
-  const groundColors={water:new T.Color(0x4d92a6),park:new T.Color(0x8ba374),landcover:new T.Color(0x91a07b)};
-  const asphalt=new T.Color(0x4c5257), kerb=new T.Color(0x96968c), center=new T.Color(0xd0cabc);
+  const groundColors=Object.fromEntries(Object.entries({
+    water:0x4d92a6,park:0x8ba374,wood:0x758e69,landcover:0x91a07b,residential:0x9c9d8b,
+    industrial:0x9c9d99,commercial:0xa4a29a,retail:0xa6a19a,parking:0x797f82,
+    school:0xb0ab91,hospital:0xb3afa2
+  }).map(([id,color])=>[id,new T.Color(color)]));
+  const groundLayers={water:.016,park:.010,wood:.009,landcover:.008,parking:.009};
+  const asphalt=new T.Color(0x454b50), gravel=new T.Color(0x8d816c), kerb=new T.Color(0xaaa89f);
+  const center=new T.Color(0xe1dbcc), steel=new T.Color(0xb1b9ba), ballast=new T.Color(0x6b625c);
+  const namedColors={beige:0xd4c3ab,white:0xeae5d8,grey:0x969992,gray:0x969992,brown:0xa0836e,red:0xaa645c,black:0x35393b};
   const blockPalette=[0xbdb7aa,0xd6d3c9,0x929b9d,0xbca692,0xadafa5,0x8f9da4].map(color=>new T.Color(color));
   let metadata=null, retryMetadata=0;
   function templateForTiles() {
@@ -87,15 +94,21 @@ export async function createCity(T,scene,lat,lon,preset) {
     const buckets=new Map(), {extent}=data;
     const bucket=(x,z)=>{
       const id=bucketOf(tx,tz,x,z,extent);
-      if(!buckets.has(id))buckets.set(id,{roads:[],buildings:[]});
+      if(!buckets.has(id))buckets.set(id,{roads:[],buildings:[],details:[],names:[]});
       return buckets.get(id);
     };
-    for(const [width,line,bridge] of data.roads) for(let i=0;i<line.length-2;i+=2) {
+    for(const [width,line,bridge,surface,oneWay] of data.roads) for(let i=0;i<line.length-2;i+=2) {
       const ax=line[i],az=line[i+1],dx=line[i+2]-ax,dz=line[i+3]-az;
       const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)*scale/extent/58));
       for(let j=0;j<steps;j++) {
         const a=[ax+dx*j/steps,az+dz*j/steps], b=[ax+dx*(j+1)/steps,az+dz*(j+1)/steps];
-        bucket((a[0]+b[0])*.5,(a[1]+b[1])*.5).roads.push([width,pair(tx,tz,extent,a,0),pair(tx,tz,extent,b,0),bridge]);
+        bucket((a[0]+b[0])*.5,(a[1]+b[1])*.5).roads.push([width,pair(tx,tz,extent,a,0),pair(tx,tz,extent,b,0),bridge,surface,oneWay]);
+      }
+    }
+    for(const field of ['details','names'])for(const [kind,line] of data[field]??[]) {
+      for(let i=0;i<line.length-2;i+=2){
+        const x=(line[i]+line[i+2])*.5,z=(line[i+1]+line[i+3])*.5;
+        bucket(x,z)[field].push([kind,pair(tx,tz,extent,line,i),pair(tx,tz,extent,line,i+2)]);
       }
     }
     for(const [height,outlines,color,base=0] of data.buildings) {
@@ -223,31 +236,61 @@ export async function createCity(T,scene,lat,lon,preset) {
     const {rings,height,base}=feature, mark=out.p.length/3, hue=blockPalette[feature.id.length%blockPalette.length].clone();
     const bounds=extentOf(rings[0]);
     hue.multiplyScalar(.90+Math.abs(Math.sin(bounds.minX*673))* .23);
-    if(/^#[a-f\d]{6}$/i.test(feature.color))hue.lerp(new T.Color(feature.color),.57);
-    for(const outline of rings) for(let i=0;i<outline.length;i++) {
-      const a=outline[i],b=outline[(i+1)%outline.length], pieces=Math.max(1,Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/3.3));
-      const rim=base+Math.min(2.4,(height-base)*.46);
+    const tagged=namedColors[feature.color]??(/^#[a-f\d]{6}$/i.test(feature.color)?feature.color:null);
+    if(tagged!==null)hue.lerp(new T.Color(tagged),.62);
+    const collisionRings=rings.map(()=>[]);
+    for(const [ringIndex,outline] of rings.entries())for(let i=0;i<outline.length;i++) {
+      const a=outline[i],b=outline[(i+1)%outline.length], pieces=Math.max(1,Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/1.95));
+      const rim=base+Math.min(1.85,(height-base)*.33);
+      const secondRim=base+Math.min(4.4,(height-base)*.70);
       for(let j=0;j<pieces;j++) {
         const p=lerp(a,b,j/pieces),q=lerp(a,b,(j+1)/pieces);
-        for(const [floor,ceiling] of [[base,rim],[rim,height]])quad(out,[q[0],floor,q[1]],[p[0],floor,p[1]],
+        collisionRings[ringIndex].push(p);
+        for(const [floor,ceiling] of [[base,rim],[rim,secondRim],[secondRim,height]])quad(out,[q[0],floor,q[1]],[p[0],floor,p[1]],
           [p[0],ceiling,p[1]],[q[0],ceiling,q[1]],hue);
       }
     }
     surface(out,rings,height,hue.clone().multiplyScalar(.85));
-    return {...feature,...bounds,first:mark,last:out.p.length/3};
+    return {...feature,...bounds,rings:collisionRings,originalRings:collisionRings.map(line=>line.map(p=>[...p])),
+      first:mark,last:out.p.length/3};
   }
 
   function mount(id,bucket,slab) {
     const group=new T.Group(), roads=buffer(), buildings=buffer(), grid=new Map(), structures=[], poles=[], placed=new Set();
-    for(const [width,a,b] of bucket.roads) {
-      segmentQuad(roads,a,b,width+1.15,.027,kerb);
-      segmentQuad(roads,a,b,width,.044,asphalt);
-      if(width>=7) {
-        const length=Math.hypot(a[0]-b[0],a[1]-b[1]);
-        for(let n=2;n<length-2;n+=8)segmentQuad(roads,lerp(a,b,n/length),lerp(a,b,Math.min(1,(n+3)/length)),.10,.057,center);
+    for(const [kind,a,b] of bucket.details) {
+      const length=Math.hypot(a[0]-b[0],a[1]-b[1]);
+      if(length<.1)continue;
+      if(kind!=='rail') {
+        segmentQuad(roads,a,b,kind==='river'?9:3,.021,groundColors.water);
+        continue;
+      }
+      const n=[-(b[1]-a[1])/length,(b[0]-a[0])/length];
+      segmentQuad(roads,a,b,2.8,.058,ballast);
+      for(const sign of [-1,1])segmentQuad(roads,[a[0]+n[0]*sign*.69,a[1]+n[1]*sign*.69],
+        [b[0]+n[0]*sign*.69,b[1]+n[1]*sign*.69],.10,.083,steel);
+      for(let k=1;k<length-1;k+=1.45){
+        const p=lerp(a,b,k/length);
+        segmentQuad(roads,[p[0]-n[0]*1.08,p[1]-n[1]*1.08],[p[0]+n[0]*1.08,p[1]+n[1]*1.08],.18,.065,ballast);
+      }
+    }
+    for(const [width,a,b,bridge,surface,oneWay] of bucket.roads) {
+      const length=Math.hypot(a[0]-b[0],a[1]-b[1]);
+      segmentQuad(roads,a,b,width+(width>=7?2.2:.8),.027,kerb);
+      segmentQuad(roads,a,b,width,.044,surface?gravel:asphalt);
+      if(length<.3)continue;
+      const offset=(point,d)=>[point[0]-(b[1]-a[1])/length*d,point[1]+(b[0]-a[0])/length*d];
+      if(width>=8||bridge)for(const sign of [-1,1])
+        segmentQuad(roads,offset(a,width*.46*sign),offset(b,width*.46*sign),bridge?.19:.11,.058,center);
+      if(!surface&&width>=7) {
+        if(!oneWay)for(let n=2;n<length-2;n+=8)
+          segmentQuad(roads,lerp(a,b,n/length),lerp(a,b,Math.min(1,(n+3)/length)),.10,.057,center);
+        if(oneWay&&length>9) {
+          const front=lerp(a,b,.5+oneWay*1.5/length),tail=lerp(a,b,.5-oneWay*1.2/length);
+          segmentQuad(roads,tail,front,.15,.059,center);
+          for(const side of [-1,1])segmentQuad(roads,offset(lerp(a,b,.5),side*.58),front,.11,.059,center);
+        }
         if(length>=11&&poles.length<22) {
-          const x=(a[0]+b[0])/2-(b[1]-a[1])/length*(width*.5+.62);
-          const z=(a[1]+b[1])/2+(b[0]-a[0])/length*(width*.5+.62);
+          const [x,z]=offset(lerp(a,b,.5),width*.5+.86);
           const slot=key(Math.round(x/12),Math.round(z/12));
           if(!placed.has(slot)){placed.add(slot);poles.push({x,z,angle:0,w:0,axis:new T.Vector3(1,0,0),dirty:true});}
         }
@@ -266,7 +309,7 @@ export async function createCity(T,scene,lat,lon,preset) {
     trunks.frustumCulled=lamps.frustumCulled=false;
     group.add(trunks,lamps);scene.add(group);
     const original=new Float32Array(buildings.p), originalColor=new Float32Array(buildings.c);
-    const state={group,slab,grid,structures,poles,trunks,lamps,skyline,original,originalColor,dirty:false};
+    const state={group,slab,grid,structures,poles,trunks,lamps,skyline,original,originalColor,names:bucket.names,dirty:false};
     for(const b of structures) {
       b.chunk=state;
       const dents=damageMemory.get(b.id);
@@ -286,7 +329,7 @@ export async function createCity(T,scene,lat,lon,preset) {
   }
   function terrain(id,slab) {
     const out=buffer(), group=new T.Group();
-    for(const [tag,rings] of slab.areas)surface(out,rings,tag==='water'?.011:.004,groundColors[tag]);
+    for(const [tag,rings] of slab.areas)surface(out,rings,groundLayers[tag]??.003,groundColors[tag]);
     made(out,terrainMaterial,group);scene.add(group);cityGround.set(id,group);
   }
   let visibleRadius=1;
@@ -311,32 +354,56 @@ export async function createCity(T,scene,lat,lon,preset) {
     }
   }
   function dentBuilding(b,x,z,nx,nz,severity,remember=true) {
-    if(severity<4)return;
+    if(severity<3)return;
+    if(b.deform) {b.deform(nx,nz,severity);return;}
     const {chunk}=b, geo=chunk.skyline.geometry, pos=geo.attributes.position,color=geo.attributes.color;
-    const amount=Math.min(1.15,severity*.029);
+    const span=Math.min(b.maxX-b.minX,b.maxZ-b.minZ);
+    const limit=clamp(span*.39,.66,4.3), reach=clamp(4.5+severity*.22,5.25,13.0);
+    const amount=Math.min(limit*.88,severity*.099);
+    const falloff=distance=>distance>=reach?0:(1-distance/reach)**1.55;
+    const move=(px,pz,ox,oz,shift)=>[clamp(px-nx*shift,ox-limit,ox+limit),
+      clamp(pz-nz*shift,oz-limit,oz+limit)];
     for(let i=b.first;i<b.last;i++) {
-      const j=i*3, ox=chunk.original[j],oy=chunk.original[j+1],oz=chunk.original[j+2];
-      const distance=Math.hypot(ox-x,(oy-.85)*.74,oz-z);
-      if(distance>6)continue;
-      const weight=(1-distance/6)**2, shift=amount*weight;
-      const xx=clamp(pos.getX(i)-nx*shift,ox-1.35,ox+1.35),zz=clamp(pos.getZ(i)-nz*shift,oz-1.35,oz+1.35);
-      pos.setXYZ(i,xx,Math.max(0,pos.getY(i)-shift*.16),zz);
-      const darken=1-Math.min(.58,Math.hypot(xx-ox,zz-oz)*.42);
+      const j=i*3,ox=chunk.original[j],oy=chunk.original[j+1],oz=chunk.original[j+2];
+      const distance=Math.hypot(ox-x,Math.max(0,oy-1.05)*.94,oz-z), weight=falloff(distance);
+      if(weight<=0)continue;
+      const shift=amount*weight;
+      const [xx,zz]=move(pos.getX(i),pos.getZ(i),ox,oz,shift);
+      const crease=Math.sin(ox*3.2+oz*3.7+oy*2.6)*shift*.15;
+      pos.setXYZ(i,xx,Math.max(b.base,oy+crease-shift*oy*.055),zz);
+      const darken=1-Math.min(.67,Math.hypot(xx-ox,zz-oz)*.39);
       color.setXYZ(i,chunk.originalColor[j]*darken,chunk.originalColor[j+1]*darken,chunk.originalColor[j+2]*darken);
+    }
+    for(const [r,ring] of b.rings.entries())for(const [i,p] of ring.entries()){
+      const [ox,oz]=b.originalRings[r][i], shift=amount*falloff(Math.hypot(ox-x,oz-z));
+      if(shift>0)b.rings[r][i]=move(p[0],p[1],ox,oz,shift);
     }
     chunk.dirty=true;
     if(remember) {
       const effects=damageMemory.get(b.id)??[];
-      if(effects.length<12)effects.push([x,z,nx,nz,severity]);
+      if(effects.length<16)effects.push([x,z,nx,nz,severity]);
       damageMemory.set(b.id,effects);
       if(damageMemory.size>180)damageMemory.delete(damageMemory.keys().next().value);
     }
   }
+  function addLandmarkCollisions(proxies) {
+    for(const item of proxies)indexBounds(landmarkGrid,item,item);
+  }
+  function roadAt(x,z) {
+    let near=35**2,label='';
+    for(const chunk of mounted.values())for(const [name,a,b] of chunk.names) {
+      const point=nearestOnLine(x,z,a,b);
+      if(point&&point.d2<near){near=point.d2;label=name;}
+    }
+    return label;
+  }
   function colliders(x,z) {
     const result=new Set(),cx=Math.floor(x/cellSize),cz=Math.floor(z/cellSize);
-    for(const chunk of mounted.values())
-      for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)
-        for(const b of chunk.grid.get(key(cx+dx,cz+dz))??[])result.add(b);
+    for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
+      const id=key(cx+dx,cz+dz);
+      for(const b of landmarkGrid.get(id)??[])result.add(b);
+      for(const chunk of mounted.values())for(const b of chunk.grid.get(id)??[])result.add(b);
+    }
     return result;
   }
   function bumpPoles(x,z,vx,vz,reach) {
@@ -382,6 +449,6 @@ export async function createCity(T,scene,lat,lon,preset) {
     const slab=slabs.get(key(tx,tz));
     return !!slab&&(!slab.partial||Math.hypot(x,z)<scale*.16);
   };
-  return {spawn,refresh,colliders,dentBuilding,bumpPoles,animate,available,chunkCount:()=>mounted.size,
+  return {spawn,refresh,colliders,dentBuilding,bumpPoles,animate,available,addLandmarkCollisions,roadAt,chunkCount:()=>mounted.size,
     streaming:()=>inflight.size>0,limitView:n=>{visibleRadius=n;}};
 }
