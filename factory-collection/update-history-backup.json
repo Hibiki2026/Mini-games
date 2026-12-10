@@ -1,0 +1,205 @@
+{
+  "site": "workshop",
+  "history": [
+    {
+      "sha": "eb3fa5693c5e6d52f22ac8f930ed97221b6f4773",
+      "date": "2026-12-10T16:15:50+09:00",
+      "detail": "ミニチュアシティ：建物の屋上を直接選んで上の階を建てられるように。地上・屋上で範囲選択を切り替えられる。"
+    },
+    {
+      "sha": "d3dd0899fd5b8d8730a8b43a2a2c0f4fa8e32c02",
+      "date": "2026-12-10T16:15:20+09:00",
+      "detail": "ミニチュアシティ：人口や道路の長さに合わせて車を増やし、バス・貨物の輸送力と車同士の判定を改善。"
+    },
+    {
+      "sha": "36b35378ced3a7dea960fcb772223ed740852b48",
+      "date": "2026-12-10T16:08:33+09:00",
+      "detail": "ミニチュアシティ：一手戻すときの順序と、タッチで誤って範囲撤去になる問題を修正。東京タワーの高さも約4倍に。"
+    },
+    {
+      "sha": "fe2e617ae1518ec2693b0de8bcdb5bf1eecc4fba",
+      "date": "2026-12-10T16:05:12+09:00",
+      "detail": "ミニチュアシティ：建設・撤去・区画・交通の操作を一手戻せるように。街の時間は巻き戻らない。"
+    },
+    {
+      "sha": "66e1aedc4fb45a1751aeaa00ad91154d106d2c20",
+      "date": "2026-12-10T16:03:04+09:00",
+      "detail": "ミニチュアシティ：マスではなく、実際に触った建物や線路を撤去できるように。範囲撤去もそのまま使える。"
+    },
+    {
+      "sha": "d2ad3e0eaf988fd8e5ddf10f8f86a69caef8bd6f",
+      "date": "2026-12-10T16:02:13+09:00",
+      "detail": "ミニチュアシティ：隣り合う病院をつないで、一つの大きな病院にできるように。"
+    },
+    {
+      "sha": "de24df9bd5435ff6e8d96d6a7033516df344e107",
+      "date": "2026-12-10T15:54:12+09:00",
+      "detail": "ミニチュアシティ：線路を滑らかに曲げられるようにし、分岐に合わせた自動ダイヤを追加。"
+    },
+    {
+      "sha": "f6df644dd162054c65e9776d531eb7b2ac9fa6bd",
+      "date": "2026-12-10T15:52:53+09:00",
+      "detail": "ミニチュアシティ：iPadでの青い選択表示を抑え、車が交差点をふさぎにくくなるように調整。"
+    },
+    {
+      "sha": "e45f5b463fd8400bc189eb5bc4759e0f11b80e23",
+      "date": "2026-12-10T15:45:46+09:00",
+      "detail": "ミニチュアシティ：大型駅のホームを広げ、区画と建設時の必要スペースを統一。"
+    },
+    {
+      "sha": "f6a5a047312fd0503ca13b8cb00d87ca2d118f8a",
+      "date": "2026-12-10T15:45:04+09:00",
+      "detail": "ミニチュアシティ：大きな駅が、その規模に応じて広い土地を使うように。"
+    },
+    {
+      "sha": "efee7e610f3a3c953b7db1e60a44b4454ad7e9f9",
+      "date": "2026-12-10T15:02:09+09:00",
+      "detail": "ミニチュアシティ：小・中・大の駅を選べるように。駅ごとにホームの長さと輸送力が変わる。"
+    },
+    {
+      "sha": "0c765f54fe46855e0325a1a79e70fea449a76f0e",
+      "date": "2026-12-10T15:01:01+09:00",
+      "detail": "ミニチュアシティ：人が遊歩道を通って公園に入るように。住宅の見た目は10種から変わる。"
+    },
+    {
+      "sha": "f02e9d6d246d917f0f2a8e2d85e667396fcb30d1",
+      "date": "2026-12-10T14:57:55+09:00",
+      "detail": "ミニチュアシティ：路線を確定すると、バスなどがすぐ走り出すように。"
+    },
+    {
+      "sha": "e3b3fb02c98dfb5870ba124c89517ebd466ff66e",
+      "date": "2026-12-10T14:55:54+09:00",
+      "detail": "ミニチュアシティ：バス停を道路の縁にそろえ、交差点内への設置を防ぐように。"
+    },
+    {
+      "sha": "210c72a3f20b2e7533154f931f0e0dff2628e42c",
+      "date": "2026-12-10T14:55:00+09:00",
+      "detail": "ミニチュアシティ：ドラッグで四角く範囲を選んで撤去。隣り合う学校もつながるように。"
+    },
+    {
+      "sha": "762f153382932bfba5bf925522aa404a30514040",
+      "date": "2026-12-10T14:51:12+09:00",
+      "detail": "ミニチュアシティ：4マスを使う高層建物を追加。前の街のセーブでも遊べる。"
+    },
+    {
+      "sha": "e187e3691d8b7b490e04cd9937bb51d7dd58bfe9",
+      "date": "2026-12-10T14:49:12+09:00",
+      "detail": "ミニチュアシティ：高架下を通れるようにし、高速道路の合流とカーブを改善。"
+    },
+    {
+      "sha": "9abe005d116313e481bd06f2c7f657791401bfbf",
+      "date": "2026-12-10T14:48:20+09:00",
+      "detail": "Add drag demolition brush with explicit infrastructure layers, undo preview and refunds"
+    },
+    {
+      "sha": "1c15513792a54ce7afae90d87dd405cebe482e24",
+      "date": "2026-12-10T14:41:26+09:00",
+      "detail": "Redesign schools as Japanese school campuses with classrooms, gym, sports yard and clock, and finish overpass identification and vehicle collision fixes"
+    },
+    {
+      "sha": "8a9b5a3a594e28704c6f33d906a3c4472e90bcdb",
+      "date": "2026-12-10T14:40:27+09:00",
+      "detail": "Build grade-separated road crossings with persistent ramp heights, guardrails, separated routing and clear construction previews"
+    },
+    {
+      "sha": "4c0588c847063ec2d2d63811dc5bf7fff462650b",
+      "date": "2026-12-10T14:38:58+09:00",
+      "detail": "Keep junctions clear with exit checks, correct signal approaches and shared vehicle collision handling"
+    },
+    {
+      "sha": "58535e91e75860a86f0a8a601494f207eb5e0403",
+      "date": "2026-12-10T14:37:57+09:00",
+      "detail": "Allow same-type buildings to gain floors via tap and bulk construction, with visible facades and proportional capacity"
+    },
+    {
+      "sha": "22ed80f5a7846517a9384f048bb8a14ee5c32b19",
+      "date": "2026-12-10T14:33:36+09:00",
+      "detail": "Automatically install synchronized traffic signals at road junctions and enforce stop lights for cars, buses and trucks"
+    },
+    {
+      "sha": "59a5a8936b8d69f54816d2a7b4ead8216cf54788",
+      "date": "2026-12-10T14:13:42+09:00",
+      "detail": "Keep all crossing controls visible on narrow screens and clear obstructing overlays during trace gestures"
+    },
+    {
+      "sha": "4d460e8483adccc76892027f3c7393333cf51a19",
+      "date": "2026-12-10T14:12:15+09:00",
+      "detail": "Stabilize compact UI, rewind traced selections, and label crossing choices and previews directly on the map"
+    },
+    {
+      "sha": "436c9fe6f2eff34a8377f3187b3ee2a250ff160b",
+      "date": "2026-12-10T14:07:52+09:00",
+      "detail": "Connect park services across joined lots, optimize traced preview, and prevent level-crossing queue deadlocks"
+    },
+    {
+      "sha": "dc26af6b06eee3f155bd205a3e17063966abca38",
+      "date": "2026-12-10T14:06:53+09:00",
+      "detail": "Simulate railway level crossings, animated barriers and traffic stops, and raised rail ramps for grade separation"
+    },
+    {
+      "sha": "ec9446e07dfe4f26450614fcbb8da766356ac307",
+      "date": "2026-12-10T14:05:38+09:00",
+      "detail": "Follow every dragged grid cell in road and rail construction and merge adjacent park lawns and paths"
+    },
+    {
+      "sha": "0a57ef322c582e49b765e118a70552a26574683e",
+      "date": "2026-12-10T14:04:21+09:00",
+      "detail": "Add road and rail crossing choices, collision-aware grid routing, construction costs and persistent crossing rules"
+    },
+    {
+      "sha": "eefef7811747757f135ca3a322c1ca4bede52f4d",
+      "date": "2026-12-10T14:03:19+09:00",
+      "detail": "Build physical railway buffers and terminal stations with stopping and continuous cab-change turnbacks"
+    },
+    {
+      "sha": "54e5ca37a55e812d1be0ff95f4ee028fc9ecfeae",
+      "date": "2026-12-10T14:00:56+09:00",
+      "detail": "Avoid spawning traffic before the first road is built"
+    },
+    {
+      "sha": "f31fdcd504415f6939c18dd774ceb5d6c925bda5",
+      "date": "2026-12-10T14:00:40+09:00",
+      "detail": "Add optional river, coastal and mountain maps with automatic bridge and simplified tunnel structures"
+    },
+    {
+      "sha": "ea7808b3a145094fe2df9a451a41235747993ef0",
+      "date": "2026-12-10T14:00:12+09:00",
+      "detail": "Route commuter cars between residential and employment districts and integrate their traffic into congestion measurement"
+    },
+    {
+      "sha": "2a3ebe6efc34cd3fa72888a74d0b36c961aee9d9",
+      "date": "2026-12-10T13:57:37+09:00",
+      "detail": "Connect manual railway routes and safe multi-train ring operation to transit management"
+    },
+    {
+      "sha": "2cf3e447430fa35dacf49d0c9f63f71f71cbc7a8",
+      "date": "2026-12-10T13:56:52+09:00",
+      "detail": "Add bus stop and route management, operating transport vehicles, freight logistics and city economy controls"
+    },
+    {
+      "sha": "69485bb0dc8fb33c46f95fd817fc68c83a111937",
+      "date": "2026-12-10T13:54:58+09:00",
+      "detail": "Enable drag rectangle bulk construction for every building and station with live cost and eligibility previews"
+    },
+    {
+      "sha": "fa874ddd095ebac41b218a354e90ead3d4179541",
+      "date": "2026-12-10T12:53:09+09:00",
+      "detail": "Add rail construction, stations, three-car trains, passenger fares and station-led development"
+    },
+    {
+      "sha": "5a2fc9320e259bc386332b6174055d4c676b6e73",
+      "date": "2026-12-10T12:52:21+09:00",
+      "detail": "Replace new road construction with cardinal grid routing and automatic obstacle detours"
+    },
+    {
+      "sha": "531afeba1aa6429e889f1e59ecde81da63c428a8",
+      "date": "2026-12-10T12:30:52+09:00",
+      "detail": "Create automatic road junctions and progression challenges with substantial city rewards"
+    },
+    {
+      "sha": "c6d9b416d77c02aecfee547f9a7c2ea522a0c762",
+      "date": "2026-12-10T12:23:34+09:00",
+      "detail": "Keep construction grid visible and add traffic-flow metrics, congestion heatmap and economic feedback"
+    }
+  ]
+}

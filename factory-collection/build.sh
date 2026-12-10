@@ -45,3 +45,7 @@ sed -i 's#https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js#./thr
 # Serve pinned Three.js locally for Miniature City, including on restricted networks.
 cp "$target/three.module.js" "$dist/games/miniature-city/three.module.js"
 cp "$target/THREE-LICENSE.txt" "$dist/games/miniature-city/THREE-LICENSE.txt"
+
+# Publish a history snapshot from this exact Workshop checkout.
+cp factory-collection/{updates.js,updates.css,update-history-backup.json} "$dist/"
+node scripts/update-history/generate.cjs workshop "$dist/update-history.json"
