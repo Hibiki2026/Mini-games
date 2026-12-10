@@ -2,6 +2,11 @@
   "site": "mini",
   "history": [
     {
+      "sha": "940cd26a412d57ea7150e6d9711c1497fa069de7",
+      "date": "2026-12-10T16:53:58+09:00",
+      "detail": "クォーリー・ラッシュ：難易度選択とCPU強化、車種ごとの3D形状を追加"
+    },
+    {
       "sha": "1ae91ad44ef543e45172cc5ae8c92c6db9785d70",
       "date": "2026-12-10T16:46:55+09:00",
       "detail": "クォーリー・ラッシュ：開始メニュー、CPU台数設定、新コース4種を追加"
@@ -195,11 +200,6 @@
       "sha": "791064f56b5d6f8f1f1cfd8845a2732b41134b30",
       "date": "2026-12-07T23:15:11+09:00",
       "detail": "Fix exploded fallback polygons with stable isometric block rendering"
-    },
-    {
-      "sha": "f59c3603a5ac6ff427fe57d632b1adc5f09e40ca",
-      "date": "2026-12-07T23:08:55+09:00",
-      "detail": "Prevent blank 3D playfield with frame diagnostics and 3D-projected fallback renderer"
     }
   ]
 }
