@@ -120,6 +120,9 @@ body.preparing #garage::backdrop{background:#071019c9}
     <label>対戦形式<select name="rivals"><option value="on">CPUレース</option><option value="off">タイムアタック</option></select></label>
     <label id="cpuField"><span id="cpuLabel">CPUの台数</span><input aria-labelledby="cpuLabel" aria-describedby="cpuLimit" name="cpuCount" type="number" inputmode="numeric" min="1" max="12" step="1" required>
       <span id="cpuLimit" class="field-note">1〜12台、自分の車を除く</span></label>
+    <label id="difficultyField"><span id="difficultyLabel">CPUの強さ</span>
+      <select name="difficulty" aria-labelledby="difficultyLabel" aria-describedby="difficultyFeature"></select>
+      <span id="difficultyFeature" class="field-note"></span></label>
     <footer><span id="setupSummary" aria-live="polite"></span>
       <button type="button" id="cancel">閉じる</button><button id="apply">この設定で走る</button></footer>
   </form>
@@ -141,25 +144,25 @@ try {
 }
 function start(T) {
   const courses = {
-    quarry:{name:'採石場',feature:'連続カーブを抜ける採石場の周回コース。',width:24,ground:0xb89468,sky:0xb1d9ec,
+    quarry:{name:'採石場',feature:'連続カーブを抜ける採石場の周回コース。',level:3,width:24,ground:0xb89468,sky:0xb1d9ec,
       points:[[0,-61],[59,-62],[87,-35],[88,13],[61,48],[18,44],[-15,70],[-66,63],[-89,30],[-74,-10],[-80,-47],[-40,-61]]},
-    coast:{name:'潮風ベイ',feature:'海と灯台を横目に走る湾岸コース。',width:25,ground:0xd3c394,sky:0x9adfeb,
+    coast:{name:'潮風ベイ',feature:'海と灯台を横目に走る湾岸コース。',level:2,width:25,ground:0xd3c394,sky:0x9adfeb,
       points:[[-45,-62],[18,-62],[71,-48],[93,-5],[79,39],[35,39],[17,81],[-37,83],[-80,57],[-100,6],[-91,-44]]},
-    mesa:{name:'赤岩メサ',feature:'赤岩と長いカーブが続く砂漠のコース。',width:26,ground:0xc47e63,sky:0xf6cfad,
+    mesa:{name:'赤岩メサ',feature:'赤岩と長いカーブが続く砂漠のコース。',level:4,width:26,ground:0xc47e63,sky:0xf6cfad,
       points:[[-52,-66],[25,-66],[80,-60],[105,-23],[95,30],[52,51],[17,77],[-18,60],[-39,24],[-84,33],[-110,-8],[-98,-49]]},
-    frost:{name:'白嶺スノーパス',feature:'雪山を背景に切り返しが続くコース。',width:23,ground:0xc9dce3,sky:0xc3d9ee,fog:105,
+    frost:{name:'白嶺スノーパス',feature:'雪山を背景に切り返しが続くコース。',level:5,width:23,ground:0xc9dce3,sky:0xc3d9ee,fog:105,
       points:[[-32,-71],[32,-71],[80,-83],[119,-47],[103,0],[57,3],[42,45],[69,88],[14,108],[-55,93],[-90,57],[-81,9],[-107,-35],[-86,-67]]},
-    pine:{name:'霧森リング',feature:'霧の森を縫うカーブの多いコース。',width:24,ground:0x7e9066,sky:0xb9d8d6,fog:43,
+    pine:{name:'霧森リング',feature:'霧の森を縫うカーブの多いコース。',level:4,width:24,ground:0x7e9066,sky:0xb9d8d6,fog:43,
       points:[[-32,-61],[36,-61],[80,-43],[92,-4],[66,40],[22,59],[-19,41],[-54,70],[-91,44],[-105,-5],[-82,-51]]},
-    runway:{name:'スカイポート',feature:'滑走路沿いの長い直線で加速しやすい。',width:28,ground:0x869592,sky:0xb9cce2,
+    runway:{name:'スカイポート',feature:'滑走路沿いの長い直線で加速しやすい。',level:1,width:28,ground:0x869592,sky:0xb9cce2,
       points:[[-56,-48],[28,-48],[109,-48],[136,-11],[120,27],[54,32],[45,76],[-9,87],[-34,52],[-89,49],[-135,12],[-121,-36]]},
-    docks:{name:'コンテナ・ドック',feature:'コンテナヤードを回る長い直線と四隅のコーナー。',width:26,ground:0x798588,sky:0xb3cac8,
+    docks:{name:'コンテナ・ドック',feature:'コンテナヤードを回る長い直線と四隅のコーナー。',level:2,width:26,ground:0x798588,sky:0xb3cac8,
       points:[[-67,-49],[19,-49],[109,-49],[137,-14],[132,42],[96,74],[27,74],[-20,95],[-87,89],[-128,53],[-135,-9],[-114,-44]]},
-    dusk:{name:'夕映え峡谷',feature:'夕日を背に、深いカーブと切り返しを抜ける。',width:25,ground:0xba815b,sky:0xeeb488,
+    dusk:{name:'夕映え峡谷',feature:'夕日を背に、深いカーブと切り返しを抜ける。',level:5,width:25,ground:0xba815b,sky:0xeeb488,
       points:[[-51,-64],[23,-64],[94,-74],[133,-35],[110,1],[73,24],[61,68],[21,109],[-33,102],[-62,68],[-103,45],[-133,-5],[-116,-52]]},
-    prairie:{name:'風車高原',feature:'風車が並ぶ高原をゆるいカーブで回る。',width:24,ground:0x91a96c,sky:0xb9daef,
+    prairie:{name:'風車高原',feature:'風車が並ぶ高原をゆるいカーブで回る。',level:1,width:24,ground:0x91a96c,sky:0xb9daef,
       points:[[-43,-61],[41,-61],[93,-35],[103,14],[73,56],[17,80],[-34,64],[-69,91],[-116,61],[-131,3],[-106,-47]]},
-    neon:{name:'ネオン・ベルト',feature:'光る柵と高層ビルに囲まれた夜の市街地。',width:26,ground:0x3a4563,sky:0x48547b,fog:76,
+    neon:{name:'ネオン・ベルト',feature:'光る柵と高層ビルに囲まれた夜の市街地。',level:3,width:26,ground:0x3a4563,sky:0x48547b,fog:76,
       points:[[-62,-61],[36,-61],[115,-59],[144,-16],[106,27],[63,30],[23,56],[-22,91],[-91,86],[-132,43],[-144,-13],[-122,-52]]}
   };
   const cars = {
@@ -171,6 +174,13 @@ function start(T) {
     wedge:{name:'プリズム GT',feature:'最高速も加速もトップ。高速域に乗せやすい。',color:'#914fe2',line:'#8bf0da',w:2.20,l:4.39,h:.58,cabin:.34,mass:1060,speed:45,power:19,grip:.98},
     buggy:{name:'ダスト・バギー',feature:'軽く、出足が速い。横滑りを作りやすい。',color:'#e3af58',line:'#242a30',w:1.94,l:3.75,h:.62,cabin:.53,mass:750,speed:37,power:18,grip:.87},
     touring:{name:'ノルド・ツーリング',feature:'グリップが強く、カーブで安定。最高速もラリーより高い。',color:'#d6e7ee',line:'#213c74',w:2.10,l:4.62,h:.75,cabin:.56,mass:1120,speed:39,power:16,grip:1.12}
+  };
+  const levels=['初級','中級','上級','難関','最高難度'];
+  const difficulties={
+    easy:{name:'やさしい',feature:'速度を抑え、ゆったり曲がる。',straight:30,corner:17,pace:.89,power:.88,grip:.95},
+    standard:{name:'ふつう',feature:'直線とコーナーで安定して走る。',straight:35,corner:20,pace:1,power:1,grip:1},
+    hard:{name:'強い',feature:'加速が鋭く、コーナーでも速度を保つ。',straight:41,corner:24,pace:1.13,power:1.17,grip:1.2},
+    expert:{name:'最強',feature:'速い加速と小さな減速でラップを刻む。',straight:47,corner:27,pace:1.25,power:1.34,grip:1.4}
   };
   const storageKey='quarry-rush-options-v2';
   const readStorage=key=>{try{return localStorage.getItem(key);}catch{return null;}};
@@ -193,11 +203,20 @@ function start(T) {
   const roadWidth=(track,withCpu,count)=>withCpu?Math.min(34,track.width+(count-5)*.9):track.width;
   const hex=(value,fallback)=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value:fallback;
   const paintHex=hex(opts.paint,spec.color), accentHex=hex(opts.accent,spec.line);
+  const difficultyId=Object.hasOwn(difficulties,opts.difficulty)?opts.difficulty:'hard';
+  const difficulty=difficulties[difficultyId];
   const garage=el('garage'), fields=el('options').elements;
-  for(const [name,choices,value] of [['track',courses,trackId],['vehicle',cars,carId]]) {
-    for(const [id,item] of Object.entries(choices)) fields[name].add(new Option(item.name,id));
-    fields[name].value=value;
+  for(const [i,label] of levels.entries()) {
+    const group=document.createElement('optgroup');
+    group.label='Lv.'+(i+1)+' '+label;
+    for(const [id,item] of Object.entries(courses)) {
+      if(item.level===i+1) group.append(new Option('Lv.'+item.level+' '+item.name,id));
+    }
+    fields.track.append(group);
   }
+  for(const [id,item] of Object.entries(cars)) fields.vehicle.add(new Option(item.name,id));
+  for(const [id,item] of Object.entries(difficulties)) fields.difficulty.add(new Option(item.name,id));
+  fields.track.value=trackId;fields.vehicle.value=carId;fields.difficulty.value=difficultyId;
   fields.mode.value=mode;fields.rivals.value=racing?'on':'off';fields.cpuCount.value=cpuCount;
   fields.paint.value=paintHex;fields.accent.value=accentHex;
   function applyOptions(settings) {
@@ -209,7 +228,9 @@ function start(T) {
   function showSetupFeatures() {
     const selected=cars[fields.vehicle.value], track=courses[fields.track.value];
     const withCpu=fields.rivals.value==='on', count=cpuNumber(fields.cpuCount.value);
-    el('cpuField').hidden=!withCpu;fields.cpuCount.disabled=!withCpu;
+    el('cpuField').hidden=el('difficultyField').hidden=!withCpu;
+    fields.cpuCount.disabled=fields.difficulty.disabled=!withCpu;
+    el('difficultyFeature').textContent=difficulties[fields.difficulty.value].feature;
     el('trackFeature').textContent=track.feature;
     el('vehicleFeature').textContent=selected.feature;
     const width=roadWidth(track,withCpu,count).toLocaleString('ja',{maximumFractionDigits:1});
@@ -220,11 +241,11 @@ function start(T) {
     fields.paint.value=selected.color;fields.accent.value=selected.line;
     showSetupFeatures();
   };
-  fields.track.onchange=fields.rivals.onchange=fields.cpuCount.oninput=showSetupFeatures;
+  fields.track.onchange=fields.rivals.onchange=fields.difficulty.onchange=fields.cpuCount.oninput=showSetupFeatures;
   showSetupFeatures();
   el('options').onsubmit=e=>{
     e.preventDefault();
-    applyOptions({...Object.fromEntries(new FormData(el('options'))),cpuCount:cpuNumber(fields.cpuCount.value)});
+    applyOptions({...Object.fromEntries(new FormData(el('options'))),cpuCount:cpuNumber(fields.cpuCount.value),difficulty:fields.difficulty.value});
   };
   el('cancel').hidden=initialMenu;
   el('cancel').onclick=()=>garage.close();
@@ -236,7 +257,7 @@ function start(T) {
     button.setAttribute('aria-pressed',String(chosen===mode));
     button.onclick=()=>{
       if(chosen!==mode) applyOptions({track:trackId,vehicle:carId,mode:chosen,
-        rivals:racing?'on':'off',cpuCount,paint:paintHex,accent:accentHex});
+        rivals:racing?'on':'off',cpuCount,difficulty:difficultyId,paint:paintHex,accent:accentHex});
     };
   });
   if(mode==='drift') document.body.classList.add('drift');
@@ -554,21 +575,38 @@ function start(T) {
     }
   }
 
+  // 車種ごとの車体断面・キャビン比率から3D形状を生成する。
+  const silhouettes={
+    rally:{nose:.05,tail:.035,taper:.08,back:.07,roof:.37,cabinZ:-.08,roofWidth:.20,radius:.39},
+    coupe:{nose:.18,tail:.095,taper:.16,back:.10,roof:.45,cabinZ:-.08,roofWidth:.38,radius:.38},
+    compact:{nose:.11,tail:.015,taper:.11,back:.035,roof:.55,cabinZ:-.06,roofWidth:.12,radius:.35},
+    muscle:{nose:.035,tail:.035,taper:.035,back:.025,roof:.35,cabinZ:-.12,roofWidth:.19,radius:.42},
+    truck:{nose:.04,tail:0,taper:.025,back:0,roof:.33,cabinZ:.12,roofWidth:.12,radius:.45},
+    wedge:{nose:.35,tail:.11,taper:.23,back:.035,roof:.39,cabinZ:-.075,roofWidth:.30,radius:.37},
+    buggy:{nose:.17,tail:.15,taper:.28,back:.16,roof:.30,cabinZ:-.07,roofWidth:.23,radius:.46},
+    touring:{nose:.09,tail:.055,taper:.07,back:.035,roof:.55,cabinZ:-.055,roofWidth:.15,radius:.39}
+  };
   const staticCarMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.81});
+  const playerTire=mat(0x121313), lampRed=mat(0xe52b29), chassis=mat(0x34383b);
   function batchCpuBody(model) {
     const parts=[...model.children];
     const size=parts.reduce((sum,part)=>sum+(part.geometry.index?.count??part.geometry.attributes.position.count),0);
     const position=new T.Float32BufferAttribute(new Float32Array(size*3),3);
     const normal=new T.Float32BufferAttribute(new Float32Array(size*3),3);
     const colors=new T.Float32BufferAttribute(new Float32Array(size*3),3);
+    const point=vec3(), direction=vec3(), normalMatrix=new T.Matrix3();
     let offset=0;
     for(const part of parts) {
+      part.updateMatrix();
+      normalMatrix.getNormalMatrix(part.matrix);
       const geo=part.geometry, p=geo.attributes.position, n=geo.attributes.normal, c=part.material.color;
       const length=geo.index?.count??p.count;
       for(let j=0;j<length;j++) {
         const i=geo.index?geo.index.getX(j):j;
-        position.setXYZ(offset,p.getX(i)+part.position.x,p.getY(i)+part.position.y,p.getZ(i)+part.position.z);
-        normal.setXYZ(offset,n.getX(i),n.getY(i),n.getZ(i));
+        point.fromBufferAttribute(p,i).applyMatrix4(part.matrix);
+        direction.fromBufferAttribute(n,i).applyNormalMatrix(normalMatrix);
+        position.setXYZ(offset,point.x,point.y,point.z);
+        normal.setXYZ(offset,direction.x,direction.y,direction.z);
         colors.setXYZ(offset++,c.r,c.g,c.b);
       }
       model.remove(part);
@@ -579,45 +617,104 @@ function start(T) {
     geometry.setAttribute('color',colors);
     mesh(geometry,staticCarMaterial,model);
   }
-  // 共通の車体。プレイヤー車とCPU車は同じ衝突形状を使う。
-  function makeCar(modelSpec,paintColor,accentColor,detailed) {
+  function makeCar(type,paintColor,accentColor,detailed) {
+    const modelSpec=cars[type], look=silhouettes[type];
     const model=new T.Group();scene.add(model);
     const {w,l,h,cabin}=modelSpec;
     const color=mat(paintColor), accentMaterial=mat(accentColor), glass=mat(0x203946);
-    const bodyY=.36+h/2;
+    const bodyY=.36+h/2, radius=.115;
     const geo=new T.BoxGeometry(w,h,l,...(detailed?[24,11,42]:[5,3,9]));
-    const pos=geo.attributes.position, radius=.115;
-    const core=vec3(), p=vec3();
+    const pos=geo.attributes.position, core=vec3(), p=vec3();
+    function shape(p) {
+      const z=p.z*2/l, front=Math.max(0,z)**1.7, rear=Math.max(0,-z)**1.8;
+      p.x*=1-look.taper*front-look.back*rear;
+      p.y-=(look.nose*front+look.tail*rear)*clamp((p.y-.36)/h,0,1);
+      return p;
+    }
     for(let i=0;i<pos.count;i++) {
       p.fromBufferAttribute(pos,i);
       core.set(clamp(p.x,-w/2+radius,w/2-radius),clamp(p.y,-h/2+radius,h/2-radius),
         clamp(p.z,-l/2+radius,l/2-radius));
       p.sub(core).setLength(radius).add(core);
-      pos.setXYZ(i,p.x,p.y+bodyY,p.z);
+      p.y+=bodyY;shape(p);
+      pos.setXYZ(i,p.x,p.y,p.z);
     }
     geo.computeVertexNormals();geo.computeBoundingSphere();geo.boundingSphere.radius+=cfg.maxDent;
     const shellMaterial=detailed?new T.MeshStandardMaterial({vertexColors:true,roughness:.46,metalness:.21}):color;
     mesh(geo,shellMaterial,model);
-    const roofLength=l*(modelSpec===cars.truck?.34:modelSpec===cars.touring?.58:.43);
-    const roofZ=l*(modelSpec===cars.truck?.10:-.07);
-    box(w*.75,cabin,roofLength,glass,model,0,.36+h+cabin*.43,roofZ);
-    box(w*.76,.11,roofLength*.91,color,model,0,.36+h+cabin*.94,roofZ);
-    box(w*.19,.115,roofLength*.91,accentMaterial,model,0,.36+h+cabin*.94,roofZ,false);
-    if(!detailed) box(w*.19,.025,l*.97,accentMaterial,model,0,.366+h,0,false);
-    if(modelSpec===cars.truck) {
-      for(const x of [-1,1]) box(.14,.23,l*.31,color,model,x*w*.44,.36+h,l*-.325);
+    const cabinWidth=w*(type==='buggy'?.61:.76), cabinLength=l*look.roof;
+    const cabinZ=l*look.cabinZ, roofY=.36+h+cabin*.92;
+    const glazing=new T.BoxGeometry(cabinWidth,cabin,cabinLength,1,2,1);
+    const glassPos=glazing.attributes.position;
+    for(let i=0;i<glassPos.count;i++) {
+      p.fromBufferAttribute(glassPos,i);
+      const upper=p.y/cabin+.5;
+      p.x*=1-upper*look.roofWidth;
+      p.z*=1-upper*(type==='truck'||type==='compact'?.14:.37);
+      p.z-=upper*cabinLength*.08;
+      glassPos.setXYZ(i,p.x,p.y,p.z);
     }
-    if(modelSpec===cars.wedge||modelSpec===cars.coupe) {
-      for(const x of [-1,1]) box(.09,.19,.13,dark,model,x*w*.3,.43+h,-l*.431);
-      box(w*.91,.09,.37,color,model,0,.54+h,-l*.43);
+    glazing.computeVertexNormals();
+    mesh(glazing,glass,model,0,roofY-cabin*.45,cabinZ);
+    const topWidth=cabinWidth*(1-look.roofWidth), roofLength=cabinLength*(type==='truck'||type==='compact'?.86:.63);
+    const coverZ=cabinZ-cabinLength*.08;
+    box(topWidth,.095,roofLength,color,model,0,roofY+cabin*.05,coverZ);
+    box(w*.15,.098,roofLength*.96,accentMaterial,model,0,roofY+cabin*.05,coverZ,false);
+
+    function bar(a,b,thickness,material) {
+      const delta=b.clone().sub(a), mid=a.clone().add(b).multiplyScalar(.5);
+      const rod=cylinder(thickness,thickness,delta.length(),material,model,mid.x,mid.y,mid.z,7);
+      rod.quaternion.setFromUnitVectors(vec3(0,1,0),delta.normalize());
     }
-    if(modelSpec===cars.buggy) {
-      for(const x of [-1,1]) box(.08,cabin,.08,dark,model,x*w*.43,.37+h+cabin*.48,roofZ);
-      box(w*.92,.09,.1,accentMaterial,model,0,.36+h+cabin,roofZ);
+    function wing(width,height) {
+      for(const x of [-1,1]) box(.1,height,.14,chassis,model,x*width*.34,.36+h+height*.36,-l*.405);
+      box(width,.085,.34,accentMaterial,model,0,.36+h+height*.80,-l*.405);
     }
+    switch(type) {
+      case 'rally':
+        box(w*.38,.085,l*.16,chassis,model,0,.39+h,l*.28);
+        for(const x of [-.54,-.18,.18,.54]) box(.18,.115,.13,white,model,x,roofY+.1,coverZ+roofLength*.41);
+        break;
+      case 'coupe':
+        wing(w*.69,.22);
+        for(const x of [-1,1]) box(.065,.18,l*.22,chassis,model,x*w*.455,bodyY,-l*.22);
+        break;
+      case 'compact':
+        box(w*.52,.12,.09,chassis,model,0,.43+h*.31,l*.49);
+        box(w*.60,.075,.19,accentMaterial,model,0,roofY-.06,coverZ-roofLength*.48);
+        break;
+      case 'muscle':
+        box(w*.48,.19,l*.26,chassis,model,0,.44+h,l*.265);
+        box(w*.39,.055,l*.24,accentMaterial,model,0,.55+h,l*.265);
+        break;
+      case 'truck':
+        box(w*.78,.055,l*.32,chassis,model,0,.39+h,-l*.32);
+        for(const x of [-1,1]) box(.15,.20,l*.34,color,model,x*w*.44,.42+h,-l*.32);
+        box(w*.90,.17,.16,color,model,0,.43+h,-l*.476);
+        break;
+      case 'wedge':
+        wing(w*.95,.36);
+        for(const x of [-1,1]) box(w*.23,.095,l*.23,chassis,model,x*w*.30,.40+h,-l*.264);
+        break;
+      case 'buggy':
+        for(const x of [-1,1]) {
+          const top=vec3(x*topWidth*.55,roofY+.1,cabinZ);
+          bar(vec3(x*w*.40,.36+h,l*.27),top,.055,accentMaterial);
+          bar(vec3(x*w*.40,.36+h,-l*.34),top,.055,accentMaterial);
+        }
+        bar(vec3(-topWidth*.55,roofY+.1,cabinZ),vec3(topWidth*.55,roofY+.1,cabinZ),.055,accentMaterial);
+        box(w*.74,.085,.23,chassis,model,0,.46,l*.46);
+        break;
+      case 'touring':
+        for(const x of [-1,1]) box(.065,.10,roofLength*.92,chassis,model,x*topWidth*.40,roofY+.10,coverZ);
+        box(w*.6,.07,.075,lampRed,model,0,.40+h,l*-.495);
+        break;
+    }
+
     const anchors=[];
     function trim(w,h,d,material,x,y,z) {
-      const part=box(w,h,d,material,model,x,y,z);
+      shape(p.set(x,y,z));
+      const part=box(w,h,d,detailed?material.clone():material,model,p.x,p.y,p.z);
       if(!detailed) return;
       const home=part.position.clone();
       let closest=0, best=Infinity;
@@ -628,31 +725,33 @@ function start(T) {
       anchors.push({part,home,index:closest});
     }
     for(const side of [-1,1]) {
-      for(const x of [-.32,.32]) trim(w*.22,.125,.065,
-        (side>0?white:mat(0xec3634)).clone(),x*w,bodyY+h*.21,side*l*.499);
-      for(const x of [-.26,.26]) trim(w*.51,.13,.095,dark.clone(),x*w,.48,side*l*.501);
-      for(const z of [-.22,0,.22])
-        trim(.045,.09,l*.2,accentMaterial.clone(),side*w*.499,.36+h*.52,z*l);
+      for(const x of [-.32,.32]) trim(w*(type==='wedge'?.28:.21),type==='muscle'?.17:.105,.065,
+        side>0?white:lampRed,x*w,bodyY+h*.20,side*l*.499);
+      for(const x of [-.23,.23]) trim(w*.43,.13,.09,chassis,x*w,.48,side*l*.501);
+      for(const z of [-.22,0,.22]) trim(.045,.062,l*.17,accentMaterial,side*w*.499,.36+h*.54,z*l);
     }
     if(!detailed) batchCpuBody(model);
-    const wheelset=[];
-    const tireGeo=new T.CylinderGeometry(.39,.39,.31,detailed?16:10);
-    const rimGeo=new T.CylinderGeometry(.21,.21,.32,detailed?12:8);
+    const wheelset=[], tireRadius=look.radius;
+    const tireMaterial=detailed?playerTire:color, rimMaterial=type==='buggy'?accentMaterial:white;
+    const tireGeo=new T.CylinderGeometry(tireRadius,tireRadius,type==='buggy'?.36:.31,detailed?18:10);
+    const rimGeo=new T.CylinderGeometry(tireRadius*.52,tireRadius*.52,type==='buggy'?.37:.32,detailed?14:8);
     for(const x of [-.47,.47]) for(const z of [-.31,.31]) {
-      const hub=new T.Group();hub.position.set(x*w,.39,z*l);model.add(hub);
-      const tire=mesh(tireGeo,dark,hub), rim=mesh(rimGeo,white,hub);
+      const hub=new T.Group();hub.position.set(x*w,tireRadius,z*l);model.add(hub);
+      const tire=mesh(tireGeo,tireMaterial,hub), rim=mesh(rimGeo,rimMaterial,hub);
       tire.rotation.z=rim.rotation.z=Math.PI/2;
       wheelset.push({hub,tire,rim,front:z>0});
     }
-    const r=w*.49;
-    const b=body(model,modelSpec.mass,modelSpec.mass*(w*w+l*l)/12,r,[-l/2+r,0,l/2-r]);
-    return Object.assign(b,{spec:modelSpec,geo,wheels:wheelset,anchors,spin:0,steering:0});
+    const r=w*.49, b=body(model,modelSpec.mass,modelSpec.mass*(w*w+l*l)/12,r,[-l/2+r,0,l/2-r]);
+    const rearTracks=[{side:-1},{side:1}];
+    return Object.assign(b,{spec:modelSpec,geo,wheels:wheelset,anchors,tireRadius,rearTracks,
+      markColor:new T.Color(detailed?0x080808:paintColor),spin:0,steering:0});
   }
   function body(model,mass,inertia,r,offsets) {
     return {model,p:V(),v:V(),angle:0,w:0,im:1/mass,ii:1/inertia,r,offsets,reach:r+Math.max(...offsets)};
   }
-  const car=makeCar(spec,paintHex,accentHex,true);
+  const car=makeCar(carId,paintHex,accentHex,true);
   const shell=car.geo, verts=shell.attributes.position, original=verts.array.slice();
+  const originalNormals=shell.attributes.normal.array.slice();
   const colors=new T.Float32BufferAttribute(new Float32Array(original.length),3);
   const scars=new Float32Array(verts.count);
   shell.setAttribute('color',colors);
@@ -663,7 +762,7 @@ function start(T) {
   const cpuCars=['compact','coupe','rally','touring','muscle','wedge','truck','buggy'];
   const laneOffsets=[-5.5,4.7,0,-3,3,-8,8,1.4,-1.6,-6.8,6.4,2.5];
   const rivals=Array.from({length:racing?cpuCount:0},(_,i)=>{
-    const opponent=makeCar(cars[cpuCars[i%cpuCars.length]],cpuColors[i],'#e6ece8',false);
+    const opponent=makeCar(cpuCars[i%cpuCars.length],cpuColors[i],'#e6ece8',false);
     return Object.assign(opponent,{lane:laneOffsets[i],pace:.91+((i*7)%10)*.01});
   });
   const drivers=[car,...rivals];
@@ -686,7 +785,7 @@ function start(T) {
     for(let i=0;i<verts.count;i++) {
       const j=i*3;
       const depth=Math.hypot(verts.getX(i)-original[j],verts.getY(i)-original[j+1],verts.getZ(i)-original[j+2]);
-      const base=Math.abs(original[j])<spec.w*.105&&original[j+1]>.35+spec.h?stripe:paint;
+      const base=Math.abs(original[j])<spec.w*.105&&originalNormals[j+1]>.48?stripe:paint;
       const abrasion=clamp(scars[i]+depth*.9,0,1);
       color.copy(base).lerp(metal,abrasion*.93).multiplyScalar(1-depth*.45);
       colors.setXYZ(i,color.r,color.g,color.b);
@@ -858,7 +957,7 @@ function start(T) {
   el('view').onclick=changeView;el('repair').onclick=reset;
 
   // タイヤの接地点をつないだ帯を使い、走行中に描画オブジェクトを増やさない。
-  const skidLimit=2400;
+  const skidLimit=4000;
   const skidGeo=new T.BufferGeometry();
   const skidPositions=new T.BufferAttribute(new Float32Array(skidLimit*18),3).setUsage(T.DynamicDrawUsage);
   const skidColors=new T.BufferAttribute(new Float32Array(skidLimit*24),4).setUsage(T.DynamicDrawUsage);
@@ -870,9 +969,8 @@ function start(T) {
   }));
   skidMesh.frustumCulled=false;
   scene.add(skidMesh);
-  const rearTracks=[{side:-1},{side:1}];
-  let skidCursor=0, skidCount=0, skidDirty=false;
-  function addSkid(previous,current,strength) {
+  let skidCursor=0, skidCount=0, pendingSkids=0;
+  function addSkid(previous,current,strength,color) {
     const dx=current.x-previous.x, dz=current.y-previous.y;
     const width=.13/Math.hypot(dx,dz), sx=-dz*width, sz=dx*width;
     const slot=skidCursor*6, opacity=.43+.43*strength;
@@ -882,25 +980,27 @@ function start(T) {
     skidPositions.setXYZ(slot+3,previous.x-sx,.024,previous.y-sz);
     skidPositions.setXYZ(slot+4,current.x-sx,.024,current.y-sz);
     skidPositions.setXYZ(slot+5,current.x+sx,.024,current.y+sz);
-    for(let i=0;i<6;i++) skidColors.setXYZW(slot+i,.008,.007,.008,opacity);
+    for(let i=0;i<6;i++) skidColors.setXYZW(slot+i,color.r,color.g,color.b,opacity);
     skidCursor=(skidCursor+1)%skidLimit;skidCount=Math.min(skidLimit,skidCount+1);
-    skidDirty=true;
+    pendingSkids=Math.min(skidLimit,pendingSkids+1);
   }
-  function markDrift() {
-    const f=fwd(car), lateral=Math.abs(cross(f,car.v)), forward=car.v.dot(f);
-    const center=frames[car.guide], lane=Math.abs(car.p.clone().sub(center.p).dot(center.r));
-    if(forward<5||lateral<2.15||lateral<forward*.115||lane>half-car.r) {
-      for(const tire of rearTracks) tire.point=null;
+  function markDrift(b) {
+    const f=fwd(b), forward=b.v.dot(f), player=b===car;
+    const slip=Math.abs(cross(f,b.v)-(player?0:b.w*b.spec.l*.31));
+    const minimum=player?2.15:1.25;
+    const center=frames[b.guide], lane=Math.abs(b.p.clone().sub(center.p).dot(center.r));
+    if(forward<5||slip<minimum||slip<forward*(player?.115:.054)||lane>half-b.r) {
+      for(const tire of b.rearTracks) tire.point=null;
       return;
     }
-    const strength=clamp((lateral-2.15)/5,0,1);
-    const rear=car.p.clone().addScaledVector(f,-spec.l*.31), right=V(f.y,-f.x);
-    for(const tire of rearTracks) {
-      const contact=rear.clone().addScaledVector(right,tire.side*spec.w*.47);
+    const strength=clamp((slip-minimum)/(player?5:2.9),0,1);
+    const rear=b.p.clone().addScaledVector(f,-b.spec.l*.31), right=V(f.y,-f.x);
+    for(const tire of b.rearTracks) {
+      const contact=rear.clone().addScaledVector(right,tire.side*b.spec.w*.47);
       if(tire.point) {
         const distance=tire.point.distanceToSquared(contact);
-        if(distance<.075) continue;
-        if(distance<4) addSkid(tire.point,contact,strength);
+        if(distance<(player?.075:.36)) continue;
+        if(distance<4) addSkid(tire.point,contact,strength,b.markColor);
       }
       tire.point=contact;
     }
@@ -928,8 +1028,8 @@ function start(T) {
   function reset() {
     clearInput();damage=shake=smokeClock=0;
     signal('');goClock=0;
-    skidCursor=skidCount=0;skidGeo.setDrawRange(0,0);
-    for(const tire of rearTracks) tire.point=null;
+    skidCursor=skidCount=pendingSkids=0;skidGeo.setDrawRange(0,0);
+    for(const b of drivers) for(const tire of b.rearTracks) tire.point=null;
     phase='ready';countdown=racing?3:0;raceTime=finishedCount=toast=0;cameraReady=false;
     for(const [i,b] of drivers.entries()) {
       const slot=i===0?playerSlot:i<=playerSlot?i-1:i;
@@ -1009,10 +1109,11 @@ function start(T) {
     let forward=b.v.dot(f), lateral=b.v.dot(r);
     const player=b===car;
     const damageLevel=player?damage:0;
-    const drifting=player&&mode==='drift', grip=baseGrip*b.spec.grip*(slide?.19:drifting?.56:1);
-    const limit=b.spec.speed*pace*(player?cfg.playerSpeed:1)*(1-.52*damageLevel);
+    const drifting=player&&mode==='drift';
+    const grip=baseGrip*b.spec.grip*(player?(slide?.19:drifting?.56:1):difficulty.grip);
+    const limit=b.spec.speed*pace*(player?cfg.playerSpeed:difficulty.pace)*(1-.52*damageLevel);
     if(throttle>0) forward+=(forward<-.5?cfg.brake:
-      b.spec.power*(player?cfg.playerAcceleration:1)*(1-.56*damageLevel)*clamp(1-(forward/limit)**4,0,1))*throttle*dt;
+      b.spec.power*(player?cfg.playerAcceleration:difficulty.power)*(1-.56*damageLevel)*clamp(1-(forward/limit)**4,0,1))*throttle*dt;
     if(braking>0) forward=Math.max(-cfg.reverseSpeed,forward-(forward>.15?cfg.brake:6)*braking*dt);
     if(slide&&forward>0) forward*=Math.exp(-.72*dt);
     forward*=Math.exp(-(.11+.12*damageLevel)*dt);lateral*=Math.exp(-grip*dt);
@@ -1021,7 +1122,7 @@ function start(T) {
     const turn=steering*cfg.steer*(slide?1.35:drifting?1.13:1)*clamp(forward/6,-.65,1)/
       (1+Math.abs(forward)*.031);
     b.w+=(turn-b.w)*(1-Math.exp(-(slide?6:4.8)*dt));
-    b.steering=steering;b.spin+=forward*dt/.39;
+    b.steering=steering;b.spin+=forward*dt/b.tireRadius;
   }
   function recoverCpu(b) {
     // 接触で動けなくなったCPUは、通過済みのチェックポイント付近から復帰する。
@@ -1034,6 +1135,7 @@ function start(T) {
       b.p.copy(position);b.v.copy(frame.f).multiplyScalar(7);
       b.angle=Math.atan2(frame.f.y,frame.f.x);b.w=0;
       b.guide=index;b.gateClock=b.stalled=0;
+      for(const tire of b.rearTracks) tire.point=null;
       return true;
     }
     return false;
@@ -1044,13 +1146,16 @@ function start(T) {
       if(b.gateClock>16&&recoverCpu(b)) return true;
     }
     const i=b.guide, f=fwd(b), speed=b.v.dot(f);
-    const look=Math.floor(clamp(4+Math.max(0,speed)*.15,4,12));
+    const look=Math.floor(clamp(4+Math.max(0,speed)*.16,4,13));
     const frame=frames[(i+look)%N], future=frames[(i+look+7)%N];
-    const corner=Math.acos(clamp(frames[i].f.dot(future.f),-1,1));
-    const lane=b.lane*(1-.48*clamp(corner,0,1));
+    const current=frames[i], laneOffset=b.p.clone().sub(current.p).dot(current.r);
+    const bend=Math.acos(clamp(current.f.dot(future.f),-1,1));
+    const corner=clamp((bend-.16)/.65,0,1);
+    const lane=b.lane*(1-.64*corner);
     const waypoint=edge(frame,lane).sub(b.p);
     const angle=Math.atan2(cross(f,waypoint),f.dot(waypoint));
-    const aimSpeed=(corner>.67?20:corner>.40?24:32)*b.pace;
+    const edgePenalty=clamp((Math.abs(laneOffset)-half*.71)*2.3,0,10);
+    const aimSpeed=T.MathUtils.lerp(difficulty.straight,difficulty.corner,corner)*b.pace;
     b.stalled=speed<2&&Math.abs(angle)>1.21?b.stalled+dt:Math.max(0,b.stalled-dt*2);
     // CPU が押し出された場合はハンドルを切ったまま後退して進路を取り直す。
     if(b.stalled>.7&&b.stalled<1.85) {
@@ -1058,8 +1163,8 @@ function start(T) {
       return;
     }
     if(b.stalled>=1.85) b.stalled=0;
-    const brake=speed>Math.max(11,aimSpeed-Math.abs(angle)*3);
-    drive(b,dt,clamp(angle*2.4,-1,1),brake?0:1,brake?.62:0,false,1.05*b.pace);
+    const brake=speed>Math.max(10,aimSpeed-Math.abs(angle)*5-edgePenalty);
+    drive(b,dt,clamp(angle*2.65,-1,1),brake?0:1,brake?.72:0,false,1.05*b.pace);
   }
   function step(dt) {
     if(garage.open) return;
@@ -1093,7 +1198,7 @@ function start(T) {
       checkGate(b,previous[i],dt);
       guideIndex(b);raceProgress(b);
     }
-    if(mode==='drift') markDrift();
+    if(mode==='drift') for(const b of drivers) markDrift(b);
     smokeClock-=dt;
     if(damage>=cfg.smokeAt&&smokeClock<=0) {
       const f=fwd(car);
@@ -1133,10 +1238,17 @@ function start(T) {
     camera.updateProjectionMatrix();
     sun.target.position.set(car.p.x,0,car.p.y);
     sun.position.set(car.p.x-45,73,car.p.y-31);
-    if(skidDirty) {
+    if(pendingSkids) {
+      const start=(skidCursor-pendingSkids+skidLimit)%skidLimit;
+      const first=Math.min(pendingSkids,skidLimit-start), second=pendingSkids-first;
+      for(const attribute of [skidPositions,skidColors]) {
+        const stride=6*attribute.itemSize;
+        attribute.addUpdateRange(start*stride,first*stride);
+        if(second) attribute.addUpdateRange(0,second*stride);
+        attribute.needsUpdate=true;
+      }
       skidGeo.setDrawRange(0,skidCount*6);
-      skidPositions.needsUpdate=skidColors.needsUpdate=true;
-      skidDirty=false;
+      pendingSkids=0;
     }
     effects(dt);
     const aheadCount=rivals.filter(b=>b.finish||b.score>car.score).length;
