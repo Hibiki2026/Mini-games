@@ -1,5 +1,5 @@
 import { Vector2 } from '../deep-clean/vendor/three.module.js';
-import { beltMesh } from './yard.js';
+import { beltMesh } from './yard.js?v=2';
 
 const limit = 75;
 const maxRoutes = 48;

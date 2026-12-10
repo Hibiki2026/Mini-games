@@ -1,6 +1,6 @@
 import * as T from '../deep-clean/vendor/three.module.js';
-import { makeYard, laneMark, makeTruck, makeBox, block, sign } from './yard.js';
-import { beltNetwork } from './belts.js';
+import { makeYard, laneMark, makeTruck, makeBox, block, sign } from './yard.js?v=2';
+import { beltNetwork } from './belts.js?v=2';
 
 const el=id=>document.getElementById(id);
 const canvas=el('yard');
