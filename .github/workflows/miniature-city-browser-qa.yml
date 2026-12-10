@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: f02e9d6d246d917f0f2a8e2d85e667396fcb30d1
+          ref: efee7e610f3a3c953b7db1e60a44b4454ad7e9f9
       - name: Install pinned browser test dependencies
         run: npm install --no-save --ignore-scripts playwright-core@1.51.1 three@0.160.0
       - name: Exercise the actual WebGL game in Chrome
@@ -26,6 +26,9 @@ jobs:
             view(x,z,d=20){Object.assign(pose,{x,z,d,a:0,p:1.25});cameraFrame(0,true)},
             state(){return {cells:[...cells.values()],roads:freeRoads,stops:S.transit.stops,liveStops:[...busStopsLive.entries()].map(([id,v])=>({id,node:v.node,x:v.x,z:v.z,nx:v.nx,nz:v.nz,side:v.side,sides:v.sides})),busLines:S.transit.busLines,buses:busVehicles.length,connected:[...stats.connected],signals:roadSignals.length,schoolGroups:[...getSchoolLayouts().values()].map(g=>g.ids.size),grid:stroke?.path?.length||0,money:S.money}},
             school(x,z){const c=cells.get(key(x,z)),g=getSchoolLayouts().get(key(x,z));return c&&g?{role:g.roles.get(key(x,z)),n:g.ids.size,parts:model(c).map(p=>({c:p.c,x:p.x,y:p.y,z:p.z,w:p.sx,d:p.sz})),orientation:[g.dx,g.dz]}:null},
+            parkVisitors(){return movers.filter(a=>a.parkRoute).map(a=>({x:a.m.position.x,z:a.m.position.z,path:a.parkRoute.points.map(p=>({x:p.x,z:p.z})),index:a.visitIndex,t:a.visitT}))},
+            houses(){return [...cells.values()].filter(c=>c.t==='house').map(c=>({x:c.x,z:c.z,style:houseStyle(c),colors:[...new Set(model(c).map(p=>p.c))]}))},
+            stations(){return [...railStations].map(([id,p])=>({id,size:stationSize(id),spec:stationSpec(id),parts:stationLayout(p[0],p[1],stationSize(id))?.parts,live:railStopData.get(id)?.size,coverage:[...railAccess.values()].filter(v=>v.id===id).length}))},
             shelters(){return busStopVisual.children.map(g=>({x:g.position.x,z:g.position.z,yaw:g.rotation.y,parts:g.children.map(p=>({x:p.position.x,z:p.position.z,w:p.scale.x,d:p.scale.z}))}))}
           };`;
           const html=source.replace('raf=requestAnimationFrame(frame);\n</script>', 'raf=requestAnimationFrame(frame);\n'+hook+'\n</script>');
@@ -37,7 +40,7 @@ jobs:
             const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
             const page=await browser.newPage({viewport:{width:1280,height:900},deviceScaleFactor:1});
             const errors=[];page.on('pageerror',e=>{errors.push(String(e));console.log('PAGE ERROR',String(e))});
-            await page.addInitScript(()=>localStorage.setItem('workshop.miniature-city.v1',JSON.stringify({version:1,terrain:'flat',money:10000000,pop:0,xp:100000,time:600,weather:0,tick:0,claimed:[],zones:[],zoneAuto:true,freeRoads:[],roadAnchor:null,railTracks:[],railStations:[],railPassengers:0,railRevenue:0,crossingRules:[],cells:[],sound:false,savedAt:Date.now()})));
+            await page.addInitScript(()=>{if(!localStorage.getItem('workshop.miniature-city.v1'))localStorage.setItem('workshop.miniature-city.v1',JSON.stringify({version:1,terrain:'flat',money:10000000,pop:0,xp:100000,time:600,weather:0,tick:0,claimed:[],zones:[],zoneAuto:true,freeRoads:[],roadAnchor:null,railTracks:[],railStations:[],railPassengers:0,railRevenue:0,crossingRules:[],cells:[],sound:false,savedAt:Date.now()}))});
             await page.goto('http://127.0.0.1:'+server.address().port);
             await page.waitForFunction(()=>!!window.__cityQA,{timeout:30000});
             await page.locator('[data-speed="0"]').click();
@@ -47,28 +50,51 @@ jobs:
             const click=async(x,z)=>{const p=await at(x,z);await page.mouse.click(p.x,p.y);await page.waitForTimeout(180)};
             const drag=async(x,z,X,Z)=>{const a=await at(x,z),b=await at(X,Z);await page.mouse.move(a.x,a.y);await page.mouse.down();await page.mouse.move(b.x,b.y,{steps:18});await page.mouse.up();await page.waitForTimeout(220)};
             const state=()=>page.evaluate(()=>__cityQA.state());
-            await select('道路');await drag(-1,0,8,0);
-            assert.equal((await state()).roads.length,9,'mouse road draw');
-            await select('学校','#tools');await drag(1,1,4,2);
-            let s=await state();assert.equal(s.cells.filter(c=>c.t==='school').length,8);assert.ok(s.schoolGroups.every(n=>n===8),'joined schools');
-            assert.equal(s.connected.filter(k=>s.cells.find(c=>c.x+','+c.z===k)?.t==='school').length,2,'school counted once per group');
-            await select('バス停');await click(1,-.43);await click(6,-.43);
-            s=await state();assert.equal(s.liveStops.length,2,'two stops');assert.ok(s.liveStops.every(v=>Math.abs(v.nx)<.01&&Math.abs(v.nz)> .99),'curb orientation east-west');
-            const shelters=await page.evaluate(()=>__cityQA.shelters());assert.ok(shelters.every(v=>Math.abs(Math.abs(v.yaw)-Math.PI/2)<.01),'actual shelter mesh yaw');
-            await page.locator('#mobility-toggle').click();await page.locator('#new-bus-line').click();await click(1,-.43);await click(6,-.43);await page.locator('#line-save').click();
-            await page.waitForFunction(()=>__cityQA.state().buses>0,{timeout:10000});
-            s=await state();assert.equal(s.busLines.length,1);assert.ok(s.buses>0,'bus spawned');await page.locator('#mobility-close').click();
-            await select('撤去');await page.locator('#erase-target').selectOption('building');
-            await drag(1,1,2,2);await page.waitForFunction(()=>__cityQA.state().cells.filter(c=>c.t==='school').length===4);s=await state();assert.equal(s.cells.filter(c=>c.t==='school').length,4,'rectangle demolishes exactly one school');
-            await select('学校','#tools');await drag(1,1,2,2);assert.equal((await state()).cells.filter(c=>c.t==='school').length,8,'rebuild school');
-            await select('道路');await drag(8,0,8,7);await select('バス停');await click(7.57,3);
-            s=await state();assert.ok(s.liveStops.some(v=>Math.abs(v.nx)>.99&&Math.abs(v.nz)<.01),'north-south curb orientation');
+            await page.evaluate(()=>__cityQA.view(3,0,26));
+            await select('道路');await drag(-5,0,12,0);
+            assert.equal((await state()).roads.length,17,'road draw');
+            await select('公園','#tools');await drag(-2,1,1,3);
+            await page.waitForFunction(()=>__cityQA.parkVisitors().length>=3);
+            let visitors=await page.evaluate(()=>__cityQA.parkVisitors());
+            assert.ok(visitors.some(v=>v.path.some(p=>p.z>2.5)),'park interior destination');
+            await page.locator('[data-speed="4"]').click();
+            await page.waitForTimeout(3200);
+            let current=await page.evaluate(()=>__cityQA.parkVisitors());
+            assert.ok(current.some((v,i)=>Math.hypot(v.x-visitors[i].x,v.z-visitors[i].z)>.08),'actual park movement');
+            assert.ok(current.some(v=>v.z>.6&&v.z<3.5&&v.x>=-2.5&&v.x<=1.5),'visitor entered park');
+            await page.locator('[data-speed="0"]').click();
+            await select('一戸建て','#tools');await drag(3,1,7,3);
+            const houses=await page.evaluate(()=>__cityQA.houses());
+            assert.equal(houses.length,15,'bulk houses');
+            assert.ok(new Set(houses.map(v=>v.style)).size>=4,'different house variants');
+            assert.ok(new Set(houses.map(v=>v.colors.join(','))).size>=4,'different rendered colors');
+            await select('線路');await drag(-5,-4,12,-4);
+            await select('駅');
+            await page.locator('#station-size').selectOption('small');await click(-4,-4);
+            await page.locator('#station-size').selectOption('medium');await click(1,-4);
+            await page.locator('#station-size').selectOption('large');await click(8,-4);
+            await page.waitForFunction(()=>__cityQA.stations().length===3);
+            let stations=await page.evaluate(()=>__cityQA.stations());
+            assert.deepEqual(stations.map(v=>v.size),['small','medium','large']);
+            assert.deepEqual(stations.map(v=>v.parts.length),[1,3,5]);
+            assert.deepEqual(stations.map(v=>v.spec.radius),[6,8,10]);
+            assert.deepEqual(stations.map(v=>v.spec.waiting),[600,1200,2400]);
+            assert.ok(stations.every(v=>v.live===v.size),'station models rebuilt');
+            await page.locator('#saveBtn').click();await page.reload();await page.waitForFunction(()=>!!window.__cityQA);
+            await page.locator('[data-speed="0"]').click();
+            const afterHouses=await page.evaluate(()=>__cityQA.houses()),afterStations=await page.evaluate(()=>__cityQA.stations());
+            assert.deepEqual(afterHouses,houses,'persistent house appearance');
+            assert.deepEqual(afterStations.map(v=>v.size),stations.map(v=>v.size),'persistent station sizes');
+            await page.evaluate(()=>__cityQA.view(3,0,26));
+            await select('撤去');await page.locator('#erase-target').selectOption('rail');await click(10,-4);
+            await page.waitForFunction(()=>__cityQA.stations().length===2);
+            const s=await state();assert.ok((await page.evaluate(()=>__cityQA.stations())).every(v=>v.size!=='large'),'station footprint removal');
             await page.setViewportSize({width:1024,height:768});await page.waitForTimeout(250);
             const dims=await page.evaluate(()=>({w:document.documentElement.scrollWidth,h:document.querySelector('#view').clientHeight,canvas:document.querySelector('canvas').getBoundingClientRect().height}));
             assert.ok(dims.w<=1024&&dims.h>300&&dims.canvas>300,'iPad-size canvas layout');
             await page.locator('[data-speed="1"]').click();await page.waitForTimeout(1500);assert.equal(errors.length,0,'no runtime errors');
             await page.screenshot({path:'city-browser-qa.png'});
-            console.log('CITY_QA_PASS '+JSON.stringify({roads:s.roads.length,schoolTiles:8,stops:s.liveStops.length,busLines:s.busLines.length,schoolConnection:true,rectangleDemolition:true,curbOrientation:true,viewport:dims,errors}));
+            console.log('CITY_QA_PASS '+JSON.stringify({roads:s.roads.length,parkVisitors:visitors.length,parkMovement:true,houseCount:houses.length,houseVariants:new Set(houses.map(v=>v.style)).size,stationSizes:stations.map(v=>({size:v.size,tiles:v.parts.length,radius:v.spec.radius,capacity:v.spec.waiting})),reloadPreserved:true,stationRemoval:true,viewport:dims,errors}));
             await browser.close();server.close();
           })().catch(e=>{console.error(e);server.close();process.exit(1)});
           NODE
