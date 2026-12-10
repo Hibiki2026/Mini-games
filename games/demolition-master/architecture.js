@@ -903,9 +903,9 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
  let cityGrowthLevel=-1;
  function cityPlan(index){
   const n=Math.max(0,index-80);
-  const count=n<=11?4+Math.ceil(n*12/11):16+Math.floor((n-11)/10);
+  const count=index>=200?28+Math.floor((index-200)*16/29):n<=11?4+Math.ceil(n*12/11):16+Math.floor((n-11)/10);
   const cols=Math.ceil(Math.sqrt(count)),rows=Math.ceil(count/cols);
-  return {count,cols,rows,spacing:19+n*.045};
+  return {count,cols,rows,spacing:index>=200?25+(index-200)*.065:19+n*.045};
  }
  function cityDistrict(cfg){
   const plan=cityGrowthLevel>=80?cityPlan(cityGrowthLevel):{cols:cfg.cols,rows:cfg.rows,spacing:cfg.spacing||19,count:cfg.cols*cfg.rows};
@@ -942,6 +942,12 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
    else if(kind==='glass'){glassPavilion(x,z,10,6);path(x,z+5,10,2);}
    else if(kind==='lodge'){aFrame(x-3,z,5,6,c,accent);aFrame(x+3,z,5,6,c,0x6b8190);}
    else if(kind==='waterworks'){raisedWaterTower(x-3,z,1.6,7,accent);tank(x+3,z,1.8,4,c);}
+   else if(kind==='expressway'){bridge(x,z,18,6,0x718e9e,'arch');parking(x,z-7,15,3);path(x,z+6,16,2);}
+   else if(kind==='transit'){foldedStation(x,z-4,17,7);bridge(x,z+4,16,4,0x768d98,'arch');parking(x,z+8,15,2);}
+   else if(kind==='twintower'){skyBridgeTowers(x,z);}
+   else if(kind==='warehouse'){industrial(x,z,17,12,5,c,accent,'saw','LOGISTICS');cargoStack(x-5,z+8,[0x658b9b,0xb96a51,0xc9a461],2);}
+   else if(kind==='civic'){flatShell(x,z-1,16,10,4,3.6,c,accent,{parapet:true,core:true,facade:()=> 'wide',interior:'office'});path(x,z+7,16,3);}
+   else if(kind==='superblock'){apartment(x-5.5,z,9,11,6,c,accent);apartment(x+5.5,z,9,11,7,c,0x729a98);garden(x,z+8,18,2);}
    else if(kind==='yard'){cargoStack(x-2,z-2,[0xb86952,0x6494a9,0xd9b755],2);industrial(x,z+4,11,4,3,c,accent,'gable','DEPOT');}
    lamp(x-spacing*.38,z+spacing*.38);
    if(kind!=='park'&&kind!=='water')tree(x+spacing*.35,z+spacing*.34,.9);
@@ -1150,8 +1156,38 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
  entry("巨大複合首都・東部","20街区の市街地。道路網と巨大複合首都の施設を解体する。",()=>cityDistrict({"cols":5,"rows":4,"spacing":24,"plots":["museum","hotel","arena","market","office","school","apart","tower","station","air","yard","hotel","arena","market","factory","school","apart","tower","station","air"]})),
  entry("巨大複合首都・南部","20街区の市街地。道路網と巨大複合首都の施設を解体する。",()=>cityDistrict({"cols":5,"rows":4,"spacing":24,"plots":["market","factory","yard","school","apart","air","office","museum","hotel","arena","yard","school","apart","tower","station","museum","hotel","arena","market","factory"]})),
  entry("巨大複合首都・西部","20街区の市街地。道路網と巨大複合首都の施設を解体する。",()=>cityDistrict({"cols":5,"rows":4,"spacing":24,"plots":["school","apart","tower","station","air","arena","market","factory","yard","school","air","office","museum","hotel","arena","school","apart","tower","station","air"]})),
- entry("巨大複合首都・中央部","20街区の市街地。道路網と巨大複合首都の施設を解体する。",()=>cityDistrict({"cols":5,"rows":4,"spacing":24,"plots":["station","air","office","museum","hotel","school","apart","tower","station","air","market","factory","yard","school","apart","museum","hotel","arena","market","factory"]}))
+ entry("巨大複合首都・中央部","20街区の市街地。道路網と巨大複合首都の施設を解体する。",()=>cityDistrict({"cols":5,"rows":4,"spacing":24,"plots":["station","air","office","museum","hotel","school","apart","tower","station","air","market","factory","yard","school","apart","museum","hotel","arena","market","factory"]})),
+ entry("巨大住宅再開発・第一地区","28街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":6,"rows":5,"spacing":25,"plots":["home","superblock","school","shops","apart","park","garage","market","civic","station"]})),
+ entry("巨大住宅再開発・第二地区","28街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":6,"rows":5,"spacing":25.065,"plots":["shops","apart","park","garage","market","civic","station","home","superblock","school"]})),
+ entry("巨大住宅再開発・第三地区","29街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":6,"rows":5,"spacing":25.13,"plots":["garage","market","civic","station","home","superblock","school","shops","apart","park"]})),
+ entry("巨大住宅再開発・第四地区","29街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":6,"rows":5,"spacing":25.195,"plots":["station","home","superblock","school","shops","apart","park","garage","market","civic"]})),
+ entry("巨大住宅再開発・中央地区","30街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":6,"rows":5,"spacing":25.26,"plots":["school","shops","apart","park","garage","market","civic","station","home","superblock"]})),
+ entry("広域港湾物流都市・第一地区","30街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":6,"rows":5,"spacing":25.325,"plots":["water","warehouse","yard","factory","tank","expressway","light","shops","garage","station"]})),
+ entry("広域港湾物流都市・第二地区","31街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":6,"rows":6,"spacing":25.39,"plots":["factory","tank","expressway","light","shops","garage","station","water","warehouse","yard"]})),
+ entry("広域港湾物流都市・第三地区","31街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":6,"rows":6,"spacing":25.455,"plots":["light","shops","garage","station","water","warehouse","yard","factory","tank","expressway"]})),
+ entry("広域港湾物流都市・第四地区","32街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":6,"rows":6,"spacing":25.52,"plots":["station","water","warehouse","yard","factory","tank","expressway","light","shops","garage"]})),
+ entry("広域港湾物流都市・中央地区","32街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":6,"rows":6,"spacing":25.585,"plots":["yard","factory","tank","expressway","light","shops","garage","station","water","warehouse"]})),
+ entry("高架交通メガシティ・第一地区","33街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":6,"rows":6,"spacing":25.65,"plots":["expressway","transit","garage","station","office","warehouse","plaza","apart","shops","civic"]})),
+ entry("高架交通メガシティ・第二地区","34街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":6,"rows":6,"spacing":25.715,"plots":["station","office","warehouse","plaza","apart","shops","civic","expressway","transit","garage"]})),
+ entry("高架交通メガシティ・第三地区","34街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":6,"rows":6,"spacing":25.78,"plots":["plaza","apart","shops","civic","expressway","transit","garage","station","office","warehouse"]})),
+ entry("高架交通メガシティ・第四地区","35街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":6,"rows":6,"spacing":25.845,"plots":["civic","expressway","transit","garage","station","office","warehouse","plaza","apart","shops"]})),
+ entry("高架交通メガシティ・中央地区","35街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":6,"rows":6,"spacing":25.91,"plots":["garage","station","office","warehouse","plaza","apart","shops","civic","expressway","transit"]})),
+ entry("超高層都心・第一地区","36街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":6,"rows":6,"spacing":25.975,"plots":["tower","office","twintower","hotel","civic","transit","plaza","garage","shops","apart"]})),
+ entry("超高層都心・第二地区","36街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":6,"rows":6,"spacing":26.04,"plots":["hotel","civic","transit","plaza","garage","shops","apart","tower","office","twintower"]})),
+ entry("超高層都心・第三地区","37街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":7,"rows":6,"spacing":26.105,"plots":["plaza","garage","shops","apart","tower","office","twintower","hotel","civic","transit"]})),
+ entry("超高層都心・第四地区","37街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":7,"rows":6,"spacing":26.17,"plots":["apart","tower","office","twintower","hotel","civic","transit","plaza","garage","shops"]})),
+ entry("超高層都心・中央地区","38街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":7,"rows":6,"spacing":26.235,"plots":["twintower","hotel","civic","transit","plaza","garage","shops","apart","tower","office"]})),
+ entry("湾岸国際都市・第一地区","39街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":7,"rows":6,"spacing":26.3,"plots":["water","hotel","light","tower","transit","warehouse","arena","market","office","park"]})),
+ entry("湾岸国際都市・第二地区","39街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":7,"rows":6,"spacing":26.365,"plots":["tower","transit","warehouse","arena","market","office","park","water","hotel","light"]})),
+ entry("湾岸国際都市・第三地区","40街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":7,"rows":6,"spacing":26.43,"plots":["arena","market","office","park","water","hotel","light","tower","transit","warehouse"]})),
+ entry("湾岸国際都市・第四地区","40街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":7,"rows":6,"spacing":26.495,"plots":["park","water","hotel","light","tower","transit","warehouse","arena","market","office"]})),
+ entry("湾岸国際都市・中央地区","41街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":7,"rows":6,"spacing":26.56,"plots":["light","tower","transit","warehouse","arena","market","office","park","water","hotel"]})),
+ entry("超巨大複合首都・第一地区","41街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":7,"rows":6,"spacing":26.625,"plots":["twintower","expressway","superblock","transit","civic","warehouse","hotel","tower","school","water","market","arena","office","park"]})),
+ entry("超巨大複合首都・第二地区","42街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":7,"rows":6,"spacing":26.69,"plots":["transit","civic","warehouse","hotel","tower","school","water","market","arena","office","park","twintower","expressway","superblock"]})),
+ entry("超巨大複合首都・第三地区","42街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":7,"rows":6,"spacing":26.755,"plots":["hotel","tower","school","water","market","arena","office","park","twintower","expressway","superblock","transit","civic","warehouse"]})),
+ entry("超巨大複合首都・第四地区","43街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":7,"rows":7,"spacing":26.82,"plots":["water","market","arena","office","park","twintower","expressway","superblock","transit","civic","warehouse","hotel","tower","school"]})),
+ entry("超巨大複合首都・中央地区","44街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":7,"rows":7,"spacing":26.885,"plots":["office","park","twintower","expressway","superblock","transit","civic","warehouse","hotel","tower","school","water","market","arena"]}))
  ];
- function describe(index,progressiveCities=false){const st=stages[index];if(!st)return '';return progressiveCities&&index>=80?cityPlan(index).count+'街区の市街地。道路・施設・建物をまとめて解体する。':st.description;}
- return {stages,describe,build(index,progressiveCities=false,upgradeBasements=false){if(!Number.isInteger(index)||index<0||index>=stages.length)throw Error('Invalid curated stage');group=0;plotCount=0;decorMats=new Map();propJobs=[];excavation=null;basementUpgrade=upgradeBasements;basementPits=[];buildLevel=index;basementBudget=index<80?1:2+Math.floor((index-80)/40);cityGrowthLevel=progressiveCities?index:-1;detailBoost=expanded&&index<43;if(expanded&&index===0){complex(0,0,10.5,8.2,2,1,'home',0xf0dfbf,0xb54b36,{h:2.8,roof:'gable',mat:'wood',tex:'siding',basementKinds:['storage'],span:4.6});}else{stages[index].build();if(expanded)expandedAnnex(index)}for(const buildProp of propJobs)buildProp();propJobs=[];return {count:plotCount,name:stages[index].name,description:describe(index,progressiveCities),excavation:excavation&&basementUpgrade?{...excavation,pits:basementPits}:excavation};}};
+ function describe(index,progressiveCities=false){const st=stages[index];if(!st)return '';return (progressiveCities||index>=200)&&index>=80?cityPlan(index).count+'街区の市街地。道路・施設・建物をまとめて解体する。':st.description;}
+ return {stages,describe,build(index,progressiveCities=false,upgradeBasements=false){if(!Number.isInteger(index)||index<0||index>=stages.length)throw Error('Invalid curated stage');group=0;plotCount=0;decorMats=new Map();propJobs=[];excavation=null;basementUpgrade=upgradeBasements;basementPits=[];buildLevel=index;basementBudget=index<80?1:index>=200?5+Math.floor((index-200)/10):2+Math.floor((index-80)/40);cityGrowthLevel=progressiveCities||index>=200?index:-1;detailBoost=expanded&&index<43;if(expanded&&index===0){complex(0,0,10.5,8.2,2,1,'home',0xf0dfbf,0xb54b36,{h:2.8,roof:'gable',mat:'wood',tex:'siding',basementKinds:['storage'],span:4.6});}else{stages[index].build();if(expanded)expandedAnnex(index)}for(const buildProp of propJobs)buildProp();propJobs=[];return {count:plotCount,name:stages[index].name,description:describe(index,progressiveCities),excavation:excavation&&basementUpgrade?{...excavation,pits:basementPits}:excavation};}};
 }
