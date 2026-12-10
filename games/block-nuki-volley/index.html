@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#124a57">
 <title>ブロック抜きバレー</title>
-<link rel="stylesheet" href="volley.css">
+<link rel="stylesheet" href="volley.css?v=rules1">
 </head>
 <body>
 <main id="arena">
@@ -21,7 +21,7 @@
     <div id="cue" hidden aria-live="off"></div>
     <div id="feedback" hidden role="status"><small id="verdict"></small><b id="reason"></b></div>
   </section>
-  <div class="tools"><button id="sound" class="icon" aria-label="音を消す" aria-pressed="true"></button><button id="pause" class="icon" hidden aria-label="一時停止"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+  <div class="tools"><button id="rulesOpen" class="rules-button" aria-haspopup="dialog" aria-controls="rulesDialog" disabled>ルール</button><button id="sound" class="icon" aria-label="音を消す" aria-pressed="true"></button><button id="pause" class="icon" hidden aria-label="一時停止"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
   <section id="menu" class="panel landing">
     <span class="ball-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16"/><path d="M20 20c4-5 5-11 2-16m-2 16c-6-1-12 1-15 6m15-6c2 6 6 11 12 12M9 8c6-1 11 2 14 5M4 19c4-3 10-4 15-3m-7 18c1-7 5-11 8-14m12-11c0 6-2 11-6 15"/></svg></span>
     <h1>ブロック抜き<br><em>バレー</em></h1>
@@ -32,8 +32,23 @@
     <h2 id="dialogTitle"></h2><div id="summary" hidden></div>
     <div class="buttons"><button id="resume" class="primary"></button><button id="home" class="secondary">メニュー</button></div>
   </section>
+  <dialog id="rulesDialog" aria-labelledby="rulesTitle">
+    <header><h2 id="rulesTitle">ルールと操作</h2><form method="dialog"><button class="secondary" autofocus aria-label="ルールを閉じて戻る">閉じる</button></form></header>
+    <p class="goal">10本のトスで、相手から何点取れるか挑戦しよう。</p>
+    <h3>打ち方</h3>
+    <ol>
+      <li>味方がトスを上げたら、タイミングを合わせて<strong>タップでジャンプ</strong>。</li>
+      <li>手がボールに届く瞬間に、<strong>狙う方向へ払って離す</strong>。跳んだ指をそのまま使っても、一度離してから払ってもOK。</li>
+    </ol>
+    <div class="shots"><div><b>スマッシュ</b><span>速く払って、空いた奥へ。</span></div><div><b>フェイント</b><span>短くゆっくり払って、ブロックの裏へ。</span></div></div>
+    <p class="pc-note">PCはクリックで跳び、ドラッグして離す。</p>
+    <h3>得点と失点</h3>
+    <p><strong>相手コートの床に落とすと1点。</strong> 相手のブロックが最後に触れてコートの外に落ちても1点。これが「ブロックアウト」。</p>
+    <p>相手に拾われる、自陣に落ちる、直接アウト、空振りは失点。</p>
+    <p class="practice-note"><strong>練習</strong>では同じトスと守備を繰り返せる。左上の「↻」で守備を変更。</p>
+  </dialog>
   <p id="error" role="alert" hidden>3Dコートを開けませんでした。ページを再読み込みしてください。</p>
 </main>
-<script type="module" src="game.js?v=ready1"></script>
+<script type="module" src="game.js?v=rules1"></script>
 </body>
 </html>
