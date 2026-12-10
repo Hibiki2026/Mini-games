@@ -195,12 +195,12 @@ function playEntrance(id,stage,name,gentle=false){
 }
 window.miniArcadeEntrance={preloadEntrance,playEntrance};
 })();
-// The original opening art is retained for the five cards after Pacman.
+// The original opening art is retained for Pacman and the five cards after it.
 (function(){
 'use strict';
 const live=window.miniArcadeEntrance;
 if(!live)return;
-const originals=new Set(['floppy2048','floppy-bird','tetris','block-blast','2048']);
+const originals=new Set(['pacman','floppy2048','floppy-bird','tetris','block-blast','2048']);
 // Six short, self-contained opening scenes. The lobby owns timing and accessibility.
 const TAU = Math.PI * 2;
 const clamp = t => Math.max(0, Math.min(1,t));
