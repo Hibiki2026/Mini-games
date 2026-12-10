@@ -1961,7 +1961,7 @@ function finishStroke(){
  const {zone,tiles,build}=done,written=[];let count=0,blocked=0;
  for(const [k,{x,z}] of tiles){
   if(zone==='erase'){if(zones.delete(k))count++;zoneOrders.delete(k);continue}
-  if(cells.has(k)||roadOccupies(x,z)||railOccupies(x,z)||!terrainBuildable(x,z)){blocked++;continue}
+  if(cells.has(k)||stationOccupied(x,z)||roadOccupies(x,z)||railOccupies(x,z)||!terrainBuildable(x,z)){blocked++;continue}
   const prev=zones.get(k);
   if(prev?.[2]===zone&&(prev[3]||'')===build)continue;
   if(!prev&&zones.size>=CELL_CAP){blocked++;continue}
@@ -2237,7 +2237,7 @@ function reverseRailHead(a){const advance=(a.coaches.length-1)*.63,route=a.route
 function railFleetSize(route,circuit,requested){return circuit?Math.max(1,Math.min(requested,3,Math.floor(route.length/8))):1}
 function drawRailBuffer(x,z,dx,dz,h=0){const g=new T.Group();g.position.set(x,.04+h,z);g.rotation.y=Math.atan2(dx,dz);railVisual.add(g);railPart(g,0x777e82,0,.025,.18,.47,.065,.42);for(const side of [-1,1]){railPart(g,0xaebac1,side*.14,.10,.16,.031,.045,.35);railPart(g,0x46525a,side*.14,.16,.34,.065,.28,.095)}railPart(g,0x343d46,0,.26,.36,.38,.13,.10);for(let i=0;i<5;i++)railPart(g,i%2?0xf6eee2:0xda4b40,-.152+i*.076,.264,.415,.074,.09,.016);railPart(g,0xcc3d36,0,.36,.36,.075,.075,.05)}
 function drawWideStation(g,layout,size,roofCol){
- const wide=layout.width,L=layout.spec.tiles,large=wide===5,span=wide/2,side=large?1.49:.94,wing=large?1.73:.86,depth=L*.66;
+ const wide=layout.width,L=layout.spec.tiles,large=wide===5,span=wide/2,side=large?1.59:1.01,wing=large?1.50:.70,depth=L*.66;
  const p=(...v)=>railPart(g,...v);
  // Station forecourts on both sides, with clear open track through the middle.
  for(const sign of [-1,1]){
@@ -2245,8 +2245,12 @@ function drawWideStation(g,layout,size,roofCol){
   p(0xc4cfc6,x,.035,0,w,.07,L-.035);
   p(0xdcded6,x,.075,0,w-.045,.018,L-.16);
   // A continuous broad passenger platform next to the central track.
-  p(0xd9dedb,sign*.56,.105,0,.52,.16,layout.spec.length);
-  p(0x919eaa,sign*.79,.19,0,.024,.015,layout.spec.length-.1);
+  p(0xd9dedb,sign*.46,.105,0,.45,.16,layout.spec.length);
+  p(0xe9bd48,sign*.25,.19,0,.035,.015,layout.spec.length-.05);
+  p(0x919eaa,sign*.67,.19,0,.024,.015,layout.spec.length-.1);
+  for(let k=0;k<L*2;k++){const z=-layout.spec.length*.42+k*layout.spec.length*.84/(L*2-1);p(0x557585,sign*.59,.34,z,.043,.42,.043)}
+  p(roofCol,sign*.45,.56,0,.47,.065,layout.spec.length*.90);
+  for(let k=0;k<L;k++){const z=(k-(L-1)/2)*.86;p(0x967658,sign*.59,.235,z,.10,.055,.25);p(0x647985,sign*.59,.19,z,.045,.085,.19)}
   const buildingX=sign*side,bh=large?.79:.52;
   p(0xe2e7e3,buildingX,.10+bh/2,-L*.10,wing,bh,depth);
   p(0x648391,buildingX,bh+.13,-L*.10,wing+.09,.08,depth+.10);
@@ -2278,6 +2282,7 @@ function drawWideStation(g,layout,size,roofCol){
  p(0x769bad,0,.97,0,large?3.05:1.93,.24,large?1.03:.68);
  for(const end of [-1,1]){const z=end*(large?.525:.35);p(0xa9dce7,0,.98,z,large?2.93:1.83,.17,.018);for(let k=0;k<(large?9:5);k++){const x=(k-(large?4:2))*(large?.32:.32);p(0xe8ece8,x,.98,z+end*.012,.028,.22,.012)}}
  p(roofCol,0,1.15,0,large?3.19:2.04,.08,large?1.18:.81);
+ for(const end of [-1,1]){p(0x235c7c,0,.98,end*(large?.545:.37),large?.90:.65,.12,.026);for(let k=0;k<5;k++)p(0xf1f6f6,(k-2)*.10,.98,end*(large?.563:.388),.062,.049,.01)}
 }
 function rebuildRail(){
  migrateStationSites();
@@ -2300,14 +2305,14 @@ function rebuildRail(){
   const g=new T.Group(),terminal=n.length===1,h=railNodeHeight(id),nextH=railNodeHeight(key(x+n[0][0],z+n[0][1])),otherH=terminal?h:railNodeHeight(key(x+n[1][0],z+n[1][1])),shift=layout?.shift??(terminal?.47:0),length=spec.length;
   g.position.set(x+layout.dx*shift,h+(terminal?(nextH-h)*shift:0),z+layout.dz*shift);g.rotation.order='YXZ';g.rotation.y=Math.atan2(layout.dx,layout.dz);g.rotation.x=-Math.atan2((nextH-otherH)*(n[0][0]||n[0][1]),terminal?1:2);railVisual.add(g);
   const roofCol=size==='large'?0x2d6284:size==='medium'?0x338b94:0x318ca8;
-  for(const side of [-1,1]){
+  if(layout.width===1)for(const side of [-1,1]){
    railPart(g,0xd9d8ca,side*.33,.105,0,.25,.16,length);railPart(g,0xe9bd48,side*.23,.19,0,.035,.015,length-.05);
    const count=spec.tiles===1?2:spec.tiles*2;for(let i=0;i<count;i++)railPart(g,0x557585,side*.36,.33,-length*.38+i*length*.76/(count-1),.045,.42,.045);
    railPart(g,roofCol,side*.35,.55,0,.30,.065,length*.85);
    for(let j=0;j<spec.tiles;j++){const Z=(j-(spec.tiles-1)/2)*.85;railPart(g,0x977e64,side*.365,.245,Z,.10,.055,.23);railPart(g,0x647985,side*.365,.195,Z,.045,.09,.19)}
   }
-  railPart(g,0x23759d,0,.69,0,.64,.12,.29);railPart(g,0xf1f5f4,0,.69,.15,.45,.06,.025);
-  if(size!=='small'){
+  if(layout.width===1){railPart(g,0x23759d,0,.69,0,.64,.12,.29);railPart(g,0xf1f5f4,0,.69,.15,.45,.06,.025)}
+  if(size!=='small'&&layout.width===1){
    // Elevated concourse keeps the running track and both platforms clear.
    const w=size==='large'?.95:.80,d=size==='large'?1.05:.64;
    for(const side of [-1,1]){railPart(g,0x627987,side*.435,.39,0,.058,.72,.15);for(let i=0;i<6;i++)railPart(g,0xc4ccca,side*.36,.21+i*.069,d*.68+i*.065,.19,.075,.092)}
