@@ -1597,7 +1597,7 @@ window.addEventListener('pagehide',()=>{save();clearInput()});canvas.addEventLis
 
 const railVisual=new T.Group(),trainVisual=new T.Group();scene.add(railVisual,trainVisual);
 const railBallast=layer(box,mat(0x888b88),RAIL_CAP,0),railSteel=layer(box,mat(0xabb7bf),RAIL_CAP*2,1),railSleepers=layer(box,mat(0x665445),RAIL_CAP*5,1);
-let railGraph=new Map(),railTrains=[],railStopData=new Map(),railCoverage=new Set();
+let railGraph=new Map(),railTrains=[],railStopData=new Map(),railCoverage=new Set(),railServiceInfo=new Map();
 function railNeighbors(x,z){return dirs.filter(([dx,dz])=>railTracks.has(edgeKey(x,z,x+dx,z+dz)))}
 function stationSite(x,z){const k=key(x,z),n=railNeighbors(x,z);return !railStations.has(k)&&!cells.has(k)&&!roadOccupies(x,z)&&n.length===2&&n[0][0]+n[1][0]===0&&n[0][1]+n[1][1]===0&&[...railStations.values()].every(p=>Math.abs(x-p[0])+Math.abs(z-p[1])>=3)}
 function stationAllowed(x,z){return stationSite(x,z)&&S.money>=STATION_PRICE&&railStations.size<STATION_CAP}
@@ -1618,8 +1618,23 @@ function railTrainModel(){const root=new T.Group();trainVisual.add(root);for(let
  railPart(car,0x233f50,0,.02,0,.31,.09,.57);railPart(car,j===0?0x277faf:0xe8ecee,0,.13,0,.31,.21,.57);railPart(car,0x265e74,0,.255,0,.28,.045,.52);railPart(car,0x91d4eb,0,.18,.289,.23,.10,.013);
  for(const sign of [-1,1]){for(let k=0;k<3;k++)railPart(car,0x76adca,sign*.161,.18,-.18+k*.18,.012,.09,.12);railPart(car,0x2584b7,sign*.16,.095,0,.015,.032,.55)}
  }return root}
+function buildRailCircuit(stops,graph){
+ if(stops.length<2)return null;
+ // Prefer a genuine one-way circuit when the entire connected component is a simple ring.
+ const first=stops[0],start=graph.get(first)||[];
+ if(start.length===2){
+  for(const initial of start){const ring=[first];let prev=first,at=initial,ok=true;
+   while(at!==first&&ring.length<=graph.size){if(ring.includes(at)){ok=false;break}ring.push(at);const links=graph.get(at)||[];if(links.length!==2){ok=false;break}const next=links.find(v=>v!==prev);prev=at;at=next;if(!at){ok=false;break}}
+   if(ok&&at===first&&stops.every(id=>ring.includes(id))){const order=ring.filter(k=>stops.includes(k));if(order.every((id,i)=>id===stops[i]))return {route:ring,circuit:true}}
+  }
+ }
+ const route=[];for(let i=0;i<stops.length;i++){const p=railPath(stops[i],stops[(i+1)%stops.length],graph);if(p.length<2)return null;route.push(...p.slice(0,-1))}
+ return route.length>=2?{route,circuit:new Set(route).size===route.length}:null;
+}
+function railFleetSize(route,circuit,requested){return circuit?Math.max(1,Math.min(requested,3,Math.floor(route.length/8))):1}
 function rebuildRail(){
- railVisual.clear();trainVisual.clear();railTrains=[];railGraph=makeRailGraph();railStopData=new Map();railCoverage.clear();
+ const oldStops=railStopData;for(const a of railTrains)for(const [id,n] of a.cargo){const d=oldStops.get(id);if(d)d.waiting+=n}
+ railVisual.clear();trainVisual.clear();railTrains=[];railGraph=makeRailGraph();railStopData=new Map();railCoverage.clear();railServiceInfo.clear();
  let i=0,j=0,k=0;
  for(const v of railTracks.values()){const [x,z,X,Z]=v,dx=X-x,dz=Z-z,nx=-dz,nz=dx;
   placeRoadBox(railBallast,i++,v,.066,.47,null,0,.065);
@@ -1630,15 +1645,20 @@ function rebuildRail(){
  for(const [id,[x,z]] of railStations){const n=railNeighbors(x,z);if(n.length!==2||n[0][0]+n[1][0]||n[0][1]+n[1][1])continue;
   const g=new T.Group();g.position.set(x,0,z);g.rotation.y=n[0][0]?Math.PI/2:0;railVisual.add(g);
   for(const side of [-1,1]){railPart(g,0xd9d8ca,side*.33,.105,0,.23,.16,1.75);railPart(g,0xe9bd48,side*.23,.19,0,.035,.015,1.70);for(const Z of [-.6,.6])railPart(g,0x557585,side*.36,.33,Z,.045,.42,.045);railPart(g,0x318ca8,side*.35,.55,0,.29,.065,1.48)}
-  railPart(g,0x23759d,0,.69,0,.64,.12,.29);railPart(g,0xf1f5f4,0,.69,.15,.45,.06,.025);railStopData.set(id,{waiting:0,homes:0,jobs:0,targets:[],departures:0});
+  railPart(g,0x23759d,0,.69,0,.64,.12,.29);railPart(g,0xf1f5f4,0,.69,.15,.45,.06,.025);railStopData.set(id,{waiting:Math.min(1800,oldStops.get(id)?.waiting||0),homes:0,jobs:0,targets:[],departures:oldStops.get(id)?.departures||0});
  }
  const seen=new Set();
  for(const a of railGraph.keys()){if(seen.has(a))continue;const q=[a];seen.add(a);for(let i=0;i<q.length;i++)for(const n of railGraph.get(q[i])||[])if(!seen.has(n)){seen.add(n);q.push(n)}
-  const stops=q.filter(id=>railStopData.has(id));if(stops.length<2)continue;
+  const all=q.filter(id=>railStopData.has(id));if(all.length<2)continue;
+  const set=new Set(all),manual=S.transit.railLines.find(l=>l.stops.every(id=>set.has(id)));
+  let stops=manual?manual.stops.slice():all;
+  // For automatic service on a ring, follow the physical station order.
+  if(!manual){const first=all[0],links=railGraph.get(first)||[];if(links.length===2){let ring=[first],prev=first,at=links[0];while(at!==first&&ring.length<=q.length){if(ring.includes(at))break;ring.push(at);const n=railGraph.get(at)||[];if(n.length!==2)break;const next=n.find(id=>id!==prev);prev=at;at=next}if(at===first&&all.every(id=>ring.includes(id)))stops=ring.filter(id=>set.has(id))}}
+  const service=buildRailCircuit(stops,railGraph);if(!service)continue;
   for(const id of stops){railStopData.get(id).targets=stops.filter(v=>v!==id);railCoverage.add(id)}
-  const route=[];for(let i=0;i<stops.length;i++){const p=railPath(stops[i],stops[(i+1)%stops.length],railGraph);route.push(...p.slice(0,-1))}
-  if(route.length<2)continue;
-  railTrains.push({model:railTrainModel(),route,i:0,t:0,dwell:1.4,cargo:new Map(),lastStop:null});
+  const {route,circuit}=service,count=railFleetSize(route,circuit,manual?.count||1),stopSet=new Set(stops);
+  if(manual)railServiceInfo.set(manual,{count,circuit,routeLength:route.length});
+  for(let j=0;j<count;j++){const i=Math.floor(j*route.length/count);railTrains.push({model:railTrainModel(),route,stopSet,circuit,i,t:0,dwell:0,cargo:new Map(),lastStop:null,placed:false})}
  }
  railDirty=false;refreshRailDemand();moveTrains(0);
 }
@@ -1649,15 +1669,22 @@ function refreshRailDemand(){
  for(const k of stats.connected){const c=cells.get(k),d=D[c.t],homes=d[3]*c.l,jobs=(c.t==='factory'?60:c.t==='shop'?25:c.t==='mall'?150:c.t==='office'?500:0)*c.l;total+=homes+jobs;const station=railAccess.get(k);if(station){const stop=railStopData.get(station.id);stop.homes+=homes;stop.jobs+=jobs;served+=homes+jobs}}
  railRelief=total?clamp(served/total,0,1)*Math.min(1,railTrains.length*.8):0;
 }
-function railTick(){for(const d of railStopData.values()){if(!d.targets.length)continue;const others=d.targets.map(k=>railStopData.get(k));const jobs=others.reduce((a,b)=>a+b.jobs,0),homes=others.reduce((a,b)=>a+b.homes,0);const count=Math.min(18,(Math.min(d.homes,jobs)+Math.min(d.jobs,homes))*.028);d.waiting=Math.min(1800,d.waiting+count)}}
-function trainStop(a,id){const d=railStopData.get(id);if(!d||!d.targets.length||a.lastStop===id)return;
+function railTick(){for(const d of railStopData.values()){if(!d.targets.length)continue;const others=d.targets.map(k=>railStopData.get(k));const jobs=others.reduce((a,b)=>a+b.jobs,0),homes=others.reduce((a,b)=>a+b.homes,0);const count=Math.min(18,(Math.min(d.homes,jobs)+Math.min(d.jobs,homes))*.028*(200-S.transit.fare)/100);d.waiting=Math.min(1800,d.waiting+count)}}
+function trainStop(a,id){const d=railStopData.get(id);if(!d||!d.targets.length||a.lastStop===id||a.stopSet&&!a.stopSet.has(id))return;
  a.lastStop=id;const arrived=a.cargo.get(id)||0;a.cargo.delete(id);if(arrived){const fare=Math.round(arrived*24*S.transit.fare/100);S.railPassengers=Math.min(1e12,(S.railPassengers||0)+arrived);S.railRevenue=Math.min(1e12,(S.railRevenue||0)+fare);S.money=Math.min(1e12,S.money+fare)}
- const occupied=[...a.cargo.values()].reduce((x,y)=>x+y,0),board=Math.min(Math.floor(d.waiting),90-occupied);
+ const occupied=[...a.cargo.values()].reduce((x,y)=>x+y,0),board=Math.min(Math.floor(d.waiting+1e-7),90-occupied);
  if(board>0){const choices=d.targets.filter(k=>{const v=railStopData.get(k);return v.homes+v.jobs>0});if(choices.length){d.waiting-=board;let rest=board;for(let i=0;i<choices.length;i++){const n=Math.floor(rest/(choices.length-i));rest-=n;a.cargo.set(choices[i],(a.cargo.get(choices[i])||0)+n)}}}
  d.departures++;a.dwell=1.35;
 }
 function moveTrains(dt){for(const a of railTrains){const route=a.route;if(!route.length)continue;
- if(a.dwell>0)a.dwell=Math.max(0,a.dwell-dt);else {a.t+=dt*1.65;while(a.t>=1){a.t-=1;a.i=(a.i+1)%route.length;if(!railStopData.has(route[a.i]))a.lastStop=null;else {trainStop(a,route[a.i]);if(a.dwell>0){a.t=0;break}}}}
+ if(dt>0){
+  if(a.dwell>0)a.dwell=Math.max(0,a.dwell-dt);
+  else if(a.t===0&&a.stopSet.has(route[a.i])&&a.lastStop!==route[a.i])trainStop(a,route[a.i]);
+  else {let gap=Infinity;if(a.circuit)for(const b of railTrains)if(a!==b&&a.route===b.route){const d=(b.i+b.t-a.i-a.t+route.length)%route.length;gap=Math.min(gap,d)}
+   a.t+=Math.min(dt*1.65,Math.max(0,gap-2.6));
+   while(a.t>=1){a.t-=1;a.i=(a.i+1)%route.length;if(!a.stopSet.has(route[a.i]))a.lastStop=null;else {trainStop(a,route[a.i]);if(a.dwell>0){a.t=0;break}}}
+  }
+ }
  const [x,z]=route[a.i].split(',').map(Number),[X,Z]=route[(a.i+1)%route.length].split(',').map(Number);
  const yaw=Math.atan2(X-x,Z-z),pos={x:x+(X-x)*a.t,z:z+(Z-z)*a.t};
  a.model.position.set(pos.x,.18,pos.z);if(!a.placed){a.model.rotation.y=yaw;a.placed=true}else{const diff=Math.atan2(Math.sin(yaw-a.model.rotation.y),Math.cos(yaw-a.model.rotation.y));a.model.rotation.y+=diff*(1-Math.exp(-dt*9))}
@@ -1700,7 +1727,7 @@ function placeBusStop(x,z){
 }
 function busStopAction(x,z){const id=key(x,z);if(!S.transit.stops.includes(id))return false;if(selected==='inspect'){const d=busStopsLive.get(id);notify('バス停 · 待ち客 '+fmt(d?.waiting||0)+'人');return true}
  S.transit.stops=S.transit.stops.filter(k=>k!==id);S.transit.busLines=S.transit.busLines.map(l=>({...l,stops:l.stops.filter(k=>k!==id)})).filter(l=>l.stops.length>=2);S.money+=75;busConfigStamp='';changed();notify('バス停撤去');return true}
-function resetMobility(){streetNodes.clear();streetIndex.clear();busServices=[];busStopsLive.clear();busVehicles=[];freightVehicles=[];busStopVisual.clear();serviceVisual.clear();busConfigStamp='';busGraphStamp='';lineDraft=[];lineEdit=null;busAccess.clear();busRelief=0;economy={jobs:0,workers:0,jobRate:1,goodsRate:1,production:0,need:0,gross:0,maintenance:0};}
+function resetMobility(){streetNodes.clear();streetIndex.clear();busServices=[];busStopsLive.clear();busVehicles=[];freightVehicles=[];busStopVisual.clear();serviceVisual.clear();busConfigStamp='';busGraphStamp='';lineDraft=[];lineEdit=null;$('mobility-edit').hidden=true;$('mobility-panel').classList.remove('editing');busAccess.clear();busRelief=0;economy={jobs:0,workers:0,jobRate:1,goodsRate:1,production:0,need:0,gross:0,maintenance:0};}
 function serviceModel(type){const g=new T.Group();serviceVisual.add(g);const bus=type==='bus',length=bus?.68:.60;
  railPart(g,0x263841,0,.012,0,.23,.06,length);railPart(g,bus?0x2e9e84:0xe5ac53,0,.12,bus?0:-.1,.24,.21,bus?length:.35);
  if(!bus)railPart(g,0xf3f0e6,0,.10,.20,.23,.17,.23);
@@ -1712,12 +1739,12 @@ function routeWithStops(ids,nodeFor,g){
 }
 function rebuildMobility(){
  const legacy=[...stats.roads].map(k=>k.split(',').map(Number)),stamp=freeRoads.length+':'+legacy.length+':'+(S.roadAnchor||[]).join(',');
- if(lastRoadStamp!==stamp||streetNodes.size===0||mobilityRoadRef!==freeRoads){const net=makeStreetNetwork([...stats.active].map(i=>freeRoads[i]),legacy);streetNodes=net.g;streetIndex=net.index;lastRoadStamp=stamp;mobilityRoadRef=freeRoads;busConfigStamp='';for(const v of freightVehicles){S.transit.goods=Math.min(1e6,S.transit.goods+v.load);serviceVisual.remove(v.model)}freightVehicles=[]}
+ if(lastRoadStamp!==stamp||streetNodes.size===0||mobilityRoadRef!==freeRoads){trafficHeat.clear();trafficSamples=trafficBlocked=0;drawTrafficHeat();const net=makeStreetNetwork([...stats.active].map(i=>freeRoads[i]),legacy);streetNodes=net.g;streetIndex=net.index;lastRoadStamp=stamp;mobilityRoadRef=freeRoads;busConfigStamp='';for(const v of freightVehicles){S.transit.goods=Math.min(1e6,S.transit.goods+v.load);serviceVisual.remove(v.model)}freightVehicles=[]}
  const config=JSON.stringify([S.transit.stops,S.transit.busLines]);if(config!==busConfigStamp){
   busStopVisual.clear();for(const v of busVehicles)serviceVisual.remove(v.model);busVehicles=[];busServices=[];const old=busStopsLive;busStopsLive=new Map();
   for(const id of S.transit.stops){const [x,z]=id.split(',').map(Number),node=nearestStreet(x,z,.62);if(!node)continue;const p=streetNodes.get(node),g=new T.Group();g.position.set(p.x+.44,.05,p.z);busStopVisual.add(g);railPart(g,0xe8e3d0,0,.03,0,.24,.06,.54);railPart(g,0x547587,0,.22,0,.045,.44,.045);railPart(g,0x267eac,0,.43,0,.17,.12,.045);railPart(g,0x4c9caf,0,.48,.19,.26,.04,.30);busStopsLive.set(id,{node,waiting:old.get(id)?.waiting||0,homes:0,jobs:0,targets:new Set()})}
   for(const line of S.transit.busLines){const path=routeWithStops(line.stops,id=>busStopsLive.get(id)?.node,streetNodes);if(!path)continue;for(const id of line.stops)for(const to of line.stops)if(id!==to)busStopsLive.get(id).targets.add(to);
-   const service={...path,stops:line.stops};busServices.push(service);const count=Math.min(line.count,Math.max(1,Math.floor(path.route.length/12)));for(let i=0;i<count&&busVehicles.length<24;i++)busVehicles.push({type:'bus',model:serviceModel('bus'),service,route:path.route,index:Math.floor(i*path.route.length/count),t:0,dwell:0,cargo:new Map(),lastVisit:-1})
+   const service={...path,stops:line.stops,line};busServices.push(service);const count=Math.min(line.count,Math.max(1,Math.floor(path.route.length/12)));for(let i=0;i<count&&busVehicles.length<24;i++)busVehicles.push({type:'bus',model:serviceModel('bus'),service,route:path.route,index:Math.floor(i*path.route.length/count),t:0,dwell:0,cargo:new Map(),lastVisit:-1})
   }
   busConfigStamp=config;
  }
@@ -1759,7 +1786,7 @@ function refreshEconomy(){
  if(++freightClock%3!==0||freightVehicles.length>=12||S.transit.goods<3||!sources.length||!shops.length)return;
  for(let attempt=0;attempt<Math.min(6,sources.length*shops.length);attempt++){const source=sources[(freightClock+attempt)%sources.length],dest=shops[(Math.floor(freightClock/3)+attempt)%shops.length],a=nearestStreet(source.x,source.z,1.8),b=nearestStreet(dest.x,dest.z,1.8);if(!a||!b||a===b)continue;const path=streetRoute(streetNodes,a,b);if(path.length<2)continue;const load=Math.min(30,Math.floor(S.transit.goods));S.transit.goods-=load;freightVehicles.push({type:'truck',model:serviceModel('truck'),route:path,index:0,t:0,dwell:0,load});break}
 }
-function lineLabel(kind,l,i){return (kind==='bus'?'バス':'鉄道')+(i+1)+'号線 · '+l.stops.length+'駅／停留所 · '+l.count+'台設定'}
+function lineLabel(kind,l,i){const active=kind==='rail'?railServiceInfo.get(l)?.count||0:busVehicles.filter(v=>v.service.line===l).length;return (kind==='bus'?'バス':'鉄道')+(i+1)+'号線 · '+l.stops.length+'地点 · '+active+'/'+l.count+'台運行'+(kind==='rail'&&active<l.count?'（単線・距離制限）':'')}
 function updateMobilityPanel(force=false){const panel=$('mobility-panel');if(!panel||panel.hidden)return;const d=S.transit;
  $('mobility-summary').textContent='鉄道 '+railTrains.length+'編成　バス '+busVehicles.length+'台　物流 '+freightVehicles.length+'台\nバス輸送 '+fmt(d.busRiders)+'人　運賃 ¥'+fmt(d.busRevenue)+'\n雇用 '+fmt(economy.workers)+'人 / 求人 '+fmt(economy.jobs)+'人　商品在庫 '+fmt(d.goods)+'\n物流配送 '+fmt(d.freight)+'個　供給率 '+Math.round(economy.goodsRate*100)+'%\n毎分収入 ¥'+fmt((stats?.gross||0)*60)+'　維持費 ¥'+fmt((stats?.maintenance||0)*60);
  if(!force)return;
@@ -1779,7 +1806,7 @@ $('line-undo').onclick=()=>{lineDraft.pop();updateMobilityPanel(true)};$('line-c
 $('line-save').onclick=()=>{if(lineDraft.length<2){notify('2地点以上選択');return}const kind=lineEdit,lines=kind==='rail'?S.transit.railLines:S.transit.busLines;if(lines.length>=24){notify('路線数の上限');return}
  if(kind==='bus'&&!routeWithStops(lineDraft,id=>busStopsLive.get(id)?.node,streetNodes)){notify('道路がつながっていない停留所があります');return}
  if(kind==='rail'&&lineDraft.some((id,i)=>i>0&&!railPath(lineDraft[i-1],id,railGraph).length)){notify('線路がつながっていない駅があります');return}
- if(kind==='rail'&&lines.some(l=>railPath(l.stops[0],lineDraft[0],railGraph).length)){notify('同じ線路網には1路線まで。既存路線を削除してから作成');return}
+ if(kind==='rail'&&lines.some(l=>l.stops.every(id=>railStations.has(id))&&railPath(l.stops[0],lineDraft[0],railGraph).length)){notify('同じ線路網には1路線まで。既存路線を削除してから作成');return}
  lines.push({stops:lineDraft.slice(),count:1});if(kind==='rail')railDirty=true;else busConfigStamp='';finishLineEdit();changed();notify('路線開通！')};
 $('city-tax').onchange=e=>{S.transit.tax=Number(e.target.value);stats=calculate();ui();save()};$('city-fare').onchange=e=>{S.transit.fare=Number(e.target.value);save()};
 
