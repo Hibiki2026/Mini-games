@@ -21,7 +21,7 @@
     <div id="cue" hidden aria-live="off"></div>
     <div id="feedback" hidden role="status"><small id="verdict"></small><b id="reason"></b></div>
   </section>
-  <div class="tools"><button id="rulesOpen" class="rules-button" aria-haspopup="dialog" aria-controls="rulesDialog" disabled>ルール</button><button id="sound" class="icon" aria-label="音を消す" aria-pressed="true"></button><button id="pause" class="icon" hidden aria-label="一時停止"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+  <div class="tools"><button id="rulesOpen" class="rules-button" aria-haspopup="dialog" aria-controls="rulesDialog">ルール</button><button id="sound" class="icon" aria-label="音を消す" aria-pressed="true"></button><button id="pause" class="icon" hidden aria-label="一時停止"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
   <section id="menu" class="panel landing">
     <span class="ball-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16"/><path d="M20 20c4-5 5-11 2-16m-2 16c-6-1-12 1-15 6m15-6c2 6 6 11 12 12M9 8c6-1 11 2 14 5M4 19c4-3 10-4 15-3m-7 18c1-7 5-11 8-14m12-11c0 6-2 11-6 15"/></svg></span>
     <h1>ブロック抜き<br><em>バレー</em></h1>
@@ -49,6 +49,26 @@
   </dialog>
   <p id="error" role="alert" hidden>3Dコートを開けませんでした。ページを再読み込みしてください。</p>
 </main>
-<script type="module" src="game.js?v=rules1"></script>
+<script>
+{
+  const rules = document.getElementById('rulesDialog');
+  const key = 'block-nuki-volley.rules-seen.v1';
+  function openRules() {
+    if (rules.open) return;
+    rules.showModal();
+    rules.scrollTop = 0;
+  }
+  function rememberRules() {
+    try { localStorage.setItem(key, '1'); } catch {}
+  }
+  rules.querySelector('form').addEventListener('submit', rememberRules);
+  rules.addEventListener('close', rememberRules);
+  document.getElementById('rulesOpen').addEventListener('click', openRules);
+  let firstVisit = true;
+  try { firstVisit = localStorage.getItem(key) !== '1'; } catch {}
+  if (firstVisit) openRules();
+}
+</script>
+<script type="module" src="game.js?v=first-rules2"></script>
 </body>
 </html>

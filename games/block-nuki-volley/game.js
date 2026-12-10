@@ -7,7 +7,6 @@ let arena;
 try {arena=makeArena(canvas);} catch(e) {$('menu').hidden=true;$('error').hidden=false;throw e;}
 let screen='menu', mode='match', rally, results=[], drill=0, round=0, bag=[], guided=0, carry=0;
 let pointer=null, shownResult=false, soundOn=true, audio=null;
-let beforeRules='menu';
 const soundPath='<path d="M3 9h4l5-4v14l-5-4H3z"/>';
 function soundIcon(){
   $('sound').innerHTML='<svg viewBox="0 0 24 24">'+soundPath+(soundOn?'<path d="M16 8q4 4 0 8m3-11q7 7 0 14"/>':'<path d="m16 9 6 6m0-6-6 6"/>')+'</svg>';
@@ -117,7 +116,7 @@ function tick(){
 let prev=0;
 function animate(ms) {
   const dt=prev?Math.min(.10,(ms-prev)/1000):0;prev=ms;
-  if(screen==='play'){
+  if(screen==='play'&&!$('rulesDialog').open){
     carry+=dt;
     while(carry>=STEP && screen==='play'){carry-=STEP;tick();}
     cue();arena.draw(rally,guided<3);
@@ -167,19 +166,10 @@ $('resume').onclick=()=>{
   $('feedback').hidden=!shownResult;
 };
 $('sound').onclick=()=>{soundOn=!soundOn;if(soundOn)unlock();soundIcon();};
-$('rulesOpen').onclick=()=>{
-  if($('rulesDialog').open)return;
-  beforeRules=screen;clearPointer();screen='rules';$('rulesDialog').showModal();
-  $('rulesDialog').scrollTop=0;
-};
-$('rulesDialog').addEventListener('close',()=>{
-  screen=beforeRules;prev=0;
-  if(screen==='menu')arena.draw(rally,false,true);
-  if(screen==='play')cue();
-});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&screen==='play')dialog(false);prev=0;});
+$('rulesOpen').addEventListener('click',clearPointer);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&screen==='play'&&!$('rulesDialog').open)dialog(false);prev=0;});
 new ResizeObserver(()=>{if(rally)arena.draw(rally,screen==='play'&&guided<3,screen==='menu');}).observe(canvas);
 soundIcon();menu();
 $('matchLabel').textContent='10本勝負';
-$('match').disabled=false;$('practice').disabled=false;$('rulesOpen').disabled=false;
+$('match').disabled=false;$('practice').disabled=false;
 requestAnimationFrame(animate);
