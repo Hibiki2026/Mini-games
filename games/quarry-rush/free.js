@@ -283,6 +283,7 @@ async function launch(T,preset,vehicle,damageEnabled,drivingMode) {
     state.x+=hit.nx*correction;state.z+=hit.nz*correction;
   }
   function step(dt) {
+    state.damage=Math.max(0,state.damage-dt/100);
     const substeps=Math.max(1,Math.ceil(Math.hypot(state.vx,state.vz)*dt/.45));
     let steering=0;
     for(let i=0;i<substeps;i++)steering=driveStep(dt/substeps);

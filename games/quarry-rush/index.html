@@ -271,7 +271,7 @@ function start(T) {
   for(const [id,item] of Object.entries(courses)) if(item.userId) customGroup.append(new Option(item.name,id));
   if(customGroup.children.length) fields.track.append(customGroup);
   const raceHome=el('raceHome');
-  if(course.userId) {raceHome.href='courses.html?v=locked13&view=manage';raceHome.textContent='コースの管理';}
+  if(course.userId) {raceHome.href='courses.html?v=damage16&view=manage';raceHome.textContent='コースの管理';}
   for(const [id,item] of Object.entries(cars)) fields.vehicle.add(new Option(item.name,id));
   for(const [id,item] of Object.entries(difficulties)) fields.difficulty.add(new Option(item.name,id));
   for(let n=1;n<=10;n++) fields.laps.add(new Option(n+'周',String(n)));
@@ -1593,7 +1593,7 @@ function start(T) {
     renderResults(false);resultDialog.showModal();
   }
   function returnToMenu() {
-    if(course.userId){location.href='courses.html?v=locked13&view=manage';return;}
+    if(course.userId){location.href='courses.html?v=damage16&view=manage';return;}
     const target=new URL(location.href);
     target.searchParams.delete('play');
     location.replace(target);
@@ -1794,6 +1794,7 @@ function start(T) {
     if(goClock>0&&(goClock-=dt)<=0) signal('');
     if(racing||car.started) raceTime+=dt;
     const previous=drivers.map(b=>b.p.clone());
+    if(!car.finish) car.damage=Math.max(0,car.damage-dt/100);
     if(!car.finish&&!car.spinTime) drive(car,dt,steer(),Number(on('up')),Number(on('down')),mode==='drift'&&on('slide'),1);
     for(const [i,b] of rivals.entries()) if(!b.finish&&!b.spinTime&&cpuDrive(b,dt)) previous[i+1].copy(b.p);
     for(const b of drivers) {
