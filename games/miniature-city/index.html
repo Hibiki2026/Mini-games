@@ -107,6 +107,20 @@ function roadLen(r){return Math.hypot(r[2]-r[0],r[3]-r[1])}
 function storedRoadHeight(r,u){return (r[5]||0)*(1-u)+(r[6]||0)*u}
 function roadHasGrade(r){return r.length===7}
 function roadPointHeight(r,x,z){const dx=r[2]-r[0],dz=r[3]-r[1],u=clamp(((x-r[0])*dx+(z-r[1])*dz)/(dx*dx+dz*dz||1),0,1);return storedRoadHeight(r,u)}
+function upgradeHighwayHeights(roads,lots){
+ if(!roads.some(r=>r[4]==='highway'&&!roadHasGrade(r)))return roads;
+ const nodes=new Map(),ground=roads.filter(r=>r[4]!=='highway'),fixed=new Map(),id=(x,z)=>Math.round(x*1000)+','+Math.round(z*1000);
+ const get=(x,z)=>{const k=id(x,z);if(!nodes.has(k))nodes.set(k,{k,x,z,links:[],d:Infinity});return nodes.get(k)};
+ for(const r of roads)if(r[4]==='highway'){
+  if(roadHasGrade(r)){fixed.set(id(r[0],r[1]),r[5]);fixed.set(id(r[2],r[3]),r[6]);continue}
+  const a=get(r[0],r[1]),b=get(r[2],r[3]),d=roadLen(r);a.links.push([b,d]);b.links.push([a,d]);
+ }
+ const groundAt=(x,z)=>lots.get(key(Math.round(x),Math.round(z)))?.t==='road'||ground.some(r=>pointRoadDistance(x,z,r)<.035&&roadPointHeight(r,x,z)<.035);
+ const q=[];for(const n of nodes.values())if(fixed.has(n.k)&&fixed.get(n.k)<.04||n.links.length===1&&!fixed.has(n.k)&&groundAt(n.x,n.z)){n.d=0;q.push(n)}
+ for(let i=0;i<q.length;i++)for(const [n,len] of q[i].links){const d=q[i].d+len;if(d<4.7&&d<n.d-1e-6){n.d=d;q.push(n)}}
+ const height=n=>{if(fixed.has(n.k))return fixed.get(n.k);const t=Math.min(1,n.d/4.7);return Math.round(1240*t*t*(3-2*t))/1000};
+ return roads.map(r=>r[4]==='highway'&&!roadHasGrade(r)?[...r.slice(0,5),height(get(r[0],r[1])),height(get(r[2],r[3]))]:r);
+}
 function roadNodeId(x,z,h=0){const id=streetKey(x,z);return Math.abs(h)<.0005?id:id+'@'+Math.round(h*1000)}
 function validFreeRoads(raw){
  if(!Array.isArray(raw))return [];
@@ -130,6 +144,7 @@ let railRelief=0,busRelief=0,railAccess=new Map(),busAccess=new Map(),railDirty=
 let economy={jobs:0,workers:0,jobRate:1,goodsRate:1,production:0,need:0,gross:0,maintenance:0};
 let S=load(), cells=new Map(S.cells.map(c=>[key(c.x,c.z),c])), freeRoads=S.freeRoads, roadTopology=null, industrialGroups=null, zones=new Map(S.zones.map(item=>[key(item[0],item[1]),item])), zoneOrders=new Set([...zones].filter(([,lot])=>lot[3]).map(([k])=>k)), zoneBuild='auto', selected=cells.size||freeRoads.length?'house':'road', zoneType='res', roadType='local', roadShape='trace', inspected=null, lastBuild=0,combo=0, stats, dirty=true, messageUntil=0;
 S.transit=validTransit(S.transit);
+freeRoads=upgradeHighwayHeights(freeRoads,cells);S.freeRoads=freeRoads;
 let railTracks=new Map((S.railTracks||[]).map(r=>[edgeKey(...r),r])),railStations=new Map((S.railStations||[]).map(p=>[key(...p),p]));
 let crossingRules=new Map((S.crossingRules||[]).map(v=>[streetKey(v[0],v[1]),v])),railCrossChoice='gate',roadCrossChoice='join';
 const level=()=>Math.min(100,1+Math.floor(Math.sqrt(S.xp/100)));
@@ -188,7 +203,7 @@ function buildTopology(){
    const gap=pointRoadDistance(a[0],a[1],freeRoads[i]);
    if(gap<best){best=gap;closest=i}
   }
-  if(closest<0){closest=0;S.roadAnchor=freeRoads[0].slice(0,2)}
+  if(closest<0||freeRoads[closest][4]==='highway'&&Math.min(storedRoadHeight(freeRoads[closest],0),storedRoadHeight(freeRoads[closest],1))>.5){const ground=freeRoads.findIndex(r=>r[4]!=='highway'&&Math.min(storedRoadHeight(r,0),storedRoadHeight(r,1))<.04);closest=ground>=0?ground:Math.max(0,closest);S.roadAnchor=freeRoads[closest].slice(0,2)}
   seed='r'+closest;
  }else if(!seed){
   for(const [k,c] of cells)if(c.t==='road'){seed=k;break}
@@ -659,7 +674,7 @@ function rebuildTraffic(){
  traffic.clear();
  for(const mesh of trafficBatches)mesh.dispose();
  trafficBatches=[];movers=[];
- const legacy=[...stats.roads].map(k=>cells.get(k)).filter(Boolean),paved=[...stats.active];
+ const legacy=[...stats.roads].map(k=>cells.get(k)).filter(Boolean),paved=[...new Set([...stats.active,...freeRoads.map((r,i)=>r[4]==='highway'?i:-1).filter(i=>i>=0)])];
  const trips=makeCommuteTrips();for(let k=0;k<trips.length;k++){const route=trips[k],ci=Math.floor(k*.73)%Math.max(1,route.length-1);addTrafficCar({m:new T.Object3D(),parts:carVisual(k),car:true,commute:true,route,ci,cd:1,ct:k*.41%1,wait:0})}
  for(let i=0,n=Math.min(12,Math.ceil(legacy.length/3));i<n;i++){
   const c=legacy[Math.floor(i*legacy.length/n)];
@@ -1000,7 +1015,7 @@ function recordBuild(k,cost,now=performance.now()){
  combo=now-lastBuild<3500?Math.min(8,combo+1):1;lastBuild=now;
  S.xp+=Math.max(5,Math.round(cost/20))+combo*3;animations.set(k,now);
 }
-function changed(){roadTopology=null;industrialGroups=null;stats=calculate();dirty=true;ui();save()}
+function changed(){freeRoads=upgradeHighwayHeights(freeRoads,cells);S.freeRoads=freeRoads;roadTopology=null;industrialGroups=null;stats=calculate();dirty=true;ui();save()}
 $('upgrade').onclick=()=>{const c=cells.get(inspected);if(!c||c.t==='road'||c.l>=buildingLimit(c.t))return;const cost=stackLimit(c.t)?floorPrice(c):D[c.t][1]*c.l;if(S.money<cost)return;S.money-=cost;c.paid=(c.paid??(PREVIOUS_PRICE[c.t]??D[c.t][1])*c.l)+cost;c.l++;S.xp+=Math.round(cost/20);animations.set(inspected,performance.now());burst(c.x,c.z);beep();changed()};
 $('saveBtn').onclick=()=>{notify(save()?'街を保存しました':'保存できませんでした')};$('reset').onclick=()=>resetCity(S.terrain);function resetCity(mode){if(!confirm('現在の街を消して新しい街を作りますか？ この操作は取り消せません。'))return;S=fresh();S.terrain=mode;S.transit=validTransit(null);resetMobility();signalClock=0;signalRoadRef=null;selectedCrossId=null;crossingRules.clear();railCrossStamp=null;railTracks.clear();railStations.clear();railAccess.clear();railRelief=0;railDirty=true;civicRewardUntil=0;$('mission-reward').hidden=true;cells=new Map(S.cells.map(c=>[key(c.x,c.z),c]));zones.clear();zoneOrders.clear();zoneBuild='auto';freeRoads=S.freeRoads;roadTopology=null;industrialGroups=null;clearInput();selected='road';roadType='local';zoneType='res';$('road-type').value='local';$('zone-type').value='res';fillZoneBuild();inspected=null;animations.clear();particles=[];lastBuild=combo=0;try{localStorage.removeItem(STORE);localStorage.removeItem(STORE+'.backup')}catch{}changed();home();notify('まっさらな街からスタート！')}
 $('map-create').onclick=()=>resetCity($('map-type').value);
@@ -1095,42 +1110,14 @@ function actualRoadJunction(a,b){
  return Math.min(pointRoadDistance(a[0],a[1],b),pointRoadDistance(a[2],a[3],b),pointRoadDistance(b[0],b[1],a),pointRoadDistance(b[2],b[3],a))<=kindOf(b).width*.40;
 }
 function gradeHighways(){
- const graph=topology().graph,nodes=new Map(),ends=[],q=[];
- const run=4.2, deck=1.06;tollSpecs=[];
- function at(x,z){
-  const id=Math.round(x*1000)+','+Math.round(z*1000);
-  if(!nodes.has(id))nodes.set(id,{d:Infinity,links:[],junction:false,source:null});
-  return nodes.get(id);
+ const result=[],nodes=new Map();tollSpecs=[];
+ const node=(x,z)=>{const k=streetKey(x,z);if(!nodes.has(k))nodes.set(k,{x,z,edges:[]});return nodes.get(k)};
+ freeRoads.forEach((r,i)=>{if(r[4]!=='highway')return;result[i]=[storedRoadHeight(r,0),storedRoadHeight(r,1)];const a=node(r[0],r[1]),b=node(r[2],r[3]);a.edges.push({to:b,i,u:0});b.edges.push({to:a,i,u:1})});
+ for(const n of nodes.values()){
+  if(n.edges.length!==1||tollSpecs.length>=160)continue;let e=n.edges[0],r=freeRoads[e.i];if(storedRoadHeight(r,e.u)>.035)continue;
+  if(!roadsNearSegment([n.x,n.z,n.x,n.z]).some(v=>v.r[4]!=='highway'&&pointRoadDistance(n.x,n.z,v.r)<.04&&roadPointHeight(v.r,n.x,n.z)<.04)&&cells.get(key(Math.round(n.x),Math.round(n.z)))?.t!=='road')continue;
+  let d=.8,guard=0;while(e&&guard++<100){r=freeRoads[e.i];const len=roadLen(r);if(d<=len){const u=e.u?1-d/len:d/len,x=r[0]+(r[2]-r[0])*u,z=r[1]+(r[3]-r[1])*u;if(!tollSpecs.some(g=>Math.hypot(g.x-x,g.z-z)<.85))tollSpecs.push({x,z,y:.055+storedRoadHeight(r,u),yaw:Math.atan2(r[2]-r[0],r[3]-r[1])});break}d-=len;const next=e.to;if(next.edges.length!==2)break;const old=e.i;e=next.edges.find(v=>v.i!==old)}
  }
- function seed(node,junction=false){
-  if(junction)node.junction=true;
-  if(node.d>0||junction){node.d=0;node.source=node;q.push(node)}
- }
- for(let i=0;i<freeRoads.length;i++){
-  const r=freeRoads[i];if(r[4]!=='highway'||roadHasGrade(r))continue;
-  const a=at(r[0],r[1]),b=at(r[2],r[3]),len=roadLen(r);
-  a.links.push([b,len]);b.links.push([a,len]);ends[i]=[a,b];
-  for(const id of graph.get('r'+i)??[]){
-   if(id[0]==='r'){
-    const other=freeRoads[Number(id.slice(1))];
-    if(other&&other[4]!=='highway'&&actualRoadJunction(r,other)){seed(a,true);seed(b,true);break}
-   }else{
-    const c=cells.get(id);
-    if(c&&rectHit(r,c.x,c.z,.49)){seed(a,true);seed(b,true);break}
-   }
-  }
- }
- for(const nd of nodes.values())if(nd.links.length===1)seed(nd);
- for(let k=0;k<q.length;k++){
-  const nd=q[k];
-  for(const [next,len] of nd.links){
-   const d=nd.d+len;if(d>=run||d+1e-6>=next.d)continue;
-   next.d=d;next.source=nd.source;q.push(next);
-  }
- }
- const height=nd=>{const s=Math.min(1,nd.d/run);return deck*s*s*(3-2*s)};
- const result=ends.map(pair=>pair.map(height));
- for(let i=0;i<ends.length;i++){const pair=ends[i];if(!pair)continue;const [a,b]=pair,lo=a.d<b.d?a:b,hi=lo===a?b:a;if(!lo.source?.junction||lo.d>=.58||hi.d<.58||!Number.isFinite(hi.d))continue;const r=freeRoads[i],u=clamp((.58-a.d)/(b.d-a.d),0,1),x=r[0]+(r[2]-r[0])*u,z=r[1]+(r[3]-r[1])*u;if(tollSpecs.some(g=>Math.hypot(g.x-x,g.z-z)<.85))continue;if(tollSpecs.length>=160)break;tollSpecs.push({x,z,y:.055+result[i][0]+(result[i][1]-result[i][0])*u,yaw:Math.atan2(r[2]-r[0],r[3]-r[1])});}
  return result;
 }
 function roadElevation(i,u){
@@ -1157,8 +1144,8 @@ function drawHighwayRibbon(){
   }
   chain=[];
  };
- freeRoads.forEach((r,i)=>{if(r[4]!=='highway'){flush();return}const a={x:r[0],z:r[1],y:.055+roadElevation(i,0)},b={x:r[2],z:r[3],y:.055+roadElevation(i,1)};if(chain.length&&Math.hypot(chain.at(-1).x-a.x,chain.at(-1).z-a.z)>.002)flush();if(!chain.length)chain.push(a);chain.push(b)});flush();
- const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(indices);geo.computeVertexNormals();for(const g of groups)geo.addGroup(...g);highwayRibbon.geometry.dispose();highwayRibbon.geometry=geo;
+ freeRoads.forEach((r,i)=>{if(r[4]!=='highway'){flush();return}const a={x:r[0],z:r[1],y:.055+roadElevation(i,0)},b={x:r[2],z:r[3],y:.055+roadElevation(i,1)};if(chain.length&&(Math.hypot(chain.at(-1).x-a.x,chain.at(-1).z-a.z)>.002||Math.abs(chain.at(-1).y-a.y)>.002))flush();if(!chain.length)chain.push(a);chain.push(b)});flush();
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));const sorted=[];for(const matId of [0,1]){const start=sorted.length;for(const g of groups)if(g[2]===matId)for(let i=g[0];i<g[0]+g[1];i++)sorted.push(indices[i]);if(sorted.length>start)geo.addGroup(start,sorted.length-start,matId)}geo.setIndex(sorted);geo.computeVertexNormals();highwayRibbon.geometry.dispose();highwayRibbon.geometry=geo;
 }
 function drawFreeRoads(){
  highwayProfile=gradeHighways();rebuildTolls();drawHighwayRibbon();
@@ -1195,7 +1182,7 @@ function drawFreeRoads(){
    for(;nextPier<len;nextPier+=1.30){
     const u=nextPier/len,h=h0+(h1-h0)*u;
     const px=r[0]+(r[2]-r[0])*u,pz=r[1]+(r[3]-r[1])*u;
-    if(h<.40||piers>=ROAD_CAP||roadsNearSegment([px,pz,px,pz]).some(e=>e.r!==r&&pointRoadDistance(px,pz,e.r)<.53&&(e.index<0?0:roadPointHeight(e.r,px,pz))<h-.4)||railOccupies(Math.round(px),Math.round(pz)))continue;
+    if(h<.40||piers>=ROAD_CAP||roadsNearSegment([px,pz,px,pz]).some(e=>e.r!==r&&pointRoadDistance(px,pz,e.r)<.62&&(e.index<0?0:roadPointHeight(e.r,px,pz))<h-.4)||railsNearSegment([px,pz,px,pz]).some(e=>pointRoadDistance(px,pz,e.r)<.46))continue;
     roadPart.position.set(r[0]+(r[2]-r[0])*u,h/2,r[1]+(r[3]-r[1])*u);
     roadPart.rotation.set(0,yaw,0);roadPart.scale.set(.22,h,.28);
     roadPart.updateMatrix();roadPiers.setMatrixAt(piers++,roadPart.matrix);
@@ -1300,19 +1287,71 @@ function crossPairs(r,mode){
 function routeCrossAllowed(r,mode,start,end,railChoice,roadChoice){
  const same=(x,z,p)=>Math.hypot(x-p.x,z-p.z)<.035;
  for(const h of crossPairs(r,mode)){
+  const elevated=mode==='rail'?h.entry.r:r;
+  if(h.overlap?Math.min(storedRoadHeight(elevated,0),storedRoadHeight(elevated,1))>=.82:storedRoadHeight(elevated,mode==='rail'?h.v:h.u)>=.82)continue;
   if(h.overlap||railChoice==='avoid')return false;
   const ix=Math.round(h.x),iz=Math.round(h.z),atGrid=Math.hypot(h.x-ix,h.z-iz)<.035;
   if(atGrid&&railStations.has(key(ix,iz)))return false;
   if(mode==='road'&&atGrid&&railNeighbors(ix,iz).length===1)return false;
   if(mode==='rail'&&(same(h.x,h.z,start)||same(h.x,h.z,end))&&(!atGrid||railNeighbors(ix,iz).length===0))return false;
  }
- if(mode==='road'&&roadChoice==='avoid')for(const e of roadsNearSegment(r)){const h=segmentCross(r,e.r);if(h&&(h.overlap||!same(h.x,h.z,start)&&!same(h.x,h.z,end)))return false}
+ if(mode==='road'&&roadChoice==='avoid')for(const e of roadsNearSegment(r)){const h=segmentCross(r,e.r);if(h&&(h.overlap?Math.abs(storedRoadHeight(r,.5)-roadPointHeight(e.r,(r[0]+r[2])/2,(r[1]+r[3])/2))<.82:Math.abs(storedRoadHeight(r,h.u)-storedRoadHeight(e.r,h.v))<.82&&!same(h.x,h.z,start)&&!same(h.x,h.z,end)))return false}
  return true;
 }
 function collectPlanCrossings(chosen,mode,choice){
- const found=new Map();for(const r of chosen)for(const h of crossPairs(r,mode)){if(h.overlap)continue;const id=streetKey(h.x,h.z),existing=crossingRules.get(id);if(!found.has(id))found.set(id,existing||[h.x,h.z,choice==='bridge'?'bridge':'gate'])}return [...found.values()];
+ const found=new Map();for(const r of chosen)for(const h of crossPairs(r,mode)){if(h.overlap||storedRoadHeight(mode==='rail'?h.entry.r:r,mode==='rail'?h.v:h.u)>=.82)continue;const id=streetKey(h.x,h.z),existing=crossingRules.get(id);if(!found.has(id))found.set(id,existing||[h.x,h.z,choice==='bridge'?'bridge':'gate'])}return [...found.values()];
 }
 function terrainSurcharge(r){const t=terrainKind((r[0]+r[2])/2,(r[1]+r[3])/2);return t==='water'?Math.ceil(roadLen(r)*90):t==='mountain'?Math.ceil(roadLen(r)*130):0}
+function highwayEndpoint(p,other){
+ let best=.65,hit=null,ground=false;
+ for(const e of roadsNearSegment([p.x,p.z,p.x,p.z])){
+  const q=nearestRoadPoint(p.x,p.z,e.r),d=Math.hypot(q.x-p.x,q.z-p.z);
+  if(e.r[4]!=='highway'){if(d<.04&&roadPointHeight(e.r,q.x,q.z)<.04)ground=true;continue}
+  if(d>=best)continue;
+  const len=roadLen(e.r),dx=(e.r[2]-e.r[0])/len,dz=(e.r[3]-e.r[1])/len,sign=(other.x-q.x)*dx+(other.z-q.z)*dz>=0?1:-1;
+  best=d;hit={...q,h:Math.round(roadPointHeight(e.r,q.x,q.z)*1000)/1000,tx:dx*sign,tz:dz*sign};
+ }
+ if(roadCrossChoice==='join'&&hit)return hit;
+ return {...p,h:roadCrossChoice==='join'&&(ground||cells.get(key(p.x,p.z))?.t==='road')?0:1.24};
+}
+function curvedHighwayPoints(points,start,end){
+ let p=points.map(v=>({...v}));p[0]={x:start.x,z:start.z};p[p.length-1]={x:end.x,z:end.z};
+ const out=[p[0]],len=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),mix=(a,b,t)=>({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t});
+ const emit=v=>{const a=out[out.length-1],d=len(a,v);if(d<.025)return;const n=Math.ceil(d/.34);for(let j=1;j<=n;j++)out.push(mix(a,v,j/n))};
+ const merge=(arr,anchor)=>{
+  if(anchor.tx===undefined||arr.length<3)return arr;
+  let j=1;while(j<arr.length-1&&len(arr[0],arr[j])<2.4)j++;
+  if(j===arr.length-1||len(arr[0],arr[j])<1.1)return arr;
+  const a=arr[0],b=arr[j],after=arr[j+1],d=len(a,b),l=len(b,after)||1;
+  const c={x:a.x+anchor.tx*Math.min(1.25,d*.48),z:a.z+anchor.tz*Math.min(1.25,d*.48)},e={x:b.x-(after.x-b.x)/l*Math.min(.8,d*.30),z:b.z-(after.z-b.z)/l*Math.min(.8,d*.30)};
+  const seq=[a];for(let i=1;i<=12;i++){const t=i/12,u=1-t;seq.push({x:u*u*u*a.x+3*u*u*t*c.x+3*u*t*t*e.x+t*t*t*b.x,z:u*u*u*a.z+3*u*u*t*c.z+3*u*t*t*e.z+t*t*t*b.z})}return [...seq,...arr.slice(j+1)];
+ };
+ p=merge(p,start);p=merge(p.slice().reverse(),end).reverse();
+ for(let i=1;i<p.length-1;i++){
+  const a=p[i-1],b=p[i],c=p[i+1],l=len(a,b),m=len(b,c);if(l<.025||m<.025)continue;
+  const dot=((b.x-a.x)*(c.x-b.x)+(b.z-a.z)*(c.z-b.z))/(l*m);
+  if(dot>.995){emit(b);continue}
+  const d=Math.min(.7,l*.46,m*.46),q=mix(b,a,d/l),r=mix(b,c,d/m);emit(q);
+  for(let j=1;j<=5;j++){const t=j/5,u=1-t;emit({x:u*u*q.x+2*u*t*b.x+t*t*r.x,z:u*u*q.z+2*u*t*b.z+t*t*r.z})}
+ }emit(p[p.length-1]);const last=p[p.length-1];if(len(last,out.at(-1))<.025)out[out.length-1]=last;return out;
+}
+function planElevatedHighway(route,st){
+ const fail=reason=>({ok:false,reason,route,bridges:[]});if(!route.length)return {ok:true,route,bridges:[]};
+ const start=highwayEndpoint(st.first,st.last),end=highwayEndpoint(st.last,st.first),points=curvedHighwayPoints([{x:route[0][0],z:route[0][1]},...route.map(r=>({x:r[2],z:r[3]}))],start,end);
+ let length=0;const parts=[];for(let i=1;i<points.length;i++){const p=points[i-1],q=points[i],r=[p.x,p.z,q.x,q.z,'highway'],a=length;if(roadLen(r)<.025)continue;length+=roadLen(r);parts.push({r,a,b:length})}
+ if(!parts.length||parts.length>STROKE_CAP)return fail('道路を短く分けて建設してください');
+ const deck=Math.max(1.24,start.h,end.h),smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+ const height=d=>Math.round(Math.min(start.h+(deck-start.h)*smooth(d/4.7),end.h+(deck-end.h)*smooth((length-d)/4.7))*1000)/1000;
+ const profile=parts.map(({r,a,b})=>[...r,a===0?start.h:height(a),b===length?end.h:height(b)]);
+ if(profile.some(r=>Math.abs(r[6]-r[5])/roadLen(r)>.65))return fail('坂を作るため道路をもう少し長く引いてください');
+ for(const r of profile)for(const e of roadsNearSegment(r)){
+  const h=segmentCross(r,e.r);if(!h)continue;
+  const at=h.overlap?{x:(r[0]+r[2])/2,z:(r[1]+r[3])/2,u:.5}:h,diff=Math.abs(storedRoadHeight(r,at.u)-roadPointHeight(e.r,at.x,at.z)),near=Math.min(Math.hypot(at.x-start.x,at.z-start.z),Math.hypot(at.x-end.x,at.z-end.z));
+  if(diff>=.82||diff<.045&&roadCrossChoice==='join'&&(near<.55||e.r[4]==='highway'&&near<1.5))continue;
+  return fail('高速道路と既存道路の高さ・合流位置を離してください');
+ }
+ return {ok:true,route:profile,bridges:[]};
+}
 function planRoadOverpass(route,st){
  const fail=reason=>({ok:false,reason,route,bridges:[]});
  if(!route.length)return {ok:true,route,bridges:[]};
@@ -1322,9 +1361,9 @@ function planRoadOverpass(route,st){
   const h=segmentCross(r,e.r);if(!h)continue;
   if(h.overlap){if(roadCrossChoice==='bridge')return fail('高架道路は既存道路と重ねて敷けません');continue}
   const at=a+(b-a)*h.u,base=e.index<0?0:roadElevation(e.index,h.v),id=streetKey(h.x,h.z);
-  if(endpoint(h.x,h.z)){if(base>.13)return fail('高架の真下では終点にできません。交差地点の先まで道路を延ばしてください');continue}
+  if(endpoint(h.x,h.z)){if(base>.13&&base<.82)return fail('高架の坂の途中には接続できません');continue}
   if(roadCrossChoice==='bridge'){const deck=Math.max(.96,base+.94),old=hits.get(id);if(!old||deck>old.deck)hits.set(id,{id,x:h.x,z:h.z,at,deck,run:Math.max(3.5,deck*3.6),plateau:.72})}
-  else if(base>.14&&base<.76)return fail('高架の坂の途中は交差できません');
+  else if(base>.14&&base<.82)return fail('高架の坂の途中は交差できません');
  }
  if(!hits.size)return {ok:true,route,bridges:[]};
  const bridges=[...hits.values()];
@@ -1337,11 +1376,12 @@ function planRoadOverpass(route,st){
 }
 function gridPlan(st){
  const p=st.path||[],seen=new Set(),raw=p.slice(1).map((v,i)=>[...p[i],...v,st.road]).filter(r=>{const id=edgeKey(...r.slice(0,4));if(seen.has(id))return false;seen.add(id);return true});
- const invalid=raw.filter(r=>gridBlocked(r[0],r[1])||gridBlocked(r[2],r[3])||!routeCrossAllowed(r,st.mode,st.first,st.last,railCrossChoice,roadCrossChoice));if(invalid.length)return {chosen:[],bad:invalid,cost:0,route:raw,crossings:[]};
+ const invalid=raw.filter(r=>gridBlocked(r[0],r[1])||gridBlocked(r[2],r[3])||(st.mode!=='road'||st.road!=='highway')&&!routeCrossAllowed(r,st.mode,st.first,st.last,railCrossChoice,roadCrossChoice));if(invalid.length)return {chosen:[],bad:invalid,cost:0,route:raw,crossings:[]};
  if(st.mode==='rail'){const chosen=raw.filter(r=>!railTracks.has(edgeKey(...r.slice(0,4)))),crossings=collectPlanCrossings(chosen,'rail',railCrossChoice),cost=chosen.length*TRACK_PRICE+chosen.reduce((a,r)=>a+terrainSurcharge(r),0)+crossingCost(crossings),ok=railTracks.size+chosen.length<=RAIL_CAP&&cost<=S.money;return {chosen:ok?chosen:[],bad:ok?[]:raw,cost:ok?cost:0,route:raw,crossings:ok?crossings:[]}}
  // Connect grid endpoints to nearby legacy free-form roads, without moving existing roads.
- if(raw.length&&roadCrossChoice!=='bridge'){for(const end of [p[0],p.at(-1)]){const hit=branchStart({x:end[0],z:end[1]},.65);if(hit){const gap=Math.hypot(hit.x-end[0],hit.z-end[1]);if(gap>=.025&&gap<=.65){const connector=[end[0],end[1],hit.x,hit.z,st.road];if(routeCrossAllowed(connector,'road',st.first,st.last,railCrossChoice,roadCrossChoice))raw.push(connector)}}}}
- const grade=planRoadOverpass(raw,st);if(!grade.ok)return {chosen:[],bad:raw,cost:0,route:raw,crossings:[],reason:grade.reason};
+ if(raw.length&&roadCrossChoice!=='bridge'&&st.road!=='highway'){for(const end of [p[0],p.at(-1)]){const hit=branchStart({x:end[0],z:end[1]},.65);if(hit){const gap=Math.hypot(hit.x-end[0],hit.z-end[1]);if(gap>=.025&&gap<=.65){const connector=[end[0],end[1],hit.x,hit.z,st.road];if(routeCrossAllowed(connector,'road',st.first,st.last,railCrossChoice,roadCrossChoice))raw.push(connector)}}}}
+ const grade=st.road==='highway'?planElevatedHighway(raw,st):planRoadOverpass(raw,st);if(!grade.ok)return {chosen:[],bad:raw,cost:0,route:raw,crossings:[],reason:grade.reason};
+ if(grade.route.some(r=>!routeCrossAllowed(r,'road',st.first,st.last,railCrossChoice,roadCrossChoice)))return {chosen:[],bad:grade.route,cost:0,route:grade.route,crossings:[],reason:'線路や駅と坂が重なっています'};
  const plan=planTrace(grade.route,false),crossings=collectPlanCrossings(plan.chosen,'road',railCrossChoice),cost=plan.cost+plan.chosen.reduce((a,r)=>a+terrainSurcharge(r)+(roadHasGrade(r)?Math.ceil((r[5]+r[6])*35*roadLen(r)):0),0)+crossingCost(crossings)+grade.bridges.length*500,bad=plan.bad.length||cost>S.money;return {...plan,route:grade.route,chosen:bad?[]:plan.chosen,cost:bad?0:cost,bad:bad?grade.route:[],crossings:bad?[]:crossings,bridges:grade.bridges,reason:bad?'資金・建設条件を確認':null};
 }
 function crossingCost(list){return list.reduce((sum,v)=>sum+(crossingRules.has(streetKey(v[0],v[1]))?0:v[2]==='bridge'?650:120),0)}
@@ -1507,7 +1547,7 @@ function planTrace(segments,noBranch=false){
   });
   if(!blocked)for(const i of hits){
    const old=freeRoads[i];
-   if(pointRoadDistance(r[0],r[1],old)<.085&&pointRoadDistance(r[2],r[3],old)<.085&&Math.abs(storedRoadHeight(r,0)-roadPointHeight(old,r[0],r[1]))<.08&&Math.abs(storedRoadHeight(r,1)-roadPointHeight(old,r[2],r[3]))<.08){covered=true;break}
+   if(pointRoadDistance(r[0],r[1],old)<(r[4]==='highway'?.005:.085)&&pointRoadDistance(r[2],r[3],old)<(r[4]==='highway'?.005:.085)&&Math.abs(storedRoadHeight(r,0)-roadPointHeight(old,r[0],r[1]))<.08&&Math.abs(storedRoadHeight(r,1)-roadPointHeight(old,r[2],r[3]))<.08){covered=true;break}
   }
   if(blocked){bad.push(r);continue}
   if(covered){reused.push(r);continue}
@@ -2373,6 +2413,7 @@ function updatePreviewCrossings(st,plan){
   for(const h of crossPairs(r,st.mode)){
    if(h.overlap){add((r[0]+r[2])/2,(r[1]+r[3])/2,'blocked','道路・線路の重複');continue}
    const ix=Math.round(h.x),iz=Math.round(h.z),atGrid=Math.hypot(h.x-ix,h.z-iz)<.035;
+   const separated=storedRoadHeight(st.mode==='rail'?h.entry.r:r,st.mode==='rail'?h.v:h.u)>=.82;if(separated){add(h.x,h.z,'bridge','高架下を通行可',1.55);continue}
    let reason=railCrossChoice==='avoid'?'線路との交差禁止':'';
    if(atGrid&&railStations.has(key(ix,iz)))reason='駅に重なる';
    else if(st.mode==='road'&&atGrid&&railNeighbors(ix,iz).length===1)reason='線路の終端';
@@ -2385,7 +2426,7 @@ function updatePreviewCrossings(st,plan){
   }
   if(st.mode==='road')for(const e of roadsNearSegment(r)){
    const h=segmentCross(r,e.r);if(!h||h.overlap)continue;
-   const endpoint=same(h.x,h.z,st.first)||same(h.x,h.z,st.last),blocked=roadCrossChoice==='avoid'&&!endpoint;
+   const endpoint=same(h.x,h.z,st.first)||same(h.x,h.z,st.last),blocked=roadCrossChoice==='avoid'&&!endpoint&&Math.abs(storedRoadHeight(r,h.u)-storedRoadHeight(e.r,h.v))<.82;
    const isBridge=(!endpoint&&roadCrossChoice==='bridge')||Math.abs(storedRoadHeight(r,h.u)-(e.index<0?0:roadElevation(e.index,h.v)))>.65;
    const signal=!blocked&&!isBridge&&r[4]!=='highway'&&e.r[4]!=='highway'&&previewSignalAt(h.x,h.z,plan.route);
    add(h.x,h.z,blocked?'blocked':isBridge?'bridge':'join',blocked?'道路の交差禁止':isBridge?(plan.reason?'坂の長さを確認':'立体交差・接続なし'):signal?'信号機付き交差点':endpoint?'道路に接続':'交差点を作成',.28+Math.max(storedRoadHeight(r,h.u),e.index<0?0:roadElevation(e.index,h.v)));
