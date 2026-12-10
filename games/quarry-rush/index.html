@@ -193,6 +193,7 @@ function start(T) {
 
   const cfg = {
     width:course.width, reverseSpeed:9, brake:27,
+    playerSpeed:1.08, playerAcceleration:1.07,
     grip:7.5, steer:1.85, restitution:.24, friction:.38, barrelMass:54,
     dentStrength:.037, dentRadius:1.62, maxDent:.86, damageRate:.016,
     smokeAt:.37, step:1/60, substeps:3
@@ -861,11 +862,12 @@ function start(T) {
   function drive(b,dt,steering,throttle,braking,slide,pace) {
     const f=fwd(b), r=V(f.y,-f.x);
     let forward=b.v.dot(f), lateral=b.v.dot(r);
-    const damageLevel=b===car?damage:0;
-    const drifting=b===car&&mode==='drift', grip=baseGrip*b.spec.grip*(slide?.19:drifting?.56:1);
-    const limit=b.spec.speed*pace*(1-.52*damageLevel);
+    const player=b===car;
+    const damageLevel=player?damage:0;
+    const drifting=player&&mode==='drift', grip=baseGrip*b.spec.grip*(slide?.19:drifting?.56:1);
+    const limit=b.spec.speed*pace*(player?cfg.playerSpeed:1)*(1-.52*damageLevel);
     if(throttle>0) forward+=(forward<-.5?cfg.brake:
-      b.spec.power*(1-.56*damageLevel)*clamp(1-(forward/limit)**4,0,1))*throttle*dt;
+      b.spec.power*(player?cfg.playerAcceleration:1)*(1-.56*damageLevel)*clamp(1-(forward/limit)**4,0,1))*throttle*dt;
     if(braking>0) forward=Math.max(-cfg.reverseSpeed,forward-(forward>.15?cfg.brake:6)*braking*dt);
     if(slide&&forward>0) forward*=Math.exp(-.72*dt);
     forward*=Math.exp(-(.11+.12*damageLevel)*dt);lateral*=Math.exp(-grip*dt);
@@ -927,7 +929,7 @@ function start(T) {
       checkGate(b,previous[i],dt);
       guideIndex(b);raceProgress(b);
     }
-    markDrift();
+    if(mode==='drift') markDrift();
     smokeClock-=dt;
     if(damage>=cfg.smokeAt&&smokeClock<=0) {
       const f=fwd(car);
