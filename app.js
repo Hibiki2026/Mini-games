@@ -1,6 +1,7 @@
 'use strict';
 // 新作はカード定義に addedAt（公開日時・タイムゾーン付き）を入れると7日間「新しいゲーム」に出る。
 const games=[
+{id:'smart-ball',addedAt:'2026-12-11T00:59:00+09:00',name:'十球スマートボール',category:'action',color:'#d7a95855',thumbnail:'games/smart-ball/cover.webp',src:'games/smart-ball/index.html?v=1',description:'白いガラス玉を弾いて狙う、16台・6ルールの十球勝負。'},
 {id:'pin-bowling',addedAt:'2026-12-11T00:25:00+09:00',name:'ピンで決めろ！ボウリング',category:'sports',color:'#41c4ec55',src:'games/pin-bowling/index.html?v=1',description:'指で投げる3Dボウリング。10フレーム・残りピン12配置・自由練習。'},
 {id:'homerun-sign',addedAt:'2026-12-10T23:48:00+09:00',name:'3D野球',category:'sports',color:'#e6b94d55',thumbnail:'assets/thumbnails/homerun-sign.svg?v=match-only2',description:'投球も打撃も自分で操作！ 1・3・9イニングでCPUと野球対戦。'},
 {id:'tricky-free-kick',addedAt:'2026-12-10T23:47:52+09:00',name:'裏をかくフリーキック',category:'sports',color:'#38b98155',thumbnail:'assets/thumbnails/tricky-free-kick.svg',description:'壁とキーパーの裏をかき、カーブや低い弾道でゴールを狙う3Dフリーキック。'},
@@ -72,6 +73,7 @@ function cancelEntrance(){
   stopEntrance=null;
 }
 function launchEntrance(game,stage){
+  if(game.id==='smart-ball')return; // self-contained generated-art intro inside the game frame
   if(document.hidden)return;
   try{stopEntrance=window.miniArcadeEntrance?.playEntrance(game.id,stage,game.name,reduceMotion.matches)??null;}catch(error){stopEntrance=null;}
 }

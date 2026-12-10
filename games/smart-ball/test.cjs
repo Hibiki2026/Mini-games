@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict');
+const p=require('./game.js');
+function shot(s,power){const n=s.n,sum=s.sum;assert(p.fire(s,power));assert(!p.fire(s,1),'cannot launch two balls');let result,drop=false;for(let i=0;i<5600&&s.ball;i++){p.step(s,(kind,b,h,v)=>{if(kind==='fall'){drop=true;assert.equal(s.n,n);assert.equal(s.sum,sum);}if(['weak','hit','miss'].includes(kind))result={kind,h,b,v};});}assert(result,'shot must resolve');assert.equal(s.n,n+(result.kind==='weak'?0:1));assert.equal(s.log.length,s.n);if(result.kind==='hit')assert(drop);return result;}
+const counts=Array(6).fill(0),signatures=new Set();for(let id=0;id<16;id++){const b=p.makeBoard(id);signatures.add(JSON.stringify([b.p,b.w,b.holes,b.m]));for(const mode of p.supported[id])counts[mode]++;let hits=0;for(const power of [.46,.48,.5,.54,.58,.62,.66,.7,.74,.78,.82,.86,.9,.94,.98,1]){const s=p.createRun(id,0);const r=shot(s,power);if(r.kind==='hit')hits++;}assert(hits>0,'unreachable board '+id);}assert.equal(signatures.size,16);assert(counts.every(n=>n>=2));
+let s=p.createRun(0,0);assert.equal(shot(s,.22).kind,'weak');assert.equal(s.n,0);assert.equal(shot(s,.68).kind,'hit');assert.equal(shot(s,.78).kind,'miss');for(let i=0;i<8;i++)shot(s,.68);assert.equal(s.n,10);assert.equal(s.phase,'done');assert(!p.fire(s,1));
+s=p.createRun(-1,0);assert.equal(shot(s,.22).kind,'weak');assert(shot(s,.7).b.entered);s=p.createRun(-1,0);let r=shot(s,.7);assert.equal(r.kind,'hit');assert.equal(r.h.id,0);assert(r.b.hit.size>0);
+s=p.createRun(3,1);for(const v of [.56,.56,.516,.476])shot(s,v);assert.equal(s.filled.size,3);assert.equal(p.bingo(s),1);assert.equal(p.metric(s),1);
+s=p.createRun(1,2);const target=p.targetId(s);shot(s,.22);assert.equal(p.targetId(s),target);let found=false;for(let i=456;i<=1000;i++){const sample=p.createRun(1,2);r=shot(sample,i/1000);if(r.kind==='hit'&&r.h.id===target){shot(s,i/1000);assert.equal(s.target,1);found=true;break;}}assert(found);
+s=p.createRun(0,3);shot(s,.68);shot(s,.68);assert.equal(p.metric(s),1);
+s=p.createRun(0,4);r=shot(s,.48);assert.equal(r.kind,'hit');assert(r.b.hit.size>0);assert.equal(s.sum,r.h.value+5*r.b.hit.size);
+s=p.createRun(0,5);for(let i=0;i<10;i++)shot(s,.68);assert(s.sum>s.board.goal);assert.equal(p.metric(s),s.sum-s.board.goal);
+console.log('PASS: 16 layouts, each rule >=2 boards, weak/strong, collision/capture, 10-ball limit, training, bingo line + duplicate, ordered target, unique colors, peg combo, exact score over target.');
