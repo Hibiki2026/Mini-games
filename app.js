@@ -1,5 +1,6 @@
 'use strict';
 const games=[
+{id:'giri-slide',name:'ギリ止めスライド',category:'action',color:'#52c9df55',thumbnail:'assets/thumbnails/giri-slide.svg',description:'指で弾いて、摩擦を読み、わっかのど真ん中で止めよう。'},
 {id:'quarry-rush',name:'クォーリー・ラッシュ',category:'action',color:'#ef9c4e55',src:'games/quarry-rush/hub.html?v=world11',description:'レース、47都道府県のフリー走行、ドローイングで作る自作コース。'},
 {id:'crane-game',src:'games/crane-game/index.html?v=r20',name:'クレーンハブ',category:'action',color:'#e9538655',thumbnail:'assets/thumbnails/crane-game.svg',description:'通常・橋渡し・スイートランドの3種類で景品を集めよう。'},
 {id:'shogi',name:'将棋',category:'puzzle',color:'#ad803e55',src:'games/board-games/index.html?game=shogi',description:'木の駒を動かし、持ち駒を使ってCPUの王を詰ませよう。'},
@@ -107,7 +108,7 @@ function route(pickedGameId){
   if(!frame)frame=createGameFrame(game);
   frame.hidden=false;
   $('gameTitle').textContent=game.name;
-  if(pickedGameId===game.id)launchEntrance(game,stage);
+  if(pickedGameId===game.id&&game.id!=='giri-slide')launchEntrance(game,stage);
 }
 $('back').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);route()};$('reload').onclick=()=>{if(confirm('ゲームを再起動しますか？未保存の進行は失われます。')){cancelEntrance();const frame=Array.from($('stage').querySelectorAll('iframe')).find(f=>!f.hidden&&f.dataset.gameId===current?.id);if(frame)frame.src=frame.src}};$('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('player').requestFullscreen)await $('player').requestFullscreen();else $('fullscreen').textContent='このブラウザでは非対応'}catch{$('fullscreen').textContent='全画面にできません'}};addEventListener('hashchange',route);
 // Only route outer-frame arrow keys while Tetris is the active game.
