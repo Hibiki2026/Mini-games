@@ -143,7 +143,7 @@ body.preparing #garage::backdrop{background:#071019c9}
 <dialog id="garage" aria-labelledby="garageTitle">
   <header><h2 id="garageTitle">クォーリー・ラッシュ</h2><p>走行設定</p></header>
   <form id="options">
-    <label><span id="trackLabel">コース</span><select name="track" aria-labelledby="trackLabel" aria-describedby="trackFeature"></select>
+    <label id="trackField"><span id="trackLabel">コース</span><select name="track" aria-labelledby="trackLabel" aria-describedby="trackFeature"></select>
       <span class="field-note" id="trackFeature"></span></label>
     <label><span id="vehicleLabel">車種</span><select name="vehicle" aria-labelledby="vehicleLabel" aria-describedby="vehicleFeature"></select>
       <span class="field-note" id="vehicleFeature"></span></label>
@@ -239,8 +239,9 @@ function start(T) {
   const trackId=Object.hasOwn(courses,requested)?requested:'quarry';
   const carId=Object.hasOwn(cars,opts.vehicle)?opts.vehicle:'rally';
   const course=courses[trackId], spec=cars[carId];
+  const lockedCustomId=course.userId===params.get('custom')?course.userId:null;
   const mode=opts.mode==='drift'?'drift':'normal';
-  const raceType=params.has('custom')?'off':['off','on','items'].includes(opts.rivals)?opts.rivals:'on';
+  const raceType=lockedCustomId&&!params.has('play')?'off':['off','on','items'].includes(opts.rivals)?opts.rivals:'on';
   const racing=raceType!=='off', itemMode=raceType==='items';
   const initialMenu=params.get('play')!=='1';
   const maxCpu=12;
@@ -270,18 +271,28 @@ function start(T) {
   for(const [id,item] of Object.entries(courses)) if(item.userId) customGroup.append(new Option(item.name,id));
   if(customGroup.children.length) fields.track.append(customGroup);
   const raceHome=el('raceHome');
-  if(course.userId) {raceHome.href='courses.html?view=manage';raceHome.textContent='コースの管理';}
+  if(course.userId) {raceHome.href='courses.html?v=locked13&view=manage';raceHome.textContent='コースの管理';}
   for(const [id,item] of Object.entries(cars)) fields.vehicle.add(new Option(item.name,id));
   for(const [id,item] of Object.entries(difficulties)) fields.difficulty.add(new Option(item.name,id));
   for(let n=1;n<=10;n++) fields.laps.add(new Option(n+'周',String(n)));
   fields.laps.value=lapGoal;
-  fields.track.value=trackId;fields.vehicle.value=carId;fields.difficulty.value=difficultyId;
+  fields.track.value=trackId;
+  if(lockedCustomId) {
+    fields.track.disabled=true;
+    el('trackField').hidden=true;
+    el('garageTitle').textContent=course.name;
+  }
+  fields.vehicle.value=carId;fields.difficulty.value=difficultyId;
   fields.mode.value=mode;fields.rivals.value=raceType;fields.cpuCount.value=cpuCount;
   fields.paint.value=paintHex;fields.accent.value=accentHex;
   function applyOptions(settings) {
     const target=new URL(location.href);
-    writeStorage(storageKey,JSON.stringify(settings));
-    target.search=new URLSearchParams({...settings,play:'1'}).toString();
+    const raceSettings=lockedCustomId?{...settings,track:trackId}:settings;
+    writeStorage(storageKey,JSON.stringify(raceSettings));
+    const query=new URLSearchParams({...raceSettings,play:'1'});
+    if(lockedCustomId)query.set('custom',lockedCustomId);
+    if(params.has('v'))query.set('v',params.get('v'));
+    target.search=query.toString();
     location.replace(target);
   }
   function showSetupFeatures() {
@@ -1582,7 +1593,7 @@ function start(T) {
     renderResults(false);resultDialog.showModal();
   }
   function returnToMenu() {
-    if(course.userId){location.href='courses.html?view=manage';return;}
+    if(course.userId){location.href='courses.html?v=locked13&view=manage';return;}
     const target=new URL(location.href);
     target.searchParams.delete('play');
     location.replace(target);

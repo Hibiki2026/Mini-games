@@ -134,7 +134,7 @@ if(!management){
   $('routeType').onchange=()=>{if(path.length&&active===null)validateDrawing();};
   $('clear').onclick=()=>{path=[];points=null;crossings=[];closed=false;$('save').disabled=true;$('guide').textContent='ドラッグして一筆で描く。';paint();};
   $('save').onclick=()=>{if(points)ask('コースに名前をつける','',value=>{
-    createCourse(value,points,closed);location.href='courses.html?view=manage';
+    createCourse(value,points,closed);location.href='courses.html?v=locked13&view=manage';
   });};
   paint();
 }
@@ -157,7 +157,7 @@ function renderList() {
       const info=node('div');info.append(node('dt',label),node('dd',value));meta.append(info);
     }
     const buttons=node('div',undefined,'row'), play=node('a','プレイ','action primary');
-    play.href='index.html?v=landmark12&custom='+encodeURIComponent(entry.id);
+    play.href='index.html?v=locked13&custom='+encodeURIComponent(entry.id);
     const rename=node('button','名前変更'), remove=node('button','削除');
     rename.onclick=()=>ask('コース名を変更',entry.name,value=>{editCourse(entry.id,{name:value});renderList();});
     remove.onclick=()=>ask('コースを削除','',()=>{deleteCourse(entry.id);renderList();},true,entry.name+' を削除する');

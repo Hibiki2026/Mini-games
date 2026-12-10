@@ -24,12 +24,12 @@ small{color:var(--muted)}
     <canvas id="pad" width="1000" height="700" aria-label="ドラッグして周回コースを描く"></canvas>
     <div class="row"><small id="guide">ドラッグで一筆描き。終点を離して描けば片道コースになる。</small>
       <div class="row"><select id="routeType" aria-label="コース形式" style="width:auto"><option value="auto">形式を自動判定</option><option value="open">片道</option><option value="loop">周回</option></select><button id="clear" type="button">消す</button><button id="save" class="primary" type="button" disabled>名前をつけて保存</button></div></div>
-    <a class="action" href="?view=manage">コースの管理</a>
+    <a class="action" href="?v=locked13&view=manage">コースの管理</a>
   </section>
   <section id="management" hidden>
     <p id="empty" class="muted" hidden>保存したコースがまだない。</p>
     <div id="courseList"></div>
-    <p><a class="action" href="?view=draw">新しいコースを描く</a></p>
+    <p><a class="action" href="?v=locked13&view=draw">新しいコースを描く</a></p>
   </section>
   <p id="status" role="status"></p>
 </main>
@@ -41,6 +41,6 @@ small{color:var(--muted)}
     <div class="row"><button id="cancel" type="button">キャンセル</button><button id="confirm" class="primary">保存</button></div>
   </form>
 </dialog>
-<script type="module" src="courses.js?v=landmark12"></script>
+<script type="module" src="courses.js?v=locked13"></script>
 </body>
 </html>
