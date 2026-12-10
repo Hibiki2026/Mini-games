@@ -12,7 +12,8 @@
     "pacman": [["pacman","Pacman"]],
     "floppy2048": [["floppy2048:easy","簡単"],["floppy2048:normal","普通"],["floppy2048:hard","難しい"],["floppy2048:extreme","ゲキムズ"]],
     "floppy-bird": [["floppy-bird","Floppy Bird"]],
-    "tetris": [["tetris:normal","通常"],["tetris:sand","砂テトリス"]]
+    "tetris": [["tetris:normal","通常"],["tetris:sand","砂テトリス"]],
+    "table-tennis": [["table-tennis:smash","最速スマッシュ"]]
   };
   const boards = boardsByGame[game];
   if (!boards) return;
@@ -20,9 +21,9 @@
   const supportsBot = ["2048","block-blast","suika","garden-gnome","pacman","floppy2048"].includes(game);
   const SCORE_KEY = "mini-games.manual-ranking.v1.";
   const fmt = new Intl.NumberFormat("ja-JP");
-  const metric = game === "board-games" ? "倒したCPUのレベル" : game === "garden-gnome" ? "飛距離" : "スコア";
+  const metric = game === "board-games" ? "倒したCPUのレベル" : game === "garden-gnome" ? "飛距離" : game === "table-tennis" ? "成功したスマッシュの初速（km/h）" : "スコア";
   const formatScore = score => game === "board-games" ? "Lv. " + fmt.format(score) :
-    fmt.format(score) + (game === "garden-gnome" ? " m" : "");
+    fmt.format(score) + (game === "garden-gnome" ? " m" : game === "table-tennis" ? " km/h" : "");
   let endpoint;
   const configured = globalThis.MINI_GAMES_RANKING_ENDPOINT;
   if (typeof configured === "string" && /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(configured.trim())) endpoint = configured.trim();
@@ -43,6 +44,7 @@
   let preferred = boards[0][0];
   let reflect = () => {}, syncMode = () => {};
   globalThis.MiniRank = Object.freeze({
+    personalBest(board) { const score=read(board); return boardSet.has(board)&&validScore(score)?score:0; },
     start(board) {
       if (!boardSet.has(board)) return;
       round = {board,eligible:true,automated:false,blocked:false};
@@ -184,6 +186,7 @@
     const nick=element("input");nick.type="text";nick.required=true;nick.maxLength=48;nick.autocomplete="nickname";
     nick.setAttribute("aria-label","ニックネーム");nick.placeholder="ニックネーム（24文字まで）";
     nick.value=typeof read("nickname")==="string" ? read("nickname") : "";
+    if(game==="table-tennis"){nick.addEventListener("change",()=>{const name=nick.value.normalize("NFC").trim();if(name&&Array.from(name).length<=24&&!/[\p{Cc}\p{Cf}]/u.test(name)&&name.normalize("NFKC").toLowerCase()!=="bot")write("nickname",name);});}
     const submit=element("button","この記録を登録");submit.className="mini-rank-btn";submit.type="submit";
     const privacy=element("small","登録するとニックネームと記録が公開されるよ。本名や個人情報は入れないでね。");
     const sentStatus=element("p");sentStatus.setAttribute("role","status");
