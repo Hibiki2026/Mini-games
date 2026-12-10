@@ -65,7 +65,7 @@ function recordGameOpen(id){
 
 let current=null,returnFocus=null,stopEntrance=null,entranceToken=0;
 const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
-const loadEntrance=()=>import('./arcade-intro.js?v=2').catch(()=>null);
+const loadEntrance=()=>import('./arcade-intro.js?v=3').catch(()=>null);
 let entranceModule=reduceMotion.matches?null:loadEntrance();
 
 function cancelEntrance(){
@@ -108,6 +108,9 @@ for(const g of games){
   });
   const revision=g.coverRevision||(g.id==='quarry-rush'?'?v=grid2':isNewCover?'?v=workshop-covers1':'');
   cover.src='assets/arcade-covers/'+g.id+'.webp'+revision;
+  b.addEventListener('pointerdown',()=>{
+    if(!reduceMotion.matches)entranceModule?.then(module=>{if(!reduceMotion.matches)module?.preloadEntrance(g.id);}).catch(()=>{});
+  },{passive:true});
   b.onclick=()=>{
     returnFocus=b;
     location.hash=g.id;
