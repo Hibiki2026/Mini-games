@@ -587,9 +587,10 @@ function start(T) {
     touring:{nose:.09,tail:.055,taper:.07,back:.035,roof:.55,cabinZ:-.055,roofWidth:.15,radius:.39}
   };
   const staticCarMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.81});
+  const shellMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.46,metalness:.21});
   const playerTire=mat(0x121313), lampRed=mat(0xe52b29), chassis=mat(0x34383b);
-  function batchCpuBody(model) {
-    const parts=[...model.children];
+  function batchCpuBody(model,shell) {
+    const parts=model.children.filter(part=>part!==shell);
     const size=parts.reduce((sum,part)=>sum+(part.geometry.index?.count??part.geometry.attributes.position.count),0);
     const position=new T.Float32BufferAttribute(new Float32Array(size*3),3);
     const normal=new T.Float32BufferAttribute(new Float32Array(size*3),3);
@@ -623,7 +624,7 @@ function start(T) {
     const {w,l,h,cabin}=modelSpec;
     const color=mat(paintColor), accentMaterial=mat(accentColor), glass=mat(0x203946);
     const bodyY=.36+h/2, radius=.115;
-    const geo=new T.BoxGeometry(w,h,l,...(detailed?[24,11,42]:[5,3,9]));
+    const geo=new T.BoxGeometry(w,h,l,...(detailed?[24,11,42]:[9,4,15]));
     const pos=geo.attributes.position, core=vec3(), p=vec3();
     function shape(p) {
       const z=p.z*2/l, front=Math.max(0,z)**1.7, rear=Math.max(0,-z)**1.8;
@@ -640,8 +641,7 @@ function start(T) {
       pos.setXYZ(i,p.x,p.y,p.z);
     }
     geo.computeVertexNormals();geo.computeBoundingSphere();geo.boundingSphere.radius+=cfg.maxDent;
-    const shellMaterial=detailed?new T.MeshStandardMaterial({vertexColors:true,roughness:.46,metalness:.21}):color;
-    mesh(geo,shellMaterial,model);
+    const shell=mesh(geo,shellMaterial,model);
     const cabinWidth=w*(type==='buggy'?.61:.76), cabinLength=l*look.roof;
     const cabinZ=l*look.cabinZ, roofY=.36+h+cabin*.92;
     const glazing=new T.BoxGeometry(cabinWidth,cabin,cabinLength,1,2,1);
@@ -730,7 +730,7 @@ function start(T) {
       for(const x of [-.23,.23]) trim(w*.43,.13,.09,chassis,x*w,.48,side*l*.501);
       for(const z of [-.22,0,.22]) trim(.045,.062,l*.17,accentMaterial,side*w*.499,.36+h*.54,z*l);
     }
-    if(!detailed) batchCpuBody(model);
+    if(!detailed) batchCpuBody(model,shell);
     const wheelset=[], tireRadius=look.radius;
     const tireMaterial=detailed?playerTire:color, rimMaterial=type==='buggy'?accentMaterial:white;
     const tireGeo=new T.CylinderGeometry(tireRadius,tireRadius,type==='buggy'?.36:.31,detailed?18:10);
@@ -743,19 +743,19 @@ function start(T) {
     }
     const r=w*.49, b=body(model,modelSpec.mass,modelSpec.mass*(w*w+l*l)/12,r,[-l/2+r,0,l/2-r]);
     const rearTracks=[{side:-1},{side:1}];
+    const original=pos.array.slice(), originalNormals=geo.attributes.normal.array.slice();
+    const colors=new T.Float32BufferAttribute(new Float32Array(original.length),3);
+    const scars=new Float32Array(pos.count);
+    geo.setAttribute('color',colors);
     return Object.assign(b,{spec:modelSpec,geo,wheels:wheelset,anchors,tireRadius,rearTracks,
-      markColor:new T.Color(detailed?0x080808:paintColor),spin:0,steering:0});
+      original,originalNormals,colors,scars,paint:color.color,stripe:detailed?accentMaterial.color:color.color,
+      damage:0,smokeClock:0,markColor:new T.Color(detailed?0x080808:paintColor),spin:0,steering:0});
   }
   function body(model,mass,inertia,r,offsets) {
     return {model,p:V(),v:V(),angle:0,w:0,im:1/mass,ii:1/inertia,r,offsets,reach:r+Math.max(...offsets)};
   }
   const car=makeCar(carId,paintHex,accentHex,true);
-  const shell=car.geo, verts=shell.attributes.position, original=verts.array.slice();
-  const originalNormals=shell.attributes.normal.array.slice();
-  const colors=new T.Float32BufferAttribute(new Float32Array(original.length),3);
-  const scars=new Float32Array(verts.count);
-  shell.setAttribute('color',colors);
-  const paint=new T.Color(paintHex), stripe=new T.Color(accentHex), metal=new T.Color(0x282b2d);
+  const metal=new T.Color(0x282b2d);
   const color=new T.Color();
   const cpuColors=['#ebc147','#358cda','#ad5cd4','#69ba84','#d95c63','#77ceda',
     '#eee3bc','#a88e60','#c481b1','#dedfe7','#8aaa51','#c97145'];
@@ -780,17 +780,19 @@ function start(T) {
   }
   const bodies=[...drivers,...barrels], fwd=b=>V(Math.cos(b.angle),Math.sin(b.angle));
   const circles=b=>{const f=fwd(b);return b.offsets.map(z=>b.p.clone().addScaledVector(f,z));};
-  let damage=0, shake=0, cameraMode=0, smokeClock=0;
-  function recolor() {
+  let shake=0, cameraMode=0;
+  function recolor(b) {
+    const {geo,original,originalNormals,colors,scars,paint,stripe}=b;
+    const verts=geo.attributes.position;
     for(let i=0;i<verts.count;i++) {
       const j=i*3;
       const depth=Math.hypot(verts.getX(i)-original[j],verts.getY(i)-original[j+1],verts.getZ(i)-original[j+2]);
-      const base=Math.abs(original[j])<spec.w*.105&&originalNormals[j+1]>.48?stripe:paint;
+      const base=Math.abs(original[j])<b.spec.w*.105&&originalNormals[j+1]>.48?stripe:paint;
       const abrasion=clamp(scars[i]+depth*.9,0,1);
       color.copy(base).lerp(metal,abrasion*.93).multiplyScalar(1-depth*.45);
       colors.setXYZ(i,color.r,color.g,color.b);
     }
-    for(const {part,home,index} of car.anchors) {
+    for(const {part,home,index} of b.anchors) {
       const j=index*3, dx=verts.getX(index)-original[j], dy=verts.getY(index)-original[j+1];
       const dz=verts.getZ(index)-original[j+2], bend=Math.hypot(dx,dy,dz);
       part.position.set(home.x+dx,home.y+dy-bend*.24,home.z+dz);
@@ -798,12 +800,13 @@ function start(T) {
       part.material.color.copy(part.userData.originalColor??=part.material.color.clone())
         .lerp(metal,clamp(scars[index]+bend*.65,0,.94));
     }
-    verts.needsUpdate=true;colors.needsUpdate=true;shell.computeVertexNormals();
+    verts.needsUpdate=true;colors.needsUpdate=true;geo.computeVertexNormals();
   }
-  function dent(point,inward,severity) {
-    const f=fwd(car), r=V(f.y,-f.x), relative=point.clone().sub(car.p);
+  function dent(b,point,inward,severity) {
+    const {original,scars}=b, verts=b.geo.attributes.position;
+    const f=fwd(b), r=V(f.y,-f.x), relative=point.clone().sub(b.p);
     const x=relative.dot(r), z=relative.dot(f), dx=inward.dot(r), dz=inward.dot(f);
-    const centerY=.38+spec.h*.52;
+    const centerY=.38+b.spec.h*.52;
     for(let i=0;i<verts.count;i++) {
       const j=i*3, ox=original[j], oy=original[j+1], oz=original[j+2];
       const dist=Math.hypot(ox-x,(oy-centerY)*1.12,oz-z);
@@ -818,11 +821,11 @@ function start(T) {
       const scratches=.5+.5*Math.sin((ox*.95+oz*.62+oy*1.8)*61);
       scars[i]=Math.min(.95,scars[i]+Math.min(.53,severity*.046)*fade*(.48+scratches**4*.9));
     }
-    recolor();
+    recolor(b);
   }
 
   // 固定長のパーティクルプール。煙と火花は同じ描画パスを使う。
-  const count=150, particles=Array.from({length:count},()=>({life:0}));
+  const count=150+rivals.length*18, particles=Array.from({length:count},()=>({life:0}));
   const fx=new T.BufferGeometry(), position=new Float32Array(count*3), style=new Float32Array(count*3);
   fx.setAttribute('position',new T.BufferAttribute(position,3));
   fx.setAttribute('style',new T.BufferAttribute(style,3));
@@ -859,12 +862,12 @@ function start(T) {
     });
     fx.attributes.position.needsUpdate=true;fx.attributes.style.needsUpdate=true;
   }
-  function impact(point,n,severity) {
+  function impact(b,point,n,severity) {
     if(severity<1.1) return;
-    dent(point,n,severity);
-    damage=clamp(damage+(severity-1.1)*cfg.damageRate,0,1);
-    shake=Math.min(.63,shake+severity*.027);
-    for(let i=0;i<Math.min(26,3+severity*1.3);i++) {
+    dent(b,point,n,severity);
+    b.damage=clamp(b.damage+(severity-1.1)*cfg.damageRate,0,1);
+    if(b===car) shake=Math.min(.63,shake+severity*.027);
+    for(let i=0;i<Math.min(b===car?26:9,3+severity*1.3);i++) {
       emit(point,.58,n.x*severity*.19+(rng()-.5)*7,1+rng()*4,
         n.y*severity*.19+(rng()-.5)*7,.19+rng()*.31,false);
     }
@@ -886,8 +889,8 @@ function start(T) {
       const impulse=n.clone().multiplyScalar(j).addScaledVector(t,jt);
       a.v.addScaledVector(impulse,a.im);a.w+=cross(ra,impulse)*a.ii;
       if(b){b.v.addScaledVector(impulse,-im);b.w-=cross(rb,impulse)*ii;}
-      if(a===car) impact(point,n,j*a.im);
-      if(b===car) impact(point,n.clone().negate(),j*im);
+      if(a.spec) impact(a,point,n,j*a.im);
+      if(b?.spec) impact(b,point,n.clone().negate(),j*im);
     }
     const correction=Math.max(0,depth-.003)*.74/(a.im+im);
     a.p.addScaledVector(n,correction*a.im);
@@ -1026,7 +1029,7 @@ function start(T) {
     countdownHud.replaceChildren(label);
   }
   function reset() {
-    clearInput();damage=shake=smokeClock=0;
+    clearInput();shake=0;
     signal('');goClock=0;
     skidCursor=skidCount=pendingSkids=0;skidGeo.setDrawRange(0,0);
     for(const b of drivers) for(const tire of b.rearTracks) tire.point=null;
@@ -1041,12 +1044,14 @@ function start(T) {
       b.p.set(pose.x,pose.z).addScaledVector(V(forward.z,-forward.x),lane);
       b.angle=Math.atan2(forward.z,forward.x);
       Object.assign(b,{laps:0,nextGate:0,started:false,lapTime:0,finish:0,guide:Math.round(fraction*N)%N,
-        score:-distance,spin:0,steering:0,stalled:0,gateClock:0});
+        score:-distance,spin:0,steering:0,stalled:0,gateClock:0,damage:0,smokeClock:0});
+      b.geo.attributes.position.array.set(b.original);
+      b.scars.fill(0);
+      recolor(b);
     }
     for(const b of barrels){b.p.copy(b.home);b.angle=0;}
     for(const b of bodies){b.v.set(0,0);b.w=0;}
     for(const p of particles)p.life=0;
-    verts.array.set(original);scars.fill(0);recolor();
     notice(racing?'加速ボタンでレース開始':'加速してスタートラインへ');
   }
   function checkGate(driver,before,dt) {
@@ -1108,7 +1113,7 @@ function start(T) {
     const f=fwd(b), r=V(f.y,-f.x);
     let forward=b.v.dot(f), lateral=b.v.dot(r);
     const player=b===car;
-    const damageLevel=player?damage:0;
+    const damageLevel=b.damage;
     const drifting=player&&mode==='drift';
     const grip=baseGrip*b.spec.grip*(player?(slide?.19:drifting?.56:1):difficulty.grip);
     const limit=b.spec.speed*pace*(player?cfg.playerSpeed:difficulty.pace)*(1-.52*damageLevel);
@@ -1199,11 +1204,13 @@ function start(T) {
       guideIndex(b);raceProgress(b);
     }
     if(mode==='drift') for(const b of drivers) markDrift(b);
-    smokeClock-=dt;
-    if(damage>=cfg.smokeAt&&smokeClock<=0) {
-      const f=fwd(car);
-      emit(car.p.clone().addScaledVector(f,spec.l*.37),1,car.v.x*.24,1.25,car.v.y*.24,1.35,true);
-      smokeClock=.18-.11*damage;
+    for(const b of drivers) {
+      if(b.damage<cfg.smokeAt) continue;
+      b.smokeClock-=dt;
+      if(b.smokeClock>0) continue;
+      const f=fwd(b);
+      emit(b.p.clone().addScaledVector(f,b.spec.l*.37),.4+b.spec.h,b.v.x*.24,1.25,b.v.y*.24,1.35,true);
+      b.smokeClock=.18-.11*b.damage;
     }
     if(toast>0&&(toast-=dt)<=0) notice('');
   }
@@ -1255,8 +1262,8 @@ function start(T) {
     hud.rank.textContent=racing?(car.finish||aheadCount+1)+' / '+drivers.length:'—';
     hud.lap.textContent=racing?car.laps+' / '+lapGoal:car.laps;
     hud.time.textContent=format(racing?raceTime:car.lapTime);hud.best.textContent=format(best);
-    hud.speed.textContent=Math.round(speed*3.6);hud.damage.textContent=Math.round(damage*100)+'%';
-    hud.meter.value=damage;
+    hud.speed.textContent=Math.round(speed*3.6);hud.damage.textContent=Math.round(car.damage*100)+'%';
+    hud.meter.value=car.damage;
     renderer.render(scene,camera);
   }
   function resize() {
