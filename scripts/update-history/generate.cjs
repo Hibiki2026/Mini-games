@@ -13,6 +13,7 @@ const notes = require('./notes.json');
 const git = (...args) => execFileSync('git', args, {encoding:'utf8', maxBuffer: 8 * 1024 * 1024});
 const names = new Map(Object.entries({
   '2048':'2048','giri-slide':'ギリ止めスライド','quarry-rush':'クォーリー・ラッシュ',
+  'block-nuki-volley':'ブロック抜きバレー',
   'table-tennis':'卓球','crane-game':'クレーンハブ','board-games':'将棋・オセロ・チェス',
   'collapse-tower':'崩壊寸前タワー','sway-fruit':'横揺れフルーツ','block-blast':'ブロックブラスト',
   'tetris':'テトリス','suika':'スイカゲーム','garden-gnome':'ガーデンノーム','pacman':'パックマン',
