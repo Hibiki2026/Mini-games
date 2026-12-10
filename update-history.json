@@ -2,6 +2,11 @@
   "site": "mini",
   "history": [
     {
+      "sha": "78b6fd51cb4e9318b6cf3e5e8a62aecf02adda8f",
+      "date": "2026-12-10T18:27:50+09:00",
+      "detail": "クォーリー・ラッシュ：片道コースと交差表示、名所の3Dモデルを追加"
+    },
+    {
       "sha": "868c5e6af343a70f307f9f5bac78670fa40e77f2",
       "date": "2026-12-10T18:26:12+09:00",
       "detail": "Add 48 arcade challenge stages, edge stops, dominoes, bank shots, obstacles and jumps"
@@ -195,11 +200,6 @@
       "sha": "37de69ed8dde2e67feee34082f1b2e022908ab71",
       "date": "2026-12-08T19:48:55+09:00",
       "detail": "Optimize exact 2048 row and evaluation hot paths without changing search values"
-    },
-    {
-      "sha": "da0854116abc861a9eec75d15364ac22deb01634",
-      "date": "2026-12-08T19:47:29+09:00",
-      "detail": "Speed up exact 2048 search with resumable caches and simplify tile animation"
     }
   ]
 }
