@@ -234,6 +234,11 @@ export function makeArena(canvas) {
   scene.add(pulse);
   const ribbon=new T.Mesh(new T.ConeGeometry(1,1,8),new T.MeshBasicMaterial({color:'#ffe9a5',transparent:true,opacity:.41,depthWrite:false}));
   scene.add(ribbon);
+  // A short, tapered flame follows behind the ball, never over its surface.
+  const flame=Array.from({length:12},(_,i)=>{
+    const m=new T.Mesh(new T.SphereGeometry(1,8,6),new T.MeshBasicMaterial({color:i<4?'#fff09a':i<8?'#ff9a24':'#ef4817',transparent:true,depthWrite:false,opacity:1-i*.055}));
+    m.visible=false;scene.add(m);return m;
+  });
   const bounceRing=new T.Mesh(new T.RingGeometry(.82,1,40),new T.MeshBasicMaterial({color:'#fff5c2',transparent:true,depthWrite:false,side:T.DoubleSide}));
   bounceRing.rotation.x=-Math.PI/2;scene.add(bounceRing);
   let aspect=0,menu=false;
@@ -272,11 +277,27 @@ export function makeArena(canvas) {
       return [at(-.40,1.23+.29*reach,.08),at(-.44,1.20+.35*reach,.29)];}},0);
     const set= r.t<.48?.88:Math.max(0,1-(r.t-.48)*1.9);
     person(.55,1.34,0,-1,'setter',{arm:(s,at)=>[at(.35*s,1.24+.39*set,.10),at(.17*s,1.35+.70*set,.19)]},1);
-    r.blockers.forEach((b,i)=>person(b.x,b.z,b.lift,1,'blocker',{arm:(s,at)=>{
+    function counterPerson(p,i){
+      const c=r.counter,actor=c?.actors.find(a=>a.p===p);
+      if(!actor)return false;
+      const t=r.t-c.start, lift=p.lift||0;
+      if(actor.role==='set'){
+        const reach=clamp(1-Math.abs(t-.58)/.32,0,1);
+        person(p.x,p.z,lift,1,'guard',{stride:.16*Math.sin(t*20)*clamp(1-t/.52,0,1),arm:(s,at)=>[at(s*.30,1.33+.40*reach,.13),at(s*.08,1.35+.75*reach,.32)]},i);
+      }else{
+        const reach=clamp(lift/.62,0,1),follow=clamp((t-1.19)/.24,0,1);
+        person(p.x,p.z,lift,1,'guard',{stride:.19*Math.sin(t*19)*clamp(1-t/.88,0,1),arm:(s,at)=>s===1?[at(.38,1.30+.38*reach,.10+follow*.24),at(.32,1.19+.94*reach-.71*follow,.11+.27*reach+.24*follow)]:[at(-.40,1.23+.29*reach,.08),at(-.44,1.20+.35*reach,.29)]},i);
+      }
+      return true;
+    }
+    r.blockers.forEach((b,i)=>{if(counterPerson(b,i+2))return;person(b.x,b.z,b.lift,1,'blocker',{arm:(s,at)=>{
       const palmPos=palm(b,s);
       return [at(s*.31,1.53+.34*clamp(b.lift/.5,0,1),.015),V(palmPos.x,palmPos.y,palmPos.z)];
-    }},i+2));
-    r.guards.forEach((g,i)=>person(g.x,g.z,0,1,'guard',{tilt:.075,crouch:.23,arm:(s,at)=>[at(.30*s,.90,.19),at(.16*s,.71,.35)]},i+4));
+    }},i+2);});
+    r.guards.forEach((g,i)=>{if(counterPerson(g,i+4))return;
+      const dig=r.counter?.digger===g?clamp(1-(r.t-r.counter.start)/.32,0,1):0;
+      person(g.x,g.z,0,1,'guard',{tilt:.075,crouch:.23-.10*dig,arm:(s,at)=>[at(.30*s,.90+.24*dig,.19),at(.16*s,.71+.47*dig,.35)]},i+4);
+    });
     const b=r.ball;ball.position.set(b.x,b.y,b.z);
     ball.rotation.set(r.t*(r.shot==='スマッシュ'?13:3.8),.6+r.t*2.6,.50);
     shadow(7,b.x,b.z,.38+b.y*.026,b.y);
@@ -290,6 +311,16 @@ export function makeArena(canvas) {
       axis.normalize().negate();ribbon.quaternion.setFromUnitVectors(up,axis);
       ribbon.scale.set(.061,len,.061);ribbon.position.copy(ball.position).addScaledVector(axis,len/2+.063);
     }
+    const burning=r.phase==='counter'&&r.counter.stage==='spike';
+    const tail=V(-r.vel.x,-r.vel.y,-r.vel.z).normalize();
+    flame.forEach((m,i)=>{
+      m.visible=burning;if(!burning)return;
+      const f=i/11,dist=.19+i*.093,rad=.105*(1-f*.88);
+      m.position.copy(ball.position).addScaledVector(tail,dist);
+      m.position.x+=Math.sin(r.t*51+i*2)*rad*.38*f;
+      m.position.y+=Math.cos(r.t*43+i*2)*rad*.38*f;
+      m.scale.set(rad,rad,rad*1.25);
+    });
     const since=r.bounceAt===null?1:r.t-r.bounceAt;
     bounceRing.visible=!!r.landing&&since<.27;
     if(bounceRing.visible){
