@@ -1,28 +1,5 @@
-const scenes=new Map([["homerun-sign",{"tag":"HOME RUN","color":"#ffd68b"}],["tricky-free-kick",{"tag":"CURVE SHOT","color":"#65f4bb"}],["block-nuki-volley",{"tag":"SPIKE THROUGH","color":"#ff9cc3"}],["table-tennis",{"tag":"RALLY ON","color":"#81dfff"}],["giri-slide",{"tag":"PERFECT STOP","color":"#bbf6ff"}],["quarry-rush",{"tag":"DRIFT START","color":"#ffd68b"}],["crane-game",{"tag":"PRIZE DROP","color":"#f9abfa"}],["shogi",{"tag":"YOUR MOVE","color":"#ffe1a6"}],["othello",{"tag":"TURN THE BOARD","color":"#78f4b9"}],["chess",{"tag":"CHECKMATE","color":"#a4ccf7"}],["suika",{"tag":"FRUIT MERGE","color":"#ffbd9d"}],["collapse-tower",{"tag":"BALANCE TEST","color":"#ffbd8a"}],["sway-fruit",{"tag":"RIDE THE WAVES","color":"#7deedb"}],["garden-gnome",{"tag":"PERFECT FLIGHT","color":"#ffdd98"}],["pacman",{"tag":"CHASE THE HIGH SCORE","color":"#ffe373"}],["floppy2048",{"tag":"FLY & MERGE","color":"#dcb2ff"}],["floppy-bird",{"tag":"THREAD THE GAP","color":"#dbffa1"}],["tetris",{"tag":"CLEAR THE LINE","color":"#b5a4ff"}],["block-blast",{"tag":"MAKE IT FIT","color":"#ffaecc"}],["2048",{"tag":"ONE MORE MERGE","color":"#ffca96"}]]);
-const motifs={
-  'homerun-sign':[54,19,8,14,'fly'],'tricky-free-kick':[79,18,10,15,'curve'],
-  'block-nuki-volley':[59,2,11,18,'spike'],'table-tennis':[51,44,8,13,'bounce'],
-  'giri-slide':[47,44,22,18,'slide'],'quarry-rush':[18,44,54,41,'drift'],
-  'crane-game':[38,11,24,38,'drop'],shogi:[42,38,21,39,'flip'],
-  othello:[46,31,22,28,'flip'],chess:[14,19,35,73,'flip'],
-  suika:[38,31,29,53,'merge'],'collapse-tower':[71,44,17,32,'drop'],
-  'sway-fruit':[39,30,29,43,'bounce'],'garden-gnome':[42,20,35,54,'fly'],
-  pacman:[38,36,20,32,'slide'],floppy2048:[22,29,29,49,'bounce'],
-  'floppy-bird':[45,43,23,31,'fly'],tetris:[35,17,25,31,'drop'],
-  'block-blast':[40,24,24,34,'drop'],'2048':[35,74,17,20,'merge']
-};
-const moves={
-  fly:[[-.77,.36,-34],[.08,-.32,68],[.73,-.49,135]],
-  curve:[[-.76,.37,-30],[.08,-.03,45],[.74,-.48,145]],
-  spike:[[-.65,.14,-25],[-.04,-.49,48],[.74,.37,125]],
-  bounce:[[-.71,-.19,-19],[-.03,.20,48],[.42,-.21,95],[.73,.03,132]],
-  slide:[[-.88,.34,-19],[-.20,.18,-6],[.47,.04,0]],
-  drift:[[-.92,.37,13],[-.13,.18,-12],[.68,-.05,-3]],
-  drop:[[.17,-.80,-15],[.08,-.34,3],[0,.26,0]],
-  flip:[[-.52,.30,-22],[.04,-.36,18],[.48,.08,0]],
-  merge:[[-.72,.10,0],[-.38,.1,0],[0,.1,0]]
-};
-const fallback={tag:'READY TO PLAY',color:'#85f8d6'};
+const scenes=new Map([["2048",{"tag":"ONE MORE MERGE","color":"#ffca96","x":0,"y":0,"scale":1.13,"path":"M318 369 Q355 369 399 371 M483 371 Q442 371 399 371","glow":[399,371]}],["homerun-sign",{"tag":"HOME RUN","color":"#ffd68b","x":-3,"y":3,"scale":1.09,"path":"M122 354 Q354 16 665 152","glow":[665,152]}],["tricky-free-kick",{"tag":"CURVE SHOT","color":"#65f4bb","x":-3,"y":0,"scale":1.1,"path":"M175 347 C475 400 755 224 644 91","glow":[644,91]}],["block-nuki-volley",{"tag":"SPIKE THROUGH","color":"#ff9cc3","x":0,"y":4,"scale":1.12,"path":"M286 218 Q345 42 452 59 Q534 64 675 304","glow":[675,304]}],["table-tennis",{"tag":"RALLY ON","color":"#81dfff","x":-2,"y":-1,"scale":1.07,"path":"M174 244 Q316 114 437 235 Q541 127 661 164","glow":[437,235]}],["giri-slide",{"tag":"PERFECT STOP","color":"#bbf6ff","x":0,"y":-3,"scale":1.14,"path":"M156 334 C263 332 363 296 414 245","glow":[414,245]}],["quarry-rush",{"tag":"DRIFT START","color":"#ffd68b","x":-4,"y":1,"scale":1.12,"path":"M87 336 C269 406 449 347 601 251 M105 364 C286 432 465 376 618 275","glow":[529,248]}],["crane-game",{"tag":"PRIZE DROP","color":"#f9abfa","x":0,"y":-4,"scale":1.1,"path":"M397 74 V236 M345 265 Q398 302 453 265","glow":[397,236]}],["shogi",{"tag":"YOUR MOVE","color":"#ffe1a6","x":2,"y":1,"scale":1.08,"path":"M460 359 L442 255 L417 209","glow":[417,209]}],["othello",{"tag":"TURN THE BOARD","color":"#78f4b9","x":-2,"y":1.5,"scale":1.075,"path":"M278 290 Q399 83 493 207","glow":[493,207]}],["chess",{"tag":"CHECKMATE","color":"#a4ccf7","x":3,"y":-1,"scale":1.1,"path":"M274 329 L273 222 L444 215","glow":[444,215]}],["suika",{"tag":"FRUIT MERGE","color":"#ffbd9d","x":0,"y":-3,"scale":1.12,"path":"M263 105 Q289 242 388 239 M550 93 Q519 208 412 239","glow":[400,244]}],["collapse-tower",{"tag":"BALANCE TEST","color":"#ffbd8a","x":1,"y":-4,"scale":1.12,"path":"M473 76 Q490 191 578 302","glow":[449,243]}],["sway-fruit",{"tag":"RIDE THE WAVES","color":"#7deedb","x":-3,"y":2,"scale":1.085,"path":"M107 315 Q200 266 285 328 T474 335 T690 291","glow":[564,269]}],["garden-gnome",{"tag":"PERFECT FLIGHT","color":"#ffdd98","x":3,"y":1,"scale":1.105,"path":"M104 306 Q235 96 580 103","glow":[580,103]}],["pacman",{"tag":"CHASE THE HIGH SCORE","color":"#ffe373","x":2.5,"y":-1.5,"scale":1.07,"path":"M224 337 H513 V230 H623","glow":[620,230]}],["floppy2048",{"tag":"FLY & MERGE","color":"#dcb2ff","x":2,"y":2,"scale":1.115,"path":"M203 321 Q303 134 409 209 M671 322 Q551 166 409 209","glow":[410,210]}],["floppy-bird",{"tag":"THREAD THE GAP","color":"#dbffa1","x":-3,"y":0,"scale":1.075,"path":"M179 270 Q309 264 397 198 T619 196","glow":[410,202]}],["tetris",{"tag":"CLEAR THE LINE","color":"#b5a4ff","x":0,"y":-3,"scale":1.105,"path":"M396 67 V287 M232 333 H575","glow":[398,333]}],["block-blast",{"tag":"MAKE IT FIT","color":"#ffaecc","x":2,"y":-2,"scale":1.095,"path":"M531 164 H432 V280 H347 V334 H243","glow":[432,280]}]]);
+const fallback={tag:'READY TO PLAY',color:'#85f8d6',x:0,y:1,scale:1.08};
 const imageUrl=id=>'assets/entrance-art/'+(scenes.has(id)?id:'default')+'.webp?v=1';
 let prepared=null;
 export function preloadEntrance(id){
@@ -55,7 +32,19 @@ export function playEntrance(id,stage,name){
   const bar=document.createElement('div');
   bar.style.cssText='margin-bottom:12px;width:64px;height:3px;background:'+scene.color+';transform-origin:left';
   title.append(bar,label,document.createTextNode(name||''));
-  layer.append(img,shade,title);stage.append(layer);
+  const picture=document.createElement('div');
+  picture.style.cssText='position:absolute;inset:0;overflow:hidden';
+  picture.append(img);
+  let streak=null,glint=null,stroke=null;
+  if(scene.path){
+    const fx=document.createElement('div');
+    fx.style.cssText='position:absolute;inset:0;opacity:0';
+    const [px,py]=scene.glow;
+    // These are lighting cues over the intact image; no moving image cut-outs.
+    fx.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="arcade-scene-light"><stop stop-color="'+scene.color+'" stop-opacity=".53"/><stop offset="1" stop-color="'+scene.color+'" stop-opacity="0"/></radialGradient></defs><circle cx="'+px+'" cy="'+py+'" r="95" fill="url(#arcade-scene-light)"/><path d="'+scene.path+'" fill="none" stroke="'+scene.color+'" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".64"/></svg>';
+    streak=fx;glint=fx.querySelector('circle');stroke=fx.querySelector('path');picture.append(fx);
+  }
+  layer.append(picture,shade,title);stage.append(layer);
   const animations=[];
   let timer=0,stopped=false;
   const start=performance.now();
@@ -72,37 +61,20 @@ export function playEntrance(id,stage,name){
     animations.push(animation);
     return animation;
   }
-  function animateMotif(){
-    const motif=motifs[id];if(!motif)return;
-    const [x,y,w,h,kind]=motif;
-    const swing=Math.min(440,stage.clientWidth*.44),rise=Math.min(240,stage.clientHeight*.44);
-    const tileWidth=Math.min(id==='quarry-rush'?238:145,Math.max(52,stage.clientWidth*(id==='quarry-rush'?.28:.16)));
-    const twin=kind==='merge';
-    for(let pair=0;pair<(twin?2:1);pair++){
-      const tile=document.createElement('div');
-      const round=['curve','spike','bounce','fly','slide','drift'].includes(kind)?'46%':'13%';
-      tile.style.cssText='position:absolute;left:50%;top:46%;margin-left:'+(-tileWidth/2)+'px;margin-top:'+(-tileWidth/2)+'px;width:'+tileWidth+'px;height:'+(tileWidth*h*9/(w*16))+'px;background-image:url("'+img.src+'");background-repeat:no-repeat;background-size:'+(10000/w)+'% '+(10000/h)+'%;background-position:'+(100*x/(100-w))+'% '+(100*y/(100-h))+'%;border-radius:'+round+';box-shadow:0 0 0 1px '+scene.color+'88,0 6px 24px #0008;pointer-events:none';
-      layer.insertBefore(tile,title);
-      const keys=moves[kind].map(([dx,dy,r],i,a)=>({transform:'translate('+(dx*swing*(pair?-1:1))+'px,'+(dy*rise)+'px) rotate('+r+'deg) scale('+(i===a.length-1?(twin?1.2:.85):1)+')',opacity:i===0?0:1,offset:i/(a.length-1)*.84}));
-      keys.push({...keys[keys.length-1],opacity:0,offset:1});
-      animate(tile,keys,{duration:Math.max(220,680-(performance.now()-start)),easing:'cubic-bezier(.22,.67,.27,1)'});
-    }
-    if(twin){
-      const burst=document.createElement('div');
-      burst.style.cssText='position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);color:'+scene.color+';font:900 clamp(26px,7vw,78px) system-ui;text-shadow:0 0 24px '+scene.color+',0 4px 12px #000;pointer-events:none';
-      burst.textContent=id==='2048'?'2048':'+';
-      layer.insertBefore(burst,title);
-      animate(burst,[{opacity:0,offset:0},{opacity:0,offset:.58},{opacity:1,offset:.77},{opacity:0,offset:1}],{duration:690});
-    }
-  }
   function reveal(){
     if(stopped||!layer.isConnected||!img.naturalWidth||performance.now()-start>500)return;
-    animate(img,[{opacity:0},{opacity:1}],{duration:130,easing:'ease-out'});
-    animateMotif();
+    animate(img,[{opacity:0},{opacity:1}],{duration:125,easing:'ease-out'});
+    if(streak&&stroke&&glint){
+      const length=stroke.getTotalLength();
+      stroke.style.strokeDasharray=String(length);
+      animate(streak,[{opacity:0},{opacity:.78,offset:.43},{opacity:0}],{duration:625,easing:'ease-out'});
+      animate(stroke,[{strokeDashoffset:length},{strokeDashoffset:0}],{duration:450,easing:'cubic-bezier(.4,0,.25,1)'});
+      animate(glint,[{opacity:0,offset:0},{opacity:0,offset:.52},{opacity:.9,offset:.8},{opacity:0,offset:1}],{duration:650});
+    }
   }
   try{
     const entrance=animate(layer,[{opacity:0,offset:0},{opacity:1,offset:.11},{opacity:1,offset:.68},{opacity:0,offset:1}],{duration:920});
-    animate(img,[{transform:'scale(1.067)'},{transform:'scale(1.005)'}],{duration:920,easing:'cubic-bezier(.22,.65,.31,1)'});
+    animate(picture,[{transform:'translate('+scene.x+'%,'+scene.y+'%) scale('+scene.scale+')'},{transform:'translate(0,0) scale(1.01)'}],{duration:920,easing:'cubic-bezier(.22,.65,.31,1)'});
     animate(title,[{opacity:0,transform:'translateY(13px)'},{opacity:1,transform:'translateY(0)'}],{duration:240,delay:75,easing:'cubic-bezier(.18,.8,.24,1)'});
     animate(bar,[{transform:'scaleX(.16)'},{transform:'scaleX(1)'}],{duration:380,delay:90,easing:'ease-out'});
     if(img.complete&&img.naturalWidth)reveal();
