@@ -4,6 +4,28 @@
   "format": 4,
   "history": [
     {
+      "sha": "95ec801e7d734ec392b574e308c91cc00d16d5b5",
+      "date": "2026-12-11T00:25:29+09:00",
+      "detail": "ミニゲーム集：軽微な修正。",
+      "game": null,
+      "gameName": null
+    },
+    {
+      "sha": "c608ea4847bda30d69779155863af4950a2e5d02",
+      "date": "2026-12-11T00:25:25+09:00",
+      "detail": "当てろ！ホームラン看板：サムネイルを更新。",
+      "game": "homerun-sign",
+      "gameName": "当てろ！ホームラン看板"
+    },
+    {
+      "sha": "342b2659be70c4ec08a093817408c83b144a2ca5",
+      "date": "2026-12-11T00:24:57+09:00",
+      "detail": "当てろ！ホームラン看板：軽微な修正。",
+      "fullDetail": "当てろ！ホームラン看板：ゲーム本体の実装を更新。",
+      "game": "homerun-sign",
+      "gameName": "当てろ！ホームラン看板"
+    },
+    {
       "sha": "108b26dd1345b51d543c115a3700d27d6d7ba491",
       "date": "2026-12-11T00:21:58+09:00",
       "detail": "ミニゲーム集：全20作品の起動演出を生成イラストと専用の動きに変更",
@@ -13,36 +35,35 @@
     {
       "sha": "ce344627d40985ca55a27f89d38ced45d48466ed",
       "date": "2026-12-11T00:19:39+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "当てろ！ホームラン看板：球を自動で追うカメラ、走者のアニメーション、球場の得点演出を追加。",
+      "game": "homerun-sign",
+      "gameName": "当てろ！ホームラン看板"
     },
     {
       "sha": "24529756ac00ad3a8eaa13870099431a2969fd44",
       "date": "2026-12-11T00:13:39+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "当てろ！ホームラン看板：ミニゲーム集のスポーツに追加。",
+      "game": "homerun-sign",
+      "gameName": "当てろ！ホームラン看板"
     },
     {
       "sha": "09a7b280e685ff950a1abbe3595811c4fa875bfd",
       "date": "2026-12-11T00:13:30+09:00",
-      "detail": "ミニゲーム集：サムネイルを更新。",
-      "game": null,
-      "gameName": null
+      "detail": "当てろ！ホームラン看板：看板を狙う打球を描いた専用サムネイルを追加。",
+      "game": "homerun-sign",
+      "gameName": "当てろ！ホームラン看板"
     },
     {
       "sha": "3bf90e950f95eca7dfc1075d6df45d8916bebd26",
       "date": "2026-12-11T00:13:28+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "当てろ！ホームラン看板：バッティングセンターや看板狙い、CPUとの野球の試合を追加。",
+      "game": "homerun-sign",
+      "gameName": "当てろ！ホームラン看板"
     },
     {
       "sha": "2a42f327d220adea98309e589d473030b57bd541",
       "date": "2026-12-11T00:08:38+09:00",
-      "detail": "卓球：軽微な修正。",
-      "fullDetail": "卓球：ゲーム内の動き・当たり判定に関する実装を更新。",
+      "detail": "卓球：球出し練習で、スマッシュを打てるチャンスボールの頻度を選べるように。",
       "game": "table-tennis",
       "gameName": "卓球"
     },
@@ -56,9 +77,9 @@
     {
       "sha": "b165c9dec6ec42aa6efb891ca25ff6caefc9d8e8",
       "date": "2026-12-11T00:01:29+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "裏をかくフリーキック：指の軌跡全体で直線を見分け、まっすぐなスワイプで回転がかかりにくいように。",
+      "game": "tricky-free-kick",
+      "gameName": "裏をかくフリーキック"
     },
     {
       "sha": "bca7738b0a17cdde432381385fe7d2e562ea8d5e",
@@ -70,121 +91,112 @@
     {
       "sha": "40f6fbc460fd9cdfdf2f076898fdcb823e98825b",
       "date": "2026-12-10T23:59:32+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "裏をかくフリーキック：選べる16コースとエンドレスを追加し、会場の見た目を改良。",
+      "game": "tricky-free-kick",
+      "gameName": "裏をかくフリーキック"
     },
     {
       "sha": "a121ac9e31cc14d1fe45dbef2a0709dc2a5e212f",
       "date": "2026-12-10T23:58:44+09:00",
-      "detail": "裏をかくフリーキック：壁を巻くシュートの専用サムネを追加",
-      "game": null,
-      "gameName": null
+      "detail": "裏をかくフリーキック：壁を回り込むカーブシュートを描いた専用サムネイルを追加。",
+      "game": "tricky-free-kick",
+      "gameName": "裏をかくフリーキック"
     },
     {
       "sha": "f2ab74664405d27d301c6564b7c10b54b4f76e6e",
       "date": "2026-12-10T23:53:10+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "裏をかくフリーキック：練習中、球がゴールラインを通った位置の分布と各シュートの記録を右に表示。",
+      "game": "tricky-free-kick",
+      "gameName": "裏をかくフリーキック"
     },
     {
       "sha": "e76248ffd9ddd4ec119978df2869fd4e7d9b026e",
       "date": "2026-12-10T23:49:48+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "裏をかくフリーキック：曲線スワイプで回転が強くかかり、まっすぐ蹴った球には余計なカーブがかかりにくいよう調整。",
+      "game": "tricky-free-kick",
+      "gameName": "裏をかくフリーキック"
     },
     {
       "sha": "f4ba65d743ea4f669b96febf19135dab320e507f",
       "date": "2026-12-10T23:47:52+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "裏をかくフリーキック：指で蹴り出すコースやカーブを操作し、壁とキーパーを抜く3Dゲームを追加。",
+      "game": "tricky-free-kick",
+      "gameName": "裏をかくフリーキック"
     },
     {
       "sha": "8b1d52611bc1269553cffda300678b5af3d206d6",
       "date": "2026-12-10T23:46:08+09:00",
-      "detail": "卓球：軽微な修正。",
-      "fullDetail": "卓球：AI・CPU、ゲーム内の動き・当たり判定に関する実装を更新。",
+      "detail": "卓球：ドライブの勢いと上回転を上げ、CPUと意地悪な球出しの強さを調整。",
       "game": "table-tennis",
       "gameName": "卓球"
     },
     {
       "sha": "fcd40be8b5ce7f6be60df40e2ddad613c5dd721b",
       "date": "2026-12-10T23:40:11+09:00",
-      "detail": "卓球：軽微な修正。",
-      "fullDetail": "卓球：ゲーム内の動き・当たり判定に関する実装を更新。",
+      "detail": "卓球：チャンスボールへの強打は、軌道がドライブに近くてもスマッシュと表示。",
       "game": "table-tennis",
       "gameName": "卓球"
     },
     {
       "sha": "60ee658600a8f18a6880c4185d6aa1050f338ae0",
       "date": "2026-12-10T23:39:49+09:00",
-      "detail": "卓球：軽微な修正。",
-      "fullDetail": "卓球：ゲーム本体の実装を更新。",
+      "detail": "卓球：相手の球はオレンジ色で軌道を表示。ドライブの固定速度上限をなくし、台に入りやすい軌道を計算。",
       "game": "table-tennis",
       "gameName": "卓球"
     },
     {
       "sha": "6ea62119ca4c2df4b57057b9ec1d452f167d6223",
       "date": "2026-12-10T23:35:52+09:00",
-      "detail": "卓球：軽微な修正。",
-      "fullDetail": "卓球：ゲーム内の動き・当たり判定に関する実装を更新。",
+      "detail": "卓球：低い球は速いドライブで返し、高いチャンスボールが来たときにスマッシュを狙う方式に調整。",
       "game": "table-tennis",
       "gameName": "卓球"
     },
     {
       "sha": "541c6a9d7468cea11b1051cacc9e85ac72ecbf25",
       "date": "2026-12-10T23:29:14+09:00",
-      "detail": "ブロック抜きバレー：軽微な修正。",
-      "fullDetail": "ブロック抜きバレー：ゲーム本体の実装を更新。",
+      "detail": "ブロック抜きバレー：選手の顔をよりリアルにし、審判がコートを見る向きに修正。",
       "game": "block-nuki-volley",
       "gameName": "ブロック抜きバレー"
     },
     {
       "sha": "2f6e48119e1b5284661a5c570154095f48412cc2",
       "date": "2026-12-10T23:25:58+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "ブロック抜きバレー：ギャル対清楚のサムネイルと紹介文をゲーム一覧に反映。",
+      "game": "block-nuki-volley",
+      "gameName": "ブロック抜きバレー"
     },
     {
       "sha": "21e5e40f7740b495b68aea3de0c0db8c492c661f",
       "date": "2026-12-10T23:25:54+09:00",
-      "detail": "ミニゲーム集：サムネイルを更新。",
-      "game": null,
-      "gameName": null
+      "detail": "ブロック抜きバレー：ギャル対清楚を描いたイラストのサムネイルを追加。",
+      "game": "block-nuki-volley",
+      "gameName": "ブロック抜きバレー"
     },
     {
       "sha": "9890f283e91f06e2b519523093f1b026695a699e",
       "date": "2026-12-10T23:25:23+09:00",
-      "detail": "ブロック抜きバレー：軽微な修正。",
-      "fullDetail": "ブロック抜きバレー：ゲーム本体の実装を更新。",
+      "detail": "ブロック抜きバレー：2チームをギャル対清楚にして、選手の見た目に差を付けた。",
       "game": "block-nuki-volley",
       "gameName": "ブロック抜きバレー"
     },
     {
       "sha": "a851da988ec34ac9c85f5becedebc4ef6b5f6e0c",
       "date": "2026-12-10T23:24:13+09:00",
-      "detail": "ブロック抜きバレー：軽微な修正。",
-      "fullDetail": "ブロック抜きバレー：ゲーム本体の実装を更新。",
+      "detail": "ブロック抜きバレー：プレイヤーを含む選手のデザインを更新し、審判台に女性審判を追加。",
       "game": "block-nuki-volley",
       "gameName": "ブロック抜きバレー"
     },
     {
       "sha": "2edadcfdb1fe81afb0a1e18b1dee129a7aa7d250",
       "date": "2026-12-10T23:23:18+09:00",
-      "detail": "ブロック抜きバレー：軽微な修正。",
-      "fullDetail": "ブロック抜きバレー：ゲーム本体の実装を更新。",
+      "detail": "ブロック抜きバレー：相手のレシーブ後にパス、トス、炎の反撃スマッシュへつながる演出を追加。",
       "game": "block-nuki-volley",
       "gameName": "ブロック抜きバレー"
     },
     {
       "sha": "398d5a2df6dcd20e69c6da735715d5e380d4cdd2",
       "date": "2026-12-10T23:23:15+09:00",
-      "detail": "ブロック抜きバレー：軽微な修正。",
-      "fullDetail": "ブロック抜きバレー：ゲーム本体の実装を更新。",
+      "detail": "ブロック抜きバレー：相手が拾った球をその場で止めず、反撃してこちらのコートへ返す進行を追加。",
       "game": "block-nuki-volley",
       "gameName": "ブロック抜きバレー"
     },
