@@ -157,8 +157,7 @@ function fly(r,dt,oldHands,oldGuards) {
   } else if(collision==='net') {
     r.netHit=true; v.z*= -.14; v.x*=.40; v.y=Math.min(-.6,v.y*.35); r.event='net';
   } else if(collision==='dig') {
-    r.last='guard'; r.phase='done'; v.x*=.20; v.y=4; v.z=-1;
-    finish(r,false,'レシーブ'); r.event='dig';
+    beginCounter(r,body);
   } else {
     const out=Math.abs(p.x)>HALF_WIDTH+RADIUS || Math.abs(p.z)>9+RADIUS;
     if (!r.result) {
@@ -171,10 +170,46 @@ function fly(r,dt,oldHands,oldGuards) {
     if(r.bounceAt===null){r.bounceAt=r.t;r.landing={...p};r.event='floor';}
   }
 }
+function beginCounter(r,digger) {
+  const setter=r.blockers[0],attacker=[...r.guards,...r.blockers].find(p=>p!==digger&&p!==setter);
+  const setX=clamp(setter.x,-3,3),hitX=clamp(setX+(attacker.x>setX?1.7:-1.7),-3.6,3.6);
+  const actors=[{p:setter,x:setter.x,z:setter.z,lift:setter.lift||0,tx:setX,tz:-1.35,role:'set'},
+    {p:attacker,x:attacker.x,z:attacker.z,lift:attacker.lift||0,tx:hitX-.32,tz:-1.65,role:'hit'}];
+  r.counter={start:r.t,stage:'pass',actors,digger,from:{...r.ball},
+    set:point(setX,2.10,-1.03),hit:point(hitX,3.25,-1.27),land:point(clamp(-hitX*.55,-3,3),RADIUS,3.4)};
+  r.phase='counter';r.last='guard';r.event='dig';
+}
+function counterActors(r) {
+  const c=r.counter,t=r.t-c.start;
+  for(const a of c.actors){
+    const u=ease(t/(a.role==='set'?.52:.88));
+    a.p.x=mix(a.x,a.tx,u);a.p.z=mix(a.z,a.tz,u);
+    a.p.lift=a.lift*(1-ease(t/.32))+(a.role==='hit'?1.12*arc((t-.72)/.94):0);
+  }
+}
+function counterStep(r) {
+  const c=r.counter,t=r.t-c.start;counterActors(r);
+  c.hit.y=2.13+1.12*arc((1.19-.72)/.94);
+  const stage=t<.58?'pass':t<1.19?'set':'spike';
+  const a=stage==='pass'?c.from:stage==='set'?c.set:c.hit;
+  const b=stage==='pass'?c.set:stage==='set'?c.hit:c.land;
+  const duration=stage==='pass'?.58:stage==='set'?.61:.39;
+  const elapsed=t-(stage==='pass'?0:stage==='set'?.58:1.19);
+  const u=clamp(elapsed/duration,0,1),height=stage==='pass'?1.05:stage==='set'?.85:.16;
+  r.vel=point((b.x-a.x)/duration,(b.y-a.y+4*height*(1-2*u))/duration,(b.z-a.z)/duration);
+  r.ball=point(mix(a.x,b.x,u),mix(a.y,b.y,u)+height*4*u*(1-u),mix(a.z,b.z,u));
+  if(stage!==c.stage){c.stage=stage;r.event=stage==='set'?'dig':'hit';}
+  if(t>=1.58){
+    r.ball={...c.land};r.ball.y=RADIUS+.001;r.landing={...r.ball};r.bounceAt=r.t;
+    r.vel=point(r.vel.x*.22,3.1,r.vel.z*.22);r.phase='done';r.event='floor';
+    finish(r,false,'レシーブ → 反撃スマッシュ');
+  }
+}
 export function step(r,dt=STEP) {
+  if(r.phase==='counter'){r.t+=dt;counterStep(r);return;}
   const oldHands=r.blockers.flatMap(b=>[-1,1].map(s=>palm(b,s)));
   const oldGuards=r.guards.map(g=>({x:g.x,z:g.z}));
-  r.t+=dt; moveTeam(r,dt);
+  r.t+=dt; if(r.counter)counterActors(r);else moveTeam(r,dt);
   if (r.phase==='toss'||r.phase==='miss') {
     r.ball=toss(r);
     if (r.ball.y<=RADIUS) {
