@@ -168,4 +168,7 @@ $('resume').onclick=()=>{
 $('sound').onclick=()=>{soundOn=!soundOn;if(soundOn)unlock();soundIcon();};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&screen==='play')dialog(false);prev=0;});
 new ResizeObserver(()=>{if(rally)arena.draw(rally,screen==='play'&&guided<3,screen==='menu');}).observe(canvas);
-soundIcon();menu();requestAnimationFrame(animate);
+soundIcon();menu();
+$('matchLabel').textContent='10本勝負';
+$('match').disabled=false;$('practice').disabled=false;
+requestAnimationFrame(animate);

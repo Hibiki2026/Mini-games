@@ -8,6 +8,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 button{color:inherit;font:inherit;font-weight:800;cursor:pointer;touch-action:manipulation;border:0;-webkit-tap-highlight-color:transparent}
 button:focus-visible{outline:3px solid #ffed91;outline-offset:3px}
 button:active{transform:translateY(1px)}
+button:disabled{opacity:.65;cursor:wait}.primary:disabled span{display:none}
 .tools,.scoreboard,#practiceBar,#cue,#feedback,.panel{position:absolute}
 .tools{top:max(15px,env(safe-area-inset-top));right:max(18px,env(safe-area-inset-right));display:flex;gap:8px}
 .icon{height:45px;width:45px;border-radius:50%;border:1px solid #fff5d851;background:#173d4ae8;display:grid;place-items:center}
