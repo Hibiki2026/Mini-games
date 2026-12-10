@@ -4,6 +4,14 @@
   "format": 4,
   "history": [
     {
+      "sha": "259348ac65f3a79d3e98a171fa2864d7ace06684",
+      "date": "2026-12-11T01:11:09+09:00",
+      "detail": "卓球：軽微な修正。",
+      "fullDetail": "卓球：得点・記録に関する実装を更新。",
+      "game": "table-tennis",
+      "gameName": "卓球"
+    },
+    {
       "sha": "28be3ecfbc9efbb4f4f6fcfb905c22a606c0f4b5",
       "date": "2026-12-11T01:04:17+09:00",
       "detail": "パックマン：起動時にパックマンがドットを食べる従来の演出に戻す",
