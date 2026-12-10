@@ -1,8 +1,10 @@
+(function(){
+'use strict';
 const scenes=new Map([["2048",{"tag":"ONE MORE MERGE","color":"#ffca96","x":0,"y":0,"scale":1.13,"path":"M318 369 Q355 369 399 371 M483 371 Q442 371 399 371","glow":[399,371]}],["homerun-sign",{"tag":"PLAY BALL","color":"#ffd68b","x":-3,"y":3,"scale":1.09,"path":"M151 320 Q385 55 656 149","glow":[665,152]}],["tricky-free-kick",{"tag":"CURVE SHOT","color":"#65f4bb","x":-3,"y":0,"scale":1.1,"path":"M175 347 C475 400 755 224 644 91","glow":[644,91]}],["block-nuki-volley",{"tag":"SPIKE THROUGH","color":"#ff9cc3","x":0,"y":4,"scale":1.12,"path":"M286 218 Q345 42 452 59 Q534 64 675 304","glow":[675,304]}],["table-tennis",{"tag":"RALLY ON","color":"#81dfff","x":-2,"y":-1,"scale":1.07,"path":"M174 244 Q316 114 437 235 Q541 127 661 164","glow":[437,235]}],["giri-slide",{"tag":"PERFECT STOP","color":"#bbf6ff","x":0,"y":-3,"scale":1.14,"path":"M156 334 C263 332 363 296 414 245","glow":[414,245]}],["quarry-rush",{"tag":"DRIFT START","color":"#ffd68b","x":-4,"y":1,"scale":1.12,"path":"M87 336 C269 406 449 347 601 251 M105 364 C286 432 465 376 618 275","glow":[529,248]}],["crane-game",{"tag":"PRIZE DROP","color":"#f9abfa","x":0,"y":-4,"scale":1.1,"path":"M397 74 V236 M345 265 Q398 302 453 265","glow":[397,236]}],["shogi",{"tag":"YOUR MOVE","color":"#ffe1a6","x":2,"y":1,"scale":1.08,"path":"M460 359 L442 255 L417 209","glow":[417,209]}],["othello",{"tag":"TURN THE BOARD","color":"#78f4b9","x":-2,"y":1.5,"scale":1.075,"path":"M278 290 Q399 83 493 207","glow":[493,207]}],["chess",{"tag":"CHECKMATE","color":"#a4ccf7","x":3,"y":-1,"scale":1.1,"path":"M274 329 L273 222 L444 215","glow":[444,215]}],["suika",{"tag":"FRUIT MERGE","color":"#ffbd9d","x":0,"y":-3,"scale":1.12,"path":"M263 105 Q289 242 388 239 M550 93 Q519 208 412 239","glow":[400,244]}],["collapse-tower",{"tag":"BALANCE TEST","color":"#ffbd8a","x":1,"y":-4,"scale":1.12,"path":"M473 76 Q490 191 578 302","glow":[449,243]}],["sway-fruit",{"tag":"RIDE THE WAVES","color":"#7deedb","x":-3,"y":2,"scale":1.085,"path":"M107 315 Q200 266 285 328 T474 335 T690 291","glow":[564,269]}],["garden-gnome",{"tag":"PERFECT FLIGHT","color":"#ffdd98","x":3,"y":1,"scale":1.105,"path":"M104 306 Q235 96 580 103","glow":[580,103]}],["pacman",{"tag":"CHASE THE HIGH SCORE","color":"#ffe373","x":2.5,"y":-1.5,"scale":1.07,"path":"M224 337 H513 V230 H623","glow":[620,230]}],["floppy2048",{"tag":"FLY & MERGE","color":"#dcb2ff","x":2,"y":2,"scale":1.115,"path":"M203 321 Q303 134 409 209 M671 322 Q551 166 409 209","glow":[410,210]}],["floppy-bird",{"tag":"THREAD THE GAP","color":"#dbffa1","x":-3,"y":0,"scale":1.075,"path":"M179 270 Q309 264 397 198 T619 196","glow":[410,202]}],["tetris",{"tag":"CLEAR THE LINE","color":"#b5a4ff","x":0,"y":-3,"scale":1.105,"path":"M396 67 V287 M232 333 H575","glow":[398,333]}],["block-blast",{"tag":"MAKE IT FIT","color":"#ffaecc","x":2,"y":-2,"scale":1.095,"path":"M531 164 H432 V280 H347 V334 H243","glow":[432,280]}]]);
 const fallback={tag:'READY TO PLAY',color:'#85f8d6',x:0,y:1,scale:1.08};
 const imageUrl=id=>'assets/entrance-art/'+(scenes.has(id)?id:'default')+'.webp?v='+(id==='homerun-sign'?'2':'1');
 let prepared=null;
-export function preloadEntrance(id){
+function preloadEntrance(id){
   if(prepared?.id===id)return prepared.img;
   const img=new Image();
   img.decoding='async';
@@ -10,10 +12,10 @@ export function preloadEntrance(id){
   prepared={id,img};
   return img;
 }
-export function playEntrance(id,stage,name){
+function playEntrance(id,stage,name,gentle=false){
   const scene=scenes.get(id)||fallback;
   const layer=document.createElement('div');
-  if(typeof layer.animate!=='function')return ()=>{};
+  const canAnimate=typeof layer.animate==='function';
   layer.className='arcade-entrance arcade-art-entrance';
   layer.dataset.gameId=id;
   layer.setAttribute('aria-hidden','true');
@@ -36,7 +38,7 @@ export function playEntrance(id,stage,name){
   picture.style.cssText='position:absolute;inset:0;overflow:hidden';
   picture.append(img);
   let streak=null,glint=null,stroke=null;
-  if(scene.path){
+  if(scene.path&&!gentle&&canAnimate){
     const fx=document.createElement('div');
     fx.style.cssText='position:absolute;inset:0;opacity:0';
     const [px,py]=scene.glow;
@@ -62,7 +64,8 @@ export function playEntrance(id,stage,name){
     return animation;
   }
   function reveal(){
-    if(stopped||!layer.isConnected||!img.naturalWidth||performance.now()-start>500)return;
+    if(stopped||!layer.isConnected||!img.naturalWidth||performance.now()-start>690)return;
+    if(!canAnimate){img.style.opacity='1';return;}
     animate(img,[{opacity:0},{opacity:1}],{duration:125,easing:'ease-out'});
     if(streak&&stroke&&glint){
       const length=stroke.getTotalLength();
@@ -73,10 +76,18 @@ export function playEntrance(id,stage,name){
     }
   }
   try{
+    if(!canAnimate){
+      if(img.complete&&img.naturalWidth)reveal();
+      else img.addEventListener('load',reveal,{once:true});
+      layer.style.transition='opacity 170ms ease-out';
+      setTimeout(()=>{if(!stopped)layer.style.opacity='0';},560);
+      timer=setTimeout(stop,760);
+      return stop;
+    }
     const entrance=animate(layer,[{opacity:0,offset:0},{opacity:1,offset:.11},{opacity:1,offset:.68},{opacity:0,offset:1}],{duration:920});
-    animate(picture,[{transform:'translate('+scene.x+'%,'+scene.y+'%) scale('+scene.scale+')'},{transform:'translate(0,0) scale(1.01)'}],{duration:920,easing:'cubic-bezier(.22,.65,.31,1)'});
-    animate(title,[{opacity:0,transform:'translateY(13px)'},{opacity:1,transform:'translateY(0)'}],{duration:240,delay:75,easing:'cubic-bezier(.18,.8,.24,1)'});
-    animate(bar,[{transform:'scaleX(.16)'},{transform:'scaleX(1)'}],{duration:380,delay:90,easing:'ease-out'});
+    if(!gentle)animate(picture,[{transform:'translate('+scene.x+'%,'+scene.y+'%) scale('+scene.scale+')'},{transform:'translate(0,0) scale(1.01)'}],{duration:920,easing:'cubic-bezier(.22,.65,.31,1)'});
+    if(!gentle)animate(title,[{opacity:0,transform:'translateY(13px)'},{opacity:1,transform:'translateY(0)'}],{duration:240,delay:75,easing:'cubic-bezier(.18,.8,.24,1)'});
+    if(!gentle)animate(bar,[{transform:'scaleX(.16)'},{transform:'scaleX(1)'}],{duration:380,delay:90,easing:'ease-out'});
     if(img.complete&&img.naturalWidth)reveal();
     else img.addEventListener('load',reveal,{once:true});
     entrance.addEventListener('finish',stop,{once:true});
@@ -84,3 +95,6 @@ export function playEntrance(id,stage,name){
   }catch(error){stop();}
   return stop;
 }
+
+window.miniArcadeEntrance={preloadEntrance,playEntrance};
+})();

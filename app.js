@@ -63,27 +63,16 @@ function recordGameOpen(id){
     .catch(()=>{}); // 記録先が使えなくてもプレイは続ける。
 }
 
-let current=null,returnFocus=null,stopEntrance=null,entranceToken=0;
+let current=null,returnFocus=null,stopEntrance=null;
 const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
-const loadEntrance=()=>import('./arcade-intro.js?v=5').catch(()=>null);
-let entranceModule=reduceMotion.matches?null:loadEntrance();
 
 function cancelEntrance(){
-  entranceToken++;
   stopEntrance?.();
   stopEntrance=null;
 }
 function launchEntrance(game,stage){
-  if(reduceMotion.matches||document.hidden)return;
-  const token=entranceToken;
-  const requested=performance.now();
-  (entranceModule??=loadEntrance()).then(module=>{
-    // Never replay an effect late, after Back, or on a different game.
-    if(!module||token!==entranceToken||current?.id!==game.id||
-       location.hash.slice(1)!==game.id||reduceMotion.matches||document.hidden||
-       performance.now()-requested>260)return;
-    stopEntrance=module.playEntrance(game.id,stage,game.name);
-  }).catch(()=>{});
+  if(document.hidden)return;
+  try{stopEntrance=window.miniArcadeEntrance?.playEntrance(game.id,stage,game.name,reduceMotion.matches)??null;}catch(error){stopEntrance=null;}
 }
 
 for(const g of games){
@@ -109,12 +98,12 @@ for(const g of games){
   const revision=g.coverRevision||(g.id==='quarry-rush'?'?v=grid2':isNewCover?'?v=workshop-covers1':'');
   cover.src='assets/arcade-covers/'+g.id+'.webp'+revision;
   b.addEventListener('pointerdown',()=>{
-    if(!reduceMotion.matches)entranceModule?.then(module=>{if(!reduceMotion.matches)module?.preloadEntrance(g.id);}).catch(()=>{});
+    window.miniArcadeEntrance?.preloadEntrance(g.id);
   },{passive:true});
   b.onclick=()=>{
     returnFocus=b;
     location.hash=g.id;
-    route(g.id);
+    route();
   };
   $('games').append(b);
 }
@@ -154,7 +143,7 @@ function createGameFrame(game,hidden=false){
   $('stage').append(frame);
   return frame;
 }
-function route(pickedGameId){
+function route(){
   const game=games.find(g=>g.id===location.hash.slice(1));
   if(game?.id===current?.id)return;
   cancelEntrance();
@@ -175,7 +164,7 @@ function route(pickedGameId){
   frame.hidden=false;
   $('gameTitle').textContent=game.name;
   recordGameOpen(game.id);
-  if(pickedGameId===game.id)launchEntrance(game,stage);
+  launchEntrance(game,stage);
 }
 $('back').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);route()};$('reload').onclick=()=>{if(confirm('ゲームを再起動しますか？未保存の進行は失われます。')){cancelEntrance();const frame=Array.from($('stage').querySelectorAll('iframe')).find(f=>!f.hidden&&f.dataset.gameId===current?.id);if(frame)frame.src=frame.src}};$('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('player').requestFullscreen)await $('player').requestFullscreen();else $('fullscreen').textContent='このブラウザでは非対応'}catch{$('fullscreen').textContent='全画面にできません'}};addEventListener('hashchange',route);
 // Only route outer-frame arrow keys while Tetris is the active game.
