@@ -6,68 +6,63 @@
     {
       "sha": "41636fa62a52c1748e9e0c4e790321dc2d63ebdb",
       "date": "2026-12-10T23:06:38+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "ブロック抜きバレー：初回はルール説明を自動で表示し、閉じたあとも同じトスから続けられるように。",
+      "game": "block-nuki-volley",
+      "gameName": "ブロック抜きバレー"
     },
     {
       "sha": "d90419d5e734facce13f4529a7151c28291abe8e",
       "date": "2026-12-10T23:03:56+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "ブロック抜きバレー：ゲーム内にルール説明を追加し、女子選手がプレイするサムネイルに変更。",
+      "game": "block-nuki-volley",
+      "gameName": "ブロック抜きバレー"
     },
     {
       "sha": "5c58842bab6409ee65e2d60eeabe53fca0f602ff",
       "date": "2026-12-10T22:58:47+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "ブロック抜きバレー：コートの読み込みが終わったあと、プレイを開始できるように修正。",
+      "game": "block-nuki-volley",
+      "gameName": "ブロック抜きバレー"
     },
     {
       "sha": "83c0d70332928b467c0037130e10cbed8111ba6e",
       "date": "2026-12-10T22:53:08+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "ブロック抜きバレー：指一本でジャンプし、強打とフェイントを打ち分ける3Dバレーを追加。",
+      "game": "block-nuki-volley",
+      "gameName": "ブロック抜きバレー"
     },
     {
       "sha": "b6c471da46e3b37e47ca86f9c812e2d95203140a",
       "date": "2026-12-10T22:26:12+09:00",
-      "detail": "卓球：軽微な修正。",
-      "fullDetail": "卓球：ゲーム内の動き・当たり判定に関する実装を更新。",
+      "detail": "卓球：返球に失敗したとき、相手の球の回転の種類・球速・コースをログに残すように。",
       "game": "table-tennis",
       "gameName": "卓球"
     },
     {
       "sha": "bf775c0d0948fbc44e681e47b7708b7aeb7be405",
       "date": "2026-12-10T22:22:01+09:00",
-      "detail": "卓球：軽微な修正。",
-      "fullDetail": "卓球：ゲーム本体の実装を更新。",
+      "detail": "卓球：球出し練習に「意地悪」コースを追加。速い球を左右の外側へランダムに出し、次の球も早く出る。",
       "game": "table-tennis",
       "gameName": "卓球"
     },
     {
       "sha": "d126d1839ff6aee00c9a6be174f2b5d264d7eba2",
       "date": "2026-12-10T22:19:15+09:00",
-      "detail": "卓球：軽微な修正。",
-      "fullDetail": "卓球：ゲーム内の動き・当たり判定に関する実装を更新。",
+      "detail": "卓球：プレイヤーのスマッシュの速度上限を撤廃。速い球でも当たり判定を飛ばしにくいよう、計算の刻みを細かくした。",
       "game": "table-tennis",
       "gameName": "卓球"
     },
     {
       "sha": "0b86d2fc2a79b91305da53392e89585e90323d67",
       "date": "2026-12-10T22:17:03+09:00",
-      "detail": "卓球：軽微な修正。",
-      "fullDetail": "卓球：ゲーム本体の実装を更新。",
+      "detail": "卓球：球出しを一時停止している間だけ、打球ログから軌道を再表示できるように。",
       "game": "table-tennis",
       "gameName": "卓球"
     },
     {
       "sha": "7563a80ebb47ef468fd7b0280edd7b5010325e12",
       "date": "2026-12-10T22:16:32+09:00",
-      "detail": "卓球：軽微な修正。",
-      "fullDetail": "卓球：ゲーム本体の実装を更新。",
+      "detail": "卓球：打った球が壁で消えずに跳ね返るようにし、球出しのログは最初の球からすぐ表示するように。",
       "game": "table-tennis",
       "gameName": "卓球"
     },
