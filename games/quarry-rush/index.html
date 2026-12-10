@@ -82,6 +82,8 @@ body.watching #drive,body.watching #actions,body.watching #tools,body.watching #
 #stunt{position:fixed;left:50%;top:30%;transform:translateX(-50%);pointer-events:none;
   font-size:clamp(18px,4vw,36px);font-weight:900;color:#ffe19a;text-align:center;
   text-shadow:0 2px 0 #181912,0 3px 12px #181912;white-space:nowrap}
+body.items #help{bottom:55px}
+#itemBack{background:#284650;border-color:#64868b;font-size:12px}
 #itemSlot{white-space:nowrap;background:#16434a;border-color:#61ded5;font-weight:800;pointer-events:auto}
 #itemSlot:disabled{background:#182329;color:#bdc9ce;border-color:#ffffff48;opacity:.82}
 #itemSlot[data-item="red"]{background:#873d42}
@@ -166,7 +168,7 @@ body.preparing #garage::backdrop{background:#071019c9}
     <button id="nextResult" type="button">次へ進む</button>
   </div>
 </dialog>
-<div id="actions"><button id="itemSlot" type="button" hidden disabled>アイテムなし</button><button id="view">視点</button><button id="repair">修理</button></div>
+<div id="actions"><button id="itemSlot" type="button" hidden disabled>アイテムなし</button><button id="itemBack" type="button" hidden aria-label="後ろに投げる">後ろ</button><button id="view">視点</button><button id="repair">修理</button></div>
 <div id="drive">
   <div><button data-drive="left" aria-label="左">◀</button><button data-drive="right" aria-label="右">▶</button></div>
   <div><button data-drive="slide">サイド</button><button data-drive="down">ブレーキ</button><button data-drive="up">加速</button></div>
@@ -305,8 +307,9 @@ function start(T) {
   });
   if(mode==='drift') document.body.classList.add('drift');
   el('itemSlot').hidden=!itemMode;
+  document.body.classList.toggle('items',itemMode);
   el('help').textContent='矢印 / WASD 運転　 C 視点　 R 修理'+
-    (itemMode?'　 Space アイテム':'')+(mode==='drift'?(itemMode?'　 Shift サイド':'　 Space サイド'):'');
+    (itemMode?'　 Space 使用 / Shift＋Space 後ろ':'')+(mode==='drift'?(itemMode?'　 Shift サイド':'　 Space サイド'):'');
   el('courseName').textContent=course.name;
 
   const cfg = {
@@ -993,7 +996,7 @@ function start(T) {
   window.addEventListener('keydown',e=>{
     if(garage.open||phase==='spectating'||phase==='results') return;
     if(keyMap[e.code]) {e.preventDefault();keys.add(e.code);}
-    if(!e.repeat&&keyMap[e.code]==='item') useRaceItem(car);
+    if(!e.repeat&&keyMap[e.code]==='item') useRaceItem(car,e.shiftKey?-1:1);
     if(!e.repeat&&e.code==='KeyC') changeView();
     if(!e.repeat&&e.code==='KeyR') reset();
   });
@@ -1012,6 +1015,7 @@ function start(T) {
   function changeView(){cameraMode=(cameraMode+1)%4;cameraReady=false;}
   el('view').onclick=changeView;el('repair').onclick=reset;
   el('itemSlot').onclick=()=>useRaceItem(car);
+  el('itemBack').onclick=()=>useRaceItem(car,-1);
 
   // タイヤの接地点をつないだ帯を使い、走行中に描画オブジェクトを増やさない。
   const skidLimit=4000;
@@ -1063,7 +1067,7 @@ function start(T) {
     }
   }
 
-  const stuntHud=el('stunt'), itemSlot=el('itemSlot');
+  const stuntHud=el('stunt'), itemSlot=el('itemSlot'), itemBack=el('itemBack');
   let stuntTimer=0;
   function stunt(text) {
     stuntHud.textContent=text;stuntHud.hidden=false;stuntTimer=1.3;
@@ -1148,25 +1152,24 @@ function start(T) {
   const spinDuration=1.46;
   let itemArt=null;
   if(itemMode) {
-    const glow=mat(0x63e8dd);glow.emissive.setHex(0x1a635d);
     const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
     const ctx=canvas.getContext('2d');
-    ctx.fillStyle='#173454';ctx.beginPath();ctx.arc(64,64,59,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#ffeda4';ctx.font='900 94px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillText('?',64,66);
-    const texture=new T.CanvasTexture(canvas);
-    const glyph=new T.SpriteMaterial({map:texture,transparent:true});
-    const crystalGeo=new T.OctahedronGeometry(1.02,0);
-    const ringGeo=new T.TorusGeometry(.83,.065,6,12);
-    const silver=mat(0xf0d58d);
-    for(let i=28;i<N-8;i+=38) for(const lane of [-.76,-.38,0,.38,.76]) {
+    ctx.fillStyle='#0b3554';ctx.fillRect(0,0,128,128);
+    ctx.strokeStyle='#6cf4da';ctx.lineWidth=8;ctx.strokeRect(7,7,114,114);
+    ctx.strokeStyle='#237991';ctx.lineWidth=2;ctx.strokeRect(17,17,94,94);
+    ctx.fillStyle='#ffeda4';ctx.font='900 95px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('?',64,69);
+    for(const x of [20,102]) for(const y of [20,102])ctx.fillRect(x,y,6,6);
+    const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
+    const pattern=new T.MeshStandardMaterial({map:texture,emissiveMap:texture,emissive:0x62787b,roughness:.44});
+    const pickupGeo=new T.BoxGeometry(1.52,1.52,1.52);
+    for(let i=22;i<N-7;i+=24) for(const lane of [-.76,-.38,0,.38,.76]) {
       const p=edge(frames[i],lane*(half-1.2));
       const group=new T.Group();scene.add(group);
-      group.position.set(p.x,1.04,p.y);
-      mesh(crystalGeo,glow,group,0,0,0,false);
-      mesh(ringGeo,silver,group,0,0,0,false).rotation.x=Math.PI/2;
-      const sign=new T.Sprite(glyph);sign.position.y=.98;sign.scale.set(.72,.72,1);group.add(sign);
-      pickups.push({p,group,wait:0});
+      group.position.set(p.x,1.10,p.y);
+      const cube=mesh(pickupGeo,pattern,group,0,0,0,false);
+      cube.rotation.set(.15,lane*.3,-.15);
+      pickups.push({p,group,index:i,available:new Map()});
     }
     const material=(color,emissive)=>new T.MeshStandardMaterial({color,emissive,metalness:.27,roughness:.43});
     itemArt={
@@ -1175,7 +1178,9 @@ function start(T) {
       shell:new T.IcosahedronGeometry(1,1),band:new T.TorusGeometry(1.01,.072,6,16),
       peelShape:new T.TorusGeometry(.39,.081,6,12,1.5),dashCap:new T.SphereGeometry(.54,12,7,0,Math.PI*2,0,Math.PI/2),
       dashStem:new T.CylinderGeometry(.17,.24,.38,9),
-      burst:new T.IcosahedronGeometry(1,0), flash:new T.MeshBasicMaterial({color:0xffca7e,wireframe:true})
+      burst:new T.IcosahedronGeometry(1,1),shock:new T.RingGeometry(.85,1,32),
+      flash:new T.MeshBasicMaterial({color:0xffdd8c,transparent:true,depthWrite:false,blending:T.AdditiveBlending}),
+      wave:new T.MeshBasicMaterial({color:0xff9251,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending})
     };
   }
   function makeItemModel(kind) {
@@ -1213,10 +1218,10 @@ function start(T) {
   function rankOf(b) {
     return drivers.filter(other=>isAhead(other,b)).length+1;
   }
-  function nearestAhead(b) {
+  function nearestRival(b,sign=1) {
     let target=null, distance=Infinity;
     for(const other of drivers) {
-      if(other.finish||!isAhead(other,b)) continue;
+      if(other.finish||!(sign>0?isAhead(other,b):isAhead(b,other))) continue;
       const d=other.p.distanceToSquared(b.p);
       if(d<distance) {distance=d;target=other;}
     }
@@ -1227,28 +1232,55 @@ function start(T) {
     for(const b of drivers) if(b!==owner&&!b.finish&&(!leader||isAhead(b,leader))) leader=b;
     return leader;
   }
+  const rouletteTime=1.08;
+  let rouletteFaces=[];
+  const directions=new Set(['red','green']);
   function updateItemSlot() {
     if(!itemMode) return;
-    const kind=car.item;
+    const rolling=car.roulette>0, kind=car.item;
+    const canAim=directions.has(kind);
+    itemBack.hidden=!canAim;
     itemSlot.disabled=!kind;
-    itemSlot.dataset.item=kind||'';
-    itemSlot.textContent=kind==='peel'?'落とす · バナナ':kind?itemNames[kind]+' を使う':'アイテムなし';
+    const color=rolling?rouletteFaces[Math.floor((rouletteTime-car.roulette)*13)%rouletteFaces.length]:kind;
+    itemSlot.dataset.item=color||'';
+    const name=kind==='red'?'赤ボム':kind==='green'?'緑ボム':itemNames[kind];
+    const label=rolling?'抽選中 · '+itemNames[color]:kind==='peel'?'落とす · バナナ':
+      canAim?name+' · 前':kind?name+' を使う':'アイテムなし';
+    if(itemSlot.textContent!==label) itemSlot.textContent=label;
   }
-  function collectItem(b,box) {
-    if(b.item||box.wait>0||b.finish) return;
-    const pool=nearestAhead(b)?['red','green','blue','peel','dash']:['green','peel','dash'];
-    if(b.damage>.035) pool.push('repair','repair');
-    b.item=pool[Math.floor(rng()*pool.length)];
-    b.itemWait=.54+rng()*.8;
-    box.wait=5.5;box.group.visible=false;
+  function itemWeights(b) {
+    const ahead=nearestRival(b), behind=nearestRival(b,-1);
+    return {red:ahead||behind?20:0,green:25,blue:ahead?3:0,peel:23,dash:25,
+      repair:b.damage>.035?52+Math.round(b.damage*24):0};
+  }
+  function finishRoulette(b) {
+    const weights=Object.entries(itemWeights(b));
+    let choice=rng()*weights.reduce((sum,[,weight])=>sum+weight,0);
+    for(const [kind,weight] of weights) {
+      choice-=weight;
+      if(choice<0) {b.item=kind;break;}
+    }
+    b.itemWait=.44+rng()*.67;
     if(b===car) updateItemSlot();
   }
-  function useRaceItem(b) {
+  function collectItem(b,box) {
+    if(b.item||b.roulette>0||b.finish||(box.available.get(b)??0)>raceTime) return false;
+    b.roulette=rouletteTime;
+    box.available.set(b,raceTime+2.65);
+    if(b===car) {
+      rouletteFaces=Object.entries(itemWeights(b)).filter(([,weight])=>weight>0).map(([kind])=>kind);
+      updateItemSlot();
+    }
+    return true;
+  }
+  function useRaceItem(b,sign=1) {
     if(!itemMode||garage.open||(phase!=='running'&&phase!=='spectating')||!b.item||b.spinTime>0||b.finish) return false;
-    const kind=b.item, direction=fwd(b);
-    const target=kind==='red'?nearestAhead(b):kind==='blue'&&rankOf(b)>1?leaderExcept(b):null;
+    const kind=b.item;
+    if(!directions.has(kind)) sign=1;
+    const direction=fwd(b).multiplyScalar(sign);
+    const target=kind==='red'?nearestRival(b,sign):kind==='blue'&&rankOf(b)>1?leaderExcept(b):null;
     if((kind==='red'||kind==='blue')&&!target) {
-      if(b===car) stunt('前にライバルがいると使える');
+      if(b===car) stunt(sign<0?'後ろにライバルがいない':'前にライバルがいると使える');
       return false;
     }
     b.item=null;
@@ -1265,7 +1297,7 @@ function start(T) {
       const p=b.p.clone().addScaledVector(direction,kind==='peel'?0:b.spec.l*.38);
       const model=makeItemModel(kind);
       model.position.set(p.x,kind==='blue'?1.3:kind==='peel'?.025:.52,p.y);
-      thrown.push({kind,owner:b,target,p,dir:direction,model,age:0,guide:b.guide,hit:new Set()});
+      thrown.push({kind,owner:b,target,p,dir:direction,model,age:0,guide:b.guide,sign,hit:new Set()});
     }
     if(b===car) updateItemSlot();
     return true;
@@ -1278,17 +1310,53 @@ function start(T) {
   function sweepCar(from,to,b,radius) {
     return circles(b).some(c=>segmentDistanceSq(from,to,c)<(b.r+radius)**2);
   }
+  const blastRadius={normal:6.1,large:9.5};
   function burstAt(p,large) {
-    const model=mesh(itemArt.burst,itemArt.flash,scene,p.x,large?1.35:.55,p.y,false);
-    bursts.push({model,p:p.clone(),life:large?.44:.28,large});
+    const radius=large?blastRadius.large:blastRadius.normal, duration=large?.76:.59;
+    const group=new T.Group();group.position.set(p.x,0,p.y);scene.add(group);
+    const flash=mesh(itemArt.burst,itemArt.flash.clone(),group,0,large?1.75:1.02,0,false);
+    const wave=mesh(itemArt.shock,itemArt.wave.clone(),group,0,.075,0,false);
+    wave.rotation.x=-Math.PI/2;group.scale.setScalar(.24);
+    bursts.push({model:group,flash,wave,radius,duration,life:duration});
+    const count=large?48:28;
+    for(let i=0;i<count;i++) {
+      const angle=rng()*Math.PI*2, speed=4+rng()*(large?17:12);
+      emit(p,.48+radius*.04,Math.cos(angle)*speed,2+rng()*8,Math.sin(angle)*speed,.26+rng()*.43,false);
+    }
+    for(let i=0;i<(large?8:5);i++) {
+      const angle=rng()*Math.PI*2, speed=1+rng()*4;
+      emit(p,.5,Math.cos(angle)*speed,1+rng()*2.4,Math.sin(angle)*speed,.9+rng()*.52,true);
+    }
+  }
+  function creditItem(entry,b) {
+    if(entry.hit.has(b)) return;
+    entry.hit.add(b);
+    if(entry.owner!==b) entry.owner.itemHits++;
   }
   function itemHit(entry,b,large,overrun=false) {
     const dir=entry.dir;
-    if(entry.owner!==b) entry.owner.itemHits++;
+    creditItem(entry,b);
     impact(b,b.p.clone().addScaledVector(dir,-b.spec.l*.43),dir,large?24:overrun?11:13);
     b.v.multiplyScalar(large?.34:overrun?.64:.67).addScaledVector(dir,large?2:4);
-    if(overrun) b.squash=.72;
-    burstAt(b.p,large);
+    if(overrun) {b.squash=.72;return;}
+
+    const center=entry.p, radius=large?blastRadius.large:blastRadius.normal;
+    burstAt(center,large);
+    for(const other of drivers) {
+      if(other===b||other.finish) continue;
+      const push=other.p.clone().sub(center), distance=push.length();
+      if(distance>=radius) continue;
+      const strength=1-distance/radius;
+      if(distance>.001) push.multiplyScalar(1/distance);else push.copy(dir);
+      creditItem(entry,other);
+      impact(other,other.p.clone().addScaledVector(push,-other.r),push,2.4+(large?16:12)*strength);
+      other.v.multiplyScalar(1-.44*strength).addScaledVector(push,2+(large?13:9)*strength);
+      if(other===car) stunt('爆風に巻き込まれた！');
+    }
+  }
+  function removeBurst(effect) {
+    scene.remove(effect.model);
+    if(effect.flash) {effect.flash.material.dispose();effect.wave.material.dispose();}
   }
   function updateProjectiles(dt,previous) {
     for(let i=thrown.length-1;i>=0;i--) {
@@ -1300,7 +1368,7 @@ function start(T) {
           if(b.finish||b===owner&&entry.age<.72) continue;
           if(b.spinTime>0||segmentDistanceSq(previous[j],b.p,p)>(b.r+.50)**2) continue;
           b.spinTime=spinDuration;b.w=0;b.v.multiplyScalar(.62);
-          if(owner!==b) owner.itemHits++;
+          creditItem(entry,b);
           if(b===car) stunt('スピン！');
           consumed=true;break;
         }
@@ -1313,10 +1381,10 @@ function start(T) {
           }
           guideIndex(entry);
           const target=entry.target;
-          const ahead=(target.guide-entry.guide+N)%N;
+          const ahead=((target.guide-entry.guide)*entry.sign+N)%N;
           const near=ahead<10||ahead>N-6;
           const look=blue?4:5;
-          const aim=near?target.p:frames[(entry.guide+look)%N].p;
+          const aim=near?target.p:frames[(entry.guide+look*entry.sign+N)%N].p;
           const heading=aim.clone().sub(p);
           if(heading.lengthSq()>.001) entry.dir.copy(heading.normalize());
         }
@@ -1331,12 +1399,12 @@ function start(T) {
         }
         for(const b of drivers) {
           if(b.finish||b===owner&&(kind!=='green'||entry.age<.22)) continue;
-          if((kind==='red'&&b!==entry.target)||entry.hit.has(b)) continue;
+          if((kind==='red'&&b!==entry.target)||(entry.hit.has(b)&&(!blue||b!==entry.target))) continue;
           if(!sweepCar(from,p,b,blue?1.45:.52)) continue;
           const target=b===entry.target;
           itemHit(entry,b,blue&&target,blue&&!target);
           if(!blue||target){consumed=true;break;}
-          entry.hit.add(b);
+
         }
         entry.model.position.set(p.x,blue?1.30:.52,p.y);
         entry.model.rotation.x+=dt*(blue?43:25);
@@ -1346,37 +1414,50 @@ function start(T) {
     }
   }
   function advanceItems(dt,previous) {
-    for(const box of pickups) {
-      if(box.wait>0) {
-        box.wait=Math.max(0,box.wait-dt);
-        box.group.visible=box.wait===0;
-        if(box.wait>0) continue;
+    for(const [i,b] of drivers.entries()) {
+      if(b.finish) continue;
+      if(b.roulette>0) {
+        b.roulette=Math.max(0,b.roulette-dt);
+        if(b.roulette===0) finishRoulette(b);
+        else if(b===car) updateItemSlot();
+        continue;
       }
-      for(const [i,b] of drivers.entries()) {
-        const radius=(1.05+b.r)**2;
+      if(b.item) {
+        if(b!==car) {
+          b.itemWait-=dt;
+          const sign=b.item==='red'&&!nearestRival(b)?-1:1;
+          if(b.itemWait<=0&&(b.item!=='dash'||b.v.length()>8)&&!useRaceItem(b,sign)) b.itemWait=.28;
+        }
+        continue;
+      }
+      for(const box of pickups) {
+        if(Math.abs((b.guide-box.index+N*1.5)%N-N*.5)>3) continue;
+        const radius=(1.09+b.r)**2;
         if(previous[i].distanceToSquared(box.p)<=radius||segmentDistanceSq(previous[i],b.p,box.p)>radius) continue;
-        collectItem(b,box);
-      }
-    }
-    for(const b of rivals) {
-      if(!b.item) continue;
-      b.itemWait-=dt;
-      if(b.itemWait<=0&&(b.item!=='dash'||b.v.length()>8)) {
-        if(!useRaceItem(b)) b.itemWait=.28;
+        if(collectItem(b,box)) break;
       }
     }
     updateProjectiles(dt,previous);
     for(let i=bursts.length-1;i>=0;i--) {
       const effect=bursts[i];effect.life-=dt;
-      if(effect.life<=0){scene.remove(effect.model);bursts.splice(i,1);continue;}
-      const scale=effect.kind?1:(effect.large?5:2)*(1-effect.life)+.24;
-      effect.model.position.set(effect.p.x,effect.kind?1+(1-effect.life)*2:effect.large?1.35:.55,effect.p.y);
-      effect.model.scale.setScalar(scale);
+      if(effect.life<=0){removeBurst(effect);bursts.splice(i,1);continue;}
+      if(effect.kind) {
+        effect.model.position.set(effect.p.x,1+(1-effect.life)*2,effect.p.y);
+        continue;
+      }
+      const elapsed=1-effect.life/effect.duration, spread=1-(1-elapsed)**2.4;
+      effect.model.scale.setScalar(1);
+      effect.wave.scale.setScalar(.45+effect.radius*spread);
+      effect.wave.material.opacity=.88*(1-elapsed)**1.35;
+      effect.flash.scale.setScalar(.42+effect.radius*.67*spread);
+      effect.flash.material.opacity=.87*(1-elapsed)**2.2;
+      effect.flash.rotation.y+=dt*3;
     }
   }
   function resetItems() {
-    for(const box of pickups){box.wait=0;box.group.visible=true;}
-    for(const entry of [...thrown,...bursts]) scene.remove(entry.model);
+    for(const box of pickups) box.available.clear();
+    for(const entry of thrown) scene.remove(entry.model);
+    for(const effect of bursts) removeBurst(effect);
     thrown.length=bursts.length=0;
     updateItemSlot();
   }
@@ -1493,7 +1574,7 @@ function start(T) {
       b.p.set(pose.x,pose.z).addScaledVector(V(forward.z,-forward.x),lane);
       b.angle=Math.atan2(forward.z,forward.x);
       Object.assign(b,{laps:0,nextGate:0,started:false,lapTime:0,finish:0,guide:Math.round(fraction*N)%N,
-        score:-distance,spin:0,steering:0,stalled:0,gateClock:0,item:null,itemWait:0,boostTime:0,spinTime:0,squash:0,
+        score:-distance,spin:0,steering:0,stalled:0,gateClock:0,item:null,itemWait:0,roulette:0,boostTime:0,spinTime:0,squash:0,
         coins:0,itemHits:0,wallPoints:0,driftPoints:0,wallTime:0,wallClearance:Infinity,wallAwarded:false,
         driftMeters:0,driftFraction:0,finishTime:null,coastTime:0});
       b.model.visible=true;restoreCar(b);
