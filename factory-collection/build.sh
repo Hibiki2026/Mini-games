@@ -46,12 +46,12 @@ sed -i 's#https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js#./thr
 cp "$target/three.module.js" "$dist/games/miniature-city/three.module.js"
 cp "$target/THREE-LICENSE.txt" "$dist/games/miniature-city/THREE-LICENSE.txt"
 
-# Publish a history snapshot from this exact Workshop checkout.
-cp factory-collection/{updates.js,updates.css,update-history-backup.json} "$dist/"
+# Generate complete first-parent history from this exact Workshop checkout.
+cp factory-collection/{updates.js,updates.css} "$dist/"
 if [[ $(git rev-parse --is-shallow-repository) == true ]]; then
   revision=$(git rev-parse HEAD)
-  if ! git fetch --quiet --deepen=120 --filter=blob:none https://github.com/Hibiki2026/Mini-games.git "$revision"; then
-    echo "Could not deepen the Workshop history; keeping the checked-out revision." >&2
-  fi
+  git fetch --quiet --unshallow --filter=blob:none https://github.com/Hibiki2026/Mini-games.git "$revision"
+  test "$(git rev-parse --is-shallow-repository)" = false
 fi
 node scripts/update-history/generate.cjs workshop "$dist/update-history.json"
+cp "$dist/update-history.json" "$dist/update-history-backup.json"
