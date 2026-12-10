@@ -1,5 +1,5 @@
-import {STEP, clamp, newRally, step, jump, swing, jumpCue, hitter, plays} from './court.js';
-import {makeArena} from './arena.js';
+import {STEP, clamp, newRally, step, jump, swing, jumpCue, hitter, plays} from './court.js?v=fire1';
+import {makeArena} from './arena.js?v=fire1';
 
 const $=id=>document.getElementById(id);
 const canvas=$('court');
@@ -19,15 +19,16 @@ function unlock() {
 }
 function sound(event){
   if(!audio||!soundOn||audio.state!=='running')return;
-  const now=audio.currentTime, tip=rally.shot==='フェイント';
-  const frequencies={hit:tip?[490,250,.085]:[182,57,.115],block:[240,91,.10],dig:[290,138,.09],net:[100,65,.08],floor:tip?[210,105,.065]:[137,49,.13]};
+  const now=audio.currentTime, tip=!rally.counter&&rally.shot==='フェイント';
+  const hardHit=event==='fire'||(event==='hit'&&!tip);
+  const frequencies={hit:tip?[490,250,.085]:[182,57,.115],block:[240,91,.10],dig:[290,138,.09],set:[405,233,.075],fire:[235,47,.20],net:[100,65,.08],floor:tip?[210,105,.065]:[137,49,.13]};
   const f=frequencies[event];if(!f)return;
   const osc=audio.createOscillator(), amp=audio.createGain();
-  osc.type=event==='hit'&&!tip?'triangle':'sine';
+  osc.type=hardHit?'triangle':'sine';
   osc.frequency.setValueAtTime(f[0],now);osc.frequency.exponentialRampToValueAtTime(f[1],now+f[2]);
-  amp.gain.setValueAtTime(event==='hit'?.22:.155,now);amp.gain.exponentialRampToValueAtTime(.001,now+f[2]);
+  amp.gain.setValueAtTime(event==='fire'?.27:event==='hit'?.22:.155,now);amp.gain.exponentialRampToValueAtTime(.001,now+f[2]);
   osc.connect(amp).connect(audio.destination);osc.start(now);osc.stop(now+f[2]);
-  if(event==='hit'&&!tip){
+  if(hardHit){
     const n=Math.ceil(audio.sampleRate*.036),buffer=audio.createBuffer(1,n,audio.sampleRate);
     const data=buffer.getChannelData(0);for(let i=0;i<n;i++)data[i]=(Math.random()*2-1)*(1-i/n)**2;
     const snap=audio.createBufferSource(),level=audio.createGain();snap.buffer=buffer;level.gain.value=.20;
@@ -91,6 +92,11 @@ function dialog(done){
 }
 function cue(){
   const el=$('cue');
+  if(screen==='play' && rally.counter && !rally.result){
+    const text=rally.phase==='counter-pass'?'相手のレシーブ':rally.phase==='counter-set'?'相手のトス':'炎のスマッシュ';
+    if(el.textContent!==text)el.textContent=text;
+    el.hidden=false;el.classList.toggle('lit',rally.phase==='counter-spike');return;
+  }
   if(screen!=='play'||guided>=3||rally.phase!=='toss'||rally.result){el.hidden=true;return;}
   el.hidden=false;
   const timing=rally.t-jumpCue(rally),hand=hitter(rally).hand,b=rally.ball;

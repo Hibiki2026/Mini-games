@@ -1,6 +1,6 @@
 'use strict';
 const games=[
-{id:'block-nuki-volley',src:'games/block-nuki-volley/index.html?v=first-rules2',coverRevision:'?v=2',name:'ブロック抜きバレー',category:'action',color:'#f4ae6355',thumbnail:'assets/arcade-covers/block-nuki-volley.webp',description:'タップで跳び、強打とフェイントで相手ブロックの隙を抜く。'},
+{id:'block-nuki-volley',src:'games/block-nuki-volley/index.html?v=fire1',coverRevision:'?v=2',name:'ブロック抜きバレー',category:'action',color:'#f4ae6355',thumbnail:'assets/arcade-covers/block-nuki-volley.webp',description:'タップで跳び、強打とフェイントで相手ブロックの隙を抜く。'},
 {id:'table-tennis',name:'卓球',category:'action',color:'#2588ad55',thumbnail:'assets/thumbnails/table-tennis.svg',description:'スワイプで打ち返す3D卓球。CPU対戦と回転練習。'},
 {id:'giri-slide',name:'ギリ止めスライド',category:'action',color:'#52c9df55',thumbnail:'assets/thumbnails/giri-slide.svg',description:'指で弾いて、摩擦を読み、わっかのど真ん中で止めよう。'},
 {id:'quarry-rush',name:'クォーリー・ラッシュ',category:'action',color:'#ef9c4e55',src:'games/quarry-rush/hub.html?v=free15',description:'レース、47都道府県のフリー走行、ドローイングで作る自作コース。'},

@@ -7,6 +7,9 @@ const G = 10.6;
 const PREP = .48;
 const REACH_TIME = 1.19;
 const JUMP_TIME = .94;
+const PASS_TIME = 116 * STEP;
+const SET_TIME = 122 * STEP;
+const COUNTER_JUMP = .92;
 export const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const mix = (a, b, u) => a + (b - a) * u;
 const point = (x, y, z) => ({x, y, z});
@@ -32,7 +35,7 @@ export function newRally(pattern, lane = -1.63, hang = 0) {
     blockers:play.wall.map((offset,i) => ({x:lane+offset+(.98-i*.25), start:lane+offset+(.98-i*.25),
       target:lane+offset, z:-.26-i*.11, lift:0, takeoff:null, planned:PREP+REACH_TIME-.38+play.early+i*.05})),
     guards:play.guards.map(([x,z]) => ({x,z,homeX:x,homeZ:z,lean:0})),
-    impact:null, bounceAt:null};
+    counter:null, impact:null, bounceAt:null};
 }
 
 export function hitter(r) {
@@ -97,6 +100,51 @@ function boxTime(a,b,c0,c1,extent) {
   }
   return enter;
 }
+function launchTo(r,target,time) {
+  const p=r.ball;
+  r.vel=point((target.x-p.x)/time,(target.y-p.y)/time+G*time/2,(target.z-p.z)/time);
+}
+function beginCounter(r,receiver) {
+  // Each formation already has three opponents. Use three different players for the three touches.
+  const attacker=r.blockers[0];
+  const setter=r.guards.find(g=>g!==receiver) || r.blockers[1];
+  const side=setter.x>attacker.x?-1:1;
+  const setSpot=point(setter.x+clamp((attacker.x-setter.x)*.18,-.6,.6),0,
+    setter===r.blockers[1]?-1.18:Math.min(-1.8,setter.z+.90));
+  const hitSpot=point(clamp(attacker.x+side*.85,-3.1,2.7),0,-1.10);
+  r.counter={receiver,setter,attacker,setSpot,hitSpot,
+    windup:point(hitSpot.x-side*.54,0,-1.94),receivedAt:r.t,setAt:r.t+PASS_TIME,hitAt:r.t+PASS_TIME+SET_TIME,
+    receivePoint:{...r.ball}};
+  r.last='guard';r.phase='counter-pass';r.event='dig';
+  launchTo(r,point(setSpot.x,2.08,setSpot.z+.22),PASS_TIME);
+}
+function runTo(player,spot,dt) {
+  const dx=spot.x-player.x,dz=spot.z-player.z,dist=Math.hypot(dx,dz);
+  if(dist<.001)return;
+  const u=Math.min(1,3.9*dt/dist);
+  player.x+=dx*u;player.z+=dz*u;
+}
+function moveCounterTeam(r,dt) {
+  const c=r.counter, jumpAt=c.hitAt-COUNTER_JUMP/2;
+  if (!c.setter.lift) runTo(c.setter,c.setSpot,dt);
+  if (r.t<jumpAt) {
+    if(c.attacker.lift===0)runTo(c.attacker,r.t<c.setAt?c.windup:c.hitSpot,dt);
+  } else {
+    c.attacker.lift=1.12*arc((r.t-jumpAt)/COUNTER_JUMP);
+  }
+}
+function passOrSet(r,dt) {
+  const b=r.ball,v=r.vel,c=r.counter;
+  b.x+=v.x*dt;b.y+=v.y*dt-G*dt*dt/2;b.z+=v.z*dt;v.y-=G*dt;
+  if(r.phase==='counter-pass' && r.t+1e-7>=c.setAt){
+    r.phase='counter-set';r.last='away-setter';r.event='set';
+    launchTo(r,point(c.hitSpot.x+.31,3.28,c.hitSpot.z+.33),SET_TIME);
+  } else if(r.phase==='counter-set' && r.t+1e-7>=c.hitAt){
+    r.phase='counter-spike';r.last='away-hitter';r.event='fire';r.netHit=false;
+    const floor=point(c.hitSpot.x<0?1.15:-1.45,RADIUS,2.74);
+    launchTo(r,floor,.41);
+  }
+}
 function moveTeam(r,dt) {
   const observed = r.t > PREP+.14;
   for (const b of r.blockers) {
@@ -108,6 +156,7 @@ function moveTeam(r,dt) {
     }
     b.lift=b.takeoff===null?0:1.07*arc((r.t-b.takeoff)/1.07);
   }
+  if (r.counter) {moveCounterTeam(r,dt);return;}
   if (r.phase!=='flight' || r.last!=='hitter' || r.t-r.swungAt<.22) return;
   for (const g of r.guards) {
     const b=r.ball, v=r.vel;
@@ -136,7 +185,7 @@ function fly(r,dt,oldHands,oldGuards) {
       test(boxTime(a,b,receive(oldGuards[i]),receive(g),point(.42,.43,.39)),'dig',g);
     });
   }
-  if (r.phase==='flight' && !r.netHit) {
+  if ((r.phase==='flight'||r.phase==='counter-spike') && !r.netHit) {
     const center=point(0,NET/2,0);
     test(boxTime(a,b,center,center,point(4.75,NET/2,.025)),'net');
   }
@@ -157,16 +206,16 @@ function fly(r,dt,oldHands,oldGuards) {
   } else if(collision==='net') {
     r.netHit=true; v.z*= -.14; v.x*=.40; v.y=Math.min(-.6,v.y*.35); r.event='net';
   } else if(collision==='dig') {
-    r.last='guard'; r.phase='done'; v.x*=.20; v.y=4; v.z=-1;
-    finish(r,false,'レシーブ'); r.event='dig';
+    beginCounter(r,body);
   } else {
     const out=Math.abs(p.x)>HALF_WIDTH+RADIUS || Math.abs(p.z)>9+RADIUS;
     if (!r.result) {
       if (out) finish(r,r.last==='block',r.last==='block'?'ブロックアウト':'アウト');
       else if (p.z<0) finish(r,true,r.last==='block'?'ワンタッチ':r.shot);
+      else if(r.last==='away-hitter') finish(r,false,'レシーブ');
       else finish(r,false,r.last==='block'?'ブロック':r.netHit?'ネット':'空振り');
     }
-    p.y=RADIUS+.001; v.y=Math.abs(v.y)*(r.shot==='フェイント'?.31:.48); v.x*=.64; v.z*=.64;
+    p.y=RADIUS+.001; v.y=Math.abs(v.y)*(r.counter ? .55 : r.shot==='フェイント' ? .31 : .48); v.x*=.64; v.z*=.64;
     if (v.y<.50) {v.y=0;v.x=0;v.z=0;r.phase='rest';} else r.phase='done';
     if(r.bounceAt===null){r.bounceAt=r.t;r.landing={...p};r.event='floor';}
   }
@@ -182,5 +231,7 @@ export function step(r,dt=STEP) {
       finish(r,false,r.jumpAt===null?'見送り':r.jumpAt<jumpCue(r)-.24?'早い':'空振り');
       r.vel=point(-.9,2.7,.12); r.phase='done';r.bounceAt=r.t; r.event='floor';
     }
+  } else if(r.phase==='counter-pass' || r.phase==='counter-set'){
+    passOrSet(r,dt);
   } else if (r.phase!=='rest') fly(r,dt,oldHands,oldGuards);
 }

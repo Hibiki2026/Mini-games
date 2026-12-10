@@ -1,5 +1,5 @@
 import * as T from '../deep-clean/vendor/three.module.js';
-import {NET, hitter, palm, jumpCue, clamp} from './court.js';
+import {NET, hitter, palm, jumpCue, clamp} from './court.js?v=fire1';
 
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 const up=V(0,1,0), temp=new T.Object3D(), tint=new T.Color();
@@ -212,6 +212,79 @@ function athlete(d,x,z,lift,dir,type,pose,index) {
   }
   return {y:lift+chest+.032,z:z+dir*tilt+.185};
 }
+function counterPose(r,player) {
+  const c=r.counter;
+  if(player===c.setter){
+    const ready=clamp(1-Math.max(0,c.setAt-r.t)/.48,0,1);
+    const release=clamp((r.t-c.setAt)/.14,0,1);
+    const relax=1-clamp((r.t-c.setAt-.14)/.34,0,1);
+    const arms=ready*relax;
+    return {stride:.13*Math.sin(16*r.t)*(1-ready),arm:(s,at)=>[
+      at(s*.32,1.25+.41*arms,.11),at(s*.13,1.23+arms*(.85+.12*release),.22)]};
+  }
+  if(player===c.attacker){
+    const reach=clamp((r.t-c.hitAt+.19)/.19,0,1);
+    const follow=clamp((r.t-c.hitAt)/.17,0,1);
+    const load=clamp((r.t-c.setAt)/.30,0,1)*(1-reach);
+    return {stride:.22*Math.sin(18*r.t)*(player.lift>0?0:1-clamp((r.t-c.hitAt)/.15,0,1)),
+      arm:(s,at)=>s===1?[
+        at(.36,1.35+.23*load+.39*reach,.03-.19*load+.2*follow),
+        at(.31,1.22+.49*load+.94*reach-.87*follow,.08-.30*load+.25*reach+.18*follow)
+      ]:[at(-.39,1.27+.22*load,.10),at(-.36,1.14+.62*load,.30)]};
+  }
+  const release=clamp((r.t-c.receivedAt)/.23,0,1);
+  const settle=clamp((r.t-c.receivedAt-.23)/.35,0,1);
+  const p=c.receivePoint;
+  return {tilt:.08,crouch:.22-.12*release,arm:(s,at)=>[
+    at(.28*s,1.0+.19*release,.16),at(clamp(p.x-player.x,-.33,.33)*(1-settle)+.08*s,
+      clamp(p.y,.56,1.17)+.43*release-.29*settle,clamp(p.z-player.z,.18,.42)+.10*release)
+  ]};
+}
+
+// The plume is drawn behind the ball, with its long axis projected along the shot.
+function flamePlume(scene) {
+  const frames=6;
+  const map=texture(192*frames,88,g=>{
+    for(let i=0;i<frames;i++){
+      g.save();g.translate(i*192,0);g.beginPath();g.rect(0,0,192,88);g.clip();
+      const wave=Math.sin(i*Math.PI/3),ripple=Math.cos(i*Math.PI/3);
+      const glow=g.createRadialGradient(135,44,1,135,44,58);
+      glow.addColorStop(0,'rgba(255,133,21,.78)');glow.addColorStop(1,'rgba(255,81,6,0)');
+      g.fillStyle=glow;g.fillRect(0,0,192,88);
+      const fire=g.createLinearGradient(10,0,181,0);
+      fire.addColorStop(0,'rgba(255,72,8,.30)');fire.addColorStop(.43,'#ff4c0d');fire.addColorStop(.83,'#ffae20');fire.addColorStop(1,'#fff0a1');
+      g.fillStyle=fire;g.beginPath();g.moveTo(183,44);
+      g.bezierCurveTo(163,7,131,29,103,9+wave*7);
+      g.quadraticCurveTo(114,27,128,29);
+      g.bezierCurveTo(94,37,63,15+ripple*8,25,16+wave*8);
+      g.quadraticCurveTo(68,42,93,43);
+      g.quadraticCurveTo(56,51+wave*6,5,39-ripple*5);
+      g.bezierCurveTo(49,71,82,53,105,60);
+      g.quadraticCurveTo(89,68,65,73+wave*7);
+      g.bezierCurveTo(116,76,134,53,146,62);g.quadraticCurveTo(171,65,183,44);g.fill();
+      g.fillStyle='#ffda51';g.beginPath();g.moveTo(183,44);g.quadraticCurveTo(166,27,143,34);
+      g.quadraticCurveTo(134,39,112,27+wave*5);g.quadraticCurveTo(122,42,142,43);
+      g.quadraticCurveTo(115,48,85,42+ripple*7);g.quadraticCurveTo(129,62,154,49);g.quadraticCurveTo(171,55,183,44);g.fill();
+      g.fillStyle='#fff4af';g.beginPath();g.ellipse(162,43,17,5,.12*wave,0,Math.PI*2);g.fill();g.restore();
+    }
+  });
+  map.wrapS=T.RepeatWrapping;map.repeat.x=1/frames;map.generateMipmaps=false;map.minFilter=T.LinearFilter;
+  const plume=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false}));
+  plume.center.set(.956,.5);plume.visible=false;scene.add(plume);
+  const head=V(0,0,0),tail=V(0,0,0);
+  return (r,camera,canvas)=>{
+    plume.visible=r.phase==='counter-spike';
+    if(!plume.visible)return;
+    const b=r.ball,v=r.vel;
+    head.set(b.x,b.y,b.z);tail.set(b.x-v.x*.035,b.y-v.y*.035,b.z-v.z*.035);
+    plume.position.copy(head).lerp(tail,.21);
+    head.project(camera);tail.project(camera);
+    plume.material.rotation=Math.atan2((head.y-tail.y)*canvas.clientHeight,(head.x-tail.x)*canvas.clientWidth);
+    const age=r.t-r.counter.hitAt;
+    map.offset.x=Math.floor(Math.max(0,age)*23)%frames/frames;
+    plume.scale.set(1.35+.55*clamp(age/.12,0,1),.63+.05*Math.sin(age*44),1);
+  };
+}
 export function makeArena(canvas) {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
   renderer.setClearColor(0x000000,0);
@@ -221,6 +294,7 @@ export function makeArena(canvas) {
   const sun=new T.DirectionalLight('#fff0c9',2.05);sun.position.set(-6,10,-4);scene.add(hemi,sun);
   environment(scene);
   const moving=batch(scene,225,true),ball=ballMesh();scene.add(ball);
+  const drawFlame=flamePlume(scene);
   const shadowTex=texture(64,64,(g)=>{const v=g.createRadialGradient(32,32,2,32,32,32);v.addColorStop(0,'rgba(20,45,50,.53)');v.addColorStop(.56,'rgba(20,45,50,.27)');v.addColorStop(1,'rgba(20,45,50,0)');g.fillStyle=v;g.fillRect(0,0,64,64);});
   const shadows=Array.from({length:8},()=>plane(scene,shadowTex,1,1,0,.024,0,-Math.PI/2));
   const numbers=['07','02','11','04','08','03'].map(n=>{
@@ -250,6 +324,10 @@ export function makeArena(canvas) {
   }
   function draw(r,guide,preview=false){
     frame(canvas.clientWidth||1,canvas.clientHeight||1,preview);moving.clear();
+    const reveal=r.counter?clamp((r.t-r.counter.receivedAt)/.38,0,1):0;
+    const restore=r.result?clamp((r.t-r.result.at-.36)/.50,0,1):0;
+    const zoom=1-reveal*(1-restore)*(aspect<1?.26:.13);
+    if(camera.zoom!==zoom){camera.zoom=zoom;camera.updateProjectionMatrix();}
     shadows.forEach(s=>s.visible=false);numbers.forEach(s=>s.visible=false);
     function shadow(i,x,z,size,lift){
       const s=shadows[i];s.visible=true;s.position.set(x+lift*.12,.029+i*.0005,z+lift*.14);
@@ -272,13 +350,15 @@ export function makeArena(canvas) {
       return [at(-.40,1.23+.29*reach,.08),at(-.44,1.20+.35*reach,.29)];}},0);
     const set= r.t<.48?.88:Math.max(0,1-(r.t-.48)*1.9);
     person(.55,1.34,0,-1,'setter',{arm:(s,at)=>[at(.35*s,1.24+.39*set,.10),at(.17*s,1.35+.70*set,.19)]},1);
-    r.blockers.forEach((b,i)=>person(b.x,b.z,b.lift,1,'blocker',{arm:(s,at)=>{
+    r.blockers.forEach((b,i)=>person(b.x,b.z,b.lift,1,r.counter?'away':'blocker',r.counter?counterPose(r,b):{arm:(s,at)=>{
       const palmPos=palm(b,s);
       return [at(s*.31,1.53+.34*clamp(b.lift/.5,0,1),.015),V(palmPos.x,palmPos.y,palmPos.z)];
     }},i+2));
-    r.guards.forEach((g,i)=>person(g.x,g.z,0,1,'guard',{tilt:.075,crouch:.23,arm:(s,at)=>[at(.30*s,.90,.19),at(.16*s,.71,.35)]},i+4));
+    r.guards.forEach((g,i)=>person(g.x,g.z,0,1,'guard',r.counter?counterPose(r,g):{tilt:.075,crouch:.23,arm:(s,at)=>[at(.30*s,.90,.19),at(.16*s,.71,.35)]},i+4));
     const b=r.ball;ball.position.set(b.x,b.y,b.z);
-    ball.rotation.set(r.t*(r.shot==='スマッシュ'?13:3.8),.6+r.t*2.6,.50);
+    drawFlame(r,camera,canvas);
+    ball.material.emissiveIntensity=r.phase==='counter-spike'?1.25:.15;
+    ball.rotation.set(r.t*(r.phase==='counter-spike'||r.shot==='スマッシュ'?13:3.8),.6+r.t*2.6,.50);
     shadow(7,b.x,b.z,.38+b.y*.026,b.y);
     halo.visible=guide&&r.phase==='toss';halo.position.set(r.landingGuide.x,.037,r.landingGuide.z);
     halo.scale.setScalar(.96+.13*Math.sin(r.t*8));halo.material.opacity=.83;
@@ -294,6 +374,7 @@ export function makeArena(canvas) {
     bounceRing.visible=!!r.landing&&since<.27;
     if(bounceRing.visible){
       bounceRing.position.set(r.landing.x,.043,r.landing.z);bounceRing.scale.setScalar(.13+since*1.55);
+      bounceRing.material.color.set(r.counter?'#ff9c38':'#fff5c2');
       bounceRing.material.opacity=.65*(1-since/.27);
     }
     moving.flush();renderer.render(scene,camera);
