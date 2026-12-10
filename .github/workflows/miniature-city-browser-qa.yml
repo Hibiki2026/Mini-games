@@ -1,0 +1,78 @@
+name: Miniature City browser QA
+on:
+  push:
+    branches: [qa/miniature-city-browser-20261210]
+permissions:
+  contents: read
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned browser test dependencies
+        run: npm install --no-save --ignore-scripts playwright-core@1.51.1 three@0.160.0
+      - name: Exercise the actual WebGL game in Chrome
+        shell: bash
+        run: |
+          cat > /tmp/city-qa.cjs <<'NODE'
+          const { chromium } = require(process.cwd()+'/node_modules/playwright-core');
+          const fs = require('fs'), http = require('http'), assert = require('assert/strict');
+          const source = fs.readFileSync('games/miniature-city/index.html','utf8');
+          const hook = `window.__cityQA={
+            project(x,z,y=0){const p=new T.Vector3(x,y,z).project(camera),r=canvas.getBoundingClientRect();return {x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2}},
+            view(x,z,d=20){Object.assign(pose,{x,z,d,a:0,p:1.25});cameraFrame(0,true)},
+            state(){return {cells:[...cells.values()],roads:freeRoads,stops:S.transit.stops,liveStops:[...busStopsLive.entries()].map(([id,v])=>({id,node:v.node,x:v.x,z:v.z,nx:v.nx,nz:v.nz,side:v.side,sides:v.sides})),busLines:S.transit.busLines,buses:busVehicles.length,connected:[...stats.connected],signals:roadSignals.length,schoolGroups:[...getSchoolLayouts().values()].map(g=>g.ids.size),grid:stroke?.path?.length||0,money:S.money}},
+            school(x,z){const c=cells.get(key(x,z)),g=getSchoolLayouts().get(key(x,z));return c&&g?{role:g.roles.get(key(x,z)),n:g.ids.size,parts:model(c).map(p=>({c:p.c,x:p.x,y:p.y,z:p.z,w:p.sx,d:p.sz})),orientation:[g.dx,g.dz]}:null},
+            shelters(){return busStopVisual.children.map(g=>({x:g.position.x,z:g.position.z,yaw:g.rotation.y,parts:g.children.map(p=>({x:p.position.x,z:p.position.z,w:p.scale.x,d:p.scale.z}))}))}
+          };`;
+          const html=source.replace('raf=requestAnimationFrame(frame);\n</script>', 'raf=requestAnimationFrame(frame);\n'+hook+'\n</script>');
+          if(html===source)throw Error('QA hook insertion failed');
+          const three=fs.readFileSync('node_modules/three/build/three.module.js');
+          const server=http.createServer((req,res)=>{res.setHeader('Content-Type',req.url.includes('three.module.js')?'text/javascript':'text/html; charset=utf-8');res.end(req.url.includes('three.module.js')?three:html)});
+          (async()=>{
+            await new Promise(r=>server.listen(0,'127.0.0.1',r));
+            const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            const page=await browser.newPage({viewport:{width:1280,height:900},deviceScaleFactor:1});
+            const errors=[];page.on('pageerror',e=>{errors.push(String(e));console.log('PAGE ERROR',String(e))});
+            await page.addInitScript(()=>localStorage.setItem('workshop.miniature-city.v1',JSON.stringify({version:1,terrain:'flat',money:10000000,pop:0,xp:100000,time:600,weather:0,tick:0,claimed:[],zones:[],zoneAuto:true,freeRoads:[],roadAnchor:null,railTracks:[],railStations:[],railPassengers:0,railRevenue:0,crossingRules:[],cells:[],sound:false,savedAt:Date.now()})));
+            await page.goto('http://127.0.0.1:'+server.address().port);
+            await page.waitForFunction(()=>!!window.__cityQA,{timeout:30000});
+            await page.locator('[data-speed="0"]').click();
+            await page.evaluate(()=>__cityQA.view(3,3,20));
+            const select=async(name,area='#fixed-tools')=>page.locator(area+' button').filter({hasText:name}).first().click();
+            const at=(x,z)=>page.evaluate(([x,z])=>__cityQA.project(x,z),[x,z]);
+            const click=async(x,z)=>{const p=await at(x,z);await page.mouse.click(p.x,p.y);await page.waitForTimeout(180)};
+            const drag=async(x,z,X,Z)=>{const a=await at(x,z),b=await at(X,Z);await page.mouse.move(a.x,a.y);await page.mouse.down();await page.mouse.move(b.x,b.y,{steps:18});await page.mouse.up();await page.waitForTimeout(220)};
+            const state=()=>page.evaluate(()=>__cityQA.state());
+            await select('道路');await drag(-1,0,8,0);
+            assert.equal((await state()).roads.length,9,'mouse road draw');
+            await select('学校','#tools');await drag(1,1,4,2);
+            let s=await state();assert.equal(s.cells.filter(c=>c.t==='school').length,8);assert.ok(s.schoolGroups.every(n=>n===8),'joined schools');
+            assert.equal(s.connected.filter(k=>s.cells.find(c=>c.x+','+c.z===k)?.t==='school').length,2,'school counted once per group');
+            await select('バス停');await click(1,-.43);await click(6,-.43);
+            s=await state();assert.equal(s.liveStops.length,2,'two stops');assert.ok(s.liveStops.every(v=>Math.abs(v.nx)<.01&&Math.abs(v.nz)> .99),'curb orientation east-west');
+            const shelters=await page.evaluate(()=>__cityQA.shelters());assert.ok(shelters.every(v=>Math.abs(Math.abs(v.yaw)-Math.PI/2)<.01),'actual shelter mesh yaw');
+            await page.locator('#mobility-toggle').click();await page.locator('#new-bus-line').click();await click(1,-.43);await click(6,-.43);await page.locator('#line-save').click();
+            s=await state();assert.equal(s.busLines.length,1);assert.ok(s.buses>0,'bus spawned');await page.locator('#mobility-close').click();
+            await select('撤去');await page.locator('#erase-target').selectOption('building');
+            await drag(1,1,2,2);s=await state();assert.equal(s.cells.filter(c=>c.t==='school').length,4,'rectangle demolishes exactly one school');
+            await select('学校','#tools');await drag(1,1,2,2);assert.equal((await state()).cells.filter(c=>c.t==='school').length,8,'rebuild school');
+            await select('道路');await drag(8,0,8,7);await select('バス停');await click(7.57,3);
+            s=await state();assert.ok(s.liveStops.some(v=>Math.abs(v.nx)>.99&&Math.abs(v.nz)<.01),'north-south curb orientation');
+            await page.setViewportSize({width:1024,height:768});await page.waitForTimeout(250);
+            const dims=await page.evaluate(()=>({w:document.documentElement.scrollWidth,h:document.querySelector('#view').clientHeight,canvas:document.querySelector('canvas').getBoundingClientRect().height}));
+            assert.ok(dims.w<=1024&&dims.h>300&&dims.canvas>300,'iPad-size canvas layout');
+            await page.locator('[data-speed="1"]').click();await page.waitForTimeout(1500);assert.equal(errors.length,0,'no runtime errors');
+            await page.screenshot({path:'city-browser-qa.png'});
+            console.log('CITY_QA_PASS '+JSON.stringify({roads:s.roads.length,schoolTiles:8,stops:s.liveStops.length,busLines:s.busLines.length,schoolConnection:true,rectangleDemolition:true,curbOrientation:true,viewport:dims,errors}));
+            await browser.close();server.close();
+          })().catch(e=>{console.error(e);server.close();process.exit(1)});
+          NODE
+          node /tmp/city-qa.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: city-browser-qa
+          path: city-browser-qa.png
+          if-no-files-found: ignore
