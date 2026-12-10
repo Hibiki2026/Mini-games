@@ -1,12 +1,15 @@
 import { drawA } from './scenes-a.js?v=1';
 import { drawB } from './scenes-b.js?v=1';
+import { playShowcase } from './showcase-intro.js?v=1';
 
 const groupA=new Set(['shogi','othello','chess','suika','sway-fruit','garden-gnome']);
+const groupB=new Set(['2048','block-blast','tetris','pacman','floppy-bird','floppy2048']);
 const duration=920;
 
 // Stays above the game canvas, but never covers Back, Restart or Full screen.
 // No iframe changes, navigation timers or storage writes are performed here.
-export function playEntrance(id,stage){
+export function playEntrance(id,stage,name){
+  if(!groupA.has(id)&&!groupB.has(id))return playShowcase(id,stage,name);
   const layer=document.createElement('canvas');
   layer.className='arcade-entrance';
   layer.dataset.gameId=id;
