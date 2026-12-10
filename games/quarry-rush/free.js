@@ -1,5 +1,5 @@
 import {prefectures,vehicleChoices} from './world-data.js';
-import {createCity} from './map-geometry.js?v=free14';
+import {createCity,isInside} from './map-geometry.js?v=free15';
 import {buildLandmark} from './landmarks.js?v=free14';
 
 const $=id=>document.getElementById(id);
@@ -37,14 +37,6 @@ $('freeForm').onsubmit=async e=>{
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const cross=(x,z,u,v)=>x*v-z*u;
-function isInside(x,z,ring) {
-  let inside=false;
-  for(let i=0,j=ring.length-1;i<ring.length;j=i++) {
-    const [a,b]=ring[i],[c,d]=ring[j];
-    if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)inside=!inside;
-  }
-  return inside;
-}
 function edgeContact(x,z,feature,radius) {
   if(x<feature.minX-radius||x>feature.maxX+radius||z<feature.minZ-radius||z>feature.maxZ+radius)return null;
   let nearest=null,min=Infinity;
@@ -156,6 +148,8 @@ async function launch(T,preset,vehicle,damageEnabled,drivingMode) {
   const down=id=>[...input].some(k=>keys[k]===id)||[...touch.values()].includes(id);
   const preventMenu=e=>e.preventDefault();world.addEventListener('contextmenu',preventMenu);
   const state={x:city.spawn.x,z:city.spawn.z,angle:city.spawn.angle,vx:0,vz:0,yaw:0,damage:0};
+  let dryX=state.x,dryZ=state.z,shoreNotice=0;
+  const worldMessage=$('worldMessage');
   let elapsed=0,timeOrigin=performance.now(), mode=0, shake=0, cameraInit=false, wheelSpin=0, clock=0, lastFrame=performance.now(), streamClock=0;
   const camTarget=new T.Vector3(), focus=new T.Vector3(), head=new T.Vector3();
   const markLimit=1200, markTemp=new T.Object3D();
@@ -218,6 +212,7 @@ async function launch(T,preset,vehicle,damageEnabled,drivingMode) {
 
   function reset() {
     Object.assign(state,{x:city.spawn.x,z:city.spawn.z,angle:city.spawn.angle,vx:0,vz:0,yaw:0,damage:0});
+    dryX=state.x;dryZ=state.z;shoreNotice=0;worldMessage.hidden=true;
     shellPositions.array.set(original);shellPositions.needsUpdate=true;shell.computeVertexNormals();
     for(let i=0;i<shellPositions.count;i++)paintAttr.setXYZ(i,paintColor.r,paintColor.g,paintColor.b);
     paintAttr.needsUpdate=true;cameraInit=false;shake=0;city.refresh(state.x,state.z);
@@ -288,12 +283,21 @@ async function launch(T,preset,vehicle,damageEnabled,drivingMode) {
     state.x+=hit.nx*correction;state.z+=hit.nz*correction;
   }
   function step(dt) {
-    const substeps=Math.max(1,Math.ceil(Math.hypot(state.vx,state.vz)*dt/.62));
+    const substeps=Math.max(1,Math.ceil(Math.hypot(state.vx,state.vz)*dt/.45));
     let steering=0;
     for(let i=0;i<substeps;i++)steering=driveStep(dt/substeps);
     return steering;
   }
   function driveStep(dt) {
+    shoreNotice=Math.max(0,shoreNotice-dt);
+    if(city.isWater(state.x,state.z)) {
+      // The full map tile can add water missing from the startup excerpt.
+      const safe=city.available(dryX,dryZ)&&!city.isWater(dryX,dryZ)?{x:dryX,z:dryZ}:city.spawn;
+      state.x=safe.x;state.z=safe.z;state.vx=state.vz=state.yaw=0;
+      rearTrack.fill(null);
+      return 0;
+    }
+    const startX=state.x,startZ=state.z;
     const fx=Math.cos(state.angle),fz=Math.sin(state.angle), rx=-fz,rz=fx;
     let forward=state.vx*fx+state.vz*fz, side=state.vx*rx+state.vz*rz;
     const throttle=down('gas'), brake=down('brake'), hand=down('handbrake');
@@ -308,14 +312,17 @@ async function launch(T,preset,vehicle,damageEnabled,drivingMode) {
     state.vx=fx*forward+rx*side;state.vz=fz*forward+rz*side;
     state.angle+=state.yaw*dt;
     const nextX=state.x+state.vx*dt,nextZ=state.z+state.vz*dt;
-    const ready=city.available(nextX,nextZ);
-    const message=$('worldMessage');
-    if(!ready) {
+    const ready=city.available(nextX,nextZ), wet=ready&&city.isWater(nextX,nextZ);
+    if(!ready||wet) {
       state.vx=state.vz=0;
-      if(message.hidden) {message.textContent='先の街を読み込み中';message.hidden=false;}
+      rearTrack.fill(null);
+      if(wet)shoreNotice=.85;
+      const label=ready?'水辺には進めません':'先の街を読み込み中';
+      if(worldMessage.textContent!==label)worldMessage.textContent=label;
+      worldMessage.hidden=false;
       return steer;
     }
-    message.hidden=true;
+    worldMessage.hidden=shoreNotice===0||worldMessage.textContent!=='水辺には進めません';
     state.x=nextX;state.z=nextZ;
     const cx=Math.cos(state.angle),cz=Math.sin(state.angle);
     const radius=width*.49, offsets=[-length*.5+radius,0,length*.5-radius];
@@ -331,6 +338,15 @@ async function launch(T,preset,vehicle,damageEnabled,drivingMode) {
       }
       if(!hit)break;
       resolve(hit);
+    }
+    if(city.isWater(state.x,state.z)) {
+      state.x=startX;state.z=startZ;state.vx=state.vz=0;
+      rearTrack.fill(null);
+      return steer;
+    }
+    // Keep a dry position behind the car in case a streaming update changes the shoreline.
+    if((state.x-dryX)**2+(state.z-dryZ)**2>=64) {
+      dryX=state.x;dryZ=state.z;
     }
     for(const offset of offsets) {
       if(city.bumpPoles(state.x+cx*offset,state.z+cz*offset,state.vx,state.vz,radius+.1)){

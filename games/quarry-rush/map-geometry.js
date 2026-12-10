@@ -5,6 +5,32 @@ import {maxZoom,mercatorSize,tileCoordinates} from './world-data.js';
 const split=8, earth=40075016.68557849;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const key=(x,z)=>x+','+z;
+const segmentPadding=.27;
+const waterwayWidth=kind=>kind==='river'?9:3;
+
+export function isInside(x,z,ring) {
+  let inside=false;
+  for(let i=0,j=ring.length-1;i<ring.length;j=i++) {
+    const [a,b]=ring[i],[c,d]=ring[j];
+    if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)inside=!inside;
+  }
+  return inside;
+}
+
+function onStrip(x,z,{a,dx,dz,length,halfWidth}) {
+  const px=x-a[0],pz=z-a[1],along=px*dx+pz*dz;
+  return along>=-segmentPadding&&along<=length+segmentPadding&&Math.abs(px*dz-pz*dx)<=halfWidth;
+}
+
+function blocksDriving(slab,x,z,cellSize) {
+  if(!slab)return false;
+  const cell=key(Math.floor(x/cellSize),Math.floor(z/cellSize));
+  const inWater=slab.waterAreas.some(({rings,minX,minZ,maxX,maxZ})=>
+    x>=minX&&x<=maxX&&z>=minZ&&z<=maxZ&&isInside(x,z,rings[0])&&
+    !rings.slice(1).some(hole=>isInside(x,z,hole)))||
+    slab.waterways.get(cell)?.some(strip=>onStrip(x,z,strip));
+  return Boolean(inWater&&!slab.bridges.get(cell)?.some(strip=>onStrip(x,z,strip)));
+}
 
 export async function spawnExcerpt(index) {
   const response=await fetch('map-start-'+Math.floor(index/6)+'.json.gz?v=free14');
@@ -92,6 +118,16 @@ export async function createCity(T,scene,lat,lon,preset) {
   }
   function partition(data,tx,tz) {
     const buckets=new Map(), {extent}=data;
+    const waterways=new Map(), bridges=new Map();
+    function addStrip(grid,a,b,width) {
+      const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+      if(length<.05)return;
+      const halfWidth=width*.5,pad=halfWidth+segmentPadding;
+      indexBounds(grid,{a,dx:dx/length,dz:dz/length,length,halfWidth},{
+        minX:Math.min(a[0],b[0])-pad,maxX:Math.max(a[0],b[0])+pad,
+        minZ:Math.min(a[1],b[1])-pad,maxZ:Math.max(a[1],b[1])+pad
+      });
+    }
     const bucket=(x,z)=>{
       const id=bucketOf(tx,tz,x,z,extent);
       if(!buckets.has(id))buckets.set(id,{roads:[],buildings:[],details:[],names:[]});
@@ -102,13 +138,17 @@ export async function createCity(T,scene,lat,lon,preset) {
       const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)*scale/extent/58));
       for(let j=0;j<steps;j++) {
         const a=[ax+dx*j/steps,az+dz*j/steps], b=[ax+dx*(j+1)/steps,az+dz*(j+1)/steps];
-        bucket((a[0]+b[0])*.5,(a[1]+b[1])*.5).roads.push([width,pair(tx,tz,extent,a,0),pair(tx,tz,extent,b,0),bridge,surface,oneWay]);
+        const start=pair(tx,tz,extent,a,0),end=pair(tx,tz,extent,b,0);
+        bucket((a[0]+b[0])*.5,(a[1]+b[1])*.5).roads.push([width,start,end,bridge,surface,oneWay]);
+        if(bridge)addStrip(bridges,start,end,width);
       }
     }
     for(const field of ['details','names'])for(const [kind,line] of data[field]??[]) {
       for(let i=0;i<line.length-2;i+=2){
         const x=(line[i]+line[i+2])*.5,z=(line[i+1]+line[i+3])*.5;
-        bucket(x,z)[field].push([kind,pair(tx,tz,extent,line,i),pair(tx,tz,extent,line,i+2)]);
+        const a=pair(tx,tz,extent,line,i),b=pair(tx,tz,extent,line,i+2);
+        bucket(x,z)[field].push([kind,a,b]);
+        if(field==='details'&&kind!=='rail')addStrip(waterways,a,b,waterwayWidth(kind));
       }
     }
     for(const [height,outlines,color,base=0] of data.buildings) {
@@ -126,7 +166,9 @@ export async function createCity(T,scene,lat,lon,preset) {
       bucket(x,z).buildings.push({height,base,rings,color,id:tx+':'+tz+':'+lineId(raw)});
     }
     const areas=data.ground.map(([tag,outlines])=>[tag,outlines.map(line=>ring(tx,tz,extent,line))]);
-    return {buckets,areas,access:performance.now(),partial:false};
+    const waterAreas=areas.filter(([tag,rings])=>tag==='water'&&rings[0]?.length>=3)
+      .map(([,rings])=>({rings,...extentOf(rings[0])}));
+    return {buckets,areas,waterAreas,waterways,bridges,access:performance.now(),partial:false};
   }
   // Geometry fingerprint keeps local impact records when a chunk is reloaded.
   function lineId(line) {
@@ -159,23 +201,18 @@ export async function createCity(T,scene,lat,lon,preset) {
   }
   const first=partition(source,source.tx,source.ty);first.partial=true;
   slabs.set(key(source.tx,source.ty),first);
+  const slabAt=(x,z)=>slabs.get(key(Math.floor(originX+x/scale),Math.floor(originZ+z/scale)));
+  const isWater=(x,z)=>blocksDriving(slabAt(x,z),x,z,cellSize);
   let spawn=null, bestDistance=Infinity;
   const footings=source.buildings.filter(([, , ,base=0])=>base<2.4)
     .map(([,rings])=>ring(source.tx,source.ty,source.extent,rings[0]));
-  const open=(x,z)=>!footings.some(outline=>{
-    let inside=false;
-    for(let i=0,j=outline.length-1;i<outline.length;j=i++){
-      const [a,b]=outline[i],[c,d]=outline[j];
-      if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)inside=!inside;
-    }
-    return inside;
-  });
+  const open=(x,z)=>!isWater(x,z)&&!footings.some(outline=>isInside(x,z,outline));
   let alternative=null, alternativeDistance=Infinity;
   for(const [width,line,bridge] of source.roads) for(let i=0;i<line.length-2;i+=2) {
     const a=pair(source.tx,source.ty,source.extent,line,i),b=pair(source.tx,source.ty,source.extent,line,i+2);
     const location=nearestOnLine(0,0,a,b);
     if(!location||Math.floor(originX+location.x/scale)!==source.tx||
-      Math.floor(originZ+location.z/scale)!==source.ty)continue;
+      Math.floor(originZ+location.z/scale)!==source.ty||isWater(location.x,location.z))continue;
     const cost=location.d2+(width<5.5?1550:0)+(bridge?180:0);
     if(cost<alternativeDistance){alternativeDistance=cost;alternative=location;}
     if(cost>=bestDistance||!open(location.x,location.z))continue;
@@ -219,7 +256,7 @@ export async function createCity(T,scene,lat,lon,preset) {
     const dx=b[0]-a[0], dz=b[1]-a[1], length=Math.hypot(dx,dz);
     if(length<.05) return;
     const ox=-dz/length*width*.5, oz=dx/length*width*.5;
-    const padX=dx/length*.27,padZ=dz/length*.27;
+    const padX=dx/length*segmentPadding,padZ=dz/length*segmentPadding;
     quad(out,[a[0]-ox-padX,y,a[1]-oz-padZ],[a[0]+ox-padX,y,a[1]+oz-padZ],
       [b[0]+ox+padX,y,b[1]+oz+padZ],[b[0]-ox+padX,y,b[1]-oz+padZ],color);
   }
@@ -261,7 +298,7 @@ export async function createCity(T,scene,lat,lon,preset) {
       const length=Math.hypot(a[0]-b[0],a[1]-b[1]);
       if(length<.1)continue;
       if(kind!=='rail') {
-        segmentQuad(roads,a,b,kind==='river'?9:3,.021,groundColors.water);
+        segmentQuad(roads,a,b,waterwayWidth(kind),.021,groundColors.water);
         continue;
       }
       const n=[-(b[1]-a[1])/length,(b[0]-a[0])/length];
@@ -445,10 +482,9 @@ export async function createCity(T,scene,lat,lon,preset) {
   }
   refresh(spawn.x,spawn.z);
   const available=(x,z)=>{
-    const tx=Math.floor(originX+x/scale),tz=Math.floor(originZ+z/scale);
-    const slab=slabs.get(key(tx,tz));
+    const slab=slabAt(x,z);
     return !!slab&&(!slab.partial||Math.hypot(x,z)<scale*.16);
   };
-  return {spawn,refresh,colliders,dentBuilding,bumpPoles,animate,available,addLandmarkCollisions,roadAt,chunkCount:()=>mounted.size,
+  return {spawn,refresh,colliders,dentBuilding,bumpPoles,animate,available,isWater,addLandmarkCollisions,roadAt,chunkCount:()=>mounted.size,
     streaming:()=>inflight.size>0,limitView:n=>{visibleRadius=n;}};
 }
