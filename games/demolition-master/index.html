@@ -2509,7 +2509,7 @@ function removeMachine(){
  }
  clearSticks();$('crane-extension').hidden=true;$('machine-panel').hidden=true;view.classList.remove('machine-mode');updateCabUI();
 }
-function newMachine(mode){
+function newMachine(mode,nearWorker=false){
  const root=new THREE.Group(),upper=new THREE.Group(),boom=new THREE.Group(),tip=new THREE.Object3D(),head=new THREE.Group(),mats=new Map();
  const extra=MACHINE_EXTRA[mode],heavy=mode===7,scale=extra?.scale??(mode===4?.84:mode===5?1.18:mode===6?1.08:1.30);
  const baseLength=extra?.len??(heavy?7.5:mode===4?3.2:mode===31?1.25:mode===30?2.8:mode===29?2.6:mode===28?6.5:5.1);
@@ -2653,7 +2653,7 @@ function newMachine(mode){
   for(let j=-2;j<=2;j++)block(head,j*.18*scale,-.29,.64*scale,.13,.13,.34,0x656e70);
  }
  scene.add(root);scene.add(head);
- machine=m;resetMachinePosition();
+ machine=m;resetMachinePosition(nearWorker);
  return m;
 }
 function machinePose(m){
@@ -2662,11 +2662,43 @@ function machinePose(m){
  m.boom.scale.z=m.boomLength/m.baseLength;
  m.root.updateMatrixWorld(true);return m.tip.getWorldPosition(new THREE.Vector3());
 }
-function resetMachinePosition(){
+function findMachineSpawnNearWorker(m){
+ const origin=worker.pos.clone(),grid=contactGrid();
+ const person=new THREE.Box3(origin.clone().add(new THREE.Vector3(-.65,.01,-.65)),origin.clone().add(new THREE.Vector3(.65,1.85,.65)));
+ const offsets=[0,Math.PI/4,-Math.PI/4,Math.PI/2,-Math.PI/2,3*Math.PI/4,-3*Math.PI/4,Math.PI];
+ for(let distance=2.5;distance<=18;distance+=1.25){
+  for(const offset of offsets){
+   const yaw=worker.yaw+offset,x=origin.x+Math.sin(yaw)*distance,z=origin.z+Math.cos(yaw)*distance;
+   if(waterAt(x,z,1.6))continue;
+   m.yaw=yaw;m.root.position.set(x,origin.y,z);m.root.rotation.y=yaw;
+   const floor=machineSupportHeight(m,m.root.position,origin.y+.35,Math.max(siteBottom-1,origin.y-.65));
+   if(!Number.isFinite(floor))continue;
+   m.root.position.y=floor+.003;
+   const anchor=machinePose(m);
+   const bounds=new THREE.Box3().setFromObject(m.root);
+   m.head.position.copy(anchor);if(m.mode===7)m.head.position.y-=m.rope;
+   m.head.updateMatrixWorld(true);bounds.union(new THREE.Box3().setFromObject(m.head));
+   bounds.min.y=Math.max(bounds.min.y,floor+.045);
+   if(bounds.intersectsBox(person))continue;
+   let blocked=false;
+   for(const {p,box} of grid(bounds)){
+    if(!p.broken&&overlapDepth(bounds,box)>.035){blocked=true;break;}
+   }
+   if(!blocked)return {position:m.root.position.clone(),yaw};
+  }
+ }
+ return null;
+}
+function resetMachinePosition(nearWorker=false){
  const m=machine;if(!m)return;
  const bounds=new THREE.Box3();for(const p of elements)if(!p.broken)bounds.expandByObject(p.mesh);
  const z=bounds.isEmpty()?siteCenter.z+siteRadius*.5:bounds.max.z;
  m.root.position.set(siteCenter.x,0,Math.max(z,excavation?.maxZ||-Infinity)+Math.cos(.66)*m.baseLength+2.2);if(waterAt(m.root.position.x,m.root.position.z,1.6))m.root.position.copy(dryLandNear(m.root.position.x,m.root.position.z,1.8));m.fallVy=0;m.airborne=false;m.dronePosition=null;m.coastDir=null;m.yaw=Math.PI;m.slew=0;m.elev=.66;m.boomLength=m.baseLength;m.rope=m.mode===7?2.7:0;m.side=0;m.toolY=0;m.thrust=0;m.driveSpeed=0;m.driveGear=1;m.driveHeading=null;m.travelHeading=null;m.ropeNominal=2.7;
+ if(nearWorker&&worker.active){
+  const fallback=m.root.position.clone(),spot=findMachineSpawnNearWorker(m);
+  if(spot){m.root.position.copy(spot.position);m.yaw=spot.yaw;}
+  else{m.root.position.copy(fallback);m.yaw=Math.PI;toast('近くに重機を置ける空間がないため、安全な場所に配置しました');}
+ }
  const anchor=machinePose(m);m.lastAnchor=anchor.clone();m.ballPos.copy(anchor).add(new THREE.Vector3(0,-m.rope,0));m.ballPos.y=Math.max(terrainFloor(m.ballPos.x,m.ballPos.z)+m.radius+.08,m.ballPos.y);m.ballVel.set(0,0,0);m.ballContacts=new Map();m.lastBallHit=null;m.lastHead=m.mode===7?null:anchor.clone();m.rubbleMotion=null;m.cooldowns.clear();m.ramCooldowns?.clear();m.armCooldowns?.clear();
  m.head.position.copy(m.mode===7?m.ballPos:anchor);
  if(m.cable)positionCable(m,anchor);m.head.updateMatrixWorld(true);
@@ -2680,7 +2712,7 @@ function focusMachine(){
 }
 function syncMachine(){
  const mode=save.tool,active=machineTool(mode);
- if(worker.active){if(active&&(!machine||machine.mode!==mode)){removeMachine();newMachine(mode)}$('machine-panel').hidden=true;updateCabUI();updateWorkerUI();return}
+ if(worker.active){if(active&&(!machine||machine.mode!==mode)){removeMachine();newMachine(mode,true)}$('machine-panel').hidden=true;updateCabUI();updateWorkerUI();return}
  if(!active){if(machine)removeMachine();return}
  if(!machine||machine.mode!==mode){removeMachine();newMachine(mode);focusMachine()}
  $('machine-panel').hidden=false;$('crane-extension').hidden=mode!==7;showCraneLengths(machine);view.classList.add('machine-mode');updateCabUI();
