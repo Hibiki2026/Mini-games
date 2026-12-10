@@ -11,13 +11,43 @@ const paths = mini ? [
 ];
 const notes = require('./notes.json');
 const git = (...args) => execFileSync('git', args, {encoding:'utf8', maxBuffer: 8 * 1024 * 1024});
-const rows = git('log','--first-parent','--full-history','-n','40','--format=%H%x09%cI%x09%s','HEAD','--',...paths);
+const names = new Map(Object.entries({
+  '2048':'2048','giri-slide':'ギリ止めスライド','quarry-rush':'クォーリー・ラッシュ',
+  'table-tennis':'卓球','crane-game':'クレーンハブ','board-games':'将棋・オセロ・チェス',
+  'collapse-tower':'崩壊寸前タワー','sway-fruit':'横揺れフルーツ','block-blast':'ブロックブラスト',
+  'tetris':'テトリス','suika':'スイカゲーム','garden-gnome':'ガーデンノーム','pacman':'パックマン',
+  'floppy2048':'フロッピー2048','floppy-bird':'フロッピーバード'
+}));
+function japaneseNote(value) {
+  const text = value.trim();
+  // Japanese punctuation and a game name alone don't make English prose a Japanese note.
+  return /[ぁ-ゖ]/u.test(text) &&
+    !/^(?:add|fix|update|adjust|improve|remove|change|enable|restore|prevent|make|refresh|register|support|build|refactor|feat|chore)\b/i.test(text) &&
+    !/(?:[A-Za-z]{2,}[ \t]+){2,}[A-Za-z]{2,}/.test(text);
+}
+function localizedFallback(sha, original) {
+  let paths = [];
+  try { paths = git('diff','--name-only','-z',sha+'^1',sha).split('\0'); } catch {}
+  const keys = new Set(paths.flatMap(path => {
+    const parts = path.split('/');
+    return parts[0]==='games' ? [parts[1]] :
+      /^(?:assets\/(?:arcade-covers|thumbnails)\/)/.test(path) ? [parts[2].replace(/\.[^.]+$/,'')] : [];
+  }));
+  const labels = [...keys].map(key => names.get(key)).filter(Boolean);
+  const area = labels.length && labels.length<=3 ? labels.join('・') : (mini ? 'ミニゲーム集' : '工場ゲーム集');
+  const onlyArt = paths.length>0 && paths.every(path=>/^(?:assets\/(?:arcade-covers|thumbnails)\/)/.test(path));
+  const kind = onlyArt ? 'サムネイルを更新' :
+    /^(?:fix|prevent|correct|resolve|avoid|restore|repair)\b/i.test(original) ? '不具合を修正' : '内容を更新';
+  return area+'：'+kind+'。詳しくはバージョン番号から確認できる。';
+}
+const rows = git('log','--first-parent','--full-history','-n','40','--format=%H%x09%cI%x09%s%x09%(trailers:key=Update-Note-Ja,valueonly,separator=%20)','HEAD','--',...paths);
 const history = rows.trim().split('\n').filter(Boolean).map(line=>{
-  const [sha, date, ...subject] = line.split('\t');
-  const original = subject.join(' ').trim();
-  let detail = notes[sha.slice(0,7)] || original;
+  const [sha, date, subject = '', ...trailers] = line.split('\t');
+  const original = subject.trim();
+  const custom = trailers.join(' ').trim();
+  let detail = notes[sha.slice(0,7)] || [custom, original].find(japaneseNote) || localizedFallback(sha, original);
   if (original === 'ゲーム集にアップデート履歴を追加') detail = 'ホームに「アップデート履歴」を追加。バージョン・更新日時・改善内容が見られるようになった。';
   return {sha,date,detail:detail.slice(0,380)};
 }).filter(row=>row.detail);
 if (!history.length) throw Error('No updates found');
-fs.writeFileSync(output, JSON.stringify({site,history},null,2)+'\n');
+fs.writeFileSync(output, JSON.stringify({site,language:'ja',history},null,2)+'\n');

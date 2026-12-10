@@ -14,12 +14,12 @@
   const repo = 'https://github.com/Hibiki2026/Mini-games/commit/';
   async function load(url) {
     const ctrl = new AbortController();
-    const timeout = setTimeout(()=>ctrl.abort(),5000);
+    const timeout = setTimeout(()=>ctrl.abort(),12000);
     try {
       const result = await fetch(url,{cache:'no-cache',signal:ctrl.signal});
       if (!result.ok) throw Error('HTTP '+result.status);
       const data = await result.json();
-      if (data.site !== site || !Array.isArray(data.history)) throw Error('Invalid history');
+      if (data.site !== site || (site === 'mini' && data.language !== 'ja') || !Array.isArray(data.history)) throw Error('Invalid history');
       const rows = data.history.filter(row => row && /^[0-9a-f]{40}$/.test(row.sha) &&
         typeof row.detail === 'string' && row.detail.trim() && typeof row.date === 'string' && Number.isFinite(Date.parse(row.date))).slice(0,40);
       if (!rows.length) throw Error('Empty history');

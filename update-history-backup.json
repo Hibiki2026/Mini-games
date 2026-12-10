@@ -1,6 +1,142 @@
 {
   "site": "mini",
+  "language": "ja",
   "history": [
+    {
+      "sha": "1111e55466fceaf3bebce250ccf3d19c1f0b78fe",
+      "date": "2026-12-10T19:07:19+09:00",
+      "detail": "ミニゲーム集：ホームのゲーム本数を更新。"
+    },
+    {
+      "sha": "eaebbdc90d44eb67189fc6cc9539ba78ac63af9a",
+      "date": "2026-12-10T19:07:16+09:00",
+      "detail": "卓球：ゲーム一覧用のサムネイルを追加。"
+    },
+    {
+      "sha": "1fd1a54370eb7c43dda055642976807a5f8ccd6f",
+      "date": "2026-12-10T19:07:14+09:00",
+      "detail": "卓球：ミニゲーム集の一覧から遊べるように。"
+    },
+    {
+      "sha": "2cda6286ebd9d16cfb309fde3119cfef603f19dd",
+      "date": "2026-12-10T19:07:00+09:00",
+      "detail": "3D卓球を追加。スワイプで打ち返し、対戦や練習ができる。"
+    },
+    {
+      "sha": "72762ce275ba208f5802b485f8634defac6cb1b4",
+      "date": "2026-12-10T19:05:56+09:00",
+      "detail": "クォーリー・ラッシュ：損傷を毎秒1ポイント回復"
+    },
+    {
+      "sha": "5a2f270d7abd6b9a4379ee01c9d7656a7fbe23bd",
+      "date": "2026-12-10T18:58:41+09:00",
+      "detail": "クォーリー・ラッシュ：フリー走行で水面への進入を防止"
+    },
+    {
+      "sha": "94e080aab4a8a5c58fd74c062ff3361a7757d08f",
+      "date": "2026-12-10T18:48:02+09:00",
+      "detail": "クォーリー・ラッシュ：フリー走行モードと街の衝突・地図描写を強化"
+    },
+    {
+      "sha": "931b99e68208e57d319ff0bf0b74a3158c15d1e9",
+      "date": "2026-12-10T18:37:45+09:00",
+      "detail": "クォーリー・ラッシュ：管理から開く自作コースを固定"
+    },
+    {
+      "sha": "1a5f819d9eb1eaee1d81ffd09a2ffc84a9b95645",
+      "date": "2026-12-10T18:31:27+09:00",
+      "detail": "ギリ止めスライドに氷のコースのサムネイルを追加"
+    },
+    {
+      "sha": "9f0c377eed29943f27bb72f6b925c3788e0225e1",
+      "date": "2026-12-10T18:28:25+09:00",
+      "detail": "ギリ止めスライド：失敗したら自動で投げ直し。コースから落ちる動きも、重力に沿って落ちるように変更。"
+    },
+    {
+      "sha": "78b6fd51cb4e9318b6cf3e5e8a62aecf02adda8f",
+      "date": "2026-12-10T18:27:50+09:00",
+      "detail": "クォーリー・ラッシュ：片道コースと交差表示、名所の3Dモデルを追加"
+    },
+    {
+      "sha": "868c5e6af343a70f307f9f5bac78670fa40e77f2",
+      "date": "2026-12-10T18:26:12+09:00",
+      "detail": "ギリ止めスライド：崖っぷち、ドミノ、壁バウンド、障害物、ジャンプなど、遊び方の違う全48面に拡張。"
+    },
+    {
+      "sha": "3cf742f4cdb2319377975a3e246446ab37bbc3e6",
+      "date": "2026-12-10T18:21:30+09:00",
+      "detail": "ギリ止めスライド：盤面を3Dに変更。24面と、投げる向きのガイドを追加。"
+    },
+    {
+      "sha": "f48483927cad1447ac93bca1b5042e59c3355cdf",
+      "date": "2026-12-10T18:13:02+09:00",
+      "detail": "ギリ止めスライド：ゲーム一覧用のサムネイルを追加。"
+    },
+    {
+      "sha": "ca2f6132a52a29a3d6866666dfa41b256817926f",
+      "date": "2026-12-10T18:12:59+09:00",
+      "detail": "ギリ止めスライド追加に合わせて、ミニゲーム集の一覧を更新。"
+    },
+    {
+      "sha": "437e9ce6d3118cecf41677b3e696f99ac58beceb",
+      "date": "2026-12-10T18:12:56+09:00",
+      "detail": "ギリ止めスライド：一覧から開いたとき、起動演出を待たずに遊べるように。"
+    },
+    {
+      "sha": "009b9aaef68cebc514dd1264bc348e154fafab11",
+      "date": "2026-12-10T18:09:20+09:00",
+      "detail": "氷や木の上を滑らせ、色付きのわっかを狙う「ギリ止めスライド」を追加。"
+    },
+    {
+      "sha": "d467185e011ae90d90445da3bbf77d1eb747fa2b",
+      "date": "2026-12-10T18:07:17+09:00",
+      "detail": "クォーリー・ラッシュ：47都道府県のフリー走行と自作コースを追加"
+    },
+    {
+      "sha": "a22f1de23ba5635a5f07bf8627686ba88da2427e",
+      "date": "2026-12-10T17:46:39+09:00",
+      "detail": "クォーリー・ラッシュ：アイテム抽選、前後の投げ分け、爆風を追加"
+    },
+    {
+      "sha": "980a48afe79f4b68dba2c2631c00e4b25e5ef56c",
+      "date": "2026-12-10T17:37:18+09:00",
+      "detail": "クォーリー・ラッシュ：修理キット、コインと総合順位、ゴール観戦を追加"
+    },
+    {
+      "sha": "cceaa7e43b8064927f1e6be336595b7ae1433bbd",
+      "date": "2026-12-10T17:29:19+09:00",
+      "detail": "クォーリー・ラッシュ：走行ポイントとアイテムレースを追加"
+    },
+    {
+      "sha": "65dba3f8ef52e315882c6ca72a2e1baa55a4d118",
+      "date": "2026-12-10T16:58:33+09:00",
+      "detail": "クォーリー・ラッシュ：CPU車にも衝突損傷と走行性能低下を追加"
+    },
+    {
+      "sha": "940cd26a412d57ea7150e6d9711c1497fa069de7",
+      "date": "2026-12-10T16:53:58+09:00",
+      "detail": "クォーリー・ラッシュ：難易度選択とCPU強化、車種ごとの3D形状を追加"
+    },
+    {
+      "sha": "1ae91ad44ef543e45172cc5ae8c92c6db9785d70",
+      "date": "2026-12-10T16:46:55+09:00",
+      "detail": "クォーリー・ラッシュ：開始メニュー、CPU台数設定、新コース4種を追加"
+    },
+    {
+      "sha": "ab8010fe130284b09aadf4724cdf2dc82c3d688e",
+      "date": "2026-12-10T16:40:52+09:00",
+      "detail": "クォーリー・ラッシュ：最高速と加速を向上、タイヤ跡をドリフト限定に"
+    },
+    {
+      "sha": "f2012c0e97f9116942102ae345c6c4cdec9aa2a6",
+      "date": "2026-12-10T16:24:53+09:00",
+      "detail": "ミニゲーム集：公開時に履歴を自動更新"
+    },
+    {
+      "sha": "ab80678a8c0afc4942a300639156c433e9ee5a25",
+      "date": "2026-12-10T16:22:19+09:00",
+      "detail": "ホームに「アップデート履歴」を追加。バージョン・更新日時・改善内容が見られるようになった。"
+    },
     {
       "sha": "56e46f40511344565f2ea9fae819ef4f19fb285f",
       "date": "2026-12-10T00:54:43+09:00",
@@ -65,141 +201,6 @@
       "sha": "ef685a5c2bcc9e81b568eff373a21a750a6fbdea",
       "date": "2026-12-09T09:24:23+09:00",
       "detail": "2048：速さを重視した「爆速」AIモードを追加。"
-    },
-    {
-      "sha": "69da34f4f607dbec6c06acdf458cc288c7e6a03c",
-      "date": "2026-12-08T23:58:55+09:00",
-      "detail": "Prevent 2048 recovery loops with exhausted branch memory and progress high-water"
-    },
-    {
-      "sha": "f669d6769862b0afd66d385eef07d95182736de8",
-      "date": "2026-12-08T23:37:05+09:00",
-      "detail": "Avoid false 2048 AI ties and reassess extra search at each completed horizon"
-    },
-    {
-      "sha": "90cc76a592624ffc7c4f0e2c98e532385523b216",
-      "date": "2026-12-08T21:45:49+09:00",
-      "detail": "Restore smooth nonblocking 2048 AI animations using independent frame rendering"
-    },
-    {
-      "sha": "c395381e0cf1872063ca5d060a75c4c8400881ec",
-      "date": "2026-12-08T21:34:15+09:00",
-      "detail": "Prioritize safe maximum-tile corner retention from side-by-side 2048 test"
-    },
-    {
-      "sha": "a66209869fd1125f03b2857e1233dddecffaaed2",
-      "date": "2026-12-08T21:15:03+09:00",
-      "detail": "Remove redundant 2048 UI/save work and fast-mode delay while retaining exact search"
-    },
-    {
-      "sha": "e7829617a8430fb054931f625671ecad45d84b3e",
-      "date": "2026-12-08T21:10:55+09:00",
-      "detail": "Use instant monochrome fixed-cell display for fastest 2048 AI without reducing search"
-    },
-    {
-      "sha": "04191dfbd178ed4ced78d908f51ef2224363640c",
-      "date": "2026-12-08T21:08:57+09:00",
-      "detail": "Optimize 2048 exact search with direct row lookups and reusable evaluation features"
-    },
-    {
-      "sha": "1f2357d42a945f38e6255cfbb58701d2d09e11a8",
-      "date": "2026-12-08T20:01:15+09:00",
-      "detail": "Guide Sweet Land misses back to the tray and roll wins into the pickup bin (R20)"
-    },
-    {
-      "sha": "8d9ff0896fa51bcc033100012f388d4696b43ffe",
-      "date": "2026-12-08T19:53:27+09:00",
-      "detail": "Release wider Sweet Land tray and smoother scoop (R19)"
-    },
-    {
-      "sha": "37de69ed8dde2e67feee34082f1b2e022908ab71",
-      "date": "2026-12-08T19:48:55+09:00",
-      "detail": "Optimize exact 2048 row and evaluation hot paths without changing search values"
-    },
-    {
-      "sha": "da0854116abc861a9eec75d15364ac22deb01634",
-      "date": "2026-12-08T19:47:29+09:00",
-      "detail": "Speed up exact 2048 search with resumable caches and simplify tile animation"
-    },
-    {
-      "sha": "2350abf615fbe7a04c9fb15fe6c483beee06d9f3",
-      "date": "2026-12-08T17:17:58+09:00",
-      "detail": "Adapt fixed-foundation undo-aware search from reference 2048 AI"
-    },
-    {
-      "sha": "ec3ee9fa9883d544885db06f08be5cf94fce18fc",
-      "date": "2026-12-08T07:25:07+09:00",
-      "detail": "Add tactile 3D disassembly, vehicles, conveyor logistics and configurable workshop"
-    },
-    {
-      "sha": "9fd463e4aa2f873e2cae8eed985565fd2e1a1913",
-      "date": "2026-12-07T23:53:14+09:00",
-      "detail": "Add more Sweet Land candy and a slower, beveled scoop cycle"
-    },
-    {
-      "sha": "d07da34b843709604ceef9b1de66e68ea51d4e92",
-      "date": "2026-12-07T23:39:00+09:00",
-      "detail": "Upgrade Sway Fruit with illustrated fruit sprites, maritime scenery and premium UI"
-    },
-    {
-      "sha": "3c46adf5e319094ec335381eb39e688cf1a5b0e2",
-      "date": "2026-12-07T23:28:49+09:00",
-      "detail": "Add dedicated large task guidance and free destination auto-walk service"
-    },
-    {
-      "sha": "5200ddfad0591bc207b9d8552df96aa8c8364233",
-      "date": "2026-12-07T23:23:22+09:00",
-      "detail": "Require two-finger support, use gravity-only bridge chute, and fill Sweet Land"
-    },
-    {
-      "sha": "7b3bc3d29a517625ea036ec0a381b1530ba7ba00",
-      "date": "2026-12-07T23:18:37+09:00",
-      "detail": "Improve Scrap Works guidance, progression, special contracts and factory upgrades"
-    },
-    {
-      "sha": "c14c9e0700567e493bbd05d3b0662c647c878fd6",
-      "date": "2026-12-07T23:17:13+09:00",
-      "detail": "Keep high scores and backup 3D saves when reverting tower to 2D"
-    },
-    {
-      "sha": "963eb953d7cd95efa83d54917cffc3315ff65134",
-      "date": "2026-12-07T23:17:01+09:00",
-      "detail": "Revert Collapse Tower to original working 2D gameplay"
-    },
-    {
-      "sha": "fe83b9575c1ca23d951f054d51d2976c685edb98",
-      "date": "2026-12-07T23:15:32+09:00",
-      "detail": "Hinge and tilt standard claw, guide Sweet Land prizes, and make bridge edge presses readable"
-    },
-    {
-      "sha": "791064f56b5d6f8f1f1cfd8845a2732b41134b30",
-      "date": "2026-12-07T23:15:11+09:00",
-      "detail": "Fix exploded fallback polygons with stable isometric block rendering"
-    },
-    {
-      "sha": "f59c3603a5ac6ff427fe57d632b1adc5f09e40ca",
-      "date": "2026-12-07T23:08:55+09:00",
-      "detail": "Prevent blank 3D playfield with frame diagnostics and 3D-projected fallback renderer"
-    },
-    {
-      "sha": "e5cba98adee9be825e393e5496756cd66c168d11",
-      "date": "2026-12-07T23:07:28+09:00",
-      "detail": "Reverse Sweet Land sweep, fill the turntable, and use fixed bridge arm links"
-    },
-    {
-      "sha": "ea8198f88fcec9e44068bcc3a3bf1ab1f7419d23",
-      "date": "2026-12-07T23:03:31+09:00",
-      "detail": "Add tower and crane artwork and suppress broken-cover flashes"
-    },
-    {
-      "sha": "34552216f1100faace2716eee602e7728821228d",
-      "date": "2026-12-07T23:02:54+09:00",
-      "detail": "Fix black game canvas by using resilient 3D loader and fallback UI"
-    },
-    {
-      "sha": "25b7ccc437b4dd2a113025f3e617c58532b09df2",
-      "date": "2026-12-07T23:02:49+09:00",
-      "detail": "Load 3D engine from multiple CDNs and show recovery controls on failure"
     }
   ]
 }
