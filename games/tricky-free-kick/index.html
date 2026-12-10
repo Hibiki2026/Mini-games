@@ -60,13 +60,23 @@ for(const x of [-W,W])collide(V(x,0,0),V(x,H,0),P,'ポスト');collide(V(-W,H,0)
 if(!planeHit&&previous.z>0&&b.z<=0){const t=previous.z/(previous.z-b.z);planeHit={x:previous.x+(b.x-previous.x)*t,y:previous.y+(b.y-previous.y)*t}}
 if(previous.z>=-R&&b.z< -R){if(Math.abs(b.x)+R<W-P&&b.y+R<H-P){finish(true,'');vel.z*=.15;return}finish(false,hit||'枠外');return}
 if(time>4||Math.abs(b.x)>13||vel.length()<1||b.z>start.z+2)finish(false,hit||'枠外');ball.rotation.x+=vel.z*dt/R;ball.rotation.y+=spin*dt*8}
+function gestureCurve(pts){
+ const a=pts[0],b=pts.at(-1),ex=b.x-a.x,ey=b.y-a.y,L=Math.hypot(ex,ey);
+ if(L<.02)return {straight:true,spin:0};
+ let weighted=0,weights=0,peak=0;
+ for(const p of pts){const t=((p.x-a.x)*ex+(p.y-a.y)*ey)/(L*L);if(t<.12||t>.88)continue;const dev=((p.x-a.x)*ey-(p.y-a.y)*ex)/L;const w=4*t*(1-t);weighted+=dev*w;weights+=w;peak=Math.max(peak,Math.abs(dev))}
+ const mean=weights?weighted/weights:0;
+ const dead=Math.max(.012,L*.045);
+ if(peak<dead||Math.abs(mean)<dead*.65)return {straight:true,spin:0};
+ return {straight:false,spin:clamp(Math.sign(mean)*Math.max(0,Math.abs(mean)-dead*.45)*42,-1.65,1.65)};
+}
 function local(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height,t:performance.now()}}
 function project(v){const q=v.clone().project(camera);return{x:(q.x+1)/2,y:(1-q.y)/2}}
 function screenPoint(p){const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(p.x*2-1,1-p.y*2),camera);return ray.ray.at(3,V())}
 canvas.addEventListener('pointerdown',e=>{if(state!=='ready'||drag)return;const p=local(e),q=project(ball.position);if(Math.hypot((p.x-q.x)*canvas.clientWidth,(p.y-q.y)*canvas.clientHeight)>Math.max(48,canvas.clientHeight*.08))return;canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,points:[p]};e.preventDefault()});
 canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const p=local(e),a=drag.points.at(-1);if(Math.hypot(p.x-a.x,p.y-a.y)>.003)drag.points.push(p);clearLine(guide);guide=drawPath(drag.points.map(screenPoint),0xffed78,1);e.preventDefault()});
 canvas.addEventListener('pointercancel',()=>{drag=null;clearLine(guide);guide=null});
-canvas.addEventListener('pointerup',e=>{if(!drag||drag.id!==e.pointerId)return;const pts=drag.points;pts.push(local(e));drag=null;clearLine(guide);guide=null;const a=pts[0],b=pts.at(-1);let length=0;for(let i=1;i<pts.length;i++)length+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);if(length<.035)return;const c=pts.find(p=>Math.hypot(p.x-a.x,p.y-a.y)>.055)||b;const dx=c.x-a.x,dy=a.y-c.y;const angle=clamp(Math.atan2(dx,Math.max(.025,dy))*.65,-.9,.9);const speed=clamp(17+length/Math.max(.09,(b.t-a.t)/1000)*11,18,37);const slope=clamp((a.y-b.y)*.75-.035,0,.38);vel=V(Math.sin(angle)*speed,speed*slope,-Math.cos(angle)*speed);const bend=((b.x-a.x)*dy-(a.y-b.y)*dx)/Math.max(.025,Math.hypot(dx,dy));const curve=Math.sign(bend)*Math.max(0,Math.abs(bend)-.006);spin=clamp(curve*13,-1.65,1.65);trace=[ball.position.clone()];state='flight';time=0;last=performance.now();e.preventDefault()});
+canvas.addEventListener('pointerup',e=>{if(!drag||drag.id!==e.pointerId)return;const pts=drag.points;pts.push(local(e));drag=null;clearLine(guide);guide=null;const a=pts[0],b=pts.at(-1);let length=0;for(let i=1;i<pts.length;i++)length+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);if(length<.035)return;const c=pts.find(p=>Math.hypot(p.x-a.x,p.y-a.y)>.055)||b;const gesture=gestureCurve(pts);const dx=(gesture.straight?b:c).x-a.x,dy=a.y-(gesture.straight?b:c).y;const angle=clamp(Math.atan2(dx,Math.max(.025,dy))*.65,-.9,.9);const speed=clamp(17+length/Math.max(.09,(b.t-a.t)/1000)*11,18,37);const slope=clamp((a.y-b.y)*.75-.035,0,.38);vel=V(Math.sin(angle)*speed,speed*slope,-Math.cos(angle)*speed);spin=gesture.spin;trace=[ball.position.clone()];state='flight';time=0;last=performance.now();e.preventDefault()});
 function resize(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1?66:48;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(view);resize();
 function reset(m){mode=m;shots=[];round=0;lives=3;totalGoals=0;$('shotPanel').hidden=m!=='practice';$('courseSelect').hidden=m!=='practice';renderMap();results=[];layout=0;setup(true);for(const id of ['challenge','practice','endless'])$(id).classList.toggle('active',m===id)}
 $('challenge').onclick=()=>reset('challenge');$('practice').onclick=()=>reset('practice');$('reset').onclick=()=>reset(mode);$('endless').onclick=()=>reset('endless');
