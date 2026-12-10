@@ -4,42 +4,45 @@
   "format": 4,
   "history": [
     {
-      "sha": "d727d44d112135817e530033d63754dca1247559",
-      "date": "2026-12-10T22:05:28+09:00",
+      "sha": "ef4ed5f0b8d5a73da45cb85ddeb0d1a6f278f1db",
+      "date": "2026-12-10T22:07:12+09:00",
       "detail": "卓球：軽微な修正。",
       "fullDetail": "卓球：ゲーム内の動き・当たり判定に関する実装を更新。",
       "game": "table-tennis",
       "gameName": "卓球"
     },
     {
+      "sha": "d727d44d112135817e530033d63754dca1247559",
+      "date": "2026-12-10T22:05:28+09:00",
+      "detail": "卓球：球出し練習で、返した球が自然にバウンドしてから次の球が出るように。",
+      "game": "table-tennis",
+      "gameName": "卓球"
+    },
+    {
       "sha": "b8c98141e9d0d254da70b92144fd2d5669f87c0e",
       "date": "2026-12-10T22:04:27+09:00",
-      "detail": "卓球：軽微な修正。",
-      "fullDetail": "卓球：ゲーム本体の実装を更新。",
+      "detail": "卓球：自分が打った直近2球の実際の軌道を表示。古い軌道は少しずつ消える。",
       "game": "table-tennis",
       "gameName": "卓球"
     },
     {
       "sha": "720afd81a756fcea49fb86744025641bbc2d2844",
       "date": "2026-12-10T22:03:47+09:00",
-      "detail": "卓球：軽微な修正。",
-      "fullDetail": "卓球：保存・引き継ぎ、ゲーム内の動き・当たり判定に関する実装を更新。",
+      "detail": "卓球：普通のラリー練習を戻し、別に自動で球を出す練習を追加。ペースを調整でき、成功回数が表示される。",
       "game": "table-tennis",
       "gameName": "卓球"
     },
     {
       "sha": "939d393cd49d5d573427045332bf226fe129f7ff",
       "date": "2026-12-10T22:02:02+09:00",
-      "detail": "卓球：軽微な修正。",
-      "fullDetail": "卓球：AI・CPUに関する実装を更新。",
+      "detail": "卓球：ラリー練習では返球の目標を固定。練習中のCPUがより広いコースをカバーするように。",
       "game": "table-tennis",
       "gameName": "卓球"
     },
     {
       "sha": "299c951706a9047a477425e134301a88a9cca270",
       "date": "2026-12-10T22:01:27+09:00",
-      "detail": "卓球：軽微な修正。",
-      "fullDetail": "卓球：ゲーム本体の実装を更新。",
+      "detail": "卓球：横スワイプで外へ大きく曲がる横回転の球を打ちやすくした。",
       "game": "table-tennis",
       "gameName": "卓球"
     },
@@ -348,8 +351,8 @@
       "sha": "1fd1a54370eb7c43dda055642976807a5f8ccd6f",
       "date": "2026-12-10T19:07:14+09:00",
       "detail": "卓球：ミニゲーム集の一覧から遊べるように。",
-      "game": null,
-      "gameName": null
+      "game": "table-tennis",
+      "gameName": "卓球"
     },
     {
       "sha": "2cda6286ebd9d16cfb309fde3119cfef603f19dd",
@@ -439,8 +442,8 @@
       "sha": "437e9ce6d3118cecf41677b3e696f99ac58beceb",
       "date": "2026-12-10T18:12:56+09:00",
       "detail": "ギリ止めスライド：一覧から開いたとき、起動演出を待たずに遊べるように。",
-      "game": null,
-      "gameName": null
+      "game": "giri-slide",
+      "gameName": "ギリ止めスライド"
     },
     {
       "sha": "009b9aaef68cebc514dd1264bc348e154fafab11",
