@@ -1,17 +1,18 @@
 'use strict';
+// 新作はカード定義に addedAt（公開日時・タイムゾーン付き）を入れると7日間「新しいゲーム」に出る。
 const games=[
-{id:'tricky-free-kick',name:'裏をかくフリーキック',category:'action',color:'#38b98155',thumbnail:'assets/thumbnails/tricky-free-kick.svg',description:'壁とキーパーの裏をかき、カーブや低い弾道でゴールを狙う3Dフリーキック。'},
-{id:'block-nuki-volley',src:'games/block-nuki-volley/index.html?v=gal-v1',coverRevision:'?v=gal1',name:'ブロック抜きバレー',category:'action',color:'#f4ae6355',thumbnail:'assets/arcade-covers/block-nuki-volley-gal.svg',description:'ギャルVS清楚！ 強打とフェイントで相手ブロックの隙を抜く。'},
-{id:'table-tennis',name:'卓球',category:'action',color:'#2588ad55',thumbnail:'assets/thumbnails/table-tennis.svg',description:'スワイプで打ち返す3D卓球。CPU対戦と回転練習。'},
-{id:'giri-slide',name:'ギリ止めスライド',category:'action',color:'#52c9df55',thumbnail:'assets/thumbnails/giri-slide.svg',description:'指で弾いて、摩擦を読み、わっかのど真ん中で止めよう。'},
-{id:'quarry-rush',name:'クォーリー・ラッシュ',category:'action',color:'#ef9c4e55',src:'games/quarry-rush/hub.html?v=free15',description:'レース、47都道府県のフリー走行、ドローイングで作る自作コース。'},
-{id:'crane-game',src:'games/crane-game/index.html?v=r20',name:'クレーンハブ',category:'action',color:'#e9538655',thumbnail:'assets/thumbnails/crane-game.svg',description:'通常・橋渡し・スイートランドの3種類で景品を集めよう。'},
+{id:'tricky-free-kick',addedAt:'2026-12-10T23:47:52+09:00',name:'裏をかくフリーキック',category:'sports',color:'#38b98155',thumbnail:'assets/thumbnails/tricky-free-kick.svg',description:'壁とキーパーの裏をかき、カーブや低い弾道でゴールを狙う3Dフリーキック。'},
+{id:'block-nuki-volley',addedAt:'2026-12-10T22:53:08+09:00',src:'games/block-nuki-volley/index.html?v=gal-v1',coverRevision:'?v=gal1',name:'ブロック抜きバレー',category:'sports',color:'#f4ae6355',thumbnail:'assets/arcade-covers/block-nuki-volley-gal.svg',description:'ギャルVS清楚！ 強打とフェイントで相手ブロックの隙を抜く。'},
+{id:'table-tennis',addedAt:'2026-12-10T19:07:14+09:00',name:'卓球',category:'sports',color:'#2588ad55',thumbnail:'assets/thumbnails/table-tennis.svg',description:'スワイプで打ち返す3D卓球。CPU対戦と回転練習。'},
+{id:'giri-slide',addedAt:'2026-12-10T18:12:56+09:00',name:'ギリ止めスライド',category:'action',color:'#52c9df55',thumbnail:'assets/thumbnails/giri-slide.svg',description:'指で弾いて、摩擦を読み、わっかのど真ん中で止めよう。'},
+{id:'quarry-rush',addedAt:'2026-12-09T20:52:21+09:00',name:'クォーリー・ラッシュ',category:'action',color:'#ef9c4e55',src:'games/quarry-rush/hub.html?v=free15',description:'レース、47都道府県のフリー走行、ドローイングで作る自作コース。'},
+{id:'crane-game',addedAt:'2026-12-07T22:29:41+09:00',src:'games/crane-game/index.html?v=r20',name:'クレーンハブ',category:'action',color:'#e9538655',thumbnail:'assets/thumbnails/crane-game.svg',description:'通常・橋渡し・スイートランドの3種類で景品を集めよう。'},
 {id:'shogi',name:'将棋',category:'puzzle',color:'#ad803e55',src:'games/board-games/index.html?game=shogi',description:'木の駒を動かし、持ち駒を使ってCPUの王を詰ませよう。'},
 {id:'othello',name:'オセロ',category:'puzzle',color:'#23835b55',src:'games/board-games/index.html?game=othello',description:'黒と白の石を挟んで裏返す。CPUとの読み合いに挑戦。'},
 {id:'chess',name:'チェス',category:'puzzle',color:'#8396bf55',src:'games/board-games/index.html?game=chess',description:'キングを守りながら、相手をチェックメイト。'},
 {id:'suika',name:'Suika',category:'puzzle',color:'#467f4155',description:'フルーツを落として合体。大きなスイカを目指そう。'},
-{id:'collapse-tower',name:'崩壊寸前タワー',category:'action',color:'#f7a85f55',thumbnail:'assets/thumbnails/collapse-tower.svg',description:'ブロックを積み上げる物理タワー。弱い風と少しずつ加速する落下タイミングに挑戦。'},
-{id:'sway-fruit',name:'横揺れフルーツ',category:'puzzle',color:'#36a9a955',thumbnail:'assets/thumbnails/sway-fruit.svg',description:'船の傾きを利用して果物を合体。海に落とさずスイカを作ろう。'},
+{id:'collapse-tower',addedAt:'2026-12-06T22:54:11+09:00',name:'崩壊寸前タワー',category:'action',color:'#f7a85f55',thumbnail:'assets/thumbnails/collapse-tower.svg',description:'ブロックを積み上げる物理タワー。弱い風と少しずつ加速する落下タイミングに挑戦。'},
+{id:'sway-fruit',addedAt:'2026-12-05T19:46:55+09:00',name:'横揺れフルーツ',category:'puzzle',color:'#36a9a955',thumbnail:'assets/thumbnails/sway-fruit.svg',description:'船の傾きを利用して果物を合体。海に落とさずスイカを作ろう。'},
 {id:'garden-gnome',name:'Garden Gnome',category:'action',color:'#8d4dc055',description:'タイミングを合わせてノームを飛ばす、庭の大冒険。'},
 {id:'pacman',name:'Pacman',category:'action',color:'#d2ad2455',description:'迷路を駆け抜け、ゴーストをかわしてドットを集めよう。'},
 {id:'floppy2048',name:'Floppy 2048',category:'action',color:'#bf6c3155',description:'空を飛ぶ2048。タイミングと数字に挑戦。'},
@@ -89,6 +90,7 @@ for(const g of games){
   b.type='button';
   b.className='card';
   b.dataset.category=g.category;
+  if(g.addedAt)b.dataset.addedAt=g.addedAt;
   b.style.setProperty('--accent',g.color);
   b.innerHTML=`<div class="art"><img alt="" width="640" height="360" loading="lazy" decoding="async"></div><div class="info"><small>${g.category.toUpperCase()}</small><h2>${g.name}</h2><p>${g.description}</p><div class="card-meta"><span class="play">PLAY NOW ↗</span><span class="open-count" hidden></span></div></div>`;
   countBadges.set(g.id,b.querySelector('.open-count'));
@@ -112,7 +114,21 @@ for(const g of games){
   };
   $('games').append(b);
 }
-for(const b of document.querySelectorAll('[data-filter]'))b.onclick=()=>{for(const t of document.querySelectorAll('[data-filter]'))t.setAttribute('aria-pressed',String(t===b));for(const card of document.querySelectorAll('.card'))card.hidden=b.dataset.filter!=='all'&&card.dataset.category!==b.dataset.filter};
+const newestWindow=7*24*60*60*1000;
+const filterButtons=document.querySelectorAll('[data-filter]');
+for(const button of filterButtons)button.onclick=()=>{
+  const filter=button.dataset.filter;
+  const now=Date.now();
+  let visible=0;
+  for(const item of filterButtons)item.setAttribute('aria-pressed',String(item===button));
+  for(const card of document.querySelectorAll('#games .card')){
+    const age=now-Date.parse(card.dataset.addedAt||'');
+    const show=filter==='all'||(filter==='new'?age>=0&&age<newestWindow:card.dataset.category===filter);
+    card.hidden=!show;
+    if(show)visible++;
+  }
+  $('games-empty').hidden=visible!==0;
+};
 // Never detach a running 2048 iframe; moving an iframe in the DOM also reloads it.
 function keepRunning2048(frame){
   if(frame.dataset.gameId!=='2048')return false;
