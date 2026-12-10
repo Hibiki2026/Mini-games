@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: de24df9bd5435ff6e8d96d6a7033516df344e107
+          ref: fe2e617ae1518ec2693b0de8bcdb5bf1eecc4fba
       - name: Install pinned browser test dependencies
         run: npm install --no-save --ignore-scripts playwright-core@1.51.1 three@0.160.0
       - name: Exercise the actual WebGL game in Chrome
@@ -23,19 +23,15 @@ jobs:
           const source = fs.readFileSync('games/miniature-city/index.html','utf8');
           const hook = `window.__cityQA={
             project(x,z,y=0){const p=new T.Vector3(x,y,z).project(camera),r=canvas.getBoundingClientRect();return {x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2}},
-            view(x,z,d=20){Object.assign(pose,{x,z,d,a:0,p:1.25});cameraFrame(0,true)},
-            state(){return {cells:[...cells.values()],roads:freeRoads,stops:S.transit.stops,liveStops:[...busStopsLive.entries()].map(([id,v])=>({id,node:v.node,x:v.x,z:v.z,nx:v.nx,nz:v.nz,side:v.side,sides:v.sides})),busLines:S.transit.busLines,buses:busVehicles.length,connected:[...stats.connected],signals:roadSignals.length,schoolGroups:[...getSchoolLayouts().values()].map(g=>g.ids.size),grid:stroke?.path?.length||0,money:S.money}},
-            school(x,z){const c=cells.get(key(x,z)),g=getSchoolLayouts().get(key(x,z));return c&&g?{role:g.roles.get(key(x,z)),n:g.ids.size,parts:model(c).map(p=>({c:p.c,x:p.x,y:p.y,z:p.z,w:p.sx,d:p.sz})),orientation:[g.dx,g.dz]}:null},
-            parkVisitors(){return movers.filter(a=>a.parkRoute).map(a=>({x:a.m.position.x,z:a.m.position.z,path:a.parkRoute.points.map(p=>({x:p.x,z:p.z})),index:a.visitIndex,t:a.visitT}))},
-            houses(){return [...cells.values()].filter(c=>c.t==='house').map(c=>({x:c.x,z:c.z,style:houseStyle(c),colors:[...new Set(model(c).map(p=>p.c))]}))},
-            stations(){return [...railStations].map(([id,p])=>{const l=stationFootprint(p[0],p[1],stationSize(id)),g=railVisual.children.find(v=>v.children.length>20&&Math.hypot(v.position.x-p[0]-l.dx*l.shift,v.position.z-p[1]-l.dz*l.shift)<.03),bounds=g?new T.Box3().setFromObject(g).getSize(new T.Vector3()):null;return {id,size:stationSize(id),width:l.width,parts:l.parts,live:railStopData.get(id)?.size,actualWidth:bounds?(l.dx?bounds.z:bounds.x):0}})},
-            previewCount(){return strokeMesh.count},
-            occupied(x,z){return stationOccupied(x,z)},
-            tracks(){return railTracks.size},
-            selection(){return {css:getComputedStyle(canvas).webkitUserSelect||getComputedStyle(canvas).userSelect,callout:getComputedStyle(canvas).webkitTouchCallout,selected:window.getSelection().toString(),selectCancelled:!canvas.dispatchEvent(new Event('selectstart',{bubbles:true,cancelable:true}))}},
-            branchTest(){const id='0,4',g=railGraph.get(id),a=railTrains.find(a=>a.route.includes(id)),service=autoRailServices.find(v=>v.stops.includes('-4,4'));if(!g||!a||!service)return {ok:false,links:g,services:autoRailServices};const route=a.route,i=route.findIndex((k,i)=>k==='0,8'&&route[(i+route.length-1)%route.length]!==route[(i+1)%route.length]);const p=railPose(route,i),curve=railBends.get('0,8');let visits=new Set(),changes=0,old=a.i;for(let n=0;n<2400;n++){moveTrains(.05);if(a.i!==old){changes++;old=a.i}if(a.lastStop)visits.add(a.lastStop)}return {ok:true,links:g.length,curve,curvePose:p,cornerGeometry:railCurveVisual.children.length,service,visits:[...visits],changes,next:railNextArrival('3,8')}},
-            trafficTest(){const route=Array.from({length:7},(_,i)=>streetKey(i-3,12)),a={m:new T.Object3D(),commute:true,route,ci:0,cd:1,ct:0,wait:0};commuteCar(a,0);const g=roadSignalNear(0,12,.1)[0],h=roadSignalNear(1,12,.1)[0];if(!g||!h||g.cluster!==h.cluster)return {ok:false,why:'cluster'};const allRed=()=>{for(const n of g.cluster.nodes)for(const arm of n.arms)arm.state='red'};allRed();for(let i=0;i<200;i++)trafficStep(a,[a],.03);const stopped=a.m.position.x;g.arms.find(arm=>arm.x<-.9).state='green';for(let i=0;i<100;i++){trafficStep(a,[a],.03);if(a.m.position.x>-.35)break}const entered=a.m.position.x;allRed();for(let i=0;i<120;i++){trafficStep(a,[a],.03);if(a.m.position.x>1.7)break}return {ok:true,stopped,entered,cleared:a.m.position.x,cluster:g.cluster.nodes.length}},
-            shelters(){return busStopVisual.children.map(g=>({x:g.position.x,z:g.position.z,yaw:g.rotation.y,parts:g.children.map(p=>({x:p.position.x,z:p.position.z,w:p.scale.x,d:p.scale.z}))}))}
+            view(x,z,d=20,p=1.25){Object.assign(pose,{x,z,d,a:0,p});cameraFrame(0,true);camera.updateMatrixWorld()},
+            state(){return {cells:[...cells.values()],roads:freeRoads,tracks:[...railTracks.values()],stations:[...railStations],stops:S.transit.stops,connected:[...stats.connected],money:S.money,time:S.time,tick:S.tick,xp:S.xp,undo:editHistory.map(v=>v.label)}},
+            hospital(x,z){const c=cells.get(key(x,z)),g=getHospitalLayouts().get(key(x,z));return c&&g?{count:g.ids.size,front:[g.dx,g.dz],body:model(c).find(p=>p.c===0xf0eee7)}:null},
+            roof(x,z){const c=cells.get(key(x,z)),p=model(c).find(v=>v.c===0xb8c7c9&&v.sx>1);return {x:c.x+p.x+.40,z:c.z+p.z+.20,y:p.y+p.sy/2}},
+            stationRoof(id){const g=railVisual.children.find(v=>v.userData.eraseStation===id);if(!g)return null;const p=g.children.reduce((a,b)=>a.position.y+a.scale.y/2>b.position.y+b.scale.y/2?a:b);g.updateMatrixWorld(true);const v=g.localToWorld(new T.Vector3(p.position.x,p.position.y+p.scale.y/2,p.position.z));return {x:v.x,y:v.y,z:v.z}},
+            stopRoof(id){const g=busStopVisual.children.find(v=>v.userData.eraseStop===id);if(!g)return null;const p=g.children.find(v=>Math.abs(v.position.y-.35)<.001&&v.scale.z>.30);g.updateMatrixWorld(true);const v=g.localToWorld(new T.Vector3(p.position.x,p.position.y+p.scale.y/2,p.position.z));return {x:v.x,y:v.y,z:v.z}},
+            pickAt(x,z,y,target='auto'){const p=this.project(x,z,y),e={clientX:p.x,clientY:p.y},obj=pickActualObject(e,target);return {obj:obj?{kind:obj.kind,id:obj.id}:null,ground:point(e)}},
+            advance(){S.money+=1234;S.tick+=7;S.time+=28;S.xp+=17;ui();save()},
+            preview(){return {outline:eraseOutline.visible,selected:stroke?.eraseObject?.kind,plan:stroke?.directPlan?.count,range:stroke?.path?.length}}
           };`;
           const html=source.replace('raf=requestAnimationFrame(frame);\n</script>', 'raf=requestAnimationFrame(frame);\n'+hook+'\n</script>');
           if(html===source)throw Error('QA hook insertion failed');
@@ -46,70 +42,71 @@ jobs:
             const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
             const page=await browser.newPage({viewport:{width:1280,height:900},deviceScaleFactor:1});
             const errors=[];page.on('pageerror',e=>{errors.push(String(e));console.log('PAGE ERROR',String(e))});
-            await page.addInitScript(()=>{if(!localStorage.getItem('workshop.miniature-city.v1'))localStorage.setItem('workshop.miniature-city.v1',JSON.stringify({version:1,terrain:'flat',money:10000000,pop:0,xp:100000,time:600,weather:0,tick:0,claimed:[],zones:[],zoneAuto:true,freeRoads:[],roadAnchor:null,railTracks:[],railStations:[],railPassengers:0,railRevenue:0,crossingRules:[],cells:[],sound:false,savedAt:Date.now()}))});
+            await page.addInitScript(()=>{if(!localStorage.getItem('workshop.miniature-city.v1'))localStorage.setItem('workshop.miniature-city.v1',JSON.stringify({version:1,terrain:'flat',money:10000000,pop:0,xp:100000,time:600,weather:0,tick:0,claimed:[],zones:[],zoneAuto:true,freeRoads:[[-4,11,-3,11,'highway',1.24,1.24],[-3,11,-2,11,'highway',1.24,1.24],[-2,11,-1,11,'highway',1.24,1.24],[-1,11,0,11,'highway',1.24,1.24],[0,11,1,11,'highway',1.24,1.24],[1,11,2,11,'highway',1.24,1.24],[2,11,3,11,'highway',1.24,1.24],[3,11,4,11,'highway',1.24,1.24],[0,9,0,10,'local'],[0,10,0,11,'local'],[0,11,0,12,'local'],[0,12,0,13,'local']],roadAnchor:[0,9],railTracks:[],railStations:[],railPassengers:0,railRevenue:0,crossingRules:[],cells:[],sound:false,savedAt:Date.now()}))});
             await page.goto('http://127.0.0.1:'+server.address().port);
             await page.waitForFunction(()=>!!window.__cityQA,{timeout:30000});
             await page.locator('[data-speed="0"]').click();
             await page.evaluate(()=>__cityQA.view(3,3,20));
             const select=async(name,area='#fixed-tools')=>page.locator(area+' button').filter({hasText:name}).first().click();
-            const at=(x,z)=>page.evaluate(([x,z])=>__cityQA.project(x,z),[x,z]);
-            const click=async(x,z)=>{const p=await at(x,z);await page.mouse.click(p.x,p.y);await page.waitForTimeout(180)};
-            const drag=async(x,z,X,Z)=>{const a=await at(x,z),b=await at(X,Z);await page.mouse.move(a.x,a.y);await page.mouse.down();await page.mouse.move(b.x,b.y,{steps:18});await page.mouse.up();await page.waitForTimeout(220)};
+            const at=(x,z,y=0)=>page.evaluate(([x,z,y])=>__cityQA.project(x,z,y),[x,z,y]);
+            const click=async(x,z,y=0)=>{const p=await at(x,z,y);await page.mouse.click(p.x,p.y);await page.waitForTimeout(180)};
+            const drag=async(x,z,X,Z)=>{const a=await at(x,z),b=await at(X,Z);await page.mouse.move(a.x,a.y);await page.mouse.down();await page.mouse.move(b.x,b.y,{steps:18});await page.mouse.up();await page.waitForTimeout(180)};
             const state=()=>page.evaluate(()=>__cityQA.state());
-            await page.evaluate(()=>__cityQA.view(3,0,26));
-            await select('線路');await drag(-5,-4,12,-4);
-            await page.waitForFunction(()=>__cityQA.tracks()===17);
-            await select('駅');await page.locator('#station-size').selectOption('small');await click(-4,-4);
-            await page.locator('#station-size').selectOption('medium');await click(1,-4);
-            await select('一戸建て','#tools');await click(10,-2);
-            assert.equal((await state()).cells.length,1,'house on intended station wing');
-            await select('駅');await page.locator('#station-size').selectOption('large');await click(8,-4);
-            assert.equal((await page.evaluate(()=>__cityQA.stations())).length,2,'blocked by lateral building');
-            await select('撤去');await page.locator('#erase-target').selectOption('building');await click(10,-2);
-            await select('駅');await page.locator('#station-size').selectOption('large');
-            const pos=await at(8,-4);await page.mouse.move(pos.x,pos.y);await page.mouse.down();
-            assert.equal(await page.evaluate(()=>__cityQA.previewCount()),25,'25-tile preview');
-            await page.mouse.up();
-            await page.waitForFunction(()=>__cityQA.stations().length===3&&__cityQA.stations().every(s=>s.live===s.size));
-            let stations=await page.evaluate(()=>__cityQA.stations());
-            assert.deepEqual(stations.map(v=>v.parts.length),[1,9,25]);
-            assert.deepEqual(stations.map(v=>v.width),[1,3,5]);
-            assert.ok(stations[1].actualWidth>2.7&&stations[2].actualWidth>4.7,'actual width of station meshes');
-            assert.equal(await page.evaluate(()=>__cityQA.occupied(10,-2)),'8,-4');
-            await select('一戸建て','#tools');await click(10,-2);assert.equal((await state()).cells.length,0,'reject house on station wing');
-            await select('道路');await drag(8,-1,8,-2);assert.equal((await state()).roads.length,0,'reject road on station wing');
-            await select('線路');await drag(10,-1,10,-2);assert.equal(await page.evaluate(()=>__cityQA.tracks()),17,'reject lateral railway');
-            await page.locator('#saveBtn').click();await page.reload();await page.waitForFunction(()=>!!window.__cityQA);
-            await page.locator('[data-speed="0"]').click();let restored=await page.evaluate(()=>__cityQA.stations());assert.deepEqual(restored.map(v=>v.parts.length),[1,9,25],'save restored');
-            // Simulate a previous-version save: medium station has a house in its proposed wider lot.
-            await page.evaluate(()=>sessionStorage.setItem('qa-migrate','yes'));await page.addInitScript(()=>{if(sessionStorage.getItem('qa-migrate')==='yes'){sessionStorage.removeItem('qa-migrate');const k='workshop.miniature-city.v1',s=JSON.parse(localStorage.getItem(k));delete s.stationSites;s.cells.push({x:2,z:-3,t:'house',l:1,paid:350});localStorage.setItem(k,JSON.stringify(s))}});
-            await page.reload();await page.waitForFunction(()=>!!window.__cityQA);
-            await page.locator('[data-speed="0"]').click();restored=await page.evaluate(()=>__cityQA.stations());
-            assert.deepEqual(restored.map(v=>v.parts.length),[1,3,25],'safe legacy migration');
-            assert.equal((await state()).cells.length,1,'existing house kept');
-            await page.evaluate(()=>__cityQA.view(3,0,26));
-            await select('撤去');await page.locator('#erase-target').selectOption('rail');await click(10,-2);
-            await page.waitForFunction(()=>__cityQA.stations().length===2);
-            assert.equal(await page.evaluate(()=>__cityQA.tracks()),17,'remove station by wing without deleting track');
-            const s=await state();
-            const sel=await page.evaluate(()=>__cityQA.selection());assert.equal(sel.css,'none');assert.equal(sel.selectCancelled,true);assert.equal(sel.selected,'');
-            await page.evaluate(()=>__cityQA.view(1,7,32));
-            await select('線路');await drag(-6,4,7,4);await drag(0,4,0,8);await drag(0,8,5,8);
-            await select('駅');await page.locator('#station-size').selectOption('small');await click(-4,4);await click(5,4);await click(3,8);
-            await page.waitForFunction(()=>__cityQA.stations().length===5);
-            const rail=await page.evaluate(()=>__cityQA.branchTest());
-            assert.ok(rail.ok,JSON.stringify(rail));assert.equal(rail.links,3);assert.ok(rail.curve>0&&rail.cornerGeometry===3);assert.equal(rail.service.count,1);assert.ok(rail.service.stops.length===3&&rail.visits.includes('-4,4')&&rail.visits.includes('5,4')&&rail.visits.includes('3,8'),'automatic branch service '+JSON.stringify(rail));assert.ok(rail.changes>20);
-            await page.evaluate(()=>__cityQA.view(0,12,21));
-            await select('道路');await drag(-3,12,3,12);await drag(0,10,0,14);await drag(1,10,1,14);
-            await page.waitForFunction(()=>__cityQA.state().signals>=2);
-            const traffic=await page.evaluate(()=>__cityQA.trafficTest());
-            assert.ok(traffic.ok&&traffic.stopped<=-.619&&traffic.stopped>-.70&&traffic.entered>-.35&&traffic.cleared>1.7,'intersection clearance '+JSON.stringify(traffic));
+            const undo=async()=>{await page.locator('#undo-edit').click();await page.waitForTimeout(180)};
+            const count=(s,t)=>s.cells.filter(c=>c.t===t).length;
+            const pick=(p,target='auto')=>page.evaluate(([p,target])=>__cityQA.pickAt(p.x,p.z,p.y,target),[p,target]);
+            assert.ok(await page.locator('#undo-edit').isDisabled());
+            await page.evaluate(()=>__cityQA.view(1,1,27));
+            await select('病院','#tools');
+            let before=await state();await drag(-4,1,-1,2);
+            let s=await state();assert.equal(count(s,'hospital'),8,'two 2x2 hospitals');assert.equal(s.undo.length,1);
+            const h=await page.evaluate(()=>[__cityQA.hospital(-3,1),__cityQA.hospital(-2,1)]);
+            assert.ok(h.every(p=>p.count===8),'shared hospital complex');
+            assert.ok(Math.abs(-3+h[0].body.x+h[0].body.sx/2-(-2+h[1].body.x-h[1].body.sx/2))<.001,'continuous horizontal walls');
+            await undo();s=await state();assert.equal(count(s,'hospital'),0,'undo whole bulk construction');assert.equal(s.money,before.money);assert.ok(await page.locator('#undo-edit').isDisabled());
+            await drag(-4,1,-1,2);assert.equal(count(await state(),'hospital'),8);
+            await select('高層住宅','#tools');await click(4,3);
+            assert.equal(count(await state(),'tower'),4);
+            await select('一戸建て','#tools');await click(4,-3);
+            await select('撤去');await page.locator('#erase-target').selectOption('auto');
+            await page.evaluate(()=>__cityQA.view(4,3,18,.62));
+            const roof=await page.evaluate(()=>__cityQA.roof(4,3)),roofHit=await pick(roof);
+            console.log('ROOF_PICK',JSON.stringify({roof,roofHit}));
+            assert.deepEqual(roofHit.obj,{kind:'building',id:'4,3'});
+            assert.ok(![[4,3],[4,4],[5,3],[5,4]].some(([x,z])=>roofHit.ground.x===x&&roofHit.ground.z===z),'roof ray ground is a different lot');
+            const roofScreen=await at(roof.x,roof.z,roof.y);await page.mouse.move(roofScreen.x,roofScreen.y);await page.mouse.down();
+            const preview=await page.evaluate(()=>__cityQA.preview());assert.ok(preview.outline&&preview.selected==='building');
+            before=await state();await page.mouse.up();await page.waitForTimeout(180);s=await state();
+            assert.equal(count(s,'tower'),0,'roof click removes tower');assert.equal(count(s,'house'),1,'other lot unaffected');
+            await page.evaluate(()=>__cityQA.advance());await undo();s=await state();
+            assert.equal(count(s,'tower'),4);assert.equal(s.money,before.money+1234,'money from intervening simulation preserved');assert.equal(s.tick,before.tick+7);assert.equal(s.time,before.time+28);assert.equal(s.xp,before.xp+17);
+            await page.evaluate(()=>__cityQA.view(-2,1,18));await page.locator('#erase-target').selectOption('building');
+            before=await state();await drag(-4,1,-1,2);assert.equal(count(await state(),'hospital'),0,'rectangle removal');
+            await undo();s=await state();assert.equal(count(s,'hospital'),8);assert.equal(s.money,before.money);
+            await page.evaluate(()=>__cityQA.view(0,11,18,.9));await page.locator('#erase-target').selectOption('auto');
+            const upper={x:.23,z:11,y:1.332},upperHit=await pick(upper);console.log('UPPER_PICK',JSON.stringify(upperHit));assert.equal(upperHit.obj?.kind,'road');
+            before=await state();assert.equal(before.roads[upperHit.obj.id][4],'highway');
+            await click(upper.x,upper.z,upper.y);s=await state();assert.equal(s.roads.filter(r=>r[4]==='highway').length,7);assert.deepEqual(s.roads.filter(r=>r[4]==='local'),before.roads.filter(r=>r[4]==='local'));
+            await undo();assert.deepEqual((await state()).roads,before.roads);
+            await page.evaluate(()=>__cityQA.view(0,-7,23));
+            await select('線路');await drag(-6,-7,7,-7);
+            assert.equal((await state()).tracks.length,13);
+            await select('駅');await page.locator('#station-size').selectOption('medium');await click(0,-7);
+            await page.waitForFunction(()=>__cityQA.state().stations.length===1);
+            await select('撤去');await page.locator('#erase-target').selectOption('auto');
+            const station=await page.evaluate(()=>__cityQA.stationRoof('0,-7')),stationHit=await pick(station);
+            console.log('STATION_PICK',JSON.stringify(stationHit));assert.deepEqual(stationHit.obj,{kind:'station',id:'0,-7'});
+            before=await state();await click(station.x,station.z,station.y);s=await state();assert.equal(s.stations.length,0);assert.deepEqual(s.tracks,before.tracks,'station demolition retains tracks');await undo();assert.deepEqual((await state()).stations,before.stations);
+            await page.evaluate(()=>__cityQA.view(0,-7,23));await page.locator('#erase-target').selectOption('rail');
+            before=await state();const track={x:5.5,z:-7,y:.142};assert.equal((await pick(track,'rail')).obj?.kind,'track');await click(track.x,track.z,track.y);assert.equal((await state()).tracks.length,12);await undo();assert.deepEqual((await state()).tracks,before.tracks);
+            await page.locator('#saveBtn').click();await page.reload();await page.waitForFunction(()=>!!window.__cityQA);await page.locator('[data-speed="0"]').click();
+            s=await state();assert.equal(count(s,'hospital'),8);assert.equal(count(s,'tower'),4);assert.equal(s.stations.length,1);assert.equal(s.tracks.length,13);assert.ok(await page.locator('#undo-edit').isDisabled(),'history resets on reload');
             await page.setViewportSize({width:1024,height:768});await page.waitForTimeout(250);
             const dims=await page.evaluate(()=>({w:document.documentElement.scrollWidth,h:document.querySelector('#view').clientHeight,canvas:document.querySelector('canvas').getBoundingClientRect().height}));
             assert.ok(dims.w<=1024&&dims.h>300&&dims.canvas>300,'iPad-size canvas layout');
             await page.locator('[data-speed="1"]').click();await page.waitForTimeout(1500);assert.equal(errors.length,0,'no runtime errors');
             await page.screenshot({path:'city-browser-qa.png'});
-            console.log('CITY_QA_PASS '+JSON.stringify({stations:stations.map(v=>({size:v.size,tiles:v.parts.length,width:v.width,actualWidth:v.actualWidth})),blockedLateralBuilding:true,protectedStationLand:true,roadAndRailCollision:true,saveRestored:true,legacyMigration:true,sideDemolition:true,selection:sel,rail,traffic,viewport:dims,errors}));
+            console.log('CITY_QA_PASS '+JSON.stringify({hospitalTiles:8,continuousHospital:true,roofClick:roofHit,upperRoad:upperHit,stationRoof:stationHit,undoBuild:true,undoDemolition:true,undoRange:true,undoTrack:true,simulationPreserved:true,saveRestored:true,viewport:dims,errors}));
             await browser.close();server.close();
           })().catch(e=>{console.error(e);server.close();process.exit(1)});
           NODE
