@@ -65,7 +65,7 @@ function recordGameOpen(id){
 
 let current=null,returnFocus=null,stopEntrance=null,entranceToken=0;
 const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
-const loadEntrance=()=>import('./arcade-intro.js?v=4').catch(()=>null);
+const loadEntrance=()=>import('./arcade-intro.js?v=5').catch(()=>null);
 let entranceModule=reduceMotion.matches?null:loadEntrance();
 
 function cancelEntrance(){
