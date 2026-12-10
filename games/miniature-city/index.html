@@ -478,7 +478,7 @@ function rebuild(){const groups=new Map();for(const [k,c] of cells)for(const p o
 for(const b of batches.values()){buildings.remove(b.mesh);b.mesh.dispose()}batches.clear();
 for(const [id,b] of groups){const m=new T.InstancedMesh(b.p.g,mat(b.p.c,b.p.em),b.items.length);m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;buildings.add(m);batches.set(id,{mesh:m,items:b.items})}updateInstances(performance.now());
 followTerrain();
-drawFreeRoads();syncRailCrossings();lastCrossPaint=-Infinity;updateCrossControls();if(railDirty)rebuildRail();rebuildMobility();rebuildTraffic();drawCrossingStructures();drawZones();dirty=false}
+drawFreeRoads();syncRailCrossings();lastCrossPaint=-Infinity;updateCrossControls();if(railDirty)rebuildRail();rebuildMobility();syncRoadSignals();rebuildTraffic();drawCrossingStructures();drawZones();dirty=false}
 function updateInstances(now){for(const b of batches.values()){b.items.forEach(({c,p,k},i)=>{let s=1;const start=animations.get(k);if(start!==undefined){const t=clamp((now-start)/450,0,1);s=t===1?1:Math.max(.1,1+Math.sin(t*Math.PI*2.5)*(1-t)*.33);}dummy.position.set(c.x+p.x,p.y*s,c.z+p.z);dummy.rotation.set(0,p.ry,0);dummy.scale.set(p.sx,p.sy*s,p.sz);dummy.updateMatrix();b.mesh.setMatrixAt(i,dummy.matrix)});b.mesh.instanceMatrix.needsUpdate=true}for(const [k,start] of animations)if(now-start>=450)animations.delete(k)}
 const trafficWhite=mat(0xffffff),trafficGlow=new T.MeshBasicMaterial({color:0xffffff});
 const actorBall=new T.SphereGeometry(.5,8,6),actorWheel=new T.CylinderGeometry(.5,.5,1,10);
@@ -710,8 +710,9 @@ function trafficStep(a,others,dt){
  const midX=(x+p.x)/2,midZ=(z+p.z)/2,wide=(p.x-x)**2+(p.z-z)**2>.015;
  const edge=a.commute?streetEdgeIndices.get(streetPair(a.route[ci],a.route[ci+cd])):a.free?i:null;
  if(edge!==undefined&&edge!==null){const h=trafficHeat.get(edge)||{n:0,b:0};h.n++;trafficHeat.set(edge,h)}
- if(gateBlocksMove(x,z,p.x,p.z,p.y)||others.some(b=>b!==a&&(blockedTraffic(a,b)||(wide&&blockedTraffic(a,b,midX,midZ))))){
-  trafficBlocked++;if(edge!==undefined&&edge!==null){const h=trafficHeat.get(edge)||{n:0,b:0};h.b++;trafficHeat.set(edge,h)}
+ const redSignal=signalBlocksMove(x,z,p.x,p.z,p.y,yaw,.23),railStop=gateBlocksMove(x,z,p.x,p.z,p.y),collision=others.some(b=>b!==a&&(blockedTraffic(a,b)||(wide&&blockedTraffic(a,b,midX,midZ))));
+ if(redSignal||railStop||collision){
+  const delay=railStop||collision?1:.35;trafficBlocked+=delay;if(edge!==undefined&&edge!==null){const h=trafficHeat.get(edge)||{n:0,b:0};h.b+=delay;trafficHeat.set(edge,h)}
   Object.assign(a,{t,i,forward,rampMove,rampCool,c,next,prev,ci,ct,cd,wait});
   if(rampMove)rampMove.time=rampTime;
   p.set(x,y,z);a.m.rotation.y=yaw;a.m.rotation.x=pitch;
@@ -922,7 +923,7 @@ function recordBuild(k,cost,now=performance.now()){
 }
 function changed(){roadTopology=null;industrialGroups=null;stats=calculate();dirty=true;ui();save()}
 $('upgrade').onclick=()=>{const c=cells.get(inspected);if(!c||c.t==='road'||c.l>=3)return;const cost=D[c.t][1]*c.l;if(S.money<cost)return;S.money-=cost;c.l++;S.xp+=Math.round(cost/20);animations.set(inspected,performance.now());burst(c.x,c.z);beep();changed()};
-$('saveBtn').onclick=()=>{notify(save()?'街を保存しました':'保存できませんでした')};$('reset').onclick=()=>resetCity(S.terrain);function resetCity(mode){if(!confirm('現在の街を消して新しい街を作りますか？ この操作は取り消せません。'))return;S=fresh();S.terrain=mode;S.transit=validTransit(null);resetMobility();selectedCrossId=null;crossingRules.clear();railCrossStamp=null;railTracks.clear();railStations.clear();railAccess.clear();railRelief=0;railDirty=true;civicRewardUntil=0;$('mission-reward').hidden=true;cells=new Map(S.cells.map(c=>[key(c.x,c.z),c]));zones.clear();zoneOrders.clear();zoneBuild='auto';freeRoads=S.freeRoads;roadTopology=null;industrialGroups=null;clearInput();selected='road';roadType='local';zoneType='res';$('road-type').value='local';$('zone-type').value='res';fillZoneBuild();inspected=null;animations.clear();particles=[];lastBuild=combo=0;try{localStorage.removeItem(STORE);localStorage.removeItem(STORE+'.backup')}catch{}changed();home();notify('まっさらな街からスタート！')}
+$('saveBtn').onclick=()=>{notify(save()?'街を保存しました':'保存できませんでした')};$('reset').onclick=()=>resetCity(S.terrain);function resetCity(mode){if(!confirm('現在の街を消して新しい街を作りますか？ この操作は取り消せません。'))return;S=fresh();S.terrain=mode;S.transit=validTransit(null);resetMobility();signalClock=0;signalRoadRef=null;selectedCrossId=null;crossingRules.clear();railCrossStamp=null;railTracks.clear();railStations.clear();railAccess.clear();railRelief=0;railDirty=true;civicRewardUntil=0;$('mission-reward').hidden=true;cells=new Map(S.cells.map(c=>[key(c.x,c.z),c]));zones.clear();zoneOrders.clear();zoneBuild='auto';freeRoads=S.freeRoads;roadTopology=null;industrialGroups=null;clearInput();selected='road';roadType='local';zoneType='res';$('road-type').value='local';$('zone-type').value='res';fillZoneBuild();inspected=null;animations.clear();particles=[];lastBuild=combo=0;try{localStorage.removeItem(STORE);localStorage.removeItem(STORE+'.backup')}catch{}changed();home();notify('まっさらな街からスタート！')}
 $('map-create').onclick=()=>resetCity($('map-type').value);
 function home(snap=false){
  Object.assign(pose,{x:3.5,z:3.5,a:angle+Math.atan2(Math.sin(.72-angle),Math.cos(.72-angle)),p:.82,d:15});
@@ -1636,7 +1637,7 @@ function freeRoadTap(e){
   });
   S.money+=Math.floor(deletedValue*.25);
   inspected=null;changed();notify('道路の一部を撤去した');
- }else notify(kindOf(freeRoads[index]).label+(stats.active.has(index)?'：入口に接続済み':'：入口に未接続'));
+ }else {const signal=roadSignalNear(p.x,p.z,.48)[0];notify(signal?'信号機付き交差点 · '+signal.arms.length+'方向 · 自動制御':kindOf(freeRoads[index]).label+(stats.active.has(index)?'：入口に接続済み':'：入口に未接続'))}
  return true;
 }
 const fingers=new Map();let gesture=false,pinchUsed=false,pinchTurn=0,pinchRotating=false;
@@ -1731,7 +1732,7 @@ function tick(){const old=level();if(trafficSamples){trafficFlow=clamp(trafficFl
 const dayColor=new T.Color(0xaedbed),nightColor=new T.Color(0x172d52);function atmosphere(dt){const hour=S.time/60,light=clamp(Math.sin((hour-6)/24*Math.PI*2)*1.4+.24,.08,1);scene.background.copy(nightColor).lerp(dayColor,light*(S.weather===1?.7:1));scene.fog.color.copy(scene.background);hemi.intensity=.35+light*1.65;sun.intensity=light*2;for(const [k,m] of materials)if(k.endsWith(':true'))m.emissiveIntensity=(1-light)*1.8;weather.visible=S.weather>=2;weatherMat.size=S.weather===3?.12:.045;if(weather.visible){for(let i=0;i<180;i++){weatherPos[i*3+1]-=dt*(S.weather===3?1:8);if(weatherPos[i*3+1]<0){weatherPos[i*3]=target.x+(Math.random()-.5)*distance;weatherPos[i*3+1]=12;weatherPos[i*3+2]=target.z+(Math.random()-.5)*distance}}weatherGeo.attributes.position.needsUpdate=true}$('clock').textContent=String(Math.floor(hour)).padStart(2,'0')+':'+String(Math.floor(S.time%60)).padStart(2,'0')+' '+['☀','☁','雨','雪'][S.weather]}
 let last=performance.now(),acc=0,raf=0,hiddenAt=0,stopped=false,contextLost=false,frames=0,qualityTime=last;
 let citySpeed=1;for(const b of document.querySelectorAll('[data-speed]'))b.onclick=()=>{citySpeed=Number(b.dataset.speed);for(const v of document.querySelectorAll('[data-speed]'))v.classList.toggle('active',v===b)};
-function frame(now){if(stopped)return;const dt=clamp((now-last)/1000,0,.1);last=now;cameraFrame(dt);followTerrain();acc+=dt*citySpeed;for(let i=0;acc>=1&&i<4;i++){acc-=1;tick()}if(dirty)rebuild();else if(animations.size)updateInstances(now);updateRailCrossings(dt*citySpeed);move(dt*citySpeed);moveTrains(dt*citySpeed);moveMobility(dt*citySpeed);fx(dt);atmosphere(dt*citySpeed);if(now>messageUntil&&messageUntil){$('notice').textContent='';messageUntil=0}if(roadPreviewDirty)showTrace();animateCivic(now);paintCrossMarkers(now);renderer.render(scene,camera);frames++;if(now-qualityTime>5000){if(frames/(now-qualityTime)*1000<35&&renderer.getPixelRatio()>1){renderer.setPixelRatio(1);resize()}frames=0;qualityTime=now}raf=requestAnimationFrame(frame)}
+function frame(now){if(stopped)return;const dt=clamp((now-last)/1000,0,.1);last=now;cameraFrame(dt);followTerrain();acc+=dt*citySpeed;for(let i=0;acc>=1&&i<4;i++){acc-=1;tick()}if(dirty)rebuild();else if(animations.size)updateInstances(now);updateRoadSignals(dt*citySpeed);updateRailCrossings(dt*citySpeed);move(dt*citySpeed);moveTrains(dt*citySpeed);moveMobility(dt*citySpeed);fx(dt);atmosphere(dt*citySpeed);if(now>messageUntil&&messageUntil){$('notice').textContent='';messageUntil=0}if(roadPreviewDirty)showTrace();animateCivic(now);paintCrossMarkers(now);renderer.render(scene,camera);frames++;if(now-qualityTime>5000){if(frames/(now-qualityTime)*1000<35&&renderer.getPixelRatio()>1){renderer.setPixelRatio(1);resize()}frames=0;qualityTime=now}raf=requestAnimationFrame(frame)}
 document.addEventListener('visibilitychange',()=>{clearInput();if(document.hidden){hiddenAt=Date.now();save();cancelAnimationFrame(raf);stopped=true}else if(stopped&&!contextLost){const elapsed=clamp((Date.now()-hiddenAt)/1000,0,28800);if(elapsed>1){S.money=Math.min(1e12,S.money+awayEarnings(elapsed));const before=S.money;growth(Math.min(elapsed,300));S.money=before;stats=calculate();save()}stopped=false;last=performance.now();qualityTime=last;frames=0;raf=requestAnimationFrame(frame)}});
 window.addEventListener('pagehide',()=>{save();clearInput()});canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();save();contextLost=true;stopped=true;cancelAnimationFrame(raf);fail('3D描画が停止しました。再読み込みで保存済みの街に戻れます。')});window.addEventListener('pageshow',e=>{if(e.persisted){last=performance.now();clearInput()}});
 
@@ -1928,6 +1929,7 @@ function commuteCar(a,dt){
 }
 function placeBusStop(x,z){
  const id=key(x,z),node=nearestStreet(x,z,.62);
+ if(roadSignalNear(x,z,.45).length){notify('交差点を避けて、隣の道路にバス停を置いてね');return}
  if(!node||!terrainBuildable(x,z)||S.transit.stops.includes(id)||railStations.has(id)||S.money<300||S.transit.stops.length>=128){notify('一般道路上の空いているマスに設置 · ¥300');return}
  if(S.transit.stops.some(k=>{const [X,Z]=k.split(',').map(Number);return Math.hypot(x-X,z-Z)<2})){notify('バス停の間隔は2マス以上');return}
  S.transit.stops.push(id);S.money-=300;busConfigStamp='';changed();notify('バス停完成！ 「交通・経営」から路線を作成');
@@ -1981,7 +1983,8 @@ function stepService(v,dt,loop){
  if(v.type==='bus'&&v.service.visits.has(v.index)&&v.t===0&&v.lastVisit!==v.index){v.lastVisit=v.index;busArrive(v,v.service.visits.get(v.index));positionService(v);return false}
  let remaining=dt*(v.type==='bus'?.95:1.15);for(let guard=0;remaining>0&&guard<12;guard++){
   if(!loop&&v.index>=v.route.length-1)return true;const a=streetNodes.get(v.route[v.index]),b=streetNodes.get(v.route[(v.index+1)%v.route.length]);if(!a||!b)return true;const len=Math.max(.01,Math.hypot(b.x-a.x,b.z-a.z)),gap=(1-v.t)*len;
-  const nextT=Math.min(1,v.t+remaining/len),px=a.x+(b.x-a.x)*v.t,pz=a.z+(b.z-a.z)*v.t,X=a.x+(b.x-a.x)*nextT,Z=a.z+(b.z-a.z)*nextT;if(gateBlocksMove(px,pz,X,Z,.14))break;
+  const nextT=Math.min(1,v.t+remaining/len),px=a.x+(b.x-a.x)*v.t,pz=a.z+(b.z-a.z)*v.t,X=a.x+(b.x-a.x)*nextT,Z=a.z+(b.z-a.z)*nextT;const yaw=Math.atan2(b.x-a.x,b.z-a.z),laneX=-Math.cos(yaw)*.19,laneZ=Math.sin(yaw)*.19;
+  if(gateBlocksMove(px,pz,X,Z,.14)||signalBlocksMove(px+laneX,pz+laneZ,X+laneX,Z+laneZ,.14,yaw,v.type==='bus'?.34:.30))break;
   if(remaining<gap){v.t+=remaining/len;remaining=0}else{remaining-=gap;v.t=0;v.index=(v.index+1)%v.route.length;v.lastVisit=-1;if(!loop&&v.index===v.route.length-1)return true;if(loop&&v.service.visits.has(v.index)){v.lastVisit=v.index;busArrive(v,v.service.visits.get(v.index));break}}
  }positionService(v);return false;
 }
@@ -2227,7 +2230,8 @@ function updatePreviewCrossings(st,plan){
   if(st.mode==='road')for(const e of roadsNearSegment(r)){
    const h=segmentCross(r,e.r);if(!h||h.overlap)continue;
    const endpoint=same(h.x,h.z,st.first)||same(h.x,h.z,st.last),blocked=roadCrossChoice==='avoid'&&!endpoint;
-   add(h.x,h.z,blocked?'blocked':'join',blocked?'道路の交差禁止':endpoint?'道路に接続':'交差点を作成',.28);
+   const signal=!blocked&&r[4]!=='highway'&&e.r[4]!=='highway'&&previewSignalAt(h.x,h.z,plan.route);
+   add(h.x,h.z,blocked?'blocked':'join',blocked?'道路の交差禁止':signal?'信号機付き交差点':endpoint?'道路に接続':'交差点を作成',.28);
   }
  }
  previewCrossings=[...out.values()];lastCrossPaint=-Infinity;
@@ -2259,6 +2263,103 @@ function paintCrossMarkers(now){
 for(const [id,choice] of [['road-join','join'],['road-avoid','avoid']])$(id).onclick=()=>{roadCrossChoice=choice;$('road-cross-mode').value=choice;clearInput();ui()};
 for(const [id,choice] of [['rail-gate','gate'],['rail-bridge','bridge'],['rail-avoid','avoid']])$(id).onclick=()=>{railCrossChoice=choice;$('rail-cross-mode').value=choice;clearInput();ui()};
 $('cross-apply').onclick=()=>{const g=liveRailCrossings.find(v=>v.id===selectedCrossId);if(g){editRailCrossing(g.x,g.z);updateCrossControls();lastCrossPaint=-Infinity}};
+
+
+const signalVisual=new T.Group();scene.add(signalVisual);
+const signalLampGeo=new T.SphereGeometry(.5,8,6),signalBodyMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.8}),signalLampMat=new T.MeshBasicMaterial({color:0xffffff});
+let signalClock=0,signalRoadRef=null,signalLegacyStamp='',signalRoadCount=-1,roadSignals=[],roadSignalIndex=new Map(),signalMeshes=[],signalLights=null;
+const SIGNAL_GREEN=5.4,SIGNAL_YELLOW=.9,SIGNAL_CLEAR=1.1,SIGNAL_STAGE=SIGNAL_GREEN+SIGNAL_YELLOW+SIGNAL_CLEAR;
+function addSignalArm(arms,dx,dz){
+ const len=Math.hypot(dx,dz);if(len<.022)return;
+ const x=dx/len,z=dz/len;
+ if(!arms.some(a=>a.x*x+a.z*z>.93969))arms.push({x,z});
+}
+function signalGroups(arms){
+ const groups=[];
+ for(const a of arms){let g=groups.find(g=>g.length===1&&g[0].x*a.x+g[0].z*a.z<-.9063);if(!g){g=[];groups.push(g)}g.push(a)}
+ const axis=g=>Math.atan2(Math.abs(g[0].z),Math.abs(g[0].x));
+ groups.sort((a,b)=>axis(a)-axis(b)||Math.atan2(a[0].z,a[0].x)-Math.atan2(b[0].z,b[0].x));
+ groups.forEach((g,i)=>g.forEach(a=>a.group=i));return groups;
+}
+function collectRoadSignals(roads,legacy){
+ const nodes=new Map(),legacySet=new Set(legacy.map(p=>key(...p)));
+ const node=(x,z)=>{const id=streetKey(x,z);if(!nodes.has(id))nodes.set(id,{id,x,z,arms:[]});return nodes.get(id)};
+ const connect=(x,z,X,Z)=>{addSignalArm(node(x,z).arms,X-x,Z-z);addSignalArm(node(X,Z).arms,x-X,z-Z)};
+ for(const r of roads)if(r[4]!=='highway')connect(r[0],r[1],r[2],r[3]);
+ for(const [x,z] of legacy)for(const [dx,dz] of [[1,0],[0,1]])if(legacySet.has(key(x+dx,z+dz)))connect(x,z,x+dx,z+dz);
+ const result=[];for(const n of nodes.values())if(n.arms.length>=3){n.groups=signalGroups(n.arms);result.push(n)}return result;
+}
+function signalPhase(time,groupCount){
+ const t=((time%(SIGNAL_STAGE*groupCount))+(SIGNAL_STAGE*groupCount))%(SIGNAL_STAGE*groupCount),phase=Math.floor(t/SIGNAL_STAGE),elapsed=t-phase*SIGNAL_STAGE;
+ return {phase,state:elapsed<SIGNAL_GREEN?'green':elapsed<SIGNAL_GREEN+SIGNAL_YELLOW?'yellow':'red'};
+}
+function previewSignalAt(x,z,route){
+ const arms=[],p=[x,z,x,z];
+ for(const r of [...roadsNearSegment(p).map(v=>v.r),...(route||[])]){
+  if(r[4]==='highway'||pointRoadDistance(x,z,r)>.026)continue;
+  addSignalArm(arms,r[0]-x,r[1]-z);addSignalArm(arms,r[2]-x,r[3]-z);
+ }
+ return arms.length>=3;
+}
+function roadSignalNear(x,z,radius=1){
+ if(!roadSignalIndex.size)return [];
+ const result=[],cx=Math.round(x),cz=Math.round(z),span=Math.ceil(radius)+1;
+ for(let X=cx-span;X<=cx+span;X++)for(let Z=cz-span;Z<=cz+span;Z++)for(const g of roadSignalIndex.get(key(X,Z))||[])if(Math.hypot(g.x-x,g.z-z)<=radius)result.push(g);
+ return result;
+}
+function signalMesh(geo,material,count){
+ const m=new T.InstancedMesh(geo,material,Math.max(1,count));m.count=count;m.frustumCulled=false;signalVisual.add(m);signalMeshes.push(m);return m;
+}
+function signalPart(mesh,index,x,y,z,w,h,d,yaw,color){
+ roadPart.position.set(x,y,z);roadPart.rotation.set(0,yaw,0);roadPart.scale.set(w,h,d);roadPart.updateMatrix();mesh.setMatrixAt(index,roadPart.matrix);mesh.setColorAt(index,paintColor.setHex(color));
+}
+function syncRoadSignals(){
+ const legacy=[...cells.values()].filter(c=>c.t==='road').map(c=>[c.x,c.z]),stamp=legacy.map(p=>p.join(',')).sort().join('|');
+ if(signalRoadRef===freeRoads&&signalRoadCount===freeRoads.length&&signalLegacyStamp===stamp)return;
+ signalRoadRef=freeRoads;signalRoadCount=freeRoads.length;signalLegacyStamp=stamp;
+ for(const m of signalMeshes)m.dispose();signalVisual.clear();signalMeshes=[];signalLights=null;
+ roadSignals=collectRoadSignals(freeRoads,legacy);roadSignalIndex=new Map();
+ for(const g of roadSignals){const k=key(Math.round(g.x),Math.round(g.z));if(!roadSignalIndex.has(k))roadSignalIndex.set(k,[]);roadSignalIndex.get(k).push(g)}
+ const count=roadSignals.reduce((n,g)=>n+g.arms.length,0);if(!count)return;
+ const body=signalMesh(box,signalBodyMat,count*3),lines=signalMesh(box,signalLampMat,count),lights=signalMesh(signalLampGeo,signalLampMat,count*3);signalLights=lights;
+ let j=0;
+ for(const g of roadSignals)for(const a of g.arms){
+  const yaw=Math.atan2(a.x,a.z),sideX=a.z,sideZ=-a.x,x=g.x+a.x*.43+sideX*.46,z=g.z+a.z*.43+sideZ*.46;
+  signalPart(body,j*3,x,.27,z,.052,.43,.052,yaw,0x7d8a8e);
+  signalPart(body,j*3+1,x,.555,z,.115,.245,.105,yaw,0x273238);
+  signalPart(body,j*3+2,x,.081,z,.097,.045,.097,yaw,0x626c70);
+  signalPart(lines,j,g.x+a.x*.39+sideX*.19,.108,g.z+a.z*.39+sideZ*.19,.33,.013,.035,yaw,0xfffaf0);
+  a.lamp=j*3;a.state='';
+  for(let k=0;k<3;k++)signalPart(lights,a.lamp+k,x+a.x*.060,.629-k*.071,z+a.z*.060,.061,.061,.061,yaw,[0x3e2425,0x44371e,0x1b392b][k]);
+  j++;
+ }
+ for(const m of signalMeshes){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
+ updateRoadSignals(0);
+}
+function updateRoadSignals(dt){
+ signalClock+=Math.max(0,dt);if(!roadSignals.length)return;
+ let changed=false;for(const g of roadSignals){
+  const p=signalPhase(signalClock,g.groups.length);
+  for(const a of g.arms){
+   const state=p.phase===a.group?p.state:'red';if(a.state===state)continue;a.state=state;
+   if(signalLights){const on=[0xff3831,0xffcc36,0x36ed79],off=[0x40272a,0x46391e,0x173d2b],active=['red','yellow','green'].indexOf(state);
+    for(let k=0;k<3;k++)signalLights.setColorAt(a.lamp+k,paintColor.setHex(active===k?on[k]:off[k]));changed=true}
+  }
+ }
+ if(changed&&signalLights?.instanceColor)signalLights.instanceColor.needsUpdate=true;
+}
+function signalBlocksMove(x,z,X,Z,y,yaw,half=.23){
+ if(!roadSignalIndex.size||Math.hypot(X-x,Z-z)<1e-7||Math.abs(y-.13)>.23)return false;
+ const fx=Math.sin(yaw),fz=Math.cos(yaw),stop=.39+half;
+ const midX=(x+X)/2,midZ=(z+Z)/2;
+ for(const g of roadSignalNear(midX,midZ,1.25+Math.hypot(X-x,Z-z)/2))for(const a of g.arms){
+  if(a.state==='green'||a.x*fx+a.z*fz>-.82)continue;
+  const before=(x-g.x)*a.x+(z-g.z)*a.z,after=(X-g.x)*a.x+(Z-g.z)*a.z;
+  const lateral=(x-g.x)*a.z-(z-g.z)*a.x;
+  if(Math.abs(lateral)<.40&&before>=stop-1e-6&&after<stop-1e-7&&after<before)return true;
+ }
+ return false;
+}
 
 $('map-type').value=S.terrain;home(true);fillZoneBuild();processZoneOrders(zoneOrders,20,false);ui();rebuild();resize();atmosphere(0);renderer.render(scene,camera);save();raf=requestAnimationFrame(frame);
 </script></body></html>
