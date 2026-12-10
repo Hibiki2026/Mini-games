@@ -25,7 +25,7 @@ function japaneseNote(value) {
     !/^(?:add|fix|update|adjust|improve|remove|change|enable|restore|prevent|make|refresh|register|support|build|refactor|feat|chore)\b/i.test(text) &&
     !/(?:[A-Za-z]{2,}[ \t]+){2,}[A-Za-z]{2,}/.test(text);
 }
-function localizedFallback(sha, original) {
+function localizedFallback(sha) {
   let paths = [];
   try { paths = git('diff','--name-only','-z',sha+'^1',sha).split('\0'); } catch {}
   const keys = new Set(paths.flatMap(path => {
@@ -36,18 +36,16 @@ function localizedFallback(sha, original) {
   const labels = [...keys].map(key => names.get(key)).filter(Boolean);
   const area = labels.length && labels.length<=3 ? labels.join('・') : (mini ? 'ミニゲーム集' : '工場ゲーム集');
   const onlyArt = paths.length>0 && paths.every(path=>/^(?:assets\/(?:arcade-covers|thumbnails)\/)/.test(path));
-  const kind = onlyArt ? 'サムネイルを更新' :
-    /^(?:fix|prevent|correct|resolve|avoid|restore|repair)\b/i.test(original) ? '不具合を修正' : '内容を更新';
-  return area+'：'+kind+'。詳しくはバージョン番号から確認できる。';
+  return area+(onlyArt ? '：サムネイルを更新。' : '：軽微な修正。');
 }
 const rows = git('log','--first-parent','--full-history','-n','40','--format=%H%x09%cI%x09%s%x09%(trailers:key=Update-Note-Ja,valueonly,separator=%20)','HEAD','--',...paths);
 const history = rows.trim().split('\n').filter(Boolean).map(line=>{
   const [sha, date, subject = '', ...trailers] = line.split('\t');
   const original = subject.trim();
   const custom = trailers.join(' ').trim();
-  let detail = notes[sha.slice(0,7)] || [custom, original].find(japaneseNote) || localizedFallback(sha, original);
+  let detail = notes[sha] || notes[sha.slice(0,7)] || [custom, original].find(japaneseNote) || localizedFallback(sha);
   if (original === 'ゲーム集にアップデート履歴を追加') detail = 'ホームに「アップデート履歴」を追加。バージョン・更新日時・改善内容が見られるようになった。';
   return {sha,date,detail:detail.slice(0,380)};
 }).filter(row=>row.detail);
 if (!history.length) throw Error('No updates found');
-fs.writeFileSync(output, JSON.stringify({site,language:'ja',history},null,2)+'\n');
+fs.writeFileSync(output, JSON.stringify({site,language:'ja',format:2,history},null,2)+'\n');
