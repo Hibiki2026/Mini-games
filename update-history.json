@@ -2,6 +2,11 @@
   "site": "mini",
   "history": [
     {
+      "sha": "a22f1de23ba5635a5f07bf8627686ba88da2427e",
+      "date": "2026-12-10T17:46:39+09:00",
+      "detail": "クォーリー・ラッシュ：アイテム抽選、前後の投げ分け、爆風を追加"
+    },
+    {
       "sha": "980a48afe79f4b68dba2c2631c00e4b25e5ef56c",
       "date": "2026-12-10T17:37:18+09:00",
       "detail": "クォーリー・ラッシュ：修理キット、コインと総合順位、ゴール観戦を追加"
@@ -195,11 +200,6 @@
       "sha": "7b3bc3d29a517625ea036ec0a381b1530ba7ba00",
       "date": "2026-12-07T23:18:37+09:00",
       "detail": "Improve Scrap Works guidance, progression, special contracts and factory upgrades"
-    },
-    {
-      "sha": "c14c9e0700567e493bbd05d3b0662c647c878fd6",
-      "date": "2026-12-07T23:17:13+09:00",
-      "detail": "Keep high scores and backup 3D saves when reverting tower to 2D"
     }
   ]
 }
