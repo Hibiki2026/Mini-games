@@ -44,7 +44,7 @@ footer{padding:4px 7px max(4px,env(safe-area-inset-bottom));min-height:0;display
 #cross-controls{gap:9px;padding:2px 0 3px;border-bottom:1px solid #e2ece6}#cross-controls[hidden],#cross-road-buttons[hidden],#cross-edit-actions[hidden],#rail-avoid[hidden]{display:none!important}
 .cross-options,#cross-edit-actions{display:flex;align-items:center;gap:4px;white-space:nowrap;flex:none}.cross-options>span,#cross-edit-status{font-size:10px;font-weight:700;color:#45685b}.cross-options button,#cross-apply{font-size:11px;font-weight:750;min-height:30px;padding:4px 7px;white-space:nowrap}
 #road-join.active{background:#287b56;border-color:#287b56}#rail-gate.active{background:#945d11;border-color:#945d11}#rail-bridge.active{background:#2569b0;border-color:#2569b0}#road-avoid.active,#rail-avoid.active{background:#b14236;border-color:#b14236}
-#build-help{height:18px;line-height:18px;min-width:0;overflow:hidden}#info{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;color:#45685b}
+#build-help{height:20px;line-height:20px;min-width:0;overflow-x:auto;overflow-y:hidden;touch-action:pan-x}#info{display:block;white-space:nowrap;font-size:11px;color:#45685b;width:max-content;min-width:100%}
 #road-preview{z-index:5;bottom:42px;width:max-content;max-width:calc(100% - 20px);font-size:12px;line-height:1.4;white-space:normal;padding:6px 10px}#notice{z-index:5;bottom:7px;font-size:12px;padding:6px 10px;max-width:calc(100% - 20px)}
 #cross-markers{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}.cross-marker{position:absolute;transform:translate(-50%,-100%);border-radius:6px;border:1.5px solid #fff;box-shadow:0 2px 7px #142c3e66;white-space:nowrap;min-height:0;padding:3px 6px;font-size:11px;font-weight:850;line-height:1.2;color:#fff;pointer-events:none}.cross-marker:after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:currentColor}.cross-marker[data-kind="join"]{background:#23774c}.cross-marker[data-kind="gate"]{background:#986019}.cross-marker[data-kind="bridge"]{background:#1d62a6}.cross-marker[data-kind="blocked"]{background:#b73b31}.cross-marker[data-preview="true"]{outline:2px solid #fff9}.cross-marker[data-selected="true"]{outline:3px solid #f6d14d}.cross-marker[data-clickable="true"]{pointer-events:auto;cursor:pointer;touch-action:manipulation}
 #camera{z-index:4}#mobility-panel{z-index:7}
@@ -93,7 +93,11 @@ function terrainKind(x,z,mode=S.terrain){if(mode==='river'&&Math.abs(x-(16+4*Mat
 function terrainBuildable(x,z){return terrainKind(x,z)==='land'}
 function validLot(x,z){return Number.isInteger(x)&&Number.isInteger(z)&&Math.abs(x)<WORLD_EDGE&&Math.abs(z)<WORLD_EDGE}
 function fresh(){return {version:1,terrain:'flat',money:9000,pop:0,xp:0,time:600,weather:0,tick:0,claimed:[],zones:[],zoneAuto:true,freeRoads:[],roadAnchor:null,railTracks:[],railStations:[],railPassengers:0,railRevenue:0,crossingRules:[],cells:[],sound:true,savedAt:Date.now()}}
-function valid(s){if(!s||s.version!==1||!Array.isArray(s.cells)||s.cells.length>CELL_CAP||!['money','pop','xp','time','tick','savedAt'].every(k=>Number.isFinite(s[k])&&s[k]>=0&&s[k]<=1e15))return null;const seen=new Set();for(const c of s.cells){if(!c||!Object.prototype.hasOwnProperty.call(D,c.t)||!Number.isInteger(c.x)||!Number.isInteger(c.z)||!validLot(c.x,c.z)||!Number.isInteger(c.l)||c.l<1||c.l>3||seen.has(key(c.x,c.z)))return null;if(!Number.isFinite(c.paid)||c.paid<0||c.paid>1e9)delete c.paid;seen.add(key(c.x,c.z))}s.claimed=Array.isArray(s.claimed)?milestones.filter(n=>s.claimed.includes(n)):[];s.weather=Number.isInteger(s.weather)?clamp(s.weather,0,3):0;s.sound=s.sound!==false;s.zones=validZones(s.zones);s.zoneAuto=s.zoneAuto!==false;s.freeRoads=validFreeRoads(s.freeRoads);s.railTracks=validRails(s.railTracks);s.railStations=validStations(s.railStations);s.crossingRules=validCrossingRules(s.crossingRules);s.railPassengers=clamp(Number(s.railPassengers)||0,0,1e12);s.railRevenue=clamp(Number(s.railRevenue)||0,0,1e12);s.transit=validTransit(s.transit);s.terrain=['flat','river','coast','mountain'].includes(s.terrain)?s.terrain:'flat';
+function stackLimit(t){return ({house:3,shop:12,factory:6,flat:8,school:4,hospital:6,mall:8,tower:8,office:8,power:3}[t]||0)}
+function buildingLimit(t){return stackLimit(t)||3}
+function canAddFloor(c,t){return !!c&&c.t===t&&stackLimit(t)>c.l}
+function floorPrice(c){return D[c.t][1]}
+function valid(s){if(!s||s.version!==1||!Array.isArray(s.cells)||s.cells.length>CELL_CAP||!['money','pop','xp','time','tick','savedAt'].every(k=>Number.isFinite(s[k])&&s[k]>=0&&s[k]<=1e15))return null;const seen=new Set();for(const c of s.cells){if(!c||!Object.prototype.hasOwnProperty.call(D,c.t)||!Number.isInteger(c.x)||!Number.isInteger(c.z)||!validLot(c.x,c.z)||!Number.isInteger(c.l)||c.l<1||c.l>buildingLimit(c.t)||seen.has(key(c.x,c.z)))return null;if(!Number.isFinite(c.paid)||c.paid<0||c.paid>1e9)delete c.paid;seen.add(key(c.x,c.z))}s.claimed=Array.isArray(s.claimed)?milestones.filter(n=>s.claimed.includes(n)):[];s.weather=Number.isInteger(s.weather)?clamp(s.weather,0,3):0;s.sound=s.sound!==false;s.zones=validZones(s.zones);s.zoneAuto=s.zoneAuto!==false;s.freeRoads=validFreeRoads(s.freeRoads);s.railTracks=validRails(s.railTracks);s.railStations=validStations(s.railStations);s.crossingRules=validCrossingRules(s.crossingRules);s.railPassengers=clamp(Number(s.railPassengers)||0,0,1e12);s.railRevenue=clamp(Number(s.railRevenue)||0,0,1e12);s.transit=validTransit(s.transit);s.terrain=['flat','river','coast','mountain'].includes(s.terrain)?s.terrain:'flat';
  s.roadAnchor=Array.isArray(s.roadAnchor)&&s.roadAnchor.length===2&&s.roadAnchor.every(n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<=WORLD_EDGE)?s.roadAnchor:null;
  return s}
 function roadLen(r){return Math.hypot(r[2]-r[0],r[3]-r[1])}
@@ -247,7 +251,7 @@ function resize(){const v=$('view');renderer.setSize(Math.max(1,v.clientWidth),M
 const buildings=new T.Group(), traffic=new T.Group();scene.add(buildings,traffic);const batches=new Map(), dummy=new T.Object3D(), animations=new Map();let particles=[], movers=[];
 const ghost=new T.Mesh(box,new T.MeshBasicMaterial({color:0x55ff99,transparent:true,opacity:.42,depthWrite:false}));ghost.scale.set(.95,.035,.95);ghost.visible=false;scene.add(ghost);
 function piece(g,c,x,y,z,sx,sy,sz,ry=0,em=false){return {g,c,x,y,z,sx,sy,sz,ry,em}}
-function buildingHeight(c){return ({house:.54,shop:.48,power:.55,factory:.68,flat:1.2,school:.7,hospital:.9,mall:.8,tower:2.3,stadium:.45,office:3,landmark:3.7}[c.t]||.6)*(1+(c.l-1)*.28)}
+function buildingHeight(c){const base=({house:.54,shop:.48,power:.55,factory:.68,flat:1.2,school:.7,hospital:.9,mall:.8,tower:2.3,stadium:.45,office:3,landmark:3.7}[c.t]||.6);return base*(stackLimit(c.t)?c.l:1+(c.l-1)*.28)}
 function buildingFront(c,neighbors){
  const faces=[[0,1],[1,0],[0,-1],[-1,0]];
  const roads=[];
@@ -422,6 +426,7 @@ if(c.t==='tokyoTower'||c.t==='dome'){
 }
 const h=buildingHeight(c);
 plate(col,h/2+.07,h,.69,.68);
+if(stackLimit(c.t)&&c.l>1){const fh=h/c.l;for(let j=1;j<c.l;j++)plate(c.t==='shop'||c.t==='mall'?0xeaf2f2:0xd9dce0,.07+j*fh,.045,.715,.705)}
 if(c.t==='house'){
  if(attached)plate(0xb75b4e,h+.057,.07,.76,.75);
  p(roof,0xb75b4e,0,h+.23,0,.92,.9,.92,Math.PI/4);
@@ -458,6 +463,7 @@ if(front){
  facade(box,wide?0x405c68:0x785c4b,0,.2,depth,wide?.24:.15,.26,.025,front);
  facade(box,wide?0xbacacf:0xcba46a,.044,.165,depth+.015,.021,.025,.016,front);
  approach();
+ if(c.t==='shop'){for(let j=0;j<c.l;j++){const y=.07+(j+.84)*h/c.l;facade(box,0x276c80,0,y,depth+.025,.54,.064,.045,front);for(const x of [-.15,0,.15])facade(box,0xfff2d8,x,y,depth+.052,.085,.026,.009,front,true)}}
  if(c.t==='hospital'){
   facade(box,0xd64b52,0,h*.8,depth+.013,.26,.07,.025,front);
   facade(box,0xd64b52,0,h*.8,depth+.013,.07,.26,.025,front);
@@ -915,14 +921,14 @@ if(!queueToggle.hidden)queueToggle.textContent='予約 '+fmt(zoneOrders.size)+'�
 const l=level(),floor=100*(l-1)**2,next=100*l*l;$('money').textContent='¥'+fmt(S.money);$('pop').textContent=fmt(S.pop);$('happy').textContent=Math.round(stats.happy)+'%';$('power').textContent=stats.demand+'/'+stats.supply;$('env').textContent=stats.env+'%';$('income').textContent='+¥'+fmt(stats.income*60);$('level').textContent='街 Lv.'+l;$('xp').max=next-floor;$('xp').value=S.xp-floor;
 
 for(const [t,b] of toolButtons){b.classList.toggle('active',selected===t);if(D[t]){const poor=t!=='road'&&S.money<D[t][1];b.disabled=poor;b.classList.toggle('unaffordable',poor);b.querySelector('small').textContent=t==='road'?'¥'+ROAD_KIND[roadType].cost+'／長さ1':'¥'+fmt(D[t][1])+(poor?' · 資金不足':'')}}
-paintCivicPlan(civic);const c=cells.get(inspected),factory=factoryGroups().get(inspected);$('upgrade').disabled=!c||c.t==='road'||c.l>=3||S.money<D[c.t][1]*c.l;$('upgrade').textContent=c&&c.t!=='road'&&c.l<3?'強化 ¥'+fmt(D[c.t][1]*c.l):'強化';$('info').textContent=c?(factory?.lots.length>1?'工場団地 '+factory.lots.length+'棟・生産力 +'+factoryBoost(factory)+'%':D[c.t][0]+' Lv.'+c.l)+' · '+(c.t==='road'?(stats.roads.has(inspected)?'接続済み':'入口に未接続'):!stats.connected.has(inspected)?'道路に未接続':stats.ratio<1?'電力不足':'稼働中'):selected==='zone'?(zoneType==='erase'?'ドラッグで区画を解除（建物は残る）':ZONE[zoneType][0]+'区画：'+(zoneBuild==='auto'?'道路沿いをなぞると需要に応じて発展':zoneBuild?D[zoneBuild][0]+'をまとめて建てる':'ドラッグで範囲を指定')):selected==='crossing'?'地図上の踏切・高架ラベルを選択し、変更確定を押す':selected==='busstop'?'バス停：一般道路をタップ · ¥300':selected==='busline'||selected==='railline'?'停留所／駅を順番にタップして路線確定':selected==='rail'?'線路：なぞって選択・戻ると解除 · ¥'+TRACK_PRICE+'/区間':selected==='station'?'駅：線路の終端・直線をタップ／範囲選択 · ¥'+fmt(STATION_PRICE):selected==='road'?'なぞって選択・戻ると解除・離すと建設。交差方法は上のボタンで設定':D[selected]?D[selected][0]+'：タップで1棟、ドラッグで範囲一括建設':selected==='remove'?'撤去したい建物をタップ':selected==='inspect'?'建物をタップして状態確認':orbitMode?'ドラッグで回転・もう一度「回転」で移動に戻る':'ドラッグで移動・「回転」で見回す';$('orbit').setAttribute('aria-pressed',String(orbitMode&&selected==='camera'));$('sound').textContent=S.sound?'♫':'♪×'}
+paintCivicPlan(civic);const c=cells.get(inspected),factory=factoryGroups().get(inspected);$('upgrade').disabled=!c||c.t==='road'||c.l>=buildingLimit(c.t)||S.money<(stackLimit(c.t)?floorPrice(c):D[c.t][1]*c.l);$('upgrade').textContent=c&&c.t!=='road'&&c.l<buildingLimit(c.t)?(stackLimit(c.t)?(c.l+1)+'層へ増築 ¥'+fmt(floorPrice(c)):'強化 ¥'+fmt(D[c.t][1]*c.l)):'強化';$('info').textContent=c?(factory?.lots.length>1?'工場団地 '+factory.lots.length+'棟・生産力 +'+factoryBoost(factory)+'%':D[c.t][0]+(stackLimit(c.t)?' '+c.l+'層':' Lv.'+c.l))+' · '+(c.t==='road'?(stats.roads.has(inspected)?'接続済み':'入口に未接続'):!stats.connected.has(inspected)?'道路に未接続':stats.ratio<1?'電力不足':'稼働中'):selected==='zone'?(zoneType==='erase'?'ドラッグで区画を解除（建物は残る）':ZONE[zoneType][0]+'区画：'+(zoneBuild==='auto'?'道路沿いをなぞると需要に応じて発展':zoneBuild?D[zoneBuild][0]+'をまとめて建てる':'ドラッグで範囲を指定')):selected==='crossing'?'地図上の踏切・高架ラベルを選択し、変更確定を押す':selected==='busstop'?'バス停：一般道路をタップ · ¥300':selected==='busline'||selected==='railline'?'停留所／駅を順番にタップして路線確定':selected==='rail'?'線路：なぞって選択・戻ると解除 · ¥'+TRACK_PRICE+'/区間':selected==='station'?'駅：線路の終端・直線をタップ／範囲選択 · ¥'+fmt(STATION_PRICE):selected==='road'?'なぞって選択・戻ると解除・離すと建設。交差方法は上のボタンで設定':D[selected]?D[selected][0]+(stackLimit(selected)?'：同じ建物に重ねると1層増築（青）・上限 '+stackLimit(selected)+'層':'：タップで1棟、ドラッグで範囲一括建設'):selected==='remove'?'撤去したい建物をタップ':selected==='inspect'?'建物をタップして状態確認':orbitMode?'ドラッグで回転・もう一度「回転」で移動に戻る':'ドラッグで移動・「回転」で見回す';$('orbit').setAttribute('aria-pressed',String(orbitMode&&selected==='camera'));$('sound').textContent=S.sound?'♫':'♪×'}
 function commit(x,z){if(!validLot(x,z))return;const k=key(x,z),c=cells.get(k);if(selected==='crossing'){selectRailCrossing(x,z);return}if(selected==='busstop'){placeBusStop(x,z);return}if(selected==='busline'||selected==='railline'){pickLineStop(x,z);return}if(selected==='station'){buildStation(x,z);return}if(selected==='rail')return;if(selected==='camera'||selected==='zone')return;if(selected==='inspect'||(c&&selected!=='remove')){inspected=k;ui();return}if(selected==='remove'){if(!c||k===ENTRY)return;cells.delete(k);animations.delete(k);S.money+=Math.floor((c.paid??PREVIOUS_PRICE[c.t]??D[c.t][1])*.25);inspected=null;changed();return}const d=D[selected],zone=zones.get(k)?.[2];if(d&&selected!=='road'&&(roadOccupies(x,z)||railOccupies(x,z)||!terrainBuildable(x,z))){notify('道路の上には建てられないよ');return}if(zone&&selected!=='road'&&d&&!ZONE[zone][2].includes(selected)){notify(ZONE[zone][0]+'区画には、対応する建物を置けるよ');return}if(!d||c||cells.size>=CELL_CAP||S.money<d[1]){notify('建設できません：資金または空き地を確認');return}S.money-=d[1];cells.set(k,{x,z,t:selected,l:1,paid:d[1]});completeZoneOrder(k);recordBuild(k,d[1]);burst(x,z);beep();notify(D[selected][0]+' 完成！'+(combo>1?' '+combo+' コンボ':''));changed()}
 function recordBuild(k,cost,now=performance.now()){
  combo=now-lastBuild<3500?Math.min(8,combo+1):1;lastBuild=now;
  S.xp+=Math.max(5,Math.round(cost/20))+combo*3;animations.set(k,now);
 }
 function changed(){roadTopology=null;industrialGroups=null;stats=calculate();dirty=true;ui();save()}
-$('upgrade').onclick=()=>{const c=cells.get(inspected);if(!c||c.t==='road'||c.l>=3)return;const cost=D[c.t][1]*c.l;if(S.money<cost)return;S.money-=cost;c.l++;S.xp+=Math.round(cost/20);animations.set(inspected,performance.now());burst(c.x,c.z);beep();changed()};
+$('upgrade').onclick=()=>{const c=cells.get(inspected);if(!c||c.t==='road'||c.l>=buildingLimit(c.t))return;const cost=stackLimit(c.t)?floorPrice(c):D[c.t][1]*c.l;if(S.money<cost)return;S.money-=cost;c.paid=(c.paid??(PREVIOUS_PRICE[c.t]??D[c.t][1])*c.l)+cost;c.l++;S.xp+=Math.round(cost/20);animations.set(inspected,performance.now());burst(c.x,c.z);beep();changed()};
 $('saveBtn').onclick=()=>{notify(save()?'街を保存しました':'保存できませんでした')};$('reset').onclick=()=>resetCity(S.terrain);function resetCity(mode){if(!confirm('現在の街を消して新しい街を作りますか？ この操作は取り消せません。'))return;S=fresh();S.terrain=mode;S.transit=validTransit(null);resetMobility();signalClock=0;signalRoadRef=null;selectedCrossId=null;crossingRules.clear();railCrossStamp=null;railTracks.clear();railStations.clear();railAccess.clear();railRelief=0;railDirty=true;civicRewardUntil=0;$('mission-reward').hidden=true;cells=new Map(S.cells.map(c=>[key(c.x,c.z),c]));zones.clear();zoneOrders.clear();zoneBuild='auto';freeRoads=S.freeRoads;roadTopology=null;industrialGroups=null;clearInput();selected='road';roadType='local';zoneType='res';$('road-type').value='local';$('zone-type').value='res';fillZoneBuild();inspected=null;animations.clear();particles=[];lastBuild=combo=0;try{localStorage.removeItem(STORE);localStorage.removeItem(STORE+'.backup')}catch{}changed();home();notify('まっさらな街からスタート！')}
 $('map-create').onclick=()=>resetCity($('map-type').value);
 function home(snap=false){
@@ -1484,32 +1490,33 @@ function buildRangePlan(type,first,last){
  const span=ZONE_STROKE_CAP-1,ex=clamp(last.x,first.x-span,first.x+span),ez=clamp(last.z,first.z-span,first.z+span);
  const points=[];for(let z=Math.min(first.z,ez);z<=Math.max(first.z,ez);z++)for(let x=Math.min(first.x,ex);x<=Math.max(first.x,ex);x++)points.push({x,z,k:key(x,z)});
  points.sort((a,b)=>Math.abs(a.x-first.x)+Math.abs(a.z-first.z)-Math.abs(b.x-first.x)-Math.abs(b.z-first.z));
- const max=Math.min(Math.floor(S.money/price),type==='station'?STATION_CAP-railStations.size:CELL_CAP-cells.size);
+ const max=Math.floor(S.money/price);let newLots=0,expanded=0;
  for(const p of points){
   const {x,z,k}=p;
-  const occupied=!validLot(x,z)||!terrainBuildable(x,z)||(type==='station'?!stationSite(x,z):cells.has(k)||roadOccupies(x,z)||railOccupies(x,z)||zoneMismatch(k,type));
+  const old=cells.get(k),stack=canAddFloor(old,type);
+  const occupied=!validLot(x,z)||!terrainBuildable(x,z)||(type==='station'?!stationSite(x,z):!!old&&!stack||roadOccupies(x,z)||railOccupies(x,z)||zoneMismatch(k,type));
   if(occupied){blocked.push(p);continue}
   // Keep neighbouring station platforms from overlapping in one selection.
   if(type==='station'&&candidates.some(q=>Math.abs(x-q.x)+Math.abs(z-q.z)<3)){blocked.push(p);continue}
-  if(candidates.length>=max){unaffordable.push(p);continue}
-  candidates.push(p);
+  if(candidates.length>=max||(!stack&&newLots>=(type==='station'?STATION_CAP-railStations.size:CELL_CAP-cells.size))){unaffordable.push(p);continue}
+  p.stack=stack;p.floor=stack?old.l+1:1;candidates.push(p);if(stack)expanded++;else newLots++;
  }
- return {candidates,blocked,unaffordable,cost:candidates.length*price};
+ return {candidates,blocked,unaffordable,cost:candidates.length*price,newLots,expanded};
 }
 function previewBuildRange(e){
  const q=point(e);if(!q||!validLot(q.x,q.z))return;
  if(!stroke.first)stroke.first=q;
  if(stroke.last?.x===q.x&&stroke.last?.z===q.z)return;
  stroke.last=q;const p=buildRangePlan(stroke.building,stroke.first,q);let i=0;
- for(const [group,color] of [[p.candidates,0x43ed83],[p.blocked,0xff6153],[p.unaffordable,0xf1b849]])for(const v of group)tileTint(strokeMesh,i++,v.x,v.z,color,.13,.84);
- updateLayer(strokeMesh,i);const tag=$('road-preview');tag.hidden=false;tag.textContent=p.candidates.length+'棟 · ¥'+fmt(p.cost)+(p.blocked.length?' · '+p.blocked.length+'マス不可':'')+(p.unaffordable.length?' · '+p.unaffordable.length+'マス資金／上限不足':'')+' · 離すと確定';tag.toggleAttribute('data-blocked',!p.candidates.length);
+ for(const [group,color] of [[p.candidates,0x43ed83],[p.blocked,0xff6153],[p.unaffordable,0xf1b849]])for(const v of group){const c=cells.get(v.k),h=v.stack&&c?buildingHeight(c)+.17:.13;tileTint(strokeMesh,i++,v.x,v.z,v.stack?0x4199e7:color,h,.84)}
+ updateLayer(strokeMesh,i);const tag=$('road-preview');tag.hidden=false;tag.textContent=(p.newLots||0)+'棟新築'+(p.expanded?' ／ '+p.expanded+'棟に1階増築':'')+' · ¥'+fmt(p.cost)+(p.blocked.length?' · '+p.blocked.length+'マス不可':'')+(p.unaffordable.length?' · '+p.unaffordable.length+'マス資金／上限不足':'')+' · 離すと確定';tag.toggleAttribute('data-blocked',!p.candidates.length);
 }
 function finishBuildRange(st){
  const type=st.building,p=buildRangePlan(type,st.first,st.last);if(!p.candidates.length){if(st.first&&st.last&&st.first.x===st.last.x&&st.first.z===st.last.z&&cells.has(key(st.first.x,st.first.z))){inspected=key(st.first.x,st.first.z);ui();return}notify('建設できるマスがありません');return}
  const price=type==='station'?STATION_PRICE:D[type][1],now=performance.now();
  S.money-=p.cost;
- for(const [i,v] of p.candidates.entries()){if(type==='station'){railStations.set(v.k,[v.x,v.z]);S.xp+=90;railDirty=true}else{cells.set(v.k,{x:v.x,z:v.z,t:type,l:1,paid:price});completeZoneOrder(v.k);recordBuild(v.k,price,now)}if(i<8)burst(v.x,v.z,12)}
- inspected=null;beep();changed();notify((type==='station'?'駅':D[type][0])+' '+p.candidates.length+'棟完成！ ¥'+fmt(p.cost)+(p.blocked.length||p.unaffordable.length?' · '+(p.blocked.length+p.unaffordable.length)+'マス除外':''));
+ for(const [i,v] of p.candidates.entries()){if(type==='station'){railStations.set(v.k,[v.x,v.z]);S.xp+=90;railDirty=true}else{if(v.stack){const c=cells.get(v.k);c.paid=(c.paid??(PREVIOUS_PRICE[c.t]??price)*c.l)+price;c.l++}else{cells.set(v.k,{x:v.x,z:v.z,t:type,l:1,paid:price});completeZoneOrder(v.k)}recordBuild(v.k,price,now)}if(i<8)burst(v.x,v.z,12)}
+ inspected=null;beep();changed();notify((type==='station'?'駅':D[type][0])+' '+(p.newLots||0)+'棟新築・'+(p.expanded||0)+'棟増築！ ¥'+fmt(p.cost)+(p.blocked.length||p.unaffordable.length?' · '+(p.blocked.length+p.unaffordable.length)+'マス除外':''));
 }
 function strokeCells(e,immediate=false){
  if(stroke.grid){gridStroke(e);return}
@@ -1646,7 +1653,7 @@ function zoneMismatch(k,t){const zone=zones.get(k)?.[2];return !!zone&&t!=='road
 function preview(e){
  if(stroke||gesture||e.pointerType==='touch'){ghost.visible=false;return}
  const p=point(e);if(!p||(!D[selected]&&selected!=='station')||!validLot(p.x,p.z)){ghost.visible=false;return}
- ghost.visible=true;ghost.position.set(p.x,.065,p.z);ghost.material.color.set(selected==='station'?(stationAllowed(p.x,p.z)?0x55ff99:0xff6555):(cells.has(key(p.x,p.z))||roadOccupies(p.x,p.z)||railOccupies(p.x,p.z)||S.money<D[selected][1]||zoneMismatch(key(p.x,p.z),selected)?0xff6555:0x55ff99));
+ const c=cells.get(key(p.x,p.z)),stack=canAddFloor(c,selected);ghost.visible=true;ghost.position.set(p.x,stack?buildingHeight(c)+.17:.065,p.z);ghost.material.color.set(selected==='station'?(stationAllowed(p.x,p.z)?0x55ff99:0xff6555):((c&&!stack)||roadOccupies(p.x,p.z)||railOccupies(p.x,p.z)||S.money<D[selected][1]||zoneMismatch(key(p.x,p.z),selected)||!terrainBuildable(p.x,p.z)?0xff6555:stack?0x4199e7:0x55ff99));
 }
 canvas.addEventListener('pointerdown',e=>{
  if(e.button<0||e.button>2)return;
