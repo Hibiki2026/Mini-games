@@ -25,27 +25,61 @@ function japaneseNote(value) {
     !/^(?:add|fix|update|adjust|improve|remove|change|enable|restore|prevent|make|refresh|register|support|build|refactor|feat|chore)\b/i.test(text) &&
     !/(?:[A-Za-z]{2,}[ \t]+){2,}[A-Za-z]{2,}/.test(text);
 }
-function localizedFallback(sha) {
-  let paths = [];
-  try { paths = git('diff','--name-only','-z',sha+'^1',sha).split('\0'); } catch {}
-  const keys = new Set(paths.flatMap(path => {
-    const parts = path.split('/');
-    return parts[0]==='games' ? [parts[1]] :
-      /^(?:assets\/(?:arcade-covers|thumbnails)\/)/.test(path) ? [parts[2].replace(/\.[^.]+$/,'')] : [];
-  }));
-  const labels = [...keys].map(key => names.get(key)).filter(Boolean);
-  const area = labels.length && labels.length<=3 ? labels.join('・') : (mini ? 'ミニゲーム集' : '工場ゲーム集');
-  const onlyArt = paths.length>0 && paths.every(path=>/^(?:assets\/(?:arcade-covers|thumbnails)\/)/.test(path));
-  return area+(onlyArt ? '：サムネイルを更新。' : '：軽微な修正。');
+// Board games use a shared implementation. Only a game-specific note can
+// identify a single board game; a general board-games change stands alone.
+const boardNames = new Map([['shogi','将棋'],['othello','オセロ'],['chess','チェス']]);
+function fileGame(path) {
+  const [, dir] = /^games\/([^/]+)\//.exec(path) || [];
+  if (dir) return dir;
+  const [, art] = /^assets\/(?:arcade-covers|thumbnails)\/([^/]+)\.[^/.]+$/.exec(path) || [];
+  return art || null;
 }
-const rows = git('log','--first-parent','--full-history','-n','40','--format=%H%x09%cI%x09%s%x09%(trailers:key=Update-Note-Ja,valueonly,separator=%20)','HEAD','--',...paths);
-const history = rows.trim().split('\n').filter(Boolean).map(line=>{
-  const [sha, date, subject = '', ...trailers] = line.split('\t');
-  const original = subject.trim();
-  const custom = trailers.join(' ').trim();
-  let detail = notes[sha] || notes[sha.slice(0,7)] || [custom, original].find(japaneseNote) || localizedFallback(sha);
-  if (original === 'ゲーム集にアップデート履歴を追加') detail = 'ホームに「アップデート履歴」を追加。バージョン・更新日時・改善内容が見られるようになった。';
-  return {sha,date,detail:detail.slice(0,380)};
-}).filter(row=>row.detail);
+function namedGame(detail) {
+  const match = /^([^：:]{1,30})[：:]/u.exec(detail);
+  if (!match) return null;
+  for (const [id, name] of [...names, ...boardNames]) {
+    if (id !== 'board-games' && (match[1].trim() === name || match[1].trim() === id)) return id;
+  }
+  if (match[1].trim() === 'Quarry Rush') return 'quarry-rush';
+  return null;
+}
+function gameFor(changes, detail) {
+  const ids = new Set(changes.map(fileGame).filter(Boolean));
+  const named = namedGame(detail);
+  if (ids.size > 1) {
+    // The game itself and its card art can use different folder names.
+    if (named && boardNames.has(named) && ids.size === 2 && ids.has(named) && ids.has('board-games') &&
+        changes.every(path => fileGame(path) === named || fileGame(path) === 'board-games')) return named;
+    return null;
+  }
+  if (ids.size === 1) {
+    const [id] = ids;
+    if (id === 'board-games') return named && boardNames.has(named) ? named : null;
+    if (!(names.has(id) || boardNames.has(id)) || (named && named !== id)) return null;
+    // Shared code, workflow changes and other games break otherwise-adjacent runs.
+    if (changes.some(path => !fileGame(path) && !/^(?:README\.md)$/i.test(path))) {
+      if (!(named === id && changes.every(path => fileGame(path) || /^(?:app\.js|index\.html|README\.md)$/.test(path)))) return null;
+    }
+    return id;
+  }
+  return null;
+}
+function localizedFallback(changes, game) {
+  const art = changes.length > 0 && changes.every(path => /^assets\/(?:arcade-covers|thumbnails)\//.test(path));
+  const area = names.get(game) || boardNames.get(game) || (mini ? 'ミニゲーム集' : '工場ゲーム集');
+  return area+(art ? '：サムネイルを更新。' : '：軽微な修正。');
+}
+const records = git('log','--first-parent','--full-history','--full-diff','--diff-merges=first-parent',
+  '--no-renames','--name-only','-z','--format=%x1e%H%x00%cI%x00%s%x00%(trailers:key=Update-Note-Ja,valueonly,separator=%20)%x00',
+  'HEAD','--',...paths);
+const history = records.split('\x1e').filter(record=>record.trim()).map(record=>{
+  const [sha, date, original='', custom='', ...rawChanges] = record.split('\0');
+  const changes = rawChanges.map(s=>s.replace(/^\n+/, '')).filter(Boolean);
+  let detail = notes[sha] || notes[sha.slice(0,7)] || [custom, original].map(s=>s.trim()).find(japaneseNote) || '';
+  if (original === 'ゲーム集にアップデート履歴を追加') detail = 'ホームに「アップデート履歴」を追加。バージョンと更新日時が見られるようになった。';
+  const game = gameFor(changes, detail);
+  if (!detail) detail = localizedFallback(changes,game);
+  return {sha,date,detail:detail.slice(0,380),game,gameName: game ? names.get(game) || boardNames.get(game) : null};
+}).filter(row=>/^[0-9a-f]{40}$/.test(row.sha) && row.detail);
 if (!history.length) throw Error('No updates found');
-fs.writeFileSync(output, JSON.stringify({site,language:'ja',format:2,history},null,2)+'\n');
+fs.writeFileSync(output, JSON.stringify({site,language:'ja',format:3,history},null,2)+'\n');
