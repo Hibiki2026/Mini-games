@@ -1,25 +1,31 @@
 {
   "site": "mini",
+  "language": "ja",
   "history": [
+    {
+      "sha": "a21a04b405729c22dba78a398e2ea24b50a16ace",
+      "date": "2026-12-10T19:09:58+09:00",
+      "detail": "ミニゲーム集：アップデート履歴を日本語に統一"
+    },
     {
       "sha": "1111e55466fceaf3bebce250ccf3d19c1f0b78fe",
       "date": "2026-12-10T19:07:19+09:00",
-      "detail": "Refresh lobby version and game count"
+      "detail": "ミニゲーム集：ホームのゲーム本数を更新。"
     },
     {
       "sha": "eaebbdc90d44eb67189fc6cc9539ba78ac63af9a",
       "date": "2026-12-10T19:07:16+09:00",
-      "detail": "Add table tennis cover"
+      "detail": "卓球：ゲーム一覧用のサムネイルを追加。"
     },
     {
       "sha": "1fd1a54370eb7c43dda055642976807a5f8ccd6f",
       "date": "2026-12-10T19:07:14+09:00",
-      "detail": "Register table tennis in arcade lobby"
+      "detail": "卓球：ミニゲーム集の一覧から遊べるように。"
     },
     {
       "sha": "2cda6286ebd9d16cfb309fde3119cfef603f19dd",
       "date": "2026-12-10T19:07:00+09:00",
-      "detail": "Add standalone 3D table tennis game"
+      "detail": "3D卓球を追加。スワイプで打ち返し、対戦や練習ができる。"
     },
     {
       "sha": "72762ce275ba208f5802b485f8634defac6cb1b4",
@@ -49,7 +55,7 @@
     {
       "sha": "9f0c377eed29943f27bb72f6b925c3788e0225e1",
       "date": "2026-12-10T18:28:25+09:00",
-      "detail": "Automatically retry missed shots and simulate gravity-driven falls"
+      "detail": "ギリ止めスライド：失敗したら自動で投げ直し。コースから落ちる動きも、重力に沿って落ちるように変更。"
     },
     {
       "sha": "78b6fd51cb4e9318b6cf3e5e8a62aecf02adda8f",
@@ -59,32 +65,32 @@
     {
       "sha": "868c5e6af343a70f307f9f5bac78670fa40e77f2",
       "date": "2026-12-10T18:26:12+09:00",
-      "detail": "Add 48 arcade challenge stages, edge stops, dominoes, bank shots, obstacles and jumps"
+      "detail": "ギリ止めスライド：崖っぷち、ドミノ、壁バウンド、障害物、ジャンプなど、遊び方の違う全48面に拡張。"
     },
     {
       "sha": "3cf742f4cdb2319377975a3e246446ab37bbc3e6",
       "date": "2026-12-10T18:21:30+09:00",
-      "detail": "Real 3D slide game with 24 levels and aiming guide"
+      "detail": "ギリ止めスライド：盤面を3Dに変更。24面と、投げる向きのガイドを追加。"
     },
     {
       "sha": "f48483927cad1447ac93bca1b5042e59c3355cdf",
       "date": "2026-12-10T18:13:02+09:00",
-      "detail": "Add Giri Slide cover"
+      "detail": "ギリ止めスライド：ゲーム一覧用のサムネイルを追加。"
     },
     {
       "sha": "ca2f6132a52a29a3d6866666dfa41b256817926f",
       "date": "2026-12-10T18:12:59+09:00",
-      "detail": "Refresh arcade catalog for Giri Slide"
+      "detail": "ギリ止めスライド追加に合わせて、ミニゲーム集の一覧を更新。"
     },
     {
       "sha": "437e9ce6d3118cecf41677b3e696f99ac58beceb",
       "date": "2026-12-10T18:12:56+09:00",
-      "detail": "Register Giri Slide without intro delay"
+      "detail": "ギリ止めスライド：一覧から開いたとき、起動演出を待たずに遊べるように。"
     },
     {
       "sha": "009b9aaef68cebc514dd1264bc348e154fafab11",
       "date": "2026-12-10T18:09:20+09:00",
-      "detail": "Add Giri Slide deterministic flick game"
+      "detail": "氷や木の上を滑らせ、色付きのわっかを狙う「ギリ止めスライド」を追加。"
     },
     {
       "sha": "d467185e011ae90d90445da3bbf77d1eb747fa2b",
@@ -195,11 +201,6 @@
       "sha": "d69984ea232a57bd176d36b5dcbb28df98166659",
       "date": "2026-12-09T09:28:05+09:00",
       "detail": "2048：スコアの伸びが鈍いだけで、まだ遊べる盤面に対して巻き戻さないように。"
-    },
-    {
-      "sha": "ef685a5c2bcc9e81b568eff373a21a750a6fbdea",
-      "date": "2026-12-09T09:24:23+09:00",
-      "detail": "2048：速さを重視した「爆速」AIモードを追加。"
     }
   ]
 }
