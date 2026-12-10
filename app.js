@@ -1,6 +1,6 @@
 'use strict';
 const games=[
-{id:'quarry-rush',name:'クォーリー・ラッシュ',category:'action',color:'#ef9c4e55',src:'games/quarry-rush/index.html?v=items8',description:'ぶつかると車が凹む3Dレース。10コースで最大12台のCPUに挑戦。アイテムレースも遊べる。'},
+{id:'quarry-rush',name:'クォーリー・ラッシュ',category:'action',color:'#ef9c4e55',src:'games/quarry-rush/index.html?v=results9',description:'ぶつかると車が凹む3Dレース。10コースで最大12台のCPUに挑戦。アイテムレースも遊べる。'},
 {id:'crane-game',src:'games/crane-game/index.html?v=r20',name:'クレーンハブ',category:'action',color:'#e9538655',thumbnail:'assets/thumbnails/crane-game.svg',description:'通常・橋渡し・スイートランドの3種類で景品を集めよう。'},
 {id:'shogi',name:'将棋',category:'puzzle',color:'#ad803e55',src:'games/board-games/index.html?game=shogi',description:'木の駒を動かし、持ち駒を使ってCPUの王を詰ませよう。'},
 {id:'othello',name:'オセロ',category:'puzzle',color:'#23835b55',src:'games/board-games/index.html?game=othello',description:'黒と白の石を挟んで裏返す。CPUとの読み合いに挑戦。'},
