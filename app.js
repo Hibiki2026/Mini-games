@@ -1,6 +1,7 @@
 'use strict';
 // 新作はカード定義に addedAt（公開日時・タイムゾーン付き）を入れると7日間「新しいゲーム」に出る。
 const games=[
+{id:'pin-bowling',addedAt:'2026-12-11T00:25:00+09:00',name:'ピンで決めろ！ボウリング',category:'sports',color:'#41c4ec55',src:'games/pin-bowling/index.html?v=1',description:'指で投げる3Dボウリング。10フレーム・残りピン12配置・自由練習。'},
 {id:'homerun-sign',addedAt:'2026-12-10T23:48:00+09:00',name:'3D野球',category:'sports',color:'#e6b94d55',thumbnail:'assets/thumbnails/homerun-sign.svg?v=match-only2',description:'投球も打撃も自分で操作！ 1・3・9イニングでCPUと野球対戦。'},
 {id:'tricky-free-kick',addedAt:'2026-12-10T23:47:52+09:00',name:'裏をかくフリーキック',category:'sports',color:'#38b98155',thumbnail:'assets/thumbnails/tricky-free-kick.svg',description:'壁とキーパーの裏をかき、カーブや低い弾道でゴールを狙う3Dフリーキック。'},
 {id:'block-nuki-volley',addedAt:'2026-12-10T22:53:08+09:00',src:'games/block-nuki-volley/index.html?v=gal-v1',coverRevision:'?v=gal1',name:'ブロック抜きバレー',category:'sports',color:'#f4ae6355',thumbnail:'assets/arcade-covers/block-nuki-volley-gal.svg',description:'ギャルVS清楚！ 強打とフェイントで相手ブロックの隙を抜く。'},
