@@ -2,6 +2,11 @@
   "site": "mini",
   "history": [
     {
+      "sha": "009b9aaef68cebc514dd1264bc348e154fafab11",
+      "date": "2026-12-10T18:09:20+09:00",
+      "detail": "Add Giri Slide deterministic flick game"
+    },
+    {
       "sha": "d467185e011ae90d90445da3bbf77d1eb747fa2b",
       "date": "2026-12-10T18:07:17+09:00",
       "detail": "クォーリー・ラッシュ：47都道府県のフリー走行と自作コースを追加"
@@ -195,11 +200,6 @@
       "sha": "3c46adf5e319094ec335381eb39e688cf1a5b0e2",
       "date": "2026-12-07T23:28:49+09:00",
       "detail": "Add dedicated large task guidance and free destination auto-walk service"
-    },
-    {
-      "sha": "5200ddfad0591bc207b9d8552df96aa8c8364233",
-      "date": "2026-12-07T23:23:22+09:00",
-      "detail": "Require two-finger support, use gravity-only bridge chute, and fill Sweet Land"
     }
   ]
 }
