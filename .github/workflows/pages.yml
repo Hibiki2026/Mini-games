@@ -28,6 +28,53 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mini-update-history
+          path: update-history.json
+          if-no-files-found: error
+          retention-days: 1
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+  publish-history:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mini-update-history
+          path: feed
+      - name: Publish the public update feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$PWD/feed/update-history.json"
+          branch=update-history-public
+          work=$(mktemp -d)
+          cd "$work"
+          git init -q -b "$branch"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          if git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null; then
+            git fetch -q --depth=1 origin "refs/heads/$branch"
+            git checkout -q --detach FETCH_HEAD
+          else
+            [ "$?" -eq 2 ]
+          fi
+          cp "$src" update-history.json
+          git add update-history.json
+          if ! git diff --cached --quiet; then
+            git commit -q -m "Publish mini-game update history for $GITHUB_SHA"
+            git push origin "HEAD:refs/heads/$branch"
+          fi

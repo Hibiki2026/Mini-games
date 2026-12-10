@@ -52,8 +52,7 @@
     if (loading || Date.now() - lastGood < 60_000) return;
     loading = true;
     if (!list.children.length) status.textContent = '履歴を読み込み中…';
-    const isMainRender = site === 'mini' && location.hostname === 'mini-games-jhpr.onrender.com';
-    const live = isMainRender ? 'https://hibiki2026.github.io/Mini-games/update-history.json' : './update-history.json';
+    const live = site === 'mini' ? 'https://raw.githubusercontent.com/Hibiki2026/Mini-games/update-history-public/update-history.json' : './update-history.json';
     try {
       render(await load(live));
       status.textContent = '';
