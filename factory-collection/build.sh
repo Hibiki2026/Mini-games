@@ -48,4 +48,10 @@ cp "$target/THREE-LICENSE.txt" "$dist/games/miniature-city/THREE-LICENSE.txt"
 
 # Publish a history snapshot from this exact Workshop checkout.
 cp factory-collection/{updates.js,updates.css,update-history-backup.json} "$dist/"
+if [[ $(git rev-parse --is-shallow-repository) == true ]]; then
+  revision=$(git rev-parse HEAD)
+  if ! git fetch --quiet --deepen=120 --filter=blob:none https://github.com/Hibiki2026/Mini-games.git "$revision"; then
+    echo "Could not deepen the Workshop history; keeping the checked-out revision." >&2
+  fi
+fi
 node scripts/update-history/generate.cjs workshop "$dist/update-history.json"
