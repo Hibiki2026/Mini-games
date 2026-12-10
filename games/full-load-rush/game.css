@@ -37,3 +37,4 @@ button:focus-visible{outline:2px solid #fff;outline-offset:1px}
 @media(max-height:480px){.hud{top:7px}.identity{padding:6px 9px}.identity i{height:26px}.lanes{top:63px}.controls{bottom:5px}.dock{padding:3px}button{min-height:42px}}
 @media(prefers-reduced-motion:reduce){@keyframes pop{0%,85%{opacity:1}100%{opacity:0}}}
 [hidden]{display:none!important}
+@media(max-width:370px){.dock{max-width:100%;flex-wrap:wrap;justify-content:center}.dock button{font-size:11px;padding-inline:5px}.mode{gap:1px}#sound{min-width:32px}}
