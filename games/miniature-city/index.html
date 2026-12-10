@@ -530,7 +530,7 @@ function rebuildTraffic(){
   const c=legacy[Math.floor(i*legacy.length/n)];
   addTrafficCar({m:new T.Object3D(),parts:carVisual(i),c,next:null,t:.22+i*.37% .55,car:true});
  }
- for(let k=0,n=Math.min(24,Math.max(1,Math.ceil(paved.length/8)-Math.floor(trips.length/3)));k<n;k++){
+ for(let k=0,n=paved.length?Math.min(24,Math.max(1,Math.ceil(paved.length/8)-Math.floor(trips.length/3))):0;k<n;k++){
   const i=paved[Math.floor(k*paved.length/n)];addTrafficCar({m:new T.Object3D(),parts:carVisual(k+legacy.length),free:true,i,forward:k%2===0,t:k*.31%1});
  }
  let j=0;
