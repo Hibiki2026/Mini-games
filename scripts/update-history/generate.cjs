@@ -14,6 +14,7 @@ const git = (...args) => execFileSync('git', args, {encoding:'utf8', maxBuffer: 
 const names = new Map(Object.entries({
   '2048':'2048','giri-slide':'ギリ止めスライド','quarry-rush':'クォーリー・ラッシュ',
   'block-nuki-volley':'ブロック抜きバレー',
+  'tricky-free-kick':'裏をかくフリーキック','homerun-sign':'当てろ！ホームラン看板',
   'table-tennis':'卓球','crane-game':'クレーンハブ','board-games':'将棋・オセロ・チェス',
   'collapse-tower':'崩壊寸前タワー','sway-fruit':'横揺れフルーツ','block-blast':'ブロックブラスト',
   'tetris':'テトリス','suika':'スイカゲーム','garden-gnome':'ガーデンノーム','pacman':'パックマン',
@@ -33,7 +34,7 @@ function fileGame(path) {
   const [, dir] = /^games\/([^/]+)\//.exec(path) || [];
   if (dir) return dir;
   const [, art] = /^assets\/(?:arcade-covers|thumbnails)\/([^/]+)\.[^/.]+$/.exec(path) || [];
-  return art || null;
+  return art === 'block-nuki-volley-gal' ? 'block-nuki-volley' : art || null;
 }
 function namedGame(detail) {
   const match = /^([^：:]{1,30})[：:]/u.exec(detail);
