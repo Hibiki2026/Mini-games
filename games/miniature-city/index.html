@@ -69,7 +69,8 @@ footer{padding:4px 7px max(4px,env(safe-area-inset-bottom));min-height:0;display
 #app input:not([type="range"]),#app textarea{-webkit-user-select:text;user-select:text}
 #view,#view canvas{touch-action:none;-webkit-touch-callout:none;user-select:none}
 #undo-edit{flex:none;font-weight:700;white-space:nowrap}#undo-edit:not(:disabled){color:#235e48;background:#e4f4e8;border-color:#9fc4aa}#undo-edit:disabled{opacity:.44;cursor:default}
-</style></head><body><div id="app"><header><div id="city-top"><div id="city-heading"><h1>🌱 ミニチュアシティ</h1><button id="reset" type="button">↺ 街をリセット</button></div><div id="city-actions"><button id="undo-edit" type="button" disabled title="最後の建設・撤去などを元に戻す (Ctrl/⌘+Z)">↶ 一手戻る</button><button id="traffic-toggle" type="button">🚦 渋滞</button><button id="mobility-toggle" type="button">🚍 交通・経営</button><div id="city-speed" aria-label="時間の速さ"><button data-speed="0" type="button">Ⅱ</button><button data-speed="1" type="button" class="active">×1</button><button data-speed="2" type="button">×2</button><button data-speed="4" type="button">×4</button></div></div></div><div id="city-stats" aria-label="都市の状態"><div class="stat"><small>所持金</small><b id="money">—</b></div><div class="stat"><small>人口</small><b id="pop">—</b></div><div class="stat"><small>幸福度</small><b id="happy">—</b></div><div class="stat"><small>電力</small><b id="power">—</b></div><div class="stat"><small>環境</small><b id="env">—</b></div><div class="stat"><small>毎分収入</small><b id="income">—</b></div><div class="stat"><small>時間・天気</small><b id="clock">—</b></div><div class="stat"><small>交通の流れ</small><b id="traffic-flow">100%</b></div><div class="stat"><small>鉄道利用者・累計</small><b id="rail-riders">0</b></div><div class="stat"><small>運賃収入・累計</small><b id="rail-revenue">¥0</b></div></div></header><main id="view"><div id="goal"><b id="level">Lv.1</b><progress id="xp" max="100" value="0"></progress><div id="city-demand" aria-label="街の建設需要"><label>住宅 <span id="d-res"></span><progress class="res" id="p-res" max="100"></progress></label><label>商業 <span id="d-com"></span><progress class="com" id="p-com" max="100"></progress></label><label>産業 <span id="d-ind"></span><progress class="ind" id="p-ind" max="100"></progress></label></div><div id="mission" aria-live="polite"></div><button id="mission-jump" type="button" hidden></button><span id="mission-context" hidden></span><div id="mission-reward" role="status" hidden></div></div><div id="mission-pin" aria-hidden="true" hidden><span class="civic-pin-ring"></span><span class="civic-pin-flag"><span id="mission-pin-label">ここに建てる</span><svg viewBox="0 0 34 34" width="34" height="34" focusable="false"><path d="M17 30 4 17h8V5h10v12h8Z" fill="currentColor" stroke="#fff" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div id="camera"><button type="button" id="rotate-left" aria-label="視点を左に回す" title="左回転">⟲</button><button type="button" id="rotate-right" aria-label="視点を右に回す" title="右回転">⟳</button><button class="orbit-mode" type="button" id="orbit" aria-label="ドラッグで視点回転" aria-pressed="false" title="回転モードに切り替え">ドラッグ回転</button><button id="zin" aria-label="拡大">＋</button><button id="zout" aria-label="縮小">−</button><button id="home" aria-label="視点を戻す">⌂</button><button id="sound" aria-label="音切替">♫</button></div><aside id="mobility-panel" hidden><div class="mob-head"><strong>交通・都市経営</strong><button id="mobility-close" type="button">閉じる</button></div><div class="mob-summary" id="mobility-summary"></div><div class="mob-settings"><label>税収設定 <select id="city-tax"><option value="70">低 70%</option><option value="100">標準</option><option value="130">高 130%</option></select></label><label>運賃 <select id="city-fare"><option value="50">低 50%</option><option value="100">標準</option><option value="150">高 150%</option></select></label></div><div class="mob-settings"><label>新しい街の地形 <select id="map-type"><option value="flat">平原</option><option value="river">川のある街</option><option value="coast">海岸都市</option><option value="mountain">山岳都市</option></select></label><button id="map-create" type="button">新規作成</button></div><div class="mob-actions"><button id="new-bus-line" type="button">＋バス路線</button><button id="new-rail-line" type="button">＋鉄道路線</button></div><div id="mobility-lines"></div><div id="mobility-edit" hidden><strong id="mobility-draft"></strong><p>地図上で停留所／駅を走行順にタップ</p><div class="mob-actions"><button id="line-undo" type="button">1つ戻す</button><button id="line-save" type="button">路線確定</button><button id="line-cancel" type="button">中止</button></div></div></aside><div id="cross-markers" aria-label="交差地点"></div><div id="road-preview" aria-live="off" hidden></div><div id="notice" role="status"></div><div id="fatal" hidden></div></main><footer><div id="fixed-tools" aria-label="街の操作"></div><div id="tools" aria-label="建物を買う"></div><div id="cross-controls" hidden><div id="cross-road-buttons" class="cross-options" hidden><span>道路同士</span><button type="button" id="road-join" title="道路の交差点を自動接続">＋ 自動接続</button><button type="button" id="road-bridge" title="新しい道路を坂で持ち上げ、下の道路とは接続しない">↗ 立体交差</button><button type="button" id="road-avoid" title="途中での交差は禁止。始点・終点で既存道路に接続できます">× 交差禁止</button></div><div id="cross-rail-buttons" class="cross-options"><span>道路と線路</span><button type="button" id="rail-gate" title="踏切を作り、列車通過中は道路車両が停止します">🚧 踏切・停止</button><button type="button" id="rail-bridge" title="鉄道を高架にして道路車両が止まらず通行できます">↗ 高架・通過</button><button type="button" id="rail-avoid" title="道路と線路が重なる建設は禁止">× 交差禁止</button></div><div id="cross-edit-actions" hidden><span id="cross-edit-status">地図の踏切・高架ラベルを選択</span><button id="cross-apply" type="button" disabled>変更確定</button></div></div><div id="details"><label id="station-options" hidden>駅の規模<select id="station-size" aria-label="駅の規模"><option value="small">小駅 1×1 · ¥1,800</option><option value="medium">中型駅 3×3 · ¥6,000</option><option value="large">大型駅 5×5 · ¥18,000</option></select></label><label id="erase-options" hidden>撤去対象<select id="erase-target"><option value="auto">自動判定</option><option value="building">建物のみ</option><option value="street">地上道路のみ</option><option value="highway">高速・高架道路のみ</option><option value="rail">線路・駅のみ</option><option value="all">すべて</option></select></label><label id="road-options" hidden>道路の種類<select id="road-type" aria-label="道路の種類"><option value="local">普通の道路</option><option value="branch">分岐・交差点（自動接続）</option><option value="highway">高速道路</option></select></label><label id="road-shape-options" hidden>引き方<select id="road-shape" aria-label="道路の引き方"><option value="trace" selected>なぞったマスに敷く</option><option value="grid">直線・横優先</option><option value="vertical">直線・縦優先</option></select></label><label id="rail-cross-options" hidden>道路×線路<select id="rail-cross-mode" aria-label="道路と線路の交差"><option value="gate">踏切（自動遮断機）</option><option value="bridge">立体交差（鉄道高架）</option><option value="avoid">交差を避ける</option></select></label><label id="road-cross-options" hidden>道路×道路<select id="road-cross-mode" aria-label="道路同士の交差"><option value="join">交差点で接続</option><option value="bridge">立体交差</option><option value="avoid">交差を避ける</option></select></label><label id="zone-options" hidden>区画の種類<select id="zone-type" aria-label="区画の種類"><option value="res">🟢 住宅</option><option value="com">🔵 商業</option><option value="ind">🟠 産業</option><option value="civ">🟣 公共</option><option value="erase">区画を解除</option></select></label><label id="zone-plan" hidden>建物<select id="zone-build" aria-label="区画に建てる建物"></select></label><button id="queue-toggle" type="button" hidden></button><button id="upgrade" disabled>強化</button><button id="saveBtn">保存</button><span id="save"></span></div><div id="build-help"><span id="info">タップで建設・ドラッグで移動・ピンチで拡大縮小</span></div></footer></div>
+#erase-options{flex-wrap:wrap;max-width:100%}#erase-method,#erase-target{min-width:0;max-width:145px;font-size:12px}
+</style></head><body><div id="app"><header><div id="city-top"><div id="city-heading"><h1>🌱 ミニチュアシティ</h1><button id="reset" type="button">↺ 街をリセット</button></div><div id="city-actions"><button id="undo-edit" type="button" disabled title="最後の建設・撤去などを元に戻す (Ctrl/⌘+Z)">↶ 一手戻る</button><button id="traffic-toggle" type="button">🚦 渋滞</button><button id="mobility-toggle" type="button">🚍 交通・経営</button><div id="city-speed" aria-label="時間の速さ"><button data-speed="0" type="button">Ⅱ</button><button data-speed="1" type="button" class="active">×1</button><button data-speed="2" type="button">×2</button><button data-speed="4" type="button">×4</button></div></div></div><div id="city-stats" aria-label="都市の状態"><div class="stat"><small>所持金</small><b id="money">—</b></div><div class="stat"><small>人口</small><b id="pop">—</b></div><div class="stat"><small>幸福度</small><b id="happy">—</b></div><div class="stat"><small>電力</small><b id="power">—</b></div><div class="stat"><small>環境</small><b id="env">—</b></div><div class="stat"><small>毎分収入</small><b id="income">—</b></div><div class="stat"><small>時間・天気</small><b id="clock">—</b></div><div class="stat"><small>交通の流れ</small><b id="traffic-flow">100%</b></div><div class="stat"><small>鉄道利用者・累計</small><b id="rail-riders">0</b></div><div class="stat"><small>運賃収入・累計</small><b id="rail-revenue">¥0</b></div></div></header><main id="view"><div id="goal"><b id="level">Lv.1</b><progress id="xp" max="100" value="0"></progress><div id="city-demand" aria-label="街の建設需要"><label>住宅 <span id="d-res"></span><progress class="res" id="p-res" max="100"></progress></label><label>商業 <span id="d-com"></span><progress class="com" id="p-com" max="100"></progress></label><label>産業 <span id="d-ind"></span><progress class="ind" id="p-ind" max="100"></progress></label></div><div id="mission" aria-live="polite"></div><button id="mission-jump" type="button" hidden></button><span id="mission-context" hidden></span><div id="mission-reward" role="status" hidden></div></div><div id="mission-pin" aria-hidden="true" hidden><span class="civic-pin-ring"></span><span class="civic-pin-flag"><span id="mission-pin-label">ここに建てる</span><svg viewBox="0 0 34 34" width="34" height="34" focusable="false"><path d="M17 30 4 17h8V5h10v12h8Z" fill="currentColor" stroke="#fff" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div id="camera"><button type="button" id="rotate-left" aria-label="視点を左に回す" title="左回転">⟲</button><button type="button" id="rotate-right" aria-label="視点を右に回す" title="右回転">⟳</button><button class="orbit-mode" type="button" id="orbit" aria-label="ドラッグで視点回転" aria-pressed="false" title="回転モードに切り替え">ドラッグ回転</button><button id="zin" aria-label="拡大">＋</button><button id="zout" aria-label="縮小">−</button><button id="home" aria-label="視点を戻す">⌂</button><button id="sound" aria-label="音切替">♫</button></div><aside id="mobility-panel" hidden><div class="mob-head"><strong>交通・都市経営</strong><button id="mobility-close" type="button">閉じる</button></div><div class="mob-summary" id="mobility-summary"></div><div class="mob-settings"><label>税収設定 <select id="city-tax"><option value="70">低 70%</option><option value="100">標準</option><option value="130">高 130%</option></select></label><label>運賃 <select id="city-fare"><option value="50">低 50%</option><option value="100">標準</option><option value="150">高 150%</option></select></label></div><div class="mob-settings"><label>新しい街の地形 <select id="map-type"><option value="flat">平原</option><option value="river">川のある街</option><option value="coast">海岸都市</option><option value="mountain">山岳都市</option></select></label><button id="map-create" type="button">新規作成</button></div><div class="mob-actions"><button id="new-bus-line" type="button">＋バス路線</button><button id="new-rail-line" type="button">＋鉄道路線</button></div><div id="mobility-lines"></div><div id="mobility-edit" hidden><strong id="mobility-draft"></strong><p>地図上で停留所／駅を走行順にタップ</p><div class="mob-actions"><button id="line-undo" type="button">1つ戻す</button><button id="line-save" type="button">路線確定</button><button id="line-cancel" type="button">中止</button></div></div></aside><div id="cross-markers" aria-label="交差地点"></div><div id="road-preview" aria-live="off" hidden></div><div id="notice" role="status"></div><div id="fatal" hidden></div></main><footer><div id="fixed-tools" aria-label="街の操作"></div><div id="tools" aria-label="建物を買う"></div><div id="cross-controls" hidden><div id="cross-road-buttons" class="cross-options" hidden><span>道路同士</span><button type="button" id="road-join" title="道路の交差点を自動接続">＋ 自動接続</button><button type="button" id="road-bridge" title="新しい道路を坂で持ち上げ、下の道路とは接続しない">↗ 立体交差</button><button type="button" id="road-avoid" title="途中での交差は禁止。始点・終点で既存道路に接続できます">× 交差禁止</button></div><div id="cross-rail-buttons" class="cross-options"><span>道路と線路</span><button type="button" id="rail-gate" title="踏切を作り、列車通過中は道路車両が停止します">🚧 踏切・停止</button><button type="button" id="rail-bridge" title="鉄道を高架にして道路車両が止まらず通行できます">↗ 高架・通過</button><button type="button" id="rail-avoid" title="道路と線路が重なる建設は禁止">× 交差禁止</button></div><div id="cross-edit-actions" hidden><span id="cross-edit-status">地図の踏切・高架ラベルを選択</span><button id="cross-apply" type="button" disabled>変更確定</button></div></div><div id="details"><label id="station-options" hidden>駅の規模<select id="station-size" aria-label="駅の規模"><option value="small">小駅 1×1 · ¥1,800</option><option value="medium">中型駅 3×3 · ¥6,000</option><option value="large">大型駅 5×5 · ¥18,000</option></select></label><label id="erase-options" hidden>撤去方法<select id="erase-method" aria-label="撤去方法"><option value="auto">タップ＋範囲</option><option value="tap">実物タップのみ</option><option value="range">範囲選択のみ</option></select>対象<select id="erase-target"><option value="auto">自動判定</option><option value="building">建物のみ</option><option value="street">地上道路のみ</option><option value="highway">高速・高架道路のみ</option><option value="rail">線路・駅のみ</option><option value="all">すべて</option></select></label><label id="road-options" hidden>道路の種類<select id="road-type" aria-label="道路の種類"><option value="local">普通の道路</option><option value="branch">分岐・交差点（自動接続）</option><option value="highway">高速道路</option></select></label><label id="road-shape-options" hidden>引き方<select id="road-shape" aria-label="道路の引き方"><option value="trace" selected>なぞったマスに敷く</option><option value="grid">直線・横優先</option><option value="vertical">直線・縦優先</option></select></label><label id="rail-cross-options" hidden>道路×線路<select id="rail-cross-mode" aria-label="道路と線路の交差"><option value="gate">踏切（自動遮断機）</option><option value="bridge">立体交差（鉄道高架）</option><option value="avoid">交差を避ける</option></select></label><label id="road-cross-options" hidden>道路×道路<select id="road-cross-mode" aria-label="道路同士の交差"><option value="join">交差点で接続</option><option value="bridge">立体交差</option><option value="avoid">交差を避ける</option></select></label><label id="zone-options" hidden>区画の種類<select id="zone-type" aria-label="区画の種類"><option value="res">🟢 住宅</option><option value="com">🔵 商業</option><option value="ind">🟠 産業</option><option value="civ">🟣 公共</option><option value="erase">区画を解除</option></select></label><label id="zone-plan" hidden>建物<select id="zone-build" aria-label="区画に建てる建物"></select></label><button id="queue-toggle" type="button" hidden></button><button id="upgrade" disabled>強化</button><button id="saveBtn">保存</button><span id="save"></span></div><div id="build-help"><span id="info">タップで建設・ドラッグで移動・ピンチで拡大縮小</span></div></footer></div>
 <script type="module">
 window.addEventListener('error',e=>{const f=document.getElementById('fatal');if(f){f.hidden=false;f.textContent='ゲームの描画エラー：'+(e.message||'再読み込みしてください')}});window.addEventListener('unhandledrejection',e=>{const f=document.getElementById('fatal');if(f){f.hidden=false;f.textContent='読み込みエラー：'+String(e.reason?.message||e.reason)}});
 const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), fmt=n=>Math.floor(n).toLocaleString('ja-JP'), key=(x,z)=>x+','+z;
@@ -302,7 +303,7 @@ function resize(){const v=$('view');renderer.setSize(Math.max(1,v.clientWidth),M
 const buildings=new T.Group(), traffic=new T.Group();scene.add(buildings,traffic);const batches=new Map(), dummy=new T.Object3D(), animations=new Map();let particles=[], movers=[];
 const ghost=new T.Mesh(box,new T.MeshBasicMaterial({color:0x55ff99,transparent:true,opacity:.42,depthWrite:false}));ghost.scale.set(.95,.035,.95);ghost.visible=false;scene.add(ghost);
 function piece(g,c,x,y,z,sx,sy,sz,ry=0,em=false){return {g,c,x,y,z,sx,sy,sz,ry,em}}
-function buildingHeight(c){if(c.t==='tower')return 4.85+(c.l-1)*.54;if(c.t==='office')return 7.0+(c.l-1)*.60;if(c.t==='school')return .76+(c.l-1)*.19;const base=({house:.54,shop:.48,power:.55,factory:.68,flat:1.2,school:.7,hospital:.9,mall:.8,tower:2.3,stadium:.45,office:3,landmark:3.7}[c.t]||.6);return base*(stackLimit(c.t)?c.l:1+(c.l-1)*.28)}
+function buildingHeight(c){if(c.t==='tokyoTower')return 14.25*(1+(c.l-1)*.12);if(c.t==='tower')return 4.85+(c.l-1)*.54;if(c.t==='office')return 7.0+(c.l-1)*.60;if(c.t==='school')return .76+(c.l-1)*.19;const base=({house:.54,shop:.48,power:.55,factory:.68,flat:1.2,school:.7,hospital:.9,mall:.8,tower:2.3,stadium:.45,office:3,landmark:3.7}[c.t]||.6);return base*(stackLimit(c.t)?c.l:1+(c.l-1)*.28)}
 function buildingFront(c,neighbors){
  const faces=[[0,1],[1,0],[0,-1],[-1,0]];
  const roads=[],offset=c.size===2?.5:0,cx=c.x+offset,cz=c.z+offset;
@@ -358,26 +359,25 @@ function cityLandmarkGeometries(){
   g.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
   return g;
  };
- const rings=[[.15,.36],[.66,.286],[1.16,.214],[1.58,.154],[2.03,.113],[2.48,.074],[2.86,.039],[3.20,.023]];
+ const ringBase=[[.15,.42],[.66,.318],[1.16,.225],[1.58,.165],[2.03,.116],[2.48,.078],[2.86,.046],[3.20,.025]],rings=ringBase.map(([y,r],i)=>[i===0?.18:y*4,r]);
  const corners=[[-1,-1],[1,-1],[1,1],[-1,1]];
  function corner(level,i){
   const [y,r]=rings[level], [sx,sz]=corners[i];return [sx*r,y,sz*r];
  }
  for(let level=0;level<rings.length-1;level++){
-  const group=level%2===0?red:white,w=.032-level*.0023;
+  const group=level%2===0?red:white,w=.048-level*.0043,sub=level<4?4:3;
+  const mix=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t);
   for(let i=0;i<4;i++){
    const j=(i+1)%4,a=corner(level,i),b=corner(level+1,i),next=corner(level,j),nextUp=corner(level+1,j);
    bar(group,a,b,w);
-   bar(group,a,next,w*.65);
-   if(level>0||i%2===0)bar(group,a,nextUp,w*.52);
-   if(level<5)bar(group,next,b,w*.52);
+   for(let k=0;k<sub;k++){const t=k/sub,T1=(k+1)/sub,A=mix(a,b,t),B=mix(next,nextUp,t),C=mix(a,b,T1),E=mix(next,nextUp,T1);bar(group,A,B,w*.60);bar(group,A,E,w*.46);bar(group,B,C,w*.46)}
   }
  }
  for(const y of [1.29,2.50]){
-  const d=y<2?.38:.22;
+  const d=y<2?.44:.26;
   for(let i=0;i<4;i++){
    const a=corners[i],b=corners[(i+1)%4];
-   bar(white,[a[0]*d*.5,y,a[1]*d*.5],[b[0]*d*.5,y,b[1]*d*.5],.023);
+   bar(white,[a[0]*d*.5,y*4,a[1]*d*.5],[b[0]*d*.5,y*4,b[1]*d*.5],.031);
   }
  }
  // Six raised structural seams run along the curved membrane.
@@ -669,17 +669,28 @@ if(c.t==='solar'){for(const x of [-.25,.25])p(box,0x285b86,x,.25,0,.43,.09,.72);
 if(c.t==='tokyoTower'||c.t==='dome'){
  const g=cityLandmarkModels??=cityLandmarkGeometries(),bonus=1+(Math.max(1,c.l)-1)*.12;
  if(c.t==='tokyoTower'){
-  p(g.podium,0x75838b,0,.104,0,.82,.08,.82);
+  // Broad plaza, four tapered lattice legs, two enclosed viewing decks and tall antenna.
+  p(g.podium,0x75838b,0,.104,0,.94,.13,.94);
+  p(box,0xe6ddcd,0,.15,0,.79,.055,.79);
   p(g.red,0xf35428,0,0,0,1,bonus,1);
   p(g.white,0xfff5dd,0,0,0,1,bonus,1);
-  for(const [y,d] of [[1.24,.38],[2.45,.22]]){
-   p(box,0x264b65,0,y*bonus,0,d*.91,.092*bonus,d*.91);
-   p(box,0xfb6a37,0,(y-.057)*bonus,0,d,.034*bonus,d);
-   p(box,0xeaf4ee,0,(y+.054)*bonus,0,d,.029*bonus,d);
+  for(const [y,d,h] of [[4.96,.46,.32],[9.80,.28,.24]]){
+   p(box,0x264b65,0,y*bonus,0,d*.91,h*bonus,d*.91);
+   p(box,0xf26635,0,(y-h*.62)*bonus,0,d,.09*bonus,d);
+   p(box,0xeaf4ee,0,(y+h*.62)*bonus,0,d,.085*bonus,d);
+   for(const side of [-1,1])for(let k=0;k<5;k++){
+    const x=(k-2)*d*.16;
+    p(box,0xe2e9e5,x,y*bonus,side*d*.463,.012,h*.80*bonus,.012);
+    p(box,0xe2e9e5,side*d*.463,y*bonus,x,.012,h*.80*bonus,.012);
+   }
   }
-  p(cylinder,0xf46b3e,0,3.28*bonus,0,.22,.24*bonus,.22);
-  p(cylinder,0xffe5ca,0,3.42*bonus,0,.16,.14*bonus,.16);
-  p(sphere,0xff5946,0,3.50*bonus,0,.15,.17,.15,0,true);
+  p(cylinder,0xf46b3e,0,12.95*bonus,0,.27,.37*bonus,.27);
+  for(let k=0;k<5;k++)p(cylinder,k%2===0?0xfff2df:0xf04e30,0,(13.20+k*.20)*bonus,0,.19-k*.022,.205*bonus,.19-k*.022);
+  p(cylinder,0xf04e30,0,14.06*bonus,0,.043,.28*bonus,.043);
+  p(sphere,0xff5946,0,14.22*bonus,0,.10,.13,.10,0,true);
+  for(const x of [-.36,.36])for(const z of [-.36,.36])p(box,0xc7bfb3,x,.10,z,.16,.19,.16);
+  for(const side of [-1,1]){p(box,0x819f74,side*.36,.09,.1,.12,.12,.34);p(box,0x92b088,side*.36,.09,-.1,.12,.12,.23)}
+
  }else{
   p(g.podium,0x386577,0,.131,0,.922,.14,.842);
   p(g.podium,0x75a6b5,0,.208,0,.948,.046,.862);
@@ -1270,13 +1281,13 @@ function editState(){
 }
 const editMapFields=['cells','zones','railTracks','railStations','crossingRules'],editValueFields=['roads','roadAnchor','stationSizes','stationSites','stops','stopSites','busLines','railLines','zoneAuto'];
 function editChanges(before,after){
- const maps={},values={};for(const name of editMapFields){
+ const maps={},values={},order={};for(const name of editMapFields){
   const a=new Map(before[name]),b=new Map(after[name]),changes=[];
   for(const k of new Set([...a.keys(),...b.keys()])){const old=a.get(k)??null,next=b.get(k)??null;if(!editEqual(old,next))changes.push([k,old,next])}
-  if(changes.length)maps[name]=changes;
+  if(changes.length){maps[name]=changes;if(changes.some(v=>v[1]===null||v[2]===null))order[name]=before[name].map(v=>v[0])}
  }
  for(const name of editValueFields)if(!editEqual(before[name],after[name]))values[name]=[before[name],after[name]];
- return {maps,values};
+ return {maps,values,order};
 }
 function updateUndoButton(){const btn=$('undo-edit'),last=editHistory.at(-1);btn.disabled=!last||editBusy;btn.textContent=last?'↶ 一手戻る ('+editHistory.length+')':'↶ 一手戻る';btn.title=last?last.label+'を元に戻す (Ctrl/⌘+Z)':'戻せる操作がありません'}
 function performEdit(label,fn){
@@ -1284,7 +1295,7 @@ function performEdit(label,fn){
  try{
   const result=fn();if(dirty)rebuild();const after=editState(),patch=editChanges(before,after);
   if(Object.keys(patch.maps).length||Object.keys(patch.values).length){
-   editHistory.push({label,...patch,money:after.money-before.money-editRewardMoney,xp:after.xp-before.xp-editRewardXP,afterCells:after.cells});
+   editHistory.push({label,...patch,money:after.money-before.money-editRewardMoney,xp:after.xp-before.xp-editRewardXP,afterCellKeys:after.cells.map(v=>v[0])});
    if(editHistory.length>EDIT_HISTORY_LIMIT)editHistory.shift();
    save();
   }
@@ -1297,13 +1308,14 @@ function undoEdit(){
  // Reverse only touched keys, retaining city income and unrelated automatic development.
  for(const [name,changes] of Object.entries(op.maps)){
   const map=new Map(current[name]);if(changes.some(([k,old,next])=>!editEqual(map.get(k)??null,next))){notify('自動建設などで対象が変わったため、この操作は戻せません');return}
-  for(const [k,old] of changes)if(old===null)map.delete(k);else map.set(k,editClone(old));current[name]=[...map];
+  for(const [k,old] of changes)if(old===null)map.delete(k);else map.set(k,editClone(old));
+  const order=op.order[name];if(order){const arranged=new Map();for(const k of order)if(map.has(k))arranged.set(k,map.get(k));for(const [k,v] of map)if(!arranged.has(k))arranged.set(k,v);current[name]=[...arranged]}else current[name]=[...map];
  }
  for(const [name,[old,next]] of Object.entries(op.values)){if(!editEqual(current[name],next)){notify('対象の状態が変わったため、この操作は戻せません');return}current[name]=editClone(old)}
  const newMoney=S.money-op.money;if(newMoney<-.0001){notify('撤去時の返金を戻す資金が足りません');return}
  // If new automatic buildings appeared after the action, never restore a road,
  // track or station through them. Refuse rather than overwrite an unrelated lot.
- const after=new Map(op.afterCells),newCells=current.cells.filter(([k,c])=>!after.has(k)&&!op.maps.cells?.some(v=>v[0]===k)&&c.t!=='road');
+ const after=new Set(op.afterCellKeys),newCells=current.cells.filter(([k,c])=>!after.has(k)&&!op.maps.cells?.some(v=>v[0]===k)&&c.t!=='road');
  const restoreRoads=op.values.roads?.[0]||[],restoreTracks=(op.maps.railTracks||[]).filter(v=>v[1]).map(v=>v[1]);
  const restoreStations=(op.maps.railStations||[]).filter(v=>v[1]).map(v=>v[0]);
  if(newCells.some(([k,c])=>restoreRoads.some(r=>rectHit(r,c.x,c.z,.46+kindOf(r).width/2))||restoreTracks.some(r=>key(r[0],r[1])===k||key(r[2],r[3])===k)||restoreStations.some(id=>{const p=id.split(',').map(Number),size=STATION_LEVELS[current.stationSizes[id]]||STATION_LEVELS.small,site=current.stationSites[id];if(!site)return Math.hypot(c.x-p[0],c.z-p[1])<size.tiles;const [dx,dz,offset,width]=site,u=(c.x-p[0])*dx+(c.z-p[1])*dz-offset,v=(c.x-p[0])*dz-(c.z-p[1])*dx;return Math.abs(u)<size.tiles/2&&Math.abs(v)<width/2}))){notify('新しい建物と重なるため、安全に元に戻せません');return}
@@ -1973,7 +1985,8 @@ function finishBuildRange(st){
  for(const [i,v] of p.candidates.entries()){if(type==='station'){addStation(v.x,v.z)}else{if(v.stack){addBuildingFloor(rootCell(v.k),price)}else{placeBuildingGroup(type,v.x,v.z,price)}recordBuild(v.k,price,now)}if(i<8)burst(v.x,v.z,12)}
  inspected=null;beep();changed();notify((type==='station'?STATION_LEVELS[stationSizeChoice].name:D[type][0])+' '+(p.newLots||0)+'棟新築・'+(p.expanded||0)+'棟増築！ ¥'+fmt(p.cost)+(p.blocked.length||p.unaffordable.length?' · '+(p.blocked.length+p.unaffordable.length)+'マス除外':''));
 }
-let eraseTarget='auto';
+let eraseTarget='auto',eraseMethod='auto';
+$('erase-method').onchange=e=>{eraseMethod=e.target.value;clearInput();ui()};
 $('erase-target').onchange=e=>{eraseTarget=e.target.value;clearInput();ui()};
 function eraseGroup(k){const c=rootCell(k);return c?buildingFootprint(c).map(p=>p.k):[k]}
 function emptyErasePlan(){return {buildings:new Set(),roads:new Set(),tracks:new Set(),stations:new Set(),stops:new Set(),tiles:new Set()}}
@@ -2078,10 +2091,15 @@ function eraseRectangle(first,last){
  return out;
 }
 function eraseStroke(e){
- const q=point(e);if(!stroke.eraseStart){stroke.eraseStart={x:e.clientX,y:e.clientY};stroke.first=q;stroke.eraseObject=pickActualObject(e);stroke.directPlan=actualErasePlan(stroke.eraseObject);highlightErasedObject(stroke.eraseObject);stroke.path=[]}
- if(!stroke.hasDragged&&Math.hypot(e.clientX-stroke.eraseStart.x,e.clientY-stroke.eraseStart.y)>7){stroke.hasDragged=true;eraseOutline.visible=false;$('view').dataset.dragging='true'}
+ const q=point(e);if(!stroke.eraseStart){
+  stroke.eraseStart={x:e.clientX,y:e.clientY};stroke.first=q;stroke.eraseMethod=eraseMethod;stroke.eraseSlop=e.pointerType==='touch'?16:7;
+  stroke.eraseObject=eraseMethod==='range'?null:pickActualObject(e);stroke.eraseRoad=stroke.eraseObject?.kind==='road'?freeRoads[stroke.eraseObject.id]:null;
+  stroke.directPlan=actualErasePlan(stroke.eraseObject);highlightErasedObject(stroke.eraseObject);stroke.path=[];
+ }
+ if(stroke.eraseMethod==='range'||stroke.eraseMethod==='auto'&&!stroke.hasDragged&&Math.hypot(e.clientX-stroke.eraseStart.x,e.clientY-stroke.eraseStart.y)>stroke.eraseSlop){stroke.hasDragged=true;eraseOutline.visible=false;$('view').dataset.dragging='true'}
  if(stroke.hasDragged){if(!q||!validLot(q.x,q.z))return;if(!stroke.first)stroke.first=q;const sig=q.x+','+q.z;if(sig===stroke.eraseSig)return;stroke.eraseSig=sig;stroke.last=q;stroke.path=eraseRectangle(stroke.first,q)}
  const plan=stroke.hasDragged?erasePlan(stroke.path):stroke.directPlan;let n=0;
+ if(!stroke.hasDragged){updateLayer(strokeMesh,0);updateLayer(traceRed,0);const tag=$('road-preview');tag.hidden=false;tag.textContent=plan.count?'実物選択 · 撤去 '+plan.count+'件 · 返金 ¥'+fmt(plan.refund)+' · 離すと確定':'撤去対象なし';tag.toggleAttribute('data-blocked',!plan.count);return}
  for(const [x,z] of stroke.path)tileTint(strokeMesh,n++,x,z,plan.tiles.has(key(x,z))?0xff5353:0xb0b5bc,.16,.86);
  for(const k of plan.tiles){if(n>=ZONE_STROKE_CAP*ZONE_STROKE_CAP)break;if(stationLots().has(k)&&plan.stations.has(stationLots().get(k).id)){const [x,z]=k.split(',').map(Number);tileTint(strokeMesh,n++,x,z,0xff5353,.21,.92)}}
  for(const k of plan.buildings){if(n>=ZONE_STROKE_CAP*ZONE_STROKE_CAP)break;const c=cells.get(k),master=rootCell(k);if(c&&c.t!=='road')tileTint(strokeMesh,n++,c.x,c.z,0xff5353,buildingHeight(master||c)+.11,.88)}
@@ -2092,7 +2110,10 @@ function eraseStroke(e){
  const tag=$('road-preview');tag.hidden=false;tag.textContent=plan.count?(stroke.hasDragged?'範囲 '+stroke.path.length+'マス · ':'直接選択 · ')+'撤去 '+plan.count+'件 · 返金 ¥'+fmt(plan.refund)+' · 離すと確定':'撤去対象なし';tag.toggleAttribute('data-blocked',!plan.count);
 }
 function finishErase(st){
- const p=st.hasDragged?erasePlan(st.first&&st.last?eraseRectangle(st.first,st.last):st.path):st.directPlan||actualErasePlan(null);if(!p.count){notify('撤去対象がありません');return}
+ let obj=st.eraseObject;
+ if(obj?.kind==='road'){const i=freeRoads.indexOf(st.eraseRoad);obj=i>=0?{...obj,id:i}:null}
+ else if(obj?.kind==='building'&&!cells.has(obj.id)||obj?.kind==='station'&&!railStations.has(obj.id)||obj?.kind==='track'&&!railTracks.has(obj.id)||obj?.kind==='stop'&&!S.transit.stops.includes(obj.id))obj=null;
+ const p=st.hasDragged?erasePlan(st.first&&st.last?eraseRectangle(st.first,st.last):st.path):actualErasePlan(obj);if(!p.count){notify('撤去対象がありません');return}
  for(const k of p.buildings){cells.delete(k);animations.delete(k)}
  if(p.roads.size){freeRoads=freeRoads.filter((r,i)=>!p.roads.has(i));S.freeRoads=freeRoads;trafficHeat.clear()}
  for(const id of p.tracks)railTracks.delete(id);for(const id of p.stations)removeStation(id);
