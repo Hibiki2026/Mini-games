@@ -2,6 +2,11 @@
   "site": "mini",
   "history": [
     {
+      "sha": "94e080aab4a8a5c58fd74c062ff3361a7757d08f",
+      "date": "2026-12-10T18:48:02+09:00",
+      "detail": "クォーリー・ラッシュ：フリー走行モードと街の衝突・地図描写を強化"
+    },
+    {
       "sha": "931b99e68208e57d319ff0bf0b74a3158c15d1e9",
       "date": "2026-12-10T18:37:45+09:00",
       "detail": "クォーリー・ラッシュ：管理から開く自作コースを固定"
@@ -195,11 +200,6 @@
       "sha": "e7829617a8430fb054931f625671ecad45d84b3e",
       "date": "2026-12-08T21:10:55+09:00",
       "detail": "Use instant monochrome fixed-cell display for fastest 2048 AI without reducing search"
-    },
-    {
-      "sha": "04191dfbd178ed4ced78d908f51ef2224363640c",
-      "date": "2026-12-08T21:08:57+09:00",
-      "detail": "Optimize 2048 exact search with direct row lookups and reusable evaluation features"
     }
   ]
 }
