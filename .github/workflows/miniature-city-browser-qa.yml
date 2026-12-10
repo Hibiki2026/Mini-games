@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: e45f5b463fd8400bc189eb5bc4759e0f11b80e23
+          ref: de24df9bd5435ff6e8d96d6a7033516df344e107
       - name: Install pinned browser test dependencies
         run: npm install --no-save --ignore-scripts playwright-core@1.51.1 three@0.160.0
       - name: Exercise the actual WebGL game in Chrome
@@ -32,6 +32,9 @@ jobs:
             previewCount(){return strokeMesh.count},
             occupied(x,z){return stationOccupied(x,z)},
             tracks(){return railTracks.size},
+            selection(){return {css:getComputedStyle(canvas).webkitUserSelect||getComputedStyle(canvas).userSelect,callout:getComputedStyle(canvas).webkitTouchCallout,selected:window.getSelection().toString(),selectCancelled:!canvas.dispatchEvent(new Event('selectstart',{bubbles:true,cancelable:true}))}},
+            branchTest(){const id='0,4',g=railGraph.get(id),a=railTrains.find(a=>a.route.includes(id)),service=autoRailServices.find(v=>v.stops.includes('-4,4'));if(!g||!a||!service)return {ok:false,links:g,services:autoRailServices};const route=a.route,i=route.findIndex((k,i)=>k==='0,8'&&route[(i+route.length-1)%route.length]!==route[(i+1)%route.length]);const p=railPose(route,i),curve=railBends.get('0,8');let visits=new Set(),changes=0,old=a.i;for(let n=0;n<2400;n++){moveTrains(.05);if(a.i!==old){changes++;old=a.i}if(a.lastStop)visits.add(a.lastStop)}return {ok:true,links:g.length,curve,curvePose:p,cornerGeometry:railCurveVisual.children.length,service,visits:[...visits],changes,next:railNextArrival('3,8')}},
+            trafficTest(){const route=Array.from({length:7},(_,i)=>streetKey(i-3,12)),a={m:new T.Object3D(),commute:true,route,ci:0,cd:1,ct:0,wait:0};commuteCar(a,0);const g=roadSignalNear(0,12,.1)[0],h=roadSignalNear(1,12,.1)[0];if(!g||!h||g.cluster!==h.cluster)return {ok:false,why:'cluster'};const allRed=()=>{for(const n of g.cluster.nodes)for(const arm of n.arms)arm.state='red'};allRed();for(let i=0;i<200;i++)trafficStep(a,[a],.03);const stopped=a.m.position.x;g.arms.find(arm=>arm.x<-.9).state='green';for(let i=0;i<100;i++){trafficStep(a,[a],.03);if(a.m.position.x>-.35)break}const entered=a.m.position.x;allRed();for(let i=0;i<120;i++){trafficStep(a,[a],.03);if(a.m.position.x>1.7)break}return {ok:true,stopped,entered,cleared:a.m.position.x,cluster:g.cluster.nodes.length}},
             shelters(){return busStopVisual.children.map(g=>({x:g.position.x,z:g.position.z,yaw:g.rotation.y,parts:g.children.map(p=>({x:p.position.x,z:p.position.z,w:p.scale.x,d:p.scale.z}))}))}
           };`;
           const html=source.replace('raf=requestAnimationFrame(frame);\n</script>', 'raf=requestAnimationFrame(frame);\n'+hook+'\n</script>');
@@ -79,7 +82,7 @@ jobs:
             await page.locator('#saveBtn').click();await page.reload();await page.waitForFunction(()=>!!window.__cityQA);
             await page.locator('[data-speed="0"]').click();let restored=await page.evaluate(()=>__cityQA.stations());assert.deepEqual(restored.map(v=>v.parts.length),[1,9,25],'save restored');
             // Simulate a previous-version save: medium station has a house in its proposed wider lot.
-            await page.evaluate(()=>{const k='workshop.miniature-city.v1',s=JSON.parse(localStorage.getItem(k));delete s.stationSites;s.cells.push({x:2,z:-3,t:'house',l:1,paid:350});localStorage.setItem(k,JSON.stringify(s))});
+            await page.evaluate(()=>sessionStorage.setItem('qa-migrate','yes'));await page.addInitScript(()=>{if(sessionStorage.getItem('qa-migrate')==='yes'){sessionStorage.removeItem('qa-migrate');const k='workshop.miniature-city.v1',s=JSON.parse(localStorage.getItem(k));delete s.stationSites;s.cells.push({x:2,z:-3,t:'house',l:1,paid:350});localStorage.setItem(k,JSON.stringify(s))}});
             await page.reload();await page.waitForFunction(()=>!!window.__cityQA);
             await page.locator('[data-speed="0"]').click();restored=await page.evaluate(()=>__cityQA.stations());
             assert.deepEqual(restored.map(v=>v.parts.length),[1,3,25],'safe legacy migration');
@@ -89,12 +92,24 @@ jobs:
             await page.waitForFunction(()=>__cityQA.stations().length===2);
             assert.equal(await page.evaluate(()=>__cityQA.tracks()),17,'remove station by wing without deleting track');
             const s=await state();
+            const sel=await page.evaluate(()=>__cityQA.selection());assert.equal(sel.css,'none');assert.equal(sel.selectCancelled,true);assert.equal(sel.selected,'');
+            await page.evaluate(()=>__cityQA.view(1,7,32));
+            await select('線路');await drag(-6,4,7,4);await drag(0,4,0,8);await drag(0,8,5,8);
+            await select('駅');await page.locator('#station-size').selectOption('small');await click(-4,4);await click(5,4);await click(3,8);
+            await page.waitForFunction(()=>__cityQA.stations().length===5);
+            const rail=await page.evaluate(()=>__cityQA.branchTest());
+            assert.ok(rail.ok,JSON.stringify(rail));assert.equal(rail.links,3);assert.ok(rail.curve>0&&rail.cornerGeometry===3);assert.equal(rail.service.count,1);assert.ok(rail.service.stops.length===3&&rail.visits.includes('-4,4')&&rail.visits.includes('5,4')&&rail.visits.includes('3,8'),'automatic branch service '+JSON.stringify(rail));assert.ok(rail.changes>20);
+            await page.evaluate(()=>__cityQA.view(0,12,21));
+            await select('道路');await drag(-3,12,3,12);await drag(0,10,0,14);await drag(1,10,1,14);
+            await page.waitForFunction(()=>__cityQA.state().signals>=2);
+            const traffic=await page.evaluate(()=>__cityQA.trafficTest());
+            assert.ok(traffic.ok&&traffic.stopped<=-.619&&traffic.stopped>-.70&&traffic.entered>-.35&&traffic.cleared>1.7,'intersection clearance '+JSON.stringify(traffic));
             await page.setViewportSize({width:1024,height:768});await page.waitForTimeout(250);
             const dims=await page.evaluate(()=>({w:document.documentElement.scrollWidth,h:document.querySelector('#view').clientHeight,canvas:document.querySelector('canvas').getBoundingClientRect().height}));
             assert.ok(dims.w<=1024&&dims.h>300&&dims.canvas>300,'iPad-size canvas layout');
             await page.locator('[data-speed="1"]').click();await page.waitForTimeout(1500);assert.equal(errors.length,0,'no runtime errors');
             await page.screenshot({path:'city-browser-qa.png'});
-            console.log('CITY_QA_PASS '+JSON.stringify({stations:stations.map(v=>({size:v.size,tiles:v.parts.length,width:v.width,actualWidth:v.actualWidth})),blockedLateralBuilding:true,protectedStationLand:true,roadAndRailCollision:true,saveRestored:true,legacyMigration:true,sideDemolition:true,viewport:dims,errors}));
+            console.log('CITY_QA_PASS '+JSON.stringify({stations:stations.map(v=>({size:v.size,tiles:v.parts.length,width:v.width,actualWidth:v.actualWidth})),blockedLateralBuilding:true,protectedStationLand:true,roadAndRailCollision:true,saveRestored:true,legacyMigration:true,sideDemolition:true,selection:sel,rail,traffic,viewport:dims,errors}));
             await browser.close();server.close();
           })().catch(e=>{console.error(e);server.close();process.exit(1)});
           NODE
