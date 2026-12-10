@@ -721,6 +721,21 @@ function civicTick(context){
  civicRewardUntil=performance.now()+3000;
  const spot=civicFocusLot||target;burst(spot.x,spot.z,50);beep();save();
 }
+const cityChallenges=[
+ {id:'village',title:'小さな村を完成',pop:50,flow:.65,reward:15000,types:['house','shop','power']},
+ {id:'town',title:'暮らしやすい町',pop:200,flow:.75,reward:85000,types:['park','school','factory']},
+ {id:'city',title:'渋滞しない都市',pop:600,flow:.85,reward:250000,types:['hospital','mall','flat']},
+ {id:'metro',title:'大都市を完成',pop:2000,flow:.80,reward:1000000,types:['tower','office','stadium']},
+ {id:'capital',title:'世界に誇る大都市',pop:6000,flow:.85,reward:3500000,types:['landmark','tokyoTower','dome']}
+];
+function cityChallenge(){
+ const done=Array.isArray(S.cityChallenges)?S.cityChallenges:[];S.cityChallenges=done;
+ const mission=cityChallenges.find(v=>!done.includes(v.id));if(!mission)return null;
+ const types=new Set([...stats.connected].map(k=>cells.get(k)?.t));
+ const missing=mission.types.filter(t=>!types.has(t));
+ if(S.pop>=mission.pop&&trafficFlow>=mission.flow&&!missing.length){done.push(mission.id);S.money=Math.min(1e12,S.money+mission.reward);notify('🏆 '+mission.title+'！ ¥'+fmt(mission.reward));burst(target.x,target.z,80);save();return cityChallenge()}
+ return {...mission,missing};
+}
 function chooseCivicPlan(c){
  if(!stats.roads.size&&!freeRoads.length)return {title:'🛣️ 最初の道を引こう',type:'road',firstRoad:true,context:'地面をなぞって指を離す'};
  if(!c.liveHomes&&(c.disconnectedHome||(c.isolatedRoad&&!stats.active.size)))return {title:'🛣️ 途切れた道を入口につなぐ',type:'road',context:'入口とつながると建物が動くよ'};
@@ -732,6 +747,7 @@ function chooseCivicPlan(c){
   const goal=['hospital','dome','tokyoTower'].find(t=>!Array.from(cells.values()).some(c=>c.t===t));
   if(goal&&S.money>=D[goal][1])return {title:D[goal][9]+' '+D[goal][0]+'を建てる',type:goal};
  }
+ const mission=cityChallenge();if(mission){const context='報酬 ¥'+fmt(mission.reward)+' · 人口 '+fmt(S.pop)+'/'+fmt(mission.pop)+' · 交通 '+Math.round(trafficFlow*100)+'/'+Math.round(mission.flow*100)+'%';const t=mission.missing.find(t=>S.money>=D[t][1]);if(t)return {title:'🏆 '+mission.title+'：'+D[t][0],type:t,context};if(S.pop>=mission.pop&&trafficFlow<mission.flow)return {title:'🚦 '+mission.title+'：渋滞を解消',type:'road',context};if(S.pop<mission.pop)return {title:'🏆 '+mission.title+'：人口を増やす',type:'house',context}}
  const n=civicRecord().target;
  if(Math.floor(stats.capacity*stats.happy/100)>=n&&S.pop<n)return {title:'👥 人口 '+fmt(S.pop)+' / '+fmt(n)+'人',context:'住民が引っ越してくるよ'};
  return {title:'🏙️ 住宅を増やす　人口 '+fmt(S.pop)+' / '+fmt(n)+'人',type:'house'};
@@ -1132,13 +1148,13 @@ function tracePoint(e){
  if(!stroke.started){
   stroke.started=true;
   const end=nearestRoadEnd(q);
-  const start=stroke.road==='branch'?(branchStart(q,1.65)||end):(branchStart(q,1.05)||end);
+  const start=branchStart(q,Math.min(2.8,Math.max(1.45,distance*.035)))||end;
   if(start){
    stroke.endSnap=true;
    stroke.startSnap={...start};if(stroke.road==='branch')stroke.branchOrigin={...start};
    stroke.snapPointer={x:e.clientX,y:e.clientY};
    q=start;
-  }else if(stroke.road==='branch')stroke.noBranch=true;
+  }else if(stroke.road==='branch'&&freeRoads.length)stroke.noBranch=true;
   if(stroke.straight){
    stroke.first=q;
    stroke.snapPointer={x:e.clientX,y:e.clientY};
@@ -1156,10 +1172,10 @@ function tracePoint(e){
   if(stroke.straight&&o.roadIndex!==undefined){const r=freeRoads[o.roadIndex],rx=r[2]-r[0],rz=r[3]-r[1],len=Math.hypot(rx,rz)||1,nx=-rz/len,nz=rx/len,perp=dx*nx+dz*nz;
    if(Math.abs(perp)>=.22&&Math.abs(perp)>=Math.abs(dx*rx/len+dz*rz/len)*2.75)q={x:o.x+nx*perp,z:o.z+nz*perp};
   }
-  const raw=groundPoint(e);const snap=raw&&Math.hypot(raw.x-o.x,raw.z-o.z)>1.1?branchStart(raw,1.35,o):null;
+  const raw=groundPoint(e);const snap=raw&&Math.hypot(raw.x-o.x,raw.z-o.z)>1.1?branchStart(raw,Math.min(2.4,Math.max(1.45,distance*.035)),o):null;
   if(snap){q={x:snap.x,z:snap.z};stroke.targetSnap=true}
- }else if(stroke.straight&&Math.hypot(q.x-prev.x,q.z-prev.z)>1.1){const snap=branchStart(q,1.15,stroke.startSnap||prev);if(snap){q={x:snap.x,z:snap.z};stroke.targetSnap=true}}
- if(stroke.straight&&!stroke.targetSnap&&stroke.road!=='branch'){const dx=q.x-prev.x,dz=q.z-prev.z;if(Math.abs(dx)>1.2&&Math.abs(dz)<Math.abs(dx)*.15)q={x:q.x,z:prev.z};else if(Math.abs(dz)>1.2&&Math.abs(dx)<Math.abs(dz)*.15)q={x:prev.x,z:q.z}}
+ }else if(stroke.straight&&Math.hypot(q.x-prev.x,q.z-prev.z)>1.1){const snap=branchStart(q,Math.min(2.4,Math.max(1.45,distance*.035)),stroke.startSnap||prev);if(snap){q={x:snap.x,z:snap.z};stroke.targetSnap=true}}
+ if(stroke.straight&&!stroke.targetSnap&&stroke.road!=='branch'){const dx=q.x-prev.x,dz=q.z-prev.z;if(Math.abs(dx)>1.2&&Math.abs(dz)<Math.abs(dx)*.22)q={x:q.x,z:prev.z};else if(Math.abs(dz)>1.2&&Math.abs(dx)<Math.abs(dz)*.22)q={x:prev.x,z:q.z}}
  const span=Math.hypot(q.x-prev.x,q.z-prev.z);
  if(span<.028){if(stroke.straight)stroke.last=q;return}
  const count=Math.ceil(span/.25),pieces=stroke.straight?Math.min(count,STROKE_CAP):count;
@@ -1280,21 +1296,37 @@ function strokeCells(e,immediate=false){
  }
  updateLayer(strokeMesh,i);
 }
+function connectRoadJunctions(existing,added){
+ // Split both roads at true centre-line intersections, including T-junctions.
+ const cuts=new Map(),newCuts=new Map(),buckets=topology().bucket;
+ const add=(map,i,t)=>{if(t>.0001&&t<.9999){if(!map.has(i))map.set(i,[]);map.get(i).push(t)}};
+ for(let j=0;j<added.length;j++){
+  const a=added[j],near=new Set();roadBuckets(a,1.2,(x,z,k)=>{for(const i of buckets.get(k)??[])near.add(i)});
+  for(const i of near){
+   const b=existing[i];if(!b)continue;
+   const ax=a[2]-a[0],az=a[3]-a[1],bx=b[2]-b[0],bz=b[3]-b[1],det=ax*bz-az*bx;
+   if(Math.abs(det)<1e-8)continue;
+   const x=b[0]-a[0],z=b[1]-a[1],u=(x*bz-z*bx)/det,v=(x*az-z*ax)/det;
+   if(u<-.0001||u>1.0001||v<-.0001||v>1.0001)continue;
+   // Preserve grade separation for highway crossings with ordinary roads.
+   if((a[4]==='highway')!==(b[4]==='highway')&&u>.01&&u<.99&&v>.01&&v<.99)continue;
+   add(newCuts,j,u);add(cuts,i,v);
+  }
+ }
+ function split(list,map){return list.flatMap((r,i)=>{
+  const values=[0,...(map.get(i)||[]).sort((a,b)=>a-b),1],ts=[0],len=roadLen(r);
+  for(const t of values.slice(1,-1))if((t-ts.at(-1))*len>=.025&&(1-t)*len>=.025)ts.push(t);
+  ts.push(1);return ts.slice(1).map((t,j)=>{const u=ts[j];return [r[0]+(r[2]-r[0])*u,r[1]+(r[3]-r[1])*u,r[0]+(r[2]-r[0])*t,r[1]+(r[3]-r[1])*t,r[4]]});
+ })}
+ const old=split(existing,cuts),next=split(added,newCuts);return old.length+next.length<=ROAD_CAP?[...old,...next]:[...existing,...added];
+}
 function finishStroke(){
  const done=stroke;cancelStroke();
  if(done.mode==='road'){
   const {chosen,bad,poor,limitHit,cost,dist,tooLong}=strokeRoadPlan(done);
   if(chosen.length){
    S.money-=cost;
-   if(done.road==='branch'||done.startSnap||done.targetSnap){
-    const points=[chosen[0].slice(0,2),chosen[chosen.length-1].slice(2,4)];
-    for(const [x,z] of points){
-     if(freeRoads.length+chosen.length>=ROAD_CAP)break;
-     const i=freeRoads.findIndex(r=>pointRoadDistance(x,z,r)<.002&&Math.hypot(x-r[0],z-r[1])>=.025&&Math.hypot(x-r[2],z-r[3])>=.025);
-     if(i>=0){const r=freeRoads[i];freeRoads.splice(i,1,[r[0],r[1],x,z,r[4]],[x,z,r[2],r[3],r[4]])}
-    }
-   }
-   freeRoads.push(...chosen);
+   freeRoads=connectRoadJunctions(freeRoads,chosen);S.freeRoads=freeRoads;
    S.xp+=Math.max(5,Math.round(cost/20));
    const end=chosen[chosen.length-1];burst(end[2],end[3],15);beep();changed();
   }
