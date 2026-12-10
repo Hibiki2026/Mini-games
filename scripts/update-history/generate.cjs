@@ -62,6 +62,8 @@ function gameFor(changes, detail) {
     }
     return id;
   }
+  // A description explicitly naming one game can attribute a lobby-only card change.
+  if (named && changes.length && changes.every(path => /^(?:app\.js|index\.html)$/.test(path))) return named;
   return null;
 }
 function localizedFallback(changes, game) {
@@ -79,9 +81,9 @@ function maintenanceOnly(sha, changes) {
 }
 const topics = [
   [/\b(?:ai|cpu|autoplay)\b/i,'AI・CPU'],
-  [/\b(?:save|transfer|backup|restore|import|export|checkpoint)\b/i,'保存・引き継ぎ'],
-  [/\b(?:touch|swipe|pointer|keyboard|drag)\b/i,'タッチやキーの操作'],
-  [/\b(?:paddle|claw|ball|spin|bounce|scoop|smash|pieces?|collisions?|physics)\b/i,'ゲーム内の動き・当たり判定'],
+  [/\b(?:sav(?:e|ed|ing)|transfer|backup|import|export|checkpoint)\b/i,'保存・引き継ぎ'],
+  [/\b(?:touch|swip(?:e|es|ed|ing)|pointer|keyboard|drag)\b/i,'入力操作'],
+  [/\b(?:paddle|claw|ball|(?:top|side|back)?spin|bounce|scoop|smash|pieces?|collisions?|physics)\b/i,'ゲーム内の動き・当たり判定'],
   [/\b(?:camera|render|view|visual|animation|canvas|webgl)\b/i,'画面表示・演出'],
   [/\b(?:score|ranking|record|leaderboard)\b/i,'得点・記録'],
   [/\b(?:replay|start|restart|menu)\b/i,'開始・やり直しの操作']
