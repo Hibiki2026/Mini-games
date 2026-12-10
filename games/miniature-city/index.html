@@ -68,7 +68,8 @@ footer{padding:4px 7px max(4px,env(safe-area-inset-bottom));min-height:0;display
 #app,#app *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-user-drag:none}
 #app input:not([type="range"]),#app textarea{-webkit-user-select:text;user-select:text}
 #view,#view canvas{touch-action:none;-webkit-touch-callout:none;user-select:none}
-</style></head><body><div id="app"><header><div id="city-top"><div id="city-heading"><h1>🌱 ミニチュアシティ</h1><button id="reset" type="button">↺ 街をリセット</button></div><div id="city-actions"><button id="traffic-toggle" type="button">🚦 渋滞</button><button id="mobility-toggle" type="button">🚍 交通・経営</button><div id="city-speed" aria-label="時間の速さ"><button data-speed="0" type="button">Ⅱ</button><button data-speed="1" type="button" class="active">×1</button><button data-speed="2" type="button">×2</button><button data-speed="4" type="button">×4</button></div></div></div><div id="city-stats" aria-label="都市の状態"><div class="stat"><small>所持金</small><b id="money">—</b></div><div class="stat"><small>人口</small><b id="pop">—</b></div><div class="stat"><small>幸福度</small><b id="happy">—</b></div><div class="stat"><small>電力</small><b id="power">—</b></div><div class="stat"><small>環境</small><b id="env">—</b></div><div class="stat"><small>毎分収入</small><b id="income">—</b></div><div class="stat"><small>時間・天気</small><b id="clock">—</b></div><div class="stat"><small>交通の流れ</small><b id="traffic-flow">100%</b></div><div class="stat"><small>鉄道利用者・累計</small><b id="rail-riders">0</b></div><div class="stat"><small>運賃収入・累計</small><b id="rail-revenue">¥0</b></div></div></header><main id="view"><div id="goal"><b id="level">Lv.1</b><progress id="xp" max="100" value="0"></progress><div id="city-demand" aria-label="街の建設需要"><label>住宅 <span id="d-res"></span><progress class="res" id="p-res" max="100"></progress></label><label>商業 <span id="d-com"></span><progress class="com" id="p-com" max="100"></progress></label><label>産業 <span id="d-ind"></span><progress class="ind" id="p-ind" max="100"></progress></label></div><div id="mission" aria-live="polite"></div><button id="mission-jump" type="button" hidden></button><span id="mission-context" hidden></span><div id="mission-reward" role="status" hidden></div></div><div id="mission-pin" aria-hidden="true" hidden><span class="civic-pin-ring"></span><span class="civic-pin-flag"><span id="mission-pin-label">ここに建てる</span><svg viewBox="0 0 34 34" width="34" height="34" focusable="false"><path d="M17 30 4 17h8V5h10v12h8Z" fill="currentColor" stroke="#fff" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div id="camera"><button type="button" id="rotate-left" aria-label="視点を左に回す" title="左回転">⟲</button><button type="button" id="rotate-right" aria-label="視点を右に回す" title="右回転">⟳</button><button class="orbit-mode" type="button" id="orbit" aria-label="ドラッグで視点回転" aria-pressed="false" title="回転モードに切り替え">ドラッグ回転</button><button id="zin" aria-label="拡大">＋</button><button id="zout" aria-label="縮小">−</button><button id="home" aria-label="視点を戻す">⌂</button><button id="sound" aria-label="音切替">♫</button></div><aside id="mobility-panel" hidden><div class="mob-head"><strong>交通・都市経営</strong><button id="mobility-close" type="button">閉じる</button></div><div class="mob-summary" id="mobility-summary"></div><div class="mob-settings"><label>税収設定 <select id="city-tax"><option value="70">低 70%</option><option value="100">標準</option><option value="130">高 130%</option></select></label><label>運賃 <select id="city-fare"><option value="50">低 50%</option><option value="100">標準</option><option value="150">高 150%</option></select></label></div><div class="mob-settings"><label>新しい街の地形 <select id="map-type"><option value="flat">平原</option><option value="river">川のある街</option><option value="coast">海岸都市</option><option value="mountain">山岳都市</option></select></label><button id="map-create" type="button">新規作成</button></div><div class="mob-actions"><button id="new-bus-line" type="button">＋バス路線</button><button id="new-rail-line" type="button">＋鉄道路線</button></div><div id="mobility-lines"></div><div id="mobility-edit" hidden><strong id="mobility-draft"></strong><p>地図上で停留所／駅を走行順にタップ</p><div class="mob-actions"><button id="line-undo" type="button">1つ戻す</button><button id="line-save" type="button">路線確定</button><button id="line-cancel" type="button">中止</button></div></div></aside><div id="cross-markers" aria-label="交差地点"></div><div id="road-preview" aria-live="off" hidden></div><div id="notice" role="status"></div><div id="fatal" hidden></div></main><footer><div id="fixed-tools" aria-label="街の操作"></div><div id="tools" aria-label="建物を買う"></div><div id="cross-controls" hidden><div id="cross-road-buttons" class="cross-options" hidden><span>道路同士</span><button type="button" id="road-join" title="道路の交差点を自動接続">＋ 自動接続</button><button type="button" id="road-bridge" title="新しい道路を坂で持ち上げ、下の道路とは接続しない">↗ 立体交差</button><button type="button" id="road-avoid" title="途中での交差は禁止。始点・終点で既存道路に接続できます">× 交差禁止</button></div><div id="cross-rail-buttons" class="cross-options"><span>道路と線路</span><button type="button" id="rail-gate" title="踏切を作り、列車通過中は道路車両が停止します">🚧 踏切・停止</button><button type="button" id="rail-bridge" title="鉄道を高架にして道路車両が止まらず通行できます">↗ 高架・通過</button><button type="button" id="rail-avoid" title="道路と線路が重なる建設は禁止">× 交差禁止</button></div><div id="cross-edit-actions" hidden><span id="cross-edit-status">地図の踏切・高架ラベルを選択</span><button id="cross-apply" type="button" disabled>変更確定</button></div></div><div id="details"><label id="station-options" hidden>駅の規模<select id="station-size" aria-label="駅の規模"><option value="small">小駅 1×1 · ¥1,800</option><option value="medium">中型駅 3×3 · ¥6,000</option><option value="large">大型駅 5×5 · ¥18,000</option></select></label><label id="erase-options" hidden>撤去対象<select id="erase-target"><option value="auto">自動判定</option><option value="building">建物のみ</option><option value="street">地上道路のみ</option><option value="highway">高速・高架道路のみ</option><option value="rail">線路・駅のみ</option><option value="all">すべて</option></select></label><label id="road-options" hidden>道路の種類<select id="road-type" aria-label="道路の種類"><option value="local">普通の道路</option><option value="branch">分岐・交差点（自動接続）</option><option value="highway">高速道路</option></select></label><label id="road-shape-options" hidden>引き方<select id="road-shape" aria-label="道路の引き方"><option value="trace" selected>なぞったマスに敷く</option><option value="grid">直線・横優先</option><option value="vertical">直線・縦優先</option></select></label><label id="rail-cross-options" hidden>道路×線路<select id="rail-cross-mode" aria-label="道路と線路の交差"><option value="gate">踏切（自動遮断機）</option><option value="bridge">立体交差（鉄道高架）</option><option value="avoid">交差を避ける</option></select></label><label id="road-cross-options" hidden>道路×道路<select id="road-cross-mode" aria-label="道路同士の交差"><option value="join">交差点で接続</option><option value="bridge">立体交差</option><option value="avoid">交差を避ける</option></select></label><label id="zone-options" hidden>区画の種類<select id="zone-type" aria-label="区画の種類"><option value="res">🟢 住宅</option><option value="com">🔵 商業</option><option value="ind">🟠 産業</option><option value="civ">🟣 公共</option><option value="erase">区画を解除</option></select></label><label id="zone-plan" hidden>建物<select id="zone-build" aria-label="区画に建てる建物"></select></label><button id="queue-toggle" type="button" hidden></button><button id="upgrade" disabled>強化</button><button id="saveBtn">保存</button><span id="save"></span></div><div id="build-help"><span id="info">タップで建設・ドラッグで移動・ピンチで拡大縮小</span></div></footer></div>
+#undo-edit{flex:none;font-weight:700;white-space:nowrap}#undo-edit:not(:disabled){color:#235e48;background:#e4f4e8;border-color:#9fc4aa}#undo-edit:disabled{opacity:.44;cursor:default}
+</style></head><body><div id="app"><header><div id="city-top"><div id="city-heading"><h1>🌱 ミニチュアシティ</h1><button id="reset" type="button">↺ 街をリセット</button></div><div id="city-actions"><button id="undo-edit" type="button" disabled title="最後の建設・撤去などを元に戻す (Ctrl/⌘+Z)">↶ 一手戻る</button><button id="traffic-toggle" type="button">🚦 渋滞</button><button id="mobility-toggle" type="button">🚍 交通・経営</button><div id="city-speed" aria-label="時間の速さ"><button data-speed="0" type="button">Ⅱ</button><button data-speed="1" type="button" class="active">×1</button><button data-speed="2" type="button">×2</button><button data-speed="4" type="button">×4</button></div></div></div><div id="city-stats" aria-label="都市の状態"><div class="stat"><small>所持金</small><b id="money">—</b></div><div class="stat"><small>人口</small><b id="pop">—</b></div><div class="stat"><small>幸福度</small><b id="happy">—</b></div><div class="stat"><small>電力</small><b id="power">—</b></div><div class="stat"><small>環境</small><b id="env">—</b></div><div class="stat"><small>毎分収入</small><b id="income">—</b></div><div class="stat"><small>時間・天気</small><b id="clock">—</b></div><div class="stat"><small>交通の流れ</small><b id="traffic-flow">100%</b></div><div class="stat"><small>鉄道利用者・累計</small><b id="rail-riders">0</b></div><div class="stat"><small>運賃収入・累計</small><b id="rail-revenue">¥0</b></div></div></header><main id="view"><div id="goal"><b id="level">Lv.1</b><progress id="xp" max="100" value="0"></progress><div id="city-demand" aria-label="街の建設需要"><label>住宅 <span id="d-res"></span><progress class="res" id="p-res" max="100"></progress></label><label>商業 <span id="d-com"></span><progress class="com" id="p-com" max="100"></progress></label><label>産業 <span id="d-ind"></span><progress class="ind" id="p-ind" max="100"></progress></label></div><div id="mission" aria-live="polite"></div><button id="mission-jump" type="button" hidden></button><span id="mission-context" hidden></span><div id="mission-reward" role="status" hidden></div></div><div id="mission-pin" aria-hidden="true" hidden><span class="civic-pin-ring"></span><span class="civic-pin-flag"><span id="mission-pin-label">ここに建てる</span><svg viewBox="0 0 34 34" width="34" height="34" focusable="false"><path d="M17 30 4 17h8V5h10v12h8Z" fill="currentColor" stroke="#fff" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div id="camera"><button type="button" id="rotate-left" aria-label="視点を左に回す" title="左回転">⟲</button><button type="button" id="rotate-right" aria-label="視点を右に回す" title="右回転">⟳</button><button class="orbit-mode" type="button" id="orbit" aria-label="ドラッグで視点回転" aria-pressed="false" title="回転モードに切り替え">ドラッグ回転</button><button id="zin" aria-label="拡大">＋</button><button id="zout" aria-label="縮小">−</button><button id="home" aria-label="視点を戻す">⌂</button><button id="sound" aria-label="音切替">♫</button></div><aside id="mobility-panel" hidden><div class="mob-head"><strong>交通・都市経営</strong><button id="mobility-close" type="button">閉じる</button></div><div class="mob-summary" id="mobility-summary"></div><div class="mob-settings"><label>税収設定 <select id="city-tax"><option value="70">低 70%</option><option value="100">標準</option><option value="130">高 130%</option></select></label><label>運賃 <select id="city-fare"><option value="50">低 50%</option><option value="100">標準</option><option value="150">高 150%</option></select></label></div><div class="mob-settings"><label>新しい街の地形 <select id="map-type"><option value="flat">平原</option><option value="river">川のある街</option><option value="coast">海岸都市</option><option value="mountain">山岳都市</option></select></label><button id="map-create" type="button">新規作成</button></div><div class="mob-actions"><button id="new-bus-line" type="button">＋バス路線</button><button id="new-rail-line" type="button">＋鉄道路線</button></div><div id="mobility-lines"></div><div id="mobility-edit" hidden><strong id="mobility-draft"></strong><p>地図上で停留所／駅を走行順にタップ</p><div class="mob-actions"><button id="line-undo" type="button">1つ戻す</button><button id="line-save" type="button">路線確定</button><button id="line-cancel" type="button">中止</button></div></div></aside><div id="cross-markers" aria-label="交差地点"></div><div id="road-preview" aria-live="off" hidden></div><div id="notice" role="status"></div><div id="fatal" hidden></div></main><footer><div id="fixed-tools" aria-label="街の操作"></div><div id="tools" aria-label="建物を買う"></div><div id="cross-controls" hidden><div id="cross-road-buttons" class="cross-options" hidden><span>道路同士</span><button type="button" id="road-join" title="道路の交差点を自動接続">＋ 自動接続</button><button type="button" id="road-bridge" title="新しい道路を坂で持ち上げ、下の道路とは接続しない">↗ 立体交差</button><button type="button" id="road-avoid" title="途中での交差は禁止。始点・終点で既存道路に接続できます">× 交差禁止</button></div><div id="cross-rail-buttons" class="cross-options"><span>道路と線路</span><button type="button" id="rail-gate" title="踏切を作り、列車通過中は道路車両が停止します">🚧 踏切・停止</button><button type="button" id="rail-bridge" title="鉄道を高架にして道路車両が止まらず通行できます">↗ 高架・通過</button><button type="button" id="rail-avoid" title="道路と線路が重なる建設は禁止">× 交差禁止</button></div><div id="cross-edit-actions" hidden><span id="cross-edit-status">地図の踏切・高架ラベルを選択</span><button id="cross-apply" type="button" disabled>変更確定</button></div></div><div id="details"><label id="station-options" hidden>駅の規模<select id="station-size" aria-label="駅の規模"><option value="small">小駅 1×1 · ¥1,800</option><option value="medium">中型駅 3×3 · ¥6,000</option><option value="large">大型駅 5×5 · ¥18,000</option></select></label><label id="erase-options" hidden>撤去対象<select id="erase-target"><option value="auto">自動判定</option><option value="building">建物のみ</option><option value="street">地上道路のみ</option><option value="highway">高速・高架道路のみ</option><option value="rail">線路・駅のみ</option><option value="all">すべて</option></select></label><label id="road-options" hidden>道路の種類<select id="road-type" aria-label="道路の種類"><option value="local">普通の道路</option><option value="branch">分岐・交差点（自動接続）</option><option value="highway">高速道路</option></select></label><label id="road-shape-options" hidden>引き方<select id="road-shape" aria-label="道路の引き方"><option value="trace" selected>なぞったマスに敷く</option><option value="grid">直線・横優先</option><option value="vertical">直線・縦優先</option></select></label><label id="rail-cross-options" hidden>道路×線路<select id="rail-cross-mode" aria-label="道路と線路の交差"><option value="gate">踏切（自動遮断機）</option><option value="bridge">立体交差（鉄道高架）</option><option value="avoid">交差を避ける</option></select></label><label id="road-cross-options" hidden>道路×道路<select id="road-cross-mode" aria-label="道路同士の交差"><option value="join">交差点で接続</option><option value="bridge">立体交差</option><option value="avoid">交差を避ける</option></select></label><label id="zone-options" hidden>区画の種類<select id="zone-type" aria-label="区画の種類"><option value="res">🟢 住宅</option><option value="com">🔵 商業</option><option value="ind">🟠 産業</option><option value="civ">🟣 公共</option><option value="erase">区画を解除</option></select></label><label id="zone-plan" hidden>建物<select id="zone-build" aria-label="区画に建てる建物"></select></label><button id="queue-toggle" type="button" hidden></button><button id="upgrade" disabled>強化</button><button id="saveBtn">保存</button><span id="save"></span></div><div id="build-help"><span id="info">タップで建設・ドラッグで移動・ピンチで拡大縮小</span></div></footer></div>
 <script type="module">
 window.addEventListener('error',e=>{const f=document.getElementById('fatal');if(f){f.hidden=false;f.textContent='ゲームの描画エラー：'+(e.message||'再読み込みしてください')}});window.addEventListener('unhandledrejection',e=>{const f=document.getElementById('fatal');if(f){f.hidden=false;f.textContent='読み込みエラー：'+String(e.reason?.message||e.reason)}});
 const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), fmt=n=>Math.floor(n).toLocaleString('ja-JP'), key=(x,z)=>x+','+z;
@@ -1089,11 +1090,11 @@ function fillZoneBuild(){
  sel.value=zoneBuild;
 }
 $('zone-build').onchange=e=>{zoneBuild=(e.target.value==='auto'&&['res','com','ind'].includes(zoneType)||ZONE[zoneType]?.[2].includes(e.target.value))?e.target.value:'';clearInput();ui()};
-$('queue-toggle').onclick=()=>{
+$('queue-toggle').onclick=()=>performEdit('自動建設設定',()=>{
  S.zoneAuto=!S.zoneAuto;const n=processZoneOrders(zoneOrders,30,false);
  if(!n){ui();save()}
  notify(S.zoneAuto?(n?'自動建設を再開・'+n+'棟完成':'自動建設を再開'):'自動建設を一時停止');
-};
+});
 const CIVIC_START=[
  ['lit','住宅に電気が来た',650],
  ['store','お店がオープン',550],
@@ -1137,7 +1138,7 @@ function civicTick(context){
   r.target=Math.min(1000000,Math.max(milestone+25,Math.ceil(milestone*1.5/25)*25));
  }
  if(!reward)return;
- S.money=Math.min(1e12,S.money+reward);S.xp+=Math.min(90,Math.floor(reward/24));
+ const rewardMoney=Math.min(1e12-S.money,reward),rewardXP=Math.min(90,Math.floor(reward/24));if(editBusy){editRewardMoney+=rewardMoney;editRewardXP+=rewardXP}S.money+=rewardMoney;S.xp+=rewardXP;
  const toast=$('mission-reward');toast.textContent='✨ '+label+'　+¥'+fmt(reward);toast.hidden=false;
  civicRewardUntil=performance.now()+3000;
  const spot=civicFocusLot||target;burst(spot.x,spot.z,50);beep();save();
@@ -1154,7 +1155,7 @@ function cityChallenge(){
  const mission=cityChallenges.find(v=>!done.includes(v.id));if(!mission)return null;
  const types=new Set([...stats.connected].map(k=>cells.get(k)?.t));
  const missing=mission.types.filter(t=>!types.has(t));
- if(S.pop>=mission.pop&&trafficFlow>=mission.flow&&!missing.length){done.push(mission.id);S.money=Math.min(1e12,S.money+mission.reward);notify('🏆 '+mission.title+'！ ¥'+fmt(mission.reward));burst(target.x,target.z,80);save();return cityChallenge()}
+ if(S.pop>=mission.pop&&trafficFlow>=mission.flow&&!missing.length){done.push(mission.id);const reward=Math.min(1e12-S.money,mission.reward);if(editBusy)editRewardMoney+=reward;S.money+=reward;notify('🏆 '+mission.title+'！ ¥'+fmt(mission.reward));burst(target.x,target.z,80);save();return cityChallenge()}
  return {...mission,missing};
 }
 function chooseCivicPlan(c){
@@ -1249,7 +1250,7 @@ function animateCivic(now){
  if(label.textContent!==name)label.textContent=name;
  pin.style.left=x+'px';pin.style.top=y+'px';pin.hidden=false;
 }
-function ui(){$('station-options').hidden=selected!=='station';$('erase-options').hidden=selected!=='remove';updateCrossControls();updateMobilityPanel();$('rail-riders').textContent=fmt(S.railPassengers||0)+'人';$('rail-revenue').textContent='¥'+fmt(S.railRevenue||0);const flow=$('traffic-flow');flow.textContent=Math.round(trafficFlow*100)+'%';flow.style.color=trafficFlow<.55?'#c53d32':trafficFlow<.8?'#ad741b':'#24744d';const demands=cityDemand();for(const k of ['res','com','ind']){$('p-'+k).value=demands[k];$('d-'+k).textContent=demands[k]+'%'}const civic=civicInfo();civicTick(civic);if(grid)grid.visible=true;$('road-options').hidden=selected!=='road';$('road-shape-options').hidden=selected!=='road'&&selected!=='rail';$('rail-cross-options').hidden=!['road','rail','crossing'].includes(selected);$('road-cross-options').hidden=selected!=='road';$('zone-options').hidden=selected!=='zone';$('zone-plan').hidden=selected!=='zone'||zoneType==='erase';
+function ui(){updateUndoButton();$('station-options').hidden=selected!=='station';$('erase-options').hidden=selected!=='remove';updateCrossControls();updateMobilityPanel();$('rail-riders').textContent=fmt(S.railPassengers||0)+'人';$('rail-revenue').textContent='¥'+fmt(S.railRevenue||0);const flow=$('traffic-flow');flow.textContent=Math.round(trafficFlow*100)+'%';flow.style.color=trafficFlow<.55?'#c53d32':trafficFlow<.8?'#ad741b':'#24744d';const demands=cityDemand();for(const k of ['res','com','ind']){$('p-'+k).value=demands[k];$('d-'+k).textContent=demands[k]+'%'}const civic=civicInfo();civicTick(civic);if(grid)grid.visible=true;$('road-options').hidden=selected!=='road';$('road-shape-options').hidden=selected!=='road'&&selected!=='rail';$('rail-cross-options').hidden=!['road','rail','crossing'].includes(selected);$('road-cross-options').hidden=selected!=='road';$('zone-options').hidden=selected!=='zone';$('zone-plan').hidden=selected!=='zone'||zoneType==='erase';
 const queueToggle=$('queue-toggle');queueToggle.hidden=!zoneOrders.size&&(S.zoneAuto||selected!=='zone');
 if(!queueToggle.hidden)queueToggle.textContent='予約 '+fmt(zoneOrders.size)+'棟 · '+(S.zoneAuto?'一時停止':'再開');
 const l=level(),floor=100*(l-1)**2,next=100*l*l;$('money').textContent='¥'+fmt(S.money);$('pop').textContent=fmt(S.pop);$('happy').textContent=Math.round(stats.happy)+'%';$('power').textContent=stats.demand+'/'+stats.supply;$('env').textContent=stats.env+'%';$('income').textContent='+¥'+fmt(stats.income*60);$('level').textContent='街 Lv.'+l;$('xp').max=next-floor;$('xp').value=S.xp-floor;
@@ -1261,9 +1262,65 @@ function recordBuild(k,cost,now=performance.now()){
  combo=now-lastBuild<3500?Math.min(8,combo+1):1;lastBuild=now;
  S.xp+=Math.max(5,Math.round(cost/20))+combo*3;animations.set(k,now);
 }
+const editHistory=[],EDIT_HISTORY_LIMIT=20;
+let editBusy=false,editRewardMoney=0,editRewardXP=0;
+const editClone=v=>JSON.parse(JSON.stringify(v??null)),editEqual=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function editState(){
+ return editClone({cells:[...cells],zones:[...zones],railTracks:[...railTracks],railStations:[...railStations],crossingRules:[...crossingRules],roads:freeRoads,roadAnchor:S.roadAnchor??null,stationSizes:S.stationSizes||{},stationSites:S.stationSites||{},stops:S.transit.stops,stopSites:S.transit.stopSites||[],busLines:S.transit.busLines,railLines:S.transit.railLines,zoneAuto:S.zoneAuto,money:S.money,xp:S.xp});
+}
+const editMapFields=['cells','zones','railTracks','railStations','crossingRules'],editValueFields=['roads','roadAnchor','stationSizes','stationSites','stops','stopSites','busLines','railLines','zoneAuto'];
+function editChanges(before,after){
+ const maps={},values={};for(const name of editMapFields){
+  const a=new Map(before[name]),b=new Map(after[name]),changes=[];
+  for(const k of new Set([...a.keys(),...b.keys()])){const old=a.get(k)??null,next=b.get(k)??null;if(!editEqual(old,next))changes.push([k,old,next])}
+  if(changes.length)maps[name]=changes;
+ }
+ for(const name of editValueFields)if(!editEqual(before[name],after[name]))values[name]=[before[name],after[name]];
+ return {maps,values};
+}
+function updateUndoButton(){const btn=$('undo-edit'),last=editHistory.at(-1);btn.disabled=!last||editBusy;btn.textContent=last?'↶ 一手戻る ('+editHistory.length+')':'↶ 一手戻る';btn.title=last?last.label+'を元に戻す (Ctrl/⌘+Z)':'戻せる操作がありません'}
+function performEdit(label,fn){
+ if(editBusy)return fn();const before=editState();editBusy=true;editRewardMoney=editRewardXP=0;
+ try{
+  const result=fn();if(dirty)rebuild();const after=editState(),patch=editChanges(before,after);
+  if(Object.keys(patch.maps).length||Object.keys(patch.values).length){
+   editHistory.push({label,...patch,money:after.money-before.money-editRewardMoney,xp:after.xp-before.xp-editRewardXP,afterCells:after.cells});
+   if(editHistory.length>EDIT_HISTORY_LIMIT)editHistory.shift();
+   save();
+  }
+  return result;
+ }finally{editBusy=false;updateUndoButton()}
+}
+function undoEdit(){
+ if(editBusy)return;const op=editHistory.at(-1);if(!op){notify('戻せる操作がありません');return}
+ const current=editState();
+ // Reverse only touched keys, retaining city income and unrelated automatic development.
+ for(const [name,changes] of Object.entries(op.maps)){
+  const map=new Map(current[name]);if(changes.some(([k,old,next])=>!editEqual(map.get(k)??null,next))){notify('自動建設などで対象が変わったため、この操作は戻せません');return}
+  for(const [k,old] of changes)if(old===null)map.delete(k);else map.set(k,editClone(old));current[name]=[...map];
+ }
+ for(const [name,[old,next]] of Object.entries(op.values)){if(!editEqual(current[name],next)){notify('対象の状態が変わったため、この操作は戻せません');return}current[name]=editClone(old)}
+ const newMoney=S.money-op.money;if(newMoney<-.0001){notify('撤去時の返金を戻す資金が足りません');return}
+ // If new automatic buildings appeared after the action, never restore a road,
+ // track or station through them. Refuse rather than overwrite an unrelated lot.
+ const after=new Map(op.afterCells),newCells=current.cells.filter(([k,c])=>!after.has(k)&&!op.maps.cells?.some(v=>v[0]===k)&&c.t!=='road');
+ const restoreRoads=op.values.roads?.[0]||[],restoreTracks=(op.maps.railTracks||[]).filter(v=>v[1]).map(v=>v[1]);
+ const restoreStations=(op.maps.railStations||[]).filter(v=>v[1]).map(v=>v[0]);
+ if(newCells.some(([k,c])=>restoreRoads.some(r=>rectHit(r,c.x,c.z,.46+kindOf(r).width/2))||restoreTracks.some(r=>key(r[0],r[1])===k||key(r[2],r[3])===k)||restoreStations.some(id=>{const p=id.split(',').map(Number),size=STATION_LEVELS[current.stationSizes[id]]||STATION_LEVELS.small,site=current.stationSites[id];if(!site)return Math.hypot(c.x-p[0],c.z-p[1])<size.tiles;const [dx,dz,offset,width]=site,u=(c.x-p[0])*dx+(c.z-p[1])*dz-offset,v=(c.x-p[0])*dz-(c.z-p[1])*dx;return Math.abs(u)<size.tiles/2&&Math.abs(v)<width/2}))){notify('新しい建物と重なるため、安全に元に戻せません');return}
+ clearInput();if(lineEdit)finishLineEdit();editHistory.pop();editBusy=true;
+ try{
+  cells=new Map(current.cells);zones=new Map(current.zones);zoneOrders=new Set([...zones].filter(([,v])=>v[3]).map(([k])=>k));freeRoads=current.roads;S.freeRoads=freeRoads;S.roadAnchor=current.roadAnchor;
+  railTracks=new Map(current.railTracks);railStations=new Map(current.railStations);crossingRules=new Map(current.crossingRules);S.stationSizes=current.stationSizes;S.stationSites=current.stationSites;
+  S.transit.stops=current.stops;S.transit.stopSites=current.stopSites;S.transit.busLines=current.busLines;S.transit.railLines=current.railLines;S.zoneAuto=current.zoneAuto;
+  S.money=clamp(newMoney,0,1e12);S.xp=Math.max(0,S.xp-op.xp);stationLotIndex=null;railDirty=true;railCrossStamp=null;signalRoadRef=null;busConfigStamp='';selectedCrossId=null;inspected=null;animations.clear();particles=[];lastBuild=combo=0;
+  trafficHeat.clear();railAccess.clear();busAccess.clear();railRelief=busRelief=0;
+  changed();rebuild();stats=calculate();ui();save();beep();notify('一手戻しました：'+op.label);
+ }finally{editBusy=false;updateUndoButton()}
+}
+$('undo-edit').onclick=undoEdit;
 function changed(){schoolLayouts=null;hospitalLayouts=null;freeRoads=upgradeHighwayHeights(freeRoads,cells);S.freeRoads=freeRoads;roadTopology=null;industrialGroups=null;stats=calculate();dirty=true;ui();save()}
-$('upgrade').onclick=()=>{const c=rootCell(inspected);if(!c||c.t==='road'||c.l>=buildingLimit(c.t))return;const cost=stackLimit(c.t)?floorPrice(c):D[c.t][1]*c.l;if(S.money<cost)return;S.money-=cost;addBuildingFloor(c,cost);S.xp+=Math.round(cost/20);animations.set(inspected,performance.now());burst(c.x,c.z);beep();changed()};
-$('saveBtn').onclick=()=>{notify(save()?'街を保存しました':'保存できませんでした')};$('reset').onclick=()=>resetCity(S.terrain);function resetCity(mode){if(!confirm('現在の街を消して新しい街を作りますか？ この操作は取り消せません。'))return;schoolLayouts=null;hospitalLayouts=null;S=fresh();S.terrain=mode;S.transit=validTransit(null);resetMobility();signalClock=0;signalRoadRef=null;selectedCrossId=null;crossingRules.clear();railCrossStamp=null;railTracks.clear();railStations.clear();railClock=0;stationLotIndex=null;railAccess.clear();railRelief=0;railDirty=true;civicRewardUntil=0;$('mission-reward').hidden=true;cells=new Map(S.cells.map(c=>[key(c.x,c.z),c]));zones.clear();zoneOrders.clear();zoneBuild='auto';freeRoads=S.freeRoads;roadTopology=null;industrialGroups=null;clearInput();selected='road';roadType='local';zoneType='res';$('road-type').value='local';$('zone-type').value='res';fillZoneBuild();inspected=null;animations.clear();particles=[];lastBuild=combo=0;try{localStorage.removeItem(STORE);localStorage.removeItem(STORE+'.backup')}catch{}changed();home();notify('まっさらな街からスタート！')}
+$('upgrade').onclick=()=>performEdit('建物の増築',()=>{const c=rootCell(inspected);if(!c||c.t==='road'||c.l>=buildingLimit(c.t))return;const cost=stackLimit(c.t)?floorPrice(c):D[c.t][1]*c.l;if(S.money<cost)return;S.money-=cost;addBuildingFloor(c,cost);S.xp+=Math.round(cost/20);animations.set(inspected,performance.now());burst(c.x,c.z);beep();changed()});
+$('saveBtn').onclick=()=>{notify(save()?'街を保存しました':'保存できませんでした')};$('reset').onclick=()=>resetCity(S.terrain);function resetCity(mode){if(!confirm('現在の街を消して新しい街を作りますか？ この操作は取り消せません。'))return;editHistory.length=0;updateUndoButton();schoolLayouts=null;hospitalLayouts=null;S=fresh();S.terrain=mode;S.transit=validTransit(null);resetMobility();signalClock=0;signalRoadRef=null;selectedCrossId=null;crossingRules.clear();railCrossStamp=null;railTracks.clear();railStations.clear();railClock=0;stationLotIndex=null;railAccess.clear();railRelief=0;railDirty=true;civicRewardUntil=0;$('mission-reward').hidden=true;cells=new Map(S.cells.map(c=>[key(c.x,c.z),c]));zones.clear();zoneOrders.clear();zoneBuild='auto';freeRoads=S.freeRoads;roadTopology=null;industrialGroups=null;clearInput();selected='road';roadType='local';zoneType='res';$('road-type').value='local';$('zone-type').value='res';fillZoneBuild();inspected=null;animations.clear();particles=[];lastBuild=combo=0;try{localStorage.removeItem(STORE);localStorage.removeItem(STORE+'.backup')}catch{}changed();home();notify('まっさらな街からスタート！')}
 $('map-create').onclick=()=>resetCity($('map-type').value);
 function home(snap=false){
  Object.assign(pose,{x:3.5,z:3.5,a:angle+Math.atan2(Math.sin(.72-angle),Math.cos(.72-angle)),p:.82,d:15});
@@ -2090,7 +2147,8 @@ function connectRoadJunctions(existing,added){
  })}
  const old=split(existing,cuts),next=split(added,newCuts);return old.length+next.length<=ROAD_CAP?[...old,...next]:[...existing,...added];
 }
-function finishStroke(){
+function finishStroke(){if(!stroke)return;const label=stroke.mode==='erase'?'撤去':stroke.mode==='build'?(stroke.building==='station'?'駅建設':D[stroke.building][0]+'の建設・増築'):stroke.mode==='rail'?'線路敷設':stroke.mode==='road'?'道路敷設':'区画変更';return performEdit(label,applyStroke)}
+function applyStroke(){
  const done=stroke;cancelStroke();
  if(done.grid){commitGrid(done);return}
  if(done.mode==='build'){finishBuildRange(done);return}
@@ -2260,6 +2318,7 @@ canvas.addEventListener('wheel',e=>{
  zoomAt(Math.exp(clamp(dy,-175,175)*.0016),e.clientX,e.clientY);
 },{passive:false});
 window.addEventListener('keydown',e=>{
+ if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!e.target.closest?.('input,textarea,[contenteditable]')){e.preventDefault();undoEdit();return}
  if(e.target instanceof HTMLElement&&e.target.closest('button,input,select,textarea,[contenteditable]'))return;
  const d={w:[0,25],s:[0,-25],a:[25,0],d:[-25,0],ArrowUp:[0,25],ArrowDown:[0,-25],ArrowLeft:[25,0],ArrowRight:[-25,0]}[e.key];
  if(d){e.preventDefault();pan(...d)}else if(e.key.toLowerCase()==='q'||e.key.toLowerCase()==='e'){e.preventDefault();turnView(e.key.toLowerCase()==='q'?-Math.PI/8:Math.PI/8)}
@@ -2705,7 +2764,8 @@ function drawBusStop(site){
  }
  return group;
 }
-function placeBusStop(x,z){
+function placeBusStop(x,z){return performEdit('バス停の設置',()=>applyBusStop(x,z))}
+function applyBusStop(x,z){
  if(dirty)rebuild();
  if(S.money<300||S.transit.stops.length>=128){notify('バス停の設置には¥300必要です');return}
  const used=new Set([...busStopsLive.values()].map(v=>v.node)),site=findBusSite(x,z,1.02,used);
@@ -2786,10 +2846,11 @@ function updateMobilityPanel(force=false){const panel=$('mobility-panel');if(!pa
  if(!force)return;
  $('city-tax').value=String(d.tax);$('city-fare').value=String(d.fare);
  const list=$('mobility-lines');list.replaceChildren();
- for(const [kind,lines] of [['bus',d.busLines],['rail',d.railLines]])lines.forEach((l,i)=>{const row=document.createElement('div');row.className='mob-line';const label=document.createElement('span');label.textContent=lineLabel(kind,l,i);row.append(label);for(const [text,fn] of [['−',()=>changeLineCount(kind,i,-1)],['＋',()=>changeLineCount(kind,i,1)],['削除',()=>{lines.splice(i,1);if(kind==='rail')railDirty=true;else busConfigStamp='';changed();updateMobilityPanel(true)}]]){const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;row.append(b)}list.append(row)});
+ for(const [kind,lines] of [['bus',d.busLines],['rail',d.railLines]])lines.forEach((l,i)=>{const row=document.createElement('div');row.className='mob-line';const label=document.createElement('span');label.textContent=lineLabel(kind,l,i);row.append(label);for(const [text,fn] of [['−',()=>changeLineCount(kind,i,-1)],['＋',()=>changeLineCount(kind,i,1)],['削除',()=>performEdit('交通路線の削除',()=>{lines.splice(i,1);if(kind==='rail')railDirty=true;else busConfigStamp='';changed();updateMobilityPanel(true)})]]){const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;row.append(b)}list.append(row)});
  $('mobility-draft').textContent=(lineEdit==='rail'?'鉄道':'バス')+'：'+lineDraft.length+'地点選択中';
 }
-function changeLineCount(kind,i,delta){const l=(kind==='rail'?S.transit.railLines:S.transit.busLines)[i];if(!l)return;l.count=clamp(l.count+delta,1,3);if(kind==='rail')railDirty=true;else busConfigStamp='';changed();updateMobilityPanel(true)}
+function changeLineCount(kind,i,delta){return performEdit('運行台数の変更',()=>applyLineCount(kind,i,delta))}
+function applyLineCount(kind,i,delta){const l=(kind==='rail'?S.transit.railLines:S.transit.busLines)[i];if(!l)return;l.count=clamp(l.count+delta,1,3);if(kind==='rail')railDirty=true;else busConfigStamp='';changed();updateMobilityPanel(true)}
 function beginLine(kind){clearInput();lineEdit=kind;lineDraft=[];selected=kind==='rail'?'railline':'busline';$('mobility-edit').hidden=false;$('mobility-panel').classList.add('editing');updateMobilityPanel(true);ui();notify(kind==='rail'?'駅を運行順に選んでね':'バス停を運行順に選んでね')}
 function pickLineStop(x,z){if(!lineEdit)return;const direct=lineEdit==='rail'?stationOccupied(x,z):null;const ids=lineEdit==='rail'?[...railStations.keys()]:[...busStopsLive.keys()];let best=1.3,id=null;for(const k of ids){const site=lineEdit==='bus'?busStopsLive.get(k):null,[X,Z]=site?[site.x+site.nx*.445*site.side,site.z+site.nz*.445*site.side]:k.split(',').map(Number),d=Math.hypot(x-X,z-Z);if(d<=best){best=d;id=k}}if(direct)id=direct;if(!id){notify('有効な駅・道路脇の停留所をタップしてね');return}if(lineDraft.includes(id)){notify('選択済みの地点');return}if(lineDraft.length>=24)return;lineDraft.push(id);updateMobilityPanel(true);notify(lineDraft.length+'地点を選択')}
 function finishLineEdit(){lineEdit=null;lineDraft=[];$('mobility-edit').hidden=true;$('mobility-panel').classList.remove('editing');selected='camera';clearInput();ui();updateMobilityPanel(true)}
@@ -2797,11 +2858,11 @@ $('mobility-toggle').onclick=()=>{const p=$('mobility-panel');p.hidden=!p.hidden
 $('mobility-close').onclick=()=>{$('mobility-panel').hidden=true;if(lineEdit)finishLineEdit()};
 $('new-bus-line').onclick=()=>beginLine('bus');$('new-rail-line').onclick=()=>beginLine('rail');
 $('line-undo').onclick=()=>{lineDraft.pop();updateMobilityPanel(true)};$('line-cancel').onclick=finishLineEdit;
-$('line-save').onclick=()=>{if(lineDraft.length<2){notify('2地点以上選択');return}const kind=lineEdit,lines=kind==='rail'?S.transit.railLines:S.transit.busLines;if(lines.length>=24){notify('路線数の上限');return}
+$('line-save').onclick=()=>performEdit('交通路線の開通',()=>{if(lineDraft.length<2){notify('2地点以上選択');return}const kind=lineEdit,lines=kind==='rail'?S.transit.railLines:S.transit.busLines;if(lines.length>=24){notify('路線数の上限');return}
  if(kind==='bus'&&!routeWithStops(lineDraft,id=>busStopsLive.get(id)?.node,streetNodes)){notify('道路がつながっていない停留所があります');return}
  if(kind==='rail'&&lineDraft.some((id,i)=>i>0&&!railPath(lineDraft[i-1],id,railGraph).length)){notify('線路がつながっていない駅があります');return}
  if(kind==='rail'&&lines.some(l=>l.stops.every(id=>railStations.has(id))&&railPath(l.stops[0],lineDraft[0],railGraph).length)){notify('同じ線路網には1路線まで。既存路線を削除してから作成');return}
- lines.push({stops:lineDraft.slice(),count:1});if(kind==='rail')railDirty=true;else busConfigStamp='';finishLineEdit();changed();rebuild();notify('路線開通！')};
+ lines.push({stops:lineDraft.slice(),count:1});if(kind==='rail')railDirty=true;else busConfigStamp='';finishLineEdit();changed();rebuild();notify('路線開通！')});
 $('city-tax').onchange=e=>{S.transit.tax=Number(e.target.value);stats=calculate();ui();save()};$('city-fare').onchange=e=>{S.transit.fare=Number(e.target.value);save()};
 
 
@@ -2955,7 +3016,8 @@ function limitTrainForCrossing(a,advance){
   }
  }return allowed;
 }
-function editRailCrossing(x,z){
+function editRailCrossing(x,z){return performEdit('踏切・高架の変更',()=>applyRailCrossing(x,z))}
+function applyRailCrossing(x,z){
  const matches=railCrossNear(x,z,.85).sort((a,b)=>Math.hypot(x-a.x,z-a.z)-Math.hypot(x-b.x,z-b.z)),g=matches[0];
  if(!g){notify('道路と線路が実際に交差する場所を選んでね');return}
  if(railCrossChoice==='avoid'){notify('交差を避ける設定は新規建設用です');return}
