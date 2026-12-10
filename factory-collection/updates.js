@@ -26,25 +26,47 @@
       return rows;
     } finally { clearTimeout(timeout); }
   }
+  function renderMeta(row) {
+    const meta = document.createElement('div');
+    meta.className = 'updates-meta';
+    const link = document.createElement('a');
+    link.href = repo + row.sha;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = 'Ver. ' + row.sha.slice(0,7);
+    const time = document.createElement('time');
+    time.dateTime = row.date;
+    time.textContent = jst.format(new Date(row.date));
+    meta.append(link,time);
+    return meta;
+  }
   function render(rows) {
     const frag = document.createDocumentFragment();
-    for (const row of rows) {
+    for (let start = 0; start < rows.length;) {
+      const first = rows[start];
+      const headline = first.detail.trim().slice(0,380);
+      let end = start + 1;
+      while (end < rows.length && rows[end].detail.trim().slice(0,380) === headline) end++;
       const li = document.createElement('li');
-      const meta = document.createElement('div');
-      meta.className = 'updates-meta';
-      const link = document.createElement('a');
-      link.href = repo + row.sha;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.textContent = 'Ver. ' + row.sha.slice(0,7);
-      const time = document.createElement('time');
-      time.dateTime = row.date;
-      time.textContent = jst.format(new Date(row.date));
       const detail = document.createElement('p');
-      detail.textContent = row.detail.slice(0,380);
-      meta.append(link,time);
-      li.append(meta,detail);
+      detail.textContent = headline;
+      li.append(renderMeta(first),detail);
+      if (end - start > 1) {
+        const group = document.createElement('details');
+        group.className = 'updates-group';
+        const summary = document.createElement('summary');
+        summary.textContent = 'もっと見る（あと' + (end - start - 1) + '件）';
+        const earlier = document.createElement('ul');
+        for (let i = start + 1; i < end; i++) {
+          const item = document.createElement('li');
+          item.append(renderMeta(rows[i]));
+          earlier.append(item);
+        }
+        group.append(summary,earlier);
+        li.append(group);
+      }
       frag.append(li);
+      start = end;
     }
     list.replaceChildren(frag);
   }
