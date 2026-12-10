@@ -2,6 +2,36 @@
   "site": "mini",
   "history": [
     {
+      "sha": "1111e55466fceaf3bebce250ccf3d19c1f0b78fe",
+      "date": "2026-12-10T19:07:19+09:00",
+      "detail": "Refresh lobby version and game count"
+    },
+    {
+      "sha": "eaebbdc90d44eb67189fc6cc9539ba78ac63af9a",
+      "date": "2026-12-10T19:07:16+09:00",
+      "detail": "Add table tennis cover"
+    },
+    {
+      "sha": "1fd1a54370eb7c43dda055642976807a5f8ccd6f",
+      "date": "2026-12-10T19:07:14+09:00",
+      "detail": "Register table tennis in arcade lobby"
+    },
+    {
+      "sha": "2cda6286ebd9d16cfb309fde3119cfef603f19dd",
+      "date": "2026-12-10T19:07:00+09:00",
+      "detail": "Add standalone 3D table tennis game"
+    },
+    {
+      "sha": "72762ce275ba208f5802b485f8634defac6cb1b4",
+      "date": "2026-12-10T19:05:56+09:00",
+      "detail": "クォーリー・ラッシュ：損傷を毎秒1ポイント回復"
+    },
+    {
+      "sha": "5a2f270d7abd6b9a4379ee01c9d7656a7fbe23bd",
+      "date": "2026-12-10T18:58:41+09:00",
+      "detail": "クォーリー・ラッシュ：フリー走行で水面への進入を防止"
+    },
+    {
       "sha": "94e080aab4a8a5c58fd74c062ff3361a7757d08f",
       "date": "2026-12-10T18:48:02+09:00",
       "detail": "クォーリー・ラッシュ：フリー走行モードと街の衝突・地図描写を強化"
@@ -170,36 +200,6 @@
       "sha": "ef685a5c2bcc9e81b568eff373a21a750a6fbdea",
       "date": "2026-12-09T09:24:23+09:00",
       "detail": "2048：速さを重視した「爆速」AIモードを追加。"
-    },
-    {
-      "sha": "69da34f4f607dbec6c06acdf458cc288c7e6a03c",
-      "date": "2026-12-08T23:58:55+09:00",
-      "detail": "Prevent 2048 recovery loops with exhausted branch memory and progress high-water"
-    },
-    {
-      "sha": "f669d6769862b0afd66d385eef07d95182736de8",
-      "date": "2026-12-08T23:37:05+09:00",
-      "detail": "Avoid false 2048 AI ties and reassess extra search at each completed horizon"
-    },
-    {
-      "sha": "90cc76a592624ffc7c4f0e2c98e532385523b216",
-      "date": "2026-12-08T21:45:49+09:00",
-      "detail": "Restore smooth nonblocking 2048 AI animations using independent frame rendering"
-    },
-    {
-      "sha": "c395381e0cf1872063ca5d060a75c4c8400881ec",
-      "date": "2026-12-08T21:34:15+09:00",
-      "detail": "Prioritize safe maximum-tile corner retention from side-by-side 2048 test"
-    },
-    {
-      "sha": "a66209869fd1125f03b2857e1233dddecffaaed2",
-      "date": "2026-12-08T21:15:03+09:00",
-      "detail": "Remove redundant 2048 UI/save work and fast-mode delay while retaining exact search"
-    },
-    {
-      "sha": "e7829617a8430fb054931f625671ecad45d84b3e",
-      "date": "2026-12-08T21:10:55+09:00",
-      "detail": "Use instant monochrome fixed-cell display for fastest 2048 AI without reducing search"
     }
   ]
 }
