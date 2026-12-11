@@ -38,7 +38,7 @@ const net=box(1.68,.152,.012,0,.076,0,0xcbd5e1);net.material.transparent=true;ne
 function paddle(color){const g=new T.Group();const m=new T.Mesh(new T.CylinderGeometry(.18,.18,.022,48),mat(color));m.rotation.x=Math.PI/2;g.add(m);const h=new T.Mesh(new T.BoxGeometry(.048,.13,.028),mat(0xb58a59));h.position.y=-.235;g.add(h);scene.add(g);return g}const player=paddle(0xd62f39),cpu=paddle(0x25272d);player.position.set(0,.24,1.52);cpu.position.set(0,.24,-1.52);
 
 
-const styles=[["清楚系",0x302821,0xeef4ff,0x6a9ed9,0xf2c7ad,0],["ギャル系",0xb98947,0xf39cae,0x29252f,0xdba67f,1],["クール系",0x23212d,0x253b59,0x75e4ee,0xf0c4b3,2],["スポーティ系",0x613729,0xde584d,0xffffff,0xe5b395,1],["地雷系",0x241d29,0x23212b,0xff80b9,0xf6cabd,3]];
+const styles=Array.from({length:5},()=>["選手",0x30343b,0x66717e,0x66717e,0x8b929a,0]);
 const athleteSphere=new T.SphereGeometry(1,20,14),athleteLimb=new T.CylinderGeometry(1,1,1,12);
 function makeAthlete(style,side){
  const root=new T.Group();scene.add(root);const skin=mat(style[4]),hair=mat(style[1]),kit=mat(style[2]),trim=mat(style[3]),dark=mat(0x292735),white=mat(0xfff8fa),iris=mat(side===0?0x9a466f:0x59423c),lip=mat(0xb85f76),blush=mat(0xe7999c);
