@@ -4,6 +4,14 @@
   "format": 4,
   "history": [
     {
+      "sha": "f82d349b613250ff7ba8f9e622181b7904cc7fe8",
+      "date": "2026-12-11T15:46:21+09:00",
+      "detail": "卓球：軽微な修正。",
+      "fullDetail": "卓球：開始・やり直しの操作に関する実装を更新。",
+      "game": "table-tennis",
+      "gameName": "卓球"
+    },
+    {
       "sha": "d9ba09f5ae581ad5d7c32aaf9b214ea34edc635d",
       "date": "2026-12-11T13:43:56+09:00",
       "detail": "閲覧数カウンターを新しいGASに切り替え、22作品に対応",
