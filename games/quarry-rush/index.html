@@ -879,7 +879,40 @@ function start(T) {
   }
   const bodies=[...drivers,...barrels], fwd=b=>V(Math.cos(b.angle),Math.sin(b.angle));
   const circles=b=>{const f=fwd(b);return b.offsets.map(z=>b.p.clone().addScaledVector(f,z));};
-  let shake=0, cameraMode=0;
+  // 物理は毎秒60回のまま、表示だけ前後の物理フレームから補間する。
+  const previousPose=new Map(bodies.map(b=>[b,{x:0,z:0,angle:0,spin:0,steering:0}]));
+  let posesReady=false;
+  const presented={x:0,z:0,angle:0,spin:0,steering:0};
+  function rememberPoses() {
+    for(const b of bodies) {
+      const p=previousPose.get(b);
+      p.x=b.p.x;p.z=b.p.y;p.angle=b.angle;p.spin=b.spin||0;p.steering=b.steering||0;
+    }
+    posesReady=true;
+  }
+  function samplePose(b,alpha,out) {
+    const p=previousPose.get(b),dx=b.p.x-p.x,dz=b.p.y-p.z;
+    // コース復帰などの位置飛びを線形補間して、車をコース外に描かない。
+    const t=posesReady&&dx*dx+dz*dz<12.25?alpha:1;
+    out.x=p.x+dx*t;out.z=p.z+dz*t;
+    const turn=b.angle-p.angle;
+    out.angle=t===1?b.angle:p.angle+Math.atan2(Math.sin(turn),Math.cos(turn))*t;
+    out.spin=p.spin+((b.spin||0)-p.spin)*t;
+    out.steering=p.steering+((b.steering||0)-p.steering)*t;
+    return out;
+  }
+
+  let shake=0, shakeOffset=0, cameraMode=0, cameraHeading=null;
+  const smoothFocus=vec3();
+  const reducedCameraMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+  function nextCameraHeading(heading, bodyAngle, spinning, dt) {
+    if(heading===null) return bodyAngle;
+    if(spinning) return heading;
+    const delta=bodyAngle-heading;
+    const wrapped=Math.atan2(Math.sin(delta),Math.cos(delta));
+    return heading+clamp(wrapped*(1-Math.exp(-dt*12)),-dt*3.4,dt*3.4);
+  }
+
   function recolor(b) {
     const {geo,original,originalNormals,colors,scars,paint,stripe}=b;
     const verts=geo.attributes.position;
@@ -965,7 +998,7 @@ function start(T) {
     if(severity<1.1) return;
     dent(b,point,n,severity);
     b.damage=clamp(b.damage+(severity-1.1)*cfg.damageRate,0,1);
-    if(b===car) shake=Math.min(.63,shake+severity*.027);
+    if(b===car&&!reducedCameraMotion.matches) shake=Math.min(.09,shake+severity*.004);
     for(let i=0;i<Math.min(b===car?26:9,3+severity*1.3);i++) {
       emit(point,.58,n.x*severity*.19+(rng()-.5)*7,1+rng()*4,
         n.y*severity*.19+(rng()-.5)*7,.19+rng()*.31,false);
@@ -1606,7 +1639,7 @@ function start(T) {
     b.scars.fill(0);recolor(b);
   }
   function reset() {
-    clearInput();shake=0;
+    clearInput();shake=0;shakeOffset=0;cameraHeading=null;posesReady=false;
     stuntTimer=0;stuntHud.hidden=true;
     for(const coin of coins) coin.wait=0;
     signal('');goClock=0;
@@ -1854,31 +1887,45 @@ function start(T) {
       '.'+String(cs%100).padStart(2,'0');
   }
   const hud={coins:el('coinCount'),score:el('score'),rank:el('rank'),lap:el('lap'),time:el('time'),best:el('best'),speed:el('speed'),damage:el('damage'),meter:el('meter')};
-  function draw(dt) {
+  function draw(dt,alpha) {
     drawCoins(dt);
     for(const box of pickups) if(box.group.visible) box.group.rotation.y+=dt*.85;
     for(const b of drivers) b.model.scale.y=1-Math.min(.48,b.squash*1.4);
     for(const rotor of windmills) rotor.rotation.z+=dt*1.2;
     for(const b of bodies) {
-      b.model.position.set(b.p.x,0,b.p.y);
-      b.model.rotation.y=Math.PI/2-b.angle;
+      const pose=samplePose(b,alpha,presented);
+      b.model.position.set(pose.x,0,pose.z);
+      b.model.rotation.y=Math.PI/2-pose.angle;
+      if(b.wheels) for(const wheel of b.wheels) {
+        wheel.hub.rotation.y=wheel.front?-pose.steering*.32:0;
+        wheel.tire.rotation.x=wheel.rim.rotation.x=pose.spin;
+      }
     }
-    for(const b of drivers) for(const wheel of b.wheels) {
-      wheel.hub.rotation.y=wheel.front?-b.steering*.32:0;
-      wheel.tire.rotation.x=wheel.rim.rotation.x=b.spin;
-    }
-    const speed=car.v.length(), f=fwd(car);
+    const pose=samplePose(car,alpha,presented);
+    // 被弾スピン中は車の表示だけ回し、カメラは直前の進行方向を保つ。
+    cameraHeading=nextCameraHeading(cameraHeading,pose.angle,car.spinTime>0,dt);
+    const speed=car.v.length(), fx=Math.cos(cameraHeading), fz=Math.sin(cameraHeading);
     const [back,height,ahead,side]=[[8.9,4.1,4.7,0],[-1.5,1.32,13,0],
       [12.8,9,3.8,0],[-4.4,2.8,0,4.6]][cameraMode];
-    const target=vec3(car.p.x-f.x*back+f.y*side,height,car.p.y-f.y*back-f.x*side);
-    const focus=vec3(car.p.x+f.x*ahead,.88,car.p.y+f.y*ahead);
+    const target=vec3(pose.x-fx*back+fz*side,height,pose.z-fz*back-fx*side);
+    const focus=vec3(pose.x+fx*ahead,.88,pose.z+fz*ahead);
     const blend=1-Math.exp(-dt*8);
-    if(cameraReady) camera.position.lerp(target,blend);else camera.position.copy(target);
+    if(cameraReady) {
+      camera.position.lerp(target,blend);
+      smoothFocus.lerp(focus,blend);
+    } else {
+      camera.position.copy(target);
+      smoothFocus.copy(focus);
+    }
     cameraReady=true;
-    shake*=Math.exp(-dt*10);
-    camera.lookAt(focus.x+(rng()-.5)*shake,focus.y+(rng()-.5)*shake,focus.z);
+    // 画面を毎フレーム別方向に振らず、ごく小さな上下の余韻だけ残す。
+    shake*=Math.exp(-dt*13);
+    shakeOffset+=(shake-shakeOffset)*(1-Math.exp(-dt*18));
+    camera.lookAt(smoothFocus.x,smoothFocus.y+(reducedCameraMotion.matches?0:shakeOffset),smoothFocus.z);
+    // カメラの変更で既存のアイテム抽選の乱数系列を変えない。
+    rng();rng();
     camera.fov+=(60+Math.min(10,speed*.27)-camera.fov)*blend;
-    let lightX=car.p.x, lightZ=car.p.y;
+    let lightX=pose.x, lightZ=pose.z;
     if(phase==='spectating'||phase==='results') {
       const {p,f,r}=finishFrame;
       camera.position.set(p.x+r.x*4.6-f.x*.51,4.31,p.y+r.y*4.6-f.y*.51);
@@ -1921,6 +1968,7 @@ function start(T) {
     const dt=Math.min(.075,(now-previous)/1000);previous=now;
     accumulator+=dt;
     while(accumulator>=cfg.step) {
+      rememberPoses();
       for(let i=0;i<cfg.substeps;i++) step(cfg.step/cfg.substeps);
       accumulator-=cfg.step;
     }
@@ -1931,7 +1979,7 @@ function start(T) {
         if(skipTime>=135) finishResults();
       }
     }
-    draw(dt);requestAnimationFrame(frame);
+    draw(dt,clamp(accumulator/cfg.step,0,1));requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 }
