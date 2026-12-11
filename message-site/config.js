@@ -1,2 +1,2 @@
-// Set only the public Apps Script web-app URL here. Never put passwords or secrets here.
-window.MESSAGE_GAS_URL = "";
+// Public Apps Script endpoint; no secrets.
+window.MESSAGE_GAS_URL = "https://script.google.com/macros/s/AKfycbxD3VZU0S6O2QhTghJzE8WXEXtoneYEYi0YTb7l0MOFIhtwCkZCNZJLKZSatt06qn4BbA/exec";
