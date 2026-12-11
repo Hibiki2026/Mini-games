@@ -28,7 +28,8 @@
     [76.5999, "Floppy 2048", "数字のゲートを高速で通過"],
     [81.2999, "Floppy Bird", "続けて土管のすき間を抜ける"],
     [87.2999, "Tetris", "4列を一気に消す！"],
-    [93.8999, "Block Blast", "縦と横をまとめて消す！"]
+    [93.8999, "Block Blast", "縦と横をまとめて消す！"],
+    [98.9, "8 BALL / ビリヤード", "狙いを決めて黒い8番をポケットへ"]
   ];
   const rows = Math.ceil(chapters.length / 4);
   const workshop = config.target === 'workshop';
