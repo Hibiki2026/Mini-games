@@ -12,11 +12,24 @@
 #trainingDots{position:absolute;top:20%;left:50%;transform:translateX(-50%);display:flex;gap:6px}#trainingDots i{width:12px;height:12px;border-radius:50%;background:#ffffff50}#trainingDots i.on{background:#ffe16b}#trainingTitle{position:absolute;top:25%;left:50%;transform:translateX(-50%);font-size:clamp(22px,4vw,44px);font-weight:900;text-shadow:0 3px 8px #102334,0 0 18px #102334;white-space:nowrap}
 #trainingGesture{position:absolute;left:50%;bottom:12%;width:min(240px,38vw);transform:translateX(-50%);filter:drop-shadow(0 3px 5px #102334)}#trainingGesture svg{width:100%;overflow:visible}#gestureLine,#gestureArrow{stroke:#ffe56b;stroke-width:9;fill:none;stroke-linecap:round;stroke-linejoin:round}#gestureFinger{fill:white;stroke:#62c9ff;stroke-width:5;animation:trainingSwipe .85s infinite}#gestureTap{fill:none;stroke:#ffe56b;stroke-width:6;animation:trainingPulse .9s infinite}#trainingGesture.tap #gestureLine,#trainingGesture.tap #gestureArrow,#trainingGesture.tap #gestureFinger{display:none}#trainingGesture:not(.tap) #gestureTap{display:none}#trainingGesture.slow #gestureFinger{animation-duration:1.7s}#trainingGesture.left svg{transform:scaleX(-1)}#trainingGesture.straight #gestureFinger{animation-name:trainingStraight}#trainingGesture.straight svg{transform:scaleX(.18)}@keyframes trainingSwipe{0%{transform:translate(0,0);opacity:1}75%,100%{transform:translate(60px,-105px);opacity:.25}}@keyframes trainingStraight{0%{transform:translate(0,0)}100%{transform:translate(60px,-105px)}}@keyframes trainingPulse{0%{transform:scale(.65);transform-origin:120px 90px;opacity:1}100%{transform:scale(1.4);transform-origin:120px 90px;opacity:.2}}
 #trainingMeter{position:absolute;bottom:8%;left:35%;width:30%;height:9px;border-radius:20px;background:#172b4dbb;overflow:hidden}#trainingMeter i{display:block;height:100%;width:0;background:#79f9bc}#trainingHint{position:absolute;bottom:2%;left:50%;transform:translateX(-50%);font-size:clamp(14px,2.5vw,21px);font-weight:800;background:#172b4de8;padding:7px 18px;border-radius:14px;white-space:nowrap}#trainingContinue{position:absolute;bottom:13%;left:50%;transform:translateX(-50%);background:#ffe56b;font-size:20px;box-shadow:0 4px 18px #15283d66}
-#trainingGesture.trace{pointer-events:auto;touch-action:none;width:min(330px,65vw);bottom:12%;cursor:crosshair}#trainingGesture.trace svg{transform:none!important;touch-action:none;display:block}#trainingGesture.trace #gestureFinger{display:none}#trainingGesture.trace #gestureLine{stroke:#ffe56b;stroke-width:14}#gestureProgress{display:none;fill:none;stroke:#68ffad;stroke-width:14;stroke-linecap:round}#gestureStart,#gestureEnd{display:none;fill:#183450;stroke:#fff;stroke-width:4}#trainingGesture.trace #gestureProgress,#trainingGesture.trace #gestureStart,#trainingGesture.trace #gestureEnd{display:block}#trainingGesture.trace #gestureStart{fill:#74f6aa}#trainingGesture.trace #gestureEnd{fill:#ffe56b}#trainingGesture.trace .tracking{stroke:#68ffad}#trainingGesture.tap #gestureStart,#trainingGesture.tap #gestureEnd,#trainingGesture.tap #gestureProgress{display:none}</style></head>
+#trainingGesture.trace{pointer-events:auto;touch-action:none;width:min(330px,65vw);bottom:12%;cursor:crosshair}#trainingGesture.trace svg{transform:none!important;touch-action:none;display:block}#trainingGesture.trace #gestureFinger{display:none}#trainingGesture.trace #gestureLine{stroke:#ffe56b;stroke-width:14}#gestureProgress{display:none;fill:none;stroke:#68ffad;stroke-width:14;stroke-linecap:round}#gestureStart,#gestureEnd{display:none;fill:#183450;stroke:#fff;stroke-width:4}#trainingGesture.trace #gestureProgress,#trainingGesture.trace #gestureStart,#trainingGesture.trace #gestureEnd{display:block}#trainingGesture.trace #gestureStart{fill:#74f6aa}#trainingGesture.trace #gestureEnd{fill:#ffe56b}#trainingGesture.trace .tracking{stroke:#68ffad}#trainingGesture.tap #gestureStart,#trainingGesture.tap #gestureEnd,#trainingGesture.tap #gestureProgress{display:none}
+#pointFlash[hidden]{display:none!important}
+#pointFlash{position:absolute;z-index:10;left:50%;top:47%;transform:translate(-50%,-50%);min-width:min(310px,74vw);max-width:90%;padding:12px 26px 16px;box-sizing:border-box;text-align:center;color:white;pointer-events:none;border-radius:22px;background:linear-gradient(135deg,#075b35f5,#147549f5);border:3px solid #8dffb7;box-shadow:0 8px 34px #06261788,0 0 24px #64ff8f77;font-family:system-ui,sans-serif;animation:pointEnter .22s ease-out both}
+#pointFlash.loss{background:linear-gradient(135deg,#7e2034f5,#b53440f5);border-color:#ffb0b0;box-shadow:0 8px 34px #370c1888,0 0 24px #ff797777}
+.point-team{font-size:clamp(12px,2vw,17px);font-weight:800;letter-spacing:.05em}
+.point-main{font-size:clamp(42px,8vw,80px);font-weight:1000;line-height:1.06;text-shadow:0 3px 4px #0005;white-space:nowrap}
+.point-reason{font-size:clamp(15px,2.8vw,23px);font-weight:800;margin-top:6px}
+.point-score{font-size:clamp(13px,2.2vw,18px);font-weight:700;margin-top:8px}
+#pointFlash.tutorial{top:49%;padding:10px 18px;min-width:min(270px,70vw)}
+#pointFlash.tutorial .point-main{font-size:clamp(34px,6vw,60px)}
+#pointFlash.tutorial .point-score{display:none}
+#feedback{display:none!important}
+@keyframes pointEnter{from{transform:translate(-50%,-50%) scale(.78);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+</style></head>
 <body>
 <main id="arena">
   <canvas id="court" aria-label="バレーコート。タップでジャンプ、スワイプで打つ"></canvas>
-  <div class="shade"></div>
+  <div class="shade"></div><div id="pointFlash" hidden role="status" aria-live="polite"><div class="point-team"></div><div class="point-main"></div><div class="point-reason"></div><div class="point-score"></div></div>
   <section id="hud" hidden>
     <div class="scoreboard">
       <div class="board-label"><i></i><span id="modeName">10本勝負</span></div>
@@ -82,6 +95,6 @@
   // First visit now opens the interactive lesson instead.
 }
 </script>
-<script type="module" src="game.js?v=trace2"></script>
+<script type="module" src="game.js?v=score3"></script>
 </body>
 </html>
