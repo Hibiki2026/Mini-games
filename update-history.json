@@ -4,6 +4,54 @@
   "format": 4,
   "history": [
     {
+      "sha": "e8a3614c5aca380d1a9fbf2af24cfdea5169889a",
+      "date": "2026-12-12T00:48:39+09:00",
+      "detail": "卓球：軽微な修正。",
+      "fullDetail": "卓球：ゲーム本体の実装を更新。",
+      "game": "table-tennis",
+      "gameName": "卓球"
+    },
+    {
+      "sha": "7ed95dbad2884bbc57c384eb161b5439c589c18c",
+      "date": "2026-12-12T00:47:20+09:00",
+      "detail": "ブロック抜きバレー：軽微な修正。",
+      "fullDetail": "ブロック抜きバレー：ゲーム本体の実装を更新。",
+      "game": "block-nuki-volley",
+      "gameName": "ブロック抜きバレー"
+    },
+    {
+      "sha": "55a79bd7d21223e9e2a1c0070a5c1ea0edf97e6c",
+      "date": "2026-12-12T00:47:16+09:00",
+      "detail": "ブロック抜きバレー：軽微な修正。",
+      "fullDetail": "ブロック抜きバレー：ゲーム本体の実装を更新。",
+      "game": "block-nuki-volley",
+      "gameName": "ブロック抜きバレー"
+    },
+    {
+      "sha": "7cc09d3a90556444c2a5915d1e3da9d084a03b02",
+      "date": "2026-12-12T00:44:10+09:00",
+      "detail": "ブロック抜きバレー：軽微な修正。",
+      "fullDetail": "ブロック抜きバレー：ゲーム本体の実装を更新。",
+      "game": "block-nuki-volley",
+      "gameName": "ブロック抜きバレー"
+    },
+    {
+      "sha": "dcd2e7f55ce90a008f08c898406136cdc8b36cf8",
+      "date": "2026-12-12T00:44:07+09:00",
+      "detail": "ブロック抜きバレー：軽微な修正。",
+      "fullDetail": "ブロック抜きバレー：ゲーム本体の実装を更新。",
+      "game": "block-nuki-volley",
+      "gameName": "ブロック抜きバレー"
+    },
+    {
+      "sha": "7e236211a67f45c871a507af10ae50531551c9ef",
+      "date": "2026-12-12T00:43:39+09:00",
+      "detail": "卓球：軽微な修正。",
+      "fullDetail": "卓球：ゲーム内の動き・当たり判定に関する実装を更新。",
+      "game": "table-tennis",
+      "gameName": "卓球"
+    },
+    {
       "sha": "cc4c832ed237354a8cafe62f91dddb7d0cc84d56",
       "date": "2026-12-12T00:38:57+09:00",
       "detail": "卓球：軽微な修正。",
