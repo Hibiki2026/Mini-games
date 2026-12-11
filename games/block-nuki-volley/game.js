@@ -1,5 +1,5 @@
-import {STEP, clamp, newRally, step, jump, swing, jumpCue, hitter, plays} from './court.js';
-import {makeArena} from './arena.js';
+import {STEP, clamp, newRally, step, jump, swing, jumpCue, hitter, plays} from './court.js?v=fireedge4';
+import {makeArena} from './arena.js?v=fireedge4';
 
 const $=id=>document.getElementById(id);
 const canvas=$('court');
@@ -43,7 +43,6 @@ function pointSound(won){
 function showPoint(result,training=false,playSound=true){
   const el=$('pointFlash'),won=result.won;
   el.className=(won?'win':'loss')+(training?' tutorial':'');
-  el.querySelector('.point-team').textContent=won?'清楚チーム（あなた）':'ギャルチーム（相手）';
   el.querySelector('.point-main').textContent=won?'得点 ＋1':'失点 ×';
   el.querySelector('.point-reason').textContent=result.reason;
   const wins=results.filter(r=>r.won).length;
@@ -138,7 +137,7 @@ let prev=0;
 function animate(ms) {
   const dt=prev?Math.min(.10,(ms-prev)/1000):0;prev=ms;
   if(screen==='play'&&!$('rulesDialog').open){
-    carry+=dt*(mode==='tutorial'&&trainingPhase==='approach'?.65:mode==='tutorial'&&trainingPhase==='jumping'?.55:1);
+    carry+=dt*(mode==='tutorial'&&trainingPhase==='approach'?.65:mode==='tutorial'&&trainingPhase==='jumping'?.55:mode==='tutorial'&&trainingPhase==='flight'&&rally.teachEdge&&!rally.result?.42:1);
     while(carry>=STEP && screen==='play'){carry-=STEP;tick();}
     cue();arena.draw(rally,mode==='tutorial'||guided<3);
   }
@@ -203,7 +202,7 @@ const lessons=[
  {name:'スマッシュ',pattern:0,kind:'strong',hint:'右斜め上へ速く払う！'},
  {name:'フェイント',pattern:1,kind:'soft',hint:'右斜め上へ短くゆっくり'},
  {name:'ブロックを避ける',pattern:3,kind:'aim',hint:'左斜め上の空いたコースへ'},
- {name:'ブロックアウト',pattern:2,kind:'edge',hint:'左斜め上へ強く！'},
+ {name:'ブロックアウト',pattern:2,kind:'edge',hint:'ブロックの外側の手を狙おう！'},
  {name:'実戦チャレンジ',pattern:1,kind:'real',hint:'自分でタイミングを合わせよう'}
 ];
 let lesson=0,trainingPhase='approach',pendingTrainingSwing=null;
@@ -237,7 +236,7 @@ function trainingUI(title,hint,gesture='',progress=0,advance=false){
   const spec=traceSpecs[lessons[lesson].kind];if(trainingPhase==='waitSwing'&&spec){$('trainingGesture').hidden=false;$('trainingGesture').className='trace';$('trainingHint').textContent='緑の丸から黄色の丸までなぞろう';tracePaint(spec,0);}
 }
 function trainingLesson(){
-  hidePoint();shownResult=false;clearPointer();trace=null;carry=0;pendingTrainingSwing=null;trainingPhase='approach';rally=newRally(lessons[lesson].pattern);
+  hidePoint();shownResult=false;clearPointer();trace=null;carry=0;pendingTrainingSwing=null;trainingPhase='approach';rally=newRally(lessons[lesson].pattern);rally.teachEdge=lessons[lesson].kind==='edge';
   trainingUI(lessons[lesson].name,'トスを見よう','',0);
 }
 function startTraining(){
@@ -255,7 +254,7 @@ function trainingTick(){
   const l=lessons[lesson];
   if(['waitJump','waitSwing','success','retry'].includes(trainingPhase))return;
   step(rally);
-  if(rally.event){sound(rally.event);rally.event=null;}
+  if(rally.event){sound(rally.event);if(rally.teachEdge&&rally.event==='block'&&rally.deflect==='edge')trainingUI('ブロックに当たった！','弾かれたボールがコートの外へ','',1);rally.event=null;}
   if(rally.result&&!shownResult){shownResult=true;showPoint(rally.result,true);}
   if(trainingPhase==='approach'){
     if(l.kind==='real'){
