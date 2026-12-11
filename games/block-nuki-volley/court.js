@@ -150,10 +150,11 @@ function fly(r,dt,oldHands,oldGuards) {
     if (edge) {
       v.x=body.side*(4.0+Math.abs(v.z)*.41)+v.x*.32;
       v.z=-Math.max(1.8,Math.abs(v.z)*.23); v.y=2.35;
+      if(r.teachEdge){v.x=body.side*4.2;v.z=-2.0;v.y=1.9;}
     } else {
       v.x=v.x*.22+offset*3; v.z=Math.max(3.9,Math.abs(v.z)*.48); v.y=-2.75;
     }
-    r.last='block'; r.event='block'; r.deflect=edge?'edge':'face';
+    r.last='block'; r.event='block'; r.deflect=edge?'edge':'face';r.blockContact={...p,at:r.t};
   } else if(collision==='net') {
     r.netHit=true; v.z*= -.14; v.x*=.40; v.y=Math.min(-.6,v.y*.35); r.event='net';
   } else if(collision==='dig') {
