@@ -13,7 +13,9 @@ const gameNames = Object.freeze({
   'miniature-city':'ミニチュアシティ',
   'domino-workshop':'ひとふでドミノ工房',
   'mini-railway':'ミニ鉄道王国',
-  'full-load-rush':'満載ラッシュ'
+  'full-load-rush':'満載ラッシュ',
+  'coaster-workshop':'ジェットコースター工房',
+  'karakuri-factory':'からくり機械製造所'
 });
 const artwork = Object.freeze({
   'factory-collection/gashan-press.webp':'gashan',
@@ -24,7 +26,9 @@ const artwork = Object.freeze({
   'factory-collection/deep-1000-cover.webp':'deep-1000',
   'factory-collection/demolition-master-cover.webp':'demolition-master',
   'factory-collection/miniature-city-cover.webp':'miniature-city',
-  'factory-collection/domino-workshop-cover.webp':'domino-workshop'
+  'factory-collection/domino-workshop-cover.webp':'domino-workshop',
+  'factory-collection/coaster-workshop-cover.svg':'coaster-workshop',
+  'factory-collection/karakuri-factory-cover.svg':'karakuri-factory'
 });
 const paths = mini ? [
   'index.html','app.js','style.css','assets','games','arcade-intro.js','scenes-a.js','scenes-b.js','migration.html','migration.js','offline-2048-sw.js',
