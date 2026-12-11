@@ -903,9 +903,9 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
  let cityGrowthLevel=-1;
  function cityPlan(index){
   const n=Math.max(0,index-80);
-  const count=index>=200?28+Math.floor((index-200)*16/29):n<=11?4+Math.ceil(n*12/11):16+Math.floor((n-11)/10);
+  const count=index>=230?Math.min(49,44+Math.floor((index-230)/12)):index>=200?28+Math.floor((index-200)*16/29):n<=11?4+Math.ceil(n*12/11):16+Math.floor((n-11)/10);
   const cols=Math.ceil(Math.sqrt(count)),rows=Math.ceil(count/cols);
-  return {count,cols,rows,spacing:index>=200?25+(index-200)*.065:19+n*.045};
+  return {count,cols,rows,spacing:index>=200?Math.min(29,25+(index-200)*.065):19+n*.045};
  }
  function cityDistrict(cfg){
   const plan=cityGrowthLevel>=80?cityPlan(cityGrowthLevel):{cols:cfg.cols,rows:cfg.rows,spacing:cfg.spacing||19,count:cfg.cols*cfg.rows};
@@ -1186,7 +1186,67 @@ export function createCampaign(THREE, part, scene, addDecor, expanded=false) {
  entry("超巨大複合首都・第二地区","42街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":7,"rows":6,"spacing":26.69,"plots":["transit","civic","warehouse","hotel","tower","school","water","market","arena","office","park","twintower","expressway","superblock"]})),
  entry("超巨大複合首都・第三地区","42街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":7,"rows":6,"spacing":26.755,"plots":["hotel","tower","school","water","market","arena","office","park","twintower","expressway","superblock","transit","civic","warehouse"]})),
  entry("超巨大複合首都・第四地区","43街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":7,"rows":7,"spacing":26.82,"plots":["water","market","arena","office","park","twintower","expressway","superblock","transit","civic","warehouse","hotel","tower","school"]})),
- entry("超巨大複合首都・中央地区","44街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":7,"rows":7,"spacing":26.885,"plots":["office","park","twintower","expressway","superblock","transit","civic","warehouse","hotel","tower","school","water","market","arena"]}))
+ entry("超巨大複合首都・中央地区","44街区の巨大都市。高架・駅・複合施設を含む再開発現場。",()=>cityDistrict({"cols":7,"rows":7,"spacing":26.885,"plots":["office","park","twintower","expressway","superblock","transit","civic","warehouse","hotel","tower","school","water","market","arena"]})),
+ entry("山岳ニュータウン・東地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["home","apart","school","park","shops"]})),
+ entry("山岳ニュータウン・西地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["apart","school","park","shops","home"]})),
+ entry("山岳ニュータウン・南地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["school","park","shops","home","apart"]})),
+ entry("山岳ニュータウン・北地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["park","shops","home","apart","school"]})),
+ entry("山岳ニュータウン・中央地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["shops","home","apart","school","park"]})),
+ entry("旧空港再開発・東地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["warehouse","garage","transit","office","yard"]})),
+ entry("旧空港再開発・西地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["garage","transit","office","yard","warehouse"]})),
+ entry("旧空港再開発・南地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["transit","office","yard","warehouse","garage"]})),
+ entry("旧空港再開発・北地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["office","yard","warehouse","garage","transit"]})),
+ entry("旧空港再開発・中央地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["yard","warehouse","garage","transit","office"]})),
+ entry("巨大物流ターミナル・東地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["warehouse","factory","expressway","station","yard"]})),
+ entry("巨大物流ターミナル・西地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["factory","expressway","station","yard","warehouse"]})),
+ entry("巨大物流ターミナル・南地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["expressway","station","yard","warehouse","factory"]})),
+ entry("巨大物流ターミナル・北地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["station","yard","warehouse","factory","expressway"]})),
+ entry("巨大物流ターミナル・中央地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["yard","warehouse","factory","expressway","station"]})),
+ entry("地下鉄乗換都市・東地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["station","transit","office","shops","apart"]})),
+ entry("地下鉄乗換都市・西地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["transit","office","shops","apart","station"]})),
+ entry("地下鉄乗換都市・南地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["office","shops","apart","station","transit"]})),
+ entry("地下鉄乗換都市・北地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["shops","apart","station","transit","office"]})),
+ entry("地下鉄乗換都市・中央地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["apart","station","transit","office","shops"]})),
+ entry("臨海製鉄工業地帯・東地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["factory","tank","warehouse","yard","expressway"]})),
+ entry("臨海製鉄工業地帯・西地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["tank","warehouse","yard","expressway","factory"]})),
+ entry("臨海製鉄工業地帯・南地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["warehouse","yard","expressway","factory","tank"]})),
+ entry("臨海製鉄工業地帯・北地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["yard","expressway","factory","tank","warehouse"]})),
+ entry("臨海製鉄工業地帯・中央地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["expressway","factory","tank","warehouse","yard"]})),
+ entry("高架高速道路都市・東地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["expressway","garage","station","office","transit"]})),
+ entry("高架高速道路都市・西地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["garage","station","office","transit","expressway"]})),
+ entry("高架高速道路都市・南地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["station","office","transit","expressway","garage"]})),
+ entry("高架高速道路都市・北地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["office","transit","expressway","garage","station"]})),
+ entry("高架高速道路都市・中央地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["transit","expressway","garage","station","office"]})),
+ entry("大学研究学園都市・東地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["school","civic","park","office","apart"]})),
+ entry("大学研究学園都市・西地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["civic","park","office","apart","school"]})),
+ entry("大学研究学園都市・南地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["park","office","apart","school","civic"]})),
+ entry("大学研究学園都市・北地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["office","apart","school","civic","park"]})),
+ entry("大学研究学園都市・中央地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["apart","school","civic","park","office"]})),
+ entry("巨大商業副都心・東地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["shops","market","hotel","tower","garage"]})),
+ entry("巨大商業副都心・西地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["market","hotel","tower","garage","shops"]})),
+ entry("巨大商業副都心・南地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["hotel","tower","garage","shops","market"]})),
+ entry("巨大商業副都心・北地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["tower","garage","shops","market","hotel"]})),
+ entry("巨大商業副都心・中央地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["garage","shops","market","hotel","tower"]})),
+ entry("国際展示会都市・東地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["arena","civic","hotel","plaza","transit"]})),
+ entry("国際展示会都市・西地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["civic","hotel","plaza","transit","arena"]})),
+ entry("国際展示会都市・南地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["hotel","plaza","transit","arena","civic"]})),
+ entry("国際展示会都市・北地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["plaza","transit","arena","civic","hotel"]})),
+ entry("国際展示会都市・中央地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["transit","arena","civic","hotel","plaza"]})),
+ entry("複合高層住宅都市・東地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["apart","twintower","school","park","tower"]})),
+ entry("複合高層住宅都市・西地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["twintower","school","park","tower","apart"]})),
+ entry("複合高層住宅都市・南地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["school","park","tower","apart","twintower"]})),
+ entry("複合高層住宅都市・北地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["park","tower","apart","twintower","school"]})),
+ entry("複合高層住宅都市・中央地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["tower","apart","twintower","school","park"]})),
+ entry("旧港湾コンテナ地区・東地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["water","warehouse","yard","factory","tank"]})),
+ entry("旧港湾コンテナ地区・西地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["warehouse","yard","factory","tank","water"]})),
+ entry("旧港湾コンテナ地区・南地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["yard","factory","tank","water","warehouse"]})),
+ entry("旧港湾コンテナ地区・北地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["factory","tank","water","warehouse","yard"]})),
+ entry("旧港湾コンテナ地区・中央地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["tank","water","warehouse","yard","factory"]})),
+ entry("最終首都再開発・東地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["twintower","superblock","expressway","tower","transit","civic","market"]})),
+ entry("最終首都再開発・西地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["superblock","expressway","tower","transit","civic","market","twintower"]})),
+ entry("最終首都再開発・南地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["expressway","tower","transit","civic","market","twintower","superblock"]})),
+ entry("最終首都再開発・北地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["tower","transit","civic","market","twintower","superblock","expressway"]})),
+ entry("最終首都再開発・中央地区", "大規模都市の解体・回収現場",()=>cityDistrict({cols:7,rows:7,spacing:27,plots:["transit","civic","market","twintower","superblock","expressway","tower"]}))
  ];
  function describe(index,progressiveCities=false){const st=stages[index];if(!st)return '';return (progressiveCities||index>=200)&&index>=80?cityPlan(index).count+'街区の市街地。道路・施設・建物をまとめて解体する。':st.description;}
  return {stages,describe,build(index,progressiveCities=false,upgradeBasements=false){if(!Number.isInteger(index)||index<0||index>=stages.length)throw Error('Invalid curated stage');group=0;plotCount=0;decorMats=new Map();propJobs=[];excavation=null;basementUpgrade=upgradeBasements;basementPits=[];buildLevel=index;basementBudget=index<80?1:index>=200?5+Math.floor((index-200)/10):2+Math.floor((index-80)/40);cityGrowthLevel=progressiveCities||index>=200?index:-1;detailBoost=expanded&&index<43;if(expanded&&index===0){complex(0,0,10.5,8.2,2,1,'home',0xf0dfbf,0xb54b36,{h:2.8,roof:'gable',mat:'wood',tex:'siding',basementKinds:['storage'],span:4.6});}else{stages[index].build();if(expanded)expandedAnnex(index)}for(const buildProp of propJobs)buildProp();propJobs=[];return {count:plotCount,name:stages[index].name,description:describe(index,progressiveCities),excavation:excavation&&basementUpgrade?{...excavation,pits:basementPits}:excavation};}};
