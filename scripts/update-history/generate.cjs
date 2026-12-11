@@ -18,7 +18,7 @@ const names = new Map(Object.entries({
   'pin-bowling':'ピンで決めろ！ボウリング','smart-ball':'十球スマートボール',
   'table-tennis':'卓球','crane-game':'クレーンハブ',
   'coaster-workshop':'ジェットコースター工房','aqua-park':'巨大ウォータースライダー建設',
-  'eight-ball':'8 BALL / ビリヤード','board-games':'将棋・オセロ・チェス',
+  'eight-ball':'8 BALL / ビリヤード','badminton':'逆を突け！バドミントン','board-games':'将棋・オセロ・チェス',
   'collapse-tower':'崩壊寸前タワー','sway-fruit':'横揺れフルーツ','block-blast':'ブロックブラスト',
   'tetris':'テトリス','suika':'スイカゲーム','garden-gnome':'ガーデンノーム','pacman':'パックマン',
   'floppy2048':'フロッピー2048','floppy-bird':'フロッピーバード'
