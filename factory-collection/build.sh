@@ -14,7 +14,7 @@ else
 fi
 dist=factory-hub-dist
 mkdir -p "$dist/games"
-cp factory-collection/{cross-promo.js,cross-promo.css,mini-footage.mp4,mini-footage.jpg} "$dist/"
+cp factory-collection/{cross-promo.js,cross-promo.css,mini-footage.mp4,mini-footage.jpg,mini-promo-art.webp} "$dist/"
 cp factory-collection/{index.html,hub.css,gashan-press.webp,scrap-works-cover.webp,pitagora-factory-cover.webp,transitions.css,transitions.js,launch-scene.js,press.css,press.js,cloth.css,cloth.js,deep-1000-cover.webp,demolition-master-cover.webp,workshop-new-scenes.js,miniature-city-cover.webp,domino-workshop-cover.webp} "$dist/"
 cp assets/thumbnails/scrap-works.svg workshop-tutorial.js "$dist/"
 cp games/deep-clean/thumbnail.jpg "$dist/deep-clean.jpg"

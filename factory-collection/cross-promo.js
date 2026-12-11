@@ -1,47 +1,127 @@
-(()=>{
+(() => {
   'use strict';
-  const s=document.currentScript;
-  const lobby=document.getElementById(s.dataset.lobby);
-  if(!lobby)return;
-  const player=document.getElementById(s.dataset.player);
-  const isToWorkshop=s.dataset.target==='workshop';
-  const title=isToWorkshop?'工場ゲーム集':'ミニゲーム集';
-  const url=isToWorkshop?'https://workshop-03-ikuh.onrender.com/':'https://mini-games-jhpr.onrender.com/';
-  const quiet=matchMedia('(prefers-reduced-motion: reduce)');
-  const escapeFullscreen=()=>{if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})};
-  const aside=document.createElement('aside');
-  aside.className='xpromo'+(isToWorkshop?' xpromo--workshop':'');
-  aside.setAttribute('aria-label',title+'の紹介');
-  aside.innerHTML='<a class="xp-media"><span class="xp-video"><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video></span><span class="xp-go"></span></a><button type="button" class="xp-toggle">再生</button>';
-  const a=aside.querySelector('.xp-media'),v=aside.querySelector('video'),toggle=aside.querySelector('.xp-toggle');
-  a.href=url;a.setAttribute('aria-label',title+'へ');aside.querySelector('.xp-go').textContent=title+'へ ›';
-  a.addEventListener('click',escapeFullscreen);
-  v.muted=true;v.poster=s.dataset.poster;v.disablePictureInPicture=true;v.disableRemotePlayback=true;
-  let wantsMotion=!quiet.matches;
-  const active=el=>el&&!el.hidden&&!el.inert&&getComputedStyle(el).display!=='none';
-  function controls(){
-    toggle.textContent=v.error?'再読込':v.paused?'再生':'停止';
-    toggle.setAttribute('aria-label',v.error?'紹介動画を読み直す':v.paused?'紹介動画を再生':'紹介動画を一時停止');
+  const config = document.currentScript.dataset;
+  const lobby = document.getElementById(config.lobby);
+  const player = document.getElementById(config.player);
+  if (!lobby || !player) return;
+
+  const chapters = [
+    [0.0, "2048", "同じ数字を重ねる"],
+    [5.0, "3D野球", "芯でとらえて外野へ"],
+    [10.0, "ROPE RUSH", "ロープを放して次の支点へ"],
+    [14.7333, "クォーリー・ラッシュ", "ライバルを抜いて走る"],
+    [16.8667, "十球スマートボール", "狙いを決めて玉を弾く"],
+    [19.0, "ピンで決めろ！ボウリング", "ポケットを狙う一投"],
+    [23.0333, "裏をかくフリーキック", "壁の外からゴールへ"],
+    [25.1667, "ブロック抜きバレー", "トスに合わせて打ち抜く"],
+    [27.3, "卓球", "ラケットでコースを打ち分ける"],
+    [29.9667, "ギリ止めスライド", "わっかの中心で止める"],
+    [32.1, "クレーンハブ", "爪を合わせて景品を狙う"],
+    [34.2333, "将棋", "駒を進めて王を追う"],
+    [36.3667, "オセロ", "石を挟んで一気に返す"],
+    [39.5667, "チェス", "駒を連携させて攻める"],
+    [41.7, "Suika", "果物を落として合体"],
+    [43.8333, "崩壊寸前タワー", "揺れる塔に積み上げる"],
+    [45.9667, "横揺れフルーツ", "船の傾きで果物を寄せる"],
+    [48.1, "Garden Gnome", "タイミングを合わせて飛ばす"],
+    [50.2333, "Pacman", "迷路のドットを集める"],
+    [52.6, "Floppy 2048", "数字のゲートをくぐる"],
+    [55.6333, "Floppy Bird", "羽ばたいてすき間を抜ける"],
+    [58.4667, "Tetris", "ブロックを回して列を消す"],
+    [60.8667, "Block Blast", "形を合わせて列をそろえる"]
+  ];
+  const rows = Math.ceil(chapters.length / 4);
+  const workshop = config.target === 'workshop';
+  const title = workshop ? '工場ゲーム集' : 'ミニゲーム集';
+  const link = workshop ? 'https://workshop-03-ikuh.onrender.com/' : 'https://mini-games-jhpr.onrender.com/';
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let wantsPlayback = !reducedMotion.matches;
+  let chapter = -1;
+  let initialized = false;
+
+  const aside = document.createElement('aside');
+  aside.className = workshop ? 'xpromo xpromo--workshop' : 'xpromo';
+  aside.hidden = true;
+  aside.setAttribute('aria-label', title + 'の紹介');
+  aside.innerHTML = `
+    <a class="xp-main">
+      <span class="xp-hero">
+        <span class="xp-cover" aria-hidden="true"><span class="xp-art"></span></span>
+        <span class="xp-label"></span>
+        <span><strong class="xp-title"></strong><span class="xp-caption"></span></span>
+      </span>
+      <span class="xp-screen"><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video></span>
+      <span class="xp-go">遊ぶ <span aria-hidden="true">↗</span></span>
+    </a>
+    <button class="xp-toggle" type="button" aria-label="紹介動画を再生"></button>`;
+  const anchor = aside.querySelector('a');
+  anchor.href = link;
+  anchor.setAttribute('aria-label', title + 'を開く');
+  aside.querySelector('.xp-label').textContent = title;
+  const art = aside.querySelector('.xp-art');
+  const name = aside.querySelector('.xp-title');
+  const caption = aside.querySelector('.xp-caption');
+  const video = aside.querySelector('video');
+  const toggle = aside.querySelector('button');
+  video.muted = true;
+  video.disablePictureInPicture = true;
+  video.disableRemotePlayback = true;
+  lobby.append(aside);
+  lobby.classList.add('has-xpromo');
+
+  function showChapter() {
+    let index = 0;
+    while (index + 1 < chapters.length && chapters[index + 1][0] <= video.currentTime) index++;
+    if (index === chapter) return;
+    chapter = index;
+    name.textContent = chapters[index][1];
+    caption.textContent = chapters[index][2];
+    art.style.backgroundPosition = (index % 4) * 100 / 3 + '% ' + Math.floor(index / 4) * 100 / (rows - 1) + '%';
   }
-  function sync(){
-    const host=active(player)?player:document.body;
-    aside.hidden=!active(player)&&!active(lobby);
-    if(aside.parentNode!==host)host.append(aside);
-    if(aside.hidden||document.hidden||!wantsMotion){v.pause();return}
-    if(!v.getAttribute('src'))v.src=s.dataset.video;
-    if(v.paused&&!v.error)v.play().catch(controls);
+
+  function updateButton() {
+    toggle.classList.toggle('is-playing', !video.paused);
+    toggle.setAttribute('aria-label', video.error ? '紹介動画を再読み込み' : video.paused ? '紹介動画を再生' : '紹介動画を一時停止');
+    toggle.title = toggle.getAttribute('aria-label');
   }
-  for(const type of ['play','pause','error'])v.addEventListener(type,controls);
-  toggle.addEventListener('click',()=>{
-    wantsMotion=v.paused;
-    if(wantsMotion&&v.error){v.removeAttribute('src');v.load()}
+
+  function sync() {
+    const onList = !lobby.hidden && !lobby.inert && player.hidden;
+    aside.hidden = !onList;
+    if (!onList || document.hidden) {
+      video.pause();
+      return;
+    }
+    if (!initialized) {
+      video.poster = config.poster;
+      art.style.backgroundImage = 'url("' + config.art + '")';
+      art.style.backgroundSize = '400% ' + rows * 100 + '%';
+      initialized = true;
+      showChapter();
+    }
+    if (!wantsPlayback) { video.pause(); return; }
+    if (!video.hasAttribute('src')) video.src = config.video;
+    if (video.paused && !video.error) video.play().catch(updateButton);
+  }
+
+  toggle.addEventListener('click', () => {
+    wantsPlayback = video.paused || !!video.error;
+    if (video.error) video.load();
     sync();
   });
-  const settingsChanged=()=>{if(quiet.matches)wantsMotion=false;sync()};
-  if(quiet.addEventListener)quiet.addEventListener('change',settingsChanged);else quiet.addListener(settingsChanged);
-  const attrs={attributes:true,attributeFilter:['hidden','inert','class','style']};
-  const observer=new MutationObserver(sync);observer.observe(lobby,attrs);if(player)observer.observe(player,attrs);
-  addEventListener('hashchange',sync);document.addEventListener('visibilitychange',sync);
-  document.body.classList.add('xpromo-ready');
-  sync();controls();
+  for (const event of ['play', 'pause', 'error']) video.addEventListener(event, updateButton);
+  for (const event of ['timeupdate', 'seeked']) video.addEventListener(event, showChapter);
+  const observer = new MutationObserver(sync);
+  for (const host of [lobby, player]) observer.observe(host, { attributes: true, attributeFilter: ['hidden', 'inert'] });
+  function motionChanged() {
+    if (reducedMotion.matches) wantsPlayback = false;
+    sync();
+  }
+  if (reducedMotion.addEventListener) reducedMotion.addEventListener('change', motionChanged);
+  else reducedMotion.addListener(motionChanged);
+  document.addEventListener('visibilitychange', sync);
+  window.addEventListener('pagehide', () => video.pause());
+  window.addEventListener('pageshow', sync);
+  sync();
+  updateButton();
 })();
