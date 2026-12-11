@@ -1,5 +1,5 @@
 :root {
-  --xp-width: max(94px, 16.6667vw);
+  --xp-width: max(100px, 19.2vw);
   --xp-gap: clamp(5px, .65vw, 12px);
   --xp-right: max(var(--xp-gap), env(safe-area-inset-right));
   --xp-top: max(var(--xp-gap), env(safe-area-inset-top));
@@ -104,7 +104,7 @@
   display: grid;
   min-height: 0;
   flex: 0 1 auto;
-  height: min(71%, calc(var(--xp-width) * 2.50));
+  height: min(75%, calc(var(--xp-width) * 2.50));
   background: #0a1017;
   border-top: 2px solid var(--xp-accent);
   border-bottom: 1px solid #ffffff28;
