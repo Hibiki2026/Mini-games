@@ -90,18 +90,28 @@ body.admin-mode::before{content:"";position:fixed;inset:0;pointer-events:none;z-
 .detail-body{max-height:none}
 .detail-header h2{font-size:21px}
 }
+
+.edition-filter{padding:10px 17px;border-bottom:1px solid #dfe9ee;background:#f7fbfd}
+.edition-filter label{font-size:11px;color:#55728b;margin:0 0 5px;font-weight:650}
+.edition-filter select{font-size:13px;padding:9px 10px;border:1px solid #c9dce7;background:#fff}
+.inbox-chip.edition-am{background:#ffefd2;color:#895b14}
+.inbox-chip.edition-noon{background:#fff6d4;color:#79611b}
+.inbox-chip.edition-pm{background:#fce5dc;color:#995130}
+.inbox-chip.edition-night{background:#e2e7fa;color:#454d8c}
+.inbox-chip.edition-general{background:#e9edf3;color:#52677a}
+@media(min-width:741px){.inbox-list{max-height:calc(100dvh - 350px)}}
 </style></head><body><main>
 <small>LINK BASE / PRIVATE SUPPORT</small><h1 id="heading">管理者にメッセージ</h1><p class="muted" id="intro">ご意見・不具合報告などを管理者へ直接届けます。他の利用者には公開されません。</p>
 <div id="status" role="status" aria-live="polite"></div>
 <section id="user" hidden><nav><button id="composeTab" class="active">メッセージを送る</button><button id="historyTab">返信を確認</button><a class="back" id="back" target="_top">元のサイトに戻る</a></nav>
-<form id="compose" class="panel"><div class="fields"><div><label for="site">送信元サイト</label><select id="site"><option value="mini">ミニゲーム集</option><option value="workshop">工場ゲーム集</option><option value="blog">AI一日ブログ</option></select></div><div><label for="category">種類</label><select id="category"><option>不具合</option><option>改善要望</option><option>新機能</option><option>新作ゲーム案</option><option>感想</option><option>その他</option></select></div></div><label for="target">対象ゲーム・記事（任意）</label><input id="target" maxlength="120" placeholder="ゲーム名など"><label for="message">メッセージ</label><textarea id="message" required maxlength="3000" placeholder="どんなことでもお気軽に。"></textarea><label for="photos">写真（任意・3枚まで）</label><input id="photos" type="file" accept="image/*" multiple><p class="muted">送信前に圧縮します。画像は1枚200KB以下。</p><div id="photoStatus" role="status"></div><button class="primary" id="prepare" type="submit">送信する →</button></form>
+<form id="compose" class="panel"><div class="fields"><div><label for="site">送信元サイト</label><select id="site"><option value="mini">ミニゲーム集</option><option value="workshop">工場ゲーム集</option><option value="blog">AI一日ブログ</option></select></div><div><label for="category">種類</label><select id="category"><option>不具合</option><option>改善要望</option><option>新機能</option><option>新作ゲーム案</option><option>感想</option><option>その他</option></select></div></div><div id="blogEditionField" hidden><label for="blogEdition">記事の時間帯</label><select id="blogEdition"><option value="">ブログ全般・指定なし</option><option value="am">朝 7:00</option><option value="noon">昼 12:00</option><option value="pm">夕方 17:00</option><option value="night">夜 22:00</option></select></div><label id="targetLabel" for="target">対象ゲーム・記事（任意）</label><input id="target" maxlength="120" placeholder="ゲーム名など"><label for="message">メッセージ</label><textarea id="message" required maxlength="3000" placeholder="どんなことでもお気軽に。"></textarea><label for="photos">写真（任意・3枚まで）</label><input id="photos" type="file" accept="image/*" multiple><p class="muted">送信前に圧縮します。画像は1枚200KB以下。</p><div id="photoStatus" role="status"></div><button class="primary" id="prepare" type="submit">送信する →</button></form>
 <section id="history" hidden><div class="actions"><button id="refresh">↻ 更新</button><button id="recovery">引き継ぎコード</button></div><p class="muted">表示中は60秒ごとに更新されます。別の端末で見る場合は引き継ぎコードを使用してください。</p><div id="historyList"></div></section>
 </section>
 <section id="admin" hidden>
 <form id="loginForm" class="panel"><h2>管理者ログイン</h2><p class="muted">あなた専用の受信箱</p><label for="password">パスワード</label><input id="password" type="password" autocomplete="current-password" required><p><button class="primary" id="loginButton">ログイン</button></p></form>
 <div id="dashboard" hidden>
 <div class="inbox-banner"><div class="inbox-count"><span class="inbox-envelope" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span><div><div class="inbox-count-title">未読メッセージ</div><strong id="unreadCount" aria-live="polite">—</strong><small>件</small></div></div><div class="banner-actions"><button id="adminRefresh" title="今すぐ更新">↻ 更新</button><button id="logout">ログアウト</button></div></div>
-<div class="inbox-grid" id="inboxGrid"><section class="inbox-side" aria-label="受信一覧"><div class="inbox-side-head"><h3>受信箱</h3><small>新しい順 · 5秒更新</small></div><div id="adminList" class="inbox-list"></div></section><section id="detail" class="inbox-detail" aria-label="メッセージ詳細"></section></div>
+<div class="inbox-grid" id="inboxGrid"><section class="inbox-side" aria-label="受信一覧"><div class="inbox-side-head"><h3>受信箱</h3><small>新しい順 · 5秒更新</small></div><div class="edition-filter"><label for="editionFilter">表示するメッセージ</label><select id="editionFilter"><option value="all">すべて</option><option value="mini">ミニゲーム集</option><option value="workshop">工場ゲーム集</option><optgroup label="AI一日ブログ"><option value="blog">ブログすべて</option><option value="am">朝の記事・7:00</option><option value="noon">昼の記事・12:00</option><option value="pm">夕方の記事・17:00</option><option value="night">夜の記事・22:00</option><option value="general">ブログ全般・未分類</option></optgroup></select></div><div id="adminList" class="inbox-list"></div></section><section id="detail" class="inbox-detail" aria-label="メッセージ詳細"></section></div>
 </div></section>
 <dialog id="confirmDialog"><form id="confirmForm"><h2>あなたを何とお呼びしたらいいですか？</h2><label for="nickname">ニックネーム（任意）</label><input id="nickname" maxlength="40" placeholder="空欄なら匿名"><p>本名でなくても大丈夫です。</p><p class="message" id="preview"></p><p><strong>送信前にご確認ください</strong></p><p>管理者はなるべく早く返信しますが、返信が遅れる場合もございますのでご了承ください。</p><p>返信が届くことがありますので、定期的にこのサイトをご確認ください。</p><div class="actions"><button type="button" id="cancelConfirm">戻る</button><button class="primary" id="send" type="submit">確認して送信</button></div><p class="error" id="confirmError" role="alert"></p></form></dialog>
 <dialog id="recoveryDialog"><h2>引き継ぎコード</h2><p>このコードを知っている人はあなたのメッセージを読めます。他人に教えないでください。ブラウザのデータを消す前に控えておいてください。</p><textarea id="recoveryCode" readonly></textarea><button id="copyCode">コピー</button><label for="restoreCode">保存済みのコードから復元</label><input id="restoreCode" autocomplete="off"><div class="actions"><button id="restore">復元</button><button id="closeRecovery">閉じる</button></div></dialog>
@@ -115,7 +125,12 @@ let token='',adminToken='',photos=[],busy=false,adminItems=[],activeId='',seen=n
 function status(text='',err=false){$('status').textContent=text;$('status').className=err?'error':'success'}
 function random(){return Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('')}
 function saveToken(v){token=v;try{localStorage.setItem('lb-message-token-v1',v)}catch{}if(PARENT&&NONCE)window.top.postMessage({app:'linkbase-message-v1',nonce:NONCE,type:'save',token:v},PARENT)}
-function start(v){if(started)return;started=true;let stored='';try{stored=localStorage.getItem('lb-message-token-v1')||''}catch{}saveToken(/^[a-f0-9]{64}$/.test(v)?v:/^[a-f0-9]{64}$/.test(stored)?stored:random());$('user').hidden=false;$('site').value=SOURCE;$('target').value=TARGET;$('back').href=URLS[SOURCE];}
+const EDITIONS={am:{name:'朝',time:'7:00'},noon:{name:'昼',time:'12:00'},pm:{name:'夕方',time:'17:00'},night:{name:'夜',time:'22:00'}};
+function parseBlogTarget(value){const raw=String(value||''),m=raw.match(/^【(朝|昼|夕方|夜)】\s*/);if(!m)return {edition:'general',target:raw};const edition=Object.keys(EDITIONS).find(k=>EDITIONS[k].name===m[1]);return {edition,target:raw.slice(m[0].length)}}
+function syncBlogEdition(){const isBlog=$('site').value==='blog';$('blogEditionField').hidden=!isBlog;$('targetLabel').textContent=isBlog?'記事の日付・タイトル（任意）':'対象ゲーム（任意）';$('target').placeholder=isBlog?'例：12月11日の記事':'ゲーム名など';$('target').maxLength=isBlog?114:120;}
+function messageTarget(){const raw=$('target').value.trim(),edition=EDITIONS[$('blogEdition').value];return $('site').value==='blog'&&edition?('【'+edition.name+'】'+raw).slice(0,120):raw.slice(0,120)}
+$('site').addEventListener('change',()=>{syncBlogEdition();requestId=''});$('blogEdition').addEventListener('change',()=>{requestId=''});$('target').addEventListener('input',()=>{requestId=''});
+function start(v){if(started)return;started=true;let stored='';try{stored=localStorage.getItem('lb-message-token-v1')||''}catch{}saveToken(/^[a-f0-9]{64}$/.test(v)?v:/^[a-f0-9]{64}$/.test(stored)?stored:random());$('user').hidden=false;$('site').value=SOURCE;const selected=SOURCE==='blog'?parseBlogTarget(TARGET):{edition:'general',target:TARGET};$('blogEdition').value=selected.edition==='general'?'':selected.edition;$('target').value=selected.target;syncBlogEdition();$('back').href=URLS[SOURCE];}
 function showHistory(){ $('compose').hidden=true;$('history').hidden=false;$('composeTab').classList.remove('active');$('historyTab').classList.add('active');refreshUser();}
 function showCompose(){ $('compose').hidden=false;$('history').hidden=true;$('composeTab').classList.add('active');$('historyTab').classList.remove('active');}
 $('composeTab').onclick=showCompose;$('historyTab').onclick=showHistory;$('refresh').onclick=refreshUser;
@@ -123,7 +138,7 @@ async function compress(file){if(file.size>25*1024*1024)throw Error('元の画�
 $('photos').onchange=async()=>{const job=++photoJob;photos=[];const files=Array.from($('photos').files);$('prepare').disabled=true;$('photoStatus').textContent='画像を圧縮中…';try{if(files.length>3)throw Error('3枚まで選択できます。');const result=await Promise.all(files.map(compress));if(job!==photoJob)return;photos=result;$('photoStatus').textContent=photos.length?photos.length+'枚の画像を添付します':'';}catch(e){if(job!==photoJob)return;$('photos').value='';$('photoStatus').textContent=e.message;}finally{if(job===photoJob)$('prepare').disabled=false;}};
 $('compose').onsubmit=e=>{e.preventDefault();if(!$('message').value.trim())return;requestId=requestId||random();$('preview').textContent=$('message').value;$('confirmError').textContent='';$('confirmDialog').showModal()};
 $('cancelConfirm').onclick=()=>{if(!busy)$('confirmDialog').close()};$('confirmDialog').addEventListener('cancel',e=>{if(busy)e.preventDefault()});
-$('confirmForm').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;$('send').disabled=true;try{await rpc('sendMessage',token,{site:$('site').value,category:$('category').value,target:$('target').value,name:$('nickname').value,message:$('message').value,images:photos,requestId});$('confirmDialog').close();$('message').value='';$('photos').value='';$('photoStatus').textContent='';photos=[];requestId='';status('✓ メッセージを送信しました');showHistory();}catch(e){$('confirmError').textContent=e.message;}finally{busy=false;$('send').disabled=false}};
+$('confirmForm').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;$('send').disabled=true;try{await rpc('sendMessage',token,{site:$('site').value,category:$('category').value,target:messageTarget(),name:$('nickname').value,message:$('message').value,images:photos,requestId});$('confirmDialog').close();$('message').value='';$('photos').value='';$('photoStatus').textContent='';photos=[];requestId='';status('✓ メッセージを送信しました');showHistory();}catch(e){$('confirmError').textContent=e.message;}finally{busy=false;$('send').disabled=false}};
 $('message').oninput=()=>{requestId=''};
 function when(v){return new Date(v).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})}
 function ticket(m,admin=false){const x=el('article',undefined,'ticket');x.append(el('small',SITES[m.site]+' ・ '+m.category+' ・ '+when(m.created)),el('h3',(m.target?m.target+' / ':'')+m.name),el('p',m.message,'message'));const info=el('div');info.append(el('small',m.resolved?'対応済み':'送信済み'));if(m.read){const was=seen.get(m.id);info.append(el('span','既読','stamp'+(!admin&&!was?' new':'')));}seen.set(m.id,m.read);x.append(info);
@@ -137,11 +152,13 @@ $('recovery').onclick=()=>{$('recoveryCode').value=token;$('restoreCode').value=
 let adminListVersion='',detailSeq=0,adminEpoch=0,adminMutation=false,detailLoading=false;
 const replyDrafts=new Map();
 const chip=(t,c='')=>el('span',t,'inbox-chip '+c);
+function blogChip(m){const e=parseBlogTarget(m.target).edition;return chip(EDITIONS[e]?EDITIONS[e].name+' '+EDITIONS[e].time:'ブログ全般・未分類','edition-'+e)}
+$('editionFilter').onchange=()=>renderAdmin();
 function shortDate(v){const d=new Date(v);return isNaN(d)?'':new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d)}
 function clearDetail(){++detailSeq;detailLoading=false;activeId='';$('inboxGrid').classList.remove('detail-open');const x=el('div',undefined,'detail-placeholder');x.append(el('div','✉','placeholder-icon'),el('h3','メッセージを選択'),el('p','届いた内容を読んで、ここから返信できます。'));$('detail').replaceChildren(x);renderAdmin();}
 function adminError(e){if(/管理者として再ログイン/.test(e.message)){resetAdmin();status('ログインの有効期限が切れました。再ログインしてください。',true)}else status(e.message,true)}
 function resetAdmin(){adminEpoch++;detailSeq++;adminToken='';adminItems=[];activeId='';replyDrafts.clear();adminListVersion='';adminMutation=false;detailLoading=false;loading=false;$('adminList').replaceChildren();$('detail').replaceChildren();$('inboxGrid').classList.remove('detail-open');$('dashboard').hidden=true;$('loginForm').hidden=false;$('loginButton').disabled=false;$('adminRefresh').disabled=false;$('unreadCount').textContent='—';}
-$('loginForm').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;$('loginButton').disabled=true;try{adminToken=await rpc('login',$('password').value);adminEpoch++;$('password').value='';$('loginForm').hidden=true;$('dashboard').hidden=false;adminListVersion='';clearDetail();status('');await refreshAdmin();}catch(e){adminError(e)}finally{busy=false;$('loginButton').disabled=false}};
+$('loginForm').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;$('loginButton').disabled=true;try{adminToken=await rpc('login',$('password').value);adminEpoch++;$('password').value='';$('loginForm').hidden=true;$('dashboard').hidden=false;adminListVersion='';$('editionFilter').value='all';clearDetail();status('');await refreshAdmin();}catch(e){adminError(e)}finally{busy=false;$('loginButton').disabled=false}};
 $('logout').onclick=async()=>{const t=adminToken;resetAdmin();status('ログアウトしました');try{await rpc('logout',t)}catch{}};
 $('adminRefresh').onclick=()=>refreshAdmin(true);
 async function refreshAdmin(manual=false){
@@ -154,14 +171,15 @@ async function refreshAdmin(manual=false){
 function renderAdmin(){
  if(!adminToken)return;
  const count=String(adminItems.filter(m=>!m.read).length);if($('unreadCount').textContent!==count)$('unreadCount').textContent=count;
- const items=adminItems.slice().sort((a,b)=>Date.parse(b.created)-Date.parse(a.created));
- const sig=JSON.stringify([activeId,items]);if(sig===adminListVersion)return;adminListVersion=sig;
+ const filter=$('editionFilter').value;
+ const items=adminItems.filter(m=>filter==='all'||(filter==='mini'||filter==='workshop'||filter==='blog'?m.site===filter:m.site==='blog'&&parseBlogTarget(m.target).edition===filter)).sort((a,b)=>Date.parse(b.created)-Date.parse(a.created));
+ const sig=JSON.stringify([activeId,filter,items]);if(sig===adminListVersion)return;adminListVersion=sig;
  const list=$('adminList'),oldScroll=list.scrollTop;
- if(!items.length){list.replaceChildren(el('p','まだメッセージが届いていません。','inbox-empty'));return}
+ if(!items.length){list.replaceChildren(el('p',adminItems.length?'この時間帯・サイトのメッセージはありません。':'まだメッセージが届いていません。','inbox-empty'));return}
  list.replaceChildren(...items.map(m=>{
  const row=btn('',()=>openAdmin(m.id),'inbox-row'+(!m.read?' unread':''));row.setAttribute('aria-current',String(m.id===activeId));
  const top=el('div',undefined,'inbox-row-top');if(!m.read)top.append(el('span',undefined,'inbox-dot'));top.append(el('strong',m.name||'匿名'),el('time',shortDate(m.created)));
- const meta=el('div',undefined,'inbox-meta');meta.append(chip(SITES[m.site]||m.site,'site-'+m.site),chip(m.category));if(m.target)meta.append(chip(m.target));if(m.replyCount)meta.append(chip('返信済み','replied'));
+ const meta=el('div',undefined,'inbox-meta');meta.append(chip(SITES[m.site]||m.site,'site-'+m.site),chip(m.category));if(m.site==='blog'){meta.append(blogChip(m));const t=parseBlogTarget(m.target).target;if(t)meta.append(chip(t));}else if(m.target)meta.append(chip(m.target));if(m.replyCount)meta.append(chip('返信済み','replied'));
  row.append(top,el('div',m.preview||'（本文なし）','inbox-preview'),meta);return row}));
  list.scrollTop=oldScroll;
 }
@@ -177,8 +195,8 @@ function showAdminDetail(m){
  const id=m.id,t=adminToken,epoch=adminEpoch;
  const header=el('header',undefined,'detail-header'),top=el('div',undefined,'detail-header-top'),tags=el('div',undefined,'inbox-meta');
  const back=btn('← 一覧へ',()=>clearDetail());back.id='detailBack';top.append(back);
- tags.append(chip(SITES[m.site]||m.site,'site-'+m.site),chip(m.category));top.append(tags);
- header.append(top,el('h2',m.name||'匿名'),el('small',shortDate(m.created)+' 受信'+(m.target?' ・ '+m.target:'')));
+ tags.append(chip(SITES[m.site]||m.site,'site-'+m.site),chip(m.category));if(m.site==='blog')tags.append(blogChip(m));top.append(tags);
+ const targetText=m.site==='blog'?parseBlogTarget(m.target).target:m.target;header.append(top,el('h2',m.name||'匿名'),el('small',shortDate(m.created)+' 受信'+(targetText?' ・ '+targetText:'')));
  const body=el('div',undefined,'detail-body');body.append(el('p','届いたメッセージ','detail-label'),el('div',m.message,'detail-message'));
  if(m.images.length){const pics=el('div',undefined,'detail-photos');pics.append(el('p','添付画像 '+m.images.length+'枚','detail-label'));for(const a of m.images){const load=btn('📎 '+a.name+' を表示',async()=>{load.disabled=true;try{const data=await rpc('getImage',{admin:true,token:t},id,a.index);if(epoch!==adminEpoch||activeId!==id)return;const im=el('img');im.alt=a.name;im.src=data;load.replaceWith(im)}catch(e){if(epoch===adminEpoch)adminError(e);load.disabled=false}});pics.append(load)}body.append(pics)}
  if(m.replies.length){const replies=el('div',undefined,'detail-replies');replies.append(el('p','返信履歴','detail-label'));for(const r of m.replies){const bubble=el('div',undefined,'reply');bubble.append(el('small','管理者 ・ '+shortDate(r.time)),el('p',r.text,'message'));replies.append(bubble)}body.append(replies)}
