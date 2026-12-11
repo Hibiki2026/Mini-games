@@ -29,9 +29,10 @@
     [81.2999, "Floppy Bird", "続けて土管のすき間を抜ける"],
     [87.2999, "Tetris", "4列を一気に消す！"],
     [93.8999, "Block Blast", "縦と横をまとめて消す！"],
-    [98.9, "8 BALL / ビリヤード", "狙いを決めて黒い8番をポケットへ"]
+    [98.9, "8 BALL / ビリヤード", "狙いを決めて黒い8番をポケットへ"],
+    [103.1, "逆を突け！バドミントン", "高く浮いた球をスマッシュで決める", "badmintonArt"]
   ];
-  const rows = Math.ceil(chapters.length / 4);
+  const rows = Math.ceil(chapters.filter(item => !item[3]).length / 4);
   const workshop = config.target === 'workshop';
   const title = workshop ? '工場ゲーム集' : 'ミニゲーム集';
   const link = workshop ? 'https://workshop-03-ikuh.onrender.com/' : 'https://mini-games-jhpr.onrender.com/';
@@ -116,7 +117,17 @@
     chapter = index;
     name.textContent = chapters[index][1];
     caption.textContent = chapters[index][2];
-    art.style.backgroundPosition = (index % 4) * 100 / 3 + '% ' + Math.floor(index / 4) * 100 / (rows - 1) + '%';
+    const coverKey = chapters[index][3];
+    if (coverKey && config[coverKey]) {
+      art.style.backgroundImage = 'url("' + config[coverKey] + '")';
+      art.style.backgroundSize = 'cover';
+      art.style.backgroundPosition = '50% 50%';
+    } else {
+      art.style.backgroundImage = 'url("' + config.art + '")';
+      art.style.backgroundSize = '400% ' + rows * 100 + '%';
+      const atlasIndex = chapters.slice(0, index).filter(item => !item[3]).length;
+      art.style.backgroundPosition = (atlasIndex % 4) * 100 / 3 + '% ' + Math.floor(atlasIndex / 4) * 100 / (rows - 1) + '%';
+    }
   }
 
   function updateButton() {
