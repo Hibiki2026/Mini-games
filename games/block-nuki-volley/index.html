@@ -16,7 +16,6 @@
 #pointFlash[hidden]{display:none!important}
 #pointFlash{position:absolute;z-index:10;left:50%;top:47%;transform:translate(-50%,-50%);min-width:min(310px,74vw);max-width:90%;padding:12px 26px 16px;box-sizing:border-box;text-align:center;color:white;pointer-events:none;border-radius:22px;background:linear-gradient(135deg,#075b35f5,#147549f5);border:3px solid #8dffb7;box-shadow:0 8px 34px #06261788,0 0 24px #64ff8f77;font-family:system-ui,sans-serif;animation:pointEnter .22s ease-out both}
 #pointFlash.loss{background:linear-gradient(135deg,#7e2034f5,#b53440f5);border-color:#ffb0b0;box-shadow:0 8px 34px #370c1888,0 0 24px #ff797777}
-.point-team{font-size:clamp(12px,2vw,17px);font-weight:800;letter-spacing:.05em}
 .point-main{font-size:clamp(42px,8vw,80px);font-weight:1000;line-height:1.06;text-shadow:0 3px 4px #0005;white-space:nowrap}
 .point-reason{font-size:clamp(15px,2.8vw,23px);font-weight:800;margin-top:6px}
 .point-score{font-size:clamp(13px,2.2vw,18px);font-weight:700;margin-top:8px}
@@ -29,7 +28,7 @@
 <body>
 <main id="arena">
   <canvas id="court" aria-label="バレーコート。タップでジャンプ、スワイプで打つ"></canvas>
-  <div class="shade"></div><div id="pointFlash" hidden role="status" aria-live="polite"><div class="point-team"></div><div class="point-main"></div><div class="point-reason"></div><div class="point-score"></div></div>
+  <div class="shade"></div><div id="pointFlash" hidden role="status" aria-live="polite"><div class="point-main"></div><div class="point-reason"></div><div class="point-score"></div></div>
   <section id="hud" hidden>
     <div class="scoreboard">
       <div class="board-label"><i></i><span id="modeName">10本勝負</span></div>
@@ -95,6 +94,6 @@
   // First visit now opens the interactive lesson instead.
 }
 </script>
-<script type="module" src="game.js?v=score3"></script>
+<script type="module" src="game.js?v=fireedge4"></script>
 </body>
 </html>
