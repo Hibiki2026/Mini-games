@@ -15,6 +15,9 @@ for(const [id,m] of [['again','lesson'],['practice','practice'],['quick','quick'
 function boot(){let seen=false;try{seen=localStorage.getItem(key)}catch{}seen?menu():start('lesson')}
 function later(seconds,fn){phase='wait';wait=seconds;after=fn}
 function desired(){return mode==='lesson'?labels[step]:$('drill').value}
+// Keep the smash practice cue open long enough to finish the swipe it teaches.
+function smashPractice(){return mode==='practice'&&desired()==='スマッシュ'}
+function smashPracticeCue(){return smashPractice()&&ready&&ball.y>=2.15}
 function launch(from,x,z,T,side,type){ball={...from};flight={from:{...from},x,z,T,side,type};elapsed=0;trail=[];phase='fly';ready=false;anticipation=0}
 function position(t){let f=flight,k=(1-Math.exp(-1.45*t))/(1-Math.exp(-1.45*f.T));return {x:f.from.x+(f.x-f.from.x)*k,z:f.from.z+(f.z-f.from.z)*k,y:f.from.y*(1-t/f.T)+5*t*(f.T-t)}}
 function feed(){notice();aim=actual=null;status();let guided=mode==='lesson'||mode==='practice';let high=guided&&desired()==='スマッシュ';$('hint').textContent=mode==='lesson'?['短く払う','奥に返す','空いた手前へ','高い球を振り下ろす'][step]:mode==='practice'?'水色の輪が狙い ／ 黄点が着地点':'光の輪でスワイプ';launch({x:guided?0:cpu.x,z:guided?-4:cpu.z,y:1.6},guided?0:rand(-1.6,1.6),guided?3.6:rand(2.8,5),high?2.05:1.65,1,'feed')}
@@ -33,7 +36,7 @@ canvas.onpointerdown=e=>{if(gesture)return;try{audio??=new (window.AudioContext|
 canvas.onpointerup=e=>{if(gesture?.id!==e.pointerId)return;let g=gesture;gesture=null;strike(e.clientX-g.x,e.clientY-g.y,Math.max(1,performance.now()-g.t))};canvas.onpointercancel=()=>gesture=null;
 function update(dt){clock+=dt;swing=Math.max(0,swing-dt);enemySwing=Math.max(0,enemySwing-dt);if(mode==='intro'){introTime+=dt;let t=introTime;if(t<1.25){ball={x:0,z:4-10*t/1.25,y:1+3*Math.sin(Math.PI*t/1.25)};move(cpu,0,-6,3,dt)}else if(t<1.95){let k=(t-1.25)/.7;ball={x:0,z:-6+10*k,y:1+2*Math.sin(Math.PI*k)};enemySwing=.20*(1-k)}else{let k=Math.min(1,(t-1.95)/.85);ball={x:1.5*k,z:4-5*k,y:1.6*(1-k)+1.4*Math.sin(Math.PI*k)}}if(t>2.95)boot();return}
 if(phase==='wait'){wait-=dt;if(wait<=0)after();return}if(phase!=='fly')return;
-let old=ball;let slow=mode==='lesson'&&ready?.035:1;elapsed+=dt*slow;ball=position(Math.min(elapsed,flight.T));trail.push({...ball});if(trail.length>7)trail.shift();
+let old=ball;let slow=(mode==='lesson'&&ready) ? .035 : smashPracticeCue() ? .12 : 1;elapsed+=dt*slow;ball=position(Math.min(elapsed,flight.T));trail.push({...ball});if(trail.length>7)trail.shift();
 let incoming=flight.side===1;
 if(incoming){move(p,clamp(flight.x,-2.8,2.8),clamp(flight.z-.25,.35,6.5),4.4,dt);if(mode!=='lesson'||step!==2)move(cpu,Math.sin(clock)*.4,-2.5-deep*2.8,1.2,dt)}
 else{anticipation+=dt;if(anticipation>[.32,.23,.15][difficulty]){let look=[.13,.22,.32][difficulty],vx=(ball.x-old.x)/(dt||1),vz=(ball.z-old.z)/(dt||1);move(cpu,clamp(ball.x+vx*look,-2.8,2.8),clamp(ball.z+vz*look,-6.55,-.4),[2.7,3.6,4.6][difficulty],dt)}
@@ -62,6 +65,6 @@ if(mode==='lesson'||mode==='practice'){let m=(x,y,z)=>proj(x,y,-4+z);for(let x o
 for(let y=.80;y<1.52;y+=.105)line(proj(-2.9,y,0),proj(2.9,y,0),'#0c263d80',1);
 for(let x=-2.9;x<=2.9;x+=.15)line(proj(x,.8,0),proj(x,1.52,0),'#14354975',1);
 line(proj(-2.9,1.52,0),proj(2.9,1.52,0),'#f9f7e5',3);for(let x of [-2.9,2.9])line(proj(x,0,0),proj(x,1.55,0),'#182e42',4);
-player(p,'#b5ee59',true);if(ball){let [x,y]=proj(ball.x,ball.y,ball.z),r=Math.max(3,S/(18-ball.z)*.085);oval(...proj(ball.x,0,ball.z),r*1.4,r*.48,'#12292796');if(flight?.type==='スマッシュ'&&phase==='fly')trail.forEach((v,i)=>oval(...proj(v.x,v.y,v.z),r,r*.75,'rgba(255,226,145,'+(i/18)+')'));poly([[x-r*.45,y],[x-r,y-r*2.5],[x+r,y-r*2.1],[x+r*.45,y]],'#fffefa');oval(x,y,r*.53,r*.62,'#f9ddae');if(ready&&phase==='fly')oval(x,y,r*2.8+2,r*2.8+2,'#ddff83',true)}
+player(p,'#b5ee59',true);if(ball){let [x,y]=proj(ball.x,ball.y,ball.z),r=Math.max(3,S/(18-ball.z)*.085);oval(...proj(ball.x,0,ball.z),r*1.4,r*.48,'#12292796');if(flight?.type==='スマッシュ'&&phase==='fly')trail.forEach((v,i)=>oval(...proj(v.x,v.y,v.z),r,r*.75,'rgba(255,226,145,'+(i/18)+')'));poly([[x-r*.45,y],[x-r,y-r*2.5],[x+r,y-r*2.1],[x+r*.45,y]],'#fffefa');oval(x,y,r*.53,r*.62,'#f9ddae');if(ready&&phase==='fly'&&(!smashPractice()||smashPracticeCue()))oval(x,y,r*2.8+2,r*2.8+2,'#ddff83',true)}
 if(mode==='lesson'&&phase==='fly'&&flight.side===1){let len=unit()*(step===1?.23:step===3?.15:.095),dir=step===3?1:-1,x=W*.72,y=H*.64,end=y+dir*len;line([x,y],[x,end],'#effbbf',7);poly([[x-13,end-dir*15],[x,end+dir*4],[x+13,end-dir*15]],'#effbbf');let t=(clock%1.3)/1.3;oval(x,y+dir*len*t,10,13,'#fff8df');oval(x,y+dir*len*t,14,17,'#d5ff7f',true)}}
 let last=performance.now();function frame(now){let dt=Math.min(.045,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(frame)}$('hint').textContent='奥へクリア → 手前へドロップ';$('back').textContent='すぐ始める';status();requestAnimationFrame(frame);
