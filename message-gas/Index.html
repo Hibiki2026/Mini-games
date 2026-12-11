@@ -1,98 +1,95 @@
 <!doctype html><html lang="ja"><head><base target="_top"><meta charset="utf-8"><style>
 *{box-sizing:border-box}body{margin:0;background:#f5f7fb;color:#18263e;font:16px system-ui,sans-serif}main{max-width:850px;margin:auto;padding:20px 16px 50px}h1{font-size:clamp(24px,5vw,34px);margin:8px 0}h2{font-size:22px}p{line-height:1.7}small,.muted{color:#64748b}button,input,textarea,select{font:inherit}button,a.back{cursor:pointer;border:1px solid #ced8e5;background:white;color:#24456d;border-radius:12px;padding:12px 16px;min-height:44px;text-decoration:none}button.primary{background:#245bb5;color:white;border-color:#245bb5;font-weight:bold}button:disabled{opacity:.5;cursor:wait}button.danger{color:#b91c1c}nav,.actions,.filters{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}nav button.active{background:#e0eaff;border-color:#9ab8e8;color:#184b9a;font-weight:bold}.panel,.ticket{background:white;border:1px solid #dce4ef;border-radius:20px;padding:20px;margin:14px 0;box-shadow:0 5px 20px #26364c08}label{display:block;font-weight:650;margin:16px 0 6px}input:not([type=file]),textarea,select{width:100%;border:1px solid #bcc9dc;border-radius:10px;padding:12px;background:#fff;color:#18263e}textarea{min-height:130px;resize:vertical}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.message{white-space:pre-wrap;overflow-wrap:anywhere}.stamp{display:inline-block;border:3px double #b52435;color:#b52435;border-radius:6px;font-weight:900;font-size:24px;padding:2px 12px;transform:rotate(-10deg);margin:8px}.stamp.new{animation:stamp .45s cubic-bezier(.2,.8,.3,1.4)}@keyframes stamp{0%{opacity:0;transform:scale(3) rotate(-20deg)}75%{opacity:1;transform:scale(.9) rotate(-10deg)}100%{transform:scale(1) rotate(-10deg)}}.reply{background:#e9f1ff;border-radius:14px;padding:14px;margin-top:12px}.error{color:#a21a35;white-space:pre-wrap}.success{color:#197246}.counts{display:flex;gap:12px;flex-wrap:wrap}.counts div{background:#edf2fa;padding:14px;border-radius:14px;flex:1;min-width:85px}.counts b{display:block;font-size:26px}.ticket button.open{width:100%;text-align:left;border:0;padding:0;background:none}.ticket img{max-width:100%;max-height:480px;border-radius:12px;display:block;margin-top:8px}.tag{display:inline-block;background:#e6eefc;color:#245bb5;padding:3px 8px;border-radius:8px;font-size:12px}dialog{border:1px solid #dce4ef;border-radius:22px;max-width:500px;width:calc(100% - 28px);padding:24px;color:inherit}dialog::backdrop{background:#17243b99} [hidden]{display:none!important}@media(max-width:520px){.fields{grid-template-columns:1fr}.panel,.ticket{padding:16px}}@media(prefers-reduced-motion:reduce){.stamp.new{animation:none}}
 
-/* Inbox layout — admin mode only. */
-body.admin-mode{background:#edf1f6;color:#19283c}
-.admin-mode main{max-width:1500px;padding:20px 24px 32px}
-.admin-mode main>small{font-size:11px;letter-spacing:.14em;font-weight:750;color:#56718d}
-.admin-mode #heading{font-size:28px;letter-spacing:-.035em;margin:5px 0}
-.admin-mode #intro{font-size:13px;margin:0 0 16px}
-.admin-mode #status:not(:empty){margin:0 0 10px;padding:10px 14px;border:1px solid #d1dce8;border-radius:10px;background:#fff;font-size:14px}
-.admin-mode #loginForm{max-width:440px;margin:35px auto;padding:28px}
-.admin-mode #loginForm h2{margin:0 0 6px;font-size:22px}
+
+/* Simple private inbox: only the unread count, incoming messages and replies. */
+body.admin-mode{min-height:100vh;color:#18324a;background:radial-gradient(ellipse at 9% 4%,#c1e7ee 0,transparent 43%),radial-gradient(ellipse at 95% 16%,#d6ddfa 0,transparent 42%),linear-gradient(145deg,#e8f3f5 0%,#eff3fa 55%,#dfe9f5 100%);background-attachment:fixed}
+body.admin-mode::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background-image:radial-gradient(#507b981c 1px,transparent 1px);background-size:22px 22px;mask-image:linear-gradient(#000,transparent 75%)}
+.admin-mode main{max-width:1440px;padding:25px 24px 35px}
+.admin-mode main>small{font-size:11px;letter-spacing:.18em;font-weight:800;color:#40617d}
+.admin-mode #heading{font-size:30px;letter-spacing:-.04em;margin:4px 0;color:#173b57}
+.admin-mode #intro{font-size:13px;color:#526c81;margin:0 0 20px}
+.admin-mode #status:not(:empty){padding:10px 13px;margin-bottom:10px;border-radius:10px;background:#fffffff0;border:1px solid #d3e2e9;font-size:14px}
+.admin-mode #loginForm{max-width:440px;margin:60px auto;padding:30px;border:1px solid #ffffff;box-shadow:0 18px 65px #294b6820}
+.admin-mode #loginForm h2{margin:0 0 8px}
 .admin-mode #loginForm button{width:100%}
-.admin-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px}
-.admin-top h2{margin:0;font-size:19px}
-.admin-top .actions{margin:0;gap:6px}
-.admin-top button{font-size:13px;min-height:40px;padding:8px 12px}
-.admin-mode .counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 16px}
-.admin-mode .counts button{min-width:0;display:block;text-align:left;border:1px solid #d8e1ec;border-radius:13px;background:white;padding:13px 15px;color:#52657c;font-size:12px;box-shadow:0 2px 4px #17243b05}
-.admin-mode .counts button b{display:block;color:#19283c;font-size:27px;line-height:1.2;margin-top:5px;font-variant-numeric:tabular-nums}
-.admin-mode .counts button[data-state="unread"] b{color:#245bb5}
-.admin-mode .counts button[aria-pressed="true"]{border-color:#4779ca;background:#eef4ff;box-shadow:0 0 0 1px #4779ca}
-.inbox-grid{display:grid;grid-template-columns:minmax(285px,360px) minmax(0,1fr);gap:14px;align-items:start}
-.inbox-side,.inbox-detail{min-width:0;background:white;border:1px solid #d8e1ec;border-radius:16px;overflow:hidden}
-.inbox-side-head{padding:14px 14px 10px;border-bottom:1px solid #e2e8f0}
-.inbox-side-title{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:10px}
-.inbox-side-title h3{margin:0;font-size:16px}
-.admin-mode .filters{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:8px 0 0}
-.admin-mode .filters select,.admin-mode #adminSearch,.admin-mode #adminSort{padding:9px 10px;min-width:0;font-size:13px;border-color:#d6e0ec;border-radius:9px;min-height:38px;background:#f8fafc}
-.admin-mode #adminSearch{background:white}
-.admin-mode .filters select{width:100%}
-.inbox-list{max-height:calc(100dvh - 335px);min-height:240px;overflow:auto;overscroll-behavior:contain}
-.inbox-row{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #e9edf3;border-radius:0;background:white;padding:14px;color:inherit;min-height:90px;position:relative}
+.inbox-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;padding:16px 20px;background:linear-gradient(115deg,#153e60,#246f82 72%,#418b99);color:white;border-radius:17px;box-shadow:0 9px 24px #214b6626}
+.inbox-count{display:flex;align-items:center;gap:14px}
+.inbox-envelope{width:46px;height:46px;flex:none;border-radius:14px;background:#ffffff24;display:grid;place-items:center}
+.inbox-envelope svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:1.7}
+.inbox-count-title{font-size:13px;color:#d7eaf4;font-weight:600}
+#unreadCount{font-weight:800;font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums;margin:0 3px 0 0}
+.inbox-count small{color:#e0f1f5;font-size:13px}
+.banner-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.banner-actions button{background:#ffffff16;border:1px solid #ffffff46;color:white;padding:8px 12px;min-height:40px;font-size:13px}
+.banner-actions button:hover{background:#ffffff2e}
+.inbox-grid{display:grid;grid-template-columns:minmax(270px,35%) minmax(0,1fr);gap:14px;align-items:start}
+.inbox-side,.inbox-detail{min-width:0;background:#ffffffed;border:1px solid #fff;border-radius:17px;overflow:hidden;box-shadow:0 6px 26px #294b6812}
+.inbox-side-head{padding:15px 17px;border-bottom:1px solid #dfe9ee;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.inbox-side-head h3{margin:0;font-size:16px;color:#23465f}
+.inbox-side-head small{font-size:11px;white-space:nowrap}
+.inbox-list{max-height:calc(100dvh - 278px);min-height:200px;overflow:auto;overscroll-behavior:contain}
+.inbox-row{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #e1e9ef;border-radius:0;background:transparent;padding:15px 17px;color:#18324a;min-height:105px}
 .inbox-row:last-child{border-bottom:0}
-.inbox-row:hover{background:#f7faff}
-.inbox-row[aria-current="true"]{background:#eaf2ff;box-shadow:inset 3px 0 #245bb5}
-.inbox-row.unread{background:#f0f5ff}
-.inbox-row.unread[aria-current="true"]{background:#e3eeff}
-.inbox-row-top,.inbox-meta{display:flex;align-items:center;gap:6px;min-width:0}
-.inbox-row-top strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
-.inbox-row-top time{font-size:11px;white-space:nowrap;color:#6c7d92;font-variant-numeric:tabular-nums}
-.inbox-dot{width:8px;height:8px;border-radius:50%;background:#2b68c5;flex:none}
-.inbox-subject,.inbox-preview{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.inbox-subject{font-size:13px;font-weight:650;margin:6px 0 4px}
-.inbox-preview{font-size:12px;color:#64748b;margin:0 0 8px}
-.inbox-meta{flex-wrap:wrap}
-.inbox-chip{display:inline-block;font-size:11px;line-height:1.45;padding:3px 7px;border-radius:6px;background:#edf2f7;color:#53667c;font-weight:650}
-.inbox-chip.open{background:#fff3dd;color:#8a570e}
-.inbox-chip.done{background:#e4f2e9;color:#21633d}
-.inbox-chip.new{background:#dceaff;color:#1958a7}
-.inbox-chip.site-mini{background:#e6edff;color:#3d5ca5}
-.inbox-chip.site-workshop{background:#e0f2e9;color:#226650}
-.inbox-chip.site-blog{background:#f7eddb;color:#86612a}
+.inbox-row:hover{background:#f1f8fc}
+.inbox-row.unread{background:#eaf5fb}
+.inbox-row[aria-current="true"]{background:#dfedf8;box-shadow:inset 4px 0 #2c7798}
+.inbox-row-top{display:flex;align-items:center;gap:7px;min-width:0}
+.inbox-row-top strong{flex:1;min-width:0;overflow-wrap:anywhere;font-size:16px;line-height:1.3}
+.inbox-row-top time{font-size:12px;white-space:nowrap;color:#59718a;font-variant-numeric:tabular-nums}
+.inbox-dot{width:8px;height:8px;border-radius:50%;background:#1880aa;flex:none}
+.inbox-preview{display:block;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.55;font-size:14px;margin:9px 0;color:#344e65}
+.inbox-meta{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.inbox-chip{font-size:11px;padding:3px 6px;line-height:1.4;color:#536a80;background:#e8eff4;border-radius:5px;font-weight:650}
+.inbox-chip.site-mini{background:#e4edff;color:#355c9b}
+.inbox-chip.site-workshop{background:#e0f3e8;color:#267159}
+.inbox-chip.site-blog{background:#f8eddb;color:#86612a}
+.inbox-chip.replied{background:#e3f2e8;color:#246747}
 .inbox-empty{padding:32px 18px;text-align:center;color:#64748b;font-size:14px}
-.inbox-detail{min-height:470px}
-.detail-placeholder{padding:80px 20px;text-align:center;color:#64748b}
-.detail-placeholder svg{width:40px;height:40px;margin:auto;color:#94a5b9}
-.detail-placeholder h3{color:#33465d;font-size:17px}
-.detail-header{padding:19px 22px 16px;border-bottom:1px solid #e3eaf1}
+.inbox-detail{min-height:460px}
+.detail-placeholder{padding:95px 20px;text-align:center;color:#607b90}
+.detail-placeholder .placeholder-icon{font-size:40px;color:#6b99b0}
+.detail-placeholder h3{color:#36576f;font-size:17px;margin:12px 0 4px}
+.detail-placeholder p{font-size:14px}
+.detail-header{padding:20px 23px 16px;border-bottom:1px solid #dfe9f0;background:linear-gradient(110deg,#fff,#f2f8fb)}
 .detail-header-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.detail-header h2{font-size:23px;line-height:1.3;margin:10px 0 5px;overflow-wrap:anywhere}
-.detail-header .actions{margin:13px 0 0}
-.detail-header button{font-size:12px;min-height:36px;padding:8px 10px}
-.detail-header .danger{margin-left:auto}
-.detail-body{padding:20px 22px;max-height:calc(100dvh - 365px);min-height:190px;overflow:auto;overscroll-behavior:contain}
-.detail-label{font-size:11px;font-weight:750;letter-spacing:.07em;color:#60758e;margin:0 0 9px}
-.detail-message{background:#f4f7fb;border:1px solid #e4eaf2;border-radius:13px;padding:16px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 16px}
+.detail-header h2{font-size:25px;line-height:1.3;margin:10px 0 6px;overflow-wrap:anywhere}
+.detail-header small{font-size:13px;color:#526c81}
+.detail-body{padding:20px 23px;max-height:calc(100dvh - 460px);min-height:170px;overflow:auto;overscroll-behavior:contain}
+.detail-label{font-size:12px;font-weight:750;color:#536f86;margin:0 0 9px}
+.detail-message{background:#edf5f9;border:1px solid #dce9f0;border-radius:0 15px 15px 15px;padding:17px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 19px;font-size:16px;color:#203f55}
 .detail-photos{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:0 0 18px}
 .detail-photos img{max-width:100%;max-height:440px;border-radius:10px}
 .detail-photos button{font-size:13px}
 .detail-replies{display:flex;flex-direction:column;gap:9px}
-.detail-replies .reply{margin:0 0 0 18px;border:1px solid #dbe7f8}
+.detail-replies .reply{margin:0 0 0 20px;border:1px solid #d4e5f5;border-radius:15px 0 15px 15px;background:#e4f0fc}
 .detail-replies p{margin:6px 0 0;line-height:1.65}
-.detail-composer{border-top:1px solid #dfe7f1;padding:16px 22px;background:#fafcff}
+.detail-composer{border-top:1px solid #dce7ee;padding:16px 23px;background:#f7fafc}
 .detail-composer label{font-size:14px;margin:0 0 8px}
-.detail-composer textarea{min-height:100px;resize:vertical;font-size:16px}
-.detail-composer-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
-.detail-composer-footer small{font-variant-numeric:tabular-nums}
+.detail-composer textarea{min-height:105px;font-size:16px;resize:vertical;border-color:#b9d1df}
+.detail-composer-footer{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:8px}
+.detail-composer-footer small{margin-right:auto;font-variant-numeric:tabular-nums}
+.detail-composer button.primary{background:#216b8c;border-color:#216b8c;padding-inline:24px}
 #detailBack{display:none}
-@media(max-width:760px){
-.admin-mode main{padding:14px 12px 26px}
-.admin-mode .counts{gap:6px}
-.admin-mode .counts button{padding:10px 8px}
-.admin-mode .counts button b{font-size:22px}
+@media(max-width:740px){
+.admin-mode main{padding:15px 12px 26px}
+.admin-mode #heading{font-size:24px}
+.inbox-banner{padding:12px;gap:6px}
+.inbox-envelope{width:36px;height:36px}
+.inbox-envelope svg{width:20px;height:20px}
+.inbox-count{gap:7px}
+#unreadCount{font-size:27px}
+.banner-actions button{font-size:12px;padding:8px}
 .inbox-grid{grid-template-columns:minmax(0,1fr)}
 .inbox-list{max-height:none;min-height:0}
 .inbox-detail{display:none}
 .inbox-grid.detail-open .inbox-side{display:none}
 .inbox-grid.detail-open .inbox-detail{display:block;min-height:0}
-#detailBack{display:inline-block}
+#detailBack{display:inline-block;padding:8px 12px;font-size:13px}
 .detail-header,.detail-body,.detail-composer{padding:15px}
 .detail-body{max-height:none}
-.detail-header h2{font-size:20px}
+.detail-header h2{font-size:21px}
 }
-
 </style></head><body><main>
 <small>LINK BASE / PRIVATE SUPPORT</small><h1 id="heading">管理者にメッセージ</h1><p class="muted" id="intro">ご意見・不具合報告などを管理者へ直接届けます。他の利用者には公開されません。</p>
 <div id="status" role="status" aria-live="polite"></div>
@@ -101,17 +98,11 @@ body.admin-mode{background:#edf1f6;color:#19283c}
 <section id="history" hidden><div class="actions"><button id="refresh">↻ 更新</button><button id="recovery">引き継ぎコード</button></div><p class="muted">表示中は60秒ごとに更新されます。別の端末で見る場合は引き継ぎコードを使用してください。</p><div id="historyList"></div></section>
 </section>
 <section id="admin" hidden>
-<form id="loginForm" class="panel"><h2>管理者ログイン</h2><p class="muted">管理者だけが受信箱を確認できます。</p><label for="password">管理者パスワード</label><input id="password" type="password" autocomplete="current-password" required><p><button class="primary" id="loginButton">ログイン</button></p></form>
+<form id="loginForm" class="panel"><h2>管理者ログイン</h2><p class="muted">あなた専用の受信箱</p><label for="password">パスワード</label><input id="password" type="password" autocomplete="current-password" required><p><button class="primary" id="loginButton">ログイン</button></p></form>
 <div id="dashboard" hidden>
-<div class="admin-top"><h2>受信箱</h2><div class="actions"><button id="adminRefresh">↻ 更新</button><button id="logout">ログアウト</button></div></div>
-<div class="counts" id="counts" aria-label="メッセージの状態"></div>
-<div class="inbox-grid" id="inboxGrid">
-<section class="inbox-side" aria-label="メッセージ一覧"><div class="inbox-side-head"><div class="inbox-side-title"><h3>メッセージ</h3><small id="matchCount" aria-live="polite">0件</small></div>
-<input type="search" id="adminSearch" placeholder="名前・ゲーム・内容で検索" aria-label="メッセージを検索">
-<div class="filters"><select id="filterSite" aria-label="サイト"><option value="">全サイト</option><option value="mini">ミニゲーム集</option><option value="workshop">工場ゲーム集</option><option value="blog">AI一日ブログ</option></select><select id="filterType" aria-label="種類"><option value="">全種類</option><option>不具合</option><option>改善要望</option><option>新機能</option><option>新作ゲーム案</option><option>感想</option><option>その他</option></select><select id="adminSort" aria-label="並び順"><option value="unread">未読を優先</option><option value="newest">新しい順</option><option value="oldest">古い順</option></select><button id="resetFilters" type="button" style="min-height:38px;font-size:12px;padding:6px 8px">絞り込み解除</button></div></div>
-<div id="adminList" class="inbox-list"></div></section>
-<section id="detail" class="inbox-detail" aria-label="メッセージ詳細"></section>
-</div></div></section>
+<div class="inbox-banner"><div class="inbox-count"><span class="inbox-envelope" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span><div><div class="inbox-count-title">未読メッセージ</div><strong id="unreadCount" aria-live="polite">—</strong><small>件</small></div></div><div class="banner-actions"><button id="adminRefresh" title="今すぐ更新">↻ 更新</button><button id="logout">ログアウト</button></div></div>
+<div class="inbox-grid" id="inboxGrid"><section class="inbox-side" aria-label="受信一覧"><div class="inbox-side-head"><h3>受信箱</h3><small>新しい順 · 5秒更新</small></div><div id="adminList" class="inbox-list"></div></section><section id="detail" class="inbox-detail" aria-label="メッセージ詳細"></section></div>
+</div></section>
 <dialog id="confirmDialog"><form id="confirmForm"><h2>あなたを何とお呼びしたらいいですか？</h2><label for="nickname">ニックネーム（任意）</label><input id="nickname" maxlength="40" placeholder="空欄なら匿名"><p>本名でなくても大丈夫です。</p><p class="message" id="preview"></p><p><strong>送信前にご確認ください</strong></p><p>管理者はなるべく早く返信しますが、返信が遅れる場合もございますのでご了承ください。</p><p>返信が届くことがありますので、定期的にこのサイトをご確認ください。</p><div class="actions"><button type="button" id="cancelConfirm">戻る</button><button class="primary" id="send" type="submit">確認して送信</button></div><p class="error" id="confirmError" role="alert"></p></form></dialog>
 <dialog id="recoveryDialog"><h2>引き継ぎコード</h2><p>このコードを知っている人はあなたのメッセージを読めます。他人に教えないでください。ブラウザのデータを消す前に控えておいてください。</p><textarea id="recoveryCode" readonly></textarea><button id="copyCode">コピー</button><label for="restoreCode">保存済みのコードから復元</label><input id="restoreCode" autocomplete="off"><div class="actions"><button id="restore">復元</button><button id="closeRecovery">閉じる</button></div></dialog>
 </main><script>
@@ -142,65 +133,68 @@ let lastUser='';
 async function refreshUser(){if(loading||!token||$('history').hidden)return;loading=true;try{const items=await rpc('userList',token),sig=JSON.stringify(items);if(sig!==lastUser){lastUser=sig;$('historyList').replaceChildren(...(items.length?items.map(m=>ticket(m)): [el('p','まだメッセージがありません。','muted')]));}}catch(e){status(e.message,true)}finally{loading=false}}
 $('recovery').onclick=()=>{$('recoveryCode').value=token;$('restoreCode').value='';$('recoveryDialog').showModal()};$('closeRecovery').onclick=()=>$('recoveryDialog').close();$('copyCode').onclick=async()=>{try{await navigator.clipboard.writeText(token);status('引き継ぎコードをコピーしました')}catch{$('recoveryCode').select()}};$('restore').onclick=()=>{const v=$('restoreCode').value.trim();if(!/^[a-f0-9]{64}$/.test(v)){status('コードの形式が違います',true);return;}if(!confirm('現在の利用者コードを置き換えます。今のコードは控えましたか？'))return;saveToken(v);lastUser='';seen.clear();$('recoveryDialog').close();refreshUser()};
 
-let inboxState='',adminListVersion='',detailSeq=0,adminEpoch=0,adminMutation=false;
+
+let adminListVersion='',detailSeq=0,adminEpoch=0,adminMutation=false,detailLoading=false;
 const replyDrafts=new Map();
-const inboxLabels=[['','すべて'],['unread','未読'],['open','未対応'],['done','対応済み']];
 const chip=(t,c='')=>el('span',t,'inbox-chip '+c);
-function countText(s){return s==='unread'?adminItems.filter(m=>!m.read).length:s==='open'?adminItems.filter(m=>!m.resolved).length:s==='done'?adminItems.filter(m=>m.resolved).length:adminItems.length}
-function shortDate(v){const d=new Date(v);return isNaN(d)?'':new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(d)}
-function clearDetail(){++detailSeq;activeId='';$('inboxGrid').classList.remove('detail-open');const x=el('div',undefined,'detail-placeholder');x.append(el('h3','メッセージを選択してください'),el('p','内容の確認や返信はここに表示されます。'));$('detail').replaceChildren(x);renderAdmin();}
-function adminError(e){status(e.message,true);if(/管理者として再ログイン/.test(e.message)){resetAdmin();status('ログインの有効期限が切れました。再ログインしてください。',true)}}
-function resetAdmin(){adminEpoch++;detailSeq++;adminToken='';adminItems=[];activeId='';replyDrafts.clear();adminListVersion='';adminMutation=false;loading=false;$('adminList').replaceChildren();$('detail').replaceChildren();$('inboxGrid').classList.remove('detail-open');$('dashboard').hidden=true;$('loginForm').hidden=false;$('loginButton').disabled=false;}
-$('loginForm').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;$('loginButton').disabled=true;try{adminToken=await rpc('login',$('password').value);adminEpoch++;$('password').value='';$('loginForm').hidden=true;$('dashboard').hidden=false;inboxState='';adminListVersion='';clearDetail();status('');await refreshAdmin();}catch(e){adminError(e)}finally{busy=false;$('loginButton').disabled=false}};
+function shortDate(v){const d=new Date(v);return isNaN(d)?'':new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d)}
+function clearDetail(){++detailSeq;detailLoading=false;activeId='';$('inboxGrid').classList.remove('detail-open');const x=el('div',undefined,'detail-placeholder');x.append(el('div','✉','placeholder-icon'),el('h3','メッセージを選択'),el('p','届いた内容を読んで、ここから返信できます。'));$('detail').replaceChildren(x);renderAdmin();}
+function adminError(e){if(/管理者として再ログイン/.test(e.message)){resetAdmin();status('ログインの有効期限が切れました。再ログインしてください。',true)}else status(e.message,true)}
+function resetAdmin(){adminEpoch++;detailSeq++;adminToken='';adminItems=[];activeId='';replyDrafts.clear();adminListVersion='';adminMutation=false;detailLoading=false;loading=false;$('adminList').replaceChildren();$('detail').replaceChildren();$('inboxGrid').classList.remove('detail-open');$('dashboard').hidden=true;$('loginForm').hidden=false;$('loginButton').disabled=false;$('adminRefresh').disabled=false;$('unreadCount').textContent='—';}
+$('loginForm').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;$('loginButton').disabled=true;try{adminToken=await rpc('login',$('password').value);adminEpoch++;$('password').value='';$('loginForm').hidden=true;$('dashboard').hidden=false;adminListVersion='';clearDetail();status('');await refreshAdmin();}catch(e){adminError(e)}finally{busy=false;$('loginButton').disabled=false}};
 $('logout').onclick=async()=>{const t=adminToken;resetAdmin();status('ログアウトしました');try{await rpc('logout',t)}catch{}};
 $('adminRefresh').onclick=()=>refreshAdmin(true);
-for(const id of ['filterSite','filterType','adminSort'])$(id).onchange=renderAdmin;
-$('adminSearch').oninput=renderAdmin;
-$('resetFilters').onclick=()=>{$('filterSite').value='';$('filterType').value='';$('adminSort').value='unread';$('adminSearch').value='';inboxState='';renderAdmin()};
-async function refreshAdmin(manual=false){if(!adminToken||loading)return;loading=true;const epoch=adminEpoch,t=adminToken;$('adminRefresh').disabled=true;try{const items=await rpc('adminList',t);if(epoch!==adminEpoch)return;adminItems=items;renderAdmin();if(manual)status('受信箱を更新しました')}catch(e){if(epoch===adminEpoch)adminError(e)}finally{if(epoch===adminEpoch){loading=false;$('adminRefresh').disabled=false;}}}
+async function refreshAdmin(manual=false){
+ if(!adminToken||loading||detailLoading||adminMutation)return;
+ loading=true;const epoch=adminEpoch,t=adminToken,seq=detailSeq;$('adminRefresh').disabled=true;
+ try{const items=await rpc('adminList',t);if(epoch!==adminEpoch||seq!==detailSeq||adminMutation)return;adminItems=items;renderAdmin();if(manual)status('');}
+ catch(e){if(epoch===adminEpoch)adminError(e)}
+ finally{if(epoch===adminEpoch){loading=false;$('adminRefresh').disabled=false;}}
+}
 function renderAdmin(){
  if(!adminToken)return;
- const totals=inboxLabels.map(([s,n])=>[s,n,countText(s)]);
- const counts=$('counts'),countSig=JSON.stringify([totals,inboxState]);if(counts.dataset.sig!==countSig){counts.dataset.sig=countSig;counts.replaceChildren(...totals.map(([s,n,v])=>{const a=btn(n,()=>{inboxState=s;renderAdmin()});a.dataset.state=s;a.setAttribute('aria-pressed',String(s===inboxState));a.append(el('b',v));return a}))}
- const site=$('filterSite').value,type=$('filterType').value,state=inboxState,q=$('adminSearch').value.trim().toLocaleLowerCase(),sort=$('adminSort').value;
- const matches=adminItems.filter(m=>(!site||site===m.site)&&(!type||type===m.category)&&(!state||(state==='unread'&&!m.read)||(state==='open'&&!m.resolved)||(state==='done'&&m.resolved))&&(!q||[m.name,m.target,m.preview,SITES[m.site],m.category].some(v=>String(v||'').toLocaleLowerCase().includes(q))));
- matches.sort((a,b)=>{if(sort==='unread'&&!!a.read!==!!b.read)return a.read?1:-1;return sort==='oldest'?Date.parse(a.created)-Date.parse(b.created):Date.parse(b.created)-Date.parse(a.created)});
- $('matchCount').textContent=matches.length+'件';
- const sig=JSON.stringify([activeId,matches]);if(sig===adminListVersion)return;adminListVersion=sig;
+ const count=String(adminItems.filter(m=>!m.read).length);if($('unreadCount').textContent!==count)$('unreadCount').textContent=count;
+ const items=adminItems.slice().sort((a,b)=>Date.parse(b.created)-Date.parse(a.created));
+ const sig=JSON.stringify([activeId,items]);if(sig===adminListVersion)return;adminListVersion=sig;
  const list=$('adminList'),oldScroll=list.scrollTop;
- if(!matches.length){list.replaceChildren(el('p',adminItems.length?'条件に一致するメッセージがありません。':'まだメッセージが届いていません。','inbox-empty'));return}
- list.replaceChildren(...matches.map(m=>{const row=btn('',()=>openAdmin(m.id),'inbox-row'+(!m.read?' unread':''));row.setAttribute('aria-current',String(m.id===activeId));const top=el('div',undefined,'inbox-row-top');if(!m.read)top.append(el('span',undefined,'inbox-dot'));top.append(el('strong',m.name||'匿名'),el('time',shortDate(m.created)));const meta=el('div',undefined,'inbox-meta');meta.append(chip(SITES[m.site]||m.site,'site-'+m.site),chip(m.category),chip(m.resolved?'対応済み':'未対応',m.resolved?'done':'open'));if(m.replyCount)meta.append(chip('返信 '+m.replyCount));row.append(top,el('span',m.target||m.category,'inbox-subject'),el('span',m.preview||'（本文なし）','inbox-preview'),meta);return row}));
+ if(!items.length){list.replaceChildren(el('p','まだメッセージが届いていません。','inbox-empty'));return}
+ list.replaceChildren(...items.map(m=>{
+ const row=btn('',()=>openAdmin(m.id),'inbox-row'+(!m.read?' unread':''));row.setAttribute('aria-current',String(m.id===activeId));
+ const top=el('div',undefined,'inbox-row-top');if(!m.read)top.append(el('span',undefined,'inbox-dot'));top.append(el('strong',m.name||'匿名'),el('time',shortDate(m.created)));
+ const meta=el('div',undefined,'inbox-meta');meta.append(chip(SITES[m.site]||m.site,'site-'+m.site),chip(m.category));if(m.target)meta.append(chip(m.target));if(m.replyCount)meta.append(chip('返信済み','replied'));
+ row.append(top,el('div',m.preview||'（本文なし）','inbox-preview'),meta);return row}));
  list.scrollTop=oldScroll;
 }
 async function openAdmin(id,scroll=true){
  if(!adminToken||adminMutation)return;const seq=++detailSeq,epoch=adminEpoch,t=adminToken;
- activeId=id;$('inboxGrid').classList.add('detail-open');renderAdmin();$('detail').replaceChildren(el('p','メッセージを読み込み中…','inbox-empty'));
- if(scroll&&matchMedia('(max-width:760px)').matches)$('detail').scrollIntoView({block:'start',behavior:'smooth'});
- try{const m=await rpc('adminOpen',t,id);if(seq!==detailSeq||epoch!==adminEpoch)return;const summary=adminItems.find(x=>x.id===id);if(summary){summary.read=m.read;summary.resolved=m.resolved;summary.updated=m.updated;summary.replyCount=m.replies.length}renderAdmin();showAdminDetail(m);await refreshAdmin();}catch(e){if(seq===detailSeq&&epoch===adminEpoch){clearDetail();adminError(e)}}
+ activeId=id;detailLoading=true;$('inboxGrid').classList.add('detail-open');renderAdmin();$('detail').replaceChildren(el('p','読み込み中…','inbox-empty'));
+ if(scroll&&matchMedia('(max-width:740px)').matches)$('detail').scrollIntoView({block:'start',behavior:'smooth'});
+ try{const m=await rpc('adminOpen',t,id);if(seq!==detailSeq||epoch!==adminEpoch)return;const summary=adminItems.find(x=>x.id===id);if(summary){summary.read=m.read;summary.updated=m.updated;summary.replyCount=m.replies.length}renderAdmin();showAdminDetail(m);}
+ catch(e){if(seq===detailSeq&&epoch===adminEpoch){clearDetail();adminError(e)}}
+ finally{if(seq===detailSeq&&epoch===adminEpoch){detailLoading=false;refreshAdmin();}}
 }
 function showAdminDetail(m){
  const id=m.id,t=adminToken,epoch=adminEpoch;
  const header=el('header',undefined,'detail-header'),top=el('div',undefined,'detail-header-top'),tags=el('div',undefined,'inbox-meta');
- const back=btn('← 一覧に戻る',()=>clearDetail());back.id='detailBack';top.append(back);
- tags.append(chip(SITES[m.site]||m.site,'site-'+m.site),chip(m.category),chip(m.resolved?'対応済み':'未対応',m.resolved?'done':'open'));top.append(tags);
- header.append(top,el('h2',m.name||'匿名'),el('small',(m.target?'対象：'+m.target+'　・　':'')+when(m.created)+' 受信'));
- const controls=el('div',undefined,'actions');
- const resolve=btn(m.resolved?'未対応に戻す':'✓ 対応済みにする',()=>mutate('adminResolve',[t,id,!m.resolved],false,'対応状況を更新しました'));
- const unread=btn('未読に戻す',()=>mutate('adminUnread',[t,id],true,'未読に戻しました'));
- const del=btn('削除',()=>{if(confirm('このメッセージと添付画像を削除しますか？'))mutate('adminDelete',[t,id],true,'削除しました')},'danger');
- controls.append(resolve,unread,del);header.append(controls);
- const body=el('div',undefined,'detail-body');body.append(el('p','受信メッセージ','detail-label'),el('div',m.message,'detail-message'));
+ const back=btn('← 一覧へ',()=>clearDetail());back.id='detailBack';top.append(back);
+ tags.append(chip(SITES[m.site]||m.site,'site-'+m.site),chip(m.category));top.append(tags);
+ header.append(top,el('h2',m.name||'匿名'),el('small',shortDate(m.created)+' 受信'+(m.target?' ・ '+m.target:'')));
+ const body=el('div',undefined,'detail-body');body.append(el('p','届いたメッセージ','detail-label'),el('div',m.message,'detail-message'));
  if(m.images.length){const pics=el('div',undefined,'detail-photos');pics.append(el('p','添付画像 '+m.images.length+'枚','detail-label'));for(const a of m.images){const load=btn('📎 '+a.name+' を表示',async()=>{load.disabled=true;try{const data=await rpc('getImage',{admin:true,token:t},id,a.index);if(epoch!==adminEpoch||activeId!==id)return;const im=el('img');im.alt=a.name;im.src=data;load.replaceWith(im)}catch(e){if(epoch===adminEpoch)adminError(e);load.disabled=false}});pics.append(load)}body.append(pics)}
- const replies=el('div',undefined,'detail-replies');replies.append(el('p','返信履歴 ・ '+m.replies.length+'件','detail-label'));if(!m.replies.length)replies.append(el('small','まだ返信していません。'));for(const r of m.replies){const bubble=el('div',undefined,'reply');bubble.append(el('small','管理者 ・ '+when(r.time)),el('p',r.text,'message'));replies.append(bubble)}body.append(replies);
- const composer=el('div',undefined,'detail-composer'),label=el('label','返信を作成'),area=el('textarea');label.htmlFor='adminReplyText';area.id='adminReplyText';area.placeholder=m.name+' さんへの返信を入力…';area.maxLength=3000;area.value=replyDrafts.get(id)||'';const foot=el('div',undefined,'detail-composer-footer'),counter=el('small',area.value.length+' / 3000');const reply=btn('返信を送信',()=>{const v=area.value.trim();if(v)mutate('adminReply',[t,id,v],false,'返信を送信しました',true)},'primary');reply.disabled=!area.value.trim();area.oninput=()=>{replyDrafts.set(id,area.value);counter.textContent=area.value.length+' / 3000';reply.disabled=!area.value.trim()||adminMutation};foot.append(counter,reply);composer.append(label,area,foot);
- const actionButtons=[resolve,unread,del,reply];
- async function mutate(action,args,close,msg,clearDraft=false){
- if(adminMutation||epoch!==adminEpoch)return;adminMutation=true;actionButtons.forEach(b=>b.disabled=true);area.disabled=true;status('処理中…');
- try{await rpc(action,...args);if(epoch!==adminEpoch)return;if(clearDraft)replyDrafts.delete(id);if(action==='adminDelete')replyDrafts.delete(id);adminMutation=false;if(close){if(activeId===id)clearDetail();await refreshAdmin()}else if(activeId===id){await openAdmin(id,false)}else await refreshAdmin();status(msg)}catch(e){if(epoch===adminEpoch)adminError(e)}finally{if(epoch===adminEpoch){adminMutation=false;actionButtons.forEach(b=>b.disabled=false);area.disabled=false;reply.disabled=!area.value.trim()}}
+ if(m.replies.length){const replies=el('div',undefined,'detail-replies');replies.append(el('p','返信履歴','detail-label'));for(const r of m.replies){const bubble=el('div',undefined,'reply');bubble.append(el('small','管理者 ・ '+shortDate(r.time)),el('p',r.text,'message'));replies.append(bubble)}body.append(replies)}
+ const composer=el('div',undefined,'detail-composer'),label=el('label','返信'),area=el('textarea');label.htmlFor='adminReplyText';area.id='adminReplyText';area.placeholder=(m.name||'匿名')+' さんへの返信を入力…';area.maxLength=3000;area.value=replyDrafts.get(id)||'';
+ const foot=el('div',undefined,'detail-composer-footer'),counter=el('small',area.value.length+' / 3000'),reply=btn('返信する',sendReply,'primary');reply.disabled=!area.value.trim();
+ area.oninput=()=>{replyDrafts.set(id,area.value);counter.textContent=area.value.length+' / 3000';reply.disabled=!area.value.trim()||adminMutation};
+ foot.append(counter,reply);composer.append(label,area,foot);
+ async function sendReply(){
+ const v=area.value.trim();if(!v||adminMutation||epoch!==adminEpoch)return;adminMutation=true;reply.disabled=true;area.disabled=true;status('送信中…');
+ try{const updated=await rpc('adminReply',t,id,v);if(epoch!==adminEpoch)return;replyDrafts.delete(id);const summary=adminItems.find(x=>x.id===id);if(summary){summary.replyCount=updated.replies.length;summary.updated=updated.updated;}if(activeId===id){showAdminDetail(updated);const panel=$('detail').querySelector('.detail-body');if(panel)panel.scrollTop=panel.scrollHeight;}renderAdmin();status('返信しました。');}
+ catch(e){if(epoch===adminEpoch)adminError(e)}
+ finally{if(epoch===adminEpoch){adminMutation=false;area.disabled=false;reply.disabled=!area.value.trim();refreshAdmin();}}
  }
  $('detail').replaceChildren(header,body,composer);
 }
-if(ADMIN){document.body.classList.add('admin-mode');$('heading').textContent='管理者メッセージ';$('intro').textContent='管理者専用の非公開受信箱';$('admin').hidden=false;}else if(PARENT&&NONCE&&window.top!==window){window.addEventListener('message',e=>{const d=e.data;if(e.origin===PARENT&&e.source===window.top&&d&&d.app==='linkbase-message-v1'&&d.nonce===NONCE&&d.type==='token')start(d.token)});window.top.postMessage({app:'linkbase-message-v1',nonce:NONCE,type:'ready'},PARENT);setTimeout(()=>start(''),2500)}else start('');
-setInterval(()=>{if(!document.hidden){if(ADMIN&&adminToken)refreshAdmin();else if(!ADMIN&&!$('history').hidden)refreshUser()}},60000);
+if(ADMIN){document.body.classList.add('admin-mode');$('heading').textContent='管理者メッセージ';$('intro').textContent='あなた専用のメッセージ受信箱';$('admin').hidden=false;}else if(PARENT&&NONCE&&window.top!==window){window.addEventListener('message',e=>{const d=e.data;if(e.origin===PARENT&&e.source===window.top&&d&&d.app==='linkbase-message-v1'&&d.nonce===NONCE&&d.type==='token')start(d.token)});window.top.postMessage({app:'linkbase-message-v1',nonce:NONCE,type:'ready'},PARENT);setTimeout(()=>start(''),2500)}else start('');
+setInterval(()=>{if(!document.hidden){if(ADMIN&&adminToken)refreshAdmin();else if(!ADMIN&&!$('history').hidden)refreshUser()}},ADMIN?5000:60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(ADMIN&&adminToken)refreshAdmin();else if(!ADMIN&&!$('history').hidden)refreshUser()}});
 </script></body></html>
