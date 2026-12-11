@@ -1,5 +1,6 @@
 'use strict';
 const games=[
+{id:'aqua-park',name:'巨大ウォータースライダー建設',category:'simulation',color:'#22cde855',thumbnail:'games/aqua-park/thumbnail.svg',description:'指で描いて巨大スライダーを建設。水を流して試乗しよう。'},
 {id:'deep-clean',name:'DEEP CLEAN / 大掃除',category:'simulation',color:'#75a88b55',thumbnail:'games/deep-clean/thumbnail.jpg',description:'歩いて拾い、分別して、汚れを磨く。本格3Dの大掃除。12ステージ・75エリアをきれいにしよう。'},
 {id:'scrap-works',name:'SCRAP WORKS / 廃品解体',category:'simulation',color:'#b99c5a55',thumbnail:'assets/thumbnails/scrap-works.svg',description:'ネジを外し、部品を分別・加工・出荷。巨大な工場を解体できる職人を目指そう。'},
 {id:'shogi',name:'将棋',category:'puzzle',color:'#ad803e55',src:'games/board-games/index.html?game=shogi',description:'木の駒を動かし、持ち駒を使ってCPUの王を詰ませよう。'},
