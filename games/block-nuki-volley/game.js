@@ -131,18 +131,19 @@ function animate(ms) {
 function sample(e) {
   if(!pointer||e.pointerId!==pointer.id)return;
   const now=performance.now(),dx=e.clientX-pointer.lastX,dy=e.clientY-pointer.lastY;
-  if(Math.hypot(dx,dy)<1.1)return;
+  if(Math.hypot(dx,dy)<.65)return;
   // Only moving time counts. A finger may hold through takeoff before flicking.
   const elapsed=now-pointer.lastAt;
-  if(pointer.firstMove===null)pointer.firstMove=now-Math.min(elapsed,32);
+  if(pointer.firstMove===null)pointer.firstMove=now-Math.min(elapsed,pointer.separate?180:65);
   pointer.lastX=e.clientX;pointer.lastY=e.clientY;pointer.lastAt=now;
 }
 canvas.addEventListener('pointerdown',e=>{
   if(screen!=='play'||pointer||rally.result||rally.phase!=='toss'||!e.isPrimary||e.button!==0)return;
   e.preventDefault();unlock();
   if(mode==='tutorial'&&!trainingDown())return;
+  const separate=rally.jumpAt!==null;
   jump(rally);canvas.setPointerCapture(e.pointerId);
-  pointer={id:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,lastAt:performance.now(),firstMove:null};
+  pointer={id:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,lastAt:performance.now(),firstMove:null,separate};
 });
 canvas.addEventListener('pointermove',sample);
 canvas.addEventListener('pointerup',e=>{
@@ -152,7 +153,10 @@ canvas.addEventListener('pointerup',e=>{
   const dx=e.clientX-p.x,dy=e.clientY-p.y,pixels=Math.hypot(dx,dy);
   const unit=clamp(Math.min(canvas.clientWidth,canvas.clientHeight)/630,.67,1.34);
   const length=pixels/unit;
-  if(length<10||p.firstMove===null)return;
+  if(length<5||p.firstMove===null){
+    if(mode==='tutorial'&&trainingPhase==='waitSwing')trainingUI('指を少し動かそう！',lessons[lesson].hint,lessons[lesson].kind==='soft'?'slow':lessons[lesson].kind==='aim'||lessons[lesson].kind==='edge'?'left':'swipe',1);
+    return;
+  }
   const duration=Math.max(24,performance.now()-p.firstMove);
   const across=dx/Math.max(Math.abs(dy),pixels*.55,1);
   if(mode==='tutorial'){trainingSwing(across,length*1000/duration,length);return;}
@@ -186,7 +190,7 @@ const lessons=[
  {name:'ブロックアウト',pattern:2,kind:'edge',hint:'左斜め上へ強く！'},
  {name:'実戦チャレンジ',pattern:1,kind:'real',hint:'自分でタイミングを合わせよう'}
 ];
-let lesson=0,trainingPhase='approach';
+let lesson=0,trainingPhase='approach',pendingTrainingSwing=null;
 function trainingUI(title,hint,gesture='',progress=0,advance=false){
   $('trainingStep').textContent=(lesson+1)+' / '+lessons.length;
   $('trainingDots').innerHTML=lessons.map((_,i)=>'<i class="'+(i<=lesson?'on':'')+'"></i>').join('');
@@ -196,7 +200,7 @@ function trainingUI(title,hint,gesture='',progress=0,advance=false){
   $('trainingContinue').hidden=!advance;
 }
 function trainingLesson(){
-  clearPointer();carry=0;trainingPhase='approach';rally=newRally(lessons[lesson].pattern);
+  clearPointer();carry=0;pendingTrainingSwing=null;trainingPhase='approach';rally=newRally(lessons[lesson].pattern);
   trainingUI(lessons[lesson].name,'トスを見よう','',0);
 }
 function startTraining(){
@@ -228,6 +232,7 @@ function trainingTick(){
       else if(rally.t>=rally.ideal-.13)trainingUI('今、払う！','空いた方向へ','swipe',1);
     }else if(rally.t>=rally.ideal){
       trainingPhase='waitSwing';trainingUI(l.name,l.hint,l.kind==='soft'?'slow':l.kind==='aim'||l.kind==='edge'?'left':'swipe',1);
+      if(pendingTrainingSwing){const args=pendingTrainingSwing;pendingTrainingSwing=null;trainingSwing(...args);}
     }
   }else if(trainingPhase==='flight'&&rally.result&&rally.t-rally.result.at>.55){
     const ok=l.kind==='edge'?rally.result.reason==='ブロックアウト':rally.result.won;
@@ -241,11 +246,14 @@ function trainingDown(){
   return trainingPhase==='waitSwing'||trainingPhase==='jumping';
 }
 function trainingSwing(across,speed,length){
-  const l=lessons[lesson];if(trainingPhase!=='waitSwing'&&!(l.kind==='real'&&trainingPhase==='jumping'))return;
+  const l=lessons[lesson];
+  if(l.kind==='soft'&&trainingPhase==='jumping'){pendingTrainingSwing=[across,speed,length];return;}
+  if(trainingPhase!=='waitSwing'&&!(l.kind==='real'&&trainingPhase==='jumping'))return;
   const strong=speed>445&&length>26;
   if((l.kind==='strong'||l.kind==='aim'||l.kind==='edge')&&!strong){trainingUI('もっと速く！',l.hint,l.kind==='strong'?'swipe':'left',1);return;}
-  if(l.kind==='soft'&&(strong||speed>445||length>65)){trainingUI('短く、ゆっくり！',l.hint,'slow',1);return;}
-  if(l.kind==='strong'&&(across<.32||across>.78)||l.kind==='soft'&&(across<.15||across>.95)||l.kind==='aim'&&(across>-.12||across<-.65)||l.kind==='edge'&&across>-.78){trainingUI('矢印の方向へ！',l.hint,l.kind==='aim'||l.kind==='edge'?'left':l.kind==='soft'?'slow':'swipe',1);return;}
+  if(l.kind==='soft'&&(strong||length>65)){trainingUI('短く、ゆっくり！',l.hint,'slow',1);return;}
+  if(l.kind==='strong'&&(across<.32||across>.78)||l.kind==='soft'&&(across<-.15||across>1.2)||l.kind==='aim'&&(across>-.12||across<-.65)||l.kind==='edge'&&across>-.78){trainingUI('矢印の方向へ！',l.hint,l.kind==='aim'||l.kind==='edge'?'left':l.kind==='soft'?'slow':'swipe',1);return;}
+  if(l.kind==='soft'&&!strong) speed=Math.min(speed,440);
   swing(rally,across,speed,length);trainingPhase='flight';trainingUI(rally.shot||'タイミング確認','ボールの行方を見よう','',1);
 }
 $('tutorialStart').onclick=startTraining;
