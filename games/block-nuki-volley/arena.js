@@ -1,5 +1,5 @@
 import * as T from '../deep-clean/vendor/three.module.js';
-import {NET, hitter, palm, jumpCue, clamp} from './court.js';
+import {NET, hitter, palm, jumpCue, clamp} from './court.js?v=fireedge4';
 
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 const up=V(0,1,0), temp=new T.Object3D(), tint=new T.Color();
@@ -284,6 +284,9 @@ export function makeArena(canvas) {
     const m=new T.Mesh(new T.SphereGeometry(1,8,6),new T.MeshBasicMaterial({color:i<4?'#fff09a':i<8?'#ff9a24':'#ef4817',transparent:true,depthWrite:false,opacity:1-i*.055}));
     m.visible=false;scene.add(m);return m;
   });
+  const contactRing=new T.Mesh(new T.RingGeometry(.76,1,32),new T.MeshBasicMaterial({color:'#fff49b',transparent:true,depthWrite:false,side:T.DoubleSide}));
+  contactRing.visible=false;scene.add(contactRing);
+  const edgeTrail=Array.from({length:14},()=>{const m=new T.Mesh(new T.SphereGeometry(.055,8,6),new T.MeshBasicMaterial({color:'#ffe56b',transparent:true,opacity:.9,depthWrite:false}));m.visible=false;scene.add(m);return m;});
   const bounceRing=new T.Mesh(new T.RingGeometry(.82,1,40),new T.MeshBasicMaterial({color:'#fff5c2',transparent:true,depthWrite:false,side:T.DoubleSide}));
   bounceRing.rotation.x=-Math.PI/2;scene.add(bounceRing);
   let aspect=0,menu=false;
@@ -352,13 +355,13 @@ export function makeArena(canvas) {
     halo.scale.setScalar(.96+.13*Math.sin(r.t*8));halo.material.opacity=.83;
     pulse.visible=guide&&r.phase==='toss'&&(r.jumpAt===null?Math.abs(r.t-jumpCue(r))<.18:j>0&&Math.hypot(h.hand.x-b.x,h.hand.y-b.y,h.hand.z-b.z)<.48);
     pulse.position.copy(ball.position);pulse.scale.setScalar(.72+.085*Math.sin(r.t*18));
-    ribbon.visible=r.phase==='flight'&&r.shot==='スマッシュ'&&!r.netHit;
+    ribbon.visible=false;
     if(ribbon.visible){
       const axis=V(r.vel.x,r.vel.y,r.vel.z),len=clamp(axis.length()*.022,.12,.43);
       axis.normalize().negate();ribbon.quaternion.setFromUnitVectors(up,axis);
       ribbon.scale.set(.061,len,.061);ribbon.position.copy(ball.position).addScaledVector(axis,len/2+.063);
     }
-    const burning=r.phase==='counter'&&r.counter.stage==='spike';
+    const burning=(r.phase==='counter'&&r.counter.stage==='spike')||(r.phase==='flight'&&r.shot==='スマッシュ'&&r.last==='hitter'&&!r.netHit);
     const tail=V(-r.vel.x,-r.vel.y,-r.vel.z).normalize();
     flame.forEach((m,i)=>{
       m.visible=burning;if(!burning)return;
@@ -367,6 +370,13 @@ export function makeArena(canvas) {
       m.position.x+=Math.sin(r.t*51+i*2)*rad*.38*f;
       m.position.y+=Math.cos(r.t*43+i*2)*rad*.38*f;
       m.scale.set(rad,rad,rad*1.25);
+    });
+    const contact=r.blockContact,age=contact?r.t-contact.at:99;
+    contactRing.visible=!!contact&&age<.45;
+    if(contactRing.visible){contactRing.position.set(contact.x,contact.y,contact.z);contactRing.quaternion.copy(camera.quaternion);contactRing.scale.setScalar(.13+age*1.5);contactRing.material.opacity=1-age/.45;}
+    edgeTrail.forEach((m,i)=>{
+      m.visible=!!r.teachEdge&&!!contact&&r.deflect==='edge'&&r.phase==='flight'&&age>0;
+      if(m.visible){const u=(i+1)/edgeTrail.length;m.position.set(contact.x+(b.x-contact.x)*u,contact.y+(b.y-contact.y)*u+5.3*age*age*u*(1-u),contact.z+(b.z-contact.z)*u);}
     });
     const since=r.bounceAt===null?1:r.t-r.bounceAt;
     bounceRing.visible=!!r.landing&&since<.27;
