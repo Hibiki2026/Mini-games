@@ -12,7 +12,7 @@
 #trainingDots{position:absolute;top:20%;left:50%;transform:translateX(-50%);display:flex;gap:6px}#trainingDots i{width:12px;height:12px;border-radius:50%;background:#ffffff50}#trainingDots i.on{background:#ffe16b}#trainingTitle{position:absolute;top:25%;left:50%;transform:translateX(-50%);font-size:clamp(22px,4vw,44px);font-weight:900;text-shadow:0 3px 8px #102334,0 0 18px #102334;white-space:nowrap}
 #trainingGesture{position:absolute;left:50%;bottom:12%;width:min(240px,38vw);transform:translateX(-50%);filter:drop-shadow(0 3px 5px #102334)}#trainingGesture svg{width:100%;overflow:visible}#gestureLine,#gestureArrow{stroke:#ffe56b;stroke-width:9;fill:none;stroke-linecap:round;stroke-linejoin:round}#gestureFinger{fill:white;stroke:#62c9ff;stroke-width:5;animation:trainingSwipe .85s infinite}#gestureTap{fill:none;stroke:#ffe56b;stroke-width:6;animation:trainingPulse .9s infinite}#trainingGesture.tap #gestureLine,#trainingGesture.tap #gestureArrow,#trainingGesture.tap #gestureFinger{display:none}#trainingGesture:not(.tap) #gestureTap{display:none}#trainingGesture.slow #gestureFinger{animation-duration:1.7s}#trainingGesture.left svg{transform:scaleX(-1)}#trainingGesture.straight #gestureFinger{animation-name:trainingStraight}#trainingGesture.straight svg{transform:scaleX(.18)}@keyframes trainingSwipe{0%{transform:translate(0,0);opacity:1}75%,100%{transform:translate(60px,-105px);opacity:.25}}@keyframes trainingStraight{0%{transform:translate(0,0)}100%{transform:translate(60px,-105px)}}@keyframes trainingPulse{0%{transform:scale(.65);transform-origin:120px 90px;opacity:1}100%{transform:scale(1.4);transform-origin:120px 90px;opacity:.2}}
 #trainingMeter{position:absolute;bottom:8%;left:35%;width:30%;height:9px;border-radius:20px;background:#172b4dbb;overflow:hidden}#trainingMeter i{display:block;height:100%;width:0;background:#79f9bc}#trainingHint{position:absolute;bottom:2%;left:50%;transform:translateX(-50%);font-size:clamp(14px,2.5vw,21px);font-weight:800;background:#172b4de8;padding:7px 18px;border-radius:14px;white-space:nowrap}#trainingContinue{position:absolute;bottom:13%;left:50%;transform:translateX(-50%);background:#ffe56b;font-size:20px;box-shadow:0 4px 18px #15283d66}
-</style></head>
+#trainingGesture.trace{pointer-events:auto;touch-action:none;width:min(330px,65vw);bottom:12%;cursor:crosshair}#trainingGesture.trace svg{transform:none!important;touch-action:none;display:block}#trainingGesture.trace #gestureFinger{display:none}#trainingGesture.trace #gestureLine{stroke:#ffe56b;stroke-width:14}#gestureProgress{display:none;fill:none;stroke:#68ffad;stroke-width:14;stroke-linecap:round}#gestureStart,#gestureEnd{display:none;fill:#183450;stroke:#fff;stroke-width:4}#trainingGesture.trace #gestureProgress,#trainingGesture.trace #gestureStart,#trainingGesture.trace #gestureEnd{display:block}#trainingGesture.trace #gestureStart{fill:#74f6aa}#trainingGesture.trace #gestureEnd{fill:#ffe56b}#trainingGesture.trace .tracking{stroke:#68ffad}#trainingGesture.tap #gestureStart,#trainingGesture.tap #gestureEnd,#trainingGesture.tap #gestureProgress{display:none}</style></head>
 <body>
 <main id="arena">
   <canvas id="court" aria-label="バレーコート。タップでジャンプ、スワイプで打つ"></canvas>
@@ -41,7 +41,7 @@
   <section id="training" hidden aria-live="polite">
     <div class="training-top"><span id="trainingStep"></span><button id="trainingExit">終了</button></div>
     <div id="trainingDots"></div><div id="trainingTitle"></div>
-    <div id="trainingGesture" aria-hidden="true"><svg viewBox="0 0 240 170"><path id="gestureLine" d="M90 130L150 25"/><path id="gestureArrow" d="M125 35L150 25L155 52"/><circle id="gestureFinger" cx="90" cy="130" r="18"/><circle id="gestureTap" cx="120" cy="90" r="27"/></svg></div>
+    <div id="trainingGesture" aria-hidden="true"><svg viewBox="0 0 240 170"><path id="gestureLine" d="M90 130L150 25"/><path id="gestureProgress" d="M90 130L90 130"/><path id="gestureArrow" d="M125 35L150 25L155 52"/><circle id="gestureStart" cx="90" cy="130" r="23"/><circle id="gestureEnd" cx="150" cy="25" r="19"/><circle id="gestureFinger" cx="90" cy="130" r="18"/><circle id="gestureTap" cx="120" cy="90" r="27"/></svg></div>
     <div id="trainingMeter"><i></i></div><div id="trainingHint"></div>
     <button id="trainingContinue" hidden>次へ →</button>
   </section>
@@ -82,6 +82,6 @@
   // First visit now opens the interactive lesson instead.
 }
 </script>
-<script type="module" src="game.js?v=training1"></script>
+<script type="module" src="game.js?v=trace2"></script>
 </body>
 </html>
