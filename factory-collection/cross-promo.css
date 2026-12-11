@@ -168,3 +168,44 @@
   #lobby.has-xpromo .grid { grid-template-columns: minmax(0, 1fr); }
   .xpromo .xp-go { padding-right: 42px; gap: 2px; }
 }
+
+.xp-loading[hidden] { display: none !important; }
+.xp-loading {
+  position: fixed;
+  z-index: 2147483000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  color: #f2faff;
+  background: rgba(3, 9, 16, .76);
+  font-family: system-ui, -apple-system, sans-serif;
+}
+.xp-loading-card {
+  --xp-loader-accent: #7bf0cf;
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 25px 34px;
+  border: 1px solid #a2c7d181;
+  border-radius: 17px;
+  background: #102031;
+  box-shadow: 0 12px 38px #0009;
+  font-size: clamp(15px, 2.5vw, 21px);
+  font-weight: 750;
+  letter-spacing: .04em;
+}
+.xp-loading--workshop .xp-loading-card { --xp-loader-accent: #ffcc6a; }
+.xp-loading-ring {
+  box-sizing: border-box;
+  width: 42px;
+  height: 42px;
+  border: 4px solid #526777;
+  border-right-color: var(--xp-loader-accent);
+  border-radius: 50%;
+  animation: xp-loading-turn .72s linear infinite;
+}
+@keyframes xp-loading-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .xp-loading-ring { animation: none; }
+}

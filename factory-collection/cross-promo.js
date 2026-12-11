@@ -69,6 +69,45 @@
   lobby.append(aside);
   lobby.classList.add('has-xpromo');
 
+  const loading = document.createElement('div');
+  loading.className = 'xp-loading' + (workshop ? ' xp-loading--workshop' : '');
+  loading.hidden = true;
+  loading.innerHTML = '<div class="xp-loading-card" role="status"><span class="xp-loading-ring" aria-hidden="true"></span><span lang="en">Now Loading</span></div>';
+  document.body.append(loading);
+  let navigationPending = false;
+  let navigationTimer = 0;
+
+  anchor.addEventListener('click', (event) => {
+    // Keep native browser behavior for shortcuts and context/new-tab navigation.
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
+        event.altKey || event.shiftKey || (anchor.target && anchor.target !== '_self') ||
+        anchor.hasAttribute('download')) return;
+    event.preventDefault();
+    if (navigationPending) return;
+    navigationPending = true;
+    loading.hidden = false;
+    let sent = false;
+    const go = () => {
+      if (sent || !navigationPending) return;
+      sent = true;
+      clearTimeout(navigationTimer);
+      window.location.assign(anchor.href);
+    };
+    // Give the source page one paint before departing. The timer also handles
+    // suspended animation frames on a backgrounded mobile tab.
+    navigationTimer = setTimeout(go, 150);
+    requestAnimationFrame(() => requestAnimationFrame(go));
+  });
+
+  function restorePage(event) {
+    if (event.persisted) {
+      clearTimeout(navigationTimer);
+      navigationPending = false;
+      loading.hidden = true;
+    }
+    sync();
+  }
+
   function showChapter() {
     let index = 0;
     while (index + 1 < chapters.length && chapters[index + 1][0] <= video.currentTime) index++;
@@ -121,7 +160,7 @@
   else reducedMotion.addListener(motionChanged);
   document.addEventListener('visibilitychange', sync);
   window.addEventListener('pagehide', () => video.pause());
-  window.addEventListener('pageshow', sync);
+  window.addEventListener('pageshow', restorePage);
   sync();
   updateButton();
 })();
