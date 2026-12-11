@@ -4,7 +4,7 @@ const [site, output] = process.argv.slice(2);
 const mini = site === 'mini';
 if ((!mini && site !== 'workshop') || !output) throw Error('Usage: node generate.cjs mini|workshop output.json');
 const paths = mini ? [
-  'index.html','app.js','style.css','assets','games','arcade-intro.js','cinematic-intro.js','eight-ball-intro.js','scenes-a.js','scenes-b.js','migration.html','migration.js','offline-2048-sw.js',
+  'index.html','app.js','style.css','assets','games','arcade-intro.js','cinematic-intro.js','eight-ball-intro.js','badminton-intro.js','scenes-a.js','scenes-b.js','migration.html','migration.js','offline-2048-sw.js',
   ...['scrap-works','deep-clean','pitagora-factory','deep-1000','demolition-master','miniature-city','domino-workshop','mini-railway','gashan'].map(game=>':(exclude)games/'+game)
 ] : [
   'factory-collection','workshop-tutorial.js','games/scrap-works','games/deep-clean','games/deep-1000','games/demolition-master','games/miniature-city','games/domino-workshop','assets/thumbnails/scrap-works.svg'
@@ -36,6 +36,7 @@ const boardNames = new Map([['shogi','将棋'],['othello','オセロ'],['chess',
 function fileGame(path) {
   const [, dir] = /^games\/([^/]+)\//.exec(path) || [];
   if (dir) return dir;
+  if (/^(?:badminton-intro\.js|assets\/entrance-art\/badminton-smash\.mp4)$/.test(path)) return 'badminton';
   if (/^(?:eight-ball-intro\.js|assets\/entrance-art\/eight-ball-shot\.mp4)$/.test(path)) return 'eight-ball';
   const [, art] = /^assets\/(?:arcade-covers|thumbnails|entrance-art)\/([^/]+)\.[^/.]+$/.exec(path) || [];
   return art === 'block-nuki-volley-gal' ? 'block-nuki-volley' : art || null;
