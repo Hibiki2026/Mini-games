@@ -171,7 +171,7 @@ function reflectBox(q,u,old,b,r=.035){const lo=[b.x-b.hx-r,b.y-b.hy-r,b.z-b.hz-r
 function collideEquipment(q,u,old,loose=false){
  for(const b of equipmentBoxes){if(b.y===-.035&&old.y>=.034&&u.y<0)continue;if(reflectBox(q,u,old,b))return true}
  if(mode==="machine"){for(const b of [{x:0,y:.13,z:-1.9,hx:.17,hy:.18,hz:.16},{x:0,y:-.4,z:-1.98,hx:.055,hy:.4,hz:.055},{x:0,y:.50,z:-1.91,hx:.25,hy:.16,hz:.25}])if(reflectBox(q,u,old,b))return true}
- for(const [a,bat] of [[hero,player],[rival,cpu]]){if(a.side===1&&mode==="machine")continue;if(!loose&&(a.side===last||a.side===0))continue;const dir=a.side===0?-1:1,ax=bat.position.x+.16,az=bat.position.z-dir*.64;for(const b of [{x:ax,y:.20,z:az,hx:.16,hy:.24,hz:.105},{x:ax,y:.54,z:az,hx:.105,hy:.15,hz:.095},{x:ax,y:-.40,z:az,hx:.25,hy:.35,hz:.14}])if(reflectBox(q,u,old,b))return true}
+  // Athletes are visual only; ball contact is handled by paddles and equipment.
  return false;
 }
 
@@ -373,7 +373,7 @@ if(((phase==='toss'&&tossLock===0&&serveSwing&&held)||(phase==='flight'&&last===
 if(phase==='toss')return;
 if(phase==='flight'&&old.z*p.z<=0&&old.z!==p.z){let t=old.z/(old.z-p.z),y=old.y+(p.y-old.y)*t,x=old.x+(p.x-old.x)*t;if(Math.abs(x)<.86&&y<.187&&y>-.04){netTouched=true;const dir=Math.sign(v.z),speed=Math.abs(v.z),clearance=y+Math.max(0,v.y)*.012+Math.min(.008,speed*.0015);if(clearance>=.177&&y>=.172){p.set(x,Math.max(.188,y),dir*.043);v.z=dir*clamp(speed*.25,.28,1.45);v.y=clamp(v.y*.28,-.15,.48);v.x*=.45;spin.multiplyScalar(.45);say(serving?'ネット接触':'ネットイン！',.65)}else{p.set(x,Math.max(.045,y),-dir*.045);v.set(v.x*.18,Math.max(0,v.y*.12),-dir*clamp(speed*.13,.18,.75));spin.multiplyScalar(.15);phase='netfall';netRecovery=0;netRoll=0;return}}}
 if(old.y>=.035&&p.y<.035&&v.y<0&&Math.abs(p.x)<=.782&&Math.abs(p.z)<=1.39){let side=p.z>0?0:1;let expected=serving&&bounces===0?last:1-last;if(bounces>=(serving?2:1)){if(mode==='machine'&&last===0){finish(0,'成功！');return}finish(last,'2バウンド');return}if(side!==expected){fault(netTouched?'ネット':'アウト');return}bounces++;p.y=.035;if(last===1&&side===0&&incomingShot){incomingShot.course=(p.x<-.23?'左':p.x>.23?'右':'中央')+'・'+(p.z<.52?'短い':p.z>1?'深い':'中間')}trailPoint(true);if(last===0&&side===1)settleShotLog(true,'成功',true);if(mode==='machine'&&last===0){machineHits++;hud();say('成功！',.6)}v.y=-v.y*TABLE_RESTITUTION;v.z+=Math.sign(v.z)*clamp(spin.x*Math.sign(v.z)*.022,-.65,.65);v.x+=spin.y*Math.sign(v.z)*.012;if(serving&&bounces===2&&netTouched){finish(0,'レット・やり直し',true);return}}
-if(phase==='flight'&&collideEquipment(p,v,old)){trailPoint(true);if(bounces>=(serving?2:1))finish(last,'設備・身体に接触');else fault('設備・身体に接触');return}if(p.y<-.75||Math.abs(p.z)>3.8||Math.abs(p.x)>3){if(bounces>=(serving?2:1))finish(last,mode==='machine'&&last===0?'成功！':'返球ミス');else fault('アウト')}}
+if(phase==='flight'&&collideEquipment(p,v,old)){trailPoint(true);if(bounces>=(serving?2:1))finish(last,'設備に接触');else fault('設備に接触');return}if(p.y<-.75||Math.abs(p.z)>3.8||Math.abs(p.x)>3){if(bounces>=(serving?2:1))finish(last,mode==='machine'&&last===0?'成功！':'返球ミス');else fault('アウト')}}
 
 const stages=[{name:"地区予選",opponent:"安定型",level:0,goal:1,speed:4.4},{name:"都道府県大会",opponent:"守備型",level:1,goal:1,speed:5.2},{name:"全国大会",opponent:"回転型",level:1,goal:2,speed:6.2},{name:"国際大会",opponent:"速攻型",level:2,goal:2,speed:7.1},{name:"世界選手権",opponent:"万能型",level:2,goal:3,speed:8.0}];
 function readLocal(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
