@@ -20,7 +20,7 @@ cp assets/thumbnails/scrap-works.svg workshop-tutorial.js "$dist/"
 cp games/deep-clean/thumbnail.jpg "$dist/deep-clean.jpg"
 cp -R "$stage/gashan-scrap-works" "$dist/games/gashan"
 patch --batch --fuzz=0 -d "$dist/games/gashan" -p1 < factory-collection/gashan-tutorial.patch
-cp -R games/{scrap-works,deep-clean,pitagora-factory,deep-1000,demolition-master,miniature-city,domino-workshop,craft-lab} "$dist/games/"
+cp -R games/{scrap-works,deep-clean,pitagora-factory,deep-1000,demolition-master,miniature-city,domino-workshop} "$dist/games/"
 # Supply the exact Three.js version SCRAP WORKS already uses via a local URL.
 base=https://raw.githubusercontent.com/mrdoob/three.js/r160
 target="$dist/games/scrap-works"
