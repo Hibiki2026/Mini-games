@@ -640,6 +640,22 @@ let fleetPlan='',fleetSpent=0;
 function fleetConfig(){
  if(!save.fleet)save.fleet={};if(!save.autoFleet)save.autoFleet={};
 }
+let fleetIntroShown=false;
+function showFleetIntro(force=false){
+ if(practiceReturn||stage<80||(!force&&(fleetIntroShown||save.fleetIntroHidden||adminMode||stageTransition||document.querySelector('dialog[open]'))))return;
+ let d=$('fleet-intro');
+ if(!d){
+  d=document.createElement('dialog');d.id='fleet-intro';d.style.cssText='background:#132b39;color:#fff;border:1px solid #7294a5;border-radius:16px;width:min(88vw,470px);max-height:82vh;overflow:auto;padding:20px;box-sizing:border-box';
+  d.innerHTML='<h2 style="margin:0 0 8px;color:#f5c95e">🚜 街レベル解放！</h2><p style="margin:0 0 14px">ここからは重機を何台も所有して、会社全体で解体できるよ。</p><div style="display:grid;gap:10px;font-size:15px"><div>① <b>重機管理</b>を開く</div><div>② <b>購入 ＋1台</b>で所持台数を増やす</div><div>③ <b>＋／−</b>で自動運転する台数を指定</div><div>④ 自分は別の重機で解体。回収班は瓦礫を運ぶ</div></div><p style="background:#254654;padding:10px;border-radius:8px;font-size:14px">💰 自動運転中だけ給料が必要。待機中・自分の運転は無料。資金が足りないと停止するよ。</p><label style="display:flex;align-items:center;gap:8px;padding:8px 0;font-size:15px"><input type="checkbox" id="fleet-intro-hide" style="width:22px;height:22px;accent-color:#edbb4b">これからは表示しない</label><div style="display:flex;gap:8px;margin-top:10px"><button type="button" id="fleet-intro-close" style="flex:1;padding:13px;border-radius:8px;background:#30566a;color:white;border:1px solid #7294a5">閉じる</button><button type="button" id="fleet-intro-open" style="flex:1;padding:13px;border-radius:8px;background:#e7b849;color:#132b39;border:0;font-weight:bold">重機管理を開く</button></div>';
+  document.body.append(d);
+  const remember=()=>{if($('fleet-intro-hide').checked){save.fleetIntroHidden=true;saveGame();}resetInputState();};
+  $('fleet-intro-close').onclick=()=>{remember();d.close();};
+  $('fleet-intro-open').onclick=()=>{remember();d.close();showFleetManager();};
+  d.addEventListener('cancel',remember);
+ }
+ $('fleet-intro-hide').checked=!!save.fleetIntroHidden;
+ fleetIntroShown=true;resetInputState();if(!d.open)d.showModal();
+}
 function showFleetManager(){
  if(!fleetUnlocked()){toast('街レベル（Lv.81）から解放');return;}
  let d=document.getElementById('fleet-dialog');
@@ -649,7 +665,7 @@ function showFleetManager(){
  const note=document.createElement('p');note.textContent='所持台数の中から自動運転を指定。手動用の1台は優先確保。仕事中だけ給料が発生。';d.append(note);
  const summary=document.createElement('p');summary.textContent='給料上限 ¥'+save.owned.filter(machineTool).reduce((n,id)=>n+fleetAuto(id)*fleetWage(id),0).toLocaleString()+'/分';d.append(summary);
  const makeButton=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='padding:9px;margin:3px;background:#30566a;color:white;border:1px solid #91b1c1;border-radius:6px';b.onclick=fn;return b;};
- d.append(makeButton('全台停止',()=>{fleetConfig();save.autoFleet={};saveGame();showFleetManager();}),makeButton('閉じる',()=>d.close()));
+ d.append(makeButton('使い方',()=>{d.close();showFleetIntro(true);}),makeButton('全台停止',()=>{fleetConfig();save.autoFleet={};saveGame();showFleetManager();}),makeButton('閉じる',()=>d.close()));
  for(const id of save.owned.filter(machineTool)){
   const row=document.createElement('section');row.style.cssText='border-top:1px solid #527080;padding:9px 0';
   const title=document.createElement('strong');title.textContent=TOOLS[id][0]+' ｜ 所持 '+fleetCount(id)+'台';row.append(title);
@@ -699,7 +715,7 @@ function makeCleanupTruck(){
 }
 function toggleCleanupCrew(){showFleetManager();}
 function updateCleanupCrew(dt){
- if(!fleetUnlocked()||document.hidden||stageTransition)return;
+ if(!fleetUnlocked()||document.hidden||stageTransition||$('fleet-intro')?.open)return;
  refreshFleetCrew();
  if(!cleanupEnabled)return;
  cleanupTick+=dt;
@@ -3582,7 +3598,7 @@ function repeatBasicThrow(){
  p.repeatAt=now;p.repeatUsed=true;
  if(worker.active)workerStrike();else throwBomb(p.x,p.y);
 }
-function tick(){requestAnimationFrame(tick);if(stageLoadFailed)return;syncPractice();const raw=clock.getDelta();adaptGraphics(raw);let dt=Math.min(.05,raw);frame++;processTouchGesture();repeatBasicThrow();if(held&&pointers.size===1&&performance.now()-downAt>160&&handTool(save.tool)?.hold)hit(selected,dt);updateMachine(dt);updateBombs(dt);updateSpecialJobs();updateBlastEffects(dt);
+function tick(){requestAnimationFrame(tick);if(stageLoadFailed)return;syncPractice();if(realStageLoaded&&!fleetIntroShown&&stage>=80&&!save.fleetIntroHidden&&!adminMode&&!stageTransition&&!practiceReturn)showFleetIntro();const raw=clock.getDelta();adaptGraphics(raw);let dt=Math.min(.05,raw);frame++;processTouchGesture();repeatBasicThrow();if(held&&pointers.size===1&&performance.now()-downAt>160&&handTool(save.tool)?.hold)hit(selected,dt);updateMachine(dt);updateBombs(dt);updateSpecialJobs();updateBlastEffects(dt);
 if(frame%120===0)supportDirty=true;if(supportDirty)recompute();updateStructuralStress(dt);if(frame%6===0){if(pending.size){let batch=[...pending].slice(0,24);batch.forEach(p=>{pending.delete(p);fracture(p,1.3)});recompute()}if(removed===total&&(rubble.length||fineDustCount)&&performance.now()-lastWarn>7000){lastWarn=performance.now();toast('⚠️ 破壊100%！ がれきを回収してね')}if(removed===total&&!rubble.length&&!fineDustCount)advanceIfClean()}
 updateFalling(dt);
 if(supportDirty)recompute();
