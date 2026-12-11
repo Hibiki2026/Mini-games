@@ -1,16 +1,23 @@
 // LINK BASE private message portal — Google Apps Script
-// Run setup() once in the editor, then deploy as a web app (execute as me, anyone).
+// Set ADMIN_PASSWORD in Script Properties; run setup() in the editor, then deploy.
 const SITES_={mini:'ミニゲーム集',workshop:'工場ゲーム集',blog:'AI一日ブログ'};
 const URLS_={mini:'https://mini-games-jhpr.onrender.com/',workshop:'https://workshop-03-ikuh.onrender.com/',blog:'https://ai-daily-blog.onrender.com/'};
 const TYPES_=['不具合','改善要望','新機能','新作ゲーム案','感想','その他'];
 const P_=PropertiesService.getScriptProperties();
 function setup(){
+  const active=Session.getActiveUser().getEmail(), owner=Session.getEffectiveUser().getEmail();
+  if(!active||!owner||active.toLowerCase()!==owner.toLowerCase())throw Error('初期設定はプロジェクト所有者のみ実行できます。');
+  return lock_(()=>{
+  const password=P_.getProperty('ADMIN_PASSWORD');
+  if(!password&&!P_.getProperty('ADMIN_HASH'))throw Error('プロジェクトの設定 → スクリプト プロパティに ADMIN_PASSWORD を設定してください。');
+  if(password&&(password.length<12||password.length>200))throw Error('管理者パスワードは12〜200文字にしてください。');
   if(!P_.getProperty('DB')){const s=SpreadsheetApp.create('LINK BASE 管理者メッセージ（非公開）');const sh=s.getSheets()[0];sh.setName('Messages');sh.appendRow(['ID','Owner hash','Created','Site','Category','Read at','Resolved','Updated','Target','Name','Message','Replies','Images','Request ID']);sh.setFrozenRows(1);P_.setProperty('DB',s.getId());}
   if(!P_.getProperty('FOLDER'))P_.setProperty('FOLDER',DriveApp.createFolder('LINK BASE 添付画像（非公開）').getId());
-  if(!P_.getProperty('ADMIN_HASH')){const password=Utilities.getUuid()+Utilities.getUuid();setAdminPassword_(password);console.log('管理者パスワード（必ず保存）: '+password);}
+  if(password){setAdminPassword_(password);P_.deleteProperty('ADMIN_PASSWORD');CacheService.getScriptCache().remove('admin-attempts');console.log('管理者パスワードを設定しました。');}
   console.log('初期設定完了。スプレッドシートと画像フォルダは非公開のまま使用してください。');
+  });
 }
-function setAdminPassword_(password){if(typeof password!=='string'||password.length<20)throw Error('20文字以上必要');const salt=Utilities.getUuid();P_.setProperties({ADMIN_SALT:salt,ADMIN_HASH:hash_(salt+password),ADMIN_EPOCH:Utilities.getUuid()});}
+function setAdminPassword_(password){if(typeof password!=='string'||(password.length<12||password.length>200))throw Error('12〜200文字必要');const salt=Utilities.getUuid();P_.setProperties({ADMIN_SALT:salt,ADMIN_HASH:hash_(salt+password),ADMIN_EPOCH:Utilities.getUuid()});}
 function hash_(s){return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,s,Utilities.Charset.UTF_8).map(b=>('0'+((b+256)%256).toString(16)).slice(-2)).join('');}
 function secureEq_(a,b){a=String(a||'');b=String(b||'');let d=a.length^b.length;for(let i=0;i<Math.max(a.length,b.length);i++)d|=(a.charCodeAt(i)||0)^(b.charCodeAt(i)||0);return d===0;}
 function random_(){return hash_(Utilities.getUuid()+Utilities.getUuid()+Utilities.getUuid());}
