@@ -15,7 +15,8 @@ const gameNames = Object.freeze({
   'mini-railway':'ミニ鉄道王国',
   'full-load-rush':'満載ラッシュ',
   'coaster-workshop':'ジェットコースター工房',
-  'karakuri-factory':'からくり機械製造所'
+  'karakuri-factory':'からくり機械製造所',
+  'aqua-park':'巨大ウォータースライダー建設'
 });
 const artwork = Object.freeze({
   'factory-collection/gashan-press.webp':'gashan',
@@ -41,7 +42,7 @@ const git = (...args) => execFileSync('git', args, {encoding:'utf8', maxBuffer: 
 const title = '%H%x09%cI%x09%s%x09%(trailers:key=Update-Note-Ja,valueonly,separator=%20)';
 const base = ['log','--first-parent','--full-history'];
 const own = (object,key) => Object.prototype.hasOwnProperty.call(object,key);
-function identity(changed,detail) {
+function identity(changed,detail,currentSha) {
   const games = new Set();
   let shared = false, otherGame = false;
   for (const path of changed) {
@@ -51,7 +52,14 @@ function identity(changed,detail) {
     else if (id) otherGame = true;
     else if (path.startsWith('factory-collection/') || path === 'workshop-tutorial.js') shared = true;
   }
-  if (games.size > 1 || shared || otherGame) return null;
+  if (games.size > 1 || otherGame) return null;
+  if (shared) {
+    // A specifically annotated single-game catalog/build change is not a hub-wide update.
+    if (games.size === 0 && changed.length === 1 && notes[currentSha] &&
+        /^factory-collection\/(?:index\.html|build\.sh|transitions\.js)$/.test(changed[0]))
+      return Object.keys(gameNames).find(id=>detail.startsWith(gameNames[id]+'：')) || null;
+    return null;
+  }
   if (games.size === 1) return games.values().next().value;
   return Object.keys(gameNames).find(id=>detail.startsWith(gameNames[id]+'：')) || null;
 }
@@ -67,7 +75,7 @@ const history = entries.map(([header,changed])=>{
   const original = (subject || '').trim();
   const custom = trailers.join(' ').trim();
   let detail = notes[sha.slice(0,7)] || custom || original;
-  const game = mini ? null : identity(changed,detail);
+  const game = mini ? null : identity(changed,detail,sha.slice(0,7));
   if (!mini && !/[ぁ-ゖァ-ヺ一-龯]/.test(detail)) detail = (gameNames[game] || '工場ゲーム集')+'：軽微な修正';
   if (original === 'ゲーム集にアップデート履歴を追加') detail = 'ホームに「アップデート履歴」を追加。バージョン・更新日時・改善内容が見られるようになった。';
   return {sha,date,detail:detail.slice(0,380),...(!mini ? {game} : {})};
