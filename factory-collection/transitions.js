@@ -1,4 +1,4 @@
-import { rideLaunch, machineLaunch } from './new-game-launch.js?v=2';
+import { rideLaunch } from './new-game-launch.js?v=2';
 import { press } from './press.js?v=1';
 import { cloth } from './cloth.js?v=1';
 import { mineShaft, modelCollapse, railwayLaunch } from './workshop-new-scenes.js?v=1';
@@ -12,7 +12,7 @@ const back = document.querySelector('#hub-return');
 const direct = document.querySelector('#hub-direct');
 const title = document.querySelector('#hub-game-title');
 const effects = new Map([
-  ['coaster-workshop', rideLaunch], ['karakuri-factory', machineLaunch],
+  ['coaster-workshop', rideLaunch],
   ['gashan', press], ['scrap-works', dismantle], ['deep-clean', cloth],
   ['deep-1000', mineShaft],
   ['demolition-master', modelCollapse], ['mini-railway', railwayLaunch]
