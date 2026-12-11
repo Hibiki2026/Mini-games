@@ -4,6 +4,14 @@
   "format": 4,
   "history": [
     {
+      "sha": "cc4c832ed237354a8cafe62f91dddb7d0cc84d56",
+      "date": "2026-12-12T00:38:57+09:00",
+      "detail": "卓球：軽微な修正。",
+      "fullDetail": "卓球：ゲーム内の動き・当たり判定に関する実装を更新。",
+      "game": "table-tennis",
+      "gameName": "卓球"
+    },
+    {
       "sha": "999d11e7b02c483eb0bd7925fb8f7fa70d0c817f",
       "date": "2026-12-12T00:38:09+09:00",
       "detail": "ブロック抜きバレー：軽微な修正。",
