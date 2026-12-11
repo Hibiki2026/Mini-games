@@ -34,6 +34,22 @@ function sound(event){
     snap.connect(level).connect(audio.destination);snap.start(now);
   }
 }
+function hidePoint(){ $('pointFlash').hidden=true; }
+function pointSound(won){
+  if(!audio||!soundOn||audio.state!=='running')return;
+  const notes=won?[523,659,784]:[330,220];
+  notes.forEach((freq,i)=>{const t=audio.currentTime+i*.085,o=audio.createOscillator(),a=audio.createGain();o.type='sine';o.frequency.value=freq;a.gain.setValueAtTime(.001,t);a.gain.exponentialRampToValueAtTime(.12,t+.012);a.gain.exponentialRampToValueAtTime(.001,t+.15);o.connect(a).connect(audio.destination);o.start(t);o.stop(t+.16);});
+}
+function showPoint(result,training=false,playSound=true){
+  const el=$('pointFlash'),won=result.won;
+  el.className=(won?'win':'loss')+(training?' tutorial':'');
+  el.querySelector('.point-team').textContent=won?'清楚チーム（あなた）':'ギャルチーム（相手）';
+  el.querySelector('.point-main').textContent=won?'得点 ＋1':'失点 ×';
+  el.querySelector('.point-reason').textContent=result.reason;
+  const wins=results.filter(r=>r.won).length;
+  el.querySelector('.point-score').textContent='あなた '+wins+' － '+(results.length-wins)+' 相手';
+  el.hidden=false;if(playSound)pointSound(won);
+}
 function clearPointer(){
   if(pointer && canvas.hasPointerCapture(pointer.id))canvas.releasePointerCapture(pointer.id);
   pointer=null;
@@ -58,7 +74,7 @@ function hud(){
   $('practiceBar').hidden=mode!=='practice';$('pattern').textContent=plays[drill].name+'　↻';
 }
 function next(){
-  clearPointer();carry=0;round++;
+  hidePoint();clearPointer();carry=0;round++;
   if(mode==='match'&&!bag.length){
     bag=round===1?[0,1,3,2]:[0,1,2,3];
     for(let i=bag.length-1;i>(round===1?1:0);i--){
@@ -71,19 +87,19 @@ function next(){
   shownResult=false;$('feedback').hidden=true;hud();cue();
 }
 function start(which){
-  $('training').hidden=true;
+  hidePoint();$('training').hidden=true;
   unlock();mode=which;round=0;results=[];bag=[];drill=0;screen='play';$('menu').hidden=true;
   $('dialog').hidden=true;$('hud').hidden=false;$('pause').hidden=false;next();
 }
 function menu(){
-  $('training').hidden=true;
+  hidePoint();$('training').hidden=true;
   screen='menu';clearPointer();$('menu').hidden=false;$('dialog').hidden=true;$('hud').hidden=true;$('pause').hidden=true;
   rally=newRally(0);
   while(rally.t<rally.ideal-.025){if(rally.jumpAt===null&&rally.t>=jumpCue(rally))jump(rally);step(rally);}
   arena.draw(rally,false,true);
 }
 function dialog(done){
-  clearPointer();screen=done?'done':'pause';$('pause').hidden=true;$('dialog').hidden=false;
+  hidePoint();clearPointer();screen=done?'done':'pause';$('pause').hidden=true;$('dialog').hidden=false;
   $('cue').hidden=true;$('practiceBar').hidden=true;$('feedback').hidden=true;
   $('dialogTitle').textContent=done?'10本勝負の結果':'一時停止';
   $('summary').hidden=!done;$('resume').textContent=done?'もう一度挑戦':'再開';
@@ -107,14 +123,14 @@ function record(){
   shownResult=true;const {won,reason}=rally.result;
   results.push({won,reason});guided++;hud();
   $('feedback').hidden=false;$('cue').hidden=true;$('feedback').classList.toggle('win',won);
-  $('verdict').textContent=won?'得点 ＋1':'失点';$('reason').textContent=reason;
+  $('verdict').textContent=won?'得点 ＋1':'失点';$('reason').textContent=reason;showPoint(rally.result);
 }
 function tick(){
   if(mode==='tutorial'){trainingTick();return;}
   step(rally);
   if(rally.event){sound(rally.event);rally.event=null;}
   if(rally.result&&!shownResult)record();
-  if(rally.result && rally.t-rally.result.at>1.0 && (rally.jumpAt===null||rally.t-rally.jumpAt>.94)){
+  if(rally.result && rally.t-rally.result.at>1.65 && (rally.jumpAt===null||rally.t-rally.jumpAt>.94)){
     if(mode==='match'&&round===10)dialog(true);else next();
   }
 }
@@ -175,7 +191,7 @@ $('pause').onclick=()=>dialog(false);$('home').onclick=menu;
 $('resume').onclick=()=>{
   unlock();if(screen==='done'){start('match');return;}
   screen='play';prev=0;$('dialog').hidden=true;$('pause').hidden=false;hud();cue();
-  $('feedback').hidden=!shownResult;
+  $('feedback').hidden=!shownResult;if(shownResult&&rally.result)showPoint(rally.result,false,false);
 };
 $('sound').onclick=()=>{soundOn=!soundOn;if(soundOn)unlock();soundIcon();};
 $('rulesOpen').addEventListener('click',clearPointer);
@@ -221,7 +237,7 @@ function trainingUI(title,hint,gesture='',progress=0,advance=false){
   const spec=traceSpecs[lessons[lesson].kind];if(trainingPhase==='waitSwing'&&spec){$('trainingGesture').hidden=false;$('trainingGesture').className='trace';$('trainingHint').textContent='緑の丸から黄色の丸までなぞろう';tracePaint(spec,0);}
 }
 function trainingLesson(){
-  clearPointer();trace=null;carry=0;pendingTrainingSwing=null;trainingPhase='approach';rally=newRally(lessons[lesson].pattern);
+  hidePoint();shownResult=false;clearPointer();trace=null;carry=0;pendingTrainingSwing=null;trainingPhase='approach';rally=newRally(lessons[lesson].pattern);
   trainingUI(lessons[lesson].name,'トスを見よう','',0);
 }
 function startTraining(){
@@ -240,6 +256,7 @@ function trainingTick(){
   if(['waitJump','waitSwing','success','retry'].includes(trainingPhase))return;
   step(rally);
   if(rally.event){sound(rally.event);rally.event=null;}
+  if(rally.result&&!shownResult){shownResult=true;showPoint(rally.result,true);}
   if(trainingPhase==='approach'){
     if(l.kind==='real'){
       const timing=rally.t-jumpCue(rally);
@@ -255,9 +272,9 @@ function trainingTick(){
       trainingPhase='waitSwing';trainingUI(l.name,l.hint,l.kind==='soft'?'slow':l.kind==='aim'||l.kind==='edge'?'left':'swipe',1);
       if(pendingTrainingSwing){const args=pendingTrainingSwing;pendingTrainingSwing=null;trainingSwing(...args);}
     }
-  }else if(trainingPhase==='flight'&&rally.result&&rally.t-rally.result.at>.55){
+  }else if(trainingPhase==='flight'&&rally.result&&rally.t-rally.result.at>1.25){
     const ok=l.kind==='edge'?rally.result.reason==='ブロックアウト':rally.result.won;
-    if(ok)trainingDone();else trainingRetry(rally.result.reason+' ・ '+l.hint);
+    if(ok)trainingDone();else trainingRetry(rally.result.won?'得点！ ただしブロックアウトを狙おう':l.hint);
   }
 }
 function trainingDown(){
