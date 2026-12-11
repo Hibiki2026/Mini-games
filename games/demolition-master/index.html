@@ -261,7 +261,7 @@ const ground=new THREE.Mesh(new THREE.BoxGeometry(520,.5,520),new THREE.MeshStan
 let excavation=null,terrainMeshes=[],cutHeight=null,basementLevel=0,remainingMode=false,remainingId=-1;
 const soilMat=new THREE.MeshStandardMaterial({color:0x94734f,roughness:1}),basementMat=new THREE.MeshStandardMaterial({color:0xa9a49b,roughness:.95});
 function waterAt(x,z,margin=0){return siteDecor.some(m=>m.material?.color?.getHex()===0x519bb3&&Math.abs(x-m.position.x)<=m.scale.x/2+margin&&Math.abs(z-m.position.z)<=m.scale.z/2+margin)}
-function dryLandNear(x,z,margin=0){for(let radius=0;radius<180;radius+=2){for(let j=0;j<24;j++){const a=j*Math.PI/12,xx=x+Math.cos(a)*radius,zz=z+Math.sin(a)*radius;if(!waterAt(xx,zz,margin)&&!inPit(xx,zz)&&!elements.some(p=>!p.broken&&worldBox(p).distanceToPoint(new THREE.Vector3(xx,1,zz))<margin+.4))return new THREE.Vector3(xx,0,zz)}}return new THREE.Vector3(x+200,0,z)}
+function dryLandNear(x,z,margin=0){for(let radius=0;radius<180;radius+=2){for(let j=0;j<24;j++){const a=j*Math.PI/12,xx=x+Math.cos(a)*radius,zz=z+Math.sin(a)*radius;if(!waterAt(xx,zz,margin)&&!inPit(xx,zz)&&!collectionPitAt(xx,zz,margin+.5)&&!elements.some(p=>!p.broken&&worldBox(p).distanceToPoint(new THREE.Vector3(xx,1,zz))<margin+.4))return new THREE.Vector3(xx,0,zz)}}return new THREE.Vector3(x+200,0,z)}
 function pitRects(){
  if(!excavation)return [];
  return excavation.pits||[{...(excavation.cover||excavation),depth:excavation.depth,levels:excavation.levels,storey:excavation.storey}];
@@ -324,7 +324,8 @@ function buildTerrain(data,scale){
 }
 function applyCutaway(){
  for(const p of elements)p.mesh.visible=!p.broken&&(cutHeight===null||p.mesh.position.y<cutHeight)&&!worker.openDoors.has(p)&&!hideInteriorWall(p);
- for(const m of terrainMeshes)if(m.userData.terrainEdge)m.visible=cutHeight===null;
+ for(const m of terrainMeshes)if(m.userData.collectionCut)m.visible=false;else if(m.userData.terrainEdge)m.visible=cutHeight===null;
+ for(const m of collectionMeshes)if(m.userData.terrainEdge)m.visible=cutHeight===null;
  $('camera-basement').hidden=!excavation;
  $('camera-basement').textContent=!excavation||cutHeight===null||!basementLevel?'▱ 地下を見る':'▱ 地下 B'+basementLevel+' / '+excavation.levels;
  $('machine-level').hidden=!excavation||!machine;
@@ -585,9 +586,9 @@ function buildCollectionZones(bounds){
    }rects=next;
   }
   if(!changed)continue;
-  base.visible=false;
+  base.visible=false;if(base!==ground)base.userData.collectionCut=true;
   for(const [a,c,d,e] of rects){
-   const m=new THREE.Mesh(new THREE.BoxGeometry(c-a,b.max.y-b.min.y,e-d),base.material);m.position.set((a+c)/2,(b.min.y+b.max.y)/2,(d+e)/2);m.receiveShadow=true;m.userData.sharedMaterial=true;scene.add(m);collectionMeshes.push(m);
+   const m=new THREE.Mesh(new THREE.BoxGeometry(c-a,b.max.y-b.min.y,e-d),base.material);m.position.set((a+c)/2,(b.min.y+b.max.y)/2,(d+e)/2);m.receiveShadow=true;m.userData.sharedMaterial=true;m.userData.terrainEdge=!!base.userData.terrainEdge;scene.add(m);collectionMeshes.push(m);
   }
  }
  const make=(x,y,z,w,h,d,color)=>{
@@ -2762,7 +2763,7 @@ function findMachineSpawnNearWorker(m){
  for(let distance=2.5;distance<=18;distance+=1.25){
   for(const offset of offsets){
    const yaw=worker.yaw+offset,x=origin.x+Math.sin(yaw)*distance,z=origin.z+Math.cos(yaw)*distance;
-   if(waterAt(x,z,1.6)||collectionPitAt(x,z,1.6))continue;
+   if(waterAt(x,z,1.6)||collectionPitAt(x,z,Math.max(1.6,2.1*chassisScale(m))))continue;
    m.yaw=yaw;m.root.position.set(x,origin.y,z);m.root.rotation.y=yaw;
    const floor=machineSupportHeight(m,m.root.position,origin.y+.35,Math.max(siteBottom-1,origin.y-.65));
    if(!Number.isFinite(floor))continue;
@@ -2786,7 +2787,7 @@ function resetMachinePosition(nearWorker=false){
  const m=machine;if(!m)return;
  const bounds=new THREE.Box3();for(const p of elements)if(!p.broken)bounds.expandByObject(p.mesh);
  const z=bounds.isEmpty()?siteCenter.z+siteRadius*.5:bounds.max.z;
- m.root.position.set(siteCenter.x,0,Math.max(z,excavation?.maxZ||-Infinity)+Math.cos(.66)*m.baseLength+2.2);if(waterAt(m.root.position.x,m.root.position.z,1.6))m.root.position.copy(dryLandNear(m.root.position.x,m.root.position.z,1.8));m.fallVy=0;m.airborne=false;m.dronePosition=null;m.coastDir=null;m.yaw=Math.PI;m.slew=0;m.elev=.66;m.boomLength=m.baseLength;m.rope=m.mode===7?2.7:0;m.side=0;m.toolY=0;m.thrust=0;m.driveSpeed=0;m.driveGear=1;m.driveHeading=null;m.travelHeading=null;m.ropeNominal=2.7;
+ m.root.position.set(siteCenter.x,0,Math.max(z,excavation?.maxZ||-Infinity)+Math.cos(.66)*m.baseLength+2.2);if(waterAt(m.root.position.x,m.root.position.z,1.6)||collectionPitAt(m.root.position.x,m.root.position.z,2.1*chassisScale(m)))m.root.position.copy(dryLandNear(m.root.position.x,m.root.position.z,Math.max(1.8,2.1*chassisScale(m))));m.fallVy=0;m.airborne=false;m.dronePosition=null;m.coastDir=null;m.yaw=Math.PI;m.slew=0;m.elev=.66;m.boomLength=m.baseLength;m.rope=m.mode===7?2.7:0;m.side=0;m.toolY=0;m.thrust=0;m.driveSpeed=0;m.driveGear=1;m.driveHeading=null;m.travelHeading=null;m.ropeNominal=2.7;
  if(nearWorker&&worker.active){
   const fallback=m.root.position.clone(),spot=findMachineSpawnNearWorker(m);
   if(spot){m.root.position.copy(spot.position);m.yaw=spot.yaw;}
@@ -2819,7 +2820,7 @@ function packMachine(){
 }
 function restoreMachine(saved){
  const m=machine;if(!m||saved?.mode!==m.mode)return;
- if(Array.isArray(saved.p)&&saved.p.length===3&&saved.p.every(Number.isFinite))m.root.position.fromArray(saved.p);
+ if(Array.isArray(saved.p)&&saved.p.length===3&&saved.p.every(Number.isFinite)){m.root.position.fromArray(saved.p);if(collectionPitAt(m.root.position.x,m.root.position.z,2.1*chassisScale(m))){resetMachinePosition();return;}}
  m.fallVy=Number.isFinite(saved.fallVy)?Math.max(-22,Math.min(0,saved.fallVy)):0;m.airborne=!!saved.airborne;
  for(const [key,old] of [['yaw','yaw'],['slew','slew'],['elev','elev'],['boomLength','len'],['rope','rope'],['side','side'],['toolY','toolY'],['thrust','thrust']])if(Number.isFinite(saved[old]))m[key]=saved[old];
  m.elev=THREE.MathUtils.clamp(m.elev,-.65,1.32);m.boomLength=THREE.MathUtils.clamp(m.boomLength,m.baseLength*.60,boomLimit(m));m.rope=THREE.MathUtils.clamp(m.rope,.8,14);
@@ -2874,8 +2875,27 @@ function driveBoundaryOK(pos,from){
  const boundary=v=>Math.max(0,Math.abs(v.x-siteCenter.x)-limit,Math.abs(v.z-siteCenter.z)-limit);
  return boundary(pos)<=boundary(from)+1e-6&&(!collectionPitAt(pos.x,pos.z,.65)||!!collectionPitAt(from.x,from.z,.65))&&terrainFloor(pos.x,pos.z)<=pos.y+.26;
 }
+function machineStepLimit(m){return Math.min(.85,Math.max(.38,.43*chassisScale(m)));}
+function prepareMachineStep(m,pos){
+ const old=m.root.position,limit=machineStepLimit(m);
+ if(!driveBoundaryOK(pos,old))return false;
+ if(collectionPitAt(pos.x,pos.z,.65))return false;
+ if(millingMachine(m.mode))return true;
+ // Look for actual low solid surfaces before testing body collision.
+ const probes=[pos,...chassisProbes(m,pos)];
+ let rise=old.y;
+ for(const p of probes){
+  const floor=floorUnder(p.x,p.z,old.y+limit,old.y+.035);
+  if(Number.isFinite(floor))rise=Math.max(rise,floor+.003);
+ }
+ if(rise>old.y+.035){
+  const lifted=pos.clone();lifted.y=rise;
+  if(!chassisContacts(m,lifted,old).length){pos.y=rise;}
+ }
+ return true;
+}
 function canDrive(m,pos){
- return driveBoundaryOK(pos,m.root.position)&&!chassisContacts(m,pos,m.root.position).length;
+ return prepareMachineStep(m,pos)&&!chassisContacts(m,pos,m.root.position).length;
 }
 function ramChassis(m,hits,direction,strength){
  if(!hits.length||strength<.13)return 0;
@@ -3087,7 +3107,7 @@ function driveScreen(m,drive,dt,brake){
   if(Math.abs(m.driveSpeed)<.03){m.driveSpeed=0;return 0;}
   const direction=new THREE.Vector3(Math.sin(m.yaw),0,Math.cos(m.yaw)).multiplyScalar(Math.sign(m.driveSpeed));
   const next=m.root.position.clone().addScaledVector(direction,Math.abs(m.driveSpeed)*dt);
-  if(!driveBoundaryOK(next,m.root.position)){m.driveSpeed=0;return 0;}
+  if(!prepareMachineStep(m,next)){m.driveSpeed=0;return 0;}
   let hits=chassisContacts(m,next,m.root.position);if(hits.length&&ramChassis(m,hits,direction,Math.abs(throttle)))hits=chassisContacts(m,next,m.root.position);
   if(!hits.length&&tryMachineTranslation(m,next))return Math.abs(throttle);
   m.driveSpeed=0;return 0;
@@ -3116,7 +3136,7 @@ function driveScreen(m,drive,dt,brake){
  m.driveSpeed=speed;m.coastDir=direction.clone();
  const delta=direction.clone().multiplyScalar(speed*dt),next=m.root.position.clone().add(delta);
  let moved=false;
- if(driveBoundaryOK(next,m.root.position)){
+ if(prepareMachineStep(m,next)){
   let hits=chassisContacts(m,next,m.root.position);
   if(hits.length&&ramChassis(m,hits,direction,strength))hits=chassisContacts(m,next,m.root.position);
   if(!hits.length&&tryMachineTranslation(m,next))moved=true;
@@ -3229,14 +3249,16 @@ function machineSupportHeight(m,pos,upper,lower){
   if(left&&right&&(on[0]||back&&front&&on.filter(Boolean).length>=4))return y;
  }
  const ground=terrainFloor(pos.x,pos.z);
+ const contact=heights.filter(h=>Number.isFinite(h)&&Math.abs(h-pos.y)<=.07);
+ if(!m.airborne&&contact.length>=2)return Math.max(...contact);
  return ground>=lower&&ground<=upper?ground:-Infinity;
 }
 function stepMachineGravity(m,dt){
  const pos=m.root.position,previous=pos.y;
  const vy=Math.max(-22,(m.fallVy||0)-12*dt),next=previous+vy*dt;
- const upper=previous+(m.airborne?.055:.26),lower=Math.max(siteBottom-1,next-.045);
+ const upper=previous+(m.airborne?.055:machineStepLimit(m)),lower=Math.max(siteBottom-1,next-.045);
  const support=machineSupportHeight(m,pos,upper,lower);
- if(Number.isFinite(support)&&next<=support+.004&&previous>=support-.27){
+ if(Number.isFinite(support)&&next<=support+.004&&previous>=support-(m.airborne?.27:machineStepLimit(m)+.02)){
   pos.y=support+.003;m.fallVy=0;m.airborne=false;
  }else{
   pos.y=next;m.fallVy=vy;m.airborne=true;
@@ -3495,8 +3517,8 @@ function spawnWorkerSpot(m=null){
  }
  const bounds=new THREE.Box3();for(const p of elements)if(!p.broken)bounds.union(worldBox(p));
  const z=Math.max(bounds.isEmpty()?siteCenter.z+siteRadius*.5:bounds.max.z,excavation?.maxZ??-Infinity)+2.4;
- for(const x of [siteCenter.x,siteCenter.x+3,siteCenter.x-3]){
-  const spot=safeWorkerSpot(x,z,.5,1);if(spot)return spot;
+ for(const dz of [0,3,6,10])for(const dx of [0,3,-3,6,-6,10,-10]){
+  const spot=safeWorkerSpot(siteCenter.x+dx,z+dz,.5,1);if(spot&&!collectionPitAt(spot.x,spot.z,.8))return spot;
  }
  const x=siteCenter.x,z2=siteCenter.z+limit-1;return dryLandNear(x,z2,.6);
 }
