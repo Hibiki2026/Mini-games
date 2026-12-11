@@ -159,7 +159,7 @@ canvas.addEventListener('pointerup',e=>{
   }
   const duration=Math.max(24,performance.now()-p.firstMove);
   const across=dx/Math.max(Math.abs(dy),pixels*.55,1);
-  if(mode==='tutorial'){trainingSwing(across,length*1000/duration,length);return;}
+  if(mode==='tutorial'){if(lessons[lesson].kind==='real')trainingSwing(across,length*1000/duration,length);return;}
   swing(rally,across,length*1000/duration,length);
   if(rally.event){sound(rally.event);rally.event=null;}
 });
@@ -191,6 +191,26 @@ const lessons=[
  {name:'実戦チャレンジ',pattern:1,kind:'real',hint:'自分でタイミングを合わせよう'}
 ];
 let lesson=0,trainingPhase='approach',pendingTrainingSwing=null;
+let trace=null;
+const traceSpecs={strong:{a:[82,143],b:[147,18],shot:[.5,1000,100]},soft:{a:[105,123],b:[131,72],shot:[.5,220,35]},aim:{a:[154,143],b:[104,18],shot:[-.4,1000,100]},edge:{a:[181,143],b:[56,18],shot:[-1,1000,100]}};
+function tracePoint(e){const svg=$('trainingGesture').querySelector('svg'),p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());}
+function tracePaint(spec,u){const [x,y]=spec.a,[bx,by]=spec.b;const dx=bx-x,dy=by-y,len=Math.hypot(dx,dy),nx=dx/len,ny=dy/len;
+  $('gestureLine').setAttribute('d',`M${x} ${y}L${bx} ${by}`);
+  $('gestureProgress').setAttribute('d',`M${x} ${y}L${x+dx*u} ${y+dy*u}`);
+  $('gestureArrow').setAttribute('d',`M${bx-nx*22-ny*13} ${by-ny*22+nx*13}L${bx} ${by}L${bx-nx*22+ny*13} ${by-ny*22-nx*13}`);
+  for(const [id,px,py] of [['gestureStart',x,y],['gestureEnd',bx,by]]){ $(id).setAttribute('cx',px);$(id).setAttribute('cy',py); }
+  $('trainingMeter').firstElementChild.style.width=(100*u)+'%';
+}
+function traceMove(e){if(!trace||e.pointerId!==trace.id||trainingPhase!=='waitSwing')return; e.preventDefault();const p=tracePoint(e),{a,b}=trace.spec,dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);const u=clamp(((p.x-a[0])*dx+(p.y-a[1])*dy)/(len*len),0,1),side=Math.abs((p.x-a[0])*dy-(p.y-a[1])*dx)/len;
+  if(side>35)return; if(u>trace.u+.55&&Math.hypot(p.x-b[0],p.y-b[1])>24)return;
+  trace.u=Math.max(trace.u,u);tracePaint(trace.spec,trace.u);
+  if(trace.u>=.84&&Math.hypot(p.x-b[0],p.y-b[1])<30){const shot=trace.spec.shot;trace=null;tracePaint(traceSpecs[lessons[lesson].kind],1);trainingSwing(...shot);}
+}
+const gestureTarget=$('trainingGesture');
+gestureTarget.addEventListener('pointerdown',e=>{const spec=traceSpecs[lessons[lesson].kind];if(mode!=='tutorial'||trainingPhase!=='waitSwing'||!spec||trace)return;e.preventDefault();const p=tracePoint(e);if(Math.hypot(p.x-spec.a[0],p.y-spec.a[1])>45){$('trainingHint').textContent='緑の丸からスタート！';return;}trace={id:e.pointerId,spec,u:0};gestureTarget.setPointerCapture(e.pointerId);tracePaint(spec,0);});
+gestureTarget.addEventListener('pointermove',traceMove);
+gestureTarget.addEventListener('pointerup',e=>{traceMove(e);if(trace&&trace.id===e.pointerId){trace=null;tracePaint(traceSpecs[lessons[lesson].kind],0);$('trainingHint').textContent='緑の丸から黄色の丸までなぞろう';}});
+gestureTarget.addEventListener('pointercancel',()=>{trace=null;if(trainingPhase==='waitSwing'&&traceSpecs[lessons[lesson].kind])tracePaint(traceSpecs[lessons[lesson].kind],0);});
 function trainingUI(title,hint,gesture='',progress=0,advance=false){
   $('trainingStep').textContent=(lesson+1)+' / '+lessons.length;
   $('trainingDots').innerHTML=lessons.map((_,i)=>'<i class="'+(i<=lesson?'on':'')+'"></i>').join('');
@@ -198,9 +218,10 @@ function trainingUI(title,hint,gesture='',progress=0,advance=false){
   $('trainingGesture').hidden=!gesture;$('trainingGesture').className=gesture;
   $('trainingMeter').firstElementChild.style.width=(progress*100)+'%';
   $('trainingContinue').hidden=!advance;
+  const spec=traceSpecs[lessons[lesson].kind];if(trainingPhase==='waitSwing'&&spec){$('trainingGesture').hidden=false;$('trainingGesture').className='trace';$('trainingHint').textContent='緑の丸から黄色の丸までなぞろう';tracePaint(spec,0);}
 }
 function trainingLesson(){
-  clearPointer();carry=0;pendingTrainingSwing=null;trainingPhase='approach';rally=newRally(lessons[lesson].pattern);
+  clearPointer();trace=null;carry=0;pendingTrainingSwing=null;trainingPhase='approach';rally=newRally(lessons[lesson].pattern);
   trainingUI(lessons[lesson].name,'トスを見よう','',0);
 }
 function startTraining(){
@@ -247,8 +268,9 @@ function trainingDown(){
 }
 function trainingSwing(across,speed,length){
   const l=lessons[lesson];
-  if(l.kind==='soft'&&trainingPhase==='jumping'){pendingTrainingSwing=[across,speed,length];return;}
+  if(trainingPhase==='jumping'&&l.kind!=='real')return;
   if(trainingPhase!=='waitSwing'&&!(l.kind==='real'&&trainingPhase==='jumping'))return;
+  if(traceSpecs[l.kind]){[across,speed,length]=traceSpecs[l.kind].shot;}
   const strong=speed>445&&length>26;
   if((l.kind==='strong'||l.kind==='aim'||l.kind==='edge')&&!strong){trainingUI('もっと速く！',l.hint,l.kind==='strong'?'swipe':'left',1);return;}
   if(l.kind==='soft'&&(strong||length>65)){trainingUI('短く、ゆっくり！',l.hint,'slow',1);return;}
