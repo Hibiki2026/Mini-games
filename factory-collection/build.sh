@@ -20,7 +20,7 @@ cp assets/thumbnails/scrap-works.svg workshop-tutorial.js "$dist/"
 cp games/deep-clean/thumbnail.jpg "$dist/deep-clean.jpg"
 cp -R "$stage/gashan-scrap-works" "$dist/games/gashan"
 patch --batch --fuzz=0 -d "$dist/games/gashan" -p1 < factory-collection/gashan-tutorial.patch
-cp -R games/{scrap-works,deep-clean,pitagora-factory,deep-1000,demolition-master,miniature-city,domino-workshop,coaster-workshop,karakuri-factory,aqua-park} "$dist/games/"
+cp -R games/{scrap-works,deep-clean,pitagora-factory,deep-1000,demolition-master,miniature-city,domino-workshop,coaster-workshop,karakuri-factory} "$dist/games/"
 # Supply the exact Three.js version SCRAP WORKS already uses via a local URL.
 base=https://raw.githubusercontent.com/mrdoob/three.js/r160
 target="$dist/games/scrap-works"
@@ -50,8 +50,6 @@ cp "$target/THREE-LICENSE.txt" "$dist/games/miniature-city/THREE-LICENSE.txt"
 cp "$target/"{three.module.js,THREE-LICENSE.txt} "$dist/games/coaster-workshop/"
 cp "$target/"{three.module.js,THREE-LICENSE.txt} "$dist/games/karakuri-factory/"
 
-cp "$target/"{three.module.js,THREE-LICENSE.txt} "$dist/games/aqua-park/"
-sed -i 's#https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js#./three.module.js#' "$dist/games/aqua-park/index.html"
 
 # Generate complete first-parent history from this exact Workshop checkout.
 cp factory-collection/{updates.js,updates.css} "$dist/"
