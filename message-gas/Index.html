@@ -100,6 +100,25 @@ body.admin-mode::before{content:"";position:fixed;inset:0;pointer-events:none;z-
 .inbox-chip.edition-night{background:#e2e7fa;color:#454d8c}
 .inbox-chip.edition-general{background:#e9edf3;color:#52677a}
 @media(min-width:741px){.inbox-list{max-height:calc(100dvh - 350px)}}
+
+/* Match the four daily-journal skies in the private inbox too. */
+.inbox-row[data-edition="am"],.inbox-detail[data-edition="am"]{--edition-paper:#fff8eb;--edition-text:#4e392c;--edition-muted:#745a49;--edition-border:#ebceb1;--edition-accent:#a6652b;--edition-sky:radial-gradient(circle at 94% 70%,#ffe1a4 0 8%,transparent 35%),linear-gradient(130deg,#fff8ea,#ffe8cf 70%,#f8d4bf)}
+.inbox-row[data-edition="noon"],.inbox-detail[data-edition="noon"]{--edition-paper:#f6fcff;--edition-text:#193d55;--edition-muted:#496c81;--edition-border:#c9e4f0;--edition-accent:#217daa;--edition-sky:linear-gradient(130deg,#fff,#e7f8ff 70%,#cdeafa)}
+.inbox-row[data-edition="pm"],.inbox-detail[data-edition="pm"]{--edition-paper:#fff4e9;--edition-text:#56323b;--edition-muted:#775651;--edition-border:#ecc9ba;--edition-accent:#a34c37;--edition-sky:radial-gradient(circle at 94% 70%,#ffcc93 0 8%,transparent 36%),linear-gradient(130deg,#fff4e9,#fbd4bc 70%,#e5c0d3)}
+.inbox-row[data-edition="night"],.inbox-detail[data-edition="night"]{--edition-paper:#202e4d;--edition-text:#f0f3ff;--edition-muted:#c6d3e8;--edition-border:#445573;--edition-accent:#a9c1f2;--edition-sky:radial-gradient(circle at 94% 22%,#fff0c92a 0 3%,transparent 15%),radial-gradient(circle at 88% 11%,#e1e8ff 0 1px,transparent 2px),radial-gradient(circle at 75% 63%,#e1e8ff 0 1px,transparent 2px),linear-gradient(135deg,#283b5e,#18243f)}
+.inbox-row[data-edition],.inbox-detail[data-edition]{background:var(--edition-sky);color:var(--edition-text);border-color:var(--edition-border)}
+.inbox-row[data-edition] .inbox-preview,.inbox-row[data-edition] .inbox-row-top time{color:var(--edition-muted)}
+.inbox-row[data-edition].unread{box-shadow:inset 3px 0 var(--edition-accent)}
+.inbox-row[data-edition][aria-current="true"]{box-shadow:inset 5px 0 var(--edition-accent),inset 0 0 0 2px var(--edition-accent)}
+.inbox-row[data-edition] .inbox-dot{background:var(--edition-accent)}
+.inbox-detail[data-edition] .detail-header{background:var(--edition-sky);border-color:var(--edition-border)}
+.inbox-detail[data-edition] .detail-header small,.inbox-detail[data-edition] .detail-label{color:var(--edition-muted)}
+.inbox-detail[data-edition] .detail-message,.inbox-detail[data-edition] .detail-composer{color:var(--edition-text);background:var(--edition-paper);border-color:var(--edition-border)}
+.inbox-detail[data-edition] .detail-composer small{color:var(--edition-muted)}
+.inbox-detail[data-edition="night"] .detail-composer textarea{background:#16213a;color:#f0f3ff;border-color:#657698}
+.inbox-detail[data-edition="night"] .detail-composer textarea::placeholder{color:#a9b7d0}
+.inbox-detail[data-edition="night"] .detail-replies .reply{background:#354766;border-color:#4b6182;color:#f0f3ff}
+.inbox-detail[data-edition="night"] .detail-replies .reply small{color:#c6d3e8}
 </style></head><body><main>
 <small>LINK BASE / PRIVATE SUPPORT</small><h1 id="heading">管理者にメッセージ</h1><p class="muted" id="intro">ご意見・不具合報告などを管理者へ直接届けます。他の利用者には公開されません。</p>
 <div id="status" role="status" aria-live="polite"></div>
@@ -155,7 +174,7 @@ const chip=(t,c='')=>el('span',t,'inbox-chip '+c);
 function blogChip(m){const e=parseBlogTarget(m.target).edition;return chip(EDITIONS[e]?EDITIONS[e].name+' '+EDITIONS[e].time:'ブログ全般・未分類','edition-'+e)}
 $('editionFilter').onchange=()=>renderAdmin();
 function shortDate(v){const d=new Date(v);return isNaN(d)?'':new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d)}
-function clearDetail(){++detailSeq;detailLoading=false;activeId='';$('inboxGrid').classList.remove('detail-open');const x=el('div',undefined,'detail-placeholder');x.append(el('div','✉','placeholder-icon'),el('h3','メッセージを選択'),el('p','届いた内容を読んで、ここから返信できます。'));$('detail').replaceChildren(x);renderAdmin();}
+function clearDetail(){delete $('detail').dataset.edition;++detailSeq;detailLoading=false;activeId='';$('inboxGrid').classList.remove('detail-open');const x=el('div',undefined,'detail-placeholder');x.append(el('div','✉','placeholder-icon'),el('h3','メッセージを選択'),el('p','届いた内容を読んで、ここから返信できます。'));$('detail').replaceChildren(x);renderAdmin();}
 function adminError(e){if(/管理者として再ログイン/.test(e.message)){resetAdmin();status('ログインの有効期限が切れました。再ログインしてください。',true)}else status(e.message,true)}
 function resetAdmin(){adminEpoch++;detailSeq++;adminToken='';adminItems=[];activeId='';replyDrafts.clear();adminListVersion='';adminMutation=false;detailLoading=false;loading=false;$('adminList').replaceChildren();$('detail').replaceChildren();$('inboxGrid').classList.remove('detail-open');$('dashboard').hidden=true;$('loginForm').hidden=false;$('loginButton').disabled=false;$('adminRefresh').disabled=false;$('unreadCount').textContent='—';}
 $('loginForm').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;$('loginButton').disabled=true;try{adminToken=await rpc('login',$('password').value);adminEpoch++;$('password').value='';$('loginForm').hidden=true;$('dashboard').hidden=false;adminListVersion='';$('editionFilter').value='all';clearDetail();status('');await refreshAdmin();}catch(e){adminError(e)}finally{busy=false;$('loginButton').disabled=false}};
@@ -177,7 +196,7 @@ function renderAdmin(){
  const list=$('adminList'),oldScroll=list.scrollTop;
  if(!items.length){list.replaceChildren(el('p',adminItems.length?'この時間帯・サイトのメッセージはありません。':'まだメッセージが届いていません。','inbox-empty'));return}
  list.replaceChildren(...items.map(m=>{
- const row=btn('',()=>openAdmin(m.id),'inbox-row'+(!m.read?' unread':''));row.setAttribute('aria-current',String(m.id===activeId));
+ const row=btn('',()=>openAdmin(m.id),'inbox-row'+(!m.read?' unread':''));if(m.site==='blog'){const edition=parseBlogTarget(m.target).edition;if(EDITIONS[edition])row.dataset.edition=edition;}row.setAttribute('aria-current',String(m.id===activeId));
  const top=el('div',undefined,'inbox-row-top');if(!m.read)top.append(el('span',undefined,'inbox-dot'));top.append(el('strong',m.name||'匿名'),el('time',shortDate(m.created)));
  const meta=el('div',undefined,'inbox-meta');meta.append(chip(SITES[m.site]||m.site,'site-'+m.site),chip(m.category));if(m.site==='blog'){meta.append(blogChip(m));const t=parseBlogTarget(m.target).target;if(t)meta.append(chip(t));}else if(m.target)meta.append(chip(m.target));if(m.replyCount)meta.append(chip('返信済み','replied'));
  row.append(top,el('div',m.preview||'（本文なし）','inbox-preview'),meta);return row}));
@@ -185,13 +204,14 @@ function renderAdmin(){
 }
 async function openAdmin(id,scroll=true){
  if(!adminToken||adminMutation)return;const seq=++detailSeq,epoch=adminEpoch,t=adminToken;
- activeId=id;detailLoading=true;$('inboxGrid').classList.add('detail-open');renderAdmin();$('detail').replaceChildren(el('p','読み込み中…','inbox-empty'));
+ activeId=id;detailLoading=true;delete $('detail').dataset.edition;$('inboxGrid').classList.add('detail-open');renderAdmin();$('detail').replaceChildren(el('p','読み込み中…','inbox-empty'));
  if(scroll&&matchMedia('(max-width:740px)').matches)$('detail').scrollIntoView({block:'start',behavior:'smooth'});
  try{const m=await rpc('adminOpen',t,id);if(seq!==detailSeq||epoch!==adminEpoch)return;const summary=adminItems.find(x=>x.id===id);if(summary){summary.read=m.read;summary.updated=m.updated;summary.replyCount=m.replies.length}renderAdmin();showAdminDetail(m);}
  catch(e){if(seq===detailSeq&&epoch===adminEpoch){clearDetail();adminError(e)}}
  finally{if(seq===detailSeq&&epoch===adminEpoch){detailLoading=false;refreshAdmin();}}
 }
 function showAdminDetail(m){
+ delete $('detail').dataset.edition;if(m.site==='blog'){const edition=parseBlogTarget(m.target).edition;if(EDITIONS[edition])$('detail').dataset.edition=edition;}
  const id=m.id,t=adminToken,epoch=adminEpoch;
  const header=el('header',undefined,'detail-header'),top=el('div',undefined,'detail-header-top'),tags=el('div',undefined,'inbox-meta');
  const back=btn('← 一覧へ',()=>clearDetail());back.id='detailBack';top.append(back);
