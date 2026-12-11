@@ -49,6 +49,7 @@ function marks(el,count){
   el.replaceChildren(fragment);el.setAttribute('aria-label',results.map((r,i)=>(i+1)+'本目 '+(r.won?'得点':'失点')+' '+r.reason).join('、'));
 }
 function hud(){
+  if(mode==='tutorial'){$('hud').hidden=true;return;}
   $('modeName').textContent=mode==='match'?'10本勝負':'練習';
   $('ballNo').textContent=String(round).padStart(2,'0');
   $('total').textContent=mode==='match'?'/ 10 本目':'本目';
@@ -70,10 +71,12 @@ function next(){
   shownResult=false;$('feedback').hidden=true;hud();cue();
 }
 function start(which){
+  $('training').hidden=true;
   unlock();mode=which;round=0;results=[];bag=[];drill=0;screen='play';$('menu').hidden=true;
   $('dialog').hidden=true;$('hud').hidden=false;$('pause').hidden=false;next();
 }
 function menu(){
+  $('training').hidden=true;
   screen='menu';clearPointer();$('menu').hidden=false;$('dialog').hidden=true;$('hud').hidden=true;$('pause').hidden=true;
   rally=newRally(0);
   while(rally.t<rally.ideal-.025){if(rally.jumpAt===null&&rally.t>=jumpCue(rally))jump(rally);step(rally);}
@@ -90,6 +93,7 @@ function dialog(done){
   }
 }
 function cue(){
+  if(mode==='tutorial'){$('cue').hidden=true;return;}
   const el=$('cue');
   if(screen!=='play'||guided>=3||rally.phase!=='toss'||rally.result){el.hidden=true;return;}
   el.hidden=false;
@@ -106,6 +110,7 @@ function record(){
   $('verdict').textContent=won?'得点 ＋1':'失点';$('reason').textContent=reason;
 }
 function tick(){
+  if(mode==='tutorial'){trainingTick();return;}
   step(rally);
   if(rally.event){sound(rally.event);rally.event=null;}
   if(rally.result&&!shownResult)record();
@@ -117,9 +122,9 @@ let prev=0;
 function animate(ms) {
   const dt=prev?Math.min(.10,(ms-prev)/1000):0;prev=ms;
   if(screen==='play'&&!$('rulesDialog').open){
-    carry+=dt;
+    carry+=dt*(mode==='tutorial'&&trainingPhase==='approach'?.65:mode==='tutorial'&&trainingPhase==='jumping'?.55:1);
     while(carry>=STEP && screen==='play'){carry-=STEP;tick();}
-    cue();arena.draw(rally,guided<3);
+    cue();arena.draw(rally,mode==='tutorial'||guided<3);
   }
   requestAnimationFrame(animate);
 }
@@ -134,7 +139,9 @@ function sample(e) {
 }
 canvas.addEventListener('pointerdown',e=>{
   if(screen!=='play'||pointer||rally.result||rally.phase!=='toss'||!e.isPrimary||e.button!==0)return;
-  e.preventDefault();unlock();jump(rally);canvas.setPointerCapture(e.pointerId);
+  e.preventDefault();unlock();
+  if(mode==='tutorial'&&!trainingDown())return;
+  jump(rally);canvas.setPointerCapture(e.pointerId);
   pointer={id:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,lastAt:performance.now(),firstMove:null};
 });
 canvas.addEventListener('pointermove',sample);
@@ -148,6 +155,7 @@ canvas.addEventListener('pointerup',e=>{
   if(length<10||p.firstMove===null)return;
   const duration=Math.max(24,performance.now()-p.firstMove);
   const across=dx/Math.max(Math.abs(dy),pixels*.55,1);
+  if(mode==='tutorial'){trainingSwing(across,length*1000/duration,length);return;}
   swing(rally,across,length*1000/duration,length);
   if(rally.event){sound(rally.event);rally.event=null;}
 });
@@ -167,9 +175,89 @@ $('resume').onclick=()=>{
 };
 $('sound').onclick=()=>{soundOn=!soundOn;if(soundOn)unlock();soundIcon();};
 $('rulesOpen').addEventListener('click',clearPointer);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&screen==='play'&&!$('rulesDialog').open)dialog(false);prev=0;});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&screen==='play'&&mode!=='tutorial'&&!$('rulesDialog').open)dialog(false);prev=0;});
 new ResizeObserver(()=>{if(rally)arena.draw(rally,screen==='play'&&guided<3,screen==='menu');}).observe(canvas);
+const trainingKey='block-nuki-volley.tutorial.v1';
+const lessons=[
+ {name:'ジャンプ',pattern:0,kind:'jump',hint:'光ったらタップ！'},
+ {name:'スマッシュ',pattern:0,kind:'strong',hint:'右斜め上へ速く払う！'},
+ {name:'フェイント',pattern:1,kind:'soft',hint:'右斜め上へ短くゆっくり'},
+ {name:'ブロックを避ける',pattern:3,kind:'aim',hint:'左斜め上の空いたコースへ'},
+ {name:'ブロックアウト',pattern:2,kind:'edge',hint:'左斜め上へ強く！'},
+ {name:'実戦チャレンジ',pattern:1,kind:'real',hint:'自分でタイミングを合わせよう'}
+];
+let lesson=0,trainingPhase='approach';
+function trainingUI(title,hint,gesture='',progress=0,advance=false){
+  $('trainingStep').textContent=(lesson+1)+' / '+lessons.length;
+  $('trainingDots').innerHTML=lessons.map((_,i)=>'<i class="'+(i<=lesson?'on':'')+'"></i>').join('');
+  $('trainingTitle').textContent=title;$('trainingHint').textContent=hint;
+  $('trainingGesture').hidden=!gesture;$('trainingGesture').className=gesture;
+  $('trainingMeter').firstElementChild.style.width=(progress*100)+'%';
+  $('trainingContinue').hidden=!advance;
+}
+function trainingLesson(){
+  clearPointer();carry=0;trainingPhase='approach';rally=newRally(lessons[lesson].pattern);
+  trainingUI(lessons[lesson].name,'トスを見よう','',0);
+}
+function startTraining(){
+  unlock();lesson=0;screen='play';mode='tutorial';$('menu').hidden=true;$('dialog').hidden=true;$('hud').hidden=true;$('pause').hidden=true;$('training').hidden=false;trainingLesson();
+}
+function trainingDone(){
+  trainingPhase='success';clearPointer();
+  trainingUI('✓ クリア！',lesson===lessons.length-1?'すべての操作をマスター！':'次の操作へ進もう','',1,true);
+  $('trainingContinue').textContent=lesson===lessons.length-1?'メニューへ →':'次へ →';
+}
+function trainingRetry(hint){
+  trainingPhase='retry';clearPointer();trainingUI('もう一度！',hint,'',0,true);$('trainingContinue').textContent='再挑戦';
+}
+function trainingTick(){
+  const l=lessons[lesson];
+  if(['waitJump','waitSwing','success','retry'].includes(trainingPhase))return;
+  step(rally);
+  if(rally.event){sound(rally.event);rally.event=null;}
+  if(trainingPhase==='approach'){
+    if(l.kind==='real'){
+      const timing=rally.t-jumpCue(rally);
+      trainingUI(l.name,timing<-.15?'トスを見よう':'今タップ！','tap',clamp(rally.t/jumpCue(rally),0,1));
+      if(rally.result)trainingRetry('ジャンプのタイミングを合わせよう');
+    }else if(rally.t>=jumpCue(rally)){trainingPhase='waitJump';trainingUI('今、タップ！','画面のどこでもOK','tap',.5);}
+  }else if(trainingPhase==='jumping'){
+    if(l.kind==='jump'&&rally.t>=rally.ideal){trainingDone();return;}
+    if(l.kind==='real'){
+      if(rally.result)trainingRetry('手が球に届く瞬間に払おう');
+      else if(rally.t>=rally.ideal-.13)trainingUI('今、払う！','空いた方向へ','swipe',1);
+    }else if(rally.t>=rally.ideal){
+      trainingPhase='waitSwing';trainingUI(l.name,l.hint,l.kind==='soft'?'slow':l.kind==='aim'||l.kind==='edge'?'left':'swipe',1);
+    }
+  }else if(trainingPhase==='flight'&&rally.result&&rally.t-rally.result.at>.55){
+    const ok=l.kind==='edge'?rally.result.reason==='ブロックアウト':rally.result.won;
+    if(ok)trainingDone();else trainingRetry(rally.result.reason+' ・ '+l.hint);
+  }
+}
+function trainingDown(){
+  if(trainingPhase==='waitJump'||(trainingPhase==='approach'&&lessons[lesson].kind==='real')){
+    trainingPhase='jumping';trainingUI('ジャンプ！','ボールに手を合わせよう','',.65);return true;
+  }
+  return trainingPhase==='waitSwing'||trainingPhase==='jumping';
+}
+function trainingSwing(across,speed,length){
+  const l=lessons[lesson];if(trainingPhase!=='waitSwing'&&!(l.kind==='real'&&trainingPhase==='jumping'))return;
+  const strong=speed>445&&length>26;
+  if((l.kind==='strong'||l.kind==='aim'||l.kind==='edge')&&!strong){trainingUI('もっと速く！',l.hint,l.kind==='strong'?'swipe':'left',1);return;}
+  if(l.kind==='soft'&&(strong||speed>445||length>65)){trainingUI('短く、ゆっくり！',l.hint,'slow',1);return;}
+  if(l.kind==='strong'&&(across<.32||across>.78)||l.kind==='soft'&&(across<.15||across>.95)||l.kind==='aim'&&(across>-.12||across<-.65)||l.kind==='edge'&&across>-.78){trainingUI('矢印の方向へ！',l.hint,l.kind==='aim'||l.kind==='edge'?'left':l.kind==='soft'?'slow':'swipe',1);return;}
+  swing(rally,across,speed,length);trainingPhase='flight';trainingUI(rally.shot||'タイミング確認','ボールの行方を見よう','',1);
+}
+$('tutorialStart').onclick=startTraining;
+$('trainingExit').onclick=()=>{try{localStorage.setItem(trainingKey,'1');}catch{}menu();};
+$('trainingContinue').onclick=()=>{
+  if(trainingPhase==='retry'){trainingLesson();return;}
+  if(trainingPhase!=='success')return;
+  if(++lesson>=lessons.length){try{localStorage.setItem(trainingKey,'1');}catch{}menu();}else trainingLesson();
+};
 soundIcon();menu();
 $('matchLabel').textContent='10本勝負';
 $('match').disabled=false;$('practice').disabled=false;
 requestAnimationFrame(animate);
+
+try { if(localStorage.getItem(trainingKey)!=='1')startTraining(); } catch { startTraining(); }
