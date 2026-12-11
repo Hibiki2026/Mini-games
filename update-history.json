@@ -4,6 +4,14 @@
   "format": 4,
   "history": [
     {
+      "sha": "822cd4e50de9b8df6f6d4fca240164107635fc82",
+      "date": "2026-12-11T16:23:57+09:00",
+      "detail": "卓球：軽微な修正。",
+      "fullDetail": "卓球：ゲーム内の動き・当たり判定に関する実装を更新。",
+      "game": "table-tennis",
+      "gameName": "卓球"
+    },
+    {
       "sha": "d08fbc0b65983dfe055cc17c57d5388484524c84",
       "date": "2026-12-11T16:20:24+09:00",
       "detail": "3D野球：軽微な修正。",
