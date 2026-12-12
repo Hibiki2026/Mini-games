@@ -2,7 +2,7 @@
 // 新作はカード定義に addedAt（公開日時・タイムゾーン付き）を入れると7日間「新しいゲーム」に出る。
 const games=[
 {id:'badminton',addedAt:'2026-12-12T01:00:00+09:00',name:'逆を突け！バドミントン',category:'sports',color:'#b2ea6155',thumbnail:'games/badminton/cover.svg',src:'games/badminton/index.html',description:'奥へクリア、手前にドロップ。指1本で相手の逆を突く3Dシングルス。'},
-{id:'eight-ball',addedAt:'2026-12-11T22:15:00+09:00',name:'8 BALL / ビリヤード',category:'sports',color:'#21876b55',thumbnail:'assets/thumbnails/eight-ball.svg',src:'games/eight-ball/index.html?v=1',description:'指でキューを引いて狙う8ボール。CPU対戦・2人対戦・練習。'},
+{id:'eight-ball',addedAt:'2026-12-11T22:15:00+09:00',name:'8 BALL / ビリヤード',category:'sports',color:'#21876b55',thumbnail:'assets/thumbnails/eight-ball.svg',src:'games/eight-ball/index.html?v=cueTouch1',description:'指でキューを引いて狙う8ボール。CPU対戦・2人対戦・練習。'},
 {id:'rope-rush',addedAt:'2026-12-11T16:31:00+09:00',name:'ROPE RUSH / スイングフック',category:'action',color:'#63eac855',thumbnail:'assets/thumbnails/rope-rush.svg',src:'games/rope-rush/index.html?v=1',description:'指1本でロープをつないで飛ぶ！ AI試走済みの無限自動生成ステージ・対戦・爆速。'},
 {id:'smart-ball',addedAt:'2026-12-11T00:59:00+09:00',name:'十球スマートボール',category:'action',color:'#d7a95855',thumbnail:'games/smart-ball/cover.webp',src:'games/smart-ball/index.html?v=festival4',description:'16台・6ルールの十球勝負と無限球タイムアタック！'},
 {id:'pin-bowling',addedAt:'2026-12-11T00:25:00+09:00',name:'ピンで決めろ！ボウリング',category:'sports',color:'#41c4ec55',src:'games/pin-bowling/index.html?v=1',description:'指で投げる3Dボウリング。10フレーム・残りピン12配置・自由練習。'},
