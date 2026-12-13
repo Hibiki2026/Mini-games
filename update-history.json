@@ -4,6 +4,14 @@
   "format": 4,
   "history": [
     {
+      "sha": "82d6b684a22dcbf8bd0abc6f729d3ecb640a0cf7",
+      "date": "2026-12-13T15:24:45+09:00",
+      "detail": "3D野球：軽微な修正。",
+      "fullDetail": "3D野球：画面表示・演出に関する実装を更新。",
+      "game": "homerun-sign",
+      "gameName": "3D野球"
+    },
+    {
       "sha": "c542caed99f54bc56c712c422309fffab373e031",
       "date": "2026-12-13T15:17:35+09:00",
       "detail": "3D野球：カメラの切り替えを滑らかにし、自動リプレイは球場の電光掲示板だけに表示するよう変更。",
