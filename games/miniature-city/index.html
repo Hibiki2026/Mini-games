@@ -3386,7 +3386,7 @@ function syncRoadSignals(){
 function updateRoadSignals(dt){
  signalClock+=Math.max(0,dt);if(!roadSignals.length)return;
  let changed=false;for(const g of roadSignals){
-  const p=signalPhase(signalClock,g.groups.length);
+  const root=g.cluster?.nodes[0]||g,offset=(root.x+root.z)*.92,p=signalPhase(signalClock-offset,g.groups.length);
   for(const a of g.arms){
    const state=p.phase===a.group?p.state:'red';if(a.state===state)continue;a.state=state;
    if(signalLights){const on=[0xff3831,0xffcc36,0x36ed79],off=[0x40272a,0x46391e,0x173d2b],active=['red','yellow','green'].indexOf(state);
@@ -3473,6 +3473,24 @@ function signalExitClear(g,incoming,actor,half,actors){
  }
  return true;
 }
+function signalStraightArm(g,a){
+ if(!a)return null;const m=actorPose(a),p=m.position,dx=Math.sin(m.rotation.y),dz=Math.cos(m.rotation.y);
+ const incoming=g.arms.find(v=>v.x*dx+v.z*dz<-.98);if(!incoming)return null;
+ const exit=signalExitArm(g,a,incoming);
+ return exit&&exit.x*incoming.x+exit.z*incoming.z<-.98?incoming:null;
+}
+function compatibleSignalTraffic(g,arm,actor,other){
+ if(g.cluster?.nodes.length>1)return false;
+ const exit=signalExitArm(g,actor,arm),incoming=signalStraightArm(g,other);
+ if(!exit||!incoming||exit.x*arm.x+exit.z*arm.z>-.98)return false;
+ const align=arm.x*incoming.x+arm.z*incoming.z;
+ if(align<-.98)return true;
+ if(align>.98){
+  const p=actorPose(other).position,along=(p.x-g.x)*arm.x+(p.z-g.z)*arm.z;
+  return along<-.12;
+ }
+ return false;
+}
 function signalBlocksMove(x,z,X,Z,y,yaw,half=.23,actor=null,actors=null){
  if(!roadSignalIndex.size||Math.hypot(X-x,Z-z)<1e-7||Math.abs(y-.13)>.23)return false;
  const inside=signalInside(x,z,y,yaw,half),heading=Math.hypot(X-x,Z-z),fx=Math.sin(yaw),fz=Math.cos(yaw),midX=(x+X)/2,midZ=(z+Z)/2,stop=SIGNAL_STOP_LINE+half;
@@ -3487,7 +3505,7 @@ function signalBlocksMove(x,z,X,Z,y,yaw,half=.23,actor=null,actors=null){
    // Only admit vehicles whose complete exit is open. Closely spaced intersections
    // share an exclusive reservation; a vehicle clearing the cluster is never held by a red light.
    const group=g.cluster||{nodes:[g]};
-   if((actors||[]).some(b=>{if(b===actor||b.serviceUnplaced)return false;const m=actorPose(b),p=m?.position;if(!p||Math.abs(p.y-.13)>.23)return false;return group.nodes.some(n=>signalBoxContains(n,p.x,p.z,actorHalf(b),m.rotation.y))}))return true;
+   if((actors||[]).some(b=>{if(b===actor||b.serviceUnplaced)return false;const m=actorPose(b),p=m?.position;if(!p||Math.abs(p.y-.13)>.23)return false;return group.nodes.some(n=>signalBoxContains(n,p.x,p.z,actorHalf(b),m.rotation.y)&&!(n===g&&compatibleSignalTraffic(g,arm,actor,b)))}))return true;
    if(!signalExitClear(g,arm,actor,half,actors))return true;
   }
  }
