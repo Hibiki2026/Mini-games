@@ -1025,7 +1025,8 @@ function rampSwitch(a,r,x,z){
 // A common lane curve for private cars, commuters, buses and freight.
 // Each junction's curve is split across its incoming/outgoing edges, so
 // the vehicle never jumps sideways when its edge index changes.
-const TRAFFIC_LANE=.19;
+// Both lanes remain inside the .76-wide roadway, even for a bus.
+const TRAFFIC_LANE=.215;
 function laneTurn(prev,p,next,f,base){
  const ax=p.x-prev.x,az=p.z-prev.z,bx=next.x-p.x,bz=next.z-p.z,L=Math.hypot(ax,az),M=Math.hypot(bx,bz);
  if(L<.001||M<.001)return null;
@@ -3420,7 +3421,7 @@ function signalExitArm(g,actor,incoming){
  if(actor?.free&&actor.laneNext){const p=actor.laneNext.point,dx=p.x-g.x,dz=p.z-g.z,L=Math.hypot(dx,dz);if(L>.01){const arm=g.arms.find(a=>(a.x*dx+a.z*dz)/L>.94);if(arm)return arm}}
  // For a routed vehicle, use its actual next street instead of assuming it goes straight.
  if(actor?.route){
-  const index=actor.commute?actor.ci:actor.index,dir=actor.commute?actor.cd:1,L=actor.route.length;
+  const route=actor.route,index=actor.commute?actor.ci:actor.index,dir=actor.commute?actor.cd:1,L=route.length;
   if(Number.isInteger(index)&&L){for(let step=0;step<Math.min(10,L);step++){
    const k=index+step*dir;if(actor.commute&&!route.loop&&(k<0||k>=L))break;
    const id=actor.route[(k%L+L)%L];if(id!==g.id)continue;
