@@ -11,90 +11,58 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: eb3fa5693c5e6d52f22ac8f930ed97221b6f4773
+          ref: dd119ceb27ed6152a751d8bf272b4255277933b7
       - name: Install pinned browser test dependencies
         run: npm install --no-save --ignore-scripts playwright-core@1.51.1 three@0.160.0
       - name: Exercise the actual WebGL game in Chrome
         shell: bash
         run: |
           cat > /tmp/city-qa.cjs <<'NODE'
-          const { chromium } = require(process.cwd()+'/node_modules/playwright-core');
-          const fs = require('fs'), http = require('http'), assert = require('assert/strict');
-          const source = fs.readFileSync('games/miniature-city/index.html','utf8');
-          const hook = `window.__cityQA={
-            project(x,z,y=0){const p=new T.Vector3(x,y,z).project(camera),r=canvas.getBoundingClientRect();return {x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2}},
-            view(x,z,d=20,p=1.25){Object.assign(pose,{x,z,d,a:0,p});cameraFrame(0,true);camera.updateMatrixWorld()},
-            state(){return {cells:[...cells.values()],roads:freeRoads,connected:[...stats.connected],money:S.money,pop:S.pop,capacity:stats.capacity,undo:editHistory.length}},
-            roof(x,z){const c=rootCell(key(x,z)),p=model(c).find(v=>v.c===0xb8c7c9&&v.sx>1);return {x:c.x+p.x+.40,z:c.z+p.z+.20,y:p.y+p.sy/2}},
-            ground(x,z,y){const p=this.project(x,z,y);return point({clientX:p.x,clientY:p.y})},
-            preview(){const m=new T.Matrix4();if(strokeMesh.count)strokeMesh.getMatrixAt(0,m);return {surface:stroke?.buildSurface,first:stroke?.first,last:stroke?.last,deck:stroke?.deckY,tiles:strokeMesh.count,y:m.elements[13],tag:document.querySelector('#road-preview').textContent}},
-            traffic(){const cars=movers.filter(a=>a.car||a.free);return {target:trafficTarget,cars:cars.length,commutes:cars.filter(a=>a.commute).length,high:cars.filter(a=>a.free&&freeRoads[a.i]?.[4]==='highway').length,walkers:movers.length-cars.length,park:parkTrafficCount,positions:cars.map(a=>({x:a.m.position.x,y:a.m.position.y,z:a.m.position.z})),roads:freeRoads.length,signals:roadSignals.length,pop:S.pop,capacity:stats.capacity,flow:trafficFlow}},
-            simulate(){const cars=movers.filter(a=>a.car||a.free),start=cars.map(a=>a.m.position.clone());let overlaps=0,finite=true,begin=performance.now();for(let k=0;k<180;k++){updateRoadSignals(.03);updateRailCrossings(.03);move(.03);if(k%30===0)refreshEconomy()}for(let i=0;i<cars.length;i++){const p=cars[i].m.position;finite=finite&&Number.isFinite(p.x+p.y+p.z);for(let j=i+1;j<cars.length;j++)if(blockedTraffic(cars[i],cars[j]))overlaps++}return {moved:cars.filter((a,i)=>a.m.position.distanceTo(start[i])>.12).length,overlaps,finite,ms:Math.round(performance.now()-begin),trucks:freightVehicles.length}}
+          const {chromium}=require(process.cwd()+'/node_modules/playwright-core');
+          const fs=require('fs'),http=require('http'),assert=require('assert/strict');
+          const source=fs.readFileSync('games/miniature-city/index.html','utf8');
+          const hook=`window.__cityQA={
+           project(x,z,y=0){camera.updateMatrixWorld();const p=new T.Vector3(x,y,z).project(camera),r=canvas.getBoundingClientRect();return {x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2}},
+           view(x,z,d=20,p=1.25){Object.assign(pose,{x,z,d,a:0,p});cameraFrame(0,true);camera.updateMatrixWorld()},
+           state(){return {terrain:S.terrain,terrainVersion:S.terrainVersion,chosen:S.mapChosen,paused:citySpeed===0,cells:[...cells.values()],roads:freeRoads.length,tracks:railTracks.size,stations:railStations.size,stops:S.transit.stops.length,busLines:busServices.map(v=>v.stops),buses:busVehicles.length,railLines:autoRailServices.map(v=>v.stops),trains:railTrains.length,manual:S.transit.busLines.length+S.transit.railLines.length,water:landscapeWater.count,hills:landscapeHills.geometry.attributes.position?.count||0}},
+           samples(mode){const out={land:0,water:0,mountain:0,peak:0};for(let x=-48;x<=48;x++)for(let z=-48;z<=48;z++){out[terrainKind(x,z,mode)]++;out.peak=Math.max(out.peak,terrainHeight(x,z,mode))}return out},
+           tickTransit(){const before=busVehicles.map(v=>v.model.position.clone());for(let i=0;i<100;i++){updateRoadSignals(.05);moveMobility(.05,true);moveTrains(.05)}return {busPlaced:busVehicles.filter(v=>!v.serviceUnplaced).length,busMoved:busVehicles.some((v,i)=>v.model.position.distanceTo(before[i])>.2),trainPlaced:railTrains.filter(v=>v.placed).length}}
           };`;
-          const html=source.replace('raf=requestAnimationFrame(frame);\n</script>', 'raf=requestAnimationFrame(frame);\n'+hook+'\n</script>');
+          const html=source.replace('</script></body></html>',hook+'\n</script></body></html>');
           if(html===source)throw Error('QA hook insertion failed');
           const three=fs.readFileSync('node_modules/three/build/three.module.js');
           const server=http.createServer((req,res)=>{res.setHeader('Content-Type',req.url.includes('three.module.js')?'text/javascript':'text/html; charset=utf-8');res.end(req.url.includes('three.module.js')?three:html)});
           (async()=>{
-            await new Promise(r=>server.listen(0,'127.0.0.1',r));
-            const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-            const page=await browser.newPage({viewport:{width:1280,height:900},deviceScaleFactor:1});
-            const errors=[];page.on('pageerror',e=>{errors.push(String(e));console.log('PAGE ERROR',String(e))});
-            await page.addInitScript(()=>{if(!localStorage.getItem('workshop.miniature-city.v1'))localStorage.setItem('workshop.miniature-city.v1',JSON.stringify({version:1,terrain:'flat',money:10000000,pop:0,xp:100000,time:600,weather:0,tick:0,claimed:[],zones:[],zoneAuto:true,freeRoads:[[-4,11,-3,11,'highway',1.24,1.24],[-3,11,-2,11,'highway',1.24,1.24],[-2,11,-1,11,'highway',1.24,1.24],[-1,11,0,11,'highway',1.24,1.24],[0,11,1,11,'highway',1.24,1.24],[1,11,2,11,'highway',1.24,1.24],[2,11,3,11,'highway',1.24,1.24],[3,11,4,11,'highway',1.24,1.24],[0,9,0,10,'local'],[0,10,0,11,'local'],[0,11,0,12,'local'],[0,12,0,13,'local']],roadAnchor:[0,9],railTracks:[],railStations:[],railPassengers:0,railRevenue:0,crossingRules:[],cells:[],sound:false,savedAt:Date.now()}))});
-            await page.goto('http://127.0.0.1:'+server.address().port);
-            await page.waitForFunction(()=>!!window.__cityQA,{timeout:30000});
-            await page.locator('[data-speed="0"]').click();
-            const select=async(name,area='#fixed-tools')=>page.locator(area+' button').filter({hasText:name}).first().click();
-            const at=(x,z,y=0)=>page.evaluate(([x,z,y])=>__cityQA.project(x,z,y),[x,z,y]);
-            const click=async(x,z,y=0)=>{const p=await at(x,z,y);await page.mouse.click(p.x,p.y);await page.waitForTimeout(200)};
-            const drag=async(a,b)=>{const p=await at(a.x,a.z,a.y||0),q=await at(b.x,b.z,b.y||0);await page.mouse.move(p.x,p.y);await page.mouse.down();await page.mouse.move(q.x,q.y,{steps:14});await page.mouse.up();await page.waitForTimeout(220)};
-            const state=()=>page.evaluate(()=>__cityQA.state());
-            const levelAt=async(x,z)=>(await state()).cells.find(c=>c.x===x&&c.z===z)?.l;
-            await page.evaluate(()=>__cityQA.view(5,3,26));
-            await select('高層住宅','#tools');await page.locator('#build-surface').selectOption('ground');
-            await drag({x:4,z:3},{x:7,z:4});assert.equal((await state()).cells.filter(c=>c.t==='tower').length,8,'two towers built on ground');
-            await page.waitForTimeout(600);await page.locator('#build-surface').selectOption('auto');
-            await page.evaluate(()=>__cityQA.view(5,3,18,.62));
-            const a=await page.evaluate(()=>__cityQA.roof(4,3)),b=await page.evaluate(()=>__cityQA.roof(6,3)),ground=await page.evaluate(a=>__cityQA.ground(a.x,a.z,a.y),a);
-            assert.ok(![[4,3],[4,4],[5,3],[5,4]].some(([x,z])=>x===ground.x&&z===ground.z),'ground projection differs from actual tower');
-            const p=await at(a.x,a.z,a.y);await page.mouse.move(p.x,p.y);await page.mouse.down();
-            const preview=await page.evaluate(()=>__cityQA.preview());console.log('ROOF_BUILD_PREVIEW',JSON.stringify(preview));
-            assert.equal(preview.surface,'roof');assert.ok(preview.tiles===4&&Math.abs(preview.y-preview.deck)<.05,'roof height preview');
-            await page.mouse.up();await page.waitForTimeout(220);assert.equal(await levelAt(4,3),2);assert.equal(await levelAt(6,3),1);assert.equal((await state()).cells.length,8);
-            await page.locator('#undo-edit').click();await page.waitForTimeout(220);assert.equal(await levelAt(4,3),1);
-            await page.waitForTimeout(550);await page.locator('#build-surface').selectOption('roof');
-            await drag(a,b);assert.equal(await levelAt(4,3),2);assert.equal(await levelAt(6,3),2);assert.equal((await state()).cells.length,8,'roof drag adds no ground lots');
-            await page.evaluate(()=>__cityQA.view(10,4,25));await click(12,4);assert.equal((await state()).cells.length,8,'roof-only rejects open ground');
-            await page.locator('#build-surface').selectOption('ground');await click(12,4);assert.equal((await state()).cells.length,12,'ground-only builds new tower');
-            await page.locator('#saveBtn').click();await page.reload();await page.waitForFunction(()=>!!window.__cityQA);await page.locator('[data-speed="0"]').click();assert.equal(await levelAt(4,3),2);assert.equal(await levelAt(6,3),2);
-            await page.screenshot({path:'city-roof-qa.png'});await page.close();
-
-            const big=await browser.newPage({viewport:{width:1024,height:768},deviceScaleFactor:1,hasTouch:true,isMobile:true});
-            big.on('pageerror',e=>{errors.push(String(e));console.log('PAGE ERROR',String(e))});
-            await big.addInitScript(()=>{
-              const roads=[],cells=[],used=new Set();
-              const add=(x,z,t,l=1)=>{const k=x+','+z;if(!used.has(k)){cells.push({x,z,t,l});used.add(k)}};
-              for(const z of [-8,0,8])for(let x=-20;x<20;x++)roads.push([x,z,x+1,z,'local']);
-              for(const x of [-20,-10,0,10,20])for(let z=-8;z<8;z++)roads.push([x,z,x,z+1,'local']);
-              for(let x=-20;x<20;x++)roads.push([x,13,x+1,13,'highway',1.24,1.24]);
-              for(let x=-19;x<=19;x+=2){if(x%10===0)continue;add(x,-7,'flat',4);add(x,1,'flat',4);add(x,7,'shop',3);add(x,-1,'house',2)}
-              for(let x=-18;x<=18;x+=4){if(x%10===0)continue;add(x,9,'factory',2);add(x,-9,'power',3)}
-              for(let x=-6;x<=-2;x++)for(let z=1;z<=3;z++)add(x,z,'park');
-              localStorage.setItem('workshop.miniature-city.v1',JSON.stringify({version:1,terrain:'flat',money:10000000,pop:6620,xp:100000,time:600,weather:0,tick:0,claimed:[],zones:[],zoneAuto:true,freeRoads:roads,roadAnchor:[-20,-8],railTracks:[],railStations:[],railPassengers:0,railRevenue:0,crossingRules:[],cells,sound:false,savedAt:Date.now(),transit:{stops:['-18,-8','18,-8'],busLines:[{stops:['-18,-8','18,-8'],count:8}],railLines:[],goods:100}}));
-            });
-            await big.goto('http://127.0.0.1:'+server.address().port);
-            await big.waitForFunction(()=>!!window.__cityQA,{timeout:30000});await big.locator('[data-speed="0"]').click();
-            await big.evaluate(()=>__cityQA.view(0,0,42,1.15));
-            const dense=await big.evaluate(()=>{const {positions,...v}=__cityQA.traffic();return v});
-            console.log('DENSE_TRAFFIC',JSON.stringify(dense));
-            assert.ok(dense.cars>=110&&dense.high>=16&&dense.commutes>=25&&dense.walkers>=50,'increased city traffic '+JSON.stringify(dense));
-            const sim=await big.evaluate(()=>__cityQA.simulate());console.log('TRAFFIC_SIM',JSON.stringify(sim));
-            assert.ok(sim.finite&&sim.moved>=Math.floor(dense.cars*.40)&&sim.trucks>=1,'dense moving traffic '+JSON.stringify(sim));
-            const dims=await big.evaluate(()=>({w:document.documentElement.scrollWidth,h:document.querySelector('#view').clientHeight,canvas:document.querySelector('canvas').getBoundingClientRect().height}));
-            assert.ok(dims.w<=1024&&dims.h>300&&dims.canvas>300,'iPad-size layout');
-            await big.screenshot({path:'city-browser-qa.png'});assert.equal(errors.length,0);
-            console.log('CITY_QA_PASS '+JSON.stringify({roofDirect:true,roofDrag:true,roofOnly:true,groundOnly:true,undo:true,save:true,preview,dense,sim,viewport:dims,errors}));
-            await browser.close();server.close();
+           await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;
+           const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+           const errors=[];const monitor=p=>p.on('pageerror',e=>{errors.push(String(e));console.log('PAGE ERROR',String(e))});
+           const page=await browser.newPage({viewport:{width:1024,height:768},hasTouch:true,isMobile:true,deviceScaleFactor:1});monitor(page);
+           await page.goto(url);await page.waitForFunction(()=>!!window.__cityQA);
+           const state=()=>page.evaluate(()=>__cityQA.state());
+           const picker=page.locator('#map-picker');assert.ok(await picker.isVisible());assert.equal(await page.locator('[data-map]').count(),4);
+           assert.ok(await page.locator('#map-cancel').isHidden());
+           await page.reload();await page.waitForFunction(()=>!!window.__cityQA);assert.ok(await picker.isVisible(),'unfinished first choice persists');
+           await page.locator('[data-map="river"]').click();await page.waitForFunction(()=>document.querySelector('#map-picker').hidden);
+           let s=await state();assert.equal(s.terrain,'river');assert.equal(s.chosen,true);assert.equal(s.terrainVersion,2);assert.ok(s.water>20&&s.hills>10000);
+           const maps=await page.evaluate(()=>Object.fromEntries(['flat','river','coast','mountain'].map(m=>[m,__cityQA.samples(m)])));
+           console.log('TERRAIN_SAMPLES',JSON.stringify(maps));assert.equal(maps.flat.water+maps.flat.mountain,0);assert.ok(maps.river.water>700&&maps.coast.water>2000&&maps.mountain.mountain>2000&&maps.mountain.peak>4);
+           await page.locator('[data-speed="0"]').click();
+           await page.locator('#reset').click();assert.ok(await picker.isVisible());await page.locator('#map-cancel').click();assert.ok((await state()).paused,'cancel preserves pause');assert.equal((await state()).terrain,'river');
+           await page.reload();await page.waitForFunction(()=>!!window.__cityQA);assert.ok(await picker.isHidden(),'chosen map restored');assert.equal((await state()).terrain,'river');
+           page.once('dialog',d=>d.accept());await page.locator('#reset').click();await page.locator('[data-map="mountain"]').click();await page.waitForFunction(()=>document.querySelector('#map-picker').hidden);
+           s=await state();assert.equal(s.terrain,'mountain');assert.equal(s.water,0);assert.ok(s.hills>10000);
+           await page.screenshot({path:'city-browser-qa.png'});await page.close();
+           const p=await browser.newPage({viewport:{width:1280,height:900},deviceScaleFactor:1});monitor(p);
+           await p.addInitScript(()=>{const k='workshop.miniature-city.v1';if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify({version:1,terrain:'flat',money:1000000,pop:400,xp:100000,time:600,weather:0,tick:0,claimed:[],zones:[],zoneAuto:true,freeRoads:Array.from({length:16},(_,i)=>[i-6,0,i-5,0,'local']),roadAnchor:[-6,0],railTracks:Array.from({length:16},(_,i)=>[i-6,-5,i-5,-5]),railStations:[[-4,-5],[1,-5],[7,-5]],railPassengers:17,railRevenue:340,crossingRules:[],cells:[{x:-2,z:1,t:'house',l:2},{x:7,z:1,t:'shop',l:2}],sound:false,savedAt:Date.now(),transit:{stops:['-4,0','1,0','7,0'],busLines:[{stops:['-4,0','1,0'],count:1}],railLines:[{stops:['-4,-5','1,-5'],count:1}],goods:0}}))});
+           await p.goto(url);await p.waitForFunction(()=>!!window.__cityQA);await p.locator('[data-speed="0"]').click();
+           const old=await p.evaluate(()=>__cityQA.state());console.log('AUTO_TRANSIT',JSON.stringify(old));assert.ok(await p.locator('#map-picker').isHidden(),'old save never reset');assert.equal(old.terrainVersion,1);assert.equal(old.cells.length,2);assert.equal(old.manual,0);assert.equal(old.busLines.length,1);assert.equal(old.busLines[0].length,3);assert.equal(old.railLines[0].length,3);assert.ok(old.buses>0&&old.trains>0);
+           await p.locator('#mobility-toggle').click();assert.equal(await p.locator('#new-bus-line,#new-rail-line,#mobility-edit').count(),0);assert.match(await p.locator('#mobility-lines').innerText(),/自動運行/);await p.locator('#mobility-close').click();
+           await p.evaluate(()=>__cityQA.view(3,0,24));
+           await p.locator('#fixed-tools button').filter({hasText:'バス停'}).first().click();const pt=await p.evaluate(()=>__cityQA.project(4,0));await p.mouse.click(pt.x,pt.y);
+           await p.waitForFunction(()=>__cityQA.state().stops===4&&__cityQA.state().busLines[0]?.length===4);
+           const movement=await p.evaluate(()=>__cityQA.tickTransit());console.log('TRANSIT_MOVEMENT',JSON.stringify(movement));assert.ok(movement.busPlaced>0&&movement.busMoved);
+           await p.locator('#saveBtn').click();await p.reload();await p.waitForFunction(()=>!!window.__cityQA);const restored=await p.evaluate(()=>__cityQA.state());assert.equal(restored.stops,4);assert.equal(restored.busLines[0].length,4);assert.equal(restored.railLines[0].length,3);assert.equal(errors.length,0);
+           console.log('CITY_QA_PASS '+JSON.stringify({maps,firstChoice:true,resetChoice:true,pausePreserved:true,oldSave:true,busStops:restored.stops,railStops:restored.railLines[0].length,movement,errors}));await browser.close();server.close();
           })().catch(e=>{console.error(e);server.close();process.exit(1)});
           NODE
           node /tmp/city-qa.cjs
