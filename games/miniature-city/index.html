@@ -1022,44 +1022,79 @@ function rampSwitch(a,r,x,z){
  }
  return best;
 }
+// A common lane curve for private cars, commuters, buses and freight.
+// Each junction's curve is split across its incoming/outgoing edges, so
+// the vehicle never jumps sideways when its edge index changes.
+const TRAFFIC_LANE=.19;
+function laneTurn(prev,p,next,f,base){
+ const ax=p.x-prev.x,az=p.z-prev.z,bx=next.x-p.x,bz=next.z-p.z,L=Math.hypot(ax,az),M=Math.hypot(bx,bz);
+ if(L<.001||M<.001)return null;
+ const ux=ax/L,uz=az/L,vx=bx/M,vz=bz/M,dot=clamp(ux*vx+uz*vz,-1,1),cross=ux*vz-uz*vx;
+ if(dot>.9995)return null;
+ const reverse=dot<-.985,trim=Math.min(reverse?.20:.45,L*.46,M*.46),ang=reverse?-Math.PI:Math.atan2(cross,dot);
+ const h0=(p.h||0)+((prev.h||0)-(p.h||0))*trim/L,h1=(p.h||0)+((next.h||0)-(p.h||0))*trim/M,theta=Math.atan2(uz,ux)+ang*f,dx=Math.cos(theta),dz=Math.sin(theta),nx=-dz,nz=dx;
+ let x,z;
+ if(reverse){x=p.x-ux*trim+nx*TRAFFIC_LANE;z=p.z-uz*trim+nz*TRAFFIC_LANE}
+ else{
+  const sign=Math.sign(ang),R=trim/Math.tan(Math.abs(ang)/2);
+  if(R>TRAFFIC_LANE+.035){
+   const cx=p.x-ux*trim-uz*sign*R,cz=p.z-uz*trim+ux*sign*R;
+   x=cx+nx*(TRAFFIC_LANE-sign*R);z=cz+nz*(TRAFFIC_LANE-sign*R);
+  }else{
+   // Tight, short pieces: interpolate the lane's tangent endpoints instead
+   // of using an offset circle with a negative inside radius.
+   const A={x:p.x-ux*trim-uz*TRAFFIC_LANE,z:p.z-uz*trim+ux*TRAFFIC_LANE},B={x:p.x+vx*trim-vz*TRAFFIC_LANE,z:p.z+vz*trim+vx*TRAFFIC_LANE};
+   const t=f,k=1-t,c=Math.min(trim*.5,.12),C={x:A.x+ux*c,z:A.z+uz*c},D={x:B.x-vx*c,z:B.z-vz*c};
+   x=k*k*k*A.x+3*k*k*t*C.x+3*k*t*t*D.x+t*t*t*B.x;z=k*k*k*A.z+3*k*k*t*C.z+3*k*t*t*D.z+t*t*t*B.z;
+  }
+ }
+ return {x,z,y:base+h0+(h1-h0)*f,yaw:Math.atan2(dx,dz),pitch:-Math.atan2(h1-h0,Math.max(.1,trim*2)),trim};
+}
+function lanePose(p,q,prev,next,t,base=.129){
+ const dx=q.x-p.x,dz=q.z-p.z,L=Math.hypot(dx,dz)||1,u=clamp(t,0,1),d=u*L;
+ if(prev&&d<.46){
+  const turn=laneTurn(prev,p,q,.5,base);
+  if(turn&&d<turn.trim)return laneTurn(prev,p,q,.5+d/(2*turn.trim),base)
+ }
+ if(next&&L-d<.46){
+  const turn=laneTurn(p,q,next,.5,base);
+  if(turn&&L-d<turn.trim)return laneTurn(p,q,next,.5-(L-d)/(2*turn.trim),base)
+ }
+ const rise=(q.h||0)-(p.h||0);
+ return {x:p.x+dx*u-dz/L*TRAFFIC_LANE,z:p.z+dz*u+dx/L*TRAFFIC_LANE,y:base+(p.h||0)+rise*u,yaw:Math.atan2(dx,dz),pitch:-Math.atan2(rise,L)}
+}
+function applyLanePose(m,p){m.position.set(p.x,p.y,p.z);m.rotation.order='YXZ';m.rotation.y=p.yaw;m.rotation.x=p.pitch}
+function roadEnd(i,forward,end){const r=freeRoads[i],u=(forward===end)?1:0;return {x:r[u*2],z:r[u*2+1],h:roadElevation(i,u)}}
+function freeRoadOptions(i,forward){
+ const p=roadEnd(i,forward,false),q=roadEnd(i,forward,true),out=[],r=freeRoads[i],dx=q.x-p.x,dz=q.z-p.z,L=Math.hypot(dx,dz)||1;
+ for(const id of topology().graph.get('r'+i)||[]){
+  if(id[0]!=='r')continue;const j=Number(id.slice(1)),v=freeRoads[j];if(!v)continue;
+  const f=Math.hypot(q.x-v[0],q.z-v[1])<.018,b=Math.hypot(q.x-v[2],q.z-v[3])<.018;if(!f&&!b)continue;
+  const start=roadEnd(j,f,false),end=roadEnd(j,f,true);if(Math.abs(q.h-start.h)>.16)continue;
+  const m=Math.hypot(end.x-start.x,end.z-start.z)||1,score=(dx*(end.x-start.x)+dz*(end.z-start.z))/(L*m)+(kindOf(r)===kindOf(v)?.08:0);
+  out.push({i:j,forward:f,score,point:end});
+ }
+ return out.sort((a,b)=>b.score-a.score);
+}
+function planFreeTurn(a){
+ const options=freeRoadOptions(a.i,a.forward),p=roadEnd(a.i,a.forward,false),q=roadEnd(a.i,a.forward,true);
+ if(!options.length)return {i:a.i,forward:!a.forward,point:p,score:-1};
+ const alternate=options.filter(v=>v.score>-.2);
+ return alternate.length>1&&Math.random()<.30?alternate[Math.floor(Math.random()*alternate.length)]:options[0];
+}
 function roadCar(a,dt){
- if(a.rampMove){
-  const p=a.rampMove,t=Math.min(1,(p.time+=dt)/p.duration);
-  a.m.position.set(p.x+(p.toX-p.x)*t,p.fromY+(p.toY-p.fromY)*t,p.z+(p.toZ-p.z)*t);a.m.rotation.x=-Math.atan2(p.toY-p.fromY,Math.hypot(p.toX-p.x,p.toZ-p.z)||.01);
-  if(t<1)return;
-  a.i=p.i;a.forward=p.forward;a.t=p.t;a.rampMove=null;a.rampCool=1.2;dt=0;
- }
  let r=freeRoads[a.i];if(!r)return;
- const oldYaw=a.m.rotation.y,oldPitch=a.m.rotation.x,oldX=a.m.position.x,oldZ=a.m.position.z;
- a.rampCool=Math.max(0,(a.rampCool||0)-dt);
- a.t+=dt*kindOf(r).speed*tollSpeed(a)/roadLen(r);
- if(a.t>=1){
-  const at=a.forward?2:0,x=r[at],z=r[at+1];
-  if(!a.rampCool&&Math.random()<.38){
-   const ramp=rampSwitch(a,r,x,z);
-   if(ramp){a.rampMove=ramp;return}
-  }
-  let next=null;const turnOptions=[];
-  const inset=a.forward?0:2,dx=x-r[inset],dz=z-r[inset];
-  let alignment=-Infinity;
-  for(const id of topology().graph.get('r'+a.i)??[]){
-   if(id[0]!=='r')continue;const j=Number(id.slice(1)),v=freeRoads[j];
-   const forward=Math.hypot(x-v[0],z-v[1])<.018,backward=Math.hypot(x-v[2],z-v[3])<.018;
-   if(!forward&&!backward)continue;
-   if(Math.abs(roadElevation(a.i,a.forward?1:0)-roadElevation(j,forward?0:1))>.16)continue;
-   const sign=forward?1:-1,score=(dx*(v[2]-v[0])+dz*(v[3]-v[1]))*sign/(roadLen(v)||1)+(kindOf(r)===kindOf(v)? .08:0);
-   turnOptions.push({i:j,forward,score});if(score>alignment){next={i:j,forward};alignment=score}
-  }
-  if(turnOptions.length>1&&!roadSignalNear(x,z,.04).length&&Math.random()<.35){const alternatives=turnOptions.filter(v=>v.i!==next?.i&&v.score>-.12);if(alternatives.length)next=alternatives[Math.floor(Math.random()*alternatives.length)]}
-  if(next){a.i=next.i;a.forward=next.forward;r=freeRoads[a.i]}
-  else a.forward=!a.forward;
-  a.t=0;
+ if(!a.laneNext)a.laneNext=planFreeTurn(a);
+ if(!a.lanePrev){const prev=freeRoadOptions(a.i,!a.forward)[0];a.lanePrev=prev?.point||roadEnd(a.i,a.forward,true)}
+ let distance=dt*kindOf(r).speed*tollSpeed(a);
+ for(let guard=0;distance>0&&guard<12;guard++){
+  const len=roadLen(r),gap=(1-a.t)*len;
+  if(distance<gap){a.t+=distance/len;break}
+  distance-=gap;const prev=roadEnd(a.i,a.forward,false),n=a.laneNext;
+  a.i=n.i;a.forward=n.forward;a.t=0;a.lanePrev=prev;a.laneNext=planFreeTurn(a);r=freeRoads[a.i]
  }
- const u=a.forward?a.t:1-a.t,dx=r[2]-r[0],dz=r[3]-r[1];
- const yaw=Math.atan2(dx,dz)+(a.forward?0:Math.PI);
- placeTrafficCar(a,r[0]+dx*u,.129+roadElevation(a.i,u),r[1]+dz*u,yaw,laneWidth(r));
- a.m.rotation.order='YXZ';a.m.rotation.x=-Math.atan2((roadElevation(a.i,1)-roadElevation(a.i,0))*(a.forward?1:-1),roadLen(r));
- if(dt>0&&r[4]==='highway'){const f=1-Math.exp(-dt*13),delta=Math.atan2(Math.sin(yaw-oldYaw),Math.cos(yaw-oldYaw));a.m.rotation.y=oldYaw+delta*f;a.m.rotation.x=oldPitch+(a.m.rotation.x-oldPitch)*f;const centerX=r[0]+dx*u,centerZ=r[1]+dz*u;a.m.position.x=centerX-Math.cos(a.m.rotation.y)*laneWidth(r);a.m.position.z=centerZ+Math.sin(a.m.rotation.y)*laneWidth(r)}
+ const p=roadEnd(a.i,a.forward,false),q=roadEnd(a.i,a.forward,true);
+ applyLanePose(a.m,lanePose(p,q,a.lanePrev,a.laneNext.point,a.t));
 }
 function laneWidth(r){return .19}
 function placeTrafficCar(a,x,y,z,yaw,lane){
@@ -1075,12 +1110,11 @@ function legacyCar(a,dt){
  }
  a.t+=dt*.7;
  if(a.t>=1&&a.next!==a.c){
-  a.prev=a.c;a.c=a.next;a.next=null;a.t%=1;legacyCar(a,0);return;
+  a.prev=a.c;a.c=a.next;a.next=a.legacyNext||null;a.legacyNext=null;a.t%=1;legacyCar(a,0);return;
  }
  if(a.next===a.c)a.t=0;
- const n=a.next,dx=n.x-a.c.x,dz=n.z-a.c.z;
- const yaw=dx||dz?Math.atan2(dx,dz):a.m.rotation.y;
- placeTrafficCar(a,a.c.x+dx*a.t,.13,a.c.z+dz*a.t,yaw,.19);
+ const n=a.next;if(!a.legacyNext){const opts=adjacent(n).filter(k=>stats.roads.has(k)).map(k=>cells.get(k)).filter(Boolean),ahead=opts.filter(v=>v!==a.c);a.legacyNext=(ahead.length?ahead:opts)[0]||a.c}
+ if(n!==a.c)applyLanePose(a.m,lanePose(a.c,n,a.prev||n,a.legacyNext,a.t,.13));
 }
 function blockedTraffic(a,b,x=actorPose(a).position.x,z=actorPose(a).position.z){
  const p=actorPose(a).position,q=actorPose(b).position,dx=q.x-x,dz=q.z-z;
@@ -1088,7 +1122,7 @@ function blockedTraffic(a,b,x=actorPose(a).position.x,z=actorPose(a).position.z)
  const u=actorPose(a).rotation.y,v=actorPose(b).rotation.y,A=Math.sin(u),B=Math.cos(u),C=Math.sin(v),D=Math.cos(v);
  const align=Math.abs(A*C+B*D),cross=Math.abs(A*D-B*C);
  // Covers both body widths, all bumpers and a short headway.
- const wa=a.type==='bus'||a.type==='truck'?.132:.12,wb=b.type==='bus'||b.type==='truck'?.132:.12,la=actorHalf(a),lb=actorHalf(b),gap=align>.97?.035:.008;
+ const wa=a.type==='bus'||a.type==='truck'?.132:.125,wb=b.type==='bus'||b.type==='truck'?.132:.125,la=actorHalf(a),lb=actorHalf(b),gap=align>.97?.025:0;
  return Math.abs(dx*A+dz*B)<la+lb*align+wb*cross+gap&&Math.abs(dx*B-dz*A)<wa+wb*align+lb*cross&&Math.abs(dx*C+dz*D)<lb+la*align+wa*cross+gap&&Math.abs(dx*D-dz*C)<wb+wa*align+la*cross;
 }
 function addTrafficCar(a){
@@ -1106,15 +1140,15 @@ function makeTrafficIndex(actors){
 let trafficTurn=0;
 function trafficStep(a,others,dt,index=null){
  const p=a.m.position,x=p.x,y=p.y,z=p.z,yaw=a.m.rotation.y,pitch=a.m.rotation.x;
- const {t,i,forward,rampMove,rampCool,c,next,prev,ci,ct,cd,wait}=a,rampTime=rampMove?.time;trafficSamples++;
+ const {t,i,forward,rampMove,rampCool,c,next,prev,ci,ct,cd,wait,lanePrev,laneNext,legacyNext}=a,rampTime=rampMove?.time;trafficSamples++;
  const arrivals=(a.commute?commuteCar:a.free?roadCar:legacyCar)(a,dt)||0;
  const midX=(x+p.x)/2,midZ=(z+p.z)/2,wide=(p.x-x)**2+(p.z-z)**2>.015;
  const edge=a.commute?streetEdgeIndices.get(streetPair(a.route[ci],a.route[ci+cd])):a.free?i:null;
  if(edge!==undefined&&edge!==null){const h=trafficHeat.get(edge)||{n:0,b:0};h.n++;trafficHeat.set(edge,h)}
- const actors=others.length?others:[],inside=signalInside(x,z,y,yaw,.23),redSignal=signalBlocksMove(x,z,p.x,p.z,p.y,yaw,.23,a,actors),railStop=gateBlocksMove(x,z,p.x,p.z,p.y),collision=(index?index.near(x,z,p.x,p.z):actors).some(b=>b!==a&&(blockedTraffic(a,b)||(wide&&blockedTraffic(a,b,midX,midZ))));
+ const actors=others.length?others:[],inside=signalInside(x,z,y,yaw,actorHalf(a)),redSignal=signalBlocksMove(x,z,p.x,p.z,p.y,yaw,actorHalf(a),a,actors),railStop=gateBlocksMove(x,z,p.x,p.z,p.y),collision=(index?index.near(x,z,p.x,p.z):actors).some(b=>b!==a&&(blockedTraffic(a,b)||(wide&&blockedTraffic(a,b,midX,midZ))));
  if(redSignal||railStop||collision){
   const delay=railStop||collision?1:.35;trafficBlocked+=delay;if(edge!==undefined&&edge!==null){const h=trafficHeat.get(edge)||{n:0,b:0};h.b+=delay;trafficHeat.set(edge,h)}
-  Object.assign(a,{t,i,forward,rampMove,rampCool,c,next,prev,ci,ct,cd,wait});
+  Object.assign(a,{t,i,forward,rampMove,rampCool,c,next,prev,ci,ct,cd,wait,lanePrev,laneNext,legacyNext});
   if(rampMove)rampMove.time=rampTime;
   p.set(x,y,z);a.m.rotation.y=yaw;a.m.rotation.x=pitch;
  }else if(a.commute&&arrivals)S.transit.commuters=Math.min(1e12,S.transit.commuters+arrivals);
@@ -2821,6 +2855,11 @@ function makeCommuteTrips(){
   const path=streetRoute(streetNodes,a,b);if(path.length>=2)result.push(path)
  }return result
 }
+function commuteLanePose(a){
+ const L=a.route.length,i=a.ci,dir=a.cd,p=streetNodes.get(a.route[i]),q=streetNodes.get(a.route[i+dir]);if(!p||!q)return null;
+ const prev=streetNodes.get(a.route[i-dir])||q,next=streetNodes.get(a.route[i+dir*2])||p;
+ return lanePose(p,q,prev,next,a.ct)
+}
 function commuteCar(a,dt){
  let arrived=0;if(a.wait>0)a.wait=Math.max(0,a.wait-dt);
  else {let remaining=dt*.94;for(let guard=0;remaining>0&&guard<12;guard++){
@@ -2828,11 +2867,9 @@ function commuteCar(a,dt){
   const len=Math.max(.02,Math.hypot(q.x-p.x,q.z-p.z)),gap=(1-a.ct)*len;
   if(remaining<gap){a.ct+=remaining/len;break}
   remaining-=gap;a.ci+=a.cd;a.ct=0;
-  if(a.ci===0||a.ci===a.route.length-1){if(a.ci===a.route.length-1)arrived++;a.cd*=-1;a.wait=roadSignalNear(q.x,q.z,.62).length?0:.65;break}
+  if(a.ci===0||a.ci===a.route.length-1){if(a.ci===a.route.length-1)arrived++;a.cd*=-1;break}
  }}
- const p=streetNodes.get(a.route[a.ci]),q=streetNodes.get(a.route[a.ci+a.cd]);if(!p||!q)return 0;
- const yaw=Math.atan2(q.x-p.x,q.z-p.z),x=p.x+(q.x-p.x)*a.ct,z=p.z+(q.z-p.z)*a.ct;
- const rise=(q.h||0)-(p.h||0);placeTrafficCar(a,x,.129+(p.h||0)+rise*a.ct,z,yaw,.19);a.m.rotation.order='YXZ';a.m.rotation.x=-Math.atan2(rise,Math.hypot(q.x-p.x,q.z-p.z)||1);return arrived
+ const p=commuteLanePose(a);if(p)applyLanePose(a.m,p);return arrived
 }
 function busSiteAt(node){
  const p=streetNodes.get(node);if(!p||Math.abs(p.h||0)>.035||p.edges.size!==2||roadSignalNear(p.x,p.z,.82).length||!terrainBuildable(Math.round(p.x),Math.round(p.z)))return null;
@@ -2948,22 +2985,28 @@ function mobilityTick(){
 function busArrive(v,id){const d=busStopsLive.get(id);if(!d)return;const n=v.cargo.get(id)||0;v.cargo.delete(id);if(n){const fare=Math.round(n*12*S.transit.fare/100);S.transit.busRiders+=n;S.transit.busRevenue+=fare;S.money=Math.min(1e12,S.money+fare)}
  const options=v.service.stops.filter(k=>k!==id&&((busStopsLive.get(k)?.jobs||0)+(busStopsLive.get(k)?.homes||0)>0));let board=Math.max(0,Math.min(Math.floor(d.waiting+1e-7),36-[...v.cargo.values()].reduce((a,b)=>a+b,0)));if(options.length){d.waiting-=board;for(let i=0;i<options.length;i++){const n=Math.floor(board/(options.length-i));board-=n;v.cargo.set(options[i],(v.cargo.get(options[i])||0)+n)}}v.dwell=.85;
 }
-function positionService(v){const route=v.route,a=streetNodes.get(route[v.index]),b=streetNodes.get(route[(v.index+1)%route.length]);if(!a||!b)return;
- const yaw=Math.atan2(b.x-a.x,b.z-a.z),u=clamp(v.t,0,1);
- v.serviceUnplaced=false;v.model.visible=true;v.model.rotation.order='YXZ';v.model.rotation.y=yaw;const rise=(b.h||0)-(a.h||0);v.model.rotation.x=-Math.atan2(rise,Math.hypot(b.x-a.x,b.z-a.z)||1);v.model.position.set(a.x+(b.x-a.x)*u-Math.cos(yaw)*.19,.14+(a.h||0)+rise*u,a.z+(b.z-a.z)*u+Math.sin(yaw)*.19);
+function serviceLanePose(v,index=v.index,t=v.t){
+ const route=v.route,L=route.length,at=i=>streetNodes.get(route[v.type==='bus'?(i%L+L)%L:i]),a=at(index),b=at(index+1);if(!a||!b)return null;
+ return lanePose(a,b,at(index-1),at(index+2),t,.14)
+}
+function positionService(v){
+ const p=serviceLanePose(v);if(!p)return;
+ v.serviceUnplaced=false;v.model.visible=true;applyLanePose(v.model,p)
 }
 function stepService(v,dt,loop){
- if(v.serviceUnplaced){const n=streetNodes.get(v.route[v.index]);if(!n)return false;const next=streetNodes.get(v.route[(v.index+1)%v.route.length]);if(!next)return false;const yaw=Math.atan2(next.x-n.x,next.z-n.z),x=n.x-Math.cos(yaw)*.19,z=n.z+Math.sin(yaw)*.19,candidate={model:{position:{x,y:.14+(n.h||0),z},rotation:{y:yaw}},type:v.type};if(signalInside(x,z,candidate.model.position.y,yaw,actorHalf(v))||signalActors().some(a=>a!==v&&blockedTraffic(candidate,a)))return false;positionService(v)}
- if(v.dwell>0){v.dwell=Math.max(0,v.dwell-dt);positionService(v);return false}
- if(v.type==='bus'&&v.service.visits.has(v.index)&&v.t===0&&v.lastVisit!==v.index){v.lastVisit=v.index;busArrive(v,v.service.visits.get(v.index));positionService(v);return false}
+ if(v.serviceUnplaced){const p=serviceLanePose(v);if(!p)return false;const candidate={model:{position:p,rotation:{y:p.yaw}},type:v.type};if(signalInside(p.x,p.z,p.y,p.yaw,actorHalf(v))||signalActors().some(a=>a!==v&&blockedTraffic(candidate,a)))return false;positionService(v)}
+ if(v.dwell>0){v.dwell=Math.max(0,v.dwell-dt);return false}
+ if(v.type==='bus'&&v.service.visits.has(v.index)&&v.t===0&&v.lastVisit!==v.index){v.lastVisit=v.index;busArrive(v,v.service.visits.get(v.index));return false}
  let remaining=dt*(v.type==='bus'?.95:1.15);for(let guard=0;remaining>0&&guard<12;guard++){
-  if(!loop&&v.index>=v.route.length-1)return true;const a=streetNodes.get(v.route[v.index]),b=streetNodes.get(v.route[(v.index+1)%v.route.length]);if(!a||!b)return true;const len=Math.max(.01,Math.hypot(b.x-a.x,b.z-a.z)),gap=(1-v.t)*len;
-  const nextT=Math.min(1,v.t+remaining/len),px=a.x+(b.x-a.x)*v.t,pz=a.z+(b.z-a.z)*v.t,X=a.x+(b.x-a.x)*nextT,Z=a.z+(b.z-a.z)*nextT;const yaw=Math.atan2(b.x-a.x,b.z-a.z),laneX=-Math.cos(yaw)*.19,laneZ=Math.sin(yaw)*.19;
-  const height=.14+(a.h||0)+((b.h||0)-(a.h||0))*nextT;
-  if(gateBlocksMove(px,pz,X,Z,height)||signalBlocksMove(px+laneX,pz+laneZ,X+laneX,Z+laneZ,height,yaw,actorHalf(v),v,signalActors()))break;
-  const candidate={model:{position:{x:X+laneX,y:height,z:Z+laneZ},rotation:{y:yaw}},type:v.type};if(signalActors().some(a=>a!==v&&blockedTraffic(candidate,a)))break;
-  if(remaining<gap){v.t+=remaining/len;remaining=0}else{remaining-=gap;v.t=0;v.index=(v.index+1)%v.route.length;v.lastVisit=-1;if(!loop&&v.index===v.route.length-1)return true;if(loop&&v.service.visits.has(v.index)){v.lastVisit=v.index;busArrive(v,v.service.visits.get(v.index));break}}
- }positionService(v);return false;
+  if(!loop&&v.index>=v.route.length-1)return true;
+  const a=streetNodes.get(v.route[v.index]),b=streetNodes.get(v.route[(v.index+1)%v.route.length]);if(!a||!b)return true;
+  const len=Math.max(.01,Math.hypot(b.x-a.x,b.z-a.z)),gap=(1-v.t)*len,t=Math.min(1,v.t+remaining/len),p=serviceLanePose(v,v.index,t),old=v.model.position,yaw=v.model.rotation.y;
+  if(!p)break;
+  if(gateBlocksMove(old.x,old.z,p.x,p.z,p.y)||signalBlocksMove(old.x,old.z,p.x,p.z,p.y,yaw,actorHalf(v),v,signalActors()))break;
+  const candidate={model:{position:p,rotation:{y:p.yaw}},type:v.type};if(signalActors().some(a=>a!==v&&blockedTraffic(candidate,a)))break;
+  applyLanePose(v.model,p);
+  if(remaining<gap){v.t=t;remaining=0}else{remaining-=gap;v.t=0;v.index=(v.index+1)%v.route.length;v.lastVisit=-1;if(!loop&&v.index===v.route.length-1)return true;if(loop&&v.service.visits.has(v.index)){v.lastVisit=v.index;busArrive(v,v.service.visits.get(v.index));break}}
+ }return false;
 }
 function moveMobility(dt,internal=false){if(dt<=0||!internal)return;for(const v of busVehicles)stepService(v,dt,true);for(let i=freightVehicles.length-1;i>=0;i--){const v=freightVehicles[i];if(stepService(v,dt,false)){S.transit.freight+=v.load;S.money=Math.min(1e12,S.money+v.load*8);economy.delivered=(economy.delivered||0)+v.load;serviceVisual.remove(v.model);freightVehicles.splice(i,1)}}}
 function refreshEconomy(){
@@ -3342,8 +3385,9 @@ function signalActors(){
  return [...movers.filter(a=>a.car||a.free),...busVehicles,...freightVehicles].filter(a=>!a.serviceUnplaced);
 }
 function actorPose(a){return a.m||a.model}
-function actorHalf(a){return a.type==='bus'?.34:a.type==='truck'?.30:.23}
+function actorHalf(a){return a.type==='bus'?.34:a.type==='truck'?.30:a.visualId%4===1?.226:.20}
 function signalExitArm(g,actor,incoming){
+ if(actor?.free&&actor.laneNext){const p=actor.laneNext.point,dx=p.x-g.x,dz=p.z-g.z,L=Math.hypot(dx,dz);if(L>.01){const arm=g.arms.find(a=>(a.x*dx+a.z*dz)/L>.94);if(arm)return arm}}
  // For a routed vehicle, use its actual next street instead of assuming it goes straight.
  if(actor?.route){
   const index=actor.commute?actor.ci:actor.index,dir=actor.commute?actor.cd:1,L=actor.route.length;
