@@ -14,7 +14,7 @@ const git = (...args) => execFileSync('git', args, {encoding:'utf8', maxBuffer: 
 const names = new Map(Object.entries({
   '2048':'2048','giri-slide':'ギリ止めスライド','quarry-rush':'クォーリー・ラッシュ',
   'block-nuki-volley':'ブロック抜きバレー',
-  'tricky-free-kick':'裏をかくフリーキック','homerun-sign':'3D野球',
+  'tricky-free-kick':'フリーキック','homerun-sign':'3D野球',
   'pin-bowling':'ピンで決めろ！ボウリング','smart-ball':'十球スマートボール',
   'table-tennis':'卓球','crane-game':'クレーンハブ',
   'coaster-workshop':'ジェットコースター工房','aqua-park':'巨大ウォータースライダー建設',
@@ -47,6 +47,7 @@ function namedGame(detail) {
   for (const [id, name] of [...names, ...boardNames]) {
     if (id !== 'board-games' && (match[1].trim() === name || match[1].trim() === id)) return id;
   }
+  if (match[1].trim() === '裏をかくフリーキック') return 'tricky-free-kick';
   if (match[1].trim() === '当てろ！ホームラン看板') return 'homerun-sign';
   if (match[1].trim() === 'Quarry Rush') return 'quarry-rush';
   return null;
