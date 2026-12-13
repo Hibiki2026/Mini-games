@@ -964,7 +964,7 @@ function rebuildTraffic(){
  const createCar=options=>addTrafficCar({m:new T.Object3D(),visualId:serial++,car:true,...options});
  // Reuse computed routes, but spread starts throughout both directions and all districts.
  for(let k=0;k<routeBudget*5&&commuteCount<routeBudget;k++){
-  const route=trips[k%trips.length],forward=(Math.floor(k/trips.length)+k)%2===0,ci=forward?Math.floor(((k*.61803398875+.23)%1)*(route.length-1)):1+Math.floor(((k*.61803398875+.23)%1)*(route.length-1));
+  const route=trips[k%trips.length],forward=(Math.floor(k/trips.length)+k)%2===0,ci=route.loop?Math.floor(((k*.61803398875+.23)%1)*route.length):forward?Math.floor(((k*.61803398875+.23)%1)*(route.length-1)):1+Math.floor(((k*.61803398875+.23)%1)*(route.length-1));
   if(createCar({commute:true,route,ci,cd:forward?1:-1,ct:.12+(k*.381966%1)*.76,wait:0}))commuteCount++;
  }
  const spawnRoad=(data,count)=>{
@@ -1143,7 +1143,7 @@ function trafficStep(a,others,dt,index=null){
  const {t,i,forward,rampMove,rampCool,c,next,prev,ci,ct,cd,wait,lanePrev,laneNext,legacyNext}=a,rampTime=rampMove?.time;trafficSamples++;
  const arrivals=(a.commute?commuteCar:a.free?roadCar:legacyCar)(a,dt)||0;
  const midX=(x+p.x)/2,midZ=(z+p.z)/2,wide=(p.x-x)**2+(p.z-z)**2>.015;
- const edge=a.commute?streetEdgeIndices.get(streetPair(a.route[ci],a.route[ci+cd])):a.free?i:null;
+ const edge=a.commute?streetEdgeIndices.get(streetPair(commuteNodeAt(a,ci),commuteNodeAt(a,ci+cd))):a.free?i:null;
  if(edge!==undefined&&edge!==null){const h=trafficHeat.get(edge)||{n:0,b:0};h.n++;trafficHeat.set(edge,h)}
  const actors=others.length?others:[],inside=signalInside(x,z,y,yaw,actorHalf(a)),redSignal=signalBlocksMove(x,z,p.x,p.z,p.y,yaw,actorHalf(a),a,actors),railStop=gateBlocksMove(x,z,p.x,p.z,p.y),collision=(index?index.near(x,z,p.x,p.z):actors).some(b=>b!==a&&(blockedTraffic(a,b)||(wide&&blockedTraffic(a,b,midX,midZ))));
  if(redSignal||railStop||collision){
@@ -2841,6 +2841,32 @@ function streetRoute(g,start,end){
  push([0,start]);let count=0;
  while(heap.length&&count++<50000){const [d,k]=pop();if(d!==dist.get(k))continue;if(k===end){const p=[];let at=k;while(at!==null){p.push(at);at=prev.get(at)}return p.reverse()}for(const [n,w] of g.get(k).edges){const v=d+w;if(v<(dist.get(n)??Infinity)){dist.set(n,v);prev.set(n,k);push([v,n])}}}return [];
 }
+// Route on directed road edges, not just nodes. Only a physical dead end
+// permits a U-turn; stopping at a house or bus stop does not.
+function directedStreetPath(g,start,goal,incoming=null,departure=null){
+ if(!g.has(start)||!g.has(goal))return [];
+ const keyFor=(prev,id)=>(prev||'')+'>'+id,startKey=keyFor(incoming,start),target=g.get(goal),heap=[],best=new Map([[startKey,0]]),records=new Map([[startKey,{id:start,prev:incoming,parent:null}]]);
+ const heuristic=id=>{const p=g.get(id);return Math.hypot(p.x-target.x,p.z-target.z)};
+ const push=v=>{heap.push(v);let i=heap.length-1;while(i){const p=(i-1)>>1;if(heap[p].f<=v.f)break;heap[i]=heap[p];i=p}heap[i]=v};
+ const pop=()=>{const r=heap[0],v=heap.pop();if(heap.length){let i=0;while(i*2+1<heap.length){let c=i*2+1;if(c+1<heap.length&&heap[c+1].f<heap[c].f)c++;if(heap[c].f>=v.f)break;heap[i]=heap[c];i=c}heap[i]=v}return r};
+ push({k:startKey,d:0,f:heuristic(start)});let count=0;
+ while(heap.length&&count++<50000){
+  const {k,d}=pop();if(d!==best.get(k))continue;const {id,prev}=records.get(k),p=g.get(id);
+  if(id===goal&&(!departure||prev!==departure||p.edges.size===1)){
+   const out=[];let j=k;while(j!==null){const v=records.get(j);out.push(v.id);j=v.parent}return out.reverse()
+  }
+  for(const [n,w] of p.edges){if(n===prev&&p.edges.size>1)continue;
+   const nk=keyFor(id,n),cost=d+w+(n===prev?.30:0);if(cost>=(best.get(nk)??Infinity))continue;
+   best.set(nk,cost);records.set(nk,{id:n,prev:id,parent:k});push({k:nk,d:cost,f:cost+heuristic(n)});
+  }
+ }return []
+}
+function commuteRoundTrip(path,g){
+ if(path.length<2)return null;
+ const reverse=directedStreetPath(g,path.at(-1),path[0],path.at(-2),path[1]);if(reverse.length<2)return null;
+ const route=[...path,...reverse.slice(1,-1)];route.loop=true;route.destinationIndex=path.length-1;return route;
+}
+function commuteNodeAt(a,i){const route=a.route,L=route.length;return route[a.route.loop?(i%L+L)%L:i]}
 function makeCommuteTrips(){
  const homes=[],jobs=[];for(const k of stats.connected){const c=cells.get(k);if(!c)continue;if(D[c.t][3]>0)homes.push(c);if(jobCount(c)>0)jobs.push(c)}
  if(!homes.length||!jobs.length||streetNodes.size<2)return [];
@@ -2852,21 +2878,22 @@ function makeCommuteTrips(){
   const hk=key(h.x,h.z),wk=key(w.x,w.z),hr=railAccess.get(hk),wr=railAccess.get(wk),hb=busAccess.get(hk),wb=busAccess.get(wk);
   if((hr&&wr&&hr.id!==wr.id&&railStopData.get(hr.id)?.targets.includes(wr.id)||hb&&wb&&hb.id!==wb.id&&busStopsLive.get(hb.id)?.targets.has(wb.id))&&k%3!==0)continue;
   const signature=a+'>'+b;if(seen.has(signature))continue;seen.add(signature);
-  const path=streetRoute(streetNodes,a,b);if(path.length>=2)result.push(path)
+  const path=streetRoute(streetNodes,a,b);if(path.length>=2){const route=commuteRoundTrip(path,streetNodes);if(route)result.push(route)}
  }return result
 }
 function commuteLanePose(a){
- const L=a.route.length,i=a.ci,dir=a.cd,p=streetNodes.get(a.route[i]),q=streetNodes.get(a.route[i+dir]);if(!p||!q)return null;
- const prev=streetNodes.get(a.route[i-dir])||q,next=streetNodes.get(a.route[i+dir*2])||p;
+ const L=a.route.length,i=a.ci,dir=a.cd,p=streetNodes.get(commuteNodeAt(a,i)),q=streetNodes.get(commuteNodeAt(a,i+dir));if(!p||!q)return null;
+ const prev=streetNodes.get(commuteNodeAt(a,i-dir))||q,next=streetNodes.get(commuteNodeAt(a,i+dir*2))||p;
  return lanePose(p,q,prev,next,a.ct)
 }
 function commuteCar(a,dt){
  let arrived=0;if(a.wait>0)a.wait=Math.max(0,a.wait-dt);
  else {let remaining=dt*.94;for(let guard=0;remaining>0&&guard<12;guard++){
-  const p=streetNodes.get(a.route[a.ci]),q=streetNodes.get(a.route[a.ci+a.cd]);if(!p||!q)break;
+  const p=streetNodes.get(commuteNodeAt(a,a.ci)),q=streetNodes.get(commuteNodeAt(a,a.ci+a.cd));if(!p||!q)break;
   const len=Math.max(.02,Math.hypot(q.x-p.x,q.z-p.z)),gap=(1-a.ct)*len;
   if(remaining<gap){a.ct+=remaining/len;break}
   remaining-=gap;a.ci+=a.cd;a.ct=0;
+  if(a.route.loop){a.ci=(a.ci+a.route.length)%a.route.length;if(a.ci===a.route.destinationIndex)arrived++;continue}
   if(a.ci===0||a.ci===a.route.length-1){if(a.ci===a.route.length-1)arrived++;a.cd*=-1;break}
  }}
  const p=commuteLanePose(a);if(p)applyLanePose(a.m,p);return arrived
@@ -2947,7 +2974,10 @@ function serviceModel(type){const g=new T.Group();g.visible=false;serviceVisual.
  for(const side of [-1,1]){for(const z of [-.22,.22])railPart(g,0x26343a,side*.117,.012,z,.046,.083,.085);if(bus)for(let i=0;i<4;i++)railPart(g,0xb0dce9,side*.123,.16,-.25+i*.16,.012,.09,.12)}
  return g}
 function routeWithStops(ids,nodeFor,g){
- const route=[],visits=new Map();for(let i=0;i<ids.length;i++){const a=nodeFor(ids[i]),b=nodeFor(ids[(i+1)%ids.length]);if(!a||!b||a===b)return null;const p=streetRoute(g,a,b);if(p.length<2)return null;visits.set(route.length,ids[i]);route.push(...p.slice(0,-1))}return {route,visits};
+ const route=[],visits=new Map();for(let i=0;i<ids.length;i++){const a=nodeFor(ids[i]),b=nodeFor(ids[(i+1)%ids.length]);if(!a||!b||a===b)return null;
+ const p=i===0?streetRoute(g,a,b):directedStreetPath(g,a,b,route.at(-1),i===ids.length-1?route[1]:null);
+ if(p.length<2)return null;visits.set(route.length,ids[i]);route.push(...p.slice(0,-1))
+ }return {route,visits};
 }
 function automaticBusLines(){
  const group=new Map(),seen=new Set();let component=0;
@@ -3392,9 +3422,9 @@ function signalExitArm(g,actor,incoming){
  if(actor?.route){
   const index=actor.commute?actor.ci:actor.index,dir=actor.commute?actor.cd:1,L=actor.route.length;
   if(Number.isInteger(index)&&L){for(let step=0;step<Math.min(10,L);step++){
-   const k=index+step*dir;if(actor.commute&&(k<0||k>=L))break;
+   const k=index+step*dir;if(actor.commute&&!route.loop&&(k<0||k>=L))break;
    const id=actor.route[(k%L+L)%L];if(id!==g.id)continue;
-   const j=k+dir;if(actor.commute&&(j<0||j>=L))break;
+   const j=k+dir;if(actor.commute&&!route.loop&&(j<0||j>=L))break;
    const next=streetNodes.get(actor.route[(j%L+L)%L]);if(next){const dx=next.x-g.x,dz=next.z-g.z,len=Math.hypot(dx,dz);if(len>.01){const exit=g.arms.find(a=>a.x*dx/len+a.z*dz/len>.94);if(exit)return exit}}
   }}
  }
@@ -3408,7 +3438,7 @@ function signalClusterExit(g,actor,incoming){
   if(Number.isInteger(start)){
    let current=null,found=false;
    for(let step=0;step<Math.min(L,cluster.nodes.length*4+16);step++){
-    const j=start+step*dir;if(actor.commute&&(j<0||j>=L))break;
+    const j=start+step*dir;if(actor.commute&&!route.loop&&(j<0||j>=L))break;
     const id=route[(j%L+L)%L],n=cluster.nodes.find(v=>v.id===id);
     if(n){current=n;if(n===g)found=true;continue}
     if(found&&current){const p=streetNodes.get(id);if(p){const dx=p.x-current.x,dz=p.z-current.z,len=Math.hypot(dx,dz)||1,exit=current.arms.find(a=>(a.x*dx+a.z*dz)/len>.94);if(exit)return {g:current,exit}}break}
