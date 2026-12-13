@@ -1161,7 +1161,7 @@ function move(dt){
   const steps=Math.max(1,Math.ceil(dt/.03)),step=dt/steps;
   for(let k=0;k<steps;k++){
    const start=n?trafficTurn++%n:0,order=Array.from({length:n},(_,i)=>cars[(start+i)%n]);
-   const inside=new Set(order.filter(a=>signalInside(a.m.position.x,a.m.position.z,a.m.position.y,a.m.rotation.y)));
+   const inside=new Set(order.filter(a=>signalInside(a.m.position.x,a.m.position.z,a.m.position.y,a.m.rotation.y,actorHalf(a))));
    order.sort((a,b)=>Number(inside.has(b))-Number(inside.has(a)));
    moveMobility(step,true);
    const actors=[...cars,...busVehicles.filter(v=>!v.serviceUnplaced),...freightVehicles.filter(v=>!v.serviceUnplaced)],index=makeTrafficIndex(actors);
@@ -3375,7 +3375,7 @@ function syncRoadSignals(){
   signalPart(body,j*3,x,.27,z,.052,.43,.052,yaw,0x7d8a8e);
   signalPart(body,j*3+1,x,.555,z,.115,.245,.105,yaw,0x273238);
   signalPart(body,j*3+2,x,.081,z,.097,.045,.097,yaw,0x626c70);
-  signalPart(lines,j,g.x+a.x*.39+sideX*.19,.108,g.z+a.z*.39+sideZ*.19,.33,.013,.035,yaw,0xfffaf0);
+  signalPart(lines,j,g.x+a.x*SIGNAL_STOP_LINE+sideX*TRAFFIC_LANE,.108,g.z+a.z*SIGNAL_STOP_LINE+sideZ*TRAFFIC_LANE,.33,.013,.035,yaw,0xfffaf0);
   a.lamp=j*3;a.state='';
   for(let k=0;k<3;k++)signalPart(lights,a.lamp+k,x+a.x*.060,.629-k*.071,z+a.z*.060,.061,.061,.061,yaw,[0x3e2425,0x44371e,0x1b392b][k]);
   j++;
@@ -3403,14 +3403,16 @@ function groupSignalJunctions(){
   }
  }
 }
+// Leave the complete swept envelope of a turning bus clear of waiting traffic.
+const SIGNAL_STOP_LINE=.56;
 function signalBoxContains(g,x,z,half=.23,yaw=0){
  const dx=x-g.x,dz=z-g.z,fx=Math.sin(yaw),fz=Math.cos(yaw);
  // The vehicle must have entered the protected asphalt, not merely be waiting at its stop line.
- return Math.abs(dx*fx+dz*fz)<.39+half-1e-6&&Math.abs(dx*fz-dz*fx)<.40;
+ return Math.abs(dx*fx+dz*fz)<SIGNAL_STOP_LINE+half-1e-6&&Math.abs(dx*fz-dz*fx)<.40;
 }
 function signalInside(x,z,y,yaw,half=.23){
  if(Math.abs(y-.13)>.23)return null;
- return roadSignalNear(x,z,.86).find(g=>signalBoxContains(g,x,z,half,yaw))||null;
+ return roadSignalNear(x,z,1.12).find(g=>signalBoxContains(g,x,z,half,yaw))||null;
 }
 function signalActors(){
  return [...movers.filter(a=>a.car||a.free),...busVehicles,...freightVehicles].filter(a=>!a.serviceUnplaced);
@@ -3456,12 +3458,12 @@ function signalClusterExit(g,actor,incoming){
 function signalExitClear(g,incoming,actor,half,actors){
  const result=signalClusterExit(g,actor,incoming);g=result.g;const exit=result.exit,fx=exit.x,fz=exit.z;
  // Check the exit lane far enough to fit the whole vehicle, not just its front.
- const need=.39+half*2+.08;
+ const need=SIGNAL_STOP_LINE+half*2+.08;
  for(const b of actors||[]){
   if(b===actor)continue;const m=actorPose(b),p=m?.position;if(!p||Math.abs(p.y-.13)>.23)continue;
   const dx=p.x-g.x,dz=p.z-g.z,along=dx*fx+dz*fz,lateral=-dx*fz+dz*fx;
   const heading=Math.sin(m.rotation.y)*fx+Math.cos(m.rotation.y)*fz;
-  if(along>.30&&along-actorHalf(b)<need&&Math.abs(lateral-.19)<.24&&heading>.55)return false;
+  if(along>.30&&along-actorHalf(b)<need&&Math.abs(lateral-TRAFFIC_LANE)<.24&&heading>.55)return false;
  }
  // A closed level crossing directly after this junction also blocks entry.
  for(const gate of railCrossNear(g.x+fx*.75,g.z+fz*.75,1.1)){
@@ -3473,14 +3475,14 @@ function signalExitClear(g,incoming,actor,half,actors){
 }
 function signalBlocksMove(x,z,X,Z,y,yaw,half=.23,actor=null,actors=null){
  if(!roadSignalIndex.size||Math.hypot(X-x,Z-z)<1e-7||Math.abs(y-.13)>.23)return false;
- const inside=signalInside(x,z,y,yaw,half),heading=Math.hypot(X-x,Z-z),fx=Math.sin(yaw),fz=Math.cos(yaw),midX=(x+X)/2,midZ=(z+Z)/2,stop=.39+half;
+ const inside=signalInside(x,z,y,yaw,half),heading=Math.hypot(X-x,Z-z),fx=Math.sin(yaw),fz=Math.cos(yaw),midX=(x+X)/2,midZ=(z+Z)/2,stop=SIGNAL_STOP_LINE+half;
  const nearby=roadSignalNear(midX,midZ,1.25+heading/2);
  for(const g of nearby){
   if(inside&&(inside===g||inside.cluster&&inside.cluster===g.cluster))continue;
   for(const arm of g.arms){
    if(arm.x*fx+arm.z*fz>-.80)continue;
    const before=(x-g.x)*arm.x+(z-g.z)*arm.z,after=(X-g.x)*arm.x+(Z-g.z)*arm.z,lateral=(x-g.x)*arm.z-(z-g.z)*arm.x;
-   if(Math.abs(lateral-.19)>.25||before<stop-1e-6||after>=stop-1e-7||after>=before)continue;
+   if(Math.abs(lateral-TRAFFIC_LANE)>.25||before<stop-1e-6||after>=stop-1e-7||after>=before)continue;
    if(arm.state!=='green')return true;
    // Only admit vehicles whose complete exit is open. Closely spaced intersections
    // share an exclusive reservation; a vehicle clearing the cluster is never held by a red light.
