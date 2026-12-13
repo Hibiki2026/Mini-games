@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: dd119ceb27ed6152a751d8bf272b4255277933b7
+          ref: 64143a425f5f21c04ae7208d625e2ad6cb3ebe6c
       - name: Install pinned browser test dependencies
         run: npm install --no-save --ignore-scripts playwright-core@1.51.1 three@0.160.0
       - name: Exercise the actual WebGL game in Chrome
@@ -26,7 +26,7 @@ jobs:
            view(x,z,d=20,p=1.25){Object.assign(pose,{x,z,d,a:0,p});cameraFrame(0,true);camera.updateMatrixWorld()},
            state(){return {terrain:S.terrain,terrainVersion:S.terrainVersion,chosen:S.mapChosen,paused:citySpeed===0,cells:[...cells.values()],roads:freeRoads.length,tracks:railTracks.size,stations:railStations.size,stops:S.transit.stops.length,busLines:busServices.map(v=>v.stops),buses:busVehicles.length,railLines:autoRailServices.map(v=>v.stops),trains:railTrains.length,manual:S.transit.busLines.length+S.transit.railLines.length,water:landscapeWater.count,hills:landscapeHills.geometry.attributes.position?.count||0}},
            samples(mode){const out={land:0,water:0,mountain:0,peak:0};for(let x=-48;x<=48;x++)for(let z=-48;z<=48;z++){out[terrainKind(x,z,mode)]++;out.peak=Math.max(out.peak,terrainHeight(x,z,mode))}return out},
-           tickTransit(){const before=busVehicles.map(v=>v.model.position.clone());for(let i=0;i<100;i++){updateRoadSignals(.05);moveMobility(.05,true);moveTrains(.05)}return {busPlaced:busVehicles.filter(v=>!v.serviceUnplaced).length,busMoved:busVehicles.some((v,i)=>v.model.position.distanceTo(before[i])>.2),trainPlaced:railTrains.filter(v=>v.placed).length}}
+           tickTransit(){const before=busVehicles.map(v=>v.model.position.clone());for(let i=0;i<100;i++){updateRoadSignals(.05);move(.05);moveTrains(.05)}return {busPlaced:busVehicles.filter(v=>!v.serviceUnplaced).length,busMoved:busVehicles.some((v,i)=>v.model.position.distanceTo(before[i])>.2),trainPlaced:railTrains.filter(v=>v.placed).length}}
           };`;
           const html=source.replace('</script></body></html>',hook+'\n</script></body></html>');
           if(html===source)throw Error('QA hook insertion failed');
