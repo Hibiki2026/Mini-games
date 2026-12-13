@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 16c5d48c5cbbd2887a9194bf09ac51769ffccbfb
+          ref: 421012b88d85f89edeb1a50883717e73040b40ab
       - name: Install pinned browser test dependencies
         run: npm install --no-save --ignore-scripts playwright-core@1.51.1 three@0.160.0
       - name: Exercise the actual WebGL game in Chrome
@@ -42,7 +42,7 @@ jobs:
            await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;
            const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
            const errors=[];const results=[];
-           for(const mode of ['bend','junction']){
+           for(const mode of ['loop','bend','junction']){
            const page=await browser.newPage({viewport:{width:1024,height:768},deviceScaleFactor:1,hasTouch:true,isMobile:true});
            page.on('pageerror',e=>{errors.push(String(e));console.log('PAGE ERROR',String(e))});
            await page.addInitScript(mode=>{
@@ -54,7 +54,7 @@ jobs:
            localStorage.setItem('workshop.miniature-city.v1',JSON.stringify({version:1,terrain:'flat',money:1000000,pop:1061,xp:100000,time:600,weather:0,tick:0,claimed:[],zones:[],zoneAuto:true,freeRoads:roads,roadAnchor:roads[0].slice(0,2),railTracks:[],railStations:[],railPassengers:0,railRevenue:0,crossingRules:[],cells,sound:false,savedAt:Date.now(),transit:{stops,goods:0}}));
            },mode);
            await page.goto(url);await page.waitForFunction(()=>!!window.__cityQA);await page.locator('[data-speed="0"]').click();await page.evaluate(()=>__cityQA.view(4,3,24));
-           const initial=await page.evaluate(()=>__cityQA.state());const out=await page.evaluate(()=>__cityQA.test(80));console.log('TRAFFIC_CASE '+mode+' '+JSON.stringify({initial,out}));assert.ok(initial.cars>=10);assert.ok(out.illegal===0,'no mid-street U-turn');assert.ok(out.largestJump<.14,'continuous lane motion');
+           const initial=await page.evaluate(()=>__cityQA.state());const out=await page.evaluate(()=>__cityQA.test(80));console.log('TRAFFIC_CASE '+mode+' '+JSON.stringify({initial,out}));assert.ok(initial.cars>=10);assert.ok(out.illegal===0,'no mid-street U-turn');assert.ok(out.largestJump<.14,'continuous lane motion');assert.ok(out.stuck===0&&out.minDistance>5,'permanent jam '+mode);assert.equal(out.overlap,0,'no overlapping cars');
            results.push({mode,initial,out});await page.screenshot({path:'city-browser-qa.png'});await page.close();
            }
            assert.equal(errors.length,0);console.log('CITY_QA_PASS '+JSON.stringify({results,errors}));await browser.close();server.close();
