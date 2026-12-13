@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 64143a425f5f21c04ae7208d625e2ad6cb3ebe6c
+          ref: 16c5d48c5cbbd2887a9194bf09ac51769ffccbfb
       - name: Install pinned browser test dependencies
         run: npm install --no-save --ignore-scripts playwright-core@1.51.1 three@0.160.0
       - name: Exercise the actual WebGL game in Chrome
@@ -22,47 +22,42 @@ jobs:
           const fs=require('fs'),http=require('http'),assert=require('assert/strict');
           const source=fs.readFileSync('games/miniature-city/index.html','utf8');
           const hook=`window.__cityQA={
-           project(x,z,y=0){camera.updateMatrixWorld();const p=new T.Vector3(x,y,z).project(camera),r=canvas.getBoundingClientRect();return {x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2}},
            view(x,z,d=20,p=1.25){Object.assign(pose,{x,z,d,a:0,p});cameraFrame(0,true);camera.updateMatrixWorld()},
-           state(){return {terrain:S.terrain,terrainVersion:S.terrainVersion,chosen:S.mapChosen,paused:citySpeed===0,cells:[...cells.values()],roads:freeRoads.length,tracks:railTracks.size,stations:railStations.size,stops:S.transit.stops.length,busLines:busServices.map(v=>v.stops),buses:busVehicles.length,railLines:autoRailServices.map(v=>v.stops),trains:railTrains.length,manual:S.transit.busLines.length+S.transit.railLines.length,water:landscapeWater.count,hills:landscapeHills.geometry.attributes.position?.count||0}},
-           samples(mode){const out={land:0,water:0,mountain:0,peak:0};for(let x=-48;x<=48;x++)for(let z=-48;z<=48;z++){out[terrainKind(x,z,mode)]++;out.peak=Math.max(out.peak,terrainHeight(x,z,mode))}return out},
-           tickTransit(){const before=busVehicles.map(v=>v.model.position.clone());for(let i=0;i<100;i++){updateRoadSignals(.05);move(.05);moveTrains(.05)}return {busPlaced:busVehicles.filter(v=>!v.serviceUnplaced).length,busMoved:busVehicles.some((v,i)=>v.model.position.distanceTo(before[i])>.2),trainPlaced:railTrains.filter(v=>v.placed).length}}
+           project(x,z){camera.updateMatrixWorld();const p=new T.Vector3(x,0,z).project(camera),r=canvas.getBoundingClientRect();return {x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2}},
+           state(){return {roads:freeRoads.length,cars:movers.filter(a=>a.car||a.free).length,commutes:movers.filter(a=>a.commute).length,buses:busVehicles.length,signals:roadSignals.length}},
+           test(seconds=70){const cars=movers.filter(a=>a.car||a.free),n=cars.length,dist=Array(n).fill(0),wait=Array(n).fill(0),long=Array(n).fill(0),start=S.transit.commuters;let overlap=0,largestJump=0,maxSim=0,illegal=0;
+           for(const a of cars.filter(a=>a.commute)){const r=a.route,L=r.length;if(!r.loop)illegal++;for(let i=0;i<L;i++)if(r[(i+1)%L]===r[(i+L-1)%L]&&streetNodes.get(r[i]).edges.size>1)illegal++}
+           for(const v of busVehicles){const r=v.route,L=r.length;for(let i=0;i<L;i++)if(r[(i+1)%L]===r[(i+L-1)%L]&&streetNodes.get(r[i]).edges.size>1)illegal++}
+           const t0=performance.now();for(let k=0;k<Math.ceil(seconds/.03);k++){updateRoadSignals(.03);updateRailCrossings(.03);animateTolls(.03,cars);moveMobility(.03,true);const actors=signalActors(),index=makeTrafficIndex(actors),order=Array.from({length:n},(_,i)=>(i+k)%n),inside=new Set(order.filter(i=>{const a=cars[i];return signalInside(a.m.position.x,a.m.position.z,a.m.position.y,a.m.rotation.y,actorHalf(a))}));order.sort((i,j)=>Number(inside.has(j))-Number(inside.has(i)));
+           for(const i of order){const a=cars[i],p=a.m.position,x=p.x,z=p.z;trafficStep(a,actors,.03,index);const d=Math.hypot(x-p.x,z-p.z);dist[i]+=d;largestJump=Math.max(largestJump,d);if(d<1e-7){wait[i]+=.03;long[i]=Math.max(wait[i],long[i])}else wait[i]=0}
+           if(k%60===0)for(let i=0;i<actors.length;i++)for(let j=i+1;j<actors.length;j++)if(blockedTraffic(actors[i],actors[j]))overlap++;
+           }
+           paintTraffic();return {cars:n,commutes:cars.filter(a=>a.commute).length,buses:busVehicles.length,illegal,minDistance:Math.min(...dist),total:dist.reduce((a,b)=>a+b,0),stuck:wait.filter(v=>v>18).length,maxWait:Math.max(...long),finalWait:Math.max(...wait),largestJump,overlap,commuteArrivals:S.transit.commuters-start,ms:performance.now()-t0}
+           }
           };`;
-          const html=source.replace('</script></body></html>',hook+'\n</script></body></html>');
-          if(html===source)throw Error('QA hook insertion failed');
+          const html=source.replace('</script></body></html>',hook+'\n</script></body></html>');if(html===source)throw Error('QA hook missing');
           const three=fs.readFileSync('node_modules/three/build/three.module.js');
           const server=http.createServer((req,res)=>{res.setHeader('Content-Type',req.url.includes('three.module.js')?'text/javascript':'text/html; charset=utf-8');res.end(req.url.includes('three.module.js')?three:html)});
           (async()=>{
            await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;
            const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-           const errors=[];const monitor=p=>p.on('pageerror',e=>{errors.push(String(e));console.log('PAGE ERROR',String(e))});
-           const page=await browser.newPage({viewport:{width:1024,height:768},hasTouch:true,isMobile:true,deviceScaleFactor:1});monitor(page);
-           await page.goto(url);await page.waitForFunction(()=>!!window.__cityQA);
-           const state=()=>page.evaluate(()=>__cityQA.state());
-           const picker=page.locator('#map-picker');assert.ok(await picker.isVisible());assert.equal(await page.locator('[data-map]').count(),4);
-           assert.ok(await page.locator('#map-cancel').isHidden());
-           await page.reload();await page.waitForFunction(()=>!!window.__cityQA);assert.ok(await picker.isVisible(),'unfinished first choice persists');
-           await page.locator('[data-map="river"]').click();await page.waitForFunction(()=>document.querySelector('#map-picker').hidden);
-           let s=await state();assert.equal(s.terrain,'river');assert.equal(s.chosen,true);assert.equal(s.terrainVersion,2);assert.ok(s.water>20&&s.hills>10000);
-           const maps=await page.evaluate(()=>Object.fromEntries(['flat','river','coast','mountain'].map(m=>[m,__cityQA.samples(m)])));
-           console.log('TERRAIN_SAMPLES',JSON.stringify(maps));assert.equal(maps.flat.water+maps.flat.mountain,0);assert.ok(maps.river.water>700&&maps.coast.water>2000&&maps.mountain.mountain>2000&&maps.mountain.peak>4);
-           await page.locator('[data-speed="0"]').click();
-           await page.locator('#reset').click();assert.ok(await picker.isVisible());await page.locator('#map-cancel').click();assert.ok((await state()).paused,'cancel preserves pause');assert.equal((await state()).terrain,'river');
-           await page.reload();await page.waitForFunction(()=>!!window.__cityQA);assert.ok(await picker.isHidden(),'chosen map restored');assert.equal((await state()).terrain,'river');
-           page.once('dialog',d=>d.accept());await page.locator('#reset').click();await page.locator('[data-map="mountain"]').click();await page.waitForFunction(()=>document.querySelector('#map-picker').hidden);
-           s=await state();assert.equal(s.terrain,'mountain');assert.equal(s.water,0);assert.ok(s.hills>10000);
-           await page.screenshot({path:'city-browser-qa.png'});await page.close();
-           const p=await browser.newPage({viewport:{width:1280,height:900},deviceScaleFactor:1});monitor(p);
-           await p.addInitScript(()=>{const k='workshop.miniature-city.v1';if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify({version:1,terrain:'flat',money:1000000,pop:400,xp:100000,time:600,weather:0,tick:0,claimed:[],zones:[],zoneAuto:true,freeRoads:Array.from({length:16},(_,i)=>[i-6,0,i-5,0,'local']),roadAnchor:[-6,0],railTracks:Array.from({length:16},(_,i)=>[i-6,-5,i-5,-5]),railStations:[[-4,-5],[1,-5],[7,-5]],railPassengers:17,railRevenue:340,crossingRules:[],cells:[{x:-2,z:1,t:'house',l:2},{x:7,z:1,t:'shop',l:2}],sound:false,savedAt:Date.now(),transit:{stops:['-4,0','1,0','7,0'],busLines:[{stops:['-4,0','1,0'],count:1}],railLines:[{stops:['-4,-5','1,-5'],count:1}],goods:0}}))});
-           await p.goto(url);await p.waitForFunction(()=>!!window.__cityQA);await p.locator('[data-speed="0"]').click();
-           const old=await p.evaluate(()=>__cityQA.state());console.log('AUTO_TRANSIT',JSON.stringify(old));assert.ok(await p.locator('#map-picker').isHidden(),'old save never reset');assert.equal(old.terrainVersion,1);assert.equal(old.cells.length,2);assert.equal(old.manual,0);assert.equal(old.busLines.length,1);assert.equal(old.busLines[0].length,3);assert.equal(old.railLines[0].length,3);assert.ok(old.buses>0&&old.trains>0);
-           await p.locator('#mobility-toggle').click();assert.equal(await p.locator('#new-bus-line,#new-rail-line,#mobility-edit').count(),0);assert.match(await p.locator('#mobility-lines').innerText(),/自動運行/);await p.locator('#mobility-close').click();
-           await p.evaluate(()=>__cityQA.view(3,0,24));
-           await p.locator('#fixed-tools button').filter({hasText:'バス停'}).first().click();const pt=await p.evaluate(()=>__cityQA.project(4,0));await p.mouse.click(pt.x,pt.y);
-           await p.waitForFunction(()=>__cityQA.state().stops===4&&__cityQA.state().busLines[0]?.length===4);
-           const movement=await p.evaluate(()=>__cityQA.tickTransit());console.log('TRANSIT_MOVEMENT',JSON.stringify(movement));assert.ok(movement.busPlaced>0&&movement.busMoved);
-           await p.locator('#saveBtn').click();await p.reload();await p.waitForFunction(()=>!!window.__cityQA);const restored=await p.evaluate(()=>__cityQA.state());assert.equal(restored.stops,4);assert.equal(restored.busLines[0].length,4);assert.equal(restored.railLines[0].length,3);assert.equal(errors.length,0);
-           console.log('CITY_QA_PASS '+JSON.stringify({maps,firstChoice:true,resetChoice:true,pausePreserved:true,oldSave:true,busStops:restored.stops,railStops:restored.railLines[0].length,movement,errors}));await browser.close();server.close();
+           const errors=[];const results=[];
+           for(const mode of ['loop','bend','junction']){
+           const page=await browser.newPage({viewport:{width:1024,height:768},deviceScaleFactor:1,hasTouch:true,isMobile:true});
+           page.on('pageerror',e=>{errors.push(String(e));console.log('PAGE ERROR',String(e))});
+           await page.addInitScript(mode=>{
+           const roads=[],cells=[],add=(x,z,X,Z)=>roads.push([x,z,X,Z,'local']),path=pts=>{for(let i=1;i<pts.length;i++)add(...pts[i-1],...pts[i])};
+           if(mode==='bend'){path([[0,0],[1,0],[2,0],[3,0],[3,1],[3,2],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[6,6],[7,6],[8,6],[9,6],[10,6]]);for(let x=4;x<=8;x++){if(x<6)cells.push({x,z:4,t:'house',l:2});else if(x>6)cells.push({x,z:7,t:'shop',l:2})}}
+           else{for(let x=0;x<8;x++){add(x,0,x+1,0);add(x,5,x+1,5)}for(let z=0;z<5;z++){add(0,z,0,z+1);add(8,z,8,z+1)}for(let x=1;x<8;x++){cells.push({x,z:1,t:'house',l:2},{x,z:4,t:'shop',l:2})}
+           if(mode==='junction'){for(let z=-3;z<9;z++)if(z!==5)add(4,z,4,z+1);add(4,5,4,6);for(let x=-3;x<0;x++)add(x,5,x+1,5);for(let x=8;x<12;x++)add(x,0,x+1,0)}}
+           const stops=mode==='bend'?['1,0','5,3','8,6']:['2,0','6,5'];
+           localStorage.setItem('workshop.miniature-city.v1',JSON.stringify({version:1,terrain:'flat',money:1000000,pop:1061,xp:100000,time:600,weather:0,tick:0,claimed:[],zones:[],zoneAuto:true,freeRoads:roads,roadAnchor:roads[0].slice(0,2),railTracks:[],railStations:[],railPassengers:0,railRevenue:0,crossingRules:[],cells,sound:false,savedAt:Date.now(),transit:{stops,goods:0}}));
+           },mode);
+           await page.goto(url);await page.waitForFunction(()=>!!window.__cityQA);await page.locator('[data-speed="0"]').click();await page.evaluate(()=>__cityQA.view(4,3,24));
+           const initial=await page.evaluate(()=>__cityQA.state());const out=await page.evaluate(()=>__cityQA.test(80));console.log('TRAFFIC_CASE '+mode+' '+JSON.stringify({initial,out}));assert.ok(initial.cars>=10);assert.ok(out.illegal===0,'no mid-street U-turn');assert.ok(out.largestJump<.14,'continuous lane motion');assert.ok(out.stuck===0&&out.minDistance>5,'permanent jam '+mode+' '+JSON.stringify(out));assert.equal(out.overlap,0,'no overlapping cars');
+           results.push({mode,initial,out});await page.screenshot({path:'city-browser-qa.png'});await page.close();
+           }
+           assert.equal(errors.length,0);console.log('CITY_QA_PASS '+JSON.stringify({results,errors}));await browser.close();server.close();
           })().catch(e=>{console.error(e);server.close();process.exit(1)});
           NODE
           node /tmp/city-qa.cjs
