@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: bd4f0222b125c789073f464db74ecaca461e2b24
+          ref: 7de575bd5dcf94683ec946f8ad1e1684639d7c1b
       - name: Install pinned browser test dependencies
         run: npm install --no-save --ignore-scripts playwright-core@1.51.1 three@0.160.0
       - name: Exercise the actual WebGL game in Chrome
@@ -54,7 +54,7 @@ jobs:
            localStorage.setItem('workshop.miniature-city.v1',JSON.stringify({version:1,terrain:'flat',money:1000000,pop:1061,xp:100000,time:600,weather:0,tick:0,claimed:[],zones:[],zoneAuto:true,freeRoads:roads,roadAnchor:roads[0].slice(0,2),railTracks:[],railStations:[],railPassengers:0,railRevenue:0,crossingRules:[],cells,sound:false,savedAt:Date.now(),transit:{stops,goods:0}}));
            },mode);
            await page.goto(url);await page.waitForFunction(()=>!!window.__cityQA);await page.locator('[data-speed="0"]').click();await page.evaluate(()=>__cityQA.view(4,3,24));
-           const initial=await page.evaluate(()=>__cityQA.state());const out=await page.evaluate(()=>__cityQA.test(80));console.log('TRAFFIC_CASE '+mode+' '+JSON.stringify({initial,out}));assert.ok(initial.cars>=10);assert.ok(out.illegal===0,'no mid-street U-turn');assert.ok(out.largestJump<.14,'continuous lane motion');assert.ok(out.stuck===0&&out.minDistance>5,'permanent jam '+mode);assert.equal(out.overlap,0,'no overlapping cars');
+           const initial=await page.evaluate(()=>__cityQA.state());const out=await page.evaluate(()=>__cityQA.test(150));console.log('TRAFFIC_CASE '+mode+' '+JSON.stringify({initial,out}));assert.ok(initial.cars>=10);assert.ok(out.illegal===0,'no mid-street U-turn');assert.ok(out.largestJump<.14,'continuous lane motion');assert.ok(out.stuck===0&&out.minDistance>5,'permanent jam '+mode);assert.equal(out.overlap,0,'no overlapping cars');
            results.push({mode,initial,out});await page.screenshot({path:'city-browser-qa.png'});await page.close();
            }
            assert.equal(errors.length,0);console.log('CITY_QA_PASS '+JSON.stringify({results,errors}));await browser.close();server.close();
