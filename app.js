@@ -13,9 +13,9 @@ const games=[
 {id:'giri-slide',addedAt:'2026-12-10T18:12:56+09:00',name:'ギリ止めスライド',category:'action',color:'#52c9df55',thumbnail:'assets/thumbnails/giri-slide.svg',description:'指で弾いて、摩擦を読み、わっかのど真ん中で止めよう。'},
 {id:'quarry-rush',addedAt:'2026-12-09T20:52:21+09:00',name:'クォーリー・ラッシュ',category:'action',color:'#ef9c4e55',src:'games/quarry-rush/hub.html?v=free15',description:'レース、47都道府県のフリー走行、ドローイングで作る自作コース。'},
 {id:'crane-game',addedAt:'2026-12-07T22:29:41+09:00',src:'games/crane-game/index.html?v=r20',name:'クレーンハブ',category:'action',color:'#e9538655',thumbnail:'assets/thumbnails/crane-game.svg',description:'通常・橋渡し・スイートランドの3種類で景品を集めよう。'},
-{id:'shogi',name:'将棋',category:'puzzle',color:'#ad803e55',src:'games/board-games/index.html?game=shogi',description:'木の駒を動かし、持ち駒を使ってCPUの王を詰ませよう。'},
-{id:'othello',name:'オセロ',category:'puzzle',color:'#23835b55',src:'games/board-games/index.html?game=othello',description:'黒と白の石を挟んで裏返す。CPUとの読み合いに挑戦。'},
-{id:'chess',name:'チェス',category:'puzzle',color:'#8396bf55',src:'games/board-games/index.html?game=chess',description:'キングを守りながら、相手をチェックメイト。'},
+{id:'shogi',name:'将棋',category:'board',color:'#ad803e55',src:'games/board-games/index.html?game=shogi',description:'木の駒を動かし、持ち駒を使ってCPUの王を詰ませよう。'},
+{id:'othello',name:'オセロ',category:'board',color:'#23835b55',src:'games/board-games/index.html?game=othello',description:'黒と白の石を挟んで裏返す。CPUとの読み合いに挑戦。'},
+{id:'chess',name:'チェス',category:'board',color:'#8396bf55',src:'games/board-games/index.html?game=chess',description:'キングを守りながら、相手をチェックメイト。'},
 {id:'suika',name:'Suika',category:'puzzle',color:'#467f4155',description:'フルーツを落として合体。大きなスイカを目指そう。'},
 {id:'collapse-tower',addedAt:'2026-12-06T22:54:11+09:00',name:'崩壊寸前タワー',category:'action',color:'#f7a85f55',thumbnail:'assets/thumbnails/collapse-tower.svg',description:'ブロックを積み上げる物理タワー。弱い風と少しずつ加速する落下タイミングに挑戦。'},
 {id:'sway-fruit',addedAt:'2026-12-05T19:46:55+09:00',name:'横揺れフルーツ',category:'puzzle',color:'#36a9a955',thumbnail:'assets/thumbnails/sway-fruit.svg',description:'船の傾きを利用して果物を合体。海に落とさずスイカを作ろう。'},
@@ -108,26 +108,103 @@ for(const g of games){
   },{passive:true});
   b.onclick=()=>{
     returnFocus=b;
-    location.hash=g.id;
+    lastScroll=window.scrollY;
+    history.pushState({folder,scroll:lastScroll},'', '#'+g.id);
     route();
   };
   $('games').append(b);
 }
 const newestWindow=7*24*60*60*1000;
-const filterButtons=document.querySelectorAll('[data-filter]');
-for(const button of filterButtons)button.onclick=()=>{
-  const filter=button.dataset.filter;
-  const now=Date.now();
-  let visible=0;
-  for(const item of filterButtons)item.setAttribute('aria-pressed',String(item===button));
-  for(const card of document.querySelectorAll('#games .card')){
-    const age=now-Date.parse(card.dataset.addedAt||'');
-    const show=filter==='all'||(filter==='new'?age>=0&&age<newestWindow:card.dataset.category===filter);
-    card.hidden=!show;
-    if(show)visible++;
+const folders=new Map([
+  ['sports', {name:'スポーツ', cover:'badminton', color:'#74eec9'}],
+  ['puzzle', {name:'パズル', cover:'block-blast', color:'#ffcf7c'}],
+  ['action', {name:'アクション', cover:'rope-rush', color:'#ff9e92'}],
+  ['board',  {name:'ボードゲーム', cover:'chess', color:'#b9adff'}],
+  ['new',    {name:'新しいゲーム', color:'#ffcb7d'}],
+  ['all',    {name:'すべてのゲーム', cover:'2048', color:'#8ed8ff'}],
+]);
+const cards=Array.from($('games').children);
+const folderLinks=new Map();
+let folder=null, lastScroll=0, homeScroll=0;
+$('collection-total').textContent=games.length+' GAMES · TAP TO PLAY';
+
+function matches(game,key,now){
+  if(key==='all')return true;
+  if(key!=='new')return game.category===key;
+  const age=now-Date.parse(game.addedAt);
+  return age>=0 && age<newestWindow;
+}
+for(const [key,info] of folders){
+  const shortcut=key==='new'||key==='all';
+  const a=document.createElement('a');
+  a.className=shortcut?'collection':'folder';
+  a.href='#folder/'+key;
+  a.dataset.folder=key;
+  a.style.setProperty('--folder-color',info.color);
+  a.innerHTML=`
+    <span class="folder-art" aria-hidden="true"></span>
+    <span class="folder-label">${info.name}</span>
+    <span class="folder-size"></span>
+    <svg class="chevron" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  if(key==='new')a.title='公開から7日以内';
+  if(!shortcut){
+    a.insertAdjacentHTML('afterbegin','<svg class="folder-icon" viewBox="0 0 24 20" aria-hidden="true"><path d="M2 5V4a2 2 0 0 1 2-2h6l3 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5Zm0 2h20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>');
   }
-  $('games-empty').hidden=visible!==0;
-};
+  folderLinks.set(key,a);
+  $(shortcut?'collections':'genres').append(a);
+}
+
+function refreshFolders(){
+  const now=Date.now();
+  for(const [key,info] of folders){
+    const list=games.filter(game=>matches(game,key,now));
+    const a=folderLinks.get(key);
+    const count=list.length+'本';
+    a.querySelector('.folder-size').textContent=count;
+    // Reuse the same art and revisions as the game cards.
+    const cover=list.find(g=>g.id===info.cover)||list[0];
+    const art=a.querySelector('.folder-art');
+    if(art.dataset.cover!==(cover?.id||'')){
+      art.dataset.cover=cover?.id||'';
+      art.replaceChildren();
+      if(cover){
+        const img=document.createElement('img');
+        img.alt='';
+        img.src=cards[games.indexOf(cover)].querySelector('img').src;
+        img.onerror=()=>{img.onerror=null;img.src=cover.thumbnail||'assets/thumbnails/'+cover.id+'.jpg';};
+        art.append(img);
+      }else art.textContent='☆';
+    }
+    if(key!==folder)continue;
+    $('folder-title').textContent=info.name;
+    $('folder-count').textContent=count;
+    cards.forEach((card,i)=>{card.hidden=!matches(games[i],key,now);});
+    $('games-empty').hidden=!!list.length;
+    $('games-empty').textContent=key==='new'?'この7日間に公開されたゲームはありません。':'このジャンルのゲームはまだありません。';
+  }
+}
+function showFolder(key,fromGame){
+  const previous=folder;
+  folder=folders.has(key)?key:null;
+  $('folder-home').hidden=!!folder;
+  $('folder-bar').hidden=!folder;
+  $('games').hidden=!folder;
+  $('games-empty').hidden=true;
+  $('lobby').classList.toggle('in-folder',!!folder);
+  refreshFolders();
+  if(fromGame && returnFocus && !returnFocus.hidden && previous===folder){
+    returnFocus.focus({preventScroll:true});
+    window.scrollTo(0,lastScroll);
+  }else if(previous && !folder){
+    folderLinks.get(previous).focus({preventScroll:true});
+    window.scrollTo(0,homeScroll);
+  }else if(folder){
+    window.scrollTo(0,0);
+  }
+}
+$('folder-home').addEventListener('click',()=>{homeScroll=window.scrollY;});
+addEventListener('pageshow',refreshFolders);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden && !current)refreshFolders();});
 // Never detach a running 2048 iframe; moving an iframe in the DOM also reloads it.
 function keepRunning2048(frame){
   if(frame.dataset.gameId!=='2048')return false;
@@ -151,7 +228,8 @@ function createGameFrame(game,hidden=false){
 }
 function route(){
   const game=games.find(g=>g.id===location.hash.slice(1));
-  if(game?.id===current?.id)return;
+  if(game && game.id===current?.id)return;
+  const wasPlaying=!!current;
   cancelEntrance();
   if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});
   const stage=$('stage');
@@ -165,14 +243,27 @@ function route(){
   $('lobby').hidden=!!game;
   $('player').hidden=!game;
   document.title=game?game.name+' / MINI GAMES':'MINI GAMES / Arcade';
-  if(!game){returnFocus?.focus();refreshCounts();return;}
+  if(!game){
+    const key=location.hash.startsWith('#folder/')?location.hash.slice(8):null;
+    showFolder(key,wasPlaying);
+    if(wasPlaying)refreshCounts();
+    return;
+  }
+  window.setGameReport?.(game.name);
   if(!frame)frame=createGameFrame(game);
   frame.hidden=false;
   $('gameTitle').textContent=game.name;
   recordGameOpen(game.id);
   launchEntrance(game,stage);
 }
-$('back').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);route()};$('reload').onclick=()=>{if(confirm('ゲームを再起動しますか？未保存の進行は失われます。')){cancelEntrance();const frame=Array.from($('stage').querySelectorAll('iframe')).find(f=>!f.hidden&&f.dataset.gameId===current?.id);if(frame)frame.src=frame.src}};$('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('player').requestFullscreen)await $('player').requestFullscreen();else $('fullscreen').textContent='このブラウザでは非対応'}catch{$('fullscreen').textContent='全画面にできません'}};addEventListener('hashchange',route);
+$('back').onclick=()=>{
+  const key=history.state?.folder;
+  // Some games have their own frame navigation. Close them in a single tap.
+  const target=folders.has(key)?'#folder/'+key:'';
+  history.replaceState(null,'',location.pathname+location.search+target);
+  route();
+};
+$('reload').onclick=()=>{if(confirm('ゲームを再起動しますか？未保存の進行は失われます。')){cancelEntrance();const frame=Array.from($('stage').querySelectorAll('iframe')).find(f=>!f.hidden&&f.dataset.gameId===current?.id);if(frame)frame.src=frame.src}};$('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('player').requestFullscreen)await $('player').requestFullscreen();else $('fullscreen').textContent='このブラウザでは非対応'}catch{$('fullscreen').textContent='全画面にできません'}};addEventListener('hashchange',route);
 // Only route outer-frame arrow keys while Tetris is the active game.
 addEventListener('keydown',e=>{
   if(current?.id!=='tetris'||e.defaultPrevented)return;

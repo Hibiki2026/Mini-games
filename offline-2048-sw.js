@@ -2,9 +2,10 @@
 // Cache only public static files. Saved games remain in browser storage.
 const ROOT=self.registration.scope;
 const PREFIX='mini-games-2048:'+ROOT+':';
-const CACHE=PREFIX+'offline-v14';
-const required=['index.html','app.js?v=intro-every-open1','style.css?v=genres2','games/2048/index.html','games/game-sidebar.css?v=2','games/rankings.js?v=3','games/ranking-config.js?v=1','manifest.webmanifest'];
+const CACHE=PREFIX+'offline-v15';
+const required=['index.html','app.js?v=folders1','style.css?v=folders1','game-report.js?v=1','games/2048/index.html','games/game-sidebar.css?v=2','games/rankings.js?v=3','games/ranking-config.js?v=1','manifest.webmanifest'];
 const optional=[
+  ...['badminton','block-blast','rope-rush','chess','2048','smart-ball','pin-bowling'].map(id=>'assets/arcade-covers/'+id+'.webp'),
   'arcade-intro.js?v=6','assets/entrance-art/2048.webp?v=1',
   'games/scrap-works/index.html','games/scrap-works/legacy.html','games/scrap-works/world-core.js?v=8','games/scrap-works/world.js?v=8','games/scrap-works/world.css?v=8','games/scrap-works/style.css?v=3','games/scrap-works/game.js?v=8','assets/thumbnails/scrap-works.svg',
   'assets/icons/favicon.svg','assets/icons/icon-32.png','assets/icons/icon-180.png','assets/icons/icon-192.png','assets/icons/icon-512.png',
