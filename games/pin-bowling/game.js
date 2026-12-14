@@ -10,16 +10,37 @@ function mark(a,j,i){if(j>=a.length)return '';let n=a[j];if(j&&n+a[j-1]===10&&a[
 // Ball and pins exchange momentum. A falling pin extends its physical contact volume as it tips.
 function newPhysics(ids=all,positions){return {pins:ids.map(id=>{const p=positions?.find(q=>q.id===id)||rack[id-1];return {id,x:p.x,z:p.z,vx:0,vz:0,angle:0,av:0,dx:0,dz:1,fallen:false,spin:0,hit:false}}),ball:{x:0,z:.65,y:BR,vx:0,vz:0,curve:0,gutter:false,active:false,roll:0},time:0,quiet:0,contacts:0,chains:0,done:false}}
 function launch(s,x,v,angle,curve){Object.assign(s.ball,{x,z:.65,y:BR,vx:v*Math.sin(angle),vz:v*Math.cos(angle),curve,gutter:false,active:true,roll:0});s.time=0;s.quiet=0;s.done=false;}
-function tip(p,nx,nz,j){if(!p.fallen&&j>.20){const d=magnitude(nx,nz)||1;p.dx=nx/d;p.dz=nz/d;p.av+=Math.min(11,j*1.8);p.hit=true}if(p.fallen)p.spin+=j*.06;}
-function centers(p){const a=Math.sin(p.angle),reach=.50*a;return [{x:p.x,z:p.z,r:PR},{x:p.x+p.dx*reach,z:p.z+p.dz*reach,r:PR*.82}]}
-function contact(a,b,ca,cb,ma,mb,s,isBall){let x=cb.x-ca.x,z=cb.z-ca.z,d=magnitude(x,z),r=ca.r+cb.r;if(d>=r||d<1e-7)return;let nx=x/d,nz=z/d,over=r-d,ia=1/ma,ib=1/mb;let sep=(over-.0005)*.58/(ia+ib);if(sep>0){a.x-=nx*sep*ia;a.z-=nz*sep*ia;b.x+=nx*sep*ib;b.z+=nz*sep*ib}const speed=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz;if(speed<=.025)return;const j=(1+(isBall?.27:.52))*speed/(ia+ib);a.vx-=j*ia*nx;a.vz-=j*ia*nz;b.vx+=j*ib*nx;b.vz+=j*ib*nz;tip(b,nx,nz,j);if(!isBall){tip(a,-nx,-nz,j);if(j>.20)s.chains++}if(j>.20)s.contacts++;}
+function tip(p,nx,nz,j){if(!p.fallen&&j>.20){const d=magnitude(nx,nz)||1;p.dx=nx/d;p.dz=nz/d;p.av+=Math.min(11,j*1.8);p.hit=true}}
+function centers(p){const a=Math.sin(p.angle),reach=.50*a;return [{x:p.x,z:p.z,r:PR},{x:p.x+p.dx*reach*.5,z:p.z+p.dz*reach*.5,r:PR*.7},{x:p.x+p.dx*reach,z:p.z+p.dz*reach,r:PR*.58}]}
+function contact(a,b,ca,cb,ma,mb,s,isBall){
+ let x=cb.x-ca.x,z=cb.z-ca.z,d=magnitude(x,z),r=ca.r+cb.r;if(d>=r||d<1e-7)return;
+ const nx=x/d,nz=z/d,ia=1/ma,ib=1/mb,over=r-d;
+ const sep=Math.max(0,over-.0005)*.58/(ia+ib);
+ a.x-=nx*sep*ia;a.z-=nz*sep*ia;b.x+=nx*sep*ib;b.z+=nz*sep*ib;
+ // A fallen pin's contact velocity includes rotation around its projected centre of mass.
+ const ax=ca.x+nx*ca.r-a.x-(isBall?0:a.dx*.25*Math.sin(a.angle)),az=ca.z+nz*ca.r-a.z-(isBall?0:a.dz*.25*Math.sin(a.angle));
+ const bx=cb.x-nx*cb.r-b.x-b.dx*.25*Math.sin(b.angle),bz=cb.z-nz*cb.r-b.z-b.dz*.25*Math.sin(b.angle);
+ const wa=isBall?0:a.spin,wb=b.spin;
+ const speed=(a.vx-wa*az-b.vx+wb*bz)*nx+(a.vz+wa*ax-b.vz-wb*bx)*nz;
+ if(speed<=.025)return;
+ const ra=ax*nz-az*nx,rb=bx*nz-bz*nx;
+ const invA=!isBall&&a.fallen?1/(ma*.045):0,invB=b.fallen?1/(mb*.045):0;
+ const j=(1+(isBall?.27:.52))*speed/(ia+ib+ra*ra*invA+rb*rb*invB);
+ a.vx-=j*ia*nx;a.vz-=j*ia*nz;b.vx+=j*ib*nx;b.vz+=j*ib*nz;
+ if(invA)a.spin=clamp(a.spin-j*ra*invA,-18,18);if(invB)b.spin=clamp(b.spin+j*rb*invB,-18,18);
+ tip(b,nx,nz,j);if(!isBall){tip(a,-nx,-nz,j);if(j>.20)s.chains++;}if(j>.20)s.contacts++;
+}
 function step(s,dt=DT){if(s.done)return;const b=s.ball;s.time+=dt;if(b.active){if(!b.gutter){const speed=magnitude(b.vx,b.vz);if(speed>0){const dry=clamp((b.z-9.5)/7,0,1);b.vx+=b.curve*dry*clamp(speed*speed/81,.25,1.8)*dt;b.vx*=Math.exp(-.025*dt);b.vz=Math.max(0,b.vz-(.095+dry*.19)*dt)}b.x+=b.vx*dt;b.z+=b.vz*dt;if(Math.abs(b.x)>HALF){b.gutter=true;b.x=Math.sign(b.x)*(HALF+.21);b.vx=0;}}else{b.z+=b.vz*dt;b.vz=Math.max(0,b.vz-.4*dt);b.y=Math.max(BR-.22,b.y-1.7*dt)}b.roll+=magnitude(b.vx,b.vz)*dt/BR;if(b.z>21.7||magnitude(b.vx,b.vz)<.12){b.active=false;b.vx=b.vz=0;}}
-for(const p of s.pins){if(p.hit||p.fallen){p.x+=p.vx*dt;p.z+=p.vz*dt;const drag=p.fallen?1.15:1.25;p.vx*=Math.exp(-drag*dt);p.vz*=Math.exp(-drag*dt);if(magnitude(p.vx,p.vz)<.055)p.vx=p.vz=0;if(p.angle<Math.PI/2){p.av+=(Math.sin(p.angle)*14-(p.angle<.10?1.2:0))*dt;p.av*=Math.exp(-1.25*dt);p.angle=clamp(p.angle+p.av*dt,0,Math.PI/2);if(p.angle>=.45)p.fallen=true;if(p.angle===0&&p.av<0){p.av=0;p.hit=false;}if(p.angle>=Math.PI/2){p.av=0;p.fallen=true}}if(Math.abs(p.x)>HALF+.07||p.z>21.2||p.z<LENGTH-2){p.fallen=true;p.angle=Math.PI/2;p.av=0}if(p.fallen&&p.z>LENGTH-.45){if(Math.abs(p.x)>1.42){p.x=Math.sign(p.x)*1.42;p.vx=-p.vx*.78}if(p.z>21.05){p.z=21.05;p.vz=-p.vz*.65}}p.spin*=Math.exp(-2*dt);}}
+for(const p of s.pins){if(p.hit||p.fallen){p.x+=p.vx*dt;p.z+=p.vz*dt;const drag=p.fallen?1.15:1.25;p.vx*=Math.exp(-drag*dt);p.vz*=Math.exp(-drag*dt);if(magnitude(p.vx,p.vz)<.055)p.vx=p.vz=0;if(p.angle<Math.PI/2){p.av+=(Math.sin(p.angle)*14-(p.angle<.10?1.2:0))*dt;p.av*=Math.exp(-1.25*dt);p.angle=clamp(p.angle+p.av*dt,0,Math.PI/2);if(p.angle>=.45)p.fallen=true;if(p.angle===0&&p.av<0){p.av=0;p.hit=false;}if(p.angle>=Math.PI/2){p.av=0;p.fallen=true}}if(Math.abs(p.x)>HALF+.07||p.z>21.2||p.z<LENGTH-2){p.fallen=true;p.angle=Math.PI/2;p.av=0}if(p.fallen&&p.z>LENGTH-.45){if(Math.abs(p.x)>1.42){p.x=Math.sign(p.x)*1.42;p.vx=-p.vx*.78}if(p.z>21.05){p.z=21.05;p.vz=-p.vz*.65}}if(p.fallen&&Math.abs(p.spin)>.001){
+ const angle=p.spin*dt,c=Math.cos(angle),sn=Math.sin(angle),x=p.dx,z=p.dz,reach=.25*Math.sin(p.angle);
+ const cx=p.x+x*reach,cz=p.z+z*reach;
+ p.dx=x*c-z*sn;p.dz=x*sn+z*c;p.x=cx-p.dx*reach;p.z=cz-p.dz*reach;
+ }p.spin*=Math.exp(-2*dt);}}
 // Repeat collision resolution for each fixed step; the gutter ball is isolated from all pins.
 for(let iter=0;iter<2;iter++){if(b.active&&!b.gutter){for(const p of s.pins)for(const c of centers(p))contact(b,p,{x:b.x,z:b.z,r:BR},c,6.5,1.55,s,true)}for(let i=0;i<s.pins.length;i++)for(let j=i+1;j<s.pins.length;j++){const a=s.pins[i],p=s.pins[j];if(magnitude(a.x-p.x,a.z-p.z)>.95)continue;for(const ca of centers(a))for(const cb of centers(p))contact(a,p,ca,cb,1.55,1.55,s,false)}}
-const moving=b.active||s.pins.some(p=>magnitude(p.vx,p.vz)>.075||Math.abs(p.av)>.06&&p.angle<Math.PI/2);s.quiet=moving?0:s.quiet+dt;if(s.quiet>.55){s.done=true;for(const p of s.pins){p.vx=p.vz=p.av=0;}}}
+const moving=b.active||s.pins.some(p=>magnitude(p.vx,p.vz)>.075||(Math.abs(p.av)>.06&&p.angle<Math.PI/2)||Math.abs(p.spin)>.06);s.quiet=moving?0:s.quiet+dt;if(s.quiet>.55){s.done=true;for(const p of s.pins){p.vx=p.vz=p.av=p.spin=0;}}}
 function shotFrom(points,w,h){if(points.length<2)return null;const a=points[0],b=points[points.length-1],dy=a.y-b.y;if(dy<Math.max(22,h*.055))return null;function at(f){let y=a.y-dy*f;for(let i=1;i<points.length;i++){let q=points[i-1],r=points[i];if(q.y>=y&&r.y<=y){let t=(q.y-y)/Math.max(.001,q.y-r.y);return q.x+(r.x-q.x)*t}}return b.x}const early=(at(.25)-a.x)/(dy*.25),late=(b.x-at(.75))/(dy*.25),whole=(b.x-a.x)/dy;let curvature=clamp((late-early)*1.25,-1.45,1.45);if(Math.abs(late-early)<.09)curvature=0;return {v:clamp(dy/Math.max(45,b.t-a.t)*h/Math.max(280,h)*12,4.8,12.5),angle:clamp((curvature?early:whole)*.23,-.19,.19),curve:curvature}}
-if(typeof module!=='undefined')module.exports={rack,all,patterns,newPhysics,launch,step,gameScore,nextRoll,mark,shotFrom,DT};
+if(typeof module!=='undefined')module.exports={rack,all,patterns,newPhysics,launch,step,gameScore,nextRoll,mark,shotFrom,DT,contact,centers};
 if(typeof document!=='undefined')(()=>{
 const $=id=>document.getElementById(id),canvas=$('lane'),view=$('view');
 // Perspective 3D renderer: meshes, directional lighting, and a real depth buffer. No network dependencies.
