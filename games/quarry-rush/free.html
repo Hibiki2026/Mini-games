@@ -1,8 +1,61 @@
 <!doctype html>
 <html lang="ja">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>メンテナンス中</title>
-<style>body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:#fff;color:#222;font:600 20px system-ui,sans-serif;text-align:center}p{margin:24px}</style>
-<p>現在メンテナンス中です。</p>
+<head>
+<meta charset="utf-8"><script src="../../quality-core.js?v=1"></script><script src="../../quality-ui.js?v=1" data-game="quarry-rush"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>フリー走行 | クォーリー・ラッシュ</title><script src="../../tutorial-mode.js?v=3" data-game="quarry-rush"></script><script defer src="../../game-report.js?v=lesson2" data-source="mini" data-name="クォーリー・ラッシュ"></script><script defer src="../../first-play.js?v=3" data-game="quarry-rush"></script>
+<link rel="stylesheet" href="world-ui.css">
+<style>
+#world{position:fixed;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#world canvas{display:block;width:100%;height:100%;touch-action:none}
+#statusHud,#worldActions,#touch,#credits{position:fixed;z-index:1}
+#statusHud{left:12px;top:12px;padding:9px 12px;border-radius:10px;background:#0d161ee8;pointer-events:none}
+#statusHud strong{font-size:28px;color:#ffca7b}
+#streetName{color:#cce2e5;font-size:12px}
+#driveLabel{color:#ffd28d;font-size:12px}
+#worldActions{right:12px;top:12px;display:flex;gap:5px;justify-content:flex-end;flex-wrap:wrap;max-width:55%}
+#worldActions :is(button,a){padding:6px 9px;min-height:36px;font-size:12px}
+#touch{display:none;bottom:max(27px,env(safe-area-inset-bottom));left:9px;right:9px;justify-content:space-between}
+#touch button{min-height:56px;padding:5px 14px;touch-action:none;user-select:none}
+#touch section{display:flex;gap:5px}
+html[data-practice] #touch{display:flex}
+html[data-practice] #spotHud{bottom:91px}
+#touch button.held{background:#ffbd61;color:#141e24}
+#credits{bottom:3px;right:7px;font-size:10px;background:#101822d9;padding:2px 4px}
+#credits a{color:#d6efed}
+#spotHud{position:fixed;z-index:1;left:12px;bottom:24px;background:#101822e8;border-left:3px solid #ffbd61;padding:7px 10px;color:#ffe4ae;pointer-events:none}
+@media(pointer:coarse),(max-width:780px){#spotHud{bottom:91px;font-size:12px}}
+#worldMessage{position:fixed;z-index:2;top:42%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;text-align:center;background:#101822ef;padding:10px 14px;border-radius:9px}
+.controls{font-size:12px;color:var(--muted)}
+@media(pointer:coarse),(max-width:780px){#touch{display:flex}.controls{display:none}}
+@media(max-width:400px){#statusHud{left:6px;top:6px;padding:6px 8px;font-size:12px}#worldActions{right:6px;top:6px}}
+</style>
+</head>
+<body>
+<main class="shell" id="settings">
+  <header class="pagehead"><h1>フリー走行</h1><a class="action" href="hub.html">メニュー</a></header>
+  <form class="panel" id="freeForm">
+    <label>都道府県<select id="prefecture"></select></label>
+    <p class="muted" id="landmark"></p>
+    <label>車種<select id="vehicle"></select></label>
+    <label>走行モード<select id="driveMode"><option value="normal">通常</option><option value="drift">ドリフト</option><option value="unlimited">速度リミッターなし</option></select></label>
+    <label>自分の車のへこみ<select id="carDamage"><option value="on">あり</option><option value="off">なし</option></select></label>
+    <p class="muted">建物とポールは衝突の影響を受ける。</p>
+    <div><button class="primary" id="start">出発する</button></div>
+    <p id="setupStatus" role="status"></p>
+  <label>交通量 <select id="trafficDensity"><option value="0">なし</option><option value=".5">少ない</option><option value="1" selected>普通</option><option value="2">多い</option></select></label></form>
+</main>
+<section id="world" hidden aria-label="フリー走行">
+  <div id="statusHud"><div id="locationText"></div><div id="streetName" hidden></div><div id="driveLabel"></div><strong id="velocity">0</strong> km/h <span id="timeText"></span>
+    <div id="loadText" class="controls">矢印 / WASD 運転 · Space サイド · C 視点 · R 出発地点</div></div>
+  <div id="worldActions"><label style="font-size:12px">交通量 <select id="trafficLive"><option value="0">なし</option><option value=".5">少ない</option><option value="1" selected>普通</option><option value="2">多い</option></select></label><button id="spotCamera" aria-pressed="false">名所を見る</button><button id="cameraButton">視点</button><button id="recover">出発地点</button><a class="action" href="hub.html">メニュー</a></div>
+  <div id="worldMessage" hidden></div>
+  <div id="spotHud" hidden></div>
+  <div id="touch"><section><button data-drive="left" aria-label="左">◀</button><button data-drive="right" aria-label="右">▶</button></section>
+    <section><button data-drive="handbrake" id="sideButton" hidden>サイド</button><button data-drive="brake">ブレーキ</button><button data-drive="gas">加速</button></section></div>
+  <div id="credits">地図 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> ·
+    <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a></div>
+</section>
+<script src="garage.js"></script><script type="module" src="free.js?v=free16"></script>
+</body>
 </html>
