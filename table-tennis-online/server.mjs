@@ -56,16 +56,24 @@ setInterval(()=>{for(const [ws,p] of clients){if(ws instanceof HttpPeer)continue
 
 // Authoritative two-player simulation; each player sees their own end of the table.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function resetPoint(g){const total=g.score[0]+g.score[1],s=(g.score.every(x=>x>=10)?total-20:Math.floor(total/2))%2,d=s===0?1:-1;g.ball={x:0,y:.43,z:1.23*d,vx:0,vy:0,vz:0};g.last=s;g.bounces=0;g.serve=true;g.ready=Date.now()+1300;g.message='サーブ';g.running=false;}
+function resetPoint(g){g.pointId=(g.pointId||0)+1;g.motionId=(g.motionId||0)+1;const total=g.score[0]+g.score[1],s=(g.score.every(x=>x>=10)?total-20:Math.floor(total/2))%2,d=s===0?1:-1;g.ball={x:0,y:.43,z:1.23*d,vx:0,vy:0,vz:0};g.last=s;g.bounces=0;g.serve=true;g.ready=Date.now()+1800;g.message='サーブ';g.running=false;}
 function game(){const g={score:[0,0],bats:[{x:0,z:1.52,y:.32},{x:0,z:1.52,y:.32}],input:[{x:0,z:1.52,y:.32,sx:0,sz:0},{x:0,z:1.52,y:.32,sx:0,sz:0}],done:false};resetPoint(g);return g;}
 function point(g,w,msg){g.score[w]++;if(g.score[w]>=11&&g.score[w]-g.score[1-w]>=2){g.done=true;g.message='試合終了';g.winner=w;return}resetPoint(g);g.message=msg;}
-function tick(g,dt){if(g.done)return;for(let i=0;i<2;i++){const b=g.bats[i],t=g.input[i];for(const k of ['x','y','z'])b[k]+=(t[k]-b[k])*Math.min(1,dt*65);}const b=g.ball;if(!g.running){if(Date.now()<g.ready)return;const d=g.last===0?1:-1;b.vz=-d*3.3;b.vy=-.355;g.running=true;g.message='';}
+function tick(g,dt){if(g.done)return;for(let i=0;i<2;i++){const b=g.bats[i],t=g.input[i];for(const k of ['x','y','z'])b[k]+=(t[k]-b[k])*Math.min(1,dt*65);}const b=g.ball;if(!g.running){if(Date.now()<g.ready)return;const d=g.last===0?1:-1;b.vz=-d*3.3;b.vy=-.355;g.running=true;g.motionId++;g.message='';}
 const ox=b.x,oy=b.y,oz=b.z;b.vy-=9.8*dt;b.vx+=(b.spin||0)*b.vz*.02*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;
 if(oz*b.z<0&&b.y<.19&&Math.abs(b.x)<.82){point(g,1-g.last,'ネット');return}
-if(oy>=.035&&b.y<.035&&Math.abs(b.x)<.782&&Math.abs(b.z)<1.39){const side=b.z>0?0:1,expected=g.serve&&g.bounces===0?g.last:1-g.last;if(g.bounces>=(g.serve?2:1)){point(g,g.last,'2バウンド');return}if(side!==expected){point(g,1-g.last,'アウト');return}g.bounces++;b.y=.035;b.vy=-b.vy*.88;}
-const receiver=1-g.last,dir=receiver===0?1:-1,bat=g.bats[receiver],inp=g.input[receiver];if(g.bounces>=(g.serve?2:1)&&b.vz*dir>0){const px=bat.x*dir,pz=bat.z*dir;const u=clamp((pz-oz)/(b.z-oz||1e-9),0,1),x=ox+(b.x-ox)*u,y=oy+(b.y-oy)*u,z=oz+(b.z-oz)*u;if(Math.hypot(x-px,y-bat.y)<.23&&Math.abs(z-pz)<.10){const speed=clamp(3.5+Math.max(0,-inp.sz)*1.1,3.5,10),dest=clamp(inp.sx*.13,-.67,.67)*dir,depth=.9;const netFraction=Math.abs(b.z)/(Math.abs(b.z)+depth),minTime=Math.sqrt(Math.max(0,(.22-b.y*(1-netFraction)-.035*netFraction)/(4.9*Math.max(.01,netFraction*(1-netFraction)))));const t=Math.max(.24,minTime,(Math.abs(b.z)+depth)/speed);b.vx=(dest-b.x)/t;b.vy=(.035-b.y+4.9*t*t)/t;b.vz=-dir*(Math.abs(b.z)+depth)/t;b.spin=clamp(inp.sx*5*dir,-40,40);b.z-=dir*.07;g.last=receiver;g.bounces=0;g.serve=false;return}}
+if(oy>=.035&&b.y<.035&&Math.abs(b.x)<.782&&Math.abs(b.z)<1.39){const side=b.z>0?0:1,expected=g.serve&&g.bounces===0?g.last:1-g.last;if(g.bounces>=(g.serve?2:1)){point(g,g.last,'2バウンド');return}if(side!==expected){point(g,1-g.last,'アウト');return}g.bounces++;g.motionId++;b.y=.035;b.vy=-b.vy*.88;}
+const receiver=1-g.last,dir=receiver===0?1:-1,bat=g.bats[receiver],inp=g.input[receiver];if(g.bounces>=(g.serve?2:1)&&b.vz*dir>0){const px=bat.x*dir,pz=bat.z*dir;const u=clamp((pz-oz)/(b.z-oz||1e-9),0,1),x=ox+(b.x-ox)*u,y=oy+(b.y-oy)*u,z=oz+(b.z-oz)*u;if(Math.hypot(x-px,y-bat.y)<.23&&Math.abs(z-pz)<.10){const speed=clamp(3.5+Math.max(0,-inp.sz)*1.1,3.5,10),dest=clamp(inp.sx*.13,-.67,.67)*dir,depth=.9;const netFraction=Math.abs(b.z)/(Math.abs(b.z)+depth),minTime=Math.sqrt(Math.max(0,(.22-b.y*(1-netFraction)-.035*netFraction)/(4.9*Math.max(.01,netFraction*(1-netFraction)))));const t=Math.max(.24,minTime,(Math.abs(b.z)+depth)/speed);b.vx=(dest-b.x)/t;b.vy=(.035-b.y+4.9*t*t)/t;b.vz=-dir*(Math.abs(b.z)+depth)/t;b.spin=clamp(inp.sx*5*dir,-40,40);b.z-=dir*.07;g.last=receiver;g.motionId++;g.bounces=0;g.serve=false;return}}
 if(b.y<-.22||Math.abs(b.z)>3.5||Math.abs(b.x)>3){point(g,g.bounces>=(g.serve?2:1)?g.last:1-g.last,'アウト');}}
-setInterval(()=>{for(const room of rooms.values()){const g=room.game;if(!g)continue;for(let i=0;i<4;i++)tick(g,1/120);for(const p of room.players)send(p.ws,{type:'state',ball:g.ball,bats:g.bats,score:g.score,done:g.done,winner:g.winner,message:g.message});}},1000/30).unref();
+// Advance simulation with measured elapsed time; send compact snapshots at 30 Hz.
+const round3=n=>Math.round(n*1000)/1000;
+const position=b=>({x:round3(b.x),y:round3(b.y),z:round3(b.z)});
+let previousTick=performance.now(),simAccumulator=0;
+setInterval(()=>{const now=performance.now();simAccumulator+=Math.min(.1,Math.max(0,(now-previousTick)/1000));previousTick=now;const steps=Math.min(12,Math.floor(simAccumulator*120));simAccumulator-=steps/120;
+ for(const room of rooms.values()){const g=room.game;if(!g)continue;for(let i=0;i<steps;i++)tick(g,1/120);const b=g.ball;
+ const state={type:'state',ball:{...position(b),vx:round3(b.vx),vy:round3(b.vy),vz:round3(b.vz),spin:round3(b.spin||0)},bats:g.bats.map(position),score:g.score,done:g.done,winner:g.winner,message:g.message,pointId:g.pointId,motionId:g.motionId,running:g.running,stamp:Date.now()};
+ for(const p of room.players)send(p.ws,state);
+ }},1000/30).unref();
 
 server.listen(Number(process.env.PORT)||10000,'0.0.0.0',async()=>{
  const base='http://127.0.0.1:'+server.address().port;
@@ -75,7 +83,7 @@ server.listen(Number(process.env.PORT)||10000,'0.0.0.0',async()=>{
  const host=await post('/api/exchange',{token:a,messages:[{type:'hello',visitor:'test_browser_a'},{type:'queue'}]});if(!host.events.some(m=>m.type==='queued'))throw Error('queue');
  const guest=await post('/api/exchange',{token:b,messages:[{type:'hello',visitor:'test_browser_b'},{type:'queue'}]});
  const host2=await post('/api/exchange',{token:a,messages:[]});if(!guest.events.some(m=>m.type==='matched')||!host2.events.some(m=>m.type==='matched'))throw Error('match');if(!guest.events.some(m=>m.type==='presence'&&m.online>=2))throw Error('presence count');
- await new Promise(r=>setTimeout(r,150));const snap=await post('/api/exchange',{token:b,messages:[{type:'input',input:{x:.2,z:1.5,y:.32}}]});if(!snap.events.some(m=>m.type==='state'&&m.score?.length===2))throw Error('state');
- console.log('ONLINE_SELF_TEST PASS: health, two HTTPS-compatible HTTP clients, code-free matchmaking, live presence count, game state');
+ await new Promise(r=>setTimeout(r,150));const snap=await post('/api/exchange',{token:b,messages:[{type:'input',input:{x:.2,z:1.5,y:.32}}]});if(!snap.events.some(m=>m.type==='state'&&m.score?.length===2&&Number.isFinite(m.ball.vz)&&Number.isFinite(m.stamp)&&Number.isInteger(m.pointId)))throw Error('state');
+ console.log('ONLINE_SELF_TEST PASS: health, two HTTPS-compatible HTTP clients, code-free matchmaking, live presence count, timestamped compact game state');
  }catch(e){console.error('ONLINE_SELF_TEST FAIL:',e.message);}finally{for(const token of [a,b])if(token)await post('/api/close',{token}).catch(()=>{});}
 });
