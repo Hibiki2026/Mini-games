@@ -6,6 +6,7 @@ const canvas=$('court');
 let arena;
 try {arena=makeArena(canvas);} catch(e) {$('menu').hidden=true;$('error').hidden=false;throw e;}
 let screen='menu', mode='match', rally, results=[], drill=0, round=0, bag=[], guided=0, carry=0;
+const form=GameForm.create();let matchTime=0;
 let pointer=null, shownResult=false, soundOn=true, audio=null;
 const soundPath='<path d="M3 9h4l5-4v14l-5-4H3z"/>';
 function soundIcon(){
@@ -65,7 +66,7 @@ function marks(el,count){
 }
 function hud(){
   if(mode==='tutorial'){$('hud').hidden=true;return;}
-  $('modeName').textContent=mode==='match'?'10本勝負':'練習';
+  $('modeName').textContent=(mode==='match'?'10本勝負':'練習')+(mode==='match'?(form.hot(0,matchTime)?' · 🔥あなた':form.hot(1,matchTime)?' · 🔥相手':''):'');
   $('ballNo').textContent=String(round).padStart(2,'0');
   $('total').textContent=mode==='match'?'/ 10 本目':'本目';
   $('points').textContent=results.filter(r=>r.won).length;
@@ -83,11 +84,12 @@ function next(){
   const preset=mode==='match'?bag.shift():drill;
   const varied=mode==='match'&&round>1;
   rally=newRally(preset,varied?-1.63+(Math.random()-.5)*1.0:-1.63,varied?(Math.random()-.5)*.18:0);
+  rally.hot=mode==='match'?[form.hot(0,matchTime),form.hot(1,matchTime)]:[false,false];
   shownResult=false;$('feedback').hidden=true;hud();cue();
 }
 function start(which){
   hidePoint();$('training').hidden=true;
-  unlock();mode=which;round=0;results=[];bag=[];drill=0;screen='play';$('menu').hidden=true;
+  unlock();form.reset();matchTime=0;mode=which;round=0;results=[];bag=[];drill=0;screen='play';$('menu').hidden=true;
   $('dialog').hidden=true;$('hud').hidden=false;$('pause').hidden=false;next();
 }
 function menu(){
@@ -120,13 +122,17 @@ function cue(){
 }
 function record(){
   shownResult=true;const {won,reason}=rally.result;
+  if(mode==='match')form.point(won?0:1,matchTime);
   results.push({won,reason});guided++;hud();
   $('feedback').hidden=false;$('cue').hidden=true;$('feedback').classList.toggle('win',won);
   $('verdict').textContent=won?'得点 ＋1':'失点';$('reason').textContent=reason;showPoint(rally.result);
 }
 function tick(){
   if(mode==='tutorial'){trainingTick();return;}
+  matchTime+=STEP;
+  rally.hot=mode==='match'?[form.hot(0,matchTime),form.hot(1,matchTime)]:[false,false];
   step(rally);
+  if(rally.event==='hit'&&rally.last==='hitter'&&rally.shot==='スマッシュ'&&mode==='match')form.skill(0,matchTime);
   if(rally.event){sound(rally.event);rally.event=null;}
   if(rally.result&&!shownResult)record();
   if(rally.result && rally.t-rally.result.at>1.65 && (rally.jumpAt===null||rally.t-rally.jumpAt>.94)){
@@ -254,7 +260,10 @@ function trainingRetry(hint){
 function trainingTick(){
   const l=lessons[lesson];
   if(['waitJump','waitSwing','success','retry'].includes(trainingPhase))return;
+  matchTime+=STEP;
+  rally.hot=mode==='match'?[form.hot(0,matchTime),form.hot(1,matchTime)]:[false,false];
   step(rally);
+  if(rally.event==='hit'&&rally.last==='hitter'&&rally.shot==='スマッシュ'&&mode==='match')form.skill(0,matchTime);
   if(rally.event){sound(rally.event);if(rally.teachEdge&&rally.event==='block'&&rally.deflect==='edge')trainingUI('ブロックに当たった！','弾かれたボールがコートの外へ','',1);rally.event=null;}
   if(rally.result&&!shownResult){shownResult=true;showPoint(rally.result,true);}
   if(trainingPhase==='approach'){

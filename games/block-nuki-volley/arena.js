@@ -365,7 +365,8 @@ export function makeArena(canvas) {
     const tail=V(-r.vel.x,-r.vel.y,-r.vel.z).normalize();
     flame.forEach((m,i)=>{
       m.visible=burning;if(!burning)return;
-      const f=i/11,dist=.19+i*.093,rad=.105*(1-f*.88);
+      const hot=r.hot?.[r.phase==='counter'?1:0];
+      const f=i/11,dist=.19+i*(hot?.105:.075),rad=(hot?.12:.09)*(1-f*.88);
       m.position.copy(ball.position).addScaledVector(tail,dist);
       m.position.x+=Math.sin(r.t*51+i*2)*rad*.38*f;
       m.position.y+=Math.cos(r.t*43+i*2)*rad*.38*f;

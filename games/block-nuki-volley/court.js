@@ -79,7 +79,7 @@ export function swing(r, across, speed, length) {
   const dx = clamp(across,-1.4,1.4);
   const endX = clamp(b.x + (strong ? .42 : .30) + dx*(strong?5.9:4.1),-5.65,5.65);
   const depth = strong ? mix(2.7,6.35+power*.95,quality) : mix(1.18,1.95,quality)+Math.min(.72,length*.006);
-  const time = strong ? mix(.76,.58-power*.10,quality) : mix(.69,1.02,quality);
+  const time = (strong ? mix(.76,.58-power*.10,quality) : mix(.69,1.02,quality))/(strong&&r.hot?.[0]?1.12:1);
   r.vel = point((endX-b.x)/time,(RADIUS-b.y)/time+G*time/2,(-depth-b.z)/time);
   r.last='hitter'; r.phase='flight'; r.event='hit'; r.impact={...b};
   return true;
@@ -194,13 +194,14 @@ function counterStep(r) {
   const stage=t<.58?'pass':t<1.19?'set':'spike';
   const a=stage==='pass'?c.from:stage==='set'?c.set:c.hit;
   const b=stage==='pass'?c.set:stage==='set'?c.hit:c.land;
-  const duration=stage==='pass'?.58:stage==='set'?.61:.39;
+  const spikeDuration=r.hot?.[1]?.39/1.12:.39;
+  const duration=stage==='pass'?.58:stage==='set'?.61:spikeDuration;
   const elapsed=t-(stage==='pass'?0:stage==='set'?.58:1.19);
   const u=clamp(elapsed/duration,0,1),height=stage==='pass'?1.05:stage==='set'?.85:.16;
   r.vel=point((b.x-a.x)/duration,(b.y-a.y+4*height*(1-2*u))/duration,(b.z-a.z)/duration);
   r.ball=point(mix(a.x,b.x,u),mix(a.y,b.y,u)+height*4*u*(1-u),mix(a.z,b.z,u));
   if(stage!==c.stage){c.stage=stage;r.event=stage==='set'?'dig':'hit';}
-  if(t>=1.58){
+  if(t>=1.19+spikeDuration){
     r.ball={...c.land};r.ball.y=RADIUS+.001;r.landing={...r.ball};r.bounceAt=r.t;
     r.vel=point(r.vel.x*.22,3.1,r.vel.z*.22);r.phase='done';r.event='floor';
     finish(r,false,'レシーブ → 反撃スマッシュ');
