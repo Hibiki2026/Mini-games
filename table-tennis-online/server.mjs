@@ -2,6 +2,8 @@ import http from 'node:http';
 import {EventEmitter} from 'node:events';
 import {randomUUID,randomInt} from 'node:crypto';
 import {WebSocketServer,WebSocket} from 'ws';
+import * as T from 'three';
+import * as P from '../games/table-tennis/physics.mjs';
 const origins=new Set(['https://mini-games-jhpr.onrender.com','https://hibiki2026.github.io','https://hibiki-table-tennis-online.onrender.com','null']);
 const clients=new Map();
 const rooms=new Map(),codes=new Map(),httpSessions=new Map();
@@ -51,83 +53,42 @@ else if(m.type==='create_code'){if(p.room)return;leave(p);let code;do{code=Strin
 else if(m.type==='join_code'){if(p.room)return;const code=String(m.code||'');const host=codes.get(code);if(!host||host===p||host.room||host.ws.readyState!==WebSocket.OPEN){send(ws,{type:'room_error',message:'部屋が見つかりません。コードを確認してください。'});return;}leave(p);pair(host,p);status();}
 else if(m.type==='queue'){if(p.room)return;if(p.code)leave(p);p.waiting=true;const other=[...clients.values()].find(q=>q!==p&&q.waiting&&!q.room&&q.ws.readyState===WebSocket.OPEN);if(other)pair(other,p);else send(ws,{type:'queued'});status();}
 else if(m.type==='leave'){leave(p);status();}
-else if(m.type==='input'&&p.room){const room=rooms.get(p.room);if(!room)return;const v=m.input;if(!v||![v.x,v.z].every(Number.isFinite))return;const i=room.players.indexOf(p);if(i<0)return;room.game.input[i]={x:clamp(v.x,-2.35,2.35),z:clamp(v.z,.25,2.45),y:clamp(Number.isFinite(v.y)?v.y:.32,.16,.72),sx:clamp(Number.isFinite(v.sx)?v.sx:0,-10,10),sy:clamp(Number.isFinite(v.sy)?v.sy:0,-4,4),sz:clamp(Number.isFinite(v.sz)?v.sz:0,-10,10)};const input=room.game.input[i],old=room.game.stroke[i],power=Math.hypot(input.sx,input.sz);if(power>.10){room.game.stroke[i]={sx:input.sx,sy:input.sy,sz:input.sz,at:now,power};}else if(old&&now-old.at>160)room.game.stroke[i]=null;}
+else if(m.type==='input'&&p.room){const room=rooms.get(p.room),v=m.input;if(!room||!v||![v.x,v.z].every(Number.isFinite))return;const i=room.players.indexOf(p);if(i<0)return;const g=room.game;if(Number.isInteger(v.pointId)&&v.pointId!==g.pointId)return;const t=g.input[i];
+ t.target.set(clamp(v.x,-2.35,2.35),clamp(Number.isFinite(v.y)?v.y:.32,.16,.72),clamp(v.z,.13,2.45));t.swing.set(clamp(Number.isFinite(v.sx)?v.sx:0,-100,100),clamp(Number.isFinite(v.sy)?v.sy:0,-4,4),clamp(Number.isFinite(v.sz)?v.sz:0,-100,100));t.at=now;t.held=v.held===true;t.serveSwing=v.serveSwing===true;
+}
 });}
 setInterval(()=>{for(const ws of httpSessions.values()){if(Date.now()-ws.lastSeen>35000)ws.close();else if(ws.stream&&!ws.stream.destroyed)ws.stream.write(': keepalive\n\n');}},5000).unref();
 setInterval(()=>{for(const [ws,p] of clients){if(ws instanceof HttpPeer)continue;if(!p.alive){ws.terminate();continue;}p.alive=false;ws.ping();}},25000).unref();
 
-// Authoritative two-player simulation; each player sees their own end of the table.
+// Shared human-player physics; each player uses the exact normal game's local coordinates.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function solveReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance=false){
- const dt=1/(240*Math.max(1,Math.min(8,Math.ceil(wantedSpeed/6)))),decay=Math.exp(-dt*.12);
- function advance(q,u,n,gravity,record=false){
-  let A=sx,B=sy,net=NaN,peak=q[1];
-  for(let i=0;i<n;i++){
-   const ux=u[0],uy=u[1],uz=u[2],oldZ=q[2],oldY=q[1];
-   u[0]+=B*uz*.022*dt;u[1]+=(-A*uz*.022-gravity)*dt;u[2]+=(A*uy-B*ux)*.022*dt;
-   q[0]+=u[0]*dt;q[1]+=u[1]*dt;q[2]+=u[2]*dt;
-   A*=decay;B*=decay;
-   if(record){peak=Math.max(peak,q[1]);if(oldZ*q[2]<=0&&oldZ!==q[2])net=oldY+(q[1]-oldY)*oldZ/(oldZ-q[2]);if(i<n-1&&q[1]<.035)return null;}
-  }return {q,u,net,peak};
- }
- function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
- function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}
- let best=null;
- const factor=1/(240*dt),ideal=(Math.abs(z)+depth)/(Math.max(.65,wantedSpeed)*dt);const candidates=new Set();for(let n=18;n<=264;n+=3)candidates.add(Math.round(n*factor));if(wantedSpeed>10){for(let k=-12;k<=40;k++)candidates.add(Math.max(1,Math.round(ideal+k*Math.max(1,ideal*.025))));for(let n=6;n<18;n++)candidates.add(Math.round(n*factor))}const response=new Map();{let prev=0;const g=[x,y,z],gu=[0,0,0],cols=[[0,0,0],[0,0,0],[0,0,0]],us=[[1,0,0],[0,1,0],[0,0,1]];let A=sx,B=sy;for(const n of [...candidates].sort((a,b)=>a-b)){for(;prev<n;prev++){for(let j=-1;j<3;j++){const q=j<0?g:cols[j],u=j<0?gu:us[j],ux=u[0],uy=u[1],uz=u[2];u[0]+=B*uz*.022*dt;u[1]+=(-A*uz*.022-(j<0?9.8:0))*dt;u[2]+=(A*uy-B*ux)*.022*dt;q[0]+=u[0]*dt;q[1]+=u[1]*dt;q[2]+=u[2]*dt;}A*=decay;B*=decay;}response.set(n,{g:g.slice(),cols:cols.map(q=>q.slice())});}}for(const n of candidates){
-  const {g,cols}=response.get(n);
-  const rhs=[destX-g[0],.035-g[1],dir*depth-g[2]],det=dot(cols[0],cross(cols[1],cols[2]));if(Math.abs(det)<1e-8)continue;
-  const u=[dot(rhs,cross(cols[1],cols[2]))/det,dot(cols[0],cross(rhs,cols[2]))/det,dot(cols[0],cross(cols[1],rhs))/det];
-  if(u[2]*dir<.65||Math.abs(u[0])>Math.max(5,wantedSpeed*.8)||u[1]>4.8)continue;
-  const trial=advance([x,y,z],u.slice(),n,9.8,true);if(!trial||!Number.isFinite(trial.net)||trial.net<.245||trial.u[1]>=0)continue;
-  const apex=.035+Math.pow(trial.u[1]*.75,2)/19.6;
-  if(chance&&(apex<.43||apex>.66))continue;const cost=Math.abs(Math.abs(u[2])-wantedSpeed)*.65+Math.abs(trial.net-.31)*2+(chance?Math.abs(apex-.53)*12:Math.max(0,apex-.48)*5+Math.max(0,trial.peak-.65)*4);
-  if(!best||cost<best.cost)best={u,cost,net:trial.net,apex,landing:trial.q,verticalAcceleration:-sx*u[2]*.022-9.8};
- }return best;
+const faceGeo=new T.CylinderGeometry(.18,.18,.022,48),handleGeo=new T.BoxGeometry(.048,.13,.028),dummyMat=new T.MeshBasicMaterial();
+function paddle(){const g=new T.Group(),face=new T.Mesh(faceGeo,dummyMat),handle=new T.Mesh(handleGeo,dummyMat);face.rotation.x=Math.PI/2;handle.position.y=-.235;g.add(face,handle);g.position.set(0,.32,1.52);return g;}
+function input(){return {target:new T.Vector3(0,.32,1.52),swing:new T.Vector3(),at:0,held:false,serveSwing:false};}
+function mirror(out,vec,i){const d=i===0?1:-1;return out.set(vec.x*d,vec.y,vec.z*d);}
+function resetPoint(g){g.pointId++;g.motionId++;const total=g.score[0]+g.score[1],s=(g.score.every(x=>x>=10)?total-20:Math.floor(total/2))%2,d=s===0?1:-1;g.p.set(0,.40,1.24*d);g.v.set(0,0,0);g.spin.set(0,0,0);g.last=s;g.bounces=0;g.serve=true;g.netTouched=false;g.netRecovery=g.netRoll=0;g.phase='toss';g.message='';g.shotLabel='';g.input[s]=input();g.bats[s].position.set(-.24,.40,1.29);g.bats[s].rotation.set(0,0,0);P.keepPaddleAboveTable(g.bats[s],g.bounds);g.input[s].target.copy(g.bats[s].position);g.input[1-s].serveSwing=false;g.input[1-s].held=false;}
+function game(){const g={score:[0,0],bats:[paddle(),paddle()],input:[input(),input()],p:new T.Vector3(),v:new T.Vector3(),spin:new T.Vector3(),bounds:new T.Box3(),oldPos:[new T.Vector3(),new T.Vector3()],oldRot:[new T.Quaternion(),new T.Quaternion()],localP:new T.Vector3(),localV:new T.Vector3(),localSpin:new T.Vector3(),localOld:new T.Vector3(),zero:new T.Vector3(),oldBall:new T.Vector3(),done:false,pointId:0,motionId:0,shotId:0,acc:0};resetPoint(g);return g;}
+function finish(g,w,msg,letPoint=false){if(g.phase==='pause'||g.phase==='done')return;g.message=msg;g.motionId++;if(!letPoint)g.score[w]++;if(g.score[w]>=11&&g.score[w]-g.score[1-w]>=2){g.done=true;g.phase='done';g.message='試合終了';g.winner=w;return;}g.phase='pause';g.delay=.85;}
+function stroke(g,i,velocity,serve){const lp=mirror(g.localP,g.p,i),lv=mirror(g.localV,g.v,i),ls=mirror(g.localSpin,g.spin,i);if(!serve)P.pushOffPaddle(T,lp,g.bats[i]);const rising=!serve&&lp.z<1.05&&lv.y>0&&lp.y<.27;const shot=P.playerStroke(lp,lv,ls,velocity,serve,false);mirror(g.p,lp,i);mirror(g.v,lv,i);mirror(g.spin,ls,i);g.last=i;g.bounces=0;g.serve=serve;g.netTouched=false;g.phase='flight';g.shotId++;g.motionId++;g.message='';g.shotLabel=serve?'サーブ':shot.smash?'スマッシュ':Math.abs(lv.z)>8?'高速ドライブ':shot.escape>.45?'外に逃げる横回転':rising?'ライジング':shot.dominantSide?(shot.dx>0?'右横回転':'左横回転'):shot.dy>.12?'上回転':shot.dy<-.12?'下回転':'フラット';g.input[i].serveSwing=false;}
+function tick(g,dt){
+ if(g.done)return;if(g.phase==='netfall'){if(P.netFall(g.p,g.v,dt,g))finish(g,1-g.last,'ネット');return}
+ for(let i=0;i<2;i++){const bat=g.bats[i],t=g.input[i],recent=Date.now()-t.at<150;g.oldPos[i].copy(bat.position);g.oldRot[i].copy(bat.quaternion);P.humanPaddleStep(T,bat,t.target,mirror(g.localP,g.p,i),mirror(g.localV,g.v,i),g.phase==='toss'&&i!==g.last?'flight':g.phase,g.last!==i,g.bounces,g.serve,recent?t.swing:g.zero,recent,dt,g.bounds);}
+ if(g.phase==='pause'){g.delay-=dt;if(g.delay<=0)resetPoint(g);return}
+ const serving=g.phase==='toss';const i=serving?g.last:1-g.last,t=g.input[i],recent=Date.now()-t.at<150,old=g.oldBall.copy(g.p);
+ if(!serving)P.advanceFlight(g.p,g.v,g.spin,dt);
+ const lp=mirror(g.localP,g.p,i),lv=mirror(g.localV,g.v,i),lo=mirror(g.localOld,old,i);
+ if((serving?recent&&t.held&&t.serveSwing:lv.z>0&&g.bounces>=(g.serve?2:1))&&P.contact(T,lo,lp,g.oldPos[i],g.bats[i].position,g.bats[i].quaternion,0,serving,g.oldRot[i])){stroke(g,i,recent?t.swing:g.zero,serving);return}
+ if(serving)return;
+ const impact=P.netImpact(old,g.p,g.v,g.spin);if(impact){g.netTouched=true;g.motionId++;if(impact==='fall'){g.phase='netfall';g.netRecovery=g.netRoll=0;return;}g.message=g.serve?'ネット接触':'ネットイン！';}
+ if(P.tableContact(old,g.p,g.v)){const side=g.p.z>0?0:1,expected=g.serve&&g.bounces===0?g.last:1-g.last;if(g.bounces>=(g.serve?2:1)){finish(g,g.last,'2バウンド');return}if(side!==expected){finish(g,1-g.last,g.netTouched?'ネット':'アウト');return}g.bounces++;g.motionId++;g.p.y=.035;P.bounceVelocity(g.v,g.spin);if(g.serve&&g.bounces===2&&g.netTouched){finish(g,0,'レット・やり直し',true);return}}
+ if(P.outOfBounds(g.p))finish(g,g.bounces>=(g.serve?2:1)?g.last:1-g.last,g.bounces>=(g.serve?2:1)?'返球ミス':'アウト');
 }
-
-function solveServe(x,y,z,sx,sy,side){
- const dir=side===0?-1:1,dt=1/240,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));let best=null;
- for(let speed=2.6;speed<=5.4;speed+=.12)for(let vy=-3.4;vy<=1.3;vy+=.12){
- let X=x,Y=y,Z=z,U=0,V=vy,W=dir*speed,A=sx,B=sy,n=0,first=0,netY=0,landing=0,apex=0;
- for(let i=0;i<440;i++){
- const oldY=Y,oldZ=Z;const fx=B*W*.022,fy=-A*W*.022,fz=(A*V-B*U)*.022;
- U+=fx*dt;V+=(fy-9.8)*dt;W+=fz*dt;X+=U*dt;Y+=V*dt;Z+=W*dt;A*=Math.exp(-dt*.12);B*=Math.exp(-dt*.12);
- if(oldZ*Z<=0&&oldZ!==Z){netY=oldY+(Y-oldY)*oldZ/(oldZ-Z);if(netY<.225)break}
- if(oldY>=.035&&Y<.035){if(Math.abs(X)>.68||Math.abs(Z)>1.30||Math.sign(Z)!==(n===0?-dir:dir))break;n++;if(n===1)first=Z;else landing=Z;Y=.035;V=-V*.75;W+=Math.sign(W)*clamp(A*Math.sign(W)*.022,-.65,.65);U+=B*Math.sign(W)*.012;if(n===2){apex=.035+V*V/19.6;const target=side===1?.70:.58;if(netY>.225&&apex>=.17&&apex<=.55){const cost=Math.abs(Math.abs(landing)-target)*2+Math.abs(Math.abs(first)-.62)*.6+Math.abs(apex-.29)*3+Math.abs(X)*.8+Math.abs(speed-3.5)*.12;if(!best||cost<best.cost)best={speed,vy,cost,landing,apex,netY}}break}}
- if(Y<-.3||Math.abs(Z)>2.3)break;
- }
- }return best;
-}
-
-const openingServe=solveServe(0,.43,1.23,0,0,0)||{speed:3.3,vy:-.355};
-function resetPoint(g){g.pointId=(g.pointId||0)+1;g.motionId=(g.motionId||0)+1;const total=g.score[0]+g.score[1],s=(g.score.every(x=>x>=10)?total-20:Math.floor(total/2))%2,d=s===0?1:-1;g.ball={x:0,y:.43,z:1.23*d,vx:0,vy:0,vz:0,sx:0,sy:0};g.shotLabel='';g.stroke=[null,null];g.last=s;g.bounces=0;g.serve=true;g.ready=Date.now()+1800;g.message='サーブ';g.running=false;}
-function game(){const g={score:[0,0],bats:[{x:0,z:1.52,y:.32},{x:0,z:1.52,y:.32}],input:[{x:0,z:1.52,y:.32,sx:0,sz:0},{x:0,z:1.52,y:.32,sx:0,sz:0}],done:false};resetPoint(g);return g;}
-function point(g,w,msg){g.score[w]++;if(g.score[w]>=11&&g.score[w]-g.score[1-w]>=2){g.done=true;g.message='試合終了';g.winner=w;return}resetPoint(g);g.message=msg;}
-function tick(g,dt){if(g.done)return;for(let i=0;i<2;i++){const b=g.bats[i],t=g.input[i];for(const k of ['x','y','z'])b[k]+=(t[k]-b[k])*Math.min(1,dt*65);}const b=g.ball;if(!g.running){if(Date.now()<g.ready)return;const d=g.last===0?1:-1;b.vz=-d*openingServe.speed;b.vy=openingServe.vy;g.running=true;g.motionId++;g.message='';}
-const ox=b.x,oy=b.y,oz=b.z;const vx=b.vx,vy=b.vy,vz=b.vz;b.vx+=b.sy*vz*.022*dt;b.vy+=(-b.sx*vz*.022-9.8)*dt;b.vz+=(b.sx*vy-b.sy*vx)*.022*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;const decay=Math.exp(-dt*.12);b.sx*=decay;b.sy*=decay;
-if(oz*b.z<0&&b.y<.19&&Math.abs(b.x)<.82){point(g,1-g.last,'ネット');return}
-if(oy>=.035&&b.y<.035&&Math.abs(b.x)<.782&&Math.abs(b.z)<1.39){const side=b.z>0?0:1,expected=g.serve&&g.bounces===0?g.last:1-g.last;if(g.bounces>=(g.serve?2:1)){point(g,g.last,'2バウンド');return}if(side!==expected){point(g,1-g.last,'アウト');return}g.bounces++;g.motionId++;b.y=.035;b.vy=-b.vy*.75;b.vz+=Math.sign(b.vz)*clamp(b.sx*Math.sign(b.vz)*.022,-.65,.65);b.vx+=b.sy*Math.sign(b.vz)*.012;}
-const receiver=1-g.last,dir=receiver===0?1:-1,bat=g.bats[receiver],inp=g.input[receiver];if(g.bounces>=(g.serve?2:1)&&b.vz*dir>0){const px=bat.x*dir,pz=bat.z*dir;const u=clamp((pz-oz)/(b.z-oz||1e-9),0,1),x=ox+(b.x-ox)*u,y=oy+(b.y-oy)*u,z=oz+(b.z-oz)*u;
- // Match the normal game: a reachable high/low ball adjusts the actual blade height.
- const aimY=clamp(y,.16,.70);if(Math.abs(x-px)<.32&&Math.abs(z-pz)<.30)bat.y+=(aimY-bat.y)*Math.min(1,dt*85);
- if(Math.hypot(x-px,y-bat.y)<.21&&Math.abs(z-pz)<.10){
- const stroke=g.stroke[receiver],s=stroke&&Date.now()-stroke.at<160?stroke:inp,dx=clamp(s.sx,-4,4),dy=clamp(s.sy||-s.sz*.85,-4,4),forward=Math.max(0,-s.sz),effort=clamp((forward+Math.abs(dx)*.12)/4,0,1),topspin=dy>.12&&forward>.15&&Math.abs(dx)<=forward*1.25,dominantSide=!topspin&&Math.abs(dx)>Math.abs(dy)*.85&&Math.abs(dx)>.08,top=dominantSide?dy*.18:dy,lateral=topspin?0:dominantSide?dx:dx*.45;
- const brush=!topspin?clamp((Math.abs(dx)-.12)/.95,0,1)*clamp(1-Math.abs(s.sz)*.7/(Math.abs(dx)+.25),0,1):0;
- const power=Math.max(.55,forward,Math.abs(dy)/.85,Math.abs(dx)),dest=clamp(dx/power*.85,-.61,.61)*dir;let speed=clamp(2.25+forward*2.25+Math.abs(dx)*.13,1.8,13),depth=.30+(.74*effort)*(1-brush);
- speed=speed*(1-brush)+2.8*brush;if(top<-.12){speed*=1-.28*clamp(-top/2,0,1);depth=Math.max(.32,depth-.18*clamp(-top/2,0,1));}
- let A=clamp(top*27,-45,45)*-dir,B=clamp(lateral*38,-70,70);if(forward>2.5&&topspin)A=-dir*Math.max(Math.abs(A),35+forward*7);
- b.z-=dir*.07;b.y=Math.max(.04,b.y);let solution=null;
- for(const scale of [1,.85,.6,.35,0]){solution=solveReturn(b.x,b.y,b.z,A*scale,B*scale,-dir,dest,depth,speed);if(solution){A*=scale;B*=scale;break}}
- if(solution){[b.vx,b.vy,b.vz]=solution.u;}else{const t=Math.max(.45,(Math.abs(b.z)+.8)/3);b.vx=(dest-b.x)/t;b.vy=(.035-b.y+4.9*t*t)/t;b.vz=-dir*(Math.abs(b.z)+.8)/t;A=B=0;}
- b.sx=A;b.sy=B;g.shotLabel=Math.abs(B)>Math.max(4,Math.abs(A))?(B>0?'右横回転':'左横回転'):A*-dir>4?'上回転':A*-dir< -4?'下回転':'フラット';g.last=receiver;g.motionId++;g.bounces=0;g.serve=false;g.stroke[receiver]=null;return}}
-if(b.y<-.22||Math.abs(b.z)>3.5||Math.abs(b.x)>3){point(g,g.bounces>=(g.serve?2:1)?g.last:1-g.last,'アウト');}}
-// Advance simulation with measured elapsed time; send compact snapshots at 30 Hz.
-const round3=n=>Math.round(n*1000)/1000;
-const position=b=>({x:round3(b.x),y:round3(b.y),z:round3(b.z)});
-let previousTick=performance.now(),simAccumulator=0;
-setInterval(()=>{const now=performance.now();simAccumulator+=Math.min(.1,Math.max(0,(now-previousTick)/1000));previousTick=now;const steps=Math.min(24,Math.floor(simAccumulator*240));simAccumulator-=steps/240;
- for(const room of rooms.values()){const g=room.game;if(!g)continue;for(let i=0;i<steps;i++)tick(g,1/240);const b=g.ball;
- const state={type:'state',ball:{...position(b),vx:round3(b.vx),vy:round3(b.vy),vz:round3(b.vz),sx:round3(b.sx||0),sy:round3(b.sy||0)},bats:g.bats.map(position),score:g.score,done:g.done,winner:g.winner,message:g.message,pointId:g.pointId,motionId:g.motionId,running:g.running,stamp:Date.now(),last:g.last,bounces:g.bounces,serve:g.serve,shot:g.shotLabel};
+const round3=n=>Math.round(n*1000)/1000,position=b=>({x:round3(b.x),y:round3(b.y),z:round3(b.z)});
+let previousTick=performance.now();
+setInterval(()=>{const now=performance.now(),elapsed=Math.min(.10,Math.max(0,(now-previousTick)/1000));previousTick=now;
+ for(const room of rooms.values()){const g=room.game;if(!g)continue;const factor=P.timeScale(g.phase,true,g.v.z);g.acc+=elapsed*factor;let steps=0;
+ while(g.acc>=1/240&&steps++<24){const n=P.substepCount(g.v);for(let k=0;k<n;k++)tick(g,1/(240*n));g.acc-=1/240;}
+ const state={type:'state',physics:P.PHYSICS_VERSION,ball:{...position(g.p),vx:round3(g.v.x),vy:round3(g.v.y),vz:round3(g.v.z),sx:round3(g.spin.x),sy:round3(g.spin.y)},bats:g.bats.map(b=>({...position(b.position),rx:round3(b.rotation.x),ry:round3(b.rotation.y),rz:round3(b.rotation.z)})),score:g.score,done:g.done,winner:g.winner,message:g.message,pointId:g.pointId,motionId:g.motionId,shotId:g.shotId,phase:g.phase,running:g.phase==='flight'||g.phase==='netfall',factor,stamp:Date.now(),last:g.last,bounces:g.bounces,serve:g.serve,shot:g.shotLabel,netRecovery:round3(g.netRecovery),netRoll:round3(g.netRoll)};
  for(const p of room.players)send(p.ws,state);
  }},1000/30).unref();
 
@@ -140,9 +101,11 @@ server.listen(Number(process.env.PORT)||10000,'0.0.0.0',async()=>{
  const guest=await post('/api/exchange',{token:b,messages:[{type:'hello',visitor:'test_browser_b'},{type:'queue'}]});
  const host2=await post('/api/exchange',{token:a,messages:[]});if(!guest.events.some(m=>m.type==='matched')||!host2.events.some(m=>m.type==='matched'))throw Error('match');if(!guest.events.some(m=>m.type==='presence'&&m.online>=2))throw Error('presence count');
  await new Promise(r=>setTimeout(r,150));const snap=await post('/api/exchange',{token:b,messages:[{type:'input',input:{x:.2,z:1.5,y:.32}}]});if(!snap.events.some(m=>m.type==='state'&&m.score?.length===2&&Number.isFinite(m.ball.vz)&&Number.isFinite(m.stamp)&&Number.isInteger(m.pointId)))throw Error('state');
- const shot=solveReturn(0,.28,1.5,-45,35,-1,.2,.85,7);if(!shot||shot.net<.245)throw Error('spin trajectory');const test=game();test.ball={x:0,y:.30,z:.5,vx:0,vy:0,vz:4,sx:25,sy:50};test.running=true;test.serve=false;test.last=1;test.bounces=0;tick(test,1/240);if(test.ball.vx<=0||test.ball.sx>=25)throw Error('Magnus spin');
  const stream=await fetch(base+'/api/stream?token='+encodeURIComponent(a));const reader=stream.body.getReader();const first=await reader.read();await reader.cancel();if(!stream.ok||!new TextDecoder().decode(first.value).includes('stream_ready'))throw Error('HTTPS stream');
- for(const [stroke,label] of [[{sx:0,sy:3,sz:-4},'上回転'],[{sx:0,sy:-3,sz:3},'下回転'],[{sx:3,sy:0,sz:0},'右横回転']]){const t=game();t.running=true;t.serve=false;t.last=1;t.bounces=1;t.ball={x:0,y:.32,z:1.515,vx:0,vy:0,vz:3,sx:0,sy:0};t.stroke[0]={...stroke,at:Date.now()};tick(t,1/240);if(t.last!==0||t.shotLabel!==label||Math.hypot(t.ball.sx,t.ball.sy)<4)throw Error('stroke '+label+' '+t.shotLabel);}
- console.log('ONLINE_SELF_TEST PASS: code-free matchmaking, presence, HTTPS stream, spin trajectory and Magnus physics');
+ const strokes=[[0,3,-4],[0,-3,3],[3,0,0],[-3,0,0],[0,0,0],[.4,4,-9]];
+ for(const xyz of strokes){const p=new T.Vector3(.12,.29,1.45),v=new T.Vector3(.05,-.3,4),spin=new T.Vector3(),velocity=new T.Vector3(...xyz);P.playerStroke(p,v,spin,velocity,false,false);
+ for(let i=0;i<2;i++){const g=game();mirror(g.p,new T.Vector3(.12,.29,1.45),i);mirror(g.v,new T.Vector3(.05,-.3,4),i);g.bats[i].position.set(.12,.29,1.5);g.bats[i].rotation.set(0,0,0);const cp=new T.Vector3(.12,.29,1.45),cv=new T.Vector3(.05,-.3,4),cs=new T.Vector3();P.pushOffPaddle(T,cp,g.bats[i]);P.playerStroke(cp,cv,cs,velocity,false,false);stroke(g,i,velocity,false);if(mirror(new T.Vector3(),g.v,i).distanceTo(cv)>1e-10||mirror(new T.Vector3(),g.spin,i).distanceTo(cs)>1e-10)throw Error('human stroke parity '+xyz);}}
+ const serve=game();if(serve.phase!=='toss')throw Error('manual serve');serve.bats[0].position.set(0,.40,1.24);serve.input[0].target.copy(serve.bats[0].position);serve.input[0].held=true;serve.input[0].serveSwing=true;serve.input[0].at=Date.now();serve.input[0].swing.set(0,2,-3);tick(serve,1/240);if(serve.phase!=='flight'||serve.v.z>=0)throw Error('serve contact');
+ console.log('ONLINE_SELF_TEST PASS: shared normal-game physics v3, both sides stroke parity, manual serve and HTTPS stream');
  }catch(e){console.error('ONLINE_SELF_TEST FAIL:',e.message);}finally{for(const token of [a,b])if(token)await post('/api/close',{token}).catch(()=>{});}
 });
