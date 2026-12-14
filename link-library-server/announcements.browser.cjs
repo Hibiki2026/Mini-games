@@ -1,0 +1,311 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const { spawn } = require("node:child_process");
+const { once } = require("node:events");
+const { mkdtemp, readFile, rm, stat, writeFile } = require("node:fs/promises");
+const http = require("node:http");
+const os = require("node:os");
+const path = require("node:path");
+const { chromium, webkit } = require("playwright");
+const { SITES } = require("./announcement-service.cjs");
+
+const parent = path.resolve(__dirname, "../..");
+const roots = {
+  mini: process.env.MINI_TEST_ROOT || path.join(parent, "ann-mini"),
+  workshop: process.env.WORKSHOP_TEST_ROOT || path.join(parent, "ann-workshop/factory-hub-dist"),
+  unity: process.env.UNITY_TEST_ROOT || path.join(parent, "Unitywebglplayer"),
+  library: path.resolve(__dirname, "../link-library"),
+};
+const port = Number(process.env.ANNOUNCEMENT_TEST_PORT) || 3199;
+const backend = "http://127.0.0.1:" + port;
+const password = "testing announcements only";
+const repo = "fixtures/announcements";
+const text = "最初の行\n<script>window.executedNotice=true</script>\n最後の行";
+const mime = {
+  ".html": "text/html; charset=utf-8", ".js": "text/javascript",
+  ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json",
+  ".svg": "image/svg+xml", ".webp": "image/webp", ".mp4": "video/mp4",
+};
+
+async function server(handler) {
+  const instance = http.createServer(handler).listen(0, "127.0.0.1");
+  await once(instance, "listening");
+  return { instance, url: "http://127.0.0.1:" + instance.address().port };
+}
+
+async function githubFixture(file) {
+  let sha = 0;
+  let failNext = false;
+  return {
+    failOnce() { failNext = true; },
+    ...await server(async (req, res) => {
+      const send = (status, value) => res.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(value));
+      try {
+        if (req.headers.authorization !== "Bearer fixture-token") return send(401, {});
+        const url = new URL(req.url, "http://fixture");
+        if (url.pathname === "/repos/" + repo) return send(200, { private: true });
+        if (url.pathname.endsWith("/branches/main")) return send(200, {});
+        if (!url.pathname.endsWith("/contents/announcements.json")) return send(404, {});
+        if (req.method === "GET") {
+          if (!sha) return send(404, {});
+          return send(200, { sha: String(sha), content: (await readFile(file)).toString("base64") });
+        }
+        if (req.method !== "PUT") return send(405, {});
+        const chunks = [];
+        for await (const chunk of req) chunks.push(chunk);
+        const body = JSON.parse(Buffer.concat(chunks));
+        if ((body.sha || "0") !== String(sha)) return send(409, {});
+        sha++;
+        await writeFile(file, Buffer.from(body.content, "base64"));
+        if (failNext) {
+          failNext = false;
+          return send(503, {});
+        }
+        return send(200, { content: { sha: String(sha) } });
+      } catch {
+        return send(500, {});
+      }
+    }),
+  };
+}
+
+async function startBackend(directory, github) {
+  const preload = path.join(directory, "test-github.cjs");
+  await writeFile(preload, `
+    const original = globalThis.fetch;
+    globalThis.fetch = (target, options) => original(String(target).replace(
+      /^https:\\/\\/api\\.github\\.com(?=\\/)/, process.env.FIXTURE_GITHUB
+    ), options);
+  `);
+  const child = spawn(process.execPath, ["--require", preload, path.resolve(__dirname, "../link-library/admin-server.cjs")], {
+    env: {
+      ...process.env, PORT: String(port), FRONTEND_ORIGIN: SITES.library, ADMIN_PASSWORD: password,
+      ANNOUNCEMENTS_REPO: repo, ANNOUNCEMENTS_BRANCH: "main", ANNOUNCEMENTS_TOKEN: "fixture-token",
+      FIXTURE_GITHUB: github,
+    },
+    stdio: ["ignore", "ignore", "inherit"],
+  });
+  for (let retry = 0; retry < 50; retry++) {
+    if (child.exitCode !== null) throw Error("Announcement server did not start");
+    if (await fetch(backend + "/health").then(r => r.ok).catch(() => false)) return child;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  child.kill();
+  throw Error("Announcement server unavailable");
+}
+
+async function staticSites() {
+  return server(async (req, res) => {
+    const [, site, ...segments] = new URL(req.url, "http://fixture").pathname.split("/");
+    if (!Object.hasOwn(roots, site)) return res.writeHead(404).end();
+    const root = roots[site];
+    let file = path.resolve(root, decodeURIComponent(segments.join("/")));
+    if (file !== root && !file.startsWith(root + path.sep)) return res.writeHead(404).end();
+    try {
+      if ((await stat(file)).isDirectory()) file = path.join(file, "index.html");
+      const data = await readFile(file);
+      res.writeHead(200, { "Content-Type": mime[path.extname(file)] || "application/octet-stream" }).end(data);
+    } catch {
+      res.writeHead(404).end();
+    }
+  });
+}
+
+async function run(browser, origin, fixture, dataFile) {
+  const context = await browser.newContext({ viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true });
+  const pages = {};
+  let offline = false;
+  try {
+    await context.route("**/*", async route => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (url.origin === origin) return route.continue();
+      if (url.origin !== "https://link-library-admin.onrender.com") return route.abort();
+      const site = url.searchParams.get("site") || "library";
+      if (offline && url.pathname === "/announcements") return route.fulfill({ status: 503 });
+      const requestHeaders = await request.allHeaders();
+      const headers = { origin: SITES[site] };
+      for (const key of ["authorization", "content-type", "access-control-request-method", "access-control-request-headers"]) {
+        if (requestHeaders[key]) headers[key] = requestHeaders[key];
+      }
+      const response = await fetch(backend + url.pathname + url.search, {
+        method: request.method(), headers, body: request.postDataBuffer() || undefined,
+      });
+      return route.fulfill({
+        status: response.status,
+        body: await response.text(),
+        headers: { ...Object.fromEntries(response.headers), "access-control-allow-origin": origin },
+      });
+    });
+
+    for (const site of Object.keys(roots)) {
+      const page = pages[site] = await context.newPage();
+      await page.goto(origin + "/" + site + "/", { waitUntil: "domcontentloaded" });
+    }
+    const panel = page => page.locator("[data-announcement-site]");
+    const check = async (targets, expected) => {
+      for (const [site, page] of Object.entries(pages)) {
+        const result = await fetch(backend + "/announcements?site=" + site, { headers: { Origin: SITES[site] } });
+        const { items } = await result.json();
+        assert.equal(items.length, targets.includes(site) ? 1 : 0, site);
+        if (items.length) assert.deepEqual(Object.keys(items[0]).sort(), ["body", "id", "publishedAt", "title"]);
+        await page.bringToFront();
+        if (site !== "library") await page.reload({ waitUntil: "domcontentloaded" });
+        else {
+          const cached = await page.evaluate(() => Object.getOwnPropertyDescriptor(document, "hidden"));
+          assert.equal(cached, undefined);
+          await page.evaluate(() => {
+            Object.defineProperty(document, "hidden", { configurable: true, value: true });
+            document.dispatchEvent(new Event("visibilitychange"));
+            delete document.hidden;
+            document.dispatchEvent(new Event("visibilitychange"));
+          });
+        }
+        if (targets.includes(site)) {
+          await panel(page).waitFor({ state: "visible" });
+          assert.equal(await panel(page).locator("article p").textContent(), expected);
+          assert.equal(await panel(page).locator("script").count(), 0);
+          const body = panel(page).locator("article p");
+          assert.equal(await body.evaluate(element => getComputedStyle(element).whiteSpace), "pre-wrap");
+          await page.setViewportSize({ width: 1024, height: 768 });
+          assert(await body.isVisible());
+          await page.setViewportSize({ width: 390, height: 844 });
+          assert(await body.evaluate(element => element.scrollWidth <= element.clientWidth + 1));
+          await page.setViewportSize({ width: 768, height: 1024 });
+        } else {
+          await panel(page).waitFor({ state: "hidden" });
+          assert.equal(await panel(page).locator("article").count(), 0);
+        }
+      }
+    };
+
+    const noAuth = await fetch(backend + "/admin/announcements", { method: "POST", body: "{}" });
+    assert.equal(noAuth.status, 401);
+    assert.equal((await fetch(backend + "/admin/announcements")).status, 401);
+    assert.equal((await fetch(backend + "/announcements?site=unity", { headers: { Origin: SITES.mini } })).status, 403);
+
+    const page = pages.library;
+    await page.locator("#adminEntry").click();
+    await page.locator("#adminPassword").fill(password);
+    await page.locator("#adminSubmit").click();
+    await page.locator("#notice-open").click();
+    const box = value => page.locator('#notice-form input[value="' + value + '"]');
+    const choose = async (...values) => { for (const value of values) await box(value).check(); };
+    const count = () => page.locator('#notice-form input:checked').count();
+    assert.equal(await count(), 0);
+    assert(await page.locator("#notice-review").isDisabled());
+    await page.locator("#notice-select-all").click();
+    assert.equal(await count(), 4);
+    assert(await page.locator("#notice-review").isDisabled());
+    await page.locator("#notice-clear-all").click();
+    assert.equal(await count(), 0);
+    await page.locator("#notice-body").fill(text);
+    assert(await page.locator("#notice-review").isDisabled());
+    await choose("mini", "unity");
+    await page.locator("#notice-review").click();
+    assert.match(await page.locator("#notice-count").textContent(), /2件.*ミニゲーム集.*Unity GAME HUB/);
+    assert.equal(await page.locator("#notice-preview-body").textContent(), text);
+    fixture.failOnce();
+    await page.locator("#notice-publish").click();
+    await page.getByText("お知らせを保存できません", { exact: true }).waitFor();
+    await page.locator("#notice-back").click();
+    assert.equal(await page.locator("#notice-body").inputValue(), text);
+    assert.equal(await count(), 2);
+    await page.locator("#notice-review").click();
+    await page.locator("#notice-publish").click();
+    await page.getByText("公開しました。", { exact: true }).waitFor();
+    assert.equal(JSON.parse(await readFile(dataFile, "utf8")).items.length, 1);
+    await check(["mini", "unity"], text);
+    console.log("PASS two selected recipients and idempotent retry");
+
+    await page.locator("#notice-history").getByRole("button", { name: "編集" }).click();
+    await page.locator("#notice-clear-all").click();
+    await choose("workshop", "library");
+    await page.locator("#notice-title").fill("更新");
+    await page.locator("#notice-body").fill("変更後\n2行目");
+    await page.locator("#notice-review").click();
+    await page.locator("#notice-publish").click();
+    await page.getByText("公開しました。", { exact: true }).waitFor();
+    await check(["workshop", "library"], "変更後\n2行目");
+
+    await page.locator("#notice-history").getByRole("button", { name: "取り下げ", exact: true }).click();
+    await page.locator("#notice-publish").click();
+    await page.getByText("取り下げ済み", { exact: true }).waitFor();
+    assert.match(await page.locator("#notice-history").textContent(), /工場ゲーム集、エロハブ.*日本時間/);
+    await check([], "");
+    console.log("PASS target changes, withdrawal and filtered API");
+    assert.equal(JSON.parse(await readFile(dataFile, "utf8")).items[0].status, "withdrawn");
+
+    const unity = pages.unity;
+    await unity.bringToFront();
+    await unity.clock.install();
+    let polls = 0;
+    unity.on("request", request => {
+      if (new URL(request.url()).pathname === "/announcements") polls++;
+    });
+    const fetchNotice = () => unity.waitForResponse(response => new URL(response.url()).pathname === "/announcements");
+    const first = fetchNotice();
+    await unity.reload({ waitUntil: "domcontentloaded" });
+    await first;
+    const next = fetchNotice();
+    await unity.clock.fastForward(61_000);
+    await next;
+    assert.equal(polls, 2);
+    await unity.evaluate(() => {
+      Object.defineProperty(document, "hidden", { configurable: true, value: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await unity.clock.fastForward(120_000);
+    assert.equal(polls, 2);
+    const resumed = fetchNotice();
+    await unity.evaluate(() => {
+      delete document.hidden;
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await resumed;
+    assert.equal(polls, 3);
+
+    offline = true;
+    await pages.mini.bringToFront();
+    await pages.mini.reload({ waitUntil: "domcontentloaded" });
+    await panel(pages.mini).waitFor({ state: "hidden" });
+    await pages.mini.evaluate(() => { location.hash = "2048"; });
+    await pages.mini.locator('#stage iframe[data-game-id="2048"]').waitFor({ state: "visible" });
+    assert.equal(await panel(pages.mini).isVisible(), false);
+    assert.equal(await pages.mini.frameLocator('#stage iframe[data-game-id="2048"]').locator("[data-announcement-site]").count(), 0);
+  } finally {
+    await context.unrouteAll({ behavior: "ignoreErrors" });
+    await context.close();
+  }
+}
+
+(async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "announcement-test-"));
+  const dataFile = path.join(directory, "announcements.json");
+  let fixture;
+  let staticServer;
+  let service;
+  let browser;
+  try {
+    fixture = await githubFixture(dataFile);
+    staticServer = await staticSites();
+    service = await startBackend(directory, fixture.url);
+    const engine = process.env.TEST_WEBKIT ? webkit : chromium;
+    browser = await engine.launch(engine === chromium ? {
+      executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium",
+      args: ["--no-sandbox", "--enable-unsafe-swiftshader"],
+    } : {});
+    await run(browser, staticServer.url, fixture, dataFile);
+    console.log("PASS", engine.name(), "four production top pages, scoped delivery, edit, withdrawal, unauthorized rejection, retry and outage");
+  } finally {
+    await browser?.close();
+    if (service) { service.kill(); await once(service, "exit"); }
+    staticServer?.instance.close();
+    fixture?.instance.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
