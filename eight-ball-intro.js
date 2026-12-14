@@ -21,6 +21,7 @@
     root.style.opacity='1';
     words.className='film-title';
     film.muted = true;
+    film.defaultPlaybackRate = .8;
     film.playsInline = true;
     film.preload = 'auto';
     film.style.cssText = 'display:block;min-width:0;max-width:49%;height:96%;aspect-ratio:2/5;object-fit:contain;border:1px solid #d0b078;border-radius:clamp(4px,1.4vw,16px);box-shadow:0 18px 52px #020907aa;background:#072019';
@@ -45,16 +46,17 @@
       root.classList.add('rolling');
       // Fade over the end of the actual shot, without extending playback.
       if(Number.isFinite(film.duration)){
-        const remaining=(film.duration-film.currentTime)*1000;
-        root.animate?.([{opacity:1},{opacity:0}],{duration:190,delay:Math.max(0,remaining-190),fill:'forwards'});
+        const remaining=(film.duration-film.currentTime)*1000/film.playbackRate;
+        root.animate?.([{opacity:1},{opacity:0}],{duration:300,delay:Math.max(0,remaining-300),fill:'forwards'});
       }
-      beat = setTimeout(() => {words.lastElementChild.textContent='8番、ポケットイン！';},1670);
+      beat = setTimeout(() => {words.lastElementChild.textContent='8番、ポケットイン！';},2090);
     },{once:true});
     // The existing start deadline also covers unsupported video codecs.
     film.addEventListener('ended',stop,{once:true});
     wait = setTimeout(stop,900);
-    deadline = setTimeout(stop,2700);
+    deadline = setTimeout(stop,3900);
     film.src = source;
+    film.playbackRate = .8;
     void film.play().catch(()=>{});
     return stop;
   }

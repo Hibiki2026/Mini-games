@@ -25,7 +25,7 @@
     ],
     'rope-rush': [
       step('hook', '画面を長押し。ロープがつながるまで押し続けよう。', '#start'),
-      step('release', '前に振れたら指を離して飛ぼう！'),
+      step('release', '前に振れたら指を離して飛ぼう！', '#canvas', [.6,.55]),
       step('hook', '次の輪が近づいたら、また画面を長押ししよう。', '#canvas', [.6,.55])
     ],
     'tricky-free-kick': [
@@ -88,7 +88,7 @@
     pacman: [
       step('start', 'START を押して迷路に入ろう。', '#start'),
       step('move', '右にスワイプして点を食べよう。通れないときは下へ。', '#game', [.35,.45,.63,.45]),
-      step('turn', '別の方向にスワイプして曲がろう。矢印キーでも動けるよ。')
+      step('turn', '別の方向にスワイプして曲がろう。矢印キーでも動けるよ。', '#game')
     ],
     floppy2048: lift,
     'floppy-bird': lift,
@@ -99,7 +99,7 @@
     ],
     'block-blast': [
       step('pick', '下のブロックに指を置き、そのまま盤面へ運ぼう。', '#pieces .piece:not(.used)'),
-      step('place', 'そのまま上に運んで、ブロックが収まる場所で指を離そう。'),
+      step('place', 'そのまま上に運んで、ブロックが収まる場所で指を離そう。','#pieces .piece:not(.used)'),
       step('place', '別のブロックも置こう。縦か横に1列そろえると消えるよ。', '#pieces .piece:not(.used)')
     ],
     '2048': [
@@ -127,25 +127,7 @@
   };
   for (const id of ['floppy-bird','floppy2048']) menus[id].push(step('', 'もう一度プレイして、タップで高さを調節しよう。', '#retryBtn'));
 
-  const host = document.createElement('aside');
-  host.id = 'first-play';
-  host.setAttribute('aria-label','操作チュートリアル');
-  const shadow = host.attachShadow({mode:'open'});
-  shadow.innerHTML = `
-    <style>
-      :host{all:initial!important;position:fixed!important;inset:0!important;z-index:2147483645!important;pointer-events:none!important}
-      i,b{position:absolute;box-sizing:border-box;border:3px solid #80ffe0;box-shadow:0 0 0 2px #113e54c9,0 0 16px #67fbdc99;border-radius:12px}
-      b{width:29px;height:29px;margin:-14px;border-radius:50%;background:#80ffe055;animation:show 1.65s ease-in-out infinite}
-      svg{position:absolute;overflow:visible;width:1px;height:1px}
-      path{fill:none;stroke:#8affdf;stroke-width:4;stroke-linecap:round;stroke-dasharray:6 9;filter:drop-shadow(0 1px 2px #0a253b)}
-      @keyframes show{0%,15%{transform:scale(.8)}42%{transform:translate(calc(var(--dx)*.5 + var(--bend)),calc(var(--dy)*.5))}70%,90%,100%{transform:translate(var(--dx),var(--dy)) scale(1.16)}90%,100%{opacity:0}}
-      @media(prefers-reduced-motion:reduce){b{animation:none}}
-    </style>
-    <i hidden></i><svg aria-hidden="true"><path/></svg><b hidden></b>
-    <svg aria-hidden="true"><polygon fill="#8affdf" points="11,0 -8,-9 -6,0 -8,9"/></svg>`;
-  const $ = selector => shadow.querySelector(selector);
-  const ring = $('i'), finger = $('b'), tip = $('polygon');
-  let id, steps, index, timer, hint, last, playing = false;
+  let id, steps, index, timer, hint, playing = false;
   const visible = selector => {
     if (!selector) return null;
     for (const el of document.querySelectorAll(selector)) {
@@ -156,8 +138,6 @@
   let track;
   function draw() {
     if (!playing || document.hidden || window.frameElement?.hidden) return;
-    const parent = document.querySelector('dialog[open]') || document.body;
-    if (host.parentNode !== parent) parent.append(host);
     const menu = menus[id]?.find(item => visible(item.target));
     const item = menu || steps[index];
     let el = visible(item.target);
@@ -165,41 +145,17 @@
       const second = document.querySelector('#turnChoices [data-v="second"].selected');
       el = visible('#board .square:nth-child('+(id==='chess'?(second?13:53):(second?23:59))+')');
     }
-    const r = el?.getBoundingClientRect();
-    const path = menu ? null : hint?.path || item.path || track?.(item.event);
+    if(el?.matches('.dot,.capture-dot'))el=el.closest('.square')||el;
+    let path=menu ? null : hint?.path || item.path || track?.(item.event);
+    if(id==='pacman' && item.event==='turn')path=firstDirection?.x?[.48,.34,.48,.67]:[.35,.45,.63,.45];
     const text = menu ? item.text : hint?.text || item.text;
-    if (item !== last) host.dataset.step = item.event || 'menu';
     mode.cue(text,menu ? 0 : index+1,menu ? 0 : steps.length);
-    last=item;
-    tip.style.display='none';
-    if (!r || !r.width || !r.height) {
-      ring.hidden = finger.hidden = true;
-      $('path').removeAttribute('d');
-      return;
-    }
-    ring.hidden = !!path || el.matches('canvas,#board');
-    finger.hidden = !path;
-    if (!path || path.length<4) $('path').removeAttribute('d');
-    if (path) {
-      const [a,b,c=a,d=b,bend=0] = path;
-      const x = r.x+a*r.width, y = r.y+b*r.height;
-      const dx = (c-a)*r.width, dy = (d-b)*r.height;
-      finger.style.cssText = `left:`+x+'px;top:'+y+'px;--dx:'+dx+'px;--dy:'+dy+'px';
-      finger.style.setProperty('--bend',(bend*r.width/2)+'px');
-      if (dx || dy) {
-        tip.style.display='';
-        tip.setAttribute('transform','translate('+(x+dx)+' '+(y+dy)+') rotate('+Math.atan2(dy,dx-2*bend*r.width)*180/Math.PI+')');
-        const control = (dx/2+bend*r.width)+' '+dy/2;
-        $('path').setAttribute('d','M'+x+' '+y+' q'+control+' '+dx+' '+dy);
-      }
-    } else if (!ring.hidden) {
-      ring.style.cssText = 'left:'+(r.x-4)+'px;top:'+(r.y-4)+'px;width:'+(r.width+8)+'px;height:'+(r.height+8)+'px';
-    }
+    mode.guide(el,path,text.includes('長押し')?'hold':'tap',item.event||'menu');
   }
   function clear() {
     playing = false;
     clearInterval(timer);
-    host.remove();
+    mode.guide(null);
   }
   function start(game, screen, watching) {
     clear();
@@ -207,7 +163,7 @@
     id = game;
     steps = lessons[id];
     index = screen === 'play' ? 1 : 0;
-    last = hint = null;
+    hint = null;
     playing = true;
     draw();
     timer = setInterval(draw, 250);
@@ -218,7 +174,7 @@
     if (++index === steps.length) {clear();mode.finish();}
     else draw();
   }
-  addEventListener('resize',()=>{last=null;draw()});
+  addEventListener('resize',()=>{draw()});
   let firstDirection;
   window.FirstPlay = {
     moved({x,y}) {
@@ -241,7 +197,7 @@
       if (steps===next) return;
       steps=next;
       index=0;
-      last=hint=null;
+      hint=null;
       draw();
     },
     track(fn) { track=fn; draw(); },

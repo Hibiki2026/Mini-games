@@ -348,7 +348,7 @@ function draw(){
   net();player(p,true);
   if(ball)shuttle();
   effects();
-  if(mode==='lesson'&&phase==='fly'&&flight.side===1){
+  if(!window.GameTutorial?.training&&mode==='lesson'&&phase==='fly'&&flight.side===1){
     const len=unit()*(step===1?.23:step===3?.15:.095),dir=step===3?1:-1;
     const x=W*.77,y=H*.64,end=y+dir*len;
     line([x,y],[x,end],'#10244280',13);
@@ -369,4 +369,8 @@ function frame(now){
 }
 $('hint').textContent='奥へクリア → 手前へドロップ';
 $('back').textContent='すぐ始める';
+if(window.GameTutorial?.training)window.GameTutorial.follow(()=>{
+  const dy=unit()*(step===1?-.23:step===3?.15:-.095)/H;
+  if(step<4&&mode==='lesson'&&H>0)return [canvas,[.77,.64,.77,.64+dy],'drag','shot'+step];
+});
 if(window.GameTutorial?.training)boot();status();requestAnimationFrame(frame);

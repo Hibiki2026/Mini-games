@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>クォーリー・ラッシュ</title><script src="../../tutorial-mode.js?v=2" data-game="quarry-rush"></script><script defer src="../../game-report.js?v=lesson2" data-source="mini"></script><script defer src="../../first-play.js?v=2" data-game="quarry-rush"></script>
+<title>クォーリー・ラッシュ</title><script src="../../tutorial-mode.js?v=3" data-game="quarry-rush"></script><script defer src="../../game-report.js?v=lesson2" data-source="mini"></script><script defer src="../../first-play.js?v=3" data-game="quarry-rush"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#172227;color:#fff;font:600 14px system-ui,sans-serif;
@@ -24,6 +24,9 @@ meter{display:block;width:100%;height:13px;accent-color:#ff864d}
 #drive,#actions{position:fixed;display:flex;justify-content:space-between;gap:8px;
   left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right))}
 #drive{bottom:max(12px,env(safe-area-inset-bottom));display:none}
+html[data-practice] #drive{display:flex}
+html[data-practice] #actions{bottom:calc(74px + env(safe-area-inset-bottom))}
+html[data-practice] #help{display:none}
 #drive div{display:flex;gap:6px}#actions{left:auto;bottom:12px}
 button{font:inherit;color:white;background:#182329ed;border:1px solid #ffffff66;
   border-radius:9px;min-height:38px;padding:6px 11px;touch-action:none;cursor:pointer}

@@ -5,6 +5,126 @@
   const frame = window.frameElement;
   const game = document.currentScript.dataset.game;
   const training = !!frame?.dataset.practiceFor && parent.GameTutorial?.frame === frame;
+  // All coordinates refer to the fingertip, including when the hand is mirrored.
+  const fingerArt = `<g stroke="#10293f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#fffdf2" d="M-4 24V5a4 4 0 0 1 8 0v12q5-4 8 1 6-3 8 2 7-1 7 6v5q0 6-5 12H2L-12 28q-4-6 1-7 3-1 7 3Z"/>
+    <path fill="none" d="M4 16v6m8-4v6m8-4v6"/>
+    <path fill="#53ebcf" d="M1 42h23v8H1Z"/><path stroke="#fff" d="M5 46h3"/>
+  </g>`;
+  function makeCoach(){
+    const host=document.createElement('aside');
+    host.id='first-play';
+    host.setAttribute('aria-hidden','true');
+    const shadow=host.attachShadow({mode:'open'});
+    shadow.innerHTML=`<style>
+      :host{all:initial!important;position:fixed!important;inset:0!important;z-index:2147483645!important;pointer-events:none!important;user-select:none!important}
+      *{pointer-events:none}
+      [hidden]{display:none!important}
+      .focus{position:absolute;border-radius:13px;border:3px solid #ffda58;box-shadow:0 0 0 2px #183448,0 0 0 5px #ffcc475c,0 0 17px 4px #ffcf49a3;box-sizing:border-box}
+      .focus:after,.contact:after{content:"";position:absolute;inset:-5px;border:3px solid #fff4aa;border-radius:inherit;animation:glow 2.35s ease-out infinite}
+      .route{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible}
+      .route path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+      .under{stroke:#07233ed4;stroke-width:8}
+      .line{stroke:#81ffdf;stroke-width:4;stroke-dasharray:6 9}
+      .contact{position:absolute;margin:-12px;width:18px;height:18px;border:3px solid white;border-radius:50%;background:#19cfa1;box-shadow:0 0 0 2px #102b44}
+      .contact:after{border-color:#83ffdb;animation-duration:2s}
+      .hand{position:absolute;width:0;height:0;opacity:1}
+      .hand svg{position:absolute;left:-20px;top:0;width:56px;height:57px;transform-origin:20px 0;overflow:visible;filter:drop-shadow(1px 2px 2px #08213977)}
+      @keyframes glow{0%,12%{opacity:1;transform:scale(1)}75%,100%{opacity:0;transform:scale(1.12,1.26)}}
+      @media(prefers-reduced-motion:reduce){.focus:after,.contact:after{animation:none}}
+      :host([data-input]) .hand,:host([data-input]) .contact{opacity:0!important}
+      :host([data-input]) .route{opacity:.45}
+    </style>
+    <div class="focus" hidden></div>
+    <svg class="route"><path class="under"/><path class="line"/><polygon stroke="#102b44" stroke-width="2" fill="#ffdb64" points="10,0 -9,-11 -6,0 -9,11"/></svg>
+    <div class="contact" hidden></div>
+    <div class="hand"><svg viewBox="-20 0 56 57">${fingerArt}</svg></div>`;
+    const ring=shadow.querySelector('.focus'),hand=shadow.querySelector('.hand');
+    const dot=shadow.querySelector('.contact'),tip=shadow.querySelector('polygon');
+    const reduce=matchMedia('(prefers-reduced-motion:reduce)');
+    let signature='',motion,previousTarget;
+    function clear(){
+      previousTarget=null;
+      signature='';
+      motion?.cancel();
+      host.remove();
+    }
+    // Never synthesize a tap. Hide the demonstration while a player tries it.
+    addEventListener('pointerdown',()=>host.setAttribute('data-input',''),true);
+    for(const event of ['pointerup','pointercancel','blur'])addEventListener(event,()=>host.removeAttribute('data-input'),true);
+    function show(target,path,kind='tap',step=''){
+      const el=typeof target==='string'?document.querySelector(target):target;
+      if(!el||el.closest('[hidden],[inert]')||el.disabled||document.hidden)return clear();
+      let r=el.getBoundingClientRect();
+      if(!r.width||!r.height||getComputedStyle(el).visibility==='hidden')return clear();
+      if(el!==previousTarget){
+        previousTarget=el;
+        if((!path||el.matches('.piece')) && (r.bottom>innerHeight-6||r.top<6||r.right>innerWidth||r.left<0)){
+          el.scrollIntoView({block:el.matches('.piece')?'nearest':'center',inline:'nearest',behavior:'instant'});
+          r=el.getBoundingClientRect();
+        }
+      }
+      const parent=document.querySelector('dialog[open]')||document.body;
+      if(parent!==host.parentNode){parent.append(host);signature='';}
+      // The origin can move when a game opens a modal dialog.
+      const root=host.getBoundingClientRect();
+      const [a,b,u=a,v=b,k=0]=path||[.5,.5];
+      let x=r.left+a*r.width-root.left,y=r.top+b*r.height-root.top;
+      const dx=(u-a)*r.width,dy=(v-b)*r.height,bend=k*r.width;
+      if(![x,y,dx,dy,bend].every(Number.isFinite))return clear();
+      const moving=Math.abs(dx)+Math.abs(dy)>1;
+      const button=!path&&!el.matches('canvas,#board');
+      const flipX=x+Math.max(dx,0)>root.width-40?-1:1;
+      const flipY=y+Math.max(dy,0)>root.height-58?-1:1;
+      if(button){
+        x+=flipX*Math.min(r.width*.42,Math.max(0,r.width/2-9));
+        y+=flipY*Math.max(0,r.height/2-7);
+      }
+      const next=[step,button,kind,reduce.matches,flipX,flipY,...[dx,dy,bend,r.width,r.height].map(Math.round)].join(':');
+      const pos='left:'+x+'px;top:'+y+'px;';
+      if(hand.style.left!==x+'px'||hand.style.top!==y+'px'){
+        hand.style.cssText=dot.style.cssText=pos;
+      }
+      if(button){
+        ring.style.left=r.left-root.left-4+'px';
+        ring.style.top=r.top-root.top-4+'px';
+      }
+      // Follow moving objects without restarting the loop on every layout check.
+      if(moving){
+        const d='M'+x+' '+y+' q'+(dx/2+bend)+' '+dy/2+' '+dx+' '+dy;
+        for(const p of shadow.querySelectorAll('.route path'))if(p.getAttribute('d')!==d)p.setAttribute('d',d);
+        tip.setAttribute('transform','translate('+(x+dx)+' '+(y+dy)+') rotate('+Math.atan2(dy,dx-2*bend)*180/Math.PI+')');
+      }
+      if(signature===next)return;
+      signature=next;
+      host.dataset.step=step;
+      host.dataset.action=moving?'drag':kind;
+      motion?.cancel();
+      ring.hidden=!button;
+      ring.style.width=r.width+8+'px';ring.style.height=r.height+8+'px';
+      if(!moving)for(const p of shadow.querySelectorAll('.route path'))p.removeAttribute('d');
+      tip.style.display=moving?'':'none';
+      dot.hidden=button;
+      hand.firstElementChild.style.transform='scale('+flipX+','+flipY+') rotate(-16deg)';
+      if(reduce.matches||!hand.animate)return;
+      const hold=kind==='hold';
+      const pose=(offset,t,scale=1,opacity=1,lift=0)=>({
+        offset,opacity,transform:'translate3d('+(dx*t+2*t*(1-t)*bend)+'px,'+(dy*t-lift*flipY)+'px,0) scale('+scale+')'
+      });
+      const frames=[pose(0,0,1.14,0,10),pose(.10,0,1.1,1,6),pose(.19,0,.91)];
+      if(moving){
+        // Sample the same quadratic as the track. Pause before contact and release.
+        for(let i=0;i<=16;i++){
+          const p=i/16;
+          frames.push(pose(.25+p*.47,p*p*(3-2*p),.94));
+        }
+      }
+      const end=moving?.82:hold?.73:.47;
+      frames.push(pose(end,1,.94),pose(end+.09,1,1.08,1,7),pose(.97,1,1.12,0,11),pose(1,1,1.12,0,11));
+      motion=hand.animate(frames,{duration:moving?3800:hold?3300:2450,iterations:Infinity});
+    }
+    return {show,clear};
+  }
   if (training) {
     // Each practice has its own empty store, shared only between the subpages
     // of that lesson (e.g. course selection and driving).
@@ -12,10 +132,29 @@
     for (const area of ['localStorage','sessionStorage']) {
       Object.defineProperty(window,area,{value:owner.store(area)});
     }
+    const coach=makeCoach();
+    let refresh;
     window.GameTutorial = {
+      guide:coach.show,
+      follow(read) {
+        clearInterval(refresh);
+        const update=()=>{
+          if(document.hidden)return;
+          const target=read();
+          if(target)coach.show(...target);
+          else coach.clear();
+        };
+        refresh=setInterval(update,220);
+        update();
+      },
       training:true,
       cue:(...args)=>owner.cue(...args),
-      finish:()=>owner.finish(),
+      finish(){
+        clearInterval(refresh);
+        coach.clear();
+        // Let WebKit finish dispatching the last touch before removing its iframe.
+        setTimeout(()=>{if(owner.frame===frame)owner.finish();},140);
+      },
       leave:()=>owner.close()
     };
     // The surrounding toolbar supplies one consistent skip control.
@@ -136,11 +275,23 @@
       .demo{width:78px;height:78px;background:#071d2c77;border-radius:20px;position:relative;flex-shrink:0;color:var(--mint);display:grid;place-items:center}
       svg{width:100%;height:100%}
       #gesture{fill:none;stroke:currentColor;stroke-width:3.5;stroke-dasharray:3 6;stroke-linecap:round}
-      #dot{fill:#88ffdd;stroke:#bffff2;stroke-width:3;transform-origin:center;transform-box:fill-box;animation:touch 1.75s infinite}
-      #dot.pulse{animation-name:pulse}
-      @keyframes touch{0%,13%{opacity:0;transform:translate(0,0)}20%{opacity:1;transform:translate(0,0)}48%{transform:translate(var(--mx),var(--my))}74%{opacity:1;transform:translate(var(--x),var(--y))}94%,100%{opacity:0;transform:translate(var(--x),var(--y))}}
-      @keyframes pulse{0%,100%{transform:scale(.72)}45%,65%{transform:scale(1.45)}}
-      @media(prefers-reduced-motion:reduce){#dot{animation:none}}
+      .demo svg{overflow:visible}
+      #dot{transform-origin:0 0;animation:touch 3.8s infinite}
+      #dot.pulse{animation-name:press}
+      #dot circle{fill:#13ba9f;stroke:#fff;stroke-width:2}
+      .primary{position:relative;box-shadow:0 0 14px #6fffd553}
+      .primary:after{content:"";position:absolute;inset:-4px;border:2px solid #a4ffe5;border-radius:15px;animation:ready 2.6s ease-in-out infinite}
+      @keyframes ready{0%,100%{opacity:.24}50%{opacity:1}}
+      @keyframes touch{
+        0%{opacity:0;transform:translateY(-4px)}
+        12%,25%{opacity:1;transform:translate(0,0)}
+        49%{transform:translate(var(--mx),var(--my));animation-timing-function:ease-out}
+        72%,84%{opacity:1;transform:translate(var(--x),var(--y))}
+        98%,100%{opacity:0;transform:translate(var(--x),calc(var(--y) - 4px))}
+      }
+      @keyframes press{0%,100%{transform:translateY(-8px) scale(1.08)}24%,56%{transform:scale(.89)}}
+      @media(prefers-reduced-motion:reduce){#dot,.primary:after{animation:none}}
+      @media(prefers-reduced-motion:no-preference){#progress{transition:width .55s ease}}
       .game{display:flex;flex-direction:column;flex:1;min-height:0;background:#07131f}
       .bar{flex:none;display:flex;align-items:center;gap:10px;padding:max(6px,env(safe-area-inset-top)) 12px 6px;border-bottom:1px solid var(--line);background:#112338}
       .solo .bar{padding-right:calc(105px + env(safe-area-inset-right))}
@@ -165,7 +316,7 @@
         <div class="card">
           <div class="head">
             <div class="titles"><div class="eyebrow">チュートリアルモード</div><h2></h2><div class="name"></div></div>
-            <div class="demo" aria-hidden="true"><svg viewBox="0 0 78 78"><path id="gesture"/><path id="tip" fill="currentColor"/><circle id="dot" r="7"/></svg></div>
+            <div class="demo" aria-hidden="true"><svg viewBox="0 0 78 78"><path id="gesture"/><path id="tip" fill="currentColor"/><g id="anchor"><g id="dot"><circle r="6"/><g transform="rotate(-18) scale(.58)">${fingerArt}</g></g></g></svg></div>
           </div>
           <div class="body">
             <ol><li></li><li></li><li></li></ol>
@@ -203,12 +354,12 @@
     document.body.append(modal);
   }
   function diagram(kind) {
-    const [x,y,a,b,bend=0]=({left:[58,39,19,39],right:[19,39,58,39],up:[33,60,46,17],down:[39,17,39,61],curve:[30,61,40,16,42]})[kind]||[39,39,39,39];
+    const [x,y,a,b,bend=0]=({left:[54,33,12,33],right:[12,33,54,33],up:[32,48,32,10],down:[32,10,32,48],curve:[23,49,28,10,41]})[kind]||[39,39,39,39];
     const dx=a-x,dy=b-y;
     const dot=node('dot');
     dot.classList.toggle('pulse',!dx&&!dy);
-    dot.style.animationDuration=kind==='hold'?'2.4s':kind==='tap'?'.9s':'1.8s';
-    dot.setAttribute('cx',x);dot.setAttribute('cy',y);
+    dot.style.animationDuration=kind==='hold'?'3.5s':kind==='tap'?'2.45s':'3.8s';
+    node('anchor').setAttribute('transform','translate('+x+' '+y+')');
     dot.style.setProperty('--x',dx+'px');dot.style.setProperty('--y',dy+'px');
     dot.style.setProperty('--mx',(dx+bend)/2+'px');dot.style.setProperty('--my',dy/2+'px');
     node('gesture').setAttribute('d',dx||dy?'M'+x+' '+y+'q'+(dx/2+bend)+' '+dy/2+' '+dx+' '+dy:'M39 19a20 20 0 1 1-.01 0');

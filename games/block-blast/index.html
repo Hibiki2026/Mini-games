@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>BLOCK BLAST!</title><script src="../../tutorial-mode.js?v=2" data-game="block-blast"></script><script defer src="../../game-report.js?v=lesson2" data-source="mini" data-name="Block Blast"></script><script defer src="../../first-play.js?v=2" data-game="block-blast"></script>
+<title>BLOCK BLAST!</title><script src="../../tutorial-mode.js?v=3" data-game="block-blast"></script><script defer src="../../game-report.js?v=lesson2" data-source="mini" data-name="Block Blast"></script><script defer src="../../first-play.js?v=3" data-game="block-blast"></script>
 <style>
 *{box-sizing:border-box}
 body{
@@ -978,6 +978,20 @@ globalThis.MiniTransfer={
   render();message("引き継ぎ完了！続きを遊ぼう。");
  }
 };
+// Use the actual piece footprint and the same legality check as the board.
+addEventListener('DOMContentLoaded',()=>window.FirstPlay?.track(()=>{
+ if(!state||state.busy)return;
+ const i=state.hand.findIndex(Boolean),p=state.hand[i];
+ if(!p)return;
+ const piece=piecesEl.children[i].getBoundingClientRect();
+ if(!piece.width||!piece.height)return;
+ const h=Math.max(...p.shape.map(a=>a[0])),w=Math.max(...p.shape.map(a=>a[1]));
+ for(const r of [3,4,2,5,1,6,0,7])for(const col of [3,4,2,5,1,6,0,7]){
+  if(!canPlace(state.board,p,r,col))continue;
+  const a=cells[8*r+col].getBoundingClientRect(),b=cells[8*(r+h)+col+w].getBoundingClientRect();
+  return [.5,.5,((a.left+b.right)/2-piece.left)/piece.width,((a.top+b.bottom)/2-piece.top)/piece.height];
+ }
+}));
 </script>
 <script src="solver.js"></script>
 <script src="autoplay.js?v=live-code1"></script>

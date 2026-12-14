@@ -123,5 +123,12 @@ function down(e){if(visible!=='play'||!active||drag||e.button>0)return;const [x,
 function move(e){if(!drag||drag.id!==e.pointerId)return;e.preventDefault();power=clamp((e.clientY-drag.y)/(76*drag.scale),0,1);updateMeter();}
 function release(e,cancel=false){if(!drag||drag.id!==e.pointerId)return;if(!cancel)move(e);const p=power;drag=null;power=0;updateMeter();if(!cancel&&active&&fire(active,p)){note('発射！',.35);playSound('launch');hud();}if(board.hasPointerCapture(e.pointerId))board.releasePointerCapture(e.pointerId);}
 board.addEventListener('pointerdown',down);board.addEventListener('pointermove',move);board.addEventListener('pointerup',release);board.addEventListener('pointercancel',e=>release(e,true));board.addEventListener('lostpointercapture',e=>release(e,true));board.addEventListener('contextmenu',e=>e.preventDefault());addEventListener('resize',resize);new ResizeObserver(resize).observe($('boardWrap'));
-$('home').onclick=menu;$('backRules').onclick=menu;$('practice').onclick=train;$('skip').onclick=window.GameTutorial?.training?window.GameTutorial.leave:endTrain;$('choose').onclick=menu;$('otherRule').onclick=()=>chooseRules(selected);$('again').onclick=()=>{if(active)start(selected,active.mode,active.duration||60);};$('sound').onclick=()=>{saved.sound=!saved.sound;save();$('sound').textContent='音 '+(saved.sound?'ON':'OFF');unlockAudio();};$('sound').textContent='音 '+(saved.sound?'ON':'OFF');setTimeout(()=>$('intro').hidden=true,1950);menu();if(window.GameTutorial?.training){$('intro').style.display='none';train()};requestAnimationFrame(frame);
+if(window.GameTutorial?.training)window.GameTutorial.follow(()=>{
+  if(!active||training<0||!scale||!canFire(active))return;
+  const [x,y]=P(LANE,791,12),from=(offY+y*scale)/board.height;
+  const to=from+[.31,1,.7][trainingStage]*76*scale/board.height;
+  const lane=(offX+x*scale)/board.width;
+  return [board,[lane,from,lane,to],'drag','pull'+trainingStage];
+});
+$('home').onclick=menu;$('backRules').onclick=menu;$('practice').onclick=train;$('skip').onclick=window.GameTutorial?.training?window.GameTutorial.leave:endTrain;$('choose').onclick=menu;$('otherRule').onclick=()=>chooseRules(selected);$('again').onclick=()=>{if(active)start(selected,active.mode,active.duration||60);};$('sound').onclick=()=>{saved.sound=!saved.sound;save();$('sound').textContent='音 '+(saved.sound?'ON':'OFF');unlockAudio();};$('sound').textContent='音 '+(saved.sound?'ON':'OFF');setTimeout(()=>$('intro').hidden=true,2820);menu();if(window.GameTutorial?.training){$('intro').style.display='none';train()};requestAnimationFrame(frame);
 })();

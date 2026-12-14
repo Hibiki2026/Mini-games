@@ -307,4 +307,17 @@ $('matchLabel').textContent='10本勝負';
 $('match').disabled=false;$('practice').disabled=false;
 requestAnimationFrame(animate);
 
+if(window.GameTutorial?.training)window.GameTutorial.follow(()=>{
+  if(!$('trainingContinue').hidden)return [$('trainingContinue'),null,'tap','next'];
+  const guide=$('trainingGesture');
+  if(guide.hidden)return;
+  if(guide.className==='tap')return [guide,[.50,.53],'tap','jump'];
+  const line=$('gestureLine'),matrix=line.getScreenCTM(),box=guide.getBoundingClientRect();
+  if(!matrix||!box.width||!box.height)return;
+  const point=length=>{
+    const p=line.getPointAtLength(length).matrixTransform(matrix);
+    return [(p.x-box.left)/box.width,(p.y-box.top)/box.height];
+  };
+  return [guide,[...point(0),...point(line.getTotalLength())],'drag','swing'];
+});
 if(window.GameTutorial?.training)startTraining();

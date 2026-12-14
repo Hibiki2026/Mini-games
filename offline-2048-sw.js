@@ -2,11 +2,11 @@
 // Cache only public static files. Saved games remain in browser storage.
 const ROOT=self.registration.scope;
 const PREFIX='mini-games-2048:'+ROOT+':';
-const CACHE=PREFIX+'offline-v18';
-const required=['index.html','app.js?v=lesson2','style.css?v=lesson2','game-report.js?v=lesson2','tutorial-mode.js?v=2','first-play.js?v=2','games/2048/index.html','games/game-sidebar.css?v=2','games/rankings.js?v=lesson2','games/ranking-config.js?v=1','manifest.webmanifest'];
+const CACHE=PREFIX+'offline-v19';
+const required=['index.html','app.js?v=launch3','style.css?v=launch3','game-report.js?v=lesson2','tutorial-mode.js?v=3','first-play.js?v=3','games/2048/index.html','games/game-sidebar.css?v=2','games/rankings.js?v=lesson2','games/ranking-config.js?v=1','manifest.webmanifest'];
 const optional=[
   ...['badminton','block-blast','rope-rush','chess','2048','smart-ball','pin-bowling'].map(id=>'assets/arcade-covers/'+id+'.webp'),
-  'arcade-intro.js?v=launch2','cinematic-intro.js?v=launch2',
+  'arcade-intro.js?v=launch3','cinematic-intro.js?v=launch3',
   'games/scrap-works/index.html','games/scrap-works/legacy.html','games/scrap-works/world-core.js?v=8','games/scrap-works/world.js?v=8','games/scrap-works/world.css?v=8','games/scrap-works/style.css?v=3','games/scrap-works/game.js?v=8','assets/thumbnails/scrap-works.svg',
   'assets/icons/favicon.svg','assets/icons/icon-32.png','assets/icons/icon-180.png','assets/icons/icon-192.png','assets/icons/icon-512.png',
   ...['2048','floppy-bird','pacman','chess','suika','floppy2048','garden-gnome','shogi','block-blast','othello','tetris'].map(x=>'assets/thumbnails/'+x+'.jpg')

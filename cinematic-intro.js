@@ -122,7 +122,7 @@ function impact(id,set,scene,animate){
   const pulse=(offset,scale,opacity)=>({offset,opacity,transform:'translate(-50%,-50%) scale('+scale+')'});
   animate(burst,[pulse(0,.2,0),pulse(hit-.02,.2,0),pulse(hit+.035,.85,1),pulse(hit+.20,1.46,0),pulse(1,1.46,0)]);
 }
-const duration=1290;
+const duration=2530;
 const root='assets/entrance-props/';
 const artRoot='assets/entrance-art/';
 let bundle=null;
@@ -187,12 +187,12 @@ function playEntrance(id,stage,name,gentle=false){
       frame=requestAnimationFrame(begin);return;
     }
     try{
-      sceneTime=Math.max(880,duration-wait);
+      sceneTime=Math.max(1800,duration-wait);
       layer.dataset.cinemaReady='true';
       const fade=animate(layer,[{opacity:1,offset:0},{opacity:1,offset:.80},{opacity:0,offset:1}]);
       animate(art,[{opacity:.40,transform:'scale(1.045)'},{opacity:.78,transform:'scale(1)',offset:.56},{opacity:.89,transform:'scale(1.018)'}]);
-      animate(title,[{opacity:0,transform:'translate3d(-28px,0,0)',offset:0},{opacity:0,transform:'translate3d(-28px,0,0)',offset:.29,easing:'cubic-bezier(.14,.84,.28,1)'},{opacity:1,transform:'translate3d(0,0,0)',offset:.51},{opacity:1,transform:'translate3d(0,0,0)',offset:1}]);
-      animate(rail,[{transform:'skew(-24deg) scaleX(0)',offset:.33},{transform:'skew(-24deg) scaleX(1)',offset:.57}]);
+      animate(title,[{opacity:0,transform:'translate3d(-28px,0,0)',offset:0},{opacity:0,transform:'translate3d(-28px,0,0)',offset:.14,easing:'cubic-bezier(.14,.84,.28,1)'},{opacity:1,transform:'translate3d(0,0,0)',offset:.36},{opacity:1,transform:'translate3d(0,0,0)',offset:1}]);
+      animate(rail,[{transform:'skew(-24deg) scaleX(0)',offset:.18},{transform:'skew(-24deg) scaleX(1)',offset:.49}]);
       for(const item of scene.objects){
         const sprite=document.createElement('div');
         const px=scale*item.size;
@@ -459,7 +459,7 @@ function drawB(id,g,t,w,h) {
 }
 
 
-const duration=890;
+const duration=2120;
 
 // Stays above the game canvas, but never covers Back, Restart or Full screen.
 // No iframe changes, navigation timers or storage writes are performed here.
@@ -485,7 +485,7 @@ function playRetro(id,stage,name){
   const ctx=canvas.getContext('2d');
   if(!ctx)return ()=>{};
   const paint=drawB;
-  let animation=0,timer=0,start=performance.now(),active=true;
+  let lastDraw=-Infinity,animation=0,timer=0,start=performance.now(),active=true;
   const w=stage.clientWidth,h=stage.clientHeight;
   if(!w||!h)return ()=>{};
   // Most of the frame is empty for board games. Restrict the canvas to the
@@ -515,6 +515,8 @@ function playRetro(id,stage,name){
     }
     const elapsed=now-start;
     if(elapsed>=duration){stop();return;}
+    if(now-lastDraw<22){animation=requestAnimationFrame(tick);return;}
+    lastDraw=now;
     try{
       ctx.clearRect(0,0,w,h);
       paint(id,ctx,clamp(elapsed/duration),w,h);
@@ -522,8 +524,8 @@ function playRetro(id,stage,name){
     animation=requestAnimationFrame(tick);
   }
   stage.append(layer);
-  layer.animate?.([{opacity:1},{opacity:1,offset:.76},{opacity:0}],{duration,fill:'forwards'});
-  title.animate?.([{opacity:0,transform:'translateY(15px)'},{opacity:1,transform:'translateY(0)'}],{duration:240,easing:'ease-out'});
+  layer.animate?.([{opacity:1},{opacity:1,offset:.82},{opacity:0}],{duration,fill:'forwards'});
+  title.animate?.([{opacity:0,transform:'translateY(15px)'},{opacity:1,transform:'translateY(0)'}],{duration:480,easing:'ease-out'});
   dash.animate?.([{transform:'scaleX(.12)'},{transform:'scaleX(1)'}],{duration:duration*hit,easing:'ease-out'});
   timer=setTimeout(stop,duration+90);
   animation=requestAnimationFrame(tick);

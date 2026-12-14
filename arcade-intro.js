@@ -89,9 +89,9 @@ function playEntrance(id,stage,name,gentle=false){
     if(streak&&stroke&&glint){
       const length=stroke.getTotalLength();
       stroke.style.strokeDasharray=String(length);
-      animate(streak,[{opacity:0},{opacity:.78,offset:.43},{opacity:0}],{duration:625,easing:'ease-out'});
-      animate(stroke,[{strokeDashoffset:length},{strokeDashoffset:0}],{duration:450,easing:'cubic-bezier(.4,0,.25,1)'});
-      animate(glint,[{opacity:0,offset:0},{opacity:0,offset:.52},{opacity:.9,offset:.8},{opacity:0,offset:1}],{duration:650});
+      animate(streak,[{opacity:0},{opacity:.78,offset:.43},{opacity:0}],{duration:1370,easing:'ease-out'});
+      animate(stroke,[{strokeDashoffset:length},{strokeDashoffset:0}],{duration:990,easing:'cubic-bezier(.4,0,.25,1)'});
+      animate(glint,[{opacity:0,offset:0},{opacity:0,offset:.52},{opacity:.9,offset:.8},{opacity:0,offset:1}],{duration:1430});
     }
   }
   try{
@@ -113,17 +113,17 @@ function playEntrance(id,stage,name,gentle=false){
         {opacity:0,transform:'rotate(65deg)'},{offset:.15,opacity:1,transform:'rotate(54deg)'},
         {offset:.54,transform:'rotate(-20deg)',opacity:1},{offset:.57,transform:'rotate(-23deg)',opacity:1},
         {offset:.70,transform:'rotate(-23deg)',opacity:0},{transform:'rotate(-23deg)',opacity:0}
-      ],{duration:830});
-      animate(spark,[{offset:.54,transform:'translate(0,0)'},{offset:.75,transform:'translate(29vmin,-5vmin)'}],{duration:830});
+      ],{duration:1890});
+      animate(spark,[{offset:.54,transform:'translate(0,0)'},{offset:.75,transform:'translate(29vmin,-5vmin)'}],{duration:1890});
     }
-    const entrance=animate(layer,[{opacity:0,offset:0},{opacity:1,offset:.11},{opacity:1,offset:.68},{opacity:0,offset:1}],{duration:920});
-    if(!gentle)animate(picture,[{transform:'translate('+scene.x+'%,'+scene.y+'%) scale('+scene.scale+')'},{transform:'translate(0,0) scale(1.01)'}],{duration:920,easing:'cubic-bezier(.22,.65,.31,1)'});
-    if(!gentle)animate(title,[{opacity:0,transform:'translateY(13px)'},{opacity:1,transform:'translateY(0)'}],{duration:240,delay:75,easing:'cubic-bezier(.18,.8,.24,1)'});
-    if(!gentle)animate(bar,[{transform:'scaleX(.16)'},{transform:'scaleX(1)'}],{duration:380,delay:90,easing:'ease-out'});
+    const entrance=animate(layer,[{opacity:0,offset:0},{opacity:1,offset:.11},{opacity:1,offset:.79},{opacity:0,offset:1}],{duration:2210});
+    if(!gentle)animate(picture,[{transform:'translate('+scene.x+'%,'+scene.y+'%) scale('+scene.scale+')'},{transform:'translate(0,0) scale(1.01)'}],{duration:2210,easing:'cubic-bezier(.22,.65,.31,1)'});
+    if(!gentle)animate(title,[{opacity:0,transform:'translateY(13px)'},{opacity:1,transform:'translateY(0)'}],{duration:510,delay:160,easing:'cubic-bezier(.18,.8,.24,1)'});
+    if(!gentle)animate(bar,[{transform:'scaleX(.16)'},{transform:'scaleX(1)'}],{duration:870,delay:185,easing:'ease-out'});
     if(img.complete&&img.naturalWidth)reveal();
     else img.addEventListener('load',reveal,{once:true});
     entrance.addEventListener('finish',stop,{once:true});
-    timer=setTimeout(stop,1050);
+    timer=setTimeout(stop,2440);
   }catch(error){stop();}
   return stop;
 }
