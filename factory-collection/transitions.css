@@ -42,14 +42,16 @@ body.hub-running{overflow:hidden;overscroll-behavior:none}
 }
 
 .hub-fx[data-effect]{pointer-events:auto;touch-action:manipulation;contain:layout paint}
-.fx-title{position:absolute;left:max(5%,env(safe-area-inset-left));bottom:max(6%,env(safe-area-inset-bottom));color:#fff;text-shadow:0 3px 7px #06121a;letter-spacing:-.03em;font:900 clamp(20px,4.4vmin,62px)/1.1 system-ui,sans-serif;animation:fx-arrive 1040ms both}
+.fx-title{position:absolute;left:max(5%,env(safe-area-inset-left));bottom:max(6%,env(safe-area-inset-bottom));color:#fff;text-shadow:0 3px 7px #06121a;letter-spacing:-.03em;font:900 clamp(20px,4.4vmin,62px)/1.1 system-ui,sans-serif;animation:fx-arrive 2480ms both}
 .fx-title span{display:block;font:800 clamp(10px,1.35vmin,17px)/1.5 ui-monospace,monospace;letter-spacing:.19em;color:var(--ink);margin-bottom:.4em}
 .fx-title span:before{content:"";display:inline-block;vertical-align:middle;margin-right:10px;height:.85em;width:3.35em;background:repeating-linear-gradient(120deg,var(--ink) 0 .42em,transparent .42em .64em)}
-.hub-fx:is([data-effect=miniature-city],[data-effect=domino-workshop]) .fx-title{animation-duration:850ms}
+.hub-fx:is([data-effect=miniature-city],[data-effect=domino-workshop]) .fx-title{animation-duration:2210ms}
+.hub-fx[data-effect=demolition-master] .fx-title{animation-duration:3650ms}
+.hub-fx[data-effect=demolition-master] .fx-title span{letter-spacing:.26em;color:#ffcf75}
 @keyframes fx-arrive{
-  0%,9%{opacity:0;transform:translate3d(-2em,0,0)}
-  30%,71%{opacity:1;transform:translate3d(0,0,0)}
-  91%,100%{opacity:0;transform:translate3d(.6em,0,0)}
+  0%,5%{opacity:0;transform:translate3d(-2em,0,0)}
+  21%,80%{opacity:1;transform:translate3d(0,0,0)}
+  97%,100%{opacity:0;transform:translate3d(.6em,0,0)}
 }
 .fx-fastener{box-shadow:0 1px 4px #010a0c77,0 0 0 3px #ffdb7566}
 .fx-fastener::after{background:#452e20}

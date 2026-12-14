@@ -14,13 +14,13 @@ for (const game of fs.readdirSync(path.join(dist,'games'), {withFileTypes:true})
   if (!game.isDirectory()) continue;
   const folder = path.join(dist,'games',game.name);
   const name = names.get(game.name);
-  const tutorial = name ? `<script src="../../tutorial-mode.js?v=2" data-game="${game.name}"></script>` : '';
+  const tutorial = name ? `<script src="../../tutorial-mode.js?v=3" data-game="${game.name}"></script>` : '';
   const tag = tutorial + `<script defer src="../../game-report.js?v=lesson2" data-source="workshop"${name ? ' data-name="'+name+'"' : ''}></script>`;
   for (const file of fs.readdirSync(folder).filter(name => name.endsWith('.html'))) {
     const page = path.join(folder,file);
     const html = fs.readFileSync(page,'utf8');
     if (html.includes('../../game-report.js')) continue;
-    const result = html.replace(/workshop-tutorial\.js(?:\?[^"]*)?"/g,'workshop-tutorial.js?v=2"').replace(/<\/title>/i, () => '</title>' + tag);
+    const result = html.replace(/workshop-tutorial\.js(?:\?[^"]*)?"/g,'workshop-tutorial.js?v=3"').replace(/<\/title>/i, () => '</title>' + tag);
     if (html === result) throw Error('Missing game title in ' + page);
     fs.writeFileSync(page,result);
   }

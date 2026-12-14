@@ -50,14 +50,14 @@ export async function press({ lobby, layer, signal }) {
         {offset:.53, transform:'translate3d(0,-48%,0)', easing:'cubic-bezier(.42,.01,.88,.32)'},
         {offset:.94, transform:'translate3d(0,0%,0)', easing:'ease-out'},
         {offset:1, transform:reached}
-      ], {duration:495}),
+      ], {duration:1030}),
       reg(lobby, [
         {offset:0, transformOrigin:origin, transform:'scaleY(1)'},
         {offset:.50, transformOrigin:origin, transform:'scaleY(1)'},
         {offset:.70, transformOrigin:origin, transform:'scaleY(.66)'},
         {offset:.92, transformOrigin:origin, transform:'scaleY(.16)'},
         {offset:1, transformOrigin:origin, transform:'scaleY(.027)'}
-      ], {duration:495})
+      ], {duration:1030})
     ]);
     if (signal?.aborted) return;
     lobby.style.visibility = 'hidden';
@@ -73,18 +73,18 @@ export async function press({ lobby, layer, signal }) {
         {opacity:0, transform:'translate(0,0) scale(.6)'},
         {offset:.12, opacity:.9, transform:'translate(0,-2px) scale(1)'},
         {opacity:0, transform:`translate(${dx}px,${dy}px) rotate(${dx}deg) scale(.3)`}
-      ], {duration:385, delay:(i % 4)*17, easing:'ease-out'});
+      ], {duration:800, delay:(i % 4)*34, easing:'ease-out'});
     }
     reg(struck, [
       {opacity:0, transform:'scale(.5,1)'}, {offset:.18, opacity:.95, transform:'scale(1,3)'},
       {opacity:0, transform:'scaleX(1.07)'}
-    ], {duration:385, easing:'ease-out'});
+    ], {duration:800, easing:'ease-out'});
     await reg(travel, [
       {offset:0, transform:reached, easing:'ease-in-out'},
       {offset:.07, transform:'translate3d(0,-.3%,0)', easing:'ease-out'},
       {offset:.24, transform:reached, easing:'cubic-bezier(.62,.02,.86,.63)'},
       {offset:1, transform:rest}
-    ], {duration:615});
+    ], {duration:1260});
   } finally {
     signal?.removeEventListener('abort', cancel);
     cancel();

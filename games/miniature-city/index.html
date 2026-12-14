@@ -3519,6 +3519,28 @@ function signalBlocksMove(x,z,X,Z,y,yaw,half=.23,actor=null,actors=null){
 $('map-type').value=S.terrain;home(true);fillZoneBuild();syncRailCrossings();migrateStationSites();processZoneOrders(zoneOrders,20,false);ui();rebuild();resize();atmosphere(0);renderer.render(scene,camera);save();raf=requestAnimationFrame(frame);
 for(const b of document.querySelectorAll('[data-map]')){const c=b.querySelector('canvas'),ctx=c.getContext('2d');if(!ctx)continue;const im=ctx.createImageData(c.width,c.height);for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){const X=(x/c.width-.5)*100,Z=(y/c.height-.5)*70,h=newTerrain(X,Z,b.dataset.map),i=(y*c.width+x)*4,shade=Math.sin(X*.22)*Math.cos(Z*.14)*7;const color=h<0?[43,132,174]:h>.2?[112+Math.min(55,h*8),154-Math.min(45,h*5),100+Math.min(30,h*4)]:[126+shade,179+shade,111+shade];im.data.set([...color,255],i)}ctx.putImageData(im,0,0)}
 if(needsMapChoice)openMapChoice(true);
+// Locate a real buildable lot beside the player's new road. Only the temporary
+// tutorial calls this, so it never writes to the active city or changes a plan.
+let practiceLot=null;
+function practiceHouseTarget(){
+ const road=freeRoads.at(-1);
+ if(!road)return;
+ if(practiceLot?.road!==road){
+  const cx=(road[0]+road[2])/2,cz=(road[1]+road[3])/2;
+  let best=Infinity;
+  practiceLot=null;
+  for(let x=Math.round(cx)-3;x<=Math.round(cx)+3;x++)for(let z=Math.round(cz)-3;z<=Math.round(cz)+3;z++){
+   const distance=pointRoadDistance(x,z,road);
+   if(distance>2.2)continue;
+   const score=distance+Math.hypot(x-cx,z-cz)*.35;
+   if(score>=best||!footprintAvailable('house',x,z))continue;
+   practiceLot={road,x,z};best=score;
+  }
+ }
+ if(!practiceLot)return;
+ const q=camera.position.clone().set(practiceLot.x,0,practiceLot.z).project(camera);
+ if(Math.abs(q.x)<1&&Math.abs(q.y)<1&&Math.abs(q.z)<1)return [(q.x+1)/2,(1-q.y)/2];
+}
 const lesson=window.WorkshopTutorial?.register({
  id:'miniature-city',title:'まちづくり',placement:'top',
  startEvent:()=>$('map-picker').hidden?'roadTool':'map',
@@ -3527,7 +3549,7 @@ const lesson=window.WorkshopTutorial?.register({
   {event:'roadTool',text:'下の「道路」を選ぼう。街の資金で実際に建設するよ。',target:'[data-build="road"]'},
   {event:'road',text:'道路の端から空き地へ短くなぞり、緑の線で離そう。'},
   {event:'houseTool',text:'道路ができた！「一戸建て」を選ぼう。',target:'[data-build="house"]'},
-  {event:'house',text:'道路のすぐ横にある空き地をタップして、家を建てよう。'}
+  {event:'house',track:practiceHouseTarget,text:'道路のすぐ横にある空き地をタップして、家を建てよう。'}
  ],doneText:'家が建った！ 道路を延ばして街を広げよう。'
 });
 </script></body></html>

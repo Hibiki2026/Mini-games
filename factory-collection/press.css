@@ -80,8 +80,8 @@
 .hub-press-sparks{position:absolute;inset:0;pointer-events:none}
 .hub-press-sparks i{position:absolute;bottom:1%;width:clamp(4px,.8vw,10px);height:2px;opacity:0;background:#ffce70;box-shadow:0 0 6px #c88237}
 
-.hub-press-gauge::after{animation:press-dial 1.06s both}
+.hub-press-gauge::after{animation:press-dial 2.26s both}
 @keyframes press-dial{0%,20%{transform:rotate(0)}47%{transform:rotate(258deg)}55%{transform:rotate(195deg)}67%{transform:rotate(228deg)}100%{transform:rotate(0)}}
-.hub-press-head::before{content:"";position:absolute;top:49%;left:11%;width:15%;height:7%;background:repeating-linear-gradient(90deg,#ffcf66 0 8%,transparent 8% 11%);transform-origin:left;animation:press-load 1.05s both}
+.hub-press-head::before{content:"";position:absolute;top:49%;left:11%;width:15%;height:7%;background:repeating-linear-gradient(90deg,#ffcf66 0 8%,transparent 8% 11%);transform-origin:left;animation:press-load 2.26s both}
 @keyframes press-load{0%,20%{transform:scaleX(.14)}45%,60%{transform:scaleX(1)}100%{transform:scaleX(.08)}}
 .hub-press-sparks i{height:3px;width:clamp(9px,1.45vw,24px);border-radius:50%;background:linear-gradient(to right,#ff934933,#ffd683 64%,#fff)}

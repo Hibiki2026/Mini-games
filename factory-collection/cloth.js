@@ -37,7 +37,7 @@ export async function cloth({lobby, layer, signal}) {
   const suds = effect.querySelector('.hub-cloth-suds');
 
   await new Promise(resolve => {
-    const duration = 1140;
+    const duration = 2340;
     const started = performance.now();
     let handle = 0, ended = false;
     function finish() {

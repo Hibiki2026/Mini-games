@@ -1,7 +1,7 @@
 import { rideLaunch } from './new-game-launch.js?v=2';
-import { press } from './press.js?v=launch2';
-import { cloth } from './cloth.js?v=launch2';
-import { mineShaft, modelCollapse, railwayLaunch, cityRise, dominoWave } from './workshop-new-scenes.js?v=launch2';
+import { press } from './press.js?v=launch3';
+import { cloth } from './cloth.js?v=launch3';
+import { mineShaft, modelCollapse, railwayLaunch, cityRise, dominoWave } from './workshop-new-scenes.js?v=launch3';
 
 const lobby = document.querySelector('#hub-lobby');
 const player = document.querySelector('#hub-player');
@@ -124,7 +124,7 @@ async function dismantle({lobby, layer, signal, origin}) {
     const r = boxes.get(part);
     const bolt = document.createElement('i');
     const side = i % 2 ? -1 : 1;
-    const delay = i * Math.min(68, 565 / Math.max(1, parts.length - 1));
+    const delay = i * Math.min(130, 1040 / Math.max(1, parts.length - 1));
     bolt.className = 'fx-fastener';
     bolt.style.setProperty('--flight',side*92+'px');
     bolt.style.left = Math.max(12, Math.min(innerWidth-12, r.right-10)) + 'px';
@@ -135,12 +135,12 @@ async function dismantle({lobby, layer, signal, origin}) {
         {opacity:0,transform:'rotate(0) scale(.6)'},
         {opacity:1,transform:'rotate(120deg) scale(1) translateY(-3px)',offset:.46},
         {opacity:0,transform:`translate(var(--flight),-98px) rotate(460deg) scale(.45)`}
-      ],{delay,duration:295,easing:'ease-out',fill:'both'},signal).then(() => bolt.remove()),
+      ],{delay,duration:590,easing:'ease-out',fill:'both'},signal).then(() => bolt.remove()),
       animation(part,[
         {opacity:1,transform:'translate(0,0)'},
         {opacity:1,transform:`translate(${-side * 5}px,-5px) rotate(${-side * 3}deg)`,offset:.22},
         {opacity:0,transform:`translate(${side * (innerWidth*.72+80)}px,-110px) rotate(${side*32}deg)`}
-      ],{delay:delay+80,duration:305,easing:'cubic-bezier(.42,0,.6,1)',fill:'forwards'},signal)
+      ],{delay:delay+160,duration:660,easing:'cubic-bezier(.42,0,.6,1)',fill:'forwards'},signal)
     ]);
   }));
   if (signal.aborted) return;
@@ -148,7 +148,7 @@ async function dismantle({lobby, layer, signal, origin}) {
     {transform:'translateY(0) scale(1)',opacity:1},
     {transform:'translateY(-8%) scale(.9) rotate(-2deg)',opacity:.86,offset:.44},
     {transform:'translateY(-38%) scale(.63) rotate(-7deg)',opacity:0}
-  ],{duration:255,easing:'cubic-bezier(.35,0,.6,1)',fill:'forwards'},signal);
+  ],{duration:540,easing:'cubic-bezier(.35,0,.6,1)',fill:'forwards'},signal);
 }
 
 const stamps = {
@@ -218,7 +218,7 @@ function start(key, { animate = false, origin = null } = {}) {
         // Release the player on tap, page hide or a slow frame. The game loads in parallel.
         const skip = () => controller.abort();
         const onHide = () => { if (document.hidden) skip(); };
-        const deadline = setTimeout(skip,1350);
+        const deadline = setTimeout(skip,key==='demolition-master'?4100:2950);
         layer.addEventListener('click',skip,{once:true});
         document.addEventListener('visibilitychange',onHide);
         signal.addEventListener('abort',()=>{
