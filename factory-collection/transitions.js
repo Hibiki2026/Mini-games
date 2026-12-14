@@ -1,7 +1,7 @@
 import { rideLaunch } from './new-game-launch.js?v=2';
-import { press } from './press.js?v=1';
-import { cloth } from './cloth.js?v=1';
-import { mineShaft, modelCollapse, railwayLaunch } from './workshop-new-scenes.js?v=1';
+import { press } from './press.js?v=launch2';
+import { cloth } from './cloth.js?v=launch2';
+import { mineShaft, modelCollapse, railwayLaunch, cityRise, dominoWave } from './workshop-new-scenes.js?v=launch2';
 
 const lobby = document.querySelector('#hub-lobby');
 const player = document.querySelector('#hub-player');
@@ -14,7 +14,7 @@ const title = document.querySelector('#hub-game-title');
 const effects = new Map([
   ['coaster-workshop', rideLaunch],
   ['gashan', press], ['scrap-works', dismantle], ['deep-clean', cloth],
-  ['deep-1000', mineShaft],
+  ['deep-1000', mineShaft], ['miniature-city', cityRise], ['domino-workshop', dominoWave],
   ['demolition-master', modelCollapse], ['mini-railway', railwayLaunch]
 ]);
 const links = new Map([...document.querySelectorAll('a.play[data-game]')].map(link => [link.dataset.game, link]));
@@ -107,8 +107,9 @@ function animation(node, frames, options, signal) {
 
 async function dismantle({lobby, layer, signal, origin}) {
   const candidates = [...lobby.querySelectorAll('.play, #save-help, .card img, .card-body h2, .card-body .tag, .card-body .desc, .hero p, .hero h1, details summary, footer, .brand')];
+  const boxes = new Map(candidates.map(node => [node,node.getBoundingClientRect()]));
   const parts = candidates.filter(node => {
-    const r = node.getBoundingClientRect();
+    const r = boxes.get(node);
     return r.height && r.bottom > 0 && r.top < innerHeight && r.left < innerWidth;
   });
   parts.sort((a,b) => {
@@ -117,12 +118,15 @@ async function dismantle({lobby, layer, signal, origin}) {
     const rank = node => node.matches('.play, #save-help, summary') ? 0 : node.matches('img, h2') ? 1 : 2;
     return rank(a) - rank(b);
   });
+  // Avoid animating every text run on wide screens. All reads precede writes.
+  parts.length = Math.min(parts.length,12);
   await Promise.all(parts.map((part,i) => {
-    const r = part.getBoundingClientRect();
+    const r = boxes.get(part);
     const bolt = document.createElement('i');
     const side = i % 2 ? -1 : 1;
-    const delay = i * Math.min(90, 940 / Math.max(1, parts.length - 1));
+    const delay = i * Math.min(68, 565 / Math.max(1, parts.length - 1));
     bolt.className = 'fx-fastener';
+    bolt.style.setProperty('--flight',side*92+'px');
     bolt.style.left = Math.max(12, Math.min(innerWidth-12, r.right-10)) + 'px';
     bolt.style.top = Math.max(12, Math.min(innerHeight-12, r.top+12)) + 'px';
     layer.append(bolt);
@@ -130,8 +134,8 @@ async function dismantle({lobby, layer, signal, origin}) {
       animation(bolt,[
         {opacity:0,transform:'rotate(0) scale(.6)'},
         {opacity:1,transform:'rotate(120deg) scale(1) translateY(-3px)',offset:.46},
-        {opacity:0,transform:`translate(${side * 90}px,-90px) rotate(330deg) scale(.6)`}
-      ],{delay,duration:250,easing:'ease-out',fill:'both'},signal).then(() => bolt.remove()),
+        {opacity:0,transform:`translate(var(--flight),-98px) rotate(460deg) scale(.45)`}
+      ],{delay,duration:295,easing:'ease-out',fill:'both'},signal).then(() => bolt.remove()),
       animation(part,[
         {opacity:1,transform:'translate(0,0)'},
         {opacity:1,transform:`translate(${-side * 5}px,-5px) rotate(${-side * 3}deg)`,offset:.22},
@@ -141,10 +145,28 @@ async function dismantle({lobby, layer, signal, origin}) {
   }));
   if (signal.aborted) return;
   await animation(lobby,[
-    {clipPath:'inset(0 0 0 0 round 0)'},
-    {clipPath:'inset(0 2% 9% 2% round 1.5rem)',offset:.24},
-    {clipPath:'inset(0 9% 100% 9% round 2.5rem)'}
-  ],{duration:270,easing:'cubic-bezier(.35,0,.6,1)',fill:'forwards'},signal);
+    {transform:'translateY(0) scale(1)',opacity:1},
+    {transform:'translateY(-8%) scale(.9) rotate(-2deg)',opacity:.86,offset:.44},
+    {transform:'translateY(-38%) scale(.63) rotate(-7deg)',opacity:0}
+  ],{duration:255,easing:'cubic-bezier(.35,0,.6,1)',fill:'forwards'},signal);
+}
+
+const stamps = {
+  'miniature-city':['CITY BUILDER','#99ffe1'],
+  'domino-workshop':['CHAIN REACTION','#ffc466'],
+  'demolition-master':['DEMOLITION','#ffbc7f'],
+  'deep-1000':['DEEP MINING','#e0b1ff']
+};
+function stamp(key,name) {
+  const design=stamps[key];
+  if(!design)return;
+  const badge=document.createElement('div');
+  badge.className='fx-title';
+  badge.style.setProperty('--ink',design[1]);
+  const small=document.createElement('span');
+  small.textContent=design[0];
+  badge.append(small,name);
+  layer.append(badge);
 }
 
 function start(key, { animate = false, origin = null } = {}) {
@@ -184,7 +206,7 @@ function start(key, { animate = false, origin = null } = {}) {
   player.hidden = false;
   document.body.classList.add('hub-running');
   lobby.scrollTop = savedScroll;
-  const shouldAnimate = animate && effects.has(key) && !motion.matches && typeof lobby.animate === 'function';
+  const shouldAnimate = animate && effects.has(key) && !document.hidden && !motion.matches && typeof lobby.animate === 'function';
   lobby.inert = true;
   if (shouldAnimate) {
     layer.dataset.effect = key;
@@ -192,7 +214,22 @@ function start(key, { animate = false, origin = null } = {}) {
   }
   (async () => {
     try {
-      if (shouldAnimate) await effects.get(key)({ lobby, layer, signal, origin });
+      if (shouldAnimate) {
+        // Release the player on tap, page hide or a slow frame. The game loads in parallel.
+        const skip = () => controller.abort();
+        const onHide = () => { if (document.hidden) skip(); };
+        const deadline = setTimeout(skip,1350);
+        layer.addEventListener('click',skip,{once:true});
+        document.addEventListener('visibilitychange',onHide);
+        signal.addEventListener('abort',()=>{
+          clearTimeout(deadline);
+          layer.removeEventListener('click',skip);
+          document.removeEventListener('visibilitychange',onHide);
+        },{once:true});
+        const effect = effects.get(key)({ lobby, layer, signal, origin });
+        stamp(key,title.textContent);
+        await effect;
+      }
     } catch (err) {
       console.warn('Launch effect skipped:', err);
     } finally {

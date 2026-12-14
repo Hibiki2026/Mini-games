@@ -37,7 +37,7 @@ export async function cloth({lobby, layer, signal}) {
   const suds = effect.querySelector('.hub-cloth-suds');
 
   await new Promise(resolve => {
-    const duration = 1340;
+    const duration = 1140;
     const started = performance.now();
     let handle = 0, ended = false;
     function finish() {
@@ -50,23 +50,24 @@ export async function cloth({lobby, layer, signal}) {
       effect.remove();
       resolve();
     }
+    const screen = effect.getBoundingClientRect();
+    const w = screen.width, h = screen.height;
+    const rect = lobby.getBoundingClientRect();
+    if (!w || !h || !rect.width || !rect.height) return finish();
+    const stripes = w < h*.95 ? 4 : 3;
+    const stripeH = h / stripes;
+    const ragH = stripeH * 1.2, ragW = Math.min(ragH * 1.57, w * .86);
+    const sprayW = Math.min(180, ragW * .57);
+    const margin = ragW * .62;
+    rag.style.width = ragW + 'px';
+    rag.style.height = ragH + 'px';
+    suds.style.width = sprayW + 'px';
+    suds.style.height = stripeH * .89 + 'px';
     function draw(now) {
-      if (signal?.aborted) return finish();
-      const screen = effect.getBoundingClientRect();
-      const w = screen.width, h = screen.height;
-      const rect = lobby.getBoundingClientRect();
-      if (!w || !h || !rect.width || !rect.height || now - started >= duration) return finish();
-      const portrait = w < h * .95;
-      const stripes = portrait ? 4 : 3;
-      const stripeH = h / stripes;
-      const phase = (now - started < 0 ? 0 : now - started) / duration * stripes;
-      const stripe = Math.floor(phase);
-      const t = phase - stripe;
+      if (signal?.aborted || now - started >= duration) return finish();
+      const phase = Math.max(0,now-started)/duration*stripes;
+      const stripe = Math.floor(phase),t = phase-stripe;
       const forward = stripe % 2 === 0;
-      const ragH = stripeH * 1.2;
-      const ragW = Math.min(ragH * 1.57, w * .86);
-      // Start and finish off-screen so the rag naturally moves down a row.
-      const margin = ragW * .62;
       const ease = t * t * (3 - 2 * t);
       const position = (w + 2 * margin) * ease - margin;
       const x = forward ? position : w - position;
@@ -81,12 +82,7 @@ export async function cloth({lobby, layer, signal}) {
       const poly = points.map(([px,py]) =>
         `${(px + screen.left - rect.left).toFixed(2)}px ${(py + screen.top - rect.top).toFixed(2)}px`).join(',');
       lobby.style.setProperty(property, 'polygon(' + poly + ')');
-      rag.style.width = ragW + 'px';
-      rag.style.height = ragH + 'px';
-      rag.style.transform = `translate3d(${x - ragW / 2}px,${y - ragH / 2}px,0) rotate(${forward ? -7 : 7}deg) scaleX(${forward ? 1 : -1})`;
-      const sprayW = Math.min(180, ragW * .57);
-      suds.style.width = sprayW + 'px';
-      suds.style.height = stripeH * .89 + 'px';
+      rag.style.transform = `translate3d(${x - ragW / 2}px,${y - ragH / 2}px,0) rotate(${(forward ? -1 : 1)*(4+8*Math.sin(t*Math.PI))}deg) scaleX(${forward ? 1 : -1})`;
       suds.style.opacity = String(Math.min(1, t * 9, (1 - t) * 9) * .9);
       suds.style.transform = `translate3d(${x - sprayW / 2 - (forward ? 1 : -1) * ragW * .40}px,${y - stripeH * .44}px,0) scaleX(${forward ? 1 : -1})`;
       handle = requestAnimationFrame(draw);
