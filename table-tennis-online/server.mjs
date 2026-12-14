@@ -1,25 +1,56 @@
 import http from 'node:http';
+import {EventEmitter} from 'node:events';
 import {randomUUID,randomInt} from 'node:crypto';
 import {WebSocketServer,WebSocket} from 'ws';
-const origins=new Set(['https://mini-games-jhpr.onrender.com','https://hibiki2026.github.io']);
+const origins=new Set(['https://mini-games-jhpr.onrender.com','https://hibiki2026.github.io','https://hibiki-table-tennis-online.onrender.com','null']);
 const clients=new Map();
-const rooms=new Map(),codes=new Map();
+const rooms=new Map(),codes=new Map(),httpSessions=new Map();
 const send=(ws,data)=>{if(ws.readyState===WebSocket.OPEN&&ws.bufferedAmount<65536)ws.send(JSON.stringify(data))};
 function status(){const unique=new Set([...clients.values()].map(p=>p.visitor||p.id));for(const [ws] of clients)send(ws,{type:'presence',online:unique.size,waiting:[...clients.values()].filter(p=>p.waiting&&!p.room).length});}
-const server=http.createServer((req,res)=>{res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json');const origin=req.headers.origin;if(origins.has(origin))res.setHeader('Access-Control-Allow-Origin',origin);const pathname=new URL(req.url,'http://localhost').pathname.replace(/\/+$/,'')||'/';if(req.method==='GET'&&['/','/health','/presence'].includes(pathname)){res.end(JSON.stringify({ok:true,online:new Set([...clients.values()].map(p=>p.visitor||p.id)).size,waiting:[...clients.values()].filter(p=>p.waiting&&!p.room).length}));}else{res.statusCode=404;res.end('{}');}});
+// Anonymous HTTP fallback for networks where WebSocket upgrades are unavailable.
+class HttpPeer extends EventEmitter {
+ constructor(){super();this.readyState=WebSocket.OPEN;this.bufferedAmount=0;this.events=[];this.latestState=null;this.presence=null;this.lastSeen=Date.now();this.token=randomUUID();}
+ send(raw){const m=JSON.parse(raw);if(m.type==='state')this.latestState=m;else if(m.type==='presence')this.presence=m;else if(this.events.length<32)this.events.push(m);}
+ drain(){const a=this.events.splice(0);if(this.presence){a.push(this.presence);this.presence=null;}if(this.latestState){a.push(this.latestState);this.latestState=null;}return a;}
+ close(){if(this.readyState!==WebSocket.OPEN)return;this.readyState=WebSocket.CLOSED;httpSessions.delete(this.token);this.emit('close');}
+ terminate(){this.close();}
+ ping(){}
+}
+const json=(res,status,data)=>{res.statusCode=status;res.end(JSON.stringify(data));};
+async function body(req){let size=0,raw='';for await(const chunk of req){size+=chunk.length;if(size>8192)throw Error('too large');raw+=chunk;}return JSON.parse(raw||'{}');}
+const server=http.createServer(async(req,res)=>{
+ res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type');
+ const pathname=new URL(req.url,'http://localhost').pathname.replace(/\/+$/,'')||'/';
+ if(req.method==='OPTIONS'){res.statusCode=204;return res.end();}
+ if(req.method==='GET'&&['/','/health','/presence'].includes(pathname)){return json(res,200,{ok:true,protocol:2,online:new Set([...clients.values()].map(p=>p.visitor||p.id)).size,waiting:codes.size});}
+ if(req.method!=='POST'||!['/api/connect','/api/exchange','/api/close'].includes(pathname))return json(res,404,{ok:false,error:'not_found',path:pathname});
+ try{const data=await body(req);
+ if(pathname==='/api/connect'){
+  if(clients.size>=500)return json(res,503,{ok:false,error:'full'});
+  const peer=new HttpPeer();httpSessions.set(peer.token,peer);connectPeer(peer);console.log('HTTP fallback connected');return json(res,200,{ok:true,token:peer.token,events:peer.drain()});
+ }
+ const peer=httpSessions.get(data.token);
+ if(!peer)return json(res,410,{ok:false,error:'expired'});
+ peer.lastSeen=Date.now();
+ if(pathname==='/api/close'){peer.close();return json(res,200,{ok:true});}
+ if(Array.isArray(data.messages))for(const m of data.messages.slice(0,20)){if(m&&typeof m==='object')peer.emit('message',JSON.stringify(m));}
+ return json(res,200,{ok:true,events:peer.drain()});
+ }catch{if(!res.headersSent)json(res,400,{ok:false,error:'bad_request'});else res.end();}
+});
 const wss=new WebSocketServer({noServer:true,maxPayload:4096});
 server.on('upgrade',(req,socket,head)=>{if(new URL(req.url,'http://localhost').pathname.replace(/\/+$/,'')!=='/ws'||!origins.has(req.headers.origin)||clients.size>=500){console.log('upgrade rejected',JSON.stringify({path:req.url,origin:req.headers.origin||'(none)',count:clients.size}));socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');socket.destroy();return;}wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws));});
 function leave(p){if(p.code){codes.delete(p.code);p.code=null;}p.waiting=false;if(!p.room)return;const room=rooms.get(p.room);rooms.delete(p.room);p.room=null;if(room)for(const q of room.players)if(q!==p){q.room=null;send(q.ws,{type:'opponent_left'});}}
 function pair(a,b){if(a.code)codes.delete(a.code);if(b.code)codes.delete(b.code);a.code=b.code=null;const id=randomUUID();a.waiting=b.waiting=false;a.room=b.room=id;rooms.set(id,{players:[a,b],game:game()});send(a.ws,{type:'matched',room:id,side:0,opponent:b.name});send(b.ws,{type:'matched',room:id,side:1,opponent:a.name});}
-wss.on('connection',ws=>{console.log('WebSocket connected');const p={id:randomUUID(),ws,name:'ゲスト',visitor:null,waiting:false,room:null,alive:true,window:Date.now(),messages:0};clients.set(ws,p);ws.on('pong',()=>p.alive=true);ws.on('error',()=>{});ws.on('close',()=>{leave(p);clients.delete(ws);status()});send(ws,{type:'hello',id:p.id,protocol:1});status();ws.on('message',raw=>{const now=Date.now();if(now-p.window>=1000){p.window=now;p.messages=0;}if(++p.messages>90){ws.close(1008,'rate');return;}let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return;
+wss.on('connection',ws=>{console.log('WebSocket connected');connectPeer(ws);});
+function connectPeer(ws){const p={id:randomUUID(),ws,name:'ゲスト',visitor:null,waiting:false,room:null,alive:true,window:Date.now(),messages:0};clients.set(ws,p);ws.on('pong',()=>p.alive=true);ws.on('error',()=>{});ws.on('close',()=>{leave(p);clients.delete(ws);status()});send(ws,{type:'hello',id:p.id,protocol:1});status();ws.on('message',raw=>{const now=Date.now();if(now-p.window>=1000){p.window=now;p.messages=0;}if(++p.messages>90){ws.close(1008,'rate');return;}let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return;
 if(m.type==='hello'){if(typeof m.visitor==='string'&&/^[a-zA-Z0-9_-]{8,80}$/.test(m.visitor))p.visitor=m.visitor;if(typeof m.name==='string')p.name=m.name.trim().slice(0,24)||'ゲスト';status();}
 else if(m.type==='create_code'){if(p.room)return;leave(p);let code;do{code=String(randomInt(100000,1000000));}while(codes.has(code));p.code=code;codes.set(code,p);send(ws,{type:'room_code',code});status();}
 else if(m.type==='join_code'){if(p.room)return;const code=String(m.code||'');const host=codes.get(code);if(!host||host===p||host.room||host.ws.readyState!==WebSocket.OPEN){send(ws,{type:'room_error',message:'部屋が見つかりません。コードを確認してください。'});return;}leave(p);pair(host,p);status();}
 else if(m.type==='queue'){if(p.room)return;p.waiting=true;const other=[...clients.values()].find(q=>q!==p&&q.waiting&&!q.room&&(!p.visitor||q.visitor!==p.visitor));if(other)pair(other,p);else send(ws,{type:'queued'});status();}
 else if(m.type==='leave'){leave(p);status();}
 else if(m.type==='input'&&p.room){const room=rooms.get(p.room);if(!room)return;const v=m.input;if(!v||![v.x,v.z].every(Number.isFinite))return;const i=room.players.indexOf(p);if(i<0)return;room.game.input[i]={x:clamp(v.x,-2.35,2.35),z:clamp(v.z,.25,2.45),y:clamp(Number.isFinite(v.y)?v.y:.32,.16,.72),sx:clamp(Number.isFinite(v.sx)?v.sx:0,-10,10),sz:clamp(Number.isFinite(v.sz)?v.sz:0,-10,10)};}
-});});
-setInterval(()=>{for(const [ws,p] of clients){if(!p.alive){ws.terminate();continue;}p.alive=false;ws.ping();}},25000).unref();
+});}
+setInterval(()=>{for(const [ws,p] of clients){if(ws instanceof HttpPeer){if(Date.now()-ws.lastSeen>35000)ws.close();continue;}if(!p.alive){ws.terminate();continue;}p.alive=false;ws.ping();}},25000).unref();
 
 // Authoritative two-player simulation; each player sees their own end of the table.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -34,4 +65,16 @@ const receiver=1-g.last,dir=receiver===0?1:-1,bat=g.bats[receiver],inp=g.input[r
 if(b.y<-.22||Math.abs(b.z)>3.5||Math.abs(b.x)>3){point(g,g.bounces>=(g.serve?2:1)?g.last:1-g.last,'アウト');}}
 setInterval(()=>{for(const room of rooms.values()){const g=room.game;if(!g)continue;for(let i=0;i<4;i++)tick(g,1/120);for(const p of room.players)send(p.ws,{type:'state',ball:g.ball,bats:g.bats,score:g.score,done:g.done,winner:g.winner,message:g.message});}},1000/30).unref();
 
-server.listen(Number(process.env.PORT)||10000,'0.0.0.0');
+server.listen(Number(process.env.PORT)||10000,'0.0.0.0',async()=>{
+ const base='http://127.0.0.1:'+server.address().port;
+ const post=async(path,data)=>{const r=await fetch(base+path,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(data)});if(!r.ok)throw Error(path+' '+r.status);return r.json();};
+ let a,b;try{const h=await fetch(base+'/health').then(r=>r.json());if(!h.ok||h.protocol!==2)throw Error('health');
+ a=(await post('/api/connect',{})).token;b=(await post('/api/connect',{})).token;
+ const host=await post('/api/exchange',{token:a,messages:[{type:'create_code'}]});const code=host.events.find(m=>m.type==='room_code')?.code;
+ if(!/^\d{6}$/.test(code||''))throw Error('room code');
+ const guest=await post('/api/exchange',{token:b,messages:[{type:'join_code',code}]});
+ const host2=await post('/api/exchange',{token:a,messages:[]});if(!guest.events.some(m=>m.type==='matched')||!host2.events.some(m=>m.type==='matched'))throw Error('match');
+ await new Promise(r=>setTimeout(r,150));const snap=await post('/api/exchange',{token:b,messages:[{type:'input',input:{x:.2,z:1.5,y:.32}}]});if(!snap.events.some(m=>m.type==='state'&&m.score?.length===2))throw Error('state');
+ console.log('ONLINE_SELF_TEST PASS: health, two HTTP clients, friend code, matchmaking, game state');
+ }catch(e){console.error('ONLINE_SELF_TEST FAIL:',e.message);}finally{for(const token of [a,b])if(token)await post('/api/close',{token}).catch(()=>{});}
+});
