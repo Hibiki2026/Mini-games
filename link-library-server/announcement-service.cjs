@@ -87,7 +87,7 @@ function validate(input) {
   return { title: title.trim(), body: body.trim(), targets };
 }
 
-function createAnnouncements({ admin, read, adminOrigin, store, sites = SITES }) {
+function createAnnouncements({ admin, read, adminOrigin, announcementOrigin, store, sites = SITES }) {
   let cached = null;
   let loading = null;
   let generation = 0;
@@ -146,8 +146,9 @@ function createAnnouncements({ admin, read, adminOrigin, store, sites = SITES })
   return async function route(req, res, url) {
     const isPublic = url.pathname === "/announcements";
     const site = url.searchParams.get("site");
-    const allowedOrigin = isPublic && Object.hasOwn(sites, site) ? sites[site] : adminOrigin;
     const incomingOrigin = req.headers.origin;
+    const allowedOrigin = isPublic && Object.hasOwn(sites, site) ? sites[site] :
+      !isPublic && incomingOrigin === announcementOrigin ? announcementOrigin : adminOrigin;
     const headers = {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",

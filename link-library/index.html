@@ -44,19 +44,10 @@ body{background:var(--bg)}.shell{max-width:1120px;padding:clamp(16px,3vw,28px)}h
 [hidden]{display:none!important}
 .admin-status{color:#b7f99c;font-size:12px;font-weight:650;letter-spacing:.03em}.admin-login-note{margin-top:10px;color:var(--muted);font-size:12px}.shell{padding-bottom:54px}
 .bug-report-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font:inherit;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}.bug-report-link:hover{background:var(--soft)}.bug-report-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-#notice-dialog label,#notice-confirm label{display:block}
-#notice-dialog textarea{min-height:7em}
-#notice-dialog fieldset{border:1px solid currentColor;border-color:#3e5161;border-radius:8px;padding:10px;margin:12px 0}
-#notice-dialog .notice-target{display:inline-flex;align-items:center;gap:7px;margin:5px 12px 5px 0}
-#notice-dialog input[type="checkbox"]{width:auto;min-height:0}
-#notice-dialog button[hidden],#notice-open[hidden],#notice-preview-title[hidden]{display:none}
-.notice-text{white-space:pre-wrap;overflow-wrap:anywhere}
-.notice-history-item{padding:10px 0;border-bottom:1px solid #3e5161}
-.notice-history-item button{margin-inline-end:6px}
 </style><link rel="stylesheet" href="./announcements.css?v=1">
 <script defer src="./announcements.js?v=1"></script>
 </head>
-<body><div class="shell"><header><div class="brand"><div class="logo" aria-hidden="true">E</div><div><h1>エロハブ</h1><p class="muted">作品ライブラリ</p></div></div><div class="actions"><a class="bug-report-link" href="https://linkbase-admin-message.onrender.com/?target=%E3%82%A8%E3%83%AD%E3%83%8F%E3%83%96" rel="noreferrer">バグ報告</a><span id="adminStatus" class="admin-status" hidden>管理者モード</span><button id="notice-open" type="button" hidden>お知らせ配信</button><button id="adminLogout" type="button" hidden>ログアウト</button><button id="settings" hidden>設定</button><button id="addFolder" hidden>＋ フォルダ</button><button class="primary" id="add" hidden>＋ 追加</button></div></header>
+<body><div class="shell"><header><div class="brand"><div class="logo" aria-hidden="true">E</div><div><h1>エロハブ</h1><p class="muted">作品ライブラリ</p></div></div><div class="actions"><a class="bug-report-link" href="https://linkbase-admin-message.onrender.com/?target=%E3%82%A8%E3%83%AD%E3%83%8F%E3%83%96" rel="noreferrer">バグ報告</a><span id="adminStatus" class="admin-status" hidden>管理者モード</span><button id="adminLogout" type="button" hidden>ログアウト</button><button id="settings" hidden>設定</button><button id="addFolder" hidden>＋ フォルダ</button><button class="primary" id="add" hidden>＋ 追加</button></div></header>
 <section class="site-announcements" data-announcement-site="library" aria-labelledby="site-announcement-heading" hidden>
   <h2 id="site-announcement-heading">お知らせ</h2>
   <div class="site-announcement-items"></div>
@@ -64,37 +55,6 @@ body{background:var(--bg)}.shell{max-width:1120px;padding:clamp(16px,3vw,28px)}h
 <section class="hero"><span class="eyebrow">LIBRARY</span><h2>エロハブ</h2><p id="stats"></p></section><p id="warn" role="alert" hidden>ブラウザへの保存に失敗しました。設定からバックアップしてください。</p>
 <div class="layout"><nav id="nav" aria-label="分類"></nav><main><div class="tools"><input id="search" type="search" placeholder="題名・メモ・部屋を検索" aria-label="検索"><select id="sort" aria-label="並べ替え"><option value="new">追加順（新しい順）</option><option value="popular">閲覧数順</option><option value="fav">お気に入り優先</option><option value="recent">最近開いた順</option><option value="old">追加順（古い順）</option><option value="title">題名順</option></select><button id="refresh" aria-label="再読み込み">↻</button></div><div id="last"></div><div id="folderActions" class="folder-actions"></div><div class="section"><h2 id="heading"></h2><span class="muted" id="count"></span></div><div id="folders" class="folders"></div><div class="cards" id="cards"></div></main></div><footer>登録内容はこのブラウザ内だけに保存されます。別の端末への自動共有はありません。</footer></div>
 <dialog id="adminLogin"><form id="adminForm"><div class="dialog-head"><h2>管理者ログイン</h2><button type="button" data-close="adminLogin" aria-label="閉じる">×</button></div><label>パスワード<input id="adminPassword" type="password" autocomplete="current-password" required maxlength="1024"></label><p id="adminError" role="alert" class="danger"></p><div class="foot"><button type="button" data-close="adminLogin">キャンセル</button><button type="submit" class="primary" id="adminSubmit">ログイン</button></div><p class="admin-login-note">管理者のみフォルダやリンクを編集できます。</p></form></dialog>
-<dialog id="notice-dialog" aria-labelledby="notice-heading">
-  <div class="dialog-head"><h2 id="notice-heading">お知らせ配信</h2><button type="button" id="notice-close" aria-label="閉じる">×</button></div>
-  <form id="notice-form">
-    <label>見出し（任意）<input id="notice-title" maxlength="100"></label>
-    <label>本文（必須）<textarea id="notice-body" maxlength="3000" required></textarea></label>
-    <fieldset>
-      <legend>配信先</legend>
-      <div><button type="button" id="notice-select-all">すべて選択</button> <button type="button" id="notice-clear-all">すべて解除</button></div>
-      <label class="notice-target"><input type="checkbox" value="mini">ミニゲーム集</label>
-      <label class="notice-target"><input type="checkbox" value="workshop">工場ゲーム集</label>
-      <label class="notice-target"><input type="checkbox" value="unity">ゲームハブ（Unity GAME HUB）</label>
-      <label class="notice-target"><input type="checkbox" value="library">エロハブ</label>
-    </fieldset>
-    <div class="foot"><button type="button" id="notice-reset" hidden>編集をやめる</button><button class="primary" type="submit" id="notice-review" disabled>確認する</button></div>
-  </form>
-  <p id="notice-status" role="status"></p>
-  <h3>配信履歴</h3>
-  <button type="button" id="notice-refresh-history">履歴を更新</button>
-  <div id="notice-history"></div>
-</dialog>
-<dialog id="notice-confirm" aria-labelledby="notice-confirm-heading">
-  <h2 id="notice-confirm-heading">配信内容の確認</h2>
-  <p id="notice-count"></p>
-  <section aria-label="表示プレビュー">
-    <h3 id="notice-preview-title"></h3>
-    <p class="notice-text" id="notice-preview-body"></p>
-  </section>
-  <p id="notice-confirm-error" role="alert" class="danger"></p>
-  <div class="foot"><button type="button" id="notice-back">戻る</button><button class="primary" type="button" id="notice-publish">公開する</button></div>
-</dialog>
-<script src="./announcement-admin.js?v=1"></script>
 <dialog id="editor"><form id="form"><div class="dialog-head"><h2 id="editorTitle">作品を追加</h2><button type="button" data-close="editor" aria-label="閉じる">×</button></div><label>題名（必須）<input id="title" maxlength="160" required placeholder="作品の題名"></label><label>保存先フォルダ<select id="folderSelect"></select></label><label>ジャンル<input id="genre" maxlength="60" list="genres" placeholder="未分類"><datalist id="genres"></datalist></label><label>メモ（任意）<textarea id="memo" maxlength="5000" placeholder="感想・説明・読みかけのページなど"></textarea></label><div class="linkhead"><h3>部屋・閲覧リンク</h3><button type="button" id="addLink">＋ リンク追加</button></div><p class="muted">同じ作品の別の部屋を追加できます。先頭のリンクを優先します。</p><div id="linkRows"></div><div id="mergeControls" hidden><button type="button" id="mergeWork">別の登録済み作品と統合</button></div><p id="err" role="alert"></p><div class="foot"><button type="button" data-close="editor">キャンセル</button><button class="primary" type="submit">保存する</button></div></form></dialog>
 <dialog id="folderDialog"><form id="folderForm"><div class="dialog-head"><h2 id="folderTitle">フォルダを作成</h2><button type="button" data-close="folderDialog" aria-label="閉じる">×</button></div><label>フォルダ名<input id="folderName" required maxlength="80" placeholder="フォルダの名前"></label><p id="folderError" role="alert" class="danger"></p><div class="foot"><button type="button" data-close="folderDialog">キャンセル</button><button class="primary" type="submit">保存する</button></div></form></dialog>
 <dialog id="sources"><div class="dialog-head"><h2 id="sourcesTitle">閲覧リンク</h2><button data-close="sources" aria-label="閉じる">×</button></div><p class="muted">別の部屋を選択できます。閲覧権限は元サイトの設定によります。</p><div id="sourceList"></div><div class="foot"><button class="primary" id="editSources" hidden>リンク追加・編集</button></div></dialog>
@@ -156,15 +116,14 @@ function load(){try{const s=localStorage.getItem(KEY);state=s?clean(JSON.parse(s
 const ADMIN_API="https://link-library-admin.onrender.com";
 const adminQuery=new URLSearchParams(location.search);
 const requestedAdmin=adminQuery.get("mode")==="admin";
-let openAnnouncementsAfterLogin=requestedAdmin&&adminQuery.get("view")==="announcements";
+const legacyAnnouncements=requestedAdmin&&adminQuery.get("view")==="announcements";
 let adminToken="",adminUntil=0,adminTimer;
 function isAdmin(){return !!adminToken&&Date.now()<adminUntil}
-const clearAnnouncementAdmin=window.setupAnnouncementAdmin?.({api:ADMIN_API,getToken:()=>isAdmin()?adminToken:""});
-function logout(message){adminToken="";adminUntil=0;clearTimeout(adminTimer);clearAnnouncementAdmin?.();for(const id of ["editor","folderDialog","options","merge"]){if($(id)?.open)$(id).close()}render();if(message)toast(message)}
+function logout(message){adminToken="";adminUntil=0;clearTimeout(adminTimer);for(const id of ["editor","folderDialog","options","merge"]){if($(id)?.open)$(id).close()}render();if(message)toast(message)}
 function requireAdmin(){if(isAdmin())return true;logout();showLogin();return false}
 function showLogin(){$("adminPassword").value="";$("adminError").textContent="";if(!$("adminLogin").open)$("adminLogin").showModal()}
 $("adminLogout").onclick=()=>logout("管理者モードを終了しました");
-$("adminForm").onsubmit=async e=>{e.preventDefault();const password=$("adminPassword").value;const submit=$("adminSubmit");submit.disabled=true;submit.textContent="確認中…";$("adminError").textContent="";try{const res=await fetch(ADMIN_API+"/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password}),cache:"no-store",signal:AbortSignal.timeout(90000)});const data=await res.json();if(!res.ok||typeof data.token!=="string"||!Number.isFinite(data.expiresAt))throw Error(data.error||"ログインできませんでした");adminToken=data.token;adminUntil=data.expiresAt;clearTimeout(adminTimer);adminTimer=setTimeout(()=>logout("管理者セッションが終了しました"),Math.max(0,adminUntil-Date.now()));$("adminPassword").value="";$("adminLogin").close();render();toast(data.shared?"管理者モード":"管理者モード（このブラウザ内の編集のみ）");if(openAnnouncementsAfterLogin){openAnnouncementsAfterLogin=false;$("notice-open").click()}}catch(err){$("adminError").textContent=err.name==="TimeoutError"?"認証サーバーの応答がありません。再試行してください。":err.message||"認証サーバーに接続できませんでした"}finally{submit.disabled=false;submit.textContent="ログイン"}};
+$("adminForm").onsubmit=async e=>{e.preventDefault();const password=$("adminPassword").value;const submit=$("adminSubmit");submit.disabled=true;submit.textContent="確認中…";$("adminError").textContent="";try{const res=await fetch(ADMIN_API+"/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password}),cache:"no-store",signal:AbortSignal.timeout(90000)});const data=await res.json();if(!res.ok||typeof data.token!=="string"||!Number.isFinite(data.expiresAt))throw Error(data.error||"ログインできませんでした");adminToken=data.token;adminUntil=data.expiresAt;clearTimeout(adminTimer);adminTimer=setTimeout(()=>logout("管理者セッションが終了しました"),Math.max(0,adminUntil-Date.now()));$("adminPassword").value="";$("adminLogin").close();render();toast(data.shared?"管理者モード":"管理者モード（このブラウザ内の編集のみ）")}catch(err){$("adminError").textContent=err.name==="TimeoutError"?"認証サーバーの応答がありません。再試行してください。":err.message||"認証サーバーに接続できませんでした"}finally{submit.disabled=false;submit.textContent="ログイン"}};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));$("warn").hidden=true;return true}catch{$("warn").hidden=false;return false}}
 function toast(t){$("toast").textContent=t;$("toast").hidden=false;clearTimeout(timer);timer=setTimeout(()=>$("toast").hidden=true,2500)}
 function change(msg){const ok=save();render();if(msg)toast(ok?msg:"保存できませんでした")}
@@ -201,7 +160,7 @@ function folderTile(f,total){
  const arrow=el("span","folder-arrow","›");arrow.setAttribute("aria-hidden","true");info.append(el("strong","",f.name),el("span","muted",total+" 件"));b.append(svg,arrow,info);return b;
 }
 
-function render(){const adm=isAdmin();for(const id of ["settings","addFolder","add","adminStatus","editSources","notice-open","adminLogout"])$(id).hidden=!adm;if(view==="folder"&&selected&&!state.folders.some(f=>f.id===selected)){view="all";selected=""}const n=$("nav"),count=fn=>state.items.filter(fn).length;n.replaceChildren(nav("すべて ("+(state.folders.length+(state.items.some(x=>!x.folder)?1:0))+")","all"),nav("♡ お気に入り ("+count(x=>x.favorite)+")","fav"),nav("◷ 最近開いた作品","recent"),el("span","label","フォルダ"),nav("フォルダなし ("+count(x=>!x.folder)+")","folder"));for(const f of state.folders)n.append(nav("📁 "+f.name+" ("+count(x=>x.folder===f.id)+")","folder",f.id));if(adm)n.append(btn("＋ フォルダを作成","",()=>folderForm()));n.append(el("span","label","ジャンル"));for(const c of ["未分類",...state.categories])n.append(nav(c+" ("+count(x=>x.genre===c)+")","cat",c));if(adm)n.append(btn("＋ ジャンル管理","",settings));
+function render(){const adm=isAdmin();for(const id of ["settings","addFolder","add","adminStatus","editSources","adminLogout"])$(id).hidden=!adm;if(view==="folder"&&selected&&!state.folders.some(f=>f.id===selected)){view="all";selected=""}const n=$("nav"),count=fn=>state.items.filter(fn).length;n.replaceChildren(nav("すべて ("+(state.folders.length+(state.items.some(x=>!x.folder)?1:0))+")","all"),nav("♡ お気に入り ("+count(x=>x.favorite)+")","fav"),nav("◷ 最近開いた作品","recent"),el("span","label","フォルダ"),nav("フォルダなし ("+count(x=>!x.folder)+")","folder"));for(const f of state.folders)n.append(nav("📁 "+f.name+" ("+count(x=>x.folder===f.id)+")","folder",f.id));if(adm)n.append(btn("＋ フォルダを作成","",()=>folderForm()));n.append(el("span","label","ジャンル"));for(const c of ["未分類",...state.categories])n.append(nav(c+" ("+count(x=>x.genre===c)+")","cat",c));if(adm)n.append(btn("＋ ジャンル管理","",settings));
 $("stats").textContent=state.items.length+" 件の作品 ／ "+state.folders.length+" フォルダ ／ お気に入り "+count(x=>x.favorite)+" 件";$("sort").value=state.sort;const q=$("search").value.trim().toLowerCase();
 const items=state.items.filter(x=>(view==="all"||view==="fav"&&x.favorite||view==="recent"&&x.last||view==="cat"&&x.genre===selected||view==="folder"&&x.folder===selected)&&(!q||[x.title,x.memo,x.genre,folderName(x.folder),...x.links.flatMap(l=>[l.url,l.room])].some(s=>s.toLowerCase().includes(q))));items.sort(view==="recent"&&state.sort==="new"?sorts.recent:sorts[state.sort]);
 $("heading").textContent=view==="folder"?folderName(selected):view==="cat"?selected:{all:"フォルダ一覧",fav:"お気に入り",recent:"最近開いた作品"}[view];$("count").textContent=items.length+" 件";$("cards").replaceChildren();$("last").replaceChildren();$("folders").replaceChildren();$("folderActions").replaceChildren();
@@ -242,6 +201,7 @@ $("newCat").onsubmit=e=>{e.preventDefault();if(!requireAdmin())return;const c=st
 $("export").onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:"application/json"})),a=el("a");a.href=u;a.download="link-library-backup.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)};
 $("import").onclick=()=>{if(requireAdmin())$("file").click()};$("file").onchange=async()=>{if(!requireAdmin())return;const f=$("file").files[0];$("file").value="";if(!f)return;try{if(f.size>10000000)throw Error("ファイルが大きすぎます");const incoming=clean(JSON.parse(await f.text()));if(!requireAdmin())return;if(!confirm("バックアップを現在の一覧に追加しますか？重複するURLは既存データを優先します。"))return;const next=clean(JSON.parse(JSON.stringify(state))),map=new Map();for(const f of incoming.folders){let dest=next.folders.find(g=>titleKey(g.name)===titleKey(f.name));if(!dest){dest={...f,id:uid()};next.folders.push(dest)}map.set(f.id,dest.id)}let skipped=0;for(const x of incoming.items){const keys=new Set(x.links.map(l=>linkKey(l.url))),matches=next.items.filter(y=>y.links.some(l=>keys.has(linkKey(l.url))));x.folder=map.get(x.folder)||"";if(matches.length===1){const y=matches[0];for(const l of x.links)if(!y.links.some(k=>linkKey(k.url)===linkKey(l.url)))y.links.push(l);skipped++;continue}if(matches.length>1){skipped++;continue}if(next.items.some(y=>y.id===x.id))x.id=uid();next.items.push(x)}next.categories=[...new Set([...next.categories,...incoming.categories])];state=next;change(skipped?"読み込みました（重複 "+skipped+" 件は既存データ優先）":"読み込みました");categories()}catch(e){toast("読み込み失敗："+e.message)}};
 $("add").onclick=()=>edit();$("settings").onclick=settings;$("search").oninput=render;$("sort").onchange=()=>{state.sort=$("sort").value;change()};$("refresh").onclick=()=>{load();render();toast("更新しました")};document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>$(b.dataset.close).close());window.addEventListener("storage",e=>{if(e.key===KEY||e.key===null){load();render()}});load();render();
-if(requestedAdmin)showLogin();
+if(legacyAnnouncements)location.replace("https://linkbase-admin-message.onrender.com/?mode=admin");
+else if(requestedAdmin)showLogin();
 })();
 </script></body></html>

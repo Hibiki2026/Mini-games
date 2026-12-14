@@ -20,6 +20,8 @@ const roots = {
 const port = Number(process.env.ANNOUNCEMENT_TEST_PORT) || 3199;
 const backend = "http://127.0.0.1:" + port;
 const password = "testing announcements only";
+const gasOrigin = "https://gas-admin.fixture.invalid";
+const gasTemplate = process.env.GAS_TEST_TEMPLATE || path.join(parent, "shared-admin-message/message-gas/Index.html");
 const repo = "fixtures/announcements";
 const text = "最初の行\n<script>window.executedNotice=true</script>\n最後の行";
 const mime = {
@@ -82,6 +84,7 @@ async function startBackend(directory, github) {
     env: {
       ...process.env, PORT: String(port), FRONTEND_ORIGIN: SITES.library, ADMIN_PASSWORD: password,
       ANNOUNCEMENTS_REPO: repo, ANNOUNCEMENTS_BRANCH: "main", ANNOUNCEMENTS_TOKEN: "fixture-token",
+      ANNOUNCEMENTS_ADMIN_ORIGIN: gasOrigin, CATALOG_REPO: repo, CATALOG_TOKEN: "fixture-token",
       FIXTURE_GITHUB: github,
     },
     stdio: ["ignore", "ignore", "inherit"],
@@ -98,6 +101,14 @@ async function startBackend(directory, github) {
 async function staticSites() {
   return server(async (req, res) => {
     const [, site, ...segments] = new URL(req.url, "http://fixture").pathname.split("/");
+    if (site === "admin") {
+      const values = ["mini", "", true, "", ""];
+      let replacements = 0;
+      const html = (await readFile(gasTemplate, "utf8")).replace(/<\?!= .*? \?>/g, () =>
+        JSON.stringify(values[replacements++]));
+      assert.equal(replacements, values.length);
+      return res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(html);
+    }
     if (!Object.hasOwn(roots, site)) return res.writeHead(404).end();
     const root = roots[site];
     let file = path.resolve(root, decodeURIComponent(segments.join("/")));
@@ -119,6 +130,13 @@ async function run(browser, origin, fixture, dataFile) {
     viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true, serviceWorkers: "block",
   });
   await context.addInitScript(() => {
+    window.google = { script: { run: { withSuccessHandler(ok) {
+      return { withFailureHandler(no) { return {
+        login(value) { value === "gas fixture login" ? ok("a".repeat(64)) : no({ message: "パスワードが違います。" }); },
+        logout() { ok(true); },
+        adminList() { ok([]); },
+      }; } };
+    } } } };
     if ("ServiceWorkerContainer" in globalThis) {
       ServiceWorkerContainer.prototype.register = () => Promise.reject(Error("Service workers disabled for this test"));
     }
@@ -137,13 +155,15 @@ async function run(browser, origin, fixture, dataFile) {
       const site = url.searchParams.get("site") || "library";
       if (offline && url.pathname === "/announcements") return route.fulfill({ status: 503 });
       const requestHeaders = await request.allHeaders();
-      const headers = { origin: SITES[site] };
+      const expectedOrigin = url.pathname.startsWith("/admin/announcements") ? gasOrigin : SITES[site];
+      const headers = { origin: expectedOrigin };
       for (const key of ["authorization", "content-type", "access-control-request-method", "access-control-request-headers"]) {
         if (requestHeaders[key]) headers[key] = requestHeaders[key];
       }
       const response = await fetch(backend + url.pathname + url.search, {
         method: request.method(), headers, body: request.postDataBuffer() || undefined,
       });
+      assert.equal(response.headers.get("access-control-allow-origin"), expectedOrigin);
       return route.fulfill({
         status: response.status,
         body: await response.text(),
@@ -203,16 +223,29 @@ async function run(browser, origin, fixture, dataFile) {
     assert.equal((await fetch(backend + "/admin/announcements")).status, 401);
     assert.equal((await fetch(backend + "/announcements?site=unity", { headers: { Origin: SITES.mini } })).status, 403);
 
-    const page = pages.library;
-    assert.equal(await page.locator("#adminEntry").count(), 0);
-    assert.equal(await page.locator("#adminLogin").isVisible(), false);
+    assert.equal(await pages.library.locator("#adminEntry,#notice-open,#notice-dialog").count(), 0);
+    const credentials = { method: "POST", body: JSON.stringify({ password }) };
+    assert.equal((await fetch(backend + "/admin/announcements/login", {
+      ...credentials, headers: { Origin: "https://untrusted.invalid" },
+    })).status, 403);
+    const auth = await fetch(backend + "/admin/announcements/login", {
+      ...credentials, headers: { Origin: gasOrigin },
+    });
+    assert.equal(auth.status, 200);
+    const scoped = { Authorization: "Bearer " + (await auth.json()).token };
+    assert.equal((await fetch(backend + "/session", { headers: scoped })).status, 401);
+    assert.equal((await fetch(backend + "/catalog", { method: "PUT", headers: scoped, body: "{}" })).status, 401);
+
+    const page = await context.newPage();
+    await page.goto(origin + "/admin/", { waitUntil: "domcontentloaded" });
     assert.equal(await page.locator("#notice-open").isVisible(), false);
-    await page.goto(origin + "/library/?mode=admin&view=announcements", { waitUntil: "domcontentloaded" });
-    await page.locator("#adminLogin").waitFor({ state: "visible" });
-    assert.equal(await page.locator("#notice-dialog").isVisible(), false);
-    await page.locator("#adminPassword").fill(password);
-    await page.locator("#adminSubmit").click();
+    await page.locator("#password").fill("gas fixture login");
+    await page.locator("#loginButton").click();
+    await page.locator("#notice-open").click();
+    await page.locator("#notice-password").fill(password);
+    await page.locator("#notice-login-submit").click();
     await page.locator("#notice-dialog").waitFor({ state: "visible" });
+    assert.equal(new URL(page.url()).pathname, "/admin/");
     const box = value => page.locator('#notice-form input[value="' + value + '"]');
     const choose = async (...values) => { for (const value of values) await box(value).check(); };
     const count = () => page.locator('#notice-form input:checked').count();
