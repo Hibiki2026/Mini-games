@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ミニチュアシティ</title>
+<html lang="ja"><head><meta charset="utf-8"><script src="../../quality-core.js?v=1"></script><script src="../../quality-ui.js?v=1" data-game="miniature-city"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ミニチュアシティ</title>
 <style>
 *{box-sizing:border-box}html{height:100%;width:100%}body{margin:0;background:#eaf2ee;color:#243b35;font:15px system-ui,sans-serif;height:100%;height:100dvh;overflow:hidden}#app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);width:100%;min-width:0}#view,footer,#details{min-width:0;max-width:100%}#city-heading{display:flex;align-items:center;gap:7px}header{background:#fff;padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:0 2px 12px #20382b20;z-index:2}h1{font-size:18px;margin:0 10px 0 0}.stat{background:#edf4ef;padding:5px 10px;border-radius:10px;min-width:70px}.stat small{display:block;font-size:10px;color:#5f7469}.stat b{font-size:16px}button{font:inherit;color:inherit;border:1px solid #d0ded6;border-radius:10px;background:white;min-height:44px;padding:8px 12px;cursor:pointer;touch-action:manipulation}#tools button.unaffordable{background:#f0f1f0;color:#6b746f;filter:saturate(.2);opacity:.7}#tools button.unaffordable small{font-weight:700;color:#7d5545}button.active{background:#236d50;color:white;border-color:#236d50}button:disabled{opacity:.45;cursor:default}#view{position:relative;min-height:0;overflow:hidden;background:linear-gradient(#90cce8,#e4f5df)}canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;user-select:none}#goal{position:absolute;top:12px;left:12px;background:#fffffff2;padding:12px;border-radius:14px;max-width:min(330px,75%);pointer-events:none;box-shadow:0 3px 16px #0002}#goal b{display:block}progress{width:100%;accent-color:#39a06d;height:10px}#notice:empty{display:none}#notice{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:#193d33e8;color:white;padding:9px 14px;border-radius:12px;max-width:90%;pointer-events:none;text-align:center}#camera{position:absolute;right:10px;top:12px;z-index:4;display:grid;grid-template-columns:repeat(2,44px);gap:5px}#camera .orbit-mode{grid-column:1/-1;width:100%;min-height:37px}#camera #orbit{width:100%}#camera button{width:46px;padding:0;background:#fffffff0}#camera #orbit{font-size:11px;font-weight:700}#camera #orbit[aria-pressed=true]{background:#236d50;color:white;border-color:#236d50}footer{background:#fff;padding:7px 10px max(7px,env(safe-area-inset-bottom));z-index:2}#fixed-tools{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}#fixed-tools button{min-height:32px;font-size:12px;padding:4px 8px}#fixed-tools button small{display:block;font-size:9px}#tools{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x;padding:4px 0;scrollbar-width:thin;min-width:0;max-width:100%}#tools button{flex:none;min-width:90px;white-space:nowrap;text-align:left}#tools small{display:block;font-size:11px}#details{display:flex;align-items:center;gap:8px;min-height:45px;flex-wrap:wrap}#info{flex:1;font-size:13px}#road-preview{position:absolute;left:50%;bottom:53px;transform:translateX(-50%);z-index:3;pointer-events:none;background:#eaffefef;color:#12402d;font-size:13px;font-weight:850;padding:6px 11px;border-radius:16px;white-space:nowrap;box-shadow:0 3px 12px #17382d40}#road-preview[data-blocked]{background:#fff1df;color:#923520}#road-preview[hidden]{display:none}#reset{min-height:34px;padding:5px 8px;font-size:12px;white-space:nowrap;border-color:#efcfca;background:#fff4f1;color:#943427;font-weight:720}#zone-options,#road-options,#road-shape-options,#zone-plan{display:flex;align-items:center;gap:6px;font-size:12px}#zone-options[hidden],#road-options[hidden],#road-shape-options[hidden],#zone-plan[hidden],#queue-toggle[hidden]{display:none}#zone-options select,#road-options select,#road-shape-options select,#zone-plan select{font:inherit;min-height:36px;border:1px solid #d0ded6;border-radius:8px;background:#fff;color:inherit;padding:4px}#zone-plan select{max-width:49vw}#queue-toggle{min-height:31px;padding:4px 8px;background:#fff6dd;border-color:#e9c46a;color:#754318;font-size:11px;font-weight:800;white-space:nowrap}#save{font-size:11px;color:#567266}#fatal{z-index:10;position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#e8f1ed;padding:25px}#fatal[hidden]{display:none}@media(max-width:650px){header{gap:4px;padding:5px}#city-heading{width:100%;justify-content:space-between}h1{font-size:15px;width:auto}#camera{right:6px;top:7px;grid-template-columns:repeat(2,38px);gap:4px}#camera button{width:38px;min-height:38px}.stat{min-width:0;padding:3px 6px;flex:1}.stat b{font-size:12px}.stat small{font-size:9px}#goal{font-size:12px;padding:8px}#tools button{min-width:78px;padding:5px 8px}#details{gap:4px}#details button{padding:5px 8px}}
 #goal{padding:9px 12px 10px;border:1px solid #72e3af90;background:#f4fffaf5;box-shadow:0 5px 20px #124a4240;z-index:2}
@@ -78,7 +78,7 @@ body .ws-lesson .ws-lesson-button{min-height:44px}
 #map-picker[hidden]~.ws-lesson[data-place="top"]{top:max(64px,calc(env(safe-area-inset-top) + 64px))}
 </style>
 <script src="../../workshop-tutorial.js"></script>
-<script src="daily-life.js?v=1"></script><script type="module">
+<script src="traffic-policy.js?v=1"></script><script src="daily-life.js?v=1"></script><script type="module">
 window.addEventListener('error',e=>{const f=document.getElementById('fatal');if(f){f.hidden=false;f.textContent='ゲームの描画エラー：'+(e.message||'再読み込みしてください')}});window.addEventListener('unhandledrejection',e=>{const f=document.getElementById('fatal');if(f){f.hidden=false;f.textContent='読み込みエラー：'+String(e.reason?.message||e.reason)}});
 const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), fmt=n=>Math.floor(n).toLocaleString('ja-JP'), key=(x,z)=>x+','+z;
 const D={
@@ -127,7 +127,7 @@ function rootKey(k){return cells.get(k)?.owner||k}
 function rootCell(k){return cells.get(rootKey(k))}
 function buildingFootprint(c){return footprint(c.x,c.z,c.size===2?2:1)}
 function footprintAvailable(type,x,z,zone=null){return footprint(x,z,lotSize(type)).every(p=>validLot(p.x,p.z)&&!cells.has(p.k)&&!stationOccupied(p.x,p.z)&&terrainBuildable(p.x,p.z)&&!roadOccupies(p.x,p.z)&&!railOccupies(p.x,p.z)&&!zoneMismatch(p.k,type)&&(!zone||zones.get(p.k)?.[2]===zone))}
-function placeBuildingGroup(type,x,z,cost){const size=lotSize(type),id=key(x,z),c={x,z,t:type,l:1,paid:cost};if(size>1)c.size=size;if(type==='house')c.style=Math.floor(Math.random()*10);cells.set(id,c);for(const p of buildingFootprint(c)){if(p.k!==id)cells.set(p.k,{x:p.x,z:p.z,t:type,l:1,paid:0,owner:id});completeZoneOrder(p.k)}return c}
+function placeBuildingGroup(type,x,z,cost){window.MiniQuality?.event(type==='house'?'house':'building',1,{tier:cost>=10000?2:1});const size=lotSize(type),id=key(x,z),c={x,z,t:type,l:1,paid:cost};if(size>1)c.size=size;if(type==='house')c.style=Math.floor(Math.random()*10);cells.set(id,c);for(const p of buildingFootprint(c)){if(p.k!==id)cells.set(p.k,{x:p.x,z:p.z,t:type,l:1,paid:0,owner:id});completeZoneOrder(p.k)}return c}
 function addBuildingFloor(c,price){c.paid=(c.paid??(PREVIOUS_PRICE[c.t]??D[c.t][1])*c.l)+price;c.l++;for(const p of buildingFootprint(c)){const ch=cells.get(p.k);if(ch?.owner===key(c.x,c.z))ch.l=c.l}}
 function validateFootprints(list){const map=new Map(list.map(c=>[key(c.x,c.z),c])),keep=new Set();for(const c of list){if(c.owner||c.size!==2||lotSize(c.t)!==2)continue;const id=key(c.x,c.z),parts=footprint(c.x,c.z,2);if(parts.every(p=>p.k===id||map.get(p.k)?.owner===id&&map.get(p.k)?.t===c.t)){keep.add(id);for(const p of parts.slice(1)){const ch=map.get(p.k);ch.l=c.l;ch.paid=0;delete ch.size;keep.add(p.k)}}}return list.filter(c=>!c.owner||keep.has(key(c.x,c.z))).map(c=>{if(!keep.has(key(c.x,c.z)))delete c.size;return c})}
 function stackLimit(t){return ({house:3,shop:12,factory:6,flat:8,school:4,hospital:6,mall:8,tower:8,office:8,power:3}[t]||0)}
@@ -1108,7 +1108,14 @@ function roadCar(a,dt){
   a.i=n.i;a.forward=n.forward;a.t=0;a.lanePrev=prev;a.laneNext=planFreeTurn(a);r=freeRoads[a.i]
  }
  const p=roadEnd(a.i,a.forward,false),q=roadEnd(a.i,a.forward,true);
- applyLanePose(a.m,lanePose(p,q,a.lanePrev,a.laneNext.point,a.t));
+ const pose=lanePose(p,q,a.lanePrev,a.laneNext.point,a.t);
+ if(r[4]==='highway'){
+  const ahead=movers.some(b=>b!==a&&!b.parked&&b.free&&b.i===a.i&&b.forward===a.forward&&(b.t-a.t)*roadLen(r)>.35&&(b.t-a.t)*roadLen(r)<2.5);
+  const clear=!movers.some(b=>b!==a&&!b.parked&&b.free&&b.i===a.i&&b.forward===a.forward&&(b.pass||0)>.4&&Math.abs(b.t-a.t)*roadLen(r)<1.5);
+  a.pass=(a.pass||0)+((ahead&&clear?1:0)-(a.pass||0))*Math.min(1,dt*1.8);
+  pose.x+=Math.cos(pose.yaw)*.24*a.pass;pose.z-=Math.sin(pose.yaw)*.24*a.pass;
+ }else a.pass=0;
+ applyLanePose(a.m,pose);
 }
 function laneWidth(r){return .19}
 function placeTrafficCar(a,x,y,z,yaw,lane){
@@ -1152,9 +1159,9 @@ function makeTrafficIndex(actors){
  return {update,near};
 }
 let trafficTurn=0;
-function trafficStep(a,others,dt,index=null){
+function trafficStep(a,others,dt,index=null){if(a.parked)return;
  const p=a.m.position,x=p.x,y=p.y,z=p.z,yaw=a.m.rotation.y,pitch=a.m.rotation.x;
- const {t,i,forward,rampMove,rampCool,c,next,prev,ci,ct,cd,wait,lanePrev,laneNext,legacyNext}=a,rampTime=rampMove?.time;trafficSamples++;
+ const {t,i,forward,rampMove,rampCool,c,next,prev,ci,ct,cd,wait,lanePrev,laneNext,legacyNext,pass}=a,rampTime=rampMove?.time;trafficSamples++;
  const arrivals=(a.commute?commuteCar:a.free?roadCar:legacyCar)(a,dt)||0;
  const midX=(x+p.x)/2,midZ=(z+p.z)/2,wide=(p.x-x)**2+(p.z-z)**2>.015;
  const edge=a.commute?streetEdgeIndices.get(streetPair(commuteNodeAt(a,ci),commuteNodeAt(a,ci+cd))):a.free?i:null;
@@ -1162,15 +1169,19 @@ function trafficStep(a,others,dt,index=null){
  const actors=others.length?others:[],inside=signalInside(x,z,y,yaw,actorHalf(a)),redSignal=signalBlocksMove(x,z,p.x,p.z,p.y,yaw,actorHalf(a),a,actors),railStop=gateBlocksMove(x,z,p.x,p.z,p.y),collision=(index?index.near(x,z,p.x,p.z):actors).some(b=>b!==a&&(blockedTraffic(a,b)||(wide&&blockedTraffic(a,b,midX,midZ))));
  if(redSignal||railStop||collision){
   const delay=railStop||collision?1:.35;trafficBlocked+=delay;if(edge!==undefined&&edge!==null){const h=trafficHeat.get(edge)||{n:0,b:0};h.b+=delay;trafficHeat.set(edge,h)}
-  Object.assign(a,{t,i,forward,rampMove,rampCool,c,next,prev,ci,ct,cd,wait,lanePrev,laneNext,legacyNext});
+  Object.assign(a,{t,i,forward,rampMove,rampCool,c,next,prev,ci,ct,cd,wait,lanePrev,laneNext,legacyNext,pass});
   if(rampMove)rampMove.time=rampTime;
   p.set(x,y,z);a.m.rotation.y=yaw;a.m.rotation.x=pitch;
  }else if(a.commute&&arrivals)S.transit.commuters=Math.min(1e12,S.transit.commuters+arrivals);
  index?.update(a);
 }
 function move(dt){
+ for(const a of movers){if(!a.car)continue;const wanted=CityTrafficPolicy.shouldRun(a.visualId||0,S.time);
+  if(a.parked&&wanted){const others=movers.filter(b=>b!==a&&b.car&&!b.parked);if(!others.some(b=>blockedTraffic(a,b))){a.parked=false;a.m.scale.setScalar(1);}}
+  if(!wanted&&!a.parked){const u=a.commute?a.ct:a.t;const p=a.m.position;const near=nearestStreet(p.x,p.z,.6);const n=streetNodes.get(near);if(u>.86&&n&&n.edges.size===2&&!signalInside(p.x,p.z,p.y,a.m.rotation.y,actorHalf(a))&&Math.abs(p.y-.13)<.14){a.parked=true;a.m.scale.setScalar(0);}}
+ }
  for(let i=0;i<2&&residentRouteJobs.length;i++)residentRouteJobs.shift()();
- const cars=movers.filter(a=>a.free||a.car),n=cars.length;animateTolls(dt,cars);
+ const cars=movers.filter(a=>(a.free||a.car)&&!a.parked),n=cars.length;streetTrafficCount=n;animateTolls(dt,cars);
  if((n||busVehicles.length||freightVehicles.length)&&dt>0){
   const steps=Math.max(1,Math.ceil(dt/.03)),step=dt/steps;
   for(let k=0;k<steps;k++){
@@ -3461,7 +3472,7 @@ function signalInside(x,z,y,yaw,half=.23){
  return roadSignalNear(x,z,1.12).find(g=>signalBoxContains(g,x,z,half,yaw))||null;
 }
 function signalActors(){
- return [...movers.filter(a=>a.car||a.free),...busVehicles,...freightVehicles].filter(a=>!a.serviceUnplaced);
+ return [...movers.filter(a=>(a.car||a.free)&&!a.parked),...busVehicles,...freightVehicles].filter(a=>!a.serviceUnplaced);
 }
 function actorPose(a){return a.m||a.model}
 function actorHalf(a){return a.type==='bus'?.34:a.type==='truck'?.30:a.visualId%4===1?.226:.20}
