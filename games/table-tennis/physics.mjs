@@ -1,7 +1,7 @@
 // Shared by the normal browser game and the authoritative online server.
-export const PHYSICS_VERSION=4;
+export const PHYSICS_VERSION=5;
 export const TABLE_RESTITUTION=.75, PLAYER_NEAR_NET=.13;
-const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>(1-t)*a+t;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>(1-t)*a+t*b;
 export function frontStance(z){return clamp((1.20-z)/.90,0,1)}
 export function bladeHeight(z){return .32-.12*frontStance(z)}
 export function solveServe(x,y,z,sx,sy,side){
