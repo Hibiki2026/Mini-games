@@ -37,6 +37,11 @@ select{background:transparent;border:0;padding:3px 0}button[aria-pressed=true]:n
 <button type="button" id="audio" aria-pressed="false">ミュート</button>
 <button type="button" id="generate">自動生成</button>
 </nav>
+<style>
+body .ws-lesson .ws-lesson-button{min-height:44px}
+@media(max-width:1050px){body .ws-lesson[data-place="top"]{top:max(78px,calc(env(safe-area-inset-top) + 78px))}}
+</style>
+<script src="../../workshop-tutorial.js"></script>
 <script type="module">
 const CONFIG = Object.freeze({
   colors: {coral:0xd76d57, amber:0xeeb051, jade:0x82aa82, teal:0x4b8582, ink:0x314548, ivory:0xffedc9},
@@ -807,6 +812,7 @@ function createWorkshop(T, C) {
     phase='placing';started=0;
     byId('replay').disabled=false;
     show('ドミノを並べています');
+    return true;
   }
   function setCounts() {
     byId('count').textContent=items.length;
@@ -1229,9 +1235,18 @@ function createWorkshop(T, C) {
     byId('camera').textContent='カメラ：'+(next?'自動':'手動');
     following=next && mode==='draw' && (phase==='running'||phase==='finished');
   }
+  const lesson=window.WorkshopTutorial?.register({
+    id:'domino-workshop',title:'ドミノ工房',placement:'top',
+    steps:[
+      {event:'draw',text:'描画モードで床に大きく一筆書き。指を離してドミノを並べよう。'},
+      {event:'view',text:'「描画モード」を押して視点モードに切り替えよう。',target:'#mode'},
+      {event:'turn',text:'床を左右にドラッグして、倒れる様子を横から見よう。'}
+    ],doneText:'視点を回せた！ 描画モードに戻すと別のコースを描けるよ。'
+  });
   function setMode(next) {
     clearStroke();pointers.clear();
     mode=next;
+    if(mode==='view')lesson?.signal('view');
     document.body.dataset.mode=mode;
     byId('mode').ariaPressed=String(next==='view');
     byId('mode').querySelector('span').textContent=next==='view'?'視点モード':'描画モード';
@@ -1274,6 +1289,7 @@ function createWorkshop(T, C) {
       desiredTarget.x=clamp(desiredTarget.x,-10,10);desiredTarget.z=clamp(desiredTarget.z,-8,8);
     } else {
       azimuth-=(next.x-prev.x)*.008;
+      if(next.distanceToSquared(prev)>0)lesson?.signal('turn');
       elevation=clamp(elevation+(next.y-prev.y)*.007,.25,1.50);
     }
     pointers.set(event.pointerId,next);
@@ -1288,7 +1304,7 @@ function createWorkshop(T, C) {
     if(path.length<2 || path.every(p=>p.distanceToSquared(path[0])<.014) && path.length<4) {
       show('もう少し長く描いてね','床に指を置いて、そのまま線を伸ばそう。');return;
     }
-    setup(path);
+    if(setup(path))lesson?.signal('draw');
   }
   canvas.addEventListener('pointerup',event=>endPointer(event,false));
   canvas.addEventListener('pointercancel',event=>endPointer(event,true));
