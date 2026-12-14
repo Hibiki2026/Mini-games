@@ -392,7 +392,7 @@ $('machine-level').onclick=()=>{
  const cx=(p.minX+p.maxX)/2,cz=(p.minZ+p.maxZ)/2;
  m.root.position.set(below?cx:cx,below?0:-p.depth,below?p.maxZ+Math.cos(.66)*m.baseLength+2.2:cz);
  m.fallVy=0;m.airborne=false;m.dronePosition=null;m.travelHeading=null;m.driveHeading=null;m.yaw=Math.PI;m.slew=0;m.lastAnchor=machinePose(m);
- m.ballPos.copy(m.lastAnchor).add(new THREE.Vector3(0,-m.rope,0));m.ballPos.y=Math.max(terrainFloor(m.ballPos.x,m.ballPos.z)+m.radius+.06,m.ballPos.y);
+ m.ballPos.copy(m.lastAnchor).add(new THREE.Vector3(0,-m.rope,0));m.ballPos.y=Math.max(terrainFloor(m.ballPos.x,m.ballPos.z)+m.radius+.004,m.ballPos.y);
  m.ballVel.set(0,0,0);m.lastHead=m.lastAnchor.clone();m.rubbleMotion=null;
  if(below)clearCutaway();else{basementLevel=p.levels;cutHeight=-(p.levels-1)*p.storey-.34;applyCutaway()}
  focusMachine();saveGame();
@@ -2758,15 +2758,53 @@ function newMachine(mode,nearWorker=false){
   for(const s of [-1,1])block(head,s*.46*scale,-.18,.08,.13,.50,.93*scale,paint);
   for(let j=-2;j<=2;j++)block(head,j*.18*scale,-.29,.64*scale,.13,.13,.34,0x656e70);
  }
+ // Measure the actual attachment geometry, independently of the approximate damage sphere.
+ head.updateMatrixWorld(true);
+ const headBox=new THREE.Box3().setFromObject(head);
+ m.groundOffset=Math.max(.03,-headBox.min.y);
+ m.groundProbes=[];
+ head.traverse(obj=>{
+  if(!obj.isMesh)return;
+  obj.geometry.computeBoundingBox();
+  const b=obj.geometry.boundingBox.clone().applyMatrix4(obj.matrixWorld);
+  if(b.min.y>headBox.min.y+.14)return;
+  for(const x of [b.min.x,(b.min.x+b.max.x)/2,b.max.x])for(const z of [b.min.z,(b.min.z+b.max.z)/2,b.max.z])m.groundProbes.push(new THREE.Vector3(x,b.min.y,z));
+ });
  scene.add(root);scene.add(head);
  machine=m;resetMachinePosition(nearWorker);
  return m;
 }
-function machinePose(m){
- if(fixedMachine(m.mode)){m.slew=0;m.boomLength=m.baseLength;m.elev=Math.asin(THREE.MathUtils.clamp(((millingMachine(m.mode)?.86:m.mode===49?1.15:.85)-m.upper.position.y-m.boom.position.y)/m.baseLength,-.95,.95));}
+function attachmentGroundY(m,point){
+ const floor=(x,z)=>terrainFloor(x,z);
+ if(m.mode===7)return floor(point.x,point.z)+m.radius+.80;
+ const heading=m.yaw+m.slew,co=Math.cos(heading),si=Math.sin(heading);
+ let low=floor(point.x,point.z)+m.groundOffset;
+ for(const p of m.groundProbes||[]){
+  const x=point.x+p.x*co+p.z*si,z=point.z-p.x*si+p.z*co;
+  low=Math.max(low,floor(x,z)-p.y);
+ }
+ return low+.004;
+}
+function rawMachinePose(m){
  m.root.rotation.y=m.yaw;m.upper.rotation.y=m.slew;m.boom.rotation.x=-m.elev;
  m.boom.scale.z=m.boomLength/m.baseLength;
  m.root.updateMatrixWorld(true);return m.tip.getWorldPosition(new THREE.Vector3());
+}
+function machinePose(m){
+ if(fixedMachine(m.mode)){
+  m.slew=0;m.boomLength=m.baseLength;
+  m.elev=Math.asin(THREE.MathUtils.clamp((m.groundOffset-m.upper.position.y-m.boom.position.y)/m.baseLength,-.995,.995));
+ }
+ let point=rawMachinePose(m);
+ if(m.mode!==7){
+  const low=attachmentGroundY(m,point);
+  if(fixedMachine(m.mode)||point.y<low){
+   const pivot=m.root.position.y+m.upper.position.y+m.boom.position.y;
+   m.elev=Math.asin(THREE.MathUtils.clamp((low-pivot)/m.boomLength,-.999,.999));
+   point=rawMachinePose(m);
+  }
+ }
+ return point;
 }
 function findMachineSpawnNearWorker(m){
  const origin=worker.pos.clone(),grid=contactGrid();
@@ -2805,7 +2843,7 @@ function resetMachinePosition(nearWorker=false){
   if(spot){m.root.position.copy(spot.position);m.yaw=spot.yaw;}
   else{m.root.position.copy(fallback);m.yaw=Math.PI;toast('近くに重機を置ける空間がないため、安全な場所に配置しました');}
  }
- const anchor=machinePose(m);m.lastAnchor=anchor.clone();m.ballPos.copy(anchor).add(new THREE.Vector3(0,-m.rope,0));m.ballPos.y=Math.max(terrainFloor(m.ballPos.x,m.ballPos.z)+m.radius+.08,m.ballPos.y);m.ballVel.set(0,0,0);m.ballContacts=new Map();m.lastBallHit=null;m.lastHead=m.mode===7?null:anchor.clone();m.rubbleMotion=null;m.cooldowns.clear();m.ramCooldowns?.clear();m.armCooldowns?.clear();
+ const anchor=machinePose(m);m.lastAnchor=anchor.clone();m.ballPos.copy(anchor).add(new THREE.Vector3(0,-m.rope,0));m.ballPos.y=Math.max(terrainFloor(m.ballPos.x,m.ballPos.z)+m.radius+.004,m.ballPos.y);m.ballVel.set(0,0,0);m.ballContacts=new Map();m.lastBallHit=null;m.lastHead=m.mode===7?null:anchor.clone();m.rubbleMotion=null;m.cooldowns.clear();m.ramCooldowns?.clear();m.armCooldowns?.clear();
  m.head.position.copy(m.mode===7?m.ballPos:anchor);
  if(m.cable)positionCable(m,anchor);m.head.updateMatrixWorld(true);
 }
@@ -2835,7 +2873,7 @@ function restoreMachine(saved){
  if(Array.isArray(saved.p)&&saved.p.length===3&&saved.p.every(Number.isFinite)){m.root.position.fromArray(saved.p);if(collectionPitAt(m.root.position.x,m.root.position.z,2.1*chassisScale(m))){resetMachinePosition();return;}}
  m.fallVy=Number.isFinite(saved.fallVy)?Math.max(-22,Math.min(0,saved.fallVy)):0;m.airborne=!!saved.airborne;
  for(const [key,old] of [['yaw','yaw'],['slew','slew'],['elev','elev'],['boomLength','len'],['rope','rope'],['side','side'],['toolY','toolY'],['thrust','thrust']])if(Number.isFinite(saved[old]))m[key]=saved[old];
- m.elev=THREE.MathUtils.clamp(m.elev,-.65,1.32);m.boomLength=THREE.MathUtils.clamp(m.boomLength,m.baseLength*.60,boomLimit(m));m.rope=THREE.MathUtils.clamp(m.rope,.8,14);
+ m.elev=THREE.MathUtils.clamp(m.elev,-1.50,1.32);m.boomLength=THREE.MathUtils.clamp(m.boomLength,m.baseLength*.60,boomLimit(m));m.rope=THREE.MathUtils.clamp(m.rope,.8,14);
  m.ropeNominal=THREE.MathUtils.clamp(Number.isFinite(saved.ropeNominal)?saved.ropeNominal:Math.max(2.7,m.rope),.8,14);
  m.side=0;m.toolY=0;m.thrust=0;m.driveHeading=null;m.travelHeading=null;m.driveSpeed=0;
  m.lastAnchor=machinePose(m);m.driveGear=1;
@@ -3178,7 +3216,7 @@ function solveToolPose(m,point){
  if(horizontal<.025)return null;
  const len=Math.hypot(horizontal,y),elev=Math.atan2(y,horizontal);
  const min=m.baseLength*.60,max=boomLimit(m);
- if(len<min-1e-5||len>max+1e-5||elev<-.65||elev>1.32)return null;
+ if(len<min-1e-5||len>max+1e-5||elev< -1.50||elev>1.32)return null;
  const heading=Math.atan2(x,z)-Math.atan2(ox,along);
  return {slew:m.slew+signedAngle(heading-m.yaw-m.slew),elev,len};
 }
@@ -3192,7 +3230,7 @@ function moveToolTip(m,input,dt){
   const rate=THREE.MathUtils.clamp(speed/Math.max(1.5,m.boomLength*.55),.25,1.9);
   if(tryArmPose(m,{slew:m.slew-input.x*rate*dt,elev:m.elev,len:m.boomLength}))point=machinePose(m);
  }
- const low=m.root.position.y+(m.mode===7?m.radius+.88:m.radius+.10);
+ const low=attachmentGroundY(m,point);
  const vertical=new THREE.Vector3(0,input.y*speed*dt,0);
  // Up/down controls tip height without depending on the viewing direction.
  for(const step of [vertical]){
@@ -3204,6 +3242,13 @@ function moveToolTip(m,input,dt){
    if(pose){lo=t;chosen=pose;if(t===1)break}else hi=t;
   }
   if(chosen&&lo>.001&&tryArmPose(m,chosen))point=machinePose(m);
+  // If vertical IK hits the telescoping limit, lower by rotating the arm instead.
+  if(input.y<0&&point.y>attachmentGroundY(m,point)+.012&&(!chosen||lo<.10)){
+   const pivot=m.root.position.y+m.upper.position.y+m.boom.position.y;
+   const desired=Math.max(attachmentGroundY(m,point),point.y+step.y);
+   const elev=Math.asin(THREE.MathUtils.clamp((desired-pivot)/m.boomLength,-.997,.997));
+   if(tryArmPose(m,{slew:m.slew,elev:Math.max(-1.50,elev),len:m.boomLength}))point=machinePose(m);
+  }
  }
  return point;
 }
@@ -3216,7 +3261,7 @@ function adjustCrane(m,dt,brake){
  }
  if(wire){
   // Do not bank unusable wire below the ground.
-  const pivot=machinePose(m),max=Math.min(14,Math.max(.8,pivot.y-terrainFloor(pivot.x,pivot.z)-m.radius-.08));
+  const pivot=machinePose(m),max=Math.min(14,Math.max(.8,pivot.y-terrainFloor(pivot.x,pivot.z)-m.radius-.004));
   m.ropeNominal=THREE.MathUtils.clamp(Math.min(m.ropeNominal||2.7,max)+wire*dt*2.4,.8,max);
  }
 }
@@ -3243,8 +3288,8 @@ function stepSwingBall(m,pivot,pivotVelocity,length,ropeRate,right,input,dt,brak
   if(outward>0)m.ballVel.addScaledVector(rope,-outward);
  }
  const floor=terrainFloor(m.ballPos.x,m.ballPos.z);
- if(m.ballPos.y<floor+m.radius+.06){
-  m.ballPos.y=floor+m.radius+.06;
+ if(m.ballPos.y<floor+m.radius+.004){
+  m.ballPos.y=floor+m.radius+.004;
   if(m.ballVel.y<0)m.ballVel.y*=-.12;
   m.ballVel.x*=Math.exp(-5*dt);m.ballVel.z*=Math.exp(-5*dt);
  }
@@ -3294,7 +3339,7 @@ function updateMachine(dt){
  if(m.mode===7){
   const start=m.lastAnchor||anchor,anchorV=anchor.clone().sub(start).divideScalar(dt);
   const count=Math.max(1,Math.ceil(dt/(1/120))),step=dt/count;
-  const oldRope=m.rope,desiredRope=Math.min(m.ropeNominal||2.7,Math.max(.8,anchor.y-terrainFloor(anchor.x,anchor.z)-m.radius-.08));
+  const oldRope=m.rope,desiredRope=Math.min(m.ropeNominal||2.7,Math.max(.8,anchor.y-terrainFloor(anchor.x,anchor.z)-m.radius-.004));
   m.rope=desiredRope;
   for(let j=0;j<count;j++){
    const t=(j+1)/count,pivot=start.clone().lerp(anchor,t);
@@ -3332,6 +3377,18 @@ function updateMachine(dt){
   }
   const vel=m.lastHead?pos.clone().sub(m.lastHead).divideScalar(dt):new THREE.Vector3();
   const active=!brake&&(milling||Math.hypot(tip.x,tip.y)>.08||power>.08||vel.length()>.55);
+  // Use the actual lowest attachment surfaces for final ground-level chips.
+  if(active&&!worker.active&&!m.airborne&&pos.y<=attachmentGroundY(m,pos)+.10&&frame%3===0){
+   const co=Math.cos(m.yaw+m.slew),si=Math.sin(m.yaw+m.slew);
+   const probes=(m.groundProbes||[]).map(p=>new THREE.Vector3(pos.x+p.x*co+p.z*si,pos.y+p.y,pos.z-p.x*si+p.z*co));
+   const bounds=new THREE.Box3().setFromPoints(probes).expandByScalar(.14);
+   if(probes.length)for(const {p} of getWorkerGrid()(bounds)){
+    if(p.broken||!canBreakSpecial(p,m.mode)&&!millingMachine(m.mode))continue;
+    const box=worldBox(p),size=box.getSize(new THREE.Vector3());
+    if(Math.max(size.x,size.y,size.z)>.42||!bounds.intersectsBox(box))continue;
+    if(probes.some(at=>box.distanceToPoint(at)<.18)){fracture(p,.25,4);m.cooldowns.set(p,simulationTime);}
+   }
+  }
   if(!m.airborne&&(active||vel.lengthSq()>.002))toolContacts(m,pos,vel,active);
   m.head.position.copy(pos);m.head.rotation.y=m.yaw+m.slew;
   if(m.jaws)for(let j=0;j<m.jaws.length;j++)m.jaws[j].rotation.z=(j===0?-1:1)*(active?.08:.36);
