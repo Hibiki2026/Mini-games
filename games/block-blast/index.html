@@ -203,6 +203,7 @@ button:disabled{opacity:.35}
  </div>
 </div>
 
+<div id="comboStatus" role="status" style="min-height:1.5em;color:#ffe69b;font-weight:800"></div>
 <div id="board"></div>
 <div id="message" role="status">ブロックを置こう！</div>
 <div id="pieces"></div>
@@ -224,7 +225,7 @@ button:disabled{opacity:.35}
 ブロックを盤面にドラッグして配置！<br>
 保留枠へドラッグすると保管できるよ。<br>
 「手元に戻す」で手持ちに戻せるよ！<br>
-縦・横の列をそろえて消そう！
+縦・横の列をそろえて消そう！連続消去や同時消去でボーナス！
 </p>
 <div id="dragGhost" hidden></div>
 </div>
@@ -291,6 +292,9 @@ let selected=null;
 let drag=null;
 let turnTimer=null;
 let gameVersion=0;
+let clearCombo=0;
+let particleBudget=0;
+const quietEffects=matchMedia("(prefers-reduced-motion: reduce)");
 
 let currentMode="classic";
 let stage=1;
@@ -579,10 +583,11 @@ function clearPreview(){
 }
 
 function burst(index,color){
- if(blastAuto.fast)return;
+ if(blastAuto.fast||quietEffects.matches||document.hidden||particleBudget>=64)return;
  const rect=cells[index].getBoundingClientRect();
 
- for(let n=0;n<7;n++){
+ for(let n=0;n<3&&particleBudget<64;n++){
+  particleBudget++;
   const particle=document.createElement("div");
   particle.textContent=n%2?"✦":"•";
 
@@ -601,7 +606,10 @@ function burst(index,color){
    {transform:`translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) scale(1.5)`,opacity:0}
   ],{duration:650,easing:"cubic-bezier(.15,.7,.3,1)"});
 
-  animation.onfinish=()=>particle.remove();
+  const cleanup=()=>{if(particle.isConnected){particle.remove();particleBudget=Math.max(0,particleBudget-1);}};
+  animation.onfinish=cleanup;
+  animation.oncancel=cleanup;
+  setTimeout(cleanup,800);
  }
 }
 
@@ -703,9 +711,17 @@ function place(r,c,source){
   void boardEl.offsetWidth;
   boardEl.classList.add("impact");
 
-  addScore(count*80);
-  message("✨ "+count+"ライン消去！ +"+(p.shape.length+count*80)+"点"+(gemsFound?"　💎 +"+gemsFound:""));
+  clearCombo++;
+  const bonus=count*40*Math.min(10,clearCombo-1)+40*count*(count-1);
+  addScore(count*80+bonus);
+  $("comboStatus").textContent=clearCombo+" COMBO"+(bonus?"　ボーナス +"+bonus:"");
+  if(!blastAuto.running&&!document.hidden&&!quietEffects.matches&&(clearCombo>=3||count>=2)){
+   $("comboStatus").animate([{transform:"scale(.92)",opacity:.7},{transform:"scale(1.12)",opacity:1},{transform:"scale(1)",opacity:1}],{duration:450});
+  }
+  message("✨ "+count+"ライン消去！ +"+(p.shape.length+count*80+bonus)+"点"+(gemsFound?"　💎 +"+gemsFound:""));
  }else{
+  clearCombo=0;
+  $("comboStatus").textContent="";
   message("✨ ナイス！");
  }
 
@@ -904,6 +920,8 @@ function restart(){
  globalThis.MiniRank?.start('block-blast:'+currentMode);
  if(blastAuto.running)globalThis.MiniRank?.auto();
  gameVersion++;
+ clearCombo=0;
+ $("comboStatus").textContent="";
  clearTimeout(turnTimer);
  turnTimer=null;
  ghost.hidden=true;
@@ -962,7 +980,7 @@ $("menuButton").addEventListener("click",showModeMenu);
 globalThis.MiniTransfer={
  export(){
   if(!state||$("gameArea").style.display==="none"||state.busy||state.over||drag||blastAuto.running)throw Error("ゲーム中に、ブロックを置き終えてAIを停止してから発行してね。");
-  return {mode:currentMode,stage,collectedGems,gemGoal,score:state.score,board:state.board,gems:state.gems,hand:state.hand,holds:state.holds};
+  return {mode:currentMode,stage,collectedGems,gemGoal,score:state.score,board:state.board,gems:state.gems,hand:state.hand,holds:state.holds,clearCombo};
  },
  import(d){
   const n=(x,max)=>Number.isSafeInteger(x)&&x>=0&&x<=max;
@@ -973,6 +991,8 @@ globalThis.MiniTransfer={
   startMode(d.mode);
   globalThis.MiniRank?.assist();
   stage=d.stage;collectedGems=d.collectedGems;gemGoal=d.gemGoal;
+  clearCombo=n(d.clearCombo,1e9)?d.clearCombo:0;
+  $("comboStatus").textContent=clearCombo?clearCombo+" COMBO":"";
   state={board:d.board,gems:d.gems,score:d.score,hand:d.hand,holds:d.holds,busy:false,over:false};
   best=Math.max(best,state.score);try{localStorage.setItem("blockBlastBest",String(best))}catch{}
   render();message("引き継ぎ完了！続きを遊ぼう。");
