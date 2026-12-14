@@ -58,7 +58,7 @@ function submit(won){const e=s.event;if(!e)return false;const opponent=e.opponen
  return true;
 }
 function ensure(){if(!s.event){let e=nextEvent();if(!eligible(e))e=calendar.filter(eligible).sort((a,b)=>b.tier-a.tier)[0];choose(e.id);}return s.event;}
-function profile(){const e=ensure(),p=s.players[e.opponent],level=Math.min(2,Math.floor((p.skill-35)/22));return {id:p.id,name:p.name,opponent:p.name,city:p.country,style:styles[p.style],styleId:p.style,level,goal:e.tier>=2?3:e.tier===1?2:1,move:.78+p.skill/190,react:p.reaction/[.23,.16,.10][level],attack:[.90,.20,.18,.65,.88,.55,.60][p.style],speed:4+p.skill/20,weak:p.weak,tech:p.tech};}
+function profile(){const e=ensure(),p=s.players[e.opponent],level=Math.min(2,Math.floor((p.skill-35)/22));return {id:p.id,name:p.name,opponent:p.name,city:p.country,style:styles[p.style],styleId:p.style,level,goal:e.tier>=2?3:e.tier===1?2:1,move:.78+p.skill/190,react:p.reaction/[.23,.16,.10][level],attack:[.90,.20,.18,.65,.88,.55,.60][p.style],speed:Math.min(12,4+p.skill/35+(1-(rank()-1)/299)*4.4+e.tier*.45),weak:p.weak,tech:p.tech};}
 return {get state(){return s},ranking,rank,points,choose,ensure,submit,profile,eligible,calendar,checkpoint(d){s.match=d?JSON.parse(JSON.stringify(d)):null;},snapshot:()=>load(s)};
 }
 // This brain accepts delayed, post-impact observations only. No player input or hidden future path.
