@@ -11,12 +11,18 @@
 <link rel="stylesheet" href="transitions.css?v=launch3">
 <link rel="stylesheet" href="press.css?v=launch3">
 <link rel="stylesheet" href="cloth.css?v=launch3">
-<link rel="stylesheet" href="updates.css?v=3"><link rel="stylesheet" href="cross-promo.css?v=railWidth4"></head>
+<link rel="stylesheet" href="updates.css?v=3"><link rel="stylesheet" href="cross-promo.css?v=railWidth4"><link rel="stylesheet" href="./announcements.css?v=1">
+<script defer src="./announcements.js?v=1"></script>
+</head>
 <body>
 <div class="hub-lobby" id="hub-lobby">
 <a class="skip" href="#games">ゲーム一覧へ移動</a>
 <header class="bar"><div class="wrap"><span class="brand">WORKSHOP<span class="brand-no"> / 03</span></span><div class="update-header workshop-updates"><button id="updates-open" type="button" aria-haspopup="dialog" aria-controls="updates-dialog">アップデート履歴</button><a href="#saves" id="save-help">セーブについて</a></div></div></header><div class="linkbase-feedback-entry" style="max-width:1100px;margin:12px auto;padding:0 12px"><a href="https://linkbase-admin-message.onrender.com/?source=workshop" style="display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:9px 15px;border:1px solid #9cbfb4;border-radius:12px;background:#e7f4ef;color:#1c4540;font:600 14px/1.4 system-ui,sans-serif;text-decoration:none">✉ 意見・バグ報告などはこちら <span aria-hidden="true">↗</span></a></div>
 <main class="wrap">
+<section class="site-announcements" data-announcement-site="workshop" aria-labelledby="site-announcement-heading" hidden>
+  <h2 id="site-announcement-heading">お知らせ</h2>
+  <div class="site-announcement-items"></div>
+</section>
   <div class="hero">
     <p class="eyebrow">FACTORY GAME COLLECTION</p>
     <h1>工場ゲーム集</h1>

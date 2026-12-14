@@ -16,7 +16,7 @@ dist=factory-hub-dist
 rm -rf "$dist"
 mkdir -p "$dist/games"
 cp factory-collection/{cross-promo.js,cross-promo.css,mini-footage.mp4,mini-footage.jpg,mini-promo-art.webp,badminton-promo.webp} "$dist/"
-cp factory-collection/{index.html,hub.css,gashan-press.webp,scrap-works-cover.webp,pitagora-factory-cover.webp,transitions.css,transitions.js,new-game-launch.js,launch-scene.js,press.css,press.js,cloth.css,cloth.js,deep-1000-cover.webp,demolition-master-cover.webp,workshop-new-scenes.js,miniature-city-cover.webp,domino-workshop-cover.webp} "$dist/"
+cp factory-collection/{index.html,hub.css,announcements.js,announcements.css,gashan-press.webp,scrap-works-cover.webp,pitagora-factory-cover.webp,transitions.css,transitions.js,new-game-launch.js,launch-scene.js,press.css,press.js,cloth.css,cloth.js,deep-1000-cover.webp,demolition-master-cover.webp,workshop-new-scenes.js,miniature-city-cover.webp,domino-workshop-cover.webp} "$dist/"
 cp assets/thumbnails/scrap-works.svg tutorial-mode.js workshop-tutorial.js "$dist/"
 cp games/deep-clean/thumbnail.jpg "$dist/deep-clean.jpg"
 cp -R "$stage/gashan-scrap-works" "$dist/games/gashan"
