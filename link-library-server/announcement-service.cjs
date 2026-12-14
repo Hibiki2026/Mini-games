@@ -87,10 +87,27 @@ function validate(input) {
   return { title: title.trim(), body: body.trim(), targets };
 }
 
-function createAnnouncements({ admin, read, adminOrigin, announcementOrigin, store, sites = SITES }) {
+function createAnnouncements({ admin, read, adminOrigin, announcementOrigin, store, loadPublicAnnouncements, sites = SITES }) {
   let cached = null;
   let loading = null;
   let generation = 0;
+  const siteFeeds = new Map();
+
+  async function sharedFeed(site) {
+    const entry = siteFeeds.get(site);
+    if (entry && entry.expires > Date.now()) return entry.items;
+    if (entry?.pending) return entry.pending;
+    const pending = loadPublicAnnouncements(site).then(items => {
+      siteFeeds.set(site, { items, expires: Date.now() + 20_000 });
+      return items;
+    }, error => {
+      siteFeeds.delete(site);
+      throw error;
+    });
+    siteFeeds.set(site, { pending });
+    return pending;
+  }
+
 
   async function publicItems() {
     if (cached && cached.expires > Date.now()) return cached.items;
@@ -170,7 +187,8 @@ function createAnnouncements({ admin, read, adminOrigin, announcementOrigin, sto
       if (req.method === "OPTIONS") return respond(200, {});
       if (isPublic) {
         if (req.method !== "GET") throw failure(405, "閲覧専用です");
-        if (!store.ready) return respond(200, { items: [] });
+        const feed = await sharedFeed(site);
+        if (feed !== null || !store.ready) return respond(200, { items: feed ?? [] });
         const items = (await publicItems())
           .filter(item => item.status === "published" && item.targets.includes(site))
           .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))

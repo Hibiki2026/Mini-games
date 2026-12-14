@@ -34,6 +34,29 @@ const announcementStore=githubStore({
   repo:process.env.ANNOUNCEMENTS_REPO,branch:process.env.ANNOUNCEMENTS_BRANCH||"main",token:process.env.ANNOUNCEMENTS_TOKEN,
 });
 const messageDeployment="https://script.google.com/macros/s/AKfycbxD3VZU0S6O2QhTghJzE8WXEXtoneYEYi0YTb7l0MOFIhtwCkZCNZJLKZSatt06qn4BbA/exec";
+async function readMessageScript(payload){
+ const signal=AbortSignal.timeout(18000);
+ let response=await fetch(messageDeployment,{
+  method:"POST",redirect:"manual",signal,headers:{"Content-Type":"application/json"},
+  body:JSON.stringify(payload),
+ });
+ if(response.status===302||response.status===303){
+  const target=new URL(response.headers.get("location"));
+  if(target.origin!=="https://script.googleusercontent.com")throw Error("Unexpected Apps Script redirect");
+  response=await fetch(target,{redirect:"error",signal});
+ }
+ if(!response.ok)throw Error("Apps Script unavailable");
+ return response.json();
+}
+let appsScriptAnnouncementsReady=false;
+async function loadPublicAnnouncements(site){
+ const result=await readMessageScript({action:"public-announcements",site});
+ // Older deployments return {ok:false} for actions they don't recognize.
+ if(result.ok===false){appsScriptAnnouncementsReady=false;return null;}
+ if(result.ok!==true||result.site!==site||!Array.isArray(result.items))throw Error("Invalid announcement feed");
+ appsScriptAnnouncementsReady=true;
+ return result.items.map(({id,title,body,publishedAt})=>({id,title,body,publishedAt}));
+}
 let activeGrantChecks=0;
 async function announcementAdmin(req){
  if(admin(req,"announcements"))return true;
@@ -44,18 +67,7 @@ async function announcementAdmin(req){
  if(limiter.blocked||activeGrantChecks>=6)throw Object.assign(Error("配信認証が混み合っています。少し待ってお試しください"),{status:429});
  activeGrantChecks++;
  try{
-  const signal=AbortSignal.timeout(18000);
-  let response=await fetch(messageDeployment,{
-   method:"POST",redirect:"manual",signal,headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({action:"redeem-announcement-grant",grant:match[1]}),
-  });
-  if(response.status===302||response.status===303){
-   const target=new URL(response.headers.get("location"));
-   if(target.origin!=="https://script.googleusercontent.com")throw Error("Unexpected verification redirect");
-   response=await fetch(target,{redirect:"error",signal});
-  }
-  if(!response.ok)throw Error("Verification service unavailable");
-  const result=await response.json();
+  const result=await readMessageScript({action:"redeem-announcement-grant",grant:match[1]});
   if(typeof result.ok!=="boolean")throw Error("Invalid verification response");
   if(!result.ok)limiter.fail();
   return result.ok;
@@ -65,7 +77,7 @@ async function announcementAdmin(req){
   activeGrantChecks--;
  }
 }
-const announcements=createAnnouncements({admin:announcementAdmin,read,adminOrigin:origin,announcementOrigin,store:announcementStore});
+const announcements=createAnnouncements({admin:announcementAdmin,read,adminOrigin:origin,announcementOrigin,store:announcementStore,loadPublicAnnouncements});
 http.createServer(async(req,res)=>{try{const url=new URL(req.url,"http://localhost"),p=url.pathname,m=req.method;
 if(p==="/admin/announcements/login"){
  if(req.headers.origin!==announcementOrigin)return reply(req,res,403,{error:"許可されていない接続元です"});
@@ -74,6 +86,6 @@ if(p==="/admin/announcements/login"){
  try{return await login(req,res,"announcements",announcementOrigin)}
  catch(e){return reply(req,res,e.status||503,{error:e.status?e.message:"認証サーバーと通信できません"},announcementOrigin)}
 }
-if(p==="/announcements"||p==="/admin/announcements")return await announcements(req,res,url);if(req.headers.origin&&req.headers.origin!==origin)return reply(req,res,403,{error:"許可されていない接続元です"});if(m==="OPTIONS")return reply(req,res,200,{});if(p==="/health"&&m==="GET")return reply(req,res,200,{configured:configured(),loginReady:!!password,announcementsConfigured:announcementStore.ready});if(p==="/login"&&m==="POST")return await login(req,res,"library",origin);if(p==="/session"&&m==="GET")return reply(req,res,admin(req)?200:401,{admin:admin(req)});if(!configured())return reply(req,res,503,{error:"共有保存先の設定が必要です"});if(p==="/catalog"&&m==="GET")return reply(req,res,200,await catalog());
+if(p==="/announcements"||p==="/admin/announcements")return await announcements(req,res,url);if(req.headers.origin&&req.headers.origin!==origin)return reply(req,res,403,{error:"許可されていない接続元です"});if(m==="OPTIONS")return reply(req,res,200,{});if(p==="/health"&&m==="GET")return reply(req,res,200,{configured:configured(),loginReady:!!password,announcementsConfigured:announcementStore.ready||appsScriptAnnouncementsReady});if(p==="/login"&&m==="POST")return await login(req,res,"library",origin);if(p==="/session"&&m==="GET")return reply(req,res,admin(req)?200:401,{admin:admin(req)});if(!configured())return reply(req,res,503,{error:"共有保存先の設定が必要です"});if(p==="/catalog"&&m==="GET")return reply(req,res,200,await catalog());
 if(p==="/catalog"&&m==="PUT"){if(!admin(req))return reply(req,res,401,{error:"管理者ログインが必要です"});const b=await read(req);let data;try{data=clean(b.catalog)}catch(e){return reply(req,res,400,{error:"登録データが不正です: "+e.message})}const current=await catalog();if(current.revision!==b.revision)return reply(req,res,409,{error:"他の編集が先に保存されました。再読み込みしてください"});const encoded=Buffer.from(JSON.stringify(data,null,2),"utf8");if(encoded.length>700000)return reply(req,res,413,{error:"保存容量の上限を超えています"});const result=await gh("PUT",{message:"Update Link Library catalog",content:encoded.toString("base64"),branch,...(current.revision?{sha:current.revision}:{})});if(result.status!==200&&result.status!==201)return reply(req,res,result.status===409||result.status===422?409:503,{error:"保存できませんでした。保存先の権限と状態を確認してください"});return reply(req,res,200,{catalog:data,revision:result.data.content.sha})}
 return reply(req,res,404,{error:"Not found"})}catch(e){return reply(req,res,e.status||503,{error:e.status?e.message:"保存先との通信に失敗しました"})}}).listen(Number(process.env.PORT)||10000,"0.0.0.0");

@@ -11,20 +11,16 @@ LINK BASEの専用管理者メニュー（`https://linkbase-admin-message.onrend
 
 ## 本番の共有保存先
 
-初期コミットのある専用の非公開GitHubリポジトリを用意する。Renderの既存サービス `link-library-admin` に次の環境変数を追加する。
+Apps Scriptで配布版の `Code.gs.txt` を `Code.gs` に貼り替え、既存のWebアプリのデプロイを新しいバージョンに更新する。初回公開時に、メッセージ保存用の既存非公開スプレッドシートへお知らせ専用シート `SiteAnnouncements_v1` を追加する。既存の `Messages` シートには書き込まない。保存先の追加設定は不要。
 
-- `ANNOUNCEMENTS_REPO` は非公開リポジトリの `所有者/名前`。
-- `ANNOUNCEMENTS_BRANCH` は保存先ブランチ。省略時は `main`。
-- `ANNOUNCEMENTS_TOKEN` は当該リポジトリのみに限定したGitHubのfine-grained token。Contentsの読み取り・書き込みと、GitHubが付与するMetadataの読み取りが必要。値はRenderの環境変数に保存する。
-
-既存の `ADMIN_PASSWORD` と `FRONTEND_ORIGIN` を維持する。 配信の管理操作は既存のApps Scriptデプロイの画面オリジンを許可する。Google側の画面オリジンが変わった場合は `ANNOUNCEMENTS_ADMIN_ORIGIN` に実際のHTTPSオリジンを指定する。最初の公開時に共有の `announcements.json` を作成する。保存にはGitHubのファイルSHAを使用し、競合時は読み直す。保存先を設定しない状態では公開APIは空の一覧を返し、管理画面では保存先未設定を表示する。既存の `/health` の `announcementsConfigured` は環境変数がそろったことを示す。保存先のアクセス可否は管理画面で履歴が取得できることを確認する。
+配信の履歴・更新はApps Scriptが既存の管理者セッションを確認して処理する。公開APIは同じApps Scriptから、サイトごとに絞った公開中の記事を取得する。Apps Scriptが新版を提供するまでは、従来の保存先を設定していた構成のみその公開データを使う。本番では従来の保存先は未設定だったため、移行するお知らせデータは確認されていない。
 
 ## 試験環境
 
-`link-library-server/announcements.browser.cjs` は4サイトのトップ、Apps Scriptの管理者HTML、実際の配信APIを起動する。Apps Scriptのログインは試験用の応答を使用し、使い切り認可コードは実際のApps Script用コードと配信サーバーで検証する。GitHubへの接続だけを一時ファイルで動く試験用サービスに置き換える。試験告知はこの一時ファイルに保存する。
+`link-library-server/announcements.browser.cjs` は4サイトのトップ、Apps Scriptの管理者HTML、実際の配信APIを起動する。Apps Scriptのログインとスプレッドシートの入出力は試験用の応答を使用し、保存・配信のコードと利用者向け配信サーバーを実行する。試験告知は試験環境でのみ保存する。
 
 1. 3つの別チェックアウトを用意し、工場側は `bash factory-collection/build.sh` を実行する。
 2. Playwrightを利用できる環境で、`MINI_TEST_ROOT`、`WORKSHOP_TEST_ROOT`（ビルド出力）、`UNITY_TEST_ROOT` に3サイトのフォルダを指定する。
 3. `GAS_TEST_TEMPLATE` に管理者用の `message-gas/Index.html` を指定し、`node link-library-server/announcements.browser.cjs` を実行する。WebKitでは `TEST_WEBKIT=1` を指定する。
 
-公開APIは `GET /announcements?site=<mini|workshop|unity|library>`。公開中で対象サイトに含まれる記事の表示用フィールドを返す。履歴と書き込みは `/admin/announcements` で管理者セッションが必要。
+公開APIは `GET /announcements?site=<mini|workshop|unity|library>`。公開中で対象サイトに含まれる記事の表示用フィールドを返す。現行の履歴と書き込みは Apps Script 内の管理者操作で行う。
