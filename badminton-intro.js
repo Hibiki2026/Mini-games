@@ -7,7 +7,7 @@
 
   function show(stage) {
     const root = document.createElement('div');
-    root.className = 'arcade-entrance';
+    root.className = 'arcade-entrance film-intro film-badminton';
     root.dataset.gameId = gameId;
     root.setAttribute('aria-hidden', 'true');
     root.style.cssText = 'position:absolute;inset:0;z-index:2;display:grid;place-items:center;isolation:isolate;overflow:hidden;pointer-events:none;opacity:0;background:#071e28';
@@ -19,6 +19,8 @@
     copy.style.cssText = 'font:900 clamp(17px,5.8vmin,76px)/1.12 system-ui,sans-serif;color:#fffefe;text-shadow:0 4px 19px #041a25;padding-left:5%';
     copy.innerHTML = '<div style="color:#d4ff87;letter-spacing:.16em;font-size:.39em;margin-bottom:.6em">SINGLES / SMASH</div><div>逆を突け！<br>バドミントン</div><div style="color:#ebffd4;font-size:.36em;margin-top:.8em">浮いた球を振り抜け</div>';
     const film = document.createElement('video');
+    root.style.opacity='1';
+    copy.className='film-title';
     film.muted = true;
     film.playsInline = true;
     film.preload = 'auto';
@@ -31,19 +33,26 @@
       clearTimeout(deadline); clearTimeout(reveal); clearTimeout(payoff);
       film.pause(); film.removeAttribute('src'); film.load(); root.remove();
     }
+    // Show the existing cover and title immediately, even when a decoder is busy.
+    film.style.visibility='hidden';
     film.addEventListener('playing', () => {
       if (stopped) return;
       clearTimeout(reveal);
-      root.style.opacity = '1';
-      root.animate?.([{opacity:0},{opacity:1}], {duration:155,easing:'ease-out'});
+      film.style.visibility='visible';
+      root.classList.add('rolling');
+      // Fade over the end of the actual shot, without extending playback.
+      if(Number.isFinite(film.duration)){
+        const remaining=(film.duration-film.currentTime)*1000;
+        root.animate?.([{opacity:1},{opacity:0}],{duration:190,delay:Math.max(0,remaining-190),fill:'forwards'});
+      }
       payoff = setTimeout(() => { if (!stopped) copy.lastElementChild.textContent = 'スマッシュで得点！'; }, 1190);
     }, {once:true});
-    film.addEventListener('error', stop, {once:true});
+    // The existing start deadline also covers unsupported video codecs.
     film.addEventListener('ended', stop, {once:true});
     reveal = setTimeout(stop, 730);
-    deadline = setTimeout(stop, 2975);
+    deadline = setTimeout(stop, 2700);
     film.src = media;
-    void film.play().catch(stop);
+    void film.play().catch(()=>{});
     return stop;
   }
 

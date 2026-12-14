@@ -6,7 +6,7 @@
   const source = 'assets/entrance-art/eight-ball-shot.mp4?v=1';
   function play8(stage) {
     const root = document.createElement('div');
-    root.className = 'arcade-entrance';
+    root.className = 'arcade-entrance film-intro film-eight-ball';
     root.dataset.gameId = id8;
     root.setAttribute('aria-hidden','true');
     root.style.cssText = 'position:absolute;inset:0;z-index:2;overflow:hidden;isolation:isolate;pointer-events:none;display:grid;place-items:center;opacity:0;background:#041712';
@@ -18,6 +18,8 @@
     words.style.cssText = 'color:#f5d692;min-width:0;text-align:left;line-height:1.08;font-family:system-ui,sans-serif;text-shadow:0 4px 20px #04110c';
     words.innerHTML = '<div style="font-weight:800;letter-spacing:.22em;font-size:clamp(8px,1.7vw,20px)">FINAL SHOT</div><div style="font-weight:950;font-size:clamp(24px,7vw,94px);color:white">8 BALL</div><div style="font-weight:750;font-size:clamp(11px,2vw,24px);margin-top:.65em">白球を引いて、8番を狙う。</div>';
     const film = document.createElement('video');
+    root.style.opacity='1';
+    words.className='film-title';
     film.muted = true;
     film.playsInline = true;
     film.preload = 'auto';
@@ -33,21 +35,27 @@
       film.pause(); film.removeAttribute('src'); film.load();
       root.remove();
     }
+    // Show the existing cover and title immediately, even when a decoder is busy.
+    film.style.visibility='hidden';
     film.addEventListener('playing', () => {
       if (dead || seen) return;
       seen = true;
       clearTimeout(wait);
-      root.style.opacity = '1';
-      root.animate?.([{opacity:0},{opacity:1}],{duration:180,easing:'ease-out'});
-      words.animate?.([{transform:'translateY(14px)',opacity:0},{transform:'translateY(0)',opacity:1}],{duration:320,easing:'ease-out'});
+      film.style.visibility='visible';
+      root.classList.add('rolling');
+      // Fade over the end of the actual shot, without extending playback.
+      if(Number.isFinite(film.duration)){
+        const remaining=(film.duration-film.currentTime)*1000;
+        root.animate?.([{opacity:1},{opacity:0}],{duration:190,delay:Math.max(0,remaining-190),fill:'forwards'});
+      }
       beat = setTimeout(() => {words.lastElementChild.textContent='8番、ポケットイン！';},1670);
     },{once:true});
-    film.addEventListener('error',stop,{once:true});
+    // The existing start deadline also covers unsupported video codecs.
     film.addEventListener('ended',stop,{once:true});
     wait = setTimeout(stop,900);
-    deadline = setTimeout(stop,3300);
+    deadline = setTimeout(stop,2700);
     film.src = source;
-    void film.play().catch(stop);
+    void film.play().catch(()=>{});
     return stop;
   }
   window.miniArcadeEntrance = {

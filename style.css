@@ -92,3 +92,16 @@
   .toolbar strong{order:3;flex-basis:100%;font-size:12px}
   .toolbar{flex-wrap:wrap}
 }
+
+/* Opening film and kinetic typography share the existing shot and cover. */
+.film-intro{--ink:#d4ff87;contain:layout paint}
+.film-eight-ball{--ink:#ffd378}
+.film-title{position:relative;animation:film-type .39s cubic-bezier(.18,.86,.28,1) both}
+.film-title::after{content:"";display:block;width:38%;height:clamp(2px,.6vmin,6px);margin-top:2.6vmin;background:linear-gradient(90deg,var(--ink) 74%,transparent 74% 78%,var(--ink) 78% 86%,transparent 86% 90%,var(--ink) 90%);transform-origin:left;animation:film-stripe .56s .09s cubic-bezier(.2,.86,.32,1) both}
+.film-intro.rolling video{animation:film-enter .42s cubic-bezier(.18,.83,.26,1) both}
+.film-intro.rolling .film-title>div:last-child{animation:film-beat .36s 1.17s ease-out both;transform-origin:left}
+.film-eight-ball.rolling .film-title>div:last-child{animation-delay:1.64s}
+@keyframes film-type{from{opacity:0;transform:translate3d(-4vw,0,0)}}
+@keyframes film-stripe{from{transform:skew(-24deg) scaleX(0)}to{transform:skew(-24deg) scaleX(1)}}
+@keyframes film-enter{from{opacity:0;transform:translate3d(5vw,0,0) rotate(4deg)}}
+@keyframes film-beat{40%{color:var(--ink);transform:scale(1.07)}}

@@ -78,7 +78,51 @@ function tweenPath(keys,id){
   }
   return out;
 }
-const duration=1580;
+// Keep the trail on the prop's authored path. Rasterize it once, then fade it.
+function ribbon(set,points,hit,color,animate){
+  const path=points.filter(p=>p[0]<=hit+.001);
+  if(path.length<2)return;
+  const last=path.at(-1),first=path[0];
+  if(Math.hypot(last[1]-first[1],last[2]-first[2])<18)return;
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+  const pts=path.map(([,x,y])=>[Math.round(x*10),Math.round(y*5.625)]);
+  const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]);
+  const x=Math.min(...xs)-15,y=Math.min(...ys)-15,w=Math.max(...xs)-x+15,h=Math.max(...ys)-y+15;
+  svg.setAttribute('viewBox',[x,y,w,h].join(' '));
+  svg.style.cssText='position:absolute;left:'+x/10+'%;top:'+y/5.625+'%;width:'+w/10+'%;height:'+h/5.625+'%;opacity:0';
+  // A tapered strip with a fine, bright edge. No frame-by-frame path mutations.
+  const edge=pts.map(([x,y],i)=>{
+    const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];
+    const dx=b[0]-a[0],dy=b[1]-a[1],k=(i/(pts.length-1))**2*13/(Math.hypot(dx,dy)||1);
+    return [Math.round(x+dy*k),Math.round(y-dx*k)];
+  });
+  const strip=document.createElementNS(ns,'polygon'),stroke=document.createElementNS(ns,'polyline');
+  strip.setAttribute('points',pts.concat(edge.reverse()).join(' '));
+  strip.setAttribute('fill',color);strip.setAttribute('opacity','.54');
+  stroke.setAttribute('points',pts.join(' '));stroke.setAttribute('fill','none');
+  stroke.setAttribute('stroke','#fff');stroke.setAttribute('stroke-width','2');
+  svg.append(strip,stroke);set.prepend(svg);
+  animate(svg,[{opacity:0,offset:hit-.095},{opacity:.87,offset:hit},{opacity:0,offset:hit+.14}]);
+}
+function impact(id,set,scene,animate){
+  const [hit,x,y]=scene.hit;
+  const board=['shogi','chess','othello','collapse-tower','giri-slide'].includes(id);
+  const pop=['suika','sway-fruit','crane-game'].includes(id);
+  const burst=document.createElement('div');
+  burst.style.cssText='position:absolute;left:'+x+'%;top:'+y+'%;width:26%;aspect-ratio:1;opacity:0;color:'+scene.color;
+  // One small composited layer for the entire hit, with different silhouettes.
+  const marks=Array.from({length:12},(_,i)=>{
+    const angle='rotate('+i*30+' 80 80)';
+    if(pop)return '<circle transform="'+angle+'" cx="80" cy="'+(i%2?24:12)+'" r="'+(i%3+2)+'"/>';
+    if(board)return '<path transform="'+angle+'" d="M79 9h2v11h-2z"/>';
+    return '<path transform="'+angle+'" d="M80 '+(i%2?17:2)+' 83 39 79 52 77 37Z"/>';
+  });
+  burst.innerHTML='<svg viewBox="0 0 160 160" width="100%" height="100%" fill="currentColor"><circle cx="80" cy="80" r="49" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="80" cy="80" r="55" stroke="white" stroke-width="1" stroke-dasharray="36 9" fill="none"/>'+marks.join('')+'</svg>';
+  set.append(burst);
+  const pulse=(offset,scale,opacity)=>({offset,opacity,transform:'translate(-50%,-50%) scale('+scale+')'});
+  animate(burst,[pulse(0,.2,0),pulse(hit-.02,.2,0),pulse(hit+.035,.85,1),pulse(hit+.20,1.46,0),pulse(1,1.46,0)]);
+}
+const duration=1290;
 const root='assets/entrance-props/';
 const artRoot='assets/entrance-art/';
 let bundle=null;
@@ -100,9 +144,10 @@ function preloadEntrance(id){
   if(!prepare(id))plain.preloadEntrance(id);
 }
 function playEntrance(id,stage,name,gentle=false){
+  if(gentle || document.hidden)return null;
   const scene=scenes[id];
   const deck=prepare(id);
-  if(!scene||gentle||!deck||typeof stage.animate!=='function')return plain.playEntrance(id,stage,name,gentle);
+  if(!scene||!deck||typeof stage.animate!=='function')return plain.playEntrance(id,stage,name,gentle);
   bundle=null;
   const scale=Math.min(stage.clientWidth/100,stage.clientHeight/56.25);
   if(!scale||scale<.4)return plain.playEntrance(id,stage,name,gentle);
@@ -112,12 +157,16 @@ function playEntrance(id,stage,name,gentle=false){
   const art=deck.images.get('@art');art.alt='';art.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:'+(stage.clientWidth/stage.clientHeight<1.2?'contain':'cover')+';opacity:.6';
   const curtain=document.createElement('div');curtain.style.cssText='position:absolute;inset:0;background:radial-gradient(ellipse at 53% 46%,#111b4000,#070a16de 100%),linear-gradient(0deg,#030714e8,transparent 63%)';
   const set=document.createElement('div');set.style.cssText='position:absolute;left:50%;top:50%;width:'+scale*100+'px;height:'+scale*56.25+'px;transform:translate(-50%,-50%)';
-  const title=document.createElement('div');title.style.cssText='position:absolute;bottom:8%;left:6%;right:6%;color:white;font:900 clamp(24px,6.4vw,78px)/1 system-ui;text-shadow:0 2px 16px #080c14;opacity:0';
+  const title=document.createElement('div');
+  title.style.cssText='position:absolute;bottom:7%;left:5%;right:4%;color:white;font:950 clamp(21px,min(5.2vw,8vh),72px)/1.12 system-ui;text-shadow:0 3px 8px #080c14;opacity:0;letter-spacing:-.035em;text-wrap:balance';
   const tag=document.createElement('div');tag.style.cssText='color:'+scene.color+';font:900 clamp(10px,1.55vw,17px)/1 system-ui;letter-spacing:.32em;margin-bottom:9px';tag.textContent=scene.tag;
   const cap=document.createElement('div');cap.style.cssText='color:#fff9;font:650 clamp(10px,1.7vw,18px)/1.5 system-ui;margin-top:7px';cap.textContent=scene.caption;
+  const rail=document.createElement('span');
+  rail.style.cssText='display:inline-block;vertical-align:middle;height:.68em;margin-right:1em;width:4.7em;transform-origin:left;transform:skew(-24deg);background:linear-gradient(90deg,currentColor 66%,transparent 66% 72%,currentColor 72% 84%,transparent 84% 90%,currentColor 90%)';
+  tag.prepend(rail);
   title.append(tag,document.createTextNode(name||''),cap);
   layer.append(art,curtain,set,title);stage.append(layer);
-  let dead=false,timer=0,frame=0,fallbackStop=null,sceneTime=duration;
+  let dead=false,timer=0,frame=0,sceneTime=duration;
   const list=[];
   const at=performance.now();
   function animate(el,frames,opts={}){
@@ -127,26 +176,23 @@ function playEntrance(id,stage,name,gentle=false){
     if(dead)return;
     dead=true;cancelAnimationFrame(frame);clearTimeout(timer);
     for(const a of list)a.cancel();
-    if(fallbackStop)fallbackStop();
+    list.length=0;
     layer.remove();
-  }
-  function ready(){
-    return [...deck.images.values()].every(img=>img.complete&&img.naturalWidth);
   }
   function begin(){
     if(dead||!layer.isConnected)return;
-    if(!ready()&&performance.now()-at<760){frame=requestAnimationFrame(begin);return;}
-    if(!ready()){
-      layer.remove();
-      fallbackStop=plain.playEntrance(id,stage,name,gentle);
-      return;
+    const wait=performance.now()-at;
+    // A slow asset must never extend the launch or trigger a second intro.
+    if(wait<150 && ![...deck.images.values()].every(im=>im.complete)){
+      frame=requestAnimationFrame(begin);return;
     }
     try{
-      sceneTime=Math.max(1190,Math.min(duration,1950-(performance.now()-at)));
+      sceneTime=Math.max(880,duration-wait);
       layer.dataset.cinemaReady='true';
-      const fade=animate(layer,[{opacity:0,offset:0},{opacity:1,offset:.09},{opacity:1,offset:.82},{opacity:0,offset:1}]);
-      animate(art,[{opacity:.52,transform:'scale(1.07)',offset:0},{opacity:.67,transform:'scale(1.035)',offset:.45},{opacity:1,transform:'scale(1)',offset:1}]);
-      animate(title,[{opacity:0,transform:'translateY(15px)',offset:0},{opacity:0,transform:'translateY(12px)',offset:.46},{opacity:1,transform:'translateY(0)',offset:.67},{opacity:1,transform:'translateY(0)',offset:1}]);
+      const fade=animate(layer,[{opacity:1,offset:0},{opacity:1,offset:.80},{opacity:0,offset:1}]);
+      animate(art,[{opacity:.40,transform:'scale(1.045)'},{opacity:.78,transform:'scale(1)',offset:.56},{opacity:.89,transform:'scale(1.018)'}]);
+      animate(title,[{opacity:0,transform:'translate3d(-28px,0,0)',offset:0},{opacity:0,transform:'translate3d(-28px,0,0)',offset:.29,easing:'cubic-bezier(.14,.84,.28,1)'},{opacity:1,transform:'translate3d(0,0,0)',offset:.51},{opacity:1,transform:'translate3d(0,0,0)',offset:1}]);
+      animate(rail,[{transform:'skew(-24deg) scaleX(0)',offset:.33},{transform:'skew(-24deg) scaleX(1)',offset:.57}]);
       for(const item of scene.objects){
         const sprite=document.createElement('div');
         const px=scale*item.size;
@@ -159,7 +205,10 @@ function playEntrance(id,stage,name,gentle=false){
           const n=document.createElement('b');n.style.cssText='grid-area:1/1;z-index:1;font:950 '+Math.max(14,px*(item.asset==='wing-tile'?.22:.30))+'px/1 system-ui;color:#522b1b;text-shadow:0 1px 1px #fff8';n.textContent=item.label;sprite.append(n);
         }
         set.append(sprite);
-        const keys=tweenPath(item.frames,id).map(([offset,x,y,s=1,r=0,opacity=1])=>({offset,opacity,transform:'translate3d('+((x-50)*scale)+'px,'+((y-50)*scale*.5625)+'px,0) '+(isFlip?'rotateY(':'rotate(')+r+'deg) scale('+s+')'}));
+        const route=tweenPath(item.frames,id);
+        if(item.asset!=='bat' && item.asset!=='paddle' && item.asset!=='bowling-pin' && item.asset!=='tower-block')
+          ribbon(set,route,scene.hit[0],scene.color,animate);
+        const keys=route.map(([offset,x,y,s=1,r=0,opacity=1])=>({offset,opacity,transform:'translate3d('+((x-50)*scale)+'px,'+((y-50)*scale*.5625)+'px,0) '+(isFlip?'rotateY(':'rotate(')+r+'deg) scale('+s+')'}));
         const start=keys[0],end=keys[keys.length-1];
         if(start.offset>0)keys.unshift({...start,offset:0,opacity:0});
         if(end.offset<1)keys.push({...end,offset:1,opacity:0});
@@ -168,23 +217,9 @@ function playEntrance(id,stage,name,gentle=false){
         }
         animate(sprite,keys);
       }
-      const [hit,x,y]=scene.hit;
-      const glow=document.createElement('div');
-      glow.style.cssText='position:absolute;width:34%;aspect-ratio:1;left:'+x+'%;top:'+y+'%;border-radius:50%;background:radial-gradient(circle,'+scene.color+'9c,transparent 68%);opacity:0';
-      set.prepend(glow);
-      animate(glow,[{opacity:0,transform:'translate(-50%,-50%) scale(.25)',offset:0},{opacity:0,transform:'translate(-50%,-50%) scale(.25)',offset:Math.max(.05,hit-.035)},{opacity:.94,transform:'translate(-50%,-50%) scale(.86)',offset:hit},{opacity:0,transform:'translate(-50%,-50%) scale(1.52)',offset:Math.min(.94,hit+.19)},{opacity:0,transform:'translate(-50%,-50%) scale(1.52)',offset:1}]);
-      const accents=document.createElement('div');
-      accents.style.cssText='position:absolute;left:'+x+'%;top:'+y+'%;width:4px;height:4px;border-radius:50%;color:'+scene.color+';opacity:0;box-shadow:-19px -12px 4px 1px currentColor,21px -17px 3px 1px currentColor,28px 8px 4px currentColor,-26px 7px 3px currentColor,5px -29px 4px currentColor,2px 21px 3px currentColor';
-      set.append(accents);
-      animate(accents,[{opacity:0,transform:'scale(.15)',offset:0},{opacity:0,transform:'scale(.15)',offset:Math.max(.05,hit-.026)},{opacity:.75,transform:'scale(1.1)',offset:hit},{opacity:0,transform:'scale(2.35)',offset:Math.min(.93,hit+.19)},{opacity:0,transform:'scale(2.35)',offset:1}]);
+      impact(id,set,scene,animate);
       if(id==='sway-fruit'){
         animate(set,[{transform:'translate(-50%,-50%) rotate(-5deg)',offset:0},{transform:'translate(-50%,-50%) rotate(7deg)',offset:.43},{transform:'translate(-50%,-50%) rotate(-1deg)',offset:.75},{transform:'translate(-50%,-50%) rotate(0)',offset:1}]);
-      }
-      if(id==='tetris'||id==='block-blast'){
-        const line=document.createElement('div');
-        line.style.cssText='position:absolute;left:25%;top:68%;width:50%;height:3px;background:'+scene.color+';box-shadow:0 0 18px '+scene.color+';opacity:0';
-        set.append(line);
-        animate(line,[{opacity:0,transform:'scaleX(.2)',offset:0},{opacity:0,transform:'scaleX(.2)',offset:.58},{opacity:.85,transform:'scaleX(1.03)',offset:.63},{opacity:0,transform:'scaleX(1.15)',offset:.76},{opacity:0,transform:'scaleX(1.15)',offset:1}]);
       }
       fade.addEventListener('finish',stop,{once:true});
       timer=setTimeout(stop,sceneTime+120);
@@ -401,12 +436,12 @@ function sceneFloppy2048(g,t) {
 }
 
 const scenes={
-  '2048':[scene2048,'#211725','#8e565b'],
-  'block-blast':[sceneBlast,'#090c26','#263560'],
-  tetris:[sceneTetris,'#150a25','#4e245f'],
-  pacman:[scenePacman,'#060a1a','#14234b'],
-  'floppy-bird':[sceneBird,'#5dbee8','#b5e8dd'],
-  floppy2048:[sceneFloppy2048,'#130d2a','#514074']
+  '2048':[scene2048,'#211725','#8e565b',.40,'#ffd57d'],
+  'block-blast':[sceneBlast,'#090c26','#263560',.53,'#ffcc8c'],
+  tetris:[sceneTetris,'#150a25','#4e245f',.60,'#ccacff'],
+  pacman:[scenePacman,'#060a1a','#14234b',.52,'#ffe473'],
+  'floppy-bird':[sceneBird,'#5dbee8','#b5e8dd',.51,'#fcfeab'],
+  floppy2048:[sceneFloppy2048,'#130d2a','#514074',.49,'#ffc2fa']
 };
 
 function drawB(id,g,t,w,h) {
@@ -414,37 +449,63 @@ function drawB(id,g,t,w,h) {
   if(!scene || w<=0 || h<=0 || t>=1)return;
   g.save();
   try {
-    const [draw,from,to]=scene;
-    g.globalAlpha *= out(prog(t,0,.12))*(1-smooth(prog(t,.66,1)));
-    const gradient=g.createRadialGradient(w*.5,h*.53,0,w*.5,h*.53,Math.hypot(w,h)*.64);
-    gradient.addColorStop(0,to);gradient.addColorStop(1,from);
-    g.fillStyle=gradient;g.fillRect(0,0,w,h);
-    const s=Math.min(w/510,h/384,2.25);
-    g.translate(w*.5,h*.51);g.scale(s,s);
+    const [draw,,,hit]=scene;
+    // Settle into the playfield, then accent the merge, clear or pass.
+    const strike=prog(t,hit,hit+.23);
+    const s=Math.min(w/510,h/410,2.25)*(.90+.10*out(prog(t,0,.34))+.048*Math.sin(strike*Math.PI));
+    g.translate(w*.5,h*.48);g.scale(s,s);
     draw(g,clamp(t));
   } finally { g.restore(); }
 }
 
 
-const duration=920;
+const duration=890;
 
 // Stays above the game canvas, but never covers Back, Restart or Full screen.
 // No iframe changes, navigation timers or storage writes are performed here.
-function playRetro(id,stage){
-  const layer=document.createElement('canvas');
+function playRetro(id,stage,name){
+  const layer=document.createElement('div');
+  const canvas=document.createElement('canvas');
+  const [_,from,to,hit,tint]=scenes[id];
   layer.className='arcade-entrance';
   layer.dataset.gameId=id;
   layer.setAttribute('aria-hidden','true');
   layer.style.cssText='position:absolute;inset:0;display:block;width:100%;height:100%;z-index:1;pointer-events:none';
-  const ctx=layer.getContext('2d');
+  // The static light and fine grid are painted once, outside the moving canvas.
+  layer.style.background='linear-gradient(#fff1 1px,transparent 1px) center/6.25vmin 6.25vmin,linear-gradient(90deg,#fff1 1px,transparent 1px) center/6.25vmin 6.25vmin,radial-gradient(ellipse at 50% 48%,'+to+','+from+' 78%)';
+  layer.style.overflow='hidden';
+  canvas.style.cssText='display:block;width:100%;height:100%;transform:translateZ(0)';
+  const title=document.createElement('strong');
+  title.style.cssText='position:absolute;bottom:3%;left:0;right:0;text-align:center;color:white;text-shadow:0 2px 3px #050613;letter-spacing:.06em;font:900 clamp(14px,3.4vmin,38px)/1.2 system-ui';
+  title.textContent=name;
+  const dash=document.createElement('i');
+  dash.style.cssText='display:block;width:4em;height:.12em;background:'+tint+';margin:0 auto .26em;box-shadow:0 0 9px '+tint;
+  title.prepend(dash);
+  layer.append(canvas,title);
+  const ctx=canvas.getContext('2d');
   if(!ctx)return ()=>{};
   const paint=drawB;
-  let animation=0,timer=0,last=null,elapsed=0,active=true;
+  let animation=0,timer=0,start=performance.now(),active=true;
+  const w=stage.clientWidth,h=stage.clientHeight;
+  if(!w||!h)return ()=>{};
+  // Most of the frame is empty for board games. Restrict the canvas to the
+  // board and the maximum reach of its effects while leaving the grid full size.
+  const size=Math.min(w/510,h/410,2.25);
+  const span=id==='2048'?416:id==='block-blast'?444:0;
+  const visibleW=span?Math.min(w,Math.ceil(span*size)):w;
+  if(visibleW<w){
+    canvas.style.width=visibleW+'px';
+    canvas.style.margin='auto';
+  }
+  const ratio=Math.min(devicePixelRatio||1,Math.sqrt(960000/(w*h)),1440/Math.max(w,h));
+  canvas.width=Math.max(1,Math.floor(visibleW*ratio));canvas.height=Math.max(1,Math.floor(h*ratio));
+  ctx.setTransform(canvas.width/visibleW,0,0,canvas.height/h,(visibleW-w)*canvas.width/(2*visibleW),0);
   function stop(){
     if(!active)return;
     active=false;
     cancelAnimationFrame(animation);
     clearTimeout(timer);
+    canvas.width=0;
     layer.remove();
   }
   function tick(now){
@@ -452,35 +513,25 @@ function playRetro(id,stage){
       stop();
       return;
     }
-    // A slow game loading underneath must not skip straight to the reveal.
-    if(last!==null)elapsed+=Math.min(64,now-last);
-    last=now;
+    const elapsed=now-start;
+    if(elapsed>=duration){stop();return;}
     try{
-      const w=layer.clientWidth,h=layer.clientHeight;
-      const dpr=Math.min(window.devicePixelRatio||1,1.75);
-      if(w<1||h<1){stop();return;}
-      const pw=Math.round(w*dpr),ph=Math.round(h*dpr);
-      if(layer.width!==pw||layer.height!==ph){
-        layer.width=pw;
-        layer.height=ph;
-      }
-      ctx.setTransform(pw/w,0,0,ph/h,0,0);
       ctx.clearRect(0,0,w,h);
-      ctx.save();
-      try{paint(id,ctx,Math.min(1,elapsed/duration),w,h);}
-      finally{ctx.restore();}
+      paint(id,ctx,clamp(elapsed/duration),w,h);
     }catch(error){stop();return;}
-    if(elapsed>=duration)stop();
-    else animation=requestAnimationFrame(tick);
+    animation=requestAnimationFrame(tick);
   }
   stage.append(layer);
-  timer=setTimeout(stop,1350);
+  layer.animate?.([{opacity:1},{opacity:1,offset:.76},{opacity:0}],{duration,fill:'forwards'});
+  title.animate?.([{opacity:0,transform:'translateY(15px)'},{opacity:1,transform:'translateY(0)'}],{duration:240,easing:'ease-out'});
+  dash.animate?.([{transform:'scaleX(.12)'},{transform:'scaleX(1)'}],{duration:duration*hit,easing:'ease-out'});
+  timer=setTimeout(stop,duration+90);
   animation=requestAnimationFrame(tick);
   return stop;
 }
 
 window.miniArcadeEntrance={
   preloadEntrance(id){if(!originals.has(id))return live.preloadEntrance(id);},
-  playEntrance(id,stage,name,gentle){return originals.has(id)&&!gentle?playRetro(id,stage):live.playEntrance(id,stage,name,gentle);}
+  playEntrance(id,stage,name,gentle){return originals.has(id)&&!gentle?playRetro(id,stage,name):live.playEntrance(id,stage,name,gentle);}
 };
 })();
