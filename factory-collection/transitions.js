@@ -157,6 +157,7 @@ function start(key, { animate = false, origin = null } = {}) {
   const { signal } = controller;
   session = active;
   title.textContent = (link.getAttribute('aria-label') || link.closest('.card')?.querySelector('h2')?.textContent || link.textContent.trim()).replace(/を遊ぶ$/, '');
+  window.setGameReport?.(title.textContent);
   direct.href = link.href;
 
   const frame = document.createElement('iframe');

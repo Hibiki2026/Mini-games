@@ -31,3 +31,12 @@ body.hub-running{overflow:hidden;overscroll-behavior:none}
 @media(prefers-reduced-motion:reduce){.workshop-launch{display:none}}
 .workshop-launch__shot{width:min(100%,35vh,340px);justify-self:center}
 @media(max-width:620px) and (orientation:portrait){.workshop-launch__shot{width:min(100%,29vh)}}
+
+.player-toolbar button,.player-toolbar a{min-height:44px;touch-action:manipulation}
+.player-toolbar #game-report{color:#d4ffec;border-color:#62907b;background:#203b31;font-weight:700}
+@media(max-width:560px){
+  .player-toolbar{gap:5px;padding-inline:6px;font-size:12px}
+  .player-toolbar button,.player-toolbar a{padding-inline:7px}
+  #hub-game-title{display:none}
+  #hub-direct{margin-left:auto}
+}
