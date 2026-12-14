@@ -1,0 +1,18 @@
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+export function graphFromSegments(segments){const nodes=new Map(),edges=[];const node=(x,z)=>{const id=Math.round(x*10)+','+Math.round(z*10);if(!nodes.has(id))nodes.set(id,{id,x,z,edges:[]});return nodes.get(id);};for(const raw of segments){const [a,b,width=8,oneway=false]=raw;if(!a||!b)continue;const p=node(a[0],a[1]),q=node(b[0],b[1]),len=Math.hypot(q.x-p.x,q.z-p.z);if(len<1)continue;const add=(a,b)=>{const edge={a,b,len,width};edges.push(edge);a.edges.push(edge);};if(oneway!==-1)add(p,q);if(!oneway||oneway===-1)add(q,p);}return {nodes,edges};}
+export function nearest(graph,x,z){let best=null,d=Infinity;for(const n of graph.nodes.values()){const k=(n.x-x)**2+(n.z-z)**2;if(k<d){d=k;best=n;}}return best;}
+function firstHop(graph,from,goal){if(!goal||from===goal)return null;const queue=[from],seen=new Set([from]),prev=new Map();for(let i=0;i<queue.length&&i<2500;i++){const p=queue[i];if(p===goal)break;for(const e of p.edges)if(!seen.has(e.b)){seen.add(e.b);prev.set(e.b,e);queue.push(e.b);}}if(!seen.has(goal))return null;let at=goal,e=prev.get(at);while(e&&e.a!==from){at=e.a;e=prev.get(at);}return e;}
+export function createFleet(graph,{count=30,seed=71,police=0}={}){let rng=seed|0,clock=0;const random=()=>{rng^=rng<<13;rng^=rng>>>17;rng^=rng<<5;return (rng>>>0)/4294967296;};const actors=[];for(let i=0;i<Math.min(96,count*2+police)&&graph.edges.length;i++){const edge=graph.edges[Math.floor(random()*graph.edges.length)];actors.push({id:i,police:i<police,edge,u:.1+random()*.8,speed:0,wanted:6+random()*6,lane:1,laneOffset:1,x:0,z:0,angle:0,wait:0});}
+function pose(a){const e=a.edge,dx=e.b.x-e.a.x,dz=e.b.z-e.a.z,lane=Math.min(e.width*.21,2.2)*a.laneOffset;a.x=e.a.x+dx*a.u+dz/e.len*lane;a.z=e.a.z+dz*a.u-dx/e.len*lane;if(a.previousEdge&&a.u*e.len<6){const prev=a.previousEdge,px=prev.b.x-prev.a.x,pz=prev.b.z-prev.a.z,t=clamp(a.u*e.len/6,0,1),u=t*t*(3-2*t);const ex=e.a.x+pz/prev.len*lane,ez=e.a.z-px/prev.len*lane;a.x=ex+(a.x-ex)*u;a.z=ez+(a.z-ez)*u;}a.angle=Math.atan2(dz,dx);}
+actors.forEach(pose);
+return {actors,update(dt,options={}){clock+=Math.min(.1,dt);const target=options.player?nearest(graph,options.player.x,options.player.z):null;const density=clamp(options.density??1,0,2);for(const a of actors){a.active=a.police||a.id<police+Math.round(count*density);if(!a.active)continue;const e=a.edge,remaining=(1-a.u)*e.len,intersection=e.b.edges.length>2;
+ const phase=(Math.floor(clock/7)+Math.abs(Math.round(e.b.x+e.b.z)))%2,axis=Math.abs(e.b.x-e.a.x)>Math.abs(e.b.z-e.a.z)?0:1;
+ const signal=intersection&&phase!==axis&&remaining<7&&remaining>1;
+ let limit=a.police?Math.min(24,12+(options.heat||1)*1.3):a.wanted;
+ for(const b of actors){if(a===b||!b.active||a.edge!==b.edge)continue;const gap=(b.u-a.u)*e.len;if(gap>0&&gap<5+limit*.5&&b.lane===a.lane){limit=Math.max(0,(gap-4)*.75);if(e.width>=13&&gap>6&&Math.abs(a.lane-1)<.1&&!actors.some(c=>c!==a&&c.edge===e&&c.lane===2&&Math.abs(c.u-a.u)*e.len<13))a.lane=2;}}
+ if(signal)limit=Math.min(limit,Math.max(0,remaining-5));
+ if(a.lane===2&&!actors.some(b=>b!==a&&b.edge===e&&b.lane===1&&Math.abs(b.u-a.u)*e.len<11))a.lane=1;
+ a.speed+=(limit-a.speed)*Math.min(1,dt*(limit<a.speed?4:1.2));a.u+=a.speed*dt/e.len;
+ if(a.u>=1){let next=a.police?firstHop(graph,e.b,target):null;if(!next){const choices=e.b.edges.filter(n=>n.b!==e.a);next=(choices.length?choices:e.b.edges)[Math.floor(random()*(choices.length||e.b.edges.length))];}if(next){a.previousEdge=e;a.edge=next;a.u=0;}else {a.u=1;a.speed=0;}}
+ a.laneOffset+=(a.lane-a.laneOffset)*Math.min(1,dt*1.5);const before={x:a.x,z:a.z};pose(a);if(options.available&&!options.available(a.x,a.z)){a.x=before.x;a.z=before.z;a.speed=0;}
+ }},clock:()=>clock};}

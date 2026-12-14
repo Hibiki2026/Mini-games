@@ -1,3 +1,5 @@
+import {crashVisuals} from './crash-visual.js';
+import {createFleet,graphFromSegments} from './road-fleet.js';
 import {prefectures,vehicleChoices} from './world-data.js';
 import {createCity,isInside} from './map-geometry.js?v=free15';
 import {buildLandmark} from './landmarks.js?v=free14';
@@ -12,6 +14,7 @@ try {
   const saved=JSON.parse(localStorage.getItem('quarry-free-settings')??'{}');
   if(prefectures[saved.place])place.value=saved.place;
   if(vehicleChoices.some(car=>car[0]===saved.car))carChoice.value=saved.car;
+  if(['0','.5','1','2'].includes(saved.traffic))$('trafficDensity').value=saved.traffic;
   if(saved.damage==='off')deformation.value='off';
   if(Object.hasOwn(driveModes,saved.mode))driveMode.value=saved.mode;
 } catch {}
@@ -22,11 +25,11 @@ $('freeForm').onsubmit=async e=>{
   e.preventDefault();
   if($('start').disabled)return;
   $('start').disabled=true;$('setupStatus').textContent='出発地点の街を準備中…';
-  const preset=Number(place.value), damage=deformation.value, drivingMode=driveMode.value;
+  $('trafficLive').value=$('trafficDensity').value;const preset=Number(place.value), damage=deformation.value, drivingMode=driveMode.value;
   const vehicle=vehicleChoices.find(car=>car[0]===carChoice.value)??vehicleChoices[0];
   try {
-    try{localStorage.setItem('quarry-free-settings',JSON.stringify({place:preset,car:vehicle[0],damage,mode:drivingMode}));}catch{}
-    const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+    try{localStorage.setItem('quarry-free-settings',JSON.stringify({place:preset,car:vehicle[0],damage,mode:drivingMode,traffic:$('trafficDensity').value}));}catch{}
+    const T=await import('../deep-clean/vendor/three.module.js');
     await launch(T,preset,vehicle,damage==='on',drivingMode);
   } catch(error) {
     console.error(error);
@@ -59,7 +62,8 @@ function edgeContact(x,z,feature,radius) {
 async function launch(T,preset,vehicle,damageEnabled,drivingMode) {
   const drifting=drivingMode==='drift',unlimited=drivingMode==='unlimited';
   const [pref,landmark,lat,lon]=prefectures[preset];
-  const [,name,paint,width,length,height,mass,maxSpeed,power,grip]=vehicle;
+  const [,name,basePaint,width,length,height,mass,baseSpeed,basePower,baseGrip]=vehicle;
+  const garage=RaceGarage.get(),upgrades=garage.stats(vehicle[0]),paint=upgrades.color?Number.parseInt(upgrades.color.slice(1),16):basePaint,maxSpeed=baseSpeed*upgrades.speed,power=basePower*upgrades.power*upgrades.shift,grip=baseGrip*upgrades.grip;
   const world=$('world'), scene=new T.Scene(), camera=new T.PerspectiveCamera(65,1,.1,565);
   const lowPower=matchMedia('(pointer:coarse)').matches;
   const renderer=new T.WebGLRenderer({antialias:!lowPower,powerPreference:'high-performance'});
@@ -147,7 +151,11 @@ async function launch(T,preset,vehicle,damageEnabled,drivingMode) {
     KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',Space:'handbrake'};
   const down=id=>[...input].some(k=>keys[k]===id)||[...touch.values()].includes(id);
   const preventMenu=e=>e.preventDefault();world.addEventListener('contextmenu',preventMenu);
+  const crashFX=crashVisuals(T,scene);
   const state={x:city.spawn.x,z:city.spawn.z,angle:city.spawn.angle,vx:0,vz:0,yaw:0,damage:0};
+  let fleet=createFleet(graphFromSegments([])),fleetStamp='',trafficCount=0;
+  const trafficMesh=new T.InstancedMesh(new T.BoxGeometry(1.8,1,3.8),new T.MeshStandardMaterial({color:0x87a9b6}),72);trafficMesh.frustumCulled=false;scene.add(trafficMesh);const trafficDummy=new T.Object3D();
+  function trafficUpdate(dt){const roads=city.roads(),stamp=roads.length+':'+city.chunkCount()+':'+(roads[0]?.[0]?.join(',')||'')+':'+(roads.at(-1)?.[1]?.join(',')||'');if(stamp!==fleetStamp){fleetStamp=stamp;fleet=createFleet(graphFromSegments(roads),{count:36});}fleet.update(dt,{density:Number($('trafficLive')?.value||0),available:(x,z)=>city.available(x,z)&&!city.isWater(x,z)});let i=0;for(const a of fleet.actors){if(!a.active||Math.hypot(a.x-state.x,a.z-state.z)>250)continue;trafficDummy.position.set(a.x,.7,a.z);trafficDummy.rotation.y=Math.PI/2-a.angle;trafficDummy.updateMatrix();trafficMesh.setMatrixAt(i++,trafficDummy.matrix);const dx=state.x-a.x,dz=state.z-a.z,d=Math.hypot(dx,dz);if(!spotView&&d<2.8&&d>.01){state.x+=dx/d*(2.8-d)*.6;state.z+=dz/d*(2.8-d)*.6;state.vx*=.78;state.vz*=.78;}}trafficMesh.count=i;trafficMesh.instanceMatrix.needsUpdate=true;}
   let dryX=state.x,dryZ=state.z,shoreNotice=0;
   const worldMessage=$('worldMessage');
   let elapsed=0,timeOrigin=performance.now(), mode=0, shake=0, cameraInit=false, wheelSpin=0, clock=0, lastFrame=performance.now(), streamClock=0;
@@ -210,7 +218,7 @@ async function launch(T,preset,vehicle,damageEnabled,drivingMode) {
     shards.count=n;if(n)shards.instanceMatrix.needsUpdate=true;
   }
 
-  function reset() {
+  function reset() {crashFX.reset(car);
     Object.assign(state,{x:city.spawn.x,z:city.spawn.z,angle:city.spawn.angle,vx:0,vz:0,yaw:0,damage:0});
     dryX=state.x;dryZ=state.z;shoreNotice=0;worldMessage.hidden=true;
     shellPositions.array.set(original);shellPositions.needsUpdate=true;shell.computeVertexNormals();
@@ -246,7 +254,7 @@ async function launch(T,preset,vehicle,damageEnabled,drivingMode) {
   });
   $('cameraButton').onclick=changeView;$('recover').onclick=()=>{reset();setSpotView(true);};
   function dentCar(contact,speed) {
-    if(!damageEnabled||speed<3)return;
+    if(!damageEnabled||speed<3)return;crashFX.hit(car,{x:contact.px,z:contact.pz},speed);
     const f=Math.cos(state.angle), g=Math.sin(state.angle);
     const dx=contact.px-state.x,dz=contact.pz-state.z,x=dx*g-dz*f,z=dx*f+dz*g;
     const nx=contact.nx*g-contact.nz*f,nz=contact.nx*f+contact.nz*g;
@@ -261,7 +269,7 @@ async function launch(T,preset,vehicle,damageEnabled,drivingMode) {
       paintAttr.setXYZ(i,tint.r,tint.g,tint.b);
     }
     shellPositions.needsUpdate=paintAttr.needsUpdate=true;shell.computeVertexNormals();
-    state.damage=Math.min(1,state.damage+speed*.009);
+    state.damage=Math.min(1,state.damage+speed*.009/upgrades.durability);
   }
   function resolve(hit) {
     const rx=hit.px-state.x,rz=hit.pz-state.z;
@@ -304,13 +312,13 @@ async function launch(T,preset,vehicle,damageEnabled,drivingMode) {
     const throttle=down('gas'), brake=down('brake'), hand=down('handbrake');
     const limit=unlimited?1:Math.max(0,1-(forward/(maxSpeed*(1-.27*state.damage)))**4);
     if(throttle)forward+=forward<-.3?22*dt:power*limit*(unlimited?1.16*(1-.27*state.damage):1)*dt;
-    if(brake)forward=Math.max(-9,forward-(forward>.2?26:6)*dt);
+    if(brake)forward=Math.max(-9,forward-(forward>.2?26*upgrades.brake:6)*dt);
     forward*=Math.exp(-(hand?.73:unlimited?.059+.066*state.damage:.095+.10*state.damage)*dt);
     side*=Math.exp(-(hand?1.5:drifting?3.15*grip:7.8*grip)*dt);
     const steer=Number(down('right'))-Number(down('left'));
     window.FirstPlay?.drive(throttle,steer,brake,forward);
     const desired=steer*1.78*clamp(forward/7,-.55,1)/(1+Math.abs(forward)*.031)*(hand?1.5:drifting?1.14:1);
-    state.yaw+=(desired-state.yaw)*(1-Math.exp(-4.7*dt));
+    state.yaw+=(desired-state.yaw)*(1-Math.exp(-4.7*upgrades.response*dt));
     state.vx=fx*forward+rx*side;state.vz=fz*forward+rz*side;
     state.angle+=state.yaw*dt;
     const nextX=state.x+state.vx*dt,nextZ=state.z+state.vz*dt;
@@ -325,7 +333,7 @@ async function launch(T,preset,vehicle,damageEnabled,drivingMode) {
       return steer;
     }
     worldMessage.hidden=shoreNotice===0||worldMessage.textContent!=='水辺には進めません';
-    state.x=nextX;state.z=nextZ;
+    state.x=nextX;state.z=nextZ;garage.travel(Math.min(10,Math.hypot(nextX-startX,nextZ-startZ)));
     const cx=Math.cos(state.angle),cz=Math.sin(state.angle);
     const radius=width*.49, offsets=[-length*.5+radius,0,length*.5-radius];
     const nearby=city.colliders(state.x,state.z);
@@ -382,7 +390,7 @@ async function launch(T,preset,vehicle,damageEnabled,drivingMode) {
       ground.position.x=spotView?0:state.x;ground.position.z=spotView?0:state.z;
     }
     const lighting=daylight(elapsed,state.x,state.z);
-    city.animate(dt,lighting.night);drawChips(dt);
+    city.animate(dt,lighting.night);trafficUpdate(dt);drawChips(dt);crashFX.update(dt);
     car.position.set(state.x,0,state.z);car.rotation.y=Math.PI/2-state.angle;
     shadow.position.set(state.x,.069,state.z);shadow.scale.set(width*.65,length*.51,1);shadow.rotation.z=-state.angle;
     for(const {hub,rubber,metal,front} of wheels) {

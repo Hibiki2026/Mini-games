@@ -333,6 +333,14 @@ export async function createCity(T,scene,lat,lon,preset) {
         }
       }
     }
+    // Junction markings share existing per-chunk geometry and its disposal path.
+    const junctions=new Map();
+    for(const [width,a,b,bridge,surface] of bucket.roads){if(bridge||surface||width<7)continue;for(const [at,to] of [[a,b],[b,a]]){const id=key(Math.round(at[0]*10),Math.round(at[1]*10));if(!junctions.has(id))junctions.set(id,[]);junctions.get(id).push({at,to,width});}}
+    let painted=0;
+    for(const arms of junctions.values()){if(arms.length<3||painted++>=32)continue;for(const {at,to,width} of arms){const length=Math.hypot(to[0]-at[0],to[1]-at[1]);if(length<width+5)continue;const dx=(to[0]-at[0])/length,dz=(to[1]-at[1])/length;
+      for(let j=0;j<5;j++){const d=width*.7+j*.7,x=at[0]+dx*d,z=at[1]+dz*d;segmentQuad(roads,[x-dz*width*.38,z+dx*width*.38],[x+dz*width*.38,z-dx*width*.38],.35,.064,center);}
+      const d=width*.7+4.1,x=at[0]+dx*d,z=at[1]+dz*d;segmentQuad(roads,[x-dz*width*.4,z+dx*width*.4],[x+dz*width*.4,z-dx*width*.4],.22,.064,center);
+    }}
     for(const feature of bucket.buildings) {
       const data=structure(buildings,feature);
       structures.push(data);
@@ -346,7 +354,7 @@ export async function createCity(T,scene,lat,lon,preset) {
     trunks.frustumCulled=lamps.frustumCulled=false;
     group.add(trunks,lamps);scene.add(group);
     const original=new Float32Array(buildings.p), originalColor=new Float32Array(buildings.c);
-    const state={group,slab,grid,structures,poles,trunks,lamps,skyline,original,originalColor,names:bucket.names,dirty:false};
+    const state={group,slab,grid,structures,poles,trunks,lamps,skyline,original,originalColor,names:bucket.names,roads:bucket.roads,dirty:false};
     for(const b of structures) {
       b.chunk=state;
       const dents=damageMemory.get(b.id);
@@ -485,6 +493,7 @@ export async function createCity(T,scene,lat,lon,preset) {
     const slab=slabAt(x,z);
     return !!slab&&(!slab.partial||Math.hypot(x,z)<scale*.16);
   };
-  return {spawn,refresh,colliders,dentBuilding,bumpPoles,animate,available,isWater,addLandmarkCollisions,roadAt,chunkCount:()=>mounted.size,
+  const roads=()=>[...mounted.values()].flatMap(c=>(c.roads||[]).map(([width,a,b,bridge,surface,oneway])=>[a,b,width,oneway]));
+  return {roads,spawn,refresh,colliders,dentBuilding,bumpPoles,animate,available,isWater,addLandmarkCollisions,roadAt,chunkCount:()=>mounted.size,
     streaming:()=>inflight.size>0,limitView:n=>{visibleRadius=n;}};
 }
