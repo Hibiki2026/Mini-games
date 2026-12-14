@@ -1,5 +1,6 @@
 'use strict';
 const {spawnSync}=require('node:child_process'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+fs.mkdirSync('work',{recursive:true});
 const roots=['games','scripts'];let syntax=0;
 function walk(dir){for(const e of fs.readdirSync(dir,{withFileTypes:true})){if(e.name==='vendor'||e.name==='node_modules')continue;const p=path.join(dir,e.name);if(e.isDirectory())walk(p);else if(/\.(js|cjs)$/.test(e.name)){const r=spawnSync(process.execPath,['--check',p],{encoding:'utf8'});if(r.status)throw Error(p+'\n'+r.stderr);syntax++;}else if(e.name.endsWith('.html')){const text=fs.readFileSync(p,'utf8');for(const m of text.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi)){if(/src=|application\//i.test(m[1]))continue;let body=m[2];if(/type=["']module/.test(m[1])){const tmp=path.join('work','inline-check.mjs');fs.writeFileSync(tmp,body);const r=spawnSync(process.execPath,['--check',tmp],{encoding:'utf8'});if(r.status)throw Error(p+'\n'+r.stderr);}else try{new vm.Script(body,{filename:p});}catch(e){throw Error(p+'\n'+e.message);}syntax++;}}}}
 for(const root of roots)walk(root);console.log('PASS:',syntax,'JavaScript and inline-script syntax checks');
