@@ -12,10 +12,11 @@ const base=process.env.TEST_URL||'http://127.0.0.1:3000';
     const page=await context.newPage(),errors=[],remote=[];
     page.on('pageerror',e=>errors.push(e.message));
     await page.route('https://script.google.com/**',route=>{remote.push(route.request().url());return route.abort();});
-    await context.addInitScript(()=>localStorage.setItem('tutorial.hide.v2.block-blast','1'));
+    await context.addInitScript(()=>{try{localStorage.setItem('tutorial.hide.v2.block-blast','1')}catch{}});
     await page.goto(base+'/games/block-blast/');
     await page.waitForFunction(()=>typeof blastAuto!=='undefined');
     await page.evaluate(()=>{document.querySelector('arcade-tutorial')?.remove();startMode('classic');});
+    await page.evaluate(()=>localStorage.setItem('blockBlastBest','424242'));
     const result=await page.evaluate(async()=>{
       const tick=()=>new Promise(r=>setTimeout(r,850));
       const color=COLORS[0];
@@ -30,11 +31,11 @@ const base=process.env.TEST_URL||'http://127.0.0.1:3000';
       const legacy={...saved};delete legacy.clearCombo;delete legacy.scoreRule;MiniTransfer.import(legacy);const oldRule=scoreRule;
       startMode('gems');const gemSave=MiniTransfer.export();
       startMode('classic');MiniRank.finish(321);
-      return {first,second,third,saved,comboRestored,bestBefore,bestAfter,oldRule,gemSave,oldKey:localStorage.getItem('mini-games.manual-ranking.v1.block-blast:classic'),newKey:localStorage.getItem('mini-games.manual-ranking.v1.block-blast:classic:combo-v2'),particles:document.querySelectorAll('.particle').length};
+      return {first,second,third,saved,comboRestored,bestBefore,bestAfter,oldRule,gemSave,oldKey:localStorage.getItem('mini-games.manual-ranking.v1.block-blast:classic'),newKey:localStorage.getItem('mini-games.manual-ranking.v1.block-blast:classic:combo-v2'),legacyBest:localStorage.getItem('blockBlastBest'),particles:document.querySelectorAll('.particle').length};
     });
     assert.equal(result.first,81);assert.equal(result.second,121);assert.equal(result.third,402);
     assert.equal(result.saved.scoreRule,2);assert.equal(result.comboRestored,3);assert.equal(result.oldRule,1);
-    assert.equal(result.bestBefore,result.bestAfter);assert.equal(result.gemSave.mode,'gems');assert.equal(result.oldKey,null);assert.equal(result.newKey,'321');assert.equal(remote.length,0);
+    assert.equal(result.bestBefore,result.bestAfter);assert.equal(result.gemSave.mode,'gems');assert.equal(result.oldKey,null);assert.equal(result.newKey,'321');assert.equal(result.legacyBest,'424242');assert.equal(remote.length,0);
     // Test real touch tap selection, cancelled drag, and AI continuation without persisting a manual best.
     await page.evaluate(()=>{startMode('classic');});
     await page.locator('#pieces .piece').first().tap();
@@ -47,6 +48,10 @@ const base=process.env.TEST_URL||'http://127.0.0.1:3000';
     await page.waitForFunction(()=>Number(document.getElementById('autoStatus').textContent.match(/([\d,]+) 手/)?.[1]?.replaceAll(',',''))>=5,{},{timeout:20000});
     await page.evaluate(()=>document.getElementById('autoStop').click());
     assert(await page.evaluate(()=>assistedRun&&!MiniRank.eligible('block-blast:classic:combo-v2')));
+    await page.evaluate(()=>{startMode('classic');const position=MiniTransfer.export();position.clearCombo=7;position.scoreRule=2;sessionStorage.setItem('blockBlastAutoRun.v1',JSON.stringify({position,over:false,history:[],speed:'strong',turns:0,rewinds:0}));});
+    await page.reload();await page.waitForFunction(()=>typeof blastAuto!=='undefined'&&blastAuto.running);
+    assert.equal(await page.evaluate(()=>clearCombo),7);
+    await page.evaluate(()=>document.getElementById('autoStop').click());
     assert.deepEqual(errors,[]);console.log('PASS',engine.name(),viewport.width,'combo scoring, import, ranking separation, touch/cancel, turbo AI');
     await context.close();
    }
