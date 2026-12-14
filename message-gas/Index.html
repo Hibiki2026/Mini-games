@@ -126,6 +126,16 @@ body.admin-mode::before{content:"";position:fixed;inset:0;pointer-events:none;z-
 .inbox-detail[data-edition="night"] .detail-replies .reply{background:#354766;border-color:#4b6182;color:#f0f3ff}
 .inbox-detail[data-edition="night"] .detail-replies .reply small{color:#c6d3e8}
 .reply-receipt{display:inline-block;margin-inline-start:10px;font-weight:650}.reply-receipt[data-read="true"]{color:#167044}.inbox-detail[data-edition="night"] .reply-receipt[data-read="true"]{color:#abebc8}.reply-open{margin-top:8px}.reply-read-note{display:block;margin-top:4px}
+#notice-dialog,#notice-confirm,#notice-login{width:min(94vw,740px)}
+#notice-dialog textarea{min-height:7em}
+#notice-dialog fieldset{border:1px solid #ced8e5;border-radius:10px;margin:14px 0;padding:12px}
+#notice-dialog .notice-target{display:inline-flex;align-items:center;gap:7px;margin:6px 12px 6px 0}
+#notice-dialog input[type="checkbox"]{width:auto}
+#notice-dialog .dialog-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#notice-dialog .foot,#notice-confirm .foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.notice-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.notice-history-item{padding:10px 0;border-bottom:1px solid #ced8e5}
+.notice-history-item button{margin-inline-end:6px}
 </style></head><body><main>
 <small>LINK BASE / PRIVATE SUPPORT</small><h1 id="heading">管理者にメッセージ</h1><p class="muted" id="intro">ご意見・不具合報告などを管理者へ直接届けます。他の利用者には公開されません。</p>
 <div id="status" role="status" aria-live="polite"></div>
@@ -141,10 +151,52 @@ body.admin-mode::before{content:"";position:fixed;inset:0;pointer-events:none;z-
     <button type="button" id="openInbox">バグ報告・メッセージの受信箱</button>
     <a href="https://script.google.com/macros/s/AKfycbwepzh_4fIHekryJuRwoGx8oJ-iMfZ2uoAOeoCHrANFZBteOuJvT1RpYvlPBgxcPX4g/exec?action=admin" target="_blank" rel="noopener noreferrer">Unity GAME HUBの管理</a>
     <a href="https://link-library-xkwa.onrender.com/?mode=admin" target="_blank" rel="noopener noreferrer">エロハブの管理</a>
-    <a href="https://link-library-xkwa.onrender.com/?mode=admin&amp;view=announcements" target="_blank" rel="noopener noreferrer">お知らせ配信</a>
+    <button type="button" id="notice-open">お知らせ配信</button>
   </nav>
   <footer><button type="button" id="menuLogout">ログアウト</button></footer>
 </section>
+<dialog id="notice-login" aria-labelledby="notice-login-heading">
+  <form id="notice-login-form">
+    <h2 id="notice-login-heading">お知らせ配信のログイン</h2>
+    <label for="notice-password">エロハブで使っていた管理者パスワード</label>
+    <input id="notice-password" type="password" autocomplete="current-password" required maxlength="1024">
+    <p id="notice-login-error" role="alert" class="error"></p>
+    <div class="actions">
+      <button type="button" id="notice-login-cancel">戻る</button>
+      <button type="submit" id="notice-login-submit" class="primary">ログイン</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="notice-dialog" aria-labelledby="notice-heading">
+  <div class="dialog-head"><h2 id="notice-heading">お知らせ配信</h2><button type="button" id="notice-close" aria-label="閉じる">×</button></div>
+  <form id="notice-form">
+    <label>見出し（任意）<input id="notice-title" maxlength="100"></label>
+    <label>本文（必須）<textarea id="notice-body" maxlength="3000" required></textarea></label>
+    <fieldset>
+      <legend>配信先</legend>
+      <div><button type="button" id="notice-select-all">すべて選択</button> <button type="button" id="notice-clear-all">すべて解除</button></div>
+      <label class="notice-target"><input type="checkbox" value="mini">ミニゲーム集</label>
+      <label class="notice-target"><input type="checkbox" value="workshop">工場ゲーム集</label>
+      <label class="notice-target"><input type="checkbox" value="unity">ゲームハブ（Unity GAME HUB）</label>
+      <label class="notice-target"><input type="checkbox" value="library">エロハブ</label>
+    </fieldset>
+    <div class="foot"><button type="button" id="notice-reset" hidden>編集をやめる</button><button class="primary" type="submit" id="notice-review" disabled>確認する</button></div>
+  </form>
+  <p id="notice-status" role="status"></p>
+  <h3>配信履歴</h3>
+  <button type="button" id="notice-refresh-history">履歴を更新</button>
+  <div id="notice-history"></div>
+</dialog>
+<dialog id="notice-confirm" aria-labelledby="notice-confirm-heading">
+  <h2 id="notice-confirm-heading">配信内容の確認</h2>
+  <p id="notice-count"></p>
+  <section aria-label="表示プレビュー">
+    <h3 id="notice-preview-title"></h3>
+    <p class="notice-text" id="notice-preview-body"></p>
+  </section>
+  <p id="notice-confirm-error" role="alert" class="danger"></p>
+  <div class="foot"><button type="button" id="notice-back">戻る</button><button class="primary" type="button" id="notice-publish">公開する</button></div>
+</dialog>
 <div id="dashboard" hidden>
 <div class="inbox-banner"><div class="inbox-count"><span class="inbox-envelope" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span><div><div class="inbox-count-title">未読メッセージ</div><strong id="unreadCount" aria-live="polite">—</strong><small>件</small></div></div><div class="banner-actions"><button type="button" id="backToAdminMenu">管理者メニュー</button><button id="adminRefresh" title="今すぐ更新">↻ 更新</button><button id="logout">ログアウト</button></div></div>
 <div class="inbox-grid" id="inboxGrid"><section class="inbox-side" aria-label="受信一覧"><div class="inbox-side-head"><h3>受信箱</h3><small>新しい順 · 5秒更新</small></div><div class="edition-filter"><label for="editionFilter">表示するメッセージ</label><select id="editionFilter"><option value="all">すべて</option><option value="mini">ミニゲーム集</option><option value="workshop">工場ゲーム集</option><optgroup label="AI一日ブログ"><option value="blog">ブログすべて</option><option value="am">朝の記事・7:00</option><option value="noon">昼の記事・12:00</option><option value="pm">夕方の記事・17:00</option><option value="night">夜の記事・22:00</option><option value="general">ブログ全般・未分類</option></optgroup></select></div><div id="adminList" class="inbox-list"></div></section><section id="detail" class="inbox-detail" aria-label="メッセージ詳細"></section></div>
@@ -206,7 +258,7 @@ $('editionFilter').onchange=()=>renderAdmin();
 function shortDate(v){const d=new Date(v);return isNaN(d)?'':new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d)}
 function clearDetail(){delete $('detail').dataset.edition;++detailSeq;detailLoading=false;activeId='';$('inboxGrid').classList.remove('detail-open');const x=el('div',undefined,'detail-placeholder');x.append(el('div','✉','placeholder-icon'),el('h3','メッセージを選択'),el('p','届いた内容を読んで、ここから返信できます。'));$('detail').replaceChildren(x);renderAdmin();}
 function adminError(e){if(/管理者として再ログイン/.test(e.message)){resetAdmin();status('ログインの有効期限が切れました。再ログインしてください。',true)}else status(e.message,true)}
-function resetAdmin(){adminEpoch++;detailSeq++;adminToken='';adminItems=[];activeId='';replyDrafts.clear();adminListVersion='';adminMutation=false;detailLoading=false;loading=false;$('adminList').replaceChildren();$('detail').replaceChildren();$('inboxGrid').classList.remove('detail-open');$('dashboard').hidden=true;$('adminMenu').hidden=true;$('loginForm').hidden=false;$('loginButton').disabled=false;$('adminRefresh').disabled=false;$('unreadCount').textContent='—';}
+function resetAdmin(){adminEpoch++;detailSeq++;adminToken='';clearAnnouncementSession();adminItems=[];activeId='';replyDrafts.clear();adminListVersion='';adminMutation=false;detailLoading=false;loading=false;$('adminList').replaceChildren();$('detail').replaceChildren();$('inboxGrid').classList.remove('detail-open');$('dashboard').hidden=true;$('adminMenu').hidden=true;$('loginForm').hidden=false;$('loginButton').disabled=false;$('adminRefresh').disabled=false;$('unreadCount').textContent='—';}
 $('loginForm').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;$('loginButton').disabled=true;try{const session=await rpc('login',$('password').value);if(typeof session!=='string'||!/^[a-f0-9]{64}$/.test(session))throw Error('管理者として再ログインしてください。');adminToken=session;adminEpoch++;$('password').value='';$('loginForm').hidden=true;adminListVersion='';$('editionFilter').value='all';clearDetail();showAdminMenu();}catch(e){adminError(e)}finally{busy=false;$('loginButton').disabled=false}};
 function showAdminMenu(){
  if(!adminToken)return;
@@ -287,6 +339,232 @@ function showAdminDetail(m){
  finally{if(epoch===adminEpoch){adminMutation=false;area.disabled=false;reply.disabled=!area.value.trim();refreshAdmin();}}
  }
  $('detail').replaceChildren(header,body,composer);
+}
+function setupAnnouncementAdmin({ api, getToken, onUnauthorized }) {
+  const el = id => document.getElementById("notice-" + id);
+  const dialog = el("dialog");
+  const form = el("form");
+  const sites = [...form.querySelectorAll('input[type="checkbox"]')];
+  const names = Object.fromEntries(sites.map(input => [input.value, input.labels[0].textContent.trim()]));
+  const clock = new Intl.DateTimeFormat("ja-JP", {
+    timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+  });
+  let editing = null;
+  let request = null;
+  let historyRequest = 0;
+  let busy = false;
+
+  const chosen = () => sites.filter(input => input.checked).map(input => input.value);
+  const describe = targets => targets.map(site => names[site]).join("、");
+  const message = text => { el("status").textContent = text; };
+  function validate() {
+    el("review").disabled = busy || !chosen().length || !el("body").value.trim();
+  }
+
+  async function call(payload) {
+    const token = getToken();
+    if (!token) throw Error("管理者として再ログインしてください");
+    const response = await fetch(api + "/admin/announcements", {
+      method: payload ? "POST" : "GET",
+      headers: { Authorization: "Bearer " + token, ...(payload && { "Content-Type": "application/json" }) },
+      ...(payload && { body: JSON.stringify(payload) }),
+      cache: "no-store",
+      credentials: "omit",
+      signal: AbortSignal.timeout(30_000),
+    });
+    const result = await response.json();
+    if (response.status === 401) onUnauthorized();
+    if (!response.ok) throw Error(result.error || "お知らせを処理できません");
+    return result;
+  }
+
+  function reset() {
+    form.reset();
+    editing = request = null;
+    el("review").textContent = "確認する";
+    el("reset").hidden = true;
+    validate();
+  }
+
+  function startEdit(item) {
+    reset();
+    editing = item;
+    el("title").value = item.title;
+    el("body").value = item.body;
+    sites.forEach(input => { input.checked = item.targets.includes(input.value); });
+    el("review").textContent = "変更を確認する";
+    el("reset").hidden = false;
+    validate();
+    el("title").focus();
+  }
+
+  function button(text, callback) {
+    const element = document.createElement("button");
+    element.type = "button";
+    element.textContent = text;
+    element.onclick = () => { if (!busy) callback(); };
+    return element;
+  }
+
+  async function history() {
+    const sequence = ++historyRequest;
+    const { items } = await call();
+    if (sequence !== historyRequest || !getToken()) return;
+    el("history").replaceChildren();
+    if (!items.length) el("history").textContent = "配信履歴はありません。";
+    for (const item of items) {
+      const row = document.createElement("article");
+      row.className = "notice-history-item";
+      const label = document.createElement("strong");
+      label.textContent = item.status === "published" ? "公開中" : "取り下げ済み";
+      const target = document.createElement("p");
+      target.textContent = describe(item.targets) + " ｜ " + clock.format(new Date(item.publishedAt)) + "（日本時間）";
+      const text = document.createElement("p");
+      text.className = "notice-text";
+      text.textContent = [item.title, item.body].filter(Boolean).join("\n");
+      row.append(label, target, text);
+      if (item.status === "published") {
+        row.append(button("編集", () => startEdit(item)),
+          button("取り下げ", () => confirm({
+            action: "withdraw", id: item.id, revision: item.revision,
+          }, item)));
+      }
+      el("history").append(row);
+    }
+  }
+
+  function confirm(payload, preview) {
+    if (busy) return;
+    const key = JSON.stringify(payload);
+    if (!request || request.key !== key) {
+      const requestId = crypto.randomUUID();
+      request = { key, payload: { ...payload, id: payload.id || requestId, requestId } };
+    }
+    el("count").textContent = preview.targets.length + "件 ｜ " + describe(preview.targets);
+    el("preview-title").textContent = preview.title;
+    el("preview-title").hidden = !preview.title;
+    el("preview-body").textContent = preview.body;
+    el("publish").textContent = payload.action === "withdraw" ? "取り下げる" :
+      payload.action === "edit" ? "変更を公開する" : "公開する";
+    el("confirm-error").textContent = "";
+    el("confirm").showModal();
+  }
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    if (!form.reportValidity() || !chosen().length || !el("body").value.trim()) return;
+    const fields = { title: el("title").value, body: el("body").value, targets: chosen() };
+    confirm(editing ? { action: "edit", id: editing.id, revision: editing.revision, ...fields } :
+      { action: "publish", ...fields }, fields);
+  });
+  form.addEventListener("input", validate);
+  el("select-all").onclick = () => { sites.forEach(input => { input.checked = true; }); validate(); };
+  el("clear-all").onclick = () => { sites.forEach(input => { input.checked = false; }); validate(); };
+  el("reset").onclick = reset;
+  el("back").onclick = () => { if (!busy) el("confirm").close(); };
+  el("confirm").addEventListener("cancel", event => { if (busy) event.preventDefault(); });
+  el("close").onclick = () => dialog.close();
+  el("refresh-history").onclick = () => history().catch(error => message(error.message));
+  function open() {
+    if (!getToken()) return;
+    message("");
+    if (!dialog.open) dialog.showModal();
+    history().catch(error => message(error.message));
+  }
+  el("publish").onclick = async () => {
+    if (busy || !request) return;
+    busy = true;
+    validate();
+    el("publish").disabled = el("back").disabled = true;
+    el("confirm-error").textContent = "";
+    const { payload } = request;
+    const token = getToken();
+    try {
+      await call(payload);
+      if (getToken() !== token) return;
+      el("confirm").close();
+      message(payload.action === "withdraw" ? "取り下げました。" : "公開しました。");
+      if (payload.action === "withdraw") {
+        request = null;
+        if (editing?.id === payload.id) reset();
+      } else {
+        reset();
+      }
+      history().catch(error => message(error.message));
+    } catch (error) {
+      el("confirm-error").textContent = error.message;
+    } finally {
+      busy = false;
+      el("publish").disabled = el("back").disabled = false;
+      validate();
+    }
+  };
+
+  reset();
+  return { open, clear() {
+    ++historyRequest;
+    el("confirm").close();
+    dialog.close();
+    el("history").replaceChildren();
+    reset();
+  } };
+}
+
+const announcementApi = "https://link-library-admin.onrender.com";
+let announcementToken = "";
+let announcementExpires = 0;
+const getAnnouncementToken = () => adminToken && Date.now() < announcementExpires ? announcementToken : "";
+const announcementTools = setupAnnouncementAdmin({
+ api: announcementApi,
+ getToken: getAnnouncementToken,
+ onUnauthorized: () => { announcementToken = ""; announcementExpires = 0; },
+});
+$("notice-open").onclick = () => {
+ if (!adminToken) return;
+ if (getAnnouncementToken()) return announcementTools.open();
+ $("notice-login-form").reset();
+ $("notice-login-error").textContent = "";
+ $("notice-login").showModal();
+};
+$("notice-login-cancel").onclick = () => $("notice-login").close();
+$("notice-login-form").onsubmit = async event => {
+ event.preventDefault();
+ if (!adminToken || $("notice-login-submit").disabled) return;
+ const epoch = adminEpoch;
+ $("notice-login-submit").disabled = true;
+ $("notice-login-error").textContent = "";
+ try {
+   const response = await fetch(announcementApi + "/admin/announcements/login", {
+     method: "POST",
+     headers: { "Content-Type": "application/json" },
+     body: JSON.stringify({ password: $("notice-password").value }),
+     credentials: "omit",
+     cache: "no-store",
+     signal: AbortSignal.timeout(45_000),
+   });
+   const result = await response.json();
+   if (!response.ok || typeof result.token !== "string" || !Number.isFinite(result.expiresAt)) {
+     throw Error(result.error || "ログインできませんでした。");
+   }
+   if (epoch !== adminEpoch || !$("notice-login").open) return;
+   announcementToken = result.token;
+   announcementExpires = result.expiresAt;
+   $("notice-login-form").reset();
+   $("notice-login").close();
+   announcementTools.open();
+ } catch (error) {
+   if (epoch === adminEpoch && $("notice-login").open) $("notice-login-error").textContent = error.message;
+ } finally {
+   $("notice-login-submit").disabled = false;
+ }
+};
+function clearAnnouncementSession() {
+ announcementToken = "";
+ announcementExpires = 0;
+ $("notice-login").close();
+ $("notice-login-form").reset();
+ announcementTools.clear();
 }
 if(ADMIN){document.body.classList.add('admin-mode');$('heading').textContent='管理者メッセージ';$('intro').textContent='あなた専用の管理画面';$('admin').hidden=false;}else if(PARENT&&NONCE&&window.top!==window){window.addEventListener('message',e=>{const d=e.data;if(e.origin===PARENT&&e.source===window.top&&d&&d.app==='linkbase-message-v1'&&d.nonce===NONCE&&d.type==='token')start(d.token)});window.top.postMessage({app:'linkbase-message-v1',nonce:NONCE,type:'ready'},PARENT);setTimeout(()=>start(''),2500)}else start('');
 setInterval(()=>{if(!document.hidden){if(ADMIN&&adminToken)refreshAdmin();else if(!ADMIN&&!$('history').hidden)refreshUser()}},ADMIN?5000:60000);
