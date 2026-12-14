@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
+<meta charset="UTF-8"><script src="../../quality-core.js?v=1"></script><script src="../../quality-ui.js?v=1" data-game="floppy2048"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Floppy2048</title><script src="../../tutorial-mode.js?v=3" data-game="floppy2048"></script><script defer src="../../game-report.js?v=lesson2" data-source="mini" data-name="Floppy 2048"></script><script defer src="../../first-play.js?v=3" data-game="floppy2048"></script>
 <style>
@@ -140,8 +140,8 @@ let autoFlight=false, autoFlightDelay=0, autoRetryTimer=null;
 const autoFlightButton=document.getElementById("autoFlightButton");
 const autoFlightStatus=document.getElementById("autoFlightStatus");
 
-function setAutoFlight(enabled){
- if(enabled)globalThis.MiniRank?.auto();
+function setAutoFlight(enabled){if(enabled)window.MiniQuality?.block();
+ if(enabled)(globalThis.MiniQuality?.block(),globalThis.MiniRank?.auto());
  autoFlight=enabled;
  autoFlightDelay=0;
  clearTimeout(autoRetryTimer);
@@ -454,7 +454,7 @@ function flap(){
 
 function start(){
  globalThis.MiniRank?.start('floppy2048:'+selectedLevel);
- if(autoFlight)globalThis.MiniRank?.auto();
+ if(autoFlight)(globalThis.MiniQuality?.block(),globalThis.MiniRank?.auto());
  clearTimeout(autoRetryTimer);
  autoRetryTimer=null;
  autoFlightDelay=0;

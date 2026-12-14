@@ -241,7 +241,7 @@ const blastAuto = (() => {
  }
 
  function begin(savedHistory = []) {
-  globalThis.MiniRank?.auto();
+  (globalThis.MiniQuality?.block(),globalThis.MiniRank?.auto());
   assistedRun = true;
   running = true;
   history.length = 0;

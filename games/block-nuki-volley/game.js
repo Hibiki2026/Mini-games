@@ -89,7 +89,7 @@ function next(){
 }
 function start(which){
   hidePoint();$('training').hidden=true;
-  unlock();form.reset();matchTime=0;mode=which;round=0;results=[];bag=[];drill=0;screen='play';$('menu').hidden=true;
+  unlock();window.MiniQuality?.start({tutorial:which!=='match'});form.reset();matchTime=0;mode=which;round=0;results=[];bag=[];drill=0;screen='play';$('menu').hidden=true;
   $('dialog').hidden=true;$('hud').hidden=false;$('pause').hidden=false;next();
 }
 function menu(){
@@ -123,6 +123,7 @@ function cue(){
 function record(){
   shownResult=true;const {won,reason}=rally.result;
   if(mode==='match')form.point(won?0:1,matchTime);
+  if(won&&mode==='match')window.MiniQuality?.event(reason==='ブロックアウト'?'edge':'smash',1,{tier:reason==='ブロックアウト'?3:2});
   results.push({won,reason});guided++;hud();
   $('feedback').hidden=false;$('cue').hidden=true;$('feedback').classList.toggle('win',won);
   $('verdict').textContent=won?'得点 ＋1':'失点';$('reason').textContent=reason;showPoint(rally.result);

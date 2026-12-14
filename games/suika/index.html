@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
+<meta charset="UTF-8"><script src="../../quality-core.js?v=1"></script><script src="../../quality-ui.js?v=1" data-game="suika"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Suika</title><script src="../../tutorial-mode.js?v=3" data-game="suika"></script><script defer src="../../game-report.js?v=lesson2" data-source="mini"></script><script defer src="../../first-play.js?v=3" data-game="suika"></script>
 
@@ -675,7 +675,7 @@ function mergeFruits() {
       continue;
     }
 
-    const level = first.level + 1;
+    const level = first.level + 1;window.MiniQuality?.event('merge',1,{tier:level>=9?3:1});window.MiniQuality?.event('fruit',level,{max:true});
 
     const x = (
       first.position.x +
@@ -1353,7 +1353,7 @@ function loadSave() {
 
   score = data.score;
   globalThis.MiniRank?.select('suika:'+data.mode);
-  globalThis.MiniRank?.assist();
+  (globalThis.MiniQuality?.block(),globalThis.MiniRank?.assist());
 
   best = Math.max(
     best,
@@ -1450,7 +1450,7 @@ mode.addEventListener(
   () => {
     const board='suika:'+mode.value;
     globalThis.MiniRank?.select(board);
-    if(!counted&&!fruits.size&&!score)globalThis.MiniRank?.moveMode(board);else globalThis.MiniRank?.assist();
+    if(!counted&&!fruits.size&&!score)globalThis.MiniRank?.moveMode(board);else (globalThis.MiniQuality?.block(),globalThis.MiniRank?.assist());
     applyMode();
   }
 );
@@ -1569,7 +1569,7 @@ window.addEventListener(
 );
 
 globalThis.MiniRank?.start('suika:'+mode.value);
-byId('suikaAutoStart').addEventListener('click',()=>{if(autoplay.active)globalThis.MiniRank?.auto();});
+byId('suikaAutoStart').addEventListener('click',()=>{if(autoplay.active)(globalThis.MiniQuality?.block(),globalThis.MiniRank?.auto());});
 createEvolution();
 updateStats();
 

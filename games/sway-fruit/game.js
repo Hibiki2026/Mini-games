@@ -36,15 +36,15 @@ function bootSwayFruit(){
   function start(level,ask=true){
     const s=m.state;
     if(ask&&!s.over&&s.drops>0&&!confirm('今のプレイを終了して、新しく始める？')){levelSelect.value=s.level;return;}
-    m.reset(level,(Date.now()^Math.floor(Math.random()*4294967296))>>>0);finishSent=false;imported=false;
+    window.MiniQuality?.start();m.reset(level,(Date.now()^Math.floor(Math.random()*4294967296))>>>0);finishSent=false;imported=false;
     activePointer=null;notice='';noticeUntil=0;acc=0;splash=null;
     globalThis.MiniRank?.start(board(level));sync();
   }
   globalThis.MiniTransfer=Object.freeze({
     export:()=>m.exportState(),
     import(data){
-      m.importState(data);activePointer=null;finishSent=false;imported=true;acc=0;splash=null;
-      globalThis.MiniRank?.start(board(m.state.level));globalThis.MiniRank?.assist();sync();
+      window.MiniQuality?.block();m.importState(data);activePointer=null;finishSent=false;imported=true;acc=0;splash=null;
+      globalThis.MiniRank?.start(board(m.state.level));(globalThis.MiniQuality?.block(),globalThis.MiniRank?.assist());sync();
     }
   });
   function drawWave(y,amp,color,t,phase){

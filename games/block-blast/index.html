@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
+<meta charset="UTF-8"><script src="../../quality-core.js?v=1"></script><script src="../../quality-ui.js?v=1" data-game="block-blast"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BLOCK BLAST!</title><script src="../../tutorial-mode.js?v=3" data-game="block-blast"></script><script defer src="../../game-report.js?v=lesson2" data-source="mini" data-name="Block Blast"></script><script defer src="../../first-play.js?v=3" data-game="block-blast"></script>
 <style>
@@ -710,6 +710,7 @@ function place(r,c,source){
  });
 
  if(count){
+  if(!blastAuto.running&&!assistedRun){window.MiniQuality?.event('lines',count,{tier:count>1?2:1});window.MiniQuality?.event('combo',clearCombo+1,{max:true});}
   boardEl.classList.remove("impact");
   void boardEl.offsetWidth;
   boardEl.classList.add("impact");
@@ -751,7 +752,7 @@ function finishTurn(){
  state.over=
   !state.hand.some(p=>hasMove(state.board,p))&&
   !state.holds.slice(0,maxSlots()).some(p=>hasMove(state.board,p));
- if(state.over)globalThis.MiniRank?.finish(state.score);
+ if(state.over){window.MiniQuality?.finish(state.score,false);globalThis.MiniRank?.finish(state.score);}
 
  render();
 
@@ -930,7 +931,7 @@ function restart(){
  assistedRun=false;
  readBest();
  globalThis.MiniRank?.start('block-blast:'+currentMode+':combo-v2');
- if(blastAuto.running)globalThis.MiniRank?.auto();
+ if(blastAuto.running)(globalThis.MiniQuality?.block(),globalThis.MiniRank?.auto());
  gameVersion++;
  clearCombo=0;
  $("comboStatus").textContent="";
@@ -1001,7 +1002,7 @@ globalThis.MiniTransfer={
   if(!d||(d.scoreRule!==undefined&&![1,2].includes(d.scoreRule))||(d.clearCombo!==undefined&&!n(d.clearCombo,1e9))||!["classic","gems"].includes(d.mode)||!n(d.score,1e12)||!n(d.stage,1e6)||d.stage<1||d.gemGoal!==5+(d.stage-1)*2||!n(d.collectedGems,d.gemGoal-1)||!grid(d.board,v=>v===null||COLORS.includes(v))||!grid(d.gems,v=>typeof v==="boolean")||!Array.isArray(d.hand)||d.hand.length!==3||!d.hand.every(piece)||!Array.isArray(d.holds)||d.holds.length!==12||!d.holds.every(piece)||d.holds.slice(Math.min(12,1+Math.floor(d.score/3000))).some(Boolean)||(!d.hand.some(p=>hasMove(d.board,p))&&!d.holds.some(p=>hasMove(d.board,p))))throw Error("ブロックブラストのデータが正しくありません。");
   if(blastAuto.running||drag||state?.busy)throw Error("AIやブロックの操作を停止してから読み込んでね。");
   startMode(d.mode);
-  globalThis.MiniRank?.assist();
+  (globalThis.MiniQuality?.block(),globalThis.MiniRank?.assist());
   assistedRun=true;
   scoreRule=d.scoreRule??(d.clearCombo===undefined?1:2);
   stage=d.stage;collectedGems=d.collectedGems;gemGoal=d.gemGoal;

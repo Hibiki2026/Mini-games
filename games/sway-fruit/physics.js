@@ -135,6 +135,7 @@ function createSwayFruit(){
     const f=body(level,(a.x+b.x)/2,(a.y+b.y)/2,(a.vx+b.vx)*.42,(a.vy+b.vy)*.42-16);
     f.squash=.25;
     s.fruits.splice(j,1);s.fruits.splice(i,1,f);
+    if(typeof window!=='undefined'){window.MiniQuality?.event('merge',1,{tier:s.combo>=3?3:1});if(level===fruits.length-1)window.MiniQuality?.event('watermelon',1,{tier:3});}
     s.combo=s.chainTime>0?s.combo+1:1;s.chainTime=1.45;
     s.maxCombo=Math.max(s.maxCombo,s.combo);
     s.score+=10*level*(level+1)/2*Math.min(8,s.combo);

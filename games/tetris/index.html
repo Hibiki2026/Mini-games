@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
+<meta charset="UTF-8"><script src="../../quality-core.js?v=1"></script><script src="../../quality-ui.js?v=1" data-game="tetris"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>RAINBOW TETRIS</title><script src="../../tutorial-mode.js?v=3" data-game="tetris"></script><script defer src="../../game-report.js?v=lesson2" data-source="mini" data-name="Tetris"></script><script defer src="../../first-play.js?v=3" data-game="tetris"></script>
 <style>
@@ -335,7 +335,7 @@ function normalLock(){
 
  const count=clearNormalLines(board);
  if(count){
-  lines+=count;
+  lines+=count;window.MiniQuality?.event('lines',count,{tier:count>=4?3:1});
   score+=[0,100,300,500,800][count]||count*250;
   normalInterval=Math.max(120,700-lines*13);
  }
@@ -999,7 +999,7 @@ function draw(){
 
 /* ゲーム進行 */
 
-function endGame(result='lose'){
+function endGame(result='lose'){if(battle)window.MiniQuality?.finish(score,result==='win');
  if(gameOver)return;
  if(!battle)globalThis.MiniRank?.finish(score);
  if(battle)battleStatus(result==='win'?'勝ち！ AIが積み上がったよ。':'負け。もう一度挑戦しよう！');
@@ -1210,7 +1210,7 @@ globalThis.MiniTransfer={
   }else{
    if(!Array.isArray(d.sand)||d.sand.length!==TOTAL||!d.sand.every(color)||!Array.isArray(d.particles)||d.particles.length>TOTAL||!d.particles.every(p=>p&&finite(p.x,0,SW-0.001)&&finite(p.y,0,SH-0.001)&&finite(p.prevX,-2,SW+2)&&finite(p.prevY,-2,SH+2)&&finite(p.vx,-1000,1000)&&finite(p.vy,-1000,1000)&&integer(p.color,1,7)&&typeof p.controlled==='boolean'&&typeof p.boost==='boolean'&&typeof p.settled==='boolean'))throw Error("砂のデータが正しくありません。");
   }
-  startGame(d.mode);globalThis.MiniRank?.assist();
+  startGame(d.mode);(globalThis.MiniQuality?.block(),globalThis.MiniRank?.assist());
   score=d.score;lines=d.lines;elapsed=d.elapsed;normalTimer=d.normalTimer;normalInterval=Math.max(120,700-lines*13);
   if(mode==='normal'){board=d.board;piece=d.piece;}else{sand=Uint8Array.from(d.sand);particles=d.particles;rebuildOccupancy();}
   pointerStart=null;sandClock=0;updateStats();draw();

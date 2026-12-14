@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
+<meta charset="UTF-8"><script src="../../quality-core.js?v=1"></script><script src="../../quality-ui.js?v=1" data-game="pacman"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#080b20">
 <title>PAC-MAZE</title><script src="../../tutorial-mode.js?v=3" data-game="pacman"></script><script defer src="../../game-report.js?v=lesson2" data-source="mini" data-name="Pacman"></script><script defer src="../../first-play.js?v=3" data-game="pacman"></script>
@@ -222,7 +222,7 @@ class Game{
  }
  restore(data){
   const d=validateSave(data); // Validate fully before touching the current game.
-  globalThis.MiniRank?.assist();
+  (globalThis.MiniQuality?.block(),globalThis.MiniRank?.assist());
   Object.assign(this,d);this.field=null;this.autoplay=false;this.planner=null;this.say(this.state==='over'?'GAME OVER — STARTで再挑戦':'引き継ぎ成功！ 一時停止中です',0);
  }
 }
@@ -297,7 +297,7 @@ $('ai-toggle').addEventListener('click',()=>{
  if(game.autoplay){game.autoplay=false;return;}
  if(game.state==='idle'||game.state==='over')game.start();
  else if(game.state==='paused')game.togglePause();
- globalThis.MiniRank?.auto();
+ (globalThis.MiniQuality?.block(),globalThis.MiniRank?.auto());
  game.autoplay=true;game.planner=null;resetClock();
 });
 function manualDirection(d){if(game.state==='playing'){game.autoplay=false;game.direction(d);}}

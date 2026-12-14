@@ -1,7 +1,7 @@
 
 <!doctype html>
 <html lang="ja" data-report-game="">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<head><meta charset="utf-8"><script src="../../quality-core.js?v=1"></script><script src="../../quality-ui.js?v=1" data-game="board-games"></script><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>将棋・オセロ・チェス</title><script src="../../tutorial-mode.js?v=3" data-game="board-games"></script><script defer src="../../game-report.js?v=lesson2" data-source="mini"></script><script defer src="../../first-play.js?v=3" data-game="board-games"></script>
 <script src="chess.js"></script>
 <style>
@@ -151,7 +151,7 @@ function recordShogiPosition(){
  }
 }
 function pushHistory(){if(spectating){if(currentGame==='shogi')recordShogiPosition();return}history.push(snapshot());if(history.length>300)history.shift()}
-function undoMove(){if(spectating)return;globalThis.ArcadeScore?.invalidate();if(thinking||othelloAnimating||history.length<2)return;runId++;globalThis.MiniRank?.assist();flipSquares={};window.clearBoardResult?.();history.pop();restore(history[history.length-1]);selected=null;lastMove=null;render()}
+function undoMove(){if(spectating)return;globalThis.ArcadeScore?.invalidate();if(thinking||othelloAnimating||history.length<2)return;runId++;(globalThis.MiniQuality?.block(),globalThis.MiniRank?.assist());flipSquares={};window.clearBoardResult?.();history.pop();restore(history[history.length-1]);selected=null;lastMove=null;render()}
 function restartGame(){startGame()}
 function humanSide(){return first==='first'?(currentGame==='chess'?'w':currentGame==='shogi'?'b':'black'):(currentGame==='chess'?'b':currentGame==='shogi'?'w':'white')}
 function cpuTurn(){if(spectating)return true;if(currentGame==='shogi')return game.turn!==humanSide();if(currentGame==='othello')return game.turn!==(othelloColor==='black'?'B':'W');return game.turn()!==humanSide()}
@@ -271,7 +271,7 @@ async function cpuMove(){
   return JSON.stringify(m.from)===JSON.stringify(move?.from)&&JSON.stringify(m.to)===JSON.stringify(move?.to)&&m.drop===move?.drop;
  });
  move=match||legal[0];
- if(!spectating&&!match&&move)globalThis.MiniRank?.assist();
+ if(!spectating&&!match&&move)(globalThis.MiniQuality?.block(),globalThis.MiniRank?.assist());
  thinking=false;
  if(!move){endCheck();return}
  if(kind==='othello'){playOthelloMove(move);return}

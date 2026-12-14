@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
+<meta charset="UTF-8"><script src="../../quality-core.js?v=1"></script><script src="../../quality-ui.js?v=1" data-game="floppy-bird"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Floppy Bird</title><script src="../../tutorial-mode.js?v=3" data-game="floppy-bird"></script><script defer src="../../game-report.js?v=lesson2" data-source="mini"></script><script defer src="../../first-play.js?v=3" data-game="floppy-bird"></script>
 <style>
@@ -440,7 +440,7 @@ globalThis.MiniTransfer={
   const n=(x,b)=>Number.isSafeInteger(x)&&x>=0&&x<=b;
   if(!d||!d.bird||d.bird.x!==105||d.bird.r!==17||!f(d.bird.y,0,ground)||!f(d.bird.vy,-100,100)||!f(d.bird.rotation,-.5,.9)||!n(d.score,1e12)||!n(d.frame,1e14)||!Array.isArray(d.pipes)||d.pipes.length>20||!d.pipes.every(p=>p&&f(p.x,-90,W+10)&&f(p.top,85,375)&&p.bottom===p.top+178&&typeof p.scored==="boolean"))throw Error("Floppy Birdのデータが正しくありません。");
   bird=d.bird;pipes=d.pipes;score=d.score;frame=d.frame;state="paused";
-  globalThis.MiniRank?.start('floppy-bird');globalThis.MiniRank?.assist();
+  globalThis.MiniRank?.start('floppy-bird');(globalThis.MiniQuality?.block(),globalThis.MiniRank?.assist());
   document.getElementById("score").textContent=score;
   document.getElementById("over").classList.add("hidden");document.getElementById("startBtn").textContent="続きから再開";document.getElementById("start").classList.remove("hidden");draw();
  }

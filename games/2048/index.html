@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
+<meta charset="UTF-8"><script src="../../quality-core.js?v=1"></script><script src="../../quality-ui.js?v=1" data-game="2048"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>2048 - Number Puzzle</title><script src="../../tutorial-mode.js?v=3" data-game="2048"></script><script defer src="../../game-report.js?v=lesson2" data-source="mini" data-name="2048"></script><script defer src="../../first-play.js?v=3" data-game="2048"></script>
 <style>
@@ -1029,7 +1029,7 @@ function calculateMove(board,direction){
   return {next,gained,changed,merges};
 }
 
-function move(direction,automatic=false,planned=null,reviewFrame=null){
+function move(direction,automatic=false,planned=null,reviewFrame=null){if(automatic)window.MiniQuality?.block();;
   if(automatic&&!auto.running)return false;
   if(!automatic&&auto.running)return false;
 
@@ -1056,6 +1056,7 @@ function move(direction,automatic=false,planned=null,reviewFrame=null){
   const before=takeSnapshot();
   grid=automatic?planned.board.map(row=>row.slice()):next;
   score+=gained;
+  if(!automatic&&gained>0){window.MiniQuality?.event('merge',Array.isArray(merges)?merges.length:1,{tier:gained>=2048?3:1});window.MiniQuality?.event('tile',Math.max(...grid.flat()),{max:true});}
   if(!automatic)addRandom();
   if(!automatic&&window.FirstPlay){
     if(FirstPlay.is('slide'))FirstPlay.hit('slide');
@@ -1326,7 +1327,7 @@ function loadCode(){
     status.textContent='❌ 以前の盤面を保護できなかったため、読み込みを中止しました。';
     return;
   }
-  globalThis.MiniRank?.assist();
+  (globalThis.MiniQuality?.block(),globalThis.MiniRank?.assist());
   const priorClock=autoClock;
   try{
     importAutoClock(data);
@@ -2844,7 +2845,7 @@ function undoOneMove(){
   if(!preserveTransferBackup(before,readOrdinarySnapshot(),target)){
     el('message').textContent='保存を保護できなかったため、取り消しませんでした。';return;
   }
-  globalThis.MiniRank?.assist();
+  (globalThis.MiniQuality?.block(),globalThis.MiniRank?.assist());
   autoSearch.cancel();
   clearAutoTimer();clearManualMotion();
   auto.running=false;
@@ -2916,7 +2917,7 @@ function restoreBestFormation(){
   }
   // Cancel any pending worker or visual move before replacing the board.
   // Save as the explicitly selected board, not the previous run's score-best.
-  globalThis.MiniRank?.assist();
+  (globalThis.MiniQuality?.block(),globalThis.MiniRank?.assist());
   autoSearch.cancel();
   clearAutoTimer();
   clearManualMotion();
@@ -3175,8 +3176,8 @@ function beginAuto(resuming){
   auto.checkpoints=[];
   clearManualMotion();
     auto.running=true;
-  if(resuming||over||!hasLegalMove(grid))globalThis.MiniRank?.assist();
-  else globalThis.MiniRank?.auto();
+  if(resuming||over||!hasLegalMove(grid))(globalThis.MiniQuality?.block(),globalThis.MiniRank?.assist());
+  else (globalThis.MiniQuality?.block(),globalThis.MiniRank?.auto());
   startAutoWatchdog();
   el('autoHealth').textContent='継続監視：稼働中';
   try{
@@ -3643,7 +3644,7 @@ function restoreAutoBackup(){
   }
 
   try{
-    globalThis.MiniRank?.assist();
+    (globalThis.MiniQuality?.block(),globalThis.MiniRank?.assist());
     applyAutoSnapshot(target);
     resetChosenRun();
     refreshTransferExport(true);
