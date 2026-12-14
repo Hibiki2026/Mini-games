@@ -40,9 +40,26 @@ function sendMessage(token,d){need_();const owner=token_(token);if(!d||!Object.p
 return lock_(()=>{const sh=sheet_(),rs=rows_(sh),now=Date.now(),mine=rs.filter(r=>r[1]===owner);const prior=mine.find(r=>r[13]===req);if(prior)return item_(prior);if(mine.some(r=>now-Date.parse(r[2])<30000))throw Error('連続送信は30秒空けてください。');if(mine.filter(r=>now-Date.parse(r[2])<86400000).length>=10)throw Error('1日10件まで送信できます。');if(rs.filter(r=>now-Date.parse(r[2])<86400000).length>=200)throw Error('本日の受付上限です。明日再試行してください。');if(rs.length>=10000)throw Error('現在受付を停止しています。');const id=Utilities.getUuid(),ts=date_(),files=[];try{if(bytes.length){const folder=DriveApp.getFolderById(P_.getProperty('FOLDER'));bytes.forEach((b,i)=>files.push(folder.createFile(Utilities.newBlob(b,'image/jpeg',id+'-'+i+'.jpg')).getId()));}const r=[id,owner,ts,d.site,d.category,'',false,ts,safe_(target),safe_(name),safe_(message),'[]',JSON.stringify(files),req];sh.appendRow(r);SpreadsheetApp.flush();return item_(sh.getRange(sh.getLastRow(),1,1,14).getValues()[0]);}catch(e){files.forEach(f=>{try{DriveApp.getFileById(f).setTrashed(true);}catch(_){}});throw e;}});
 }
 function userList(token){const owner=token_(token),sh=sheet_();return rows_(sh).filter(r=>secureEq_(r[1],owner)).reverse().map(item_);}
-function adminList(t){admin_(t);return rows_(sheet_()).reverse().map(r=>{const x=item_(r);return {id:x.id,created:x.created,site:x.site,category:x.category,read:x.read,resolved:x.resolved,updated:x.updated,target:x.target,name:x.name,preview:x.message.slice(0,100),replyCount:x.replies.length};});}
+// Replies are append-only. An index points to the exact reply the owner opened.
+function userReadReply(token,id,index){
+  const owner=token_(token);
+  return lock_(()=>{
+    const sh=sheet_(),x=locate_(sh,id);
+    if(!secureEq_(owner,x.r[1]))throw Error('メッセージが見つかりません。');
+    const replies=JSON.parse(x.r[11]||'[]');
+    if(!Number.isInteger(index)||index<0||index>=replies.length)throw Error('返信が見つかりません。');
+    const reply=replies[index];
+    if(!reply.readAt){
+      reply.readAt=date_();
+      sh.getRange(x.n,12).setValue(JSON.stringify(replies));
+      SpreadsheetApp.flush();
+    }
+    return reply.readAt;
+  });
+}
+function adminList(t){admin_(t);return rows_(sheet_()).reverse().map(r=>{const x=item_(r);return {id:x.id,created:x.created,site:x.site,category:x.category,read:x.read,resolved:x.resolved,updated:x.updated,target:x.target,name:x.name,preview:x.message.slice(0,100),replyCount:x.replies.length,replyReads:x.replies.map(reply=>reply.readAt||'')};});}
 function adminOpen(t,id){admin_(t);return lock_(()=>{const sh=sheet_(),x=locate_(sh,id);if(!x.r[5]){x.r[5]=date_();x.r[7]=x.r[5];sh.getRange(x.n,6).setValue(x.r[5]);sh.getRange(x.n,8).setValue(x.r[7]);SpreadsheetApp.flush();}return item_(x.r);});}
-function adminReply(t,id,message){admin_(t);message=str_(message,3000,true);return lock_(()=>{const sh=sheet_(),x=locate_(sh,id),replies=JSON.parse(x.r[11]||'[]');if(replies.length>=30)throw Error('返信は30件までです。');replies.push({text:message,time:date_()});const json=JSON.stringify(replies);if(json.length>45000)throw Error('返信の合計文字数上限です。');x.r[11]=json;x.r[7]=date_();sh.getRange(x.n,12).setValue(json);sh.getRange(x.n,8).setValue(x.r[7]);SpreadsheetApp.flush();return item_(x.r);});}
+function adminReply(t,id,message){admin_(t);message=str_(message,3000,true);return lock_(()=>{const sh=sheet_(),x=locate_(sh,id),replies=JSON.parse(x.r[11]||'[]');if(replies.length>=30)throw Error('返信は30件までです。');replies.push({text:message,time:date_()});const json=JSON.stringify(replies);if(JSON.stringify(replies.map(({text,time})=>({text,time}))).length>45000)throw Error('返信の合計文字数上限です。');x.r[11]=json;x.r[7]=date_();sh.getRange(x.n,12).setValue(json);sh.getRange(x.n,8).setValue(x.r[7]);SpreadsheetApp.flush();return item_(x.r);});}
 function adminResolve(t,id,resolved){admin_(t);return lock_(()=>{const sh=sheet_(),x=locate_(sh,id);sh.getRange(x.n,7,1,2).setValues([[resolved===true,date_()]]);return true;});}
 function adminUnread(t,id){admin_(t);return lock_(()=>{const sh=sheet_(),x=locate_(sh,id);sh.getRange(x.n,6).clearContent();sh.getRange(x.n,8).setValue(date_());return true;});}
 function adminDelete(t,id){admin_(t);return lock_(()=>{const sh=sheet_(),x=locate_(sh,id);JSON.parse(x.r[12]||'[]').forEach(f=>DriveApp.getFileById(f).setTrashed(true));sh.deleteRow(x.n);return true;});}

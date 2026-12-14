@@ -119,6 +119,7 @@ body.admin-mode::before{content:"";position:fixed;inset:0;pointer-events:none;z-
 .inbox-detail[data-edition="night"] .detail-composer textarea::placeholder{color:#a9b7d0}
 .inbox-detail[data-edition="night"] .detail-replies .reply{background:#354766;border-color:#4b6182;color:#f0f3ff}
 .inbox-detail[data-edition="night"] .detail-replies .reply small{color:#c6d3e8}
+.reply-receipt{display:inline-block;margin-inline-start:10px;font-weight:650}.reply-receipt[data-read="true"]{color:#167044}.inbox-detail[data-edition="night"] .reply-receipt[data-read="true"]{color:#abebc8}.reply-open{margin-top:8px}.reply-read-note{display:block;margin-top:4px}
 </style></head><body><main>
 <small>LINK BASE / PRIVATE SUPPORT</small><h1 id="heading">管理者にメッセージ</h1><p class="muted" id="intro">ご意見・不具合報告などを管理者へ直接届けます。他の利用者には公開されません。</p>
 <div id="status" role="status" aria-live="polite"></div>
@@ -162,7 +163,20 @@ $('message').oninput=()=>{requestId=''};
 function when(v){return new Date(v).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})}
 function ticket(m,admin=false){const x=el('article',undefined,'ticket');x.append(el('small',SITES[m.site]+' ・ '+m.category+' ・ '+when(m.created)),el('h3',(m.target?m.target+' / ':'')+m.name),el('p',m.message,'message'));const info=el('div');info.append(el('small',m.resolved?'対応済み':'送信済み'));if(m.read){const was=seen.get(m.id);info.append(el('span','既読','stamp'+(!admin&&!was?' new':'')));}seen.set(m.id,m.read);x.append(info);
 for(const a of m.images||[]){const load=btn('📎 '+a.name+' を表示',async()=>{load.disabled=true;try{const data=await rpc('getImage',{admin,token:admin?adminToken:token},m.id,a.index);const im=el('img');im.alt=a.name;im.src=data;load.replaceWith(im);}catch(e){status(e.message,true);load.disabled=false;}});x.append(load)}
-for(const r of m.replies||[]){const b=el('div',undefined,'reply');b.append(el('small','管理者からの返信 ・ '+when(r.time)),el('p',r.text,'message'));x.append(b)}return x}
+(m.replies||[]).forEach((r,index)=>{
+ const b=el('div',undefined,'reply'),body=el('p',r.text,'message');
+ b.append(el('small','管理者からの返信 ・ '+when(r.time)));
+ if(r.readAt||admin){b.append(body);}else{
+   body.hidden=true;
+   const read=btn('返信を読む',async()=>{
+     body.hidden=false;read.disabled=true;
+     try{const receipt=await rpc('userReadReply',token,m.id,index);if(!receipt)throw Error('既読を送れませんでした');read.nextElementSibling?.remove();read.remove();refreshUser();}
+     catch(e){read.textContent='既読の送信を再試行';read.disabled=false;status(e.message,true);}
+   },'reply-open');
+   b.append(body,read,el('small','開くと管理者に既読が表示されます。','reply-read-note'));
+ }
+ x.append(b);
+});return x}
 let lastUser='';
 async function refreshUser(){if(loading||!token||$('history').hidden)return;loading=true;try{const items=await rpc('userList',token),sig=JSON.stringify(items);if(sig!==lastUser){lastUser=sig;$('historyList').replaceChildren(...(items.length?items.map(m=>ticket(m)): [el('p','まだメッセージがありません。','muted')]));}}catch(e){status(e.message,true)}finally{loading=false}}
 $('recovery').onclick=()=>{$('recoveryCode').value=token;$('restoreCode').value='';$('recoveryDialog').showModal()};$('closeRecovery').onclick=()=>$('recoveryDialog').close();$('copyCode').onclick=async()=>{try{await navigator.clipboard.writeText(token);status('引き継ぎコードをコピーしました')}catch{$('recoveryCode').select()}};$('restore').onclick=()=>{const v=$('restoreCode').value.trim();if(!/^[a-f0-9]{64}$/.test(v)){status('コードの形式が違います',true);return;}if(!confirm('現在の利用者コードを置き換えます。今のコードは控えましたか？'))return;saveToken(v);lastUser='';seen.clear();$('recoveryDialog').close();refreshUser()};
@@ -183,7 +197,7 @@ $('adminRefresh').onclick=()=>refreshAdmin(true);
 async function refreshAdmin(manual=false){
  if(!adminToken||loading||detailLoading||adminMutation)return;
  loading=true;const epoch=adminEpoch,t=adminToken,seq=detailSeq;$('adminRefresh').disabled=true;
- try{const items=await rpc('adminList',t);if(epoch!==adminEpoch||seq!==detailSeq||adminMutation)return;adminItems=items;renderAdmin();if(manual)status('');}
+ try{const items=await rpc('adminList',t);if(epoch!==adminEpoch||seq!==detailSeq||adminMutation)return;adminItems=items;renderAdmin();syncReplyReceipts(items.find(x=>x.id===activeId)?.replyReads);if(manual)status('');}
  catch(e){if(epoch===adminEpoch)adminError(e)}
  finally{if(epoch===adminEpoch){loading=false;$('adminRefresh').disabled=false;}}
 }
@@ -198,7 +212,7 @@ function renderAdmin(){
  list.replaceChildren(...items.map(m=>{
  const row=btn('',()=>openAdmin(m.id),'inbox-row'+(!m.read?' unread':''));if(m.site==='blog'){const edition=parseBlogTarget(m.target).edition;if(EDITIONS[edition])row.dataset.edition=edition;}row.setAttribute('aria-current',String(m.id===activeId));
  const top=el('div',undefined,'inbox-row-top');if(!m.read)top.append(el('span',undefined,'inbox-dot'));top.append(el('strong',m.name||'匿名'),el('time',shortDate(m.created)));
- const meta=el('div',undefined,'inbox-meta');meta.append(chip(SITES[m.site]||m.site,'site-'+m.site),chip(m.category));if(m.site==='blog'){meta.append(blogChip(m));const t=parseBlogTarget(m.target).target;if(t)meta.append(chip(t));}else if(m.target)meta.append(chip(m.target));if(m.replyCount)meta.append(chip('返信済み','replied'));
+ const meta=el('div',undefined,'inbox-meta');meta.append(chip(SITES[m.site]||m.site,'site-'+m.site),chip(m.category));if(m.site==='blog'){meta.append(blogChip(m));const t=parseBlogTarget(m.target).target;if(t)meta.append(chip(t));}else if(m.target)meta.append(chip(m.target));if(m.replyCount){const n=(m.replyReads||[]).filter(Boolean).length;meta.append(chip(n===m.replyCount?'返信：既読':n?'返信：'+n+'/'+m.replyCount+'件既読':'返信：未読','replied'));}
  row.append(top,el('div',m.preview||'（本文なし）','inbox-preview'),meta);return row}));
  list.scrollTop=oldScroll;
 }
@@ -206,9 +220,20 @@ async function openAdmin(id,scroll=true){
  if(!adminToken||adminMutation)return;const seq=++detailSeq,epoch=adminEpoch,t=adminToken;
  activeId=id;detailLoading=true;delete $('detail').dataset.edition;$('inboxGrid').classList.add('detail-open');renderAdmin();$('detail').replaceChildren(el('p','読み込み中…','inbox-empty'));
  if(scroll&&matchMedia('(max-width:740px)').matches)$('detail').scrollIntoView({block:'start',behavior:'smooth'});
- try{const m=await rpc('adminOpen',t,id);if(seq!==detailSeq||epoch!==adminEpoch)return;const summary=adminItems.find(x=>x.id===id);if(summary){summary.read=m.read;summary.updated=m.updated;summary.replyCount=m.replies.length}renderAdmin();showAdminDetail(m);}
+ try{const m=await rpc('adminOpen',t,id);if(seq!==detailSeq||epoch!==adminEpoch)return;const summary=adminItems.find(x=>x.id===id);if(summary){summary.read=m.read;summary.updated=m.updated;summary.replyCount=m.replies.length;summary.replyReads=m.replies.map(r=>r.readAt||'')}renderAdmin();showAdminDetail(m);}
  catch(e){if(seq===detailSeq&&epoch===adminEpoch){clearDetail();adminError(e)}}
  finally{if(seq===detailSeq&&epoch===adminEpoch){detailLoading=false;refreshAdmin();}}
+}
+function updateReplyReceipt(node,value){
+ const read=Boolean(value);node.dataset.read=String(read);
+ node.textContent=read?'既読':'未読';node.title=read?'利用者が開いた日時：'+shortDate(value):'利用者はまだ返信を開いていません';
+}
+function syncReplyReceipts(reads){
+ if(!Array.isArray(reads))return;
+ for(const node of $('detail').querySelectorAll('[data-reply-index]')){
+   const value=reads[Number(node.dataset.replyIndex)];
+   if(value)updateReplyReceipt(node,value);
+ }
 }
 function showAdminDetail(m){
  delete $('detail').dataset.edition;if(m.site==='blog'){const edition=parseBlogTarget(m.target).edition;if(EDITIONS[edition])$('detail').dataset.edition=edition;}
@@ -219,14 +244,14 @@ function showAdminDetail(m){
  const targetText=m.site==='blog'?parseBlogTarget(m.target).target:m.target;header.append(top,el('h2',m.name||'匿名'),el('small',shortDate(m.created)+' 受信'+(targetText?' ・ '+targetText:'')));
  const body=el('div',undefined,'detail-body');body.append(el('p','届いたメッセージ','detail-label'),el('div',m.message,'detail-message'));
  if(m.images.length){const pics=el('div',undefined,'detail-photos');pics.append(el('p','添付画像 '+m.images.length+'枚','detail-label'));for(const a of m.images){const load=btn('📎 '+a.name+' を表示',async()=>{load.disabled=true;try{const data=await rpc('getImage',{admin:true,token:t},id,a.index);if(epoch!==adminEpoch||activeId!==id)return;const im=el('img');im.alt=a.name;im.src=data;load.replaceWith(im)}catch(e){if(epoch===adminEpoch)adminError(e);load.disabled=false}});pics.append(load)}body.append(pics)}
- if(m.replies.length){const replies=el('div',undefined,'detail-replies');replies.append(el('p','返信履歴','detail-label'));for(const r of m.replies){const bubble=el('div',undefined,'reply');bubble.append(el('small','管理者 ・ '+shortDate(r.time)),el('p',r.text,'message'));replies.append(bubble)}body.append(replies)}
+ if(m.replies.length){const replies=el('div',undefined,'detail-replies');replies.append(el('p','返信履歴','detail-label'));m.replies.forEach((r,i)=>{const bubble=el('div',undefined,'reply'),receipt=el('small',undefined,'reply-receipt');receipt.dataset.replyIndex=String(i);updateReplyReceipt(receipt,r.readAt);bubble.append(el('small','管理者 ・ '+shortDate(r.time)),receipt,el('p',r.text,'message'));replies.append(bubble)});body.append(replies)}
  const composer=el('div',undefined,'detail-composer'),label=el('label','返信'),area=el('textarea');label.htmlFor='adminReplyText';area.id='adminReplyText';area.placeholder=(m.name||'匿名')+' さんへの返信を入力…';area.maxLength=3000;area.value=replyDrafts.get(id)||'';
  const foot=el('div',undefined,'detail-composer-footer'),counter=el('small',area.value.length+' / 3000'),reply=btn('返信する',sendReply,'primary');reply.disabled=!area.value.trim();
  area.oninput=()=>{replyDrafts.set(id,area.value);counter.textContent=area.value.length+' / 3000';reply.disabled=!area.value.trim()||adminMutation};
  foot.append(counter,reply);composer.append(label,area,foot);
  async function sendReply(){
  const v=area.value.trim();if(!v||adminMutation||epoch!==adminEpoch)return;adminMutation=true;reply.disabled=true;area.disabled=true;status('送信中…');
- try{const updated=await rpc('adminReply',t,id,v);if(epoch!==adminEpoch)return;replyDrafts.delete(id);const summary=adminItems.find(x=>x.id===id);if(summary){summary.replyCount=updated.replies.length;summary.updated=updated.updated;}if(activeId===id){showAdminDetail(updated);const panel=$('detail').querySelector('.detail-body');if(panel)panel.scrollTop=panel.scrollHeight;}renderAdmin();status('返信しました。');}
+ try{const updated=await rpc('adminReply',t,id,v);if(epoch!==adminEpoch)return;replyDrafts.delete(id);const summary=adminItems.find(x=>x.id===id);if(summary){summary.replyCount=updated.replies.length;summary.replyReads=updated.replies.map(r=>r.readAt||'');summary.updated=updated.updated;}if(activeId===id){showAdminDetail(updated);const panel=$('detail').querySelector('.detail-body');if(panel)panel.scrollTop=panel.scrollHeight;}renderAdmin();status('返信しました。');}
  catch(e){if(epoch===adminEpoch)adminError(e)}
  finally{if(epoch===adminEpoch){adminMutation=false;area.disabled=false;reply.disabled=!area.value.trim();refreshAdmin();}}
  }
