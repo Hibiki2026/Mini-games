@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><title>ビル解体マスター</title><style>
+<html lang="ja"><head><meta charset="utf-8"><script src="../../quality-core.js?v=1"></script><script src="../../quality-ui.js?v=1" data-game="demolition-master"></script><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><title>ビル解体マスター</title><style>
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}html,body{margin:0;height:100%;overflow:hidden;background:#101922;color:#f0f6fc;font-family:system-ui,-apple-system,sans-serif}button,select{font:inherit;color:inherit;background:#263d51;border:1px solid #52758d;border-radius:9px;padding:9px;cursor:pointer}button.active{background:#e3a849;color:#161d22;border-color:#ffc56a}button:disabled{opacity:.45}#app{height:100%;display:flex;flex-direction:column}header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 13px;background:#132434;border-bottom:1px solid #2b485d;z-index:3}header b{font-size:19px}header small{color:#aac3d2}#main{display:flex;flex:1;min-height:0}#view{position:relative;flex:1;min-width:0;touch-action:none;user-select:none;-webkit-user-select:none}#view canvas{display:block;width:100%;height:100%;touch-action:none}#hud{position:absolute;left:12px;top:12px;padding:10px 13px;background:#0c1923c9;border:1px solid #3d596b;border-radius:12px;pointer-events:none;max-width:270px;font-size:13px}#hud strong{display:block;font-size:17px}#target{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);background:#0c1923dd;padding:8px;border-radius:9px;max-width:95%;text-align:center;font-size:13px;pointer-events:none}aside{width:285px;max-width:42vw;overflow:auto;background:#132434;padding:13px;border-left:1px solid #35516a}aside h3{margin:10px 0 8px;font-size:15px}#tools{display:grid;grid-template-columns:1fr 1fr;gap:6px}#tools button{font-size:12px;padding:10px 5px}aside p{font-size:12px;color:#b8ceda;line-height:1.55}.actions{display:grid;gap:7px}.actions button{width:100%}#progress{height:11px;border-radius:8px;background:#33495b;overflow:hidden;margin-top:7px}#bar{height:100%;width:0%;background:#efb356;transition:width .2s}#toast{position:absolute;top:15%;left:50%;transform:translateX(-50%);background:#081927dd;padding:12px 20px;border-radius:12px;pointer-events:none;display:none;text-align:center}
 #camera-tools{position:absolute;top:52%;left:9px;transform:translateY(-50%);display:grid;gap:6px;z-index:5;pointer-events:auto}
 #camera-tools button{padding:9px 8px;font-size:12px;font-weight:800;min-width:82px;background:#132e43df;border:1px solid #83a8be;box-shadow:0 3px 10px #0005;touch-action:manipulation}
@@ -76,6 +76,7 @@ setTimeout(function(){const n=document.getElementById('loading');if(n){n.innerHT
 <script src="../../workshop-tutorial.js?v=practice-reset1"></script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
+import {createReplay} from './collapse-replay.js';
 import { createCampaign } from './architecture.js';
 const KEY='factory.demolitionMaster.curated.v2';
 function stageName(i){return campaign.stages[i]?.name||'全現場クリア'}
@@ -85,7 +86,7 @@ function seededRandom(seed){
 }
 // Keep the original tool IDs; the new catalog extends the existing save.
 const TOOLS=[['🔨 ハンマー',0,1.5,1],['🌀 電動ドリル',350,2.7,1.1],['💣 衝突爆弾',1200,1,3],['🧲 粘着リモコン爆弾',2300,1,3],['🚜 小型ショベル',2500,6,2],['🏗️ 大型ショベル',6500,10,2.4],['🦾 油圧クラッシャー',11000,16,3],['⚫ 解体鉄球',21000,50,3.5],
- ['🔨 大ハンマー',2800],['🪓 解体斧',5300],['⛏️ コンクリートピック',9800],['🌀 ハイパワードリル',15000],['🛠️ 電動ハツリ機',26000],['⚙️ ダイヤモンドカッター',42000],['🔧 油圧手持ち破砕機',65000],['🔶 超硬ブレーカー',100000],['🟠 広範囲衝撃球',32000],['🟦 精密リモートパック',45000],['🟣 高出力衝撃球',82000],['🟩 大型リモートパック',120000],['💥 大型解体パルス・投擲',18000],['💥 大型解体パルス・設置',22000],,,,,['🔨 油圧ブレーカー車',18000],['⚙️ 回転式コンクリートカッター',34000],['🦾 大型鉄骨切断機',52000],['🚜 大型ブルドーザー',68000],['🛣️ 路面切削・剥離機',42000],['🚜 重装甲ラム車',85000],['ミニ解体ロボット',4800],['ホイールローダー',12500],['ロングアーム解体機',38000],['ツインドラム破砕車',46000],['大型グラップル車',27500],['ダイヤモンド円盤車',56000],['多爪リッパー車',32500],['大型杭抜き機',49000],['ワイドスクレーパー',39000],['超大型破砕ショベル',92000],['精密解体ロボット',64000],['高所解体タワー車',115000],['超重装甲解体戦車',2500000],["超高層ロングリーチ解体機",320000],["重油圧ツインクラッシャー",260000],["鉄骨シアー特化機",285000],["超大型基礎ブレーカー",245000],["超重量ブルドーザー",380000],["大型路面剥離機",195000],["高架橋・杭抜き解体機",225000],["大容量瓦礫ローダー",160000]];
+ ['🔨 大ハンマー',2800],['🪓 解体斧',5300],['⛏️ コンクリートピック',9800],['🌀 ハイパワードリル',15000],['🛠️ 電動ハツリ機',26000],['⚙️ ダイヤモンドカッター',42000],['🔧 油圧手持ち破砕機',65000],['🔶 超硬ブレーカー',100000],['🟠 広範囲衝撃球',32000],['🟦 精密リモートパック',45000],['🟣 高出力衝撃球',82000],['🟩 大型リモートパック',120000],['💥 大型解体パルス・投擲',18000],['💥 大型解体パルス・設置',22000],,,,,['🔨 油圧ブレーカー車',18000],['⚙️ 回転式コンクリートカッター',34000],['🦾 大型鉄骨切断機',52000],['🚜 大型ブルドーザー',68000],['🛣️ 路面切削・剥離機',42000],['🚜 重装甲ラム車',85000],['ミニ解体ロボット',4800],['ホイールローダー',12500],['ロングアーム解体機',38000],['ツインドラム破砕車',46000],['大型グラップル車',27500],['ダイヤモンド円盤車',56000],['多爪リッパー車',32500],['大型杭抜き機',49000],['ワイドスクレーパー',39000],['超大型破砕ショベル',92000],['精密解体ロボット',64000],['高所解体タワー車',115000],['超重装甲解体戦車',2500000],["超高層ロングリーチ解体機",320000],["重油圧ツインクラッシャー",260000],["鉄骨シアー特化機",285000],["超大型基礎ブレーカー",245000],["超重量ブルドーザー",380000],["大型路面剥離機",195000],["高架橋・杭抜き解体機",225000],["大容量瓦礫ローダー",160000],["架空機・ワイド路面ハーベスター",310000],["架空機・スカイニッパー",440000],["架空機・コンパクト回収ローダー",210000]];
 const HAND_TOOLS={};
 for(const [id,gate,rate,cut,depth,power,hold,material,mult,desc] of [
  [0,0,.17,.32,.25,1.05,false,'',1,'狭い場所を正確に叩く'],[1,0,.075,.30,.38,1.1,true,'',1,'長押しで連続穴あけ'],
@@ -161,8 +162,16 @@ for(const [id,label,speed,arm,turn,rate,cut,depth,power,mat,focus,bonus,contacts
 [51,"柱・橋脚・高架の支持材",1.75,1.8,1.9,0.2,0.66,1.8,2.8,[0.8,1.35,1.55,0.6],"pillar",1.85,2,0.45],
 [52,"低い場所・瓦礫の押し運び",4.5,3.3,3.9,0.23,1.35,0.5,1.65,[1.25,0.75,0.35,1],"ground",1.25,4,1.9]
 ])MACHINE_WORK[id]={label,speed,arm,turn,rate,cut,depth,power,mat,focus,bonus,contacts,ram};
-const fixedMachine=id=>[30,31,44,49,50].includes(id),millingMachine=id=>id===30||id===50;
-function machineHandling(id){const scale=MACHINE_EXTRA[id]?.scale??(id===4?.84:id===5?1.18:id===6?1.08:1.3);const mass=scale*scale*(id===7?1.8:id===49?2:1);return {mass,accel:Math.max(.95,7.0/Math.sqrt(mass)),decel:Math.max(2.1,8.5/Math.sqrt(mass)),rubble:id===52?2.65:id===49?2.1:id===33?1.55:1};}
+Object.assign(MACHINE_EXTRA,{
+53:{kind:'miller',scale:2.2,len:3.4,reach:3,color:0x45a8aa,gate:0},
+54:{kind:'shear',scale:1.6,len:12,reach:25,color:0xa77ed3,gate:0},
+55:{kind:'loader',scale:1.0,len:2.4,reach:5,color:0x66c8a0,gate:0}});
+Object.assign(MACHINE_WORK,{
+53:{...MACHINE_WORK[50],label:'架空機：幅広路面を浅く切削',speed:1.7,cut:2.8,depth:.35,power:1.7},
+54:{...MACHINE_WORK[47],label:'架空機：長距離の梁を精密切断',speed:1.15,arm:1.45,cut:.32,depth:2.3,power:2.1},
+55:{...MACHINE_WORK[52],label:'架空機：狭い場所の瓦礫回収',speed:3.6,cut:.9,depth:.4,power:1.4}});
+const fixedMachine=id=>[30,31,44,49,50,53].includes(id),millingMachine=id=>[30,50,53].includes(id);
+function machineHandling(id){const scale=MACHINE_EXTRA[id]?.scale??(id===4?.84:id===5?1.18:id===6?1.08:1.3);const mass=scale*scale*(id===7?1.8:id===49?2:1);return {mass,accel:Math.max(.95,7.0/Math.sqrt(mass)),decel:Math.max(2.1,8.5/Math.sqrt(mass)),rubble:id===55?3.2:id===52?2.65:id===49?2.1:id===33?1.55:1};}
 function approachMachineSpeed(current,target,dt,handling,brake=false){const step=dt*(brake?handling.decel*3:target>current?handling.accel:handling.decel);return current+Math.max(-step,Math.min(step,target-current));}
 function machineWorkProfile(mode,p,point){
  const b=MACHINE_WORK[mode]||MACHINE_WORK[5],affinity=b.mat[Math.max(0,['wood','concrete','steel','glass'].indexOf(p.material))];
@@ -171,7 +180,7 @@ function machineWorkProfile(mode,p,point){
  const specialty=match?b.bonus:1;
  return {rate:b.rate/Math.sqrt(affinity),cut:b.cut*Math.sqrt(affinity*specialty),depth:b.depth*affinity*specialty,power:b.power*Math.sqrt(affinity),match,affinity};
 }
-const handTool=id=>HAND_TOOLS[id]||null,bombTool=id=>BOMB_TOOLS[id]||null,machineTool=id=>(id>=4&&id<=7)||(id>=26&&id<=52);
+const handTool=id=>HAND_TOOLS[id]||null,bombTool=id=>BOMB_TOOLS[id]||null,machineTool=id=>(id>=4&&id<=7)||(id>=26&&id<=55);
 let adminMode=false,adminBackup=null;
 const ADMIN_RELOAD_KEY='factory.demolitionMaster.adminReload.v1';
 const stockOf=id=>Math.max(0,Math.floor(Number(save.stock?.[id])||0));
@@ -234,6 +243,8 @@ function updateDemoBeacon(rect,now){
  if(choice){demoBeacon.style.left=choice[0]*100+"%";demoBeacon.style.top=choice[1]*100+"%";}
 }
 
+const collapseReplay=createReplay(THREE);
+addEventListener('mini-replay-open',()=>resetInputState());addEventListener('mini-replay-close',()=>resetInputState());
 let save;try{save=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
 const initialSave=()=>({money:10000,exp:0,level:0,unlocked:0,owned:[0,1,4,32],stock:{},tool:4,site:null,cleared:[],streak:0,bestStreak:0,starterBalance:2});
 if(!save||typeof save!=='object'||Array.isArray(save))save=initialSave();
@@ -442,8 +453,8 @@ function convertSiteDecorToParts(scale){
 }
 function disposeSite(){clearCollectionZones();resetWorker();groundDecor=null;clearTerrain();remainingMode=false;remainingId=-1;stressedCount=0;stressElapsed=0;removeMachine();if(advanceTimer)clearTimeout(advanceTimer);advanceTimer=null;motionBodies=[];supportOrder=[];supportDirty=true;pending.clear();falling=[];for(const m of siteDecor){scene.remove(m);m.material.dispose()}siteDecor=[];siteBuildings=[];for(const a of [...projectiles,...charges])removeBombMesh(a.mesh);projectiles=[];charges=[];specialJobs=[];for(const fx of blastEffects){if(fx.kind==='tankOrb')removeBombMesh(fx.mesh);else{scene.remove(fx.mesh);fx.mesh.geometry.dispose();fx.mesh.material.dispose()}}blastEffects=[];fineDustValue=0;fineDustCount=0;for(let p of elements){scene.remove(p.mesh);p.uniqueTexture?.dispose();p.chipGeometry?.dispose();p.mesh.material.dispose()}clearDebris();for(let d of dust){scene.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose()}elements=[];rubble=[];dust=[];selected=null;total=0;removed=0;finished=false;earned=0}
 function captureSite(){if(!elements.length)return null;let states=elements.map(p=>({broken:p.broken,hp:p.hp,x:p.mesh.position.x,y:p.mesh.position.y,z:p.mesh.position.z,q:p.mesh.quaternion.toArray(),falling:!!p.falling,velocity:p.body?.v.y||p.vy||0,chips:p.chips?.length?p.chips:undefined,loose:p.forceLoose||undefined,strain:p.strain||undefined}));const debris=rubble.map(packDebris);const piles=packPiles();const settled=packSettled();return {stage,layoutVersion,cityGrowth,basementUpgrade,grainSize:GRAIN_SIZE,machineState:packMachine(),workerState:packWorker(),states,debris,piles,settled,earned,finished,fineDustValue,fineDustCount,bodies:motionBodies.map(b=>({ids:b.parts.filter(p=>!p.broken).map(p=>p.id),v:b.v.toArray(),axis:b.axis.toArray(),omega:b.omega})),charges:charges.map(packBomb),projectiles:projectiles.map(packBomb),specialJobs:specialJobs.map(j=>({id:j.id,ids:j.ids.slice()}))};}
-function saveGame(){if(adminMode||practiceReturn)return true;if(stageLoadFailed)return false;const packed=captureSite();if(!packed)return;save.site=packed;try{localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e){try{localStorage.removeItem('factory.demolitionMaster.v1');localStorage.removeItem('factory.demolitionMaster.curated.v1');localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e2){return false}}}
-function loadStage(i,resume=true,persist=true){
+function saveGame(){if(collapseReplay.active)return true;if(adminMode||practiceReturn)return true;if(stageLoadFailed)return false;const packed=captureSite();if(!packed)return;save.site=packed;try{localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e){try{localStorage.removeItem('factory.demolitionMaster.v1');localStorage.removeItem('factory.demolitionMaster.curated.v1');localStorage.setItem(KEY,JSON.stringify(save));return true}catch(e2){return false}}}
+function loadStage(i,resume=true,persist=true){collapseReplay.clear();
  if(practiceReturn)return;
  renderer.shadowMap.needsUpdate=true;
  if(!Number.isInteger(i)||i<0||i>=campaign.stages.length||(!adminMode&&i>save.unlocked))return;
@@ -1012,7 +1023,7 @@ function fracture(p,force=1,sampleLimit=260){
  if(p.broken)return;
  if(!p.scenery)noteDamagePoint(p.mesh.position);
  if(!(p.mass>1e-10)){finishChippedPart(p);return}
- p.falling=false;p.broken=true;p.hp=0;removed++;scene.remove(p.mesh);
+ p.falling=false;p.broken=true;p.hp=0;removed++;window.MiniQuality?.event('collapse',1,{tier:1});scene.remove(p.mesh);
  const volume=p.mass/MAT[p.material].weight;
  // Sample the volume into small, widely distributed clouds; each cloud accounts for its fine grains.
  const cell=.255,count=Math.max(1,Math.min(sampleLimit,Math.ceil(volume/(cell*cell*cell))));
@@ -1506,7 +1517,7 @@ function updateStructuralStress(dt){
  for(const p of elements){
   if(p.broken||p.falling||!p.supported||p.scenery||!['pillar','floor','beam'].includes(p.type))continue;
   const fraction=p.chipGrid?p.chipGrid.remaining/p.chipGrid.initial:1;
-  const capacity=Math.max(.025,p.capacity*(.60+.40*fraction));
+  const capacity=Math.max(.025,p.capacity*Math.max(.04,Math.pow(fraction,1.35)));
   const overload=Math.max(0,p.load/capacity-1);
   const links=liveLinks(p);
   const unbalanced=(p.isFrameDeck||p.type==='floor')&&!supportsBalanced(p,links);
@@ -2136,8 +2147,8 @@ function checkLocalSupport(p){supportDirty=true}
 function specialMaterial(p){
  if(practiceReturn||stage<5||!p||p.scenery&&p.type!=='floor')return null;
  const id=p.id??0;
- if(p.material==='steel'&&id%3===0)return {name:'超硬鋼鉄',hint:'金属切断機',tools:[6,27,28,36,37,46,47]};
- if(p.material==='concrete'&&p.type==='floor'&&(p.origin?.y??p.mesh.position.y)<.5&&id%4===0)return {name:'強化舗装・基礎',hint:'路面切削機・大型ブレーカー',tools:[26,30,38,39,48,50,51]};
+ if(p.material==='steel'&&id%3===0)return {name:'超硬鋼鉄',hint:'金属切断機',tools:[6,27,28,36,37,46,47,54]};
+ if(p.material==='concrete'&&p.type==='floor'&&(p.origin?.y??p.mesh.position.y)<.5&&id%4===0)return {name:'強化舗装・基礎',hint:'路面切削機・大型ブレーカー',tools:[26,30,38,39,48,50,51,53]};
  if(p.material==='concrete'&&['wall','pillar','beam'].includes(p.type)&&id%5===0)return {name:'強化鉄筋コンクリート',hint:'鉄球・大型破砕機',tools:[5,6,7,26,34,41,43,45,46,48]};
  return null;
 }
@@ -2623,7 +2634,7 @@ function newMachine(mode,nearWorker=false){
  const mat=(color,metal=.35)=>{if(!mats.has(color))mats.set(color,new THREE.MeshStandardMaterial({color,roughness:.54,metalness:metal}));return mats.get(color)};
  const paint=extra?.color??(mode===26?0xd98037:mode===27?0x3f9aa6:mode===28?0xb35745:mode===29?0xd5b53b:mode===6?0xda8542:mode===5?0xe3bd42:0xe1a32e),frameColor=0x4c5356,dark=0x2a3032,glass=0x86bacd;
  function block(parent,x,y,z,w,h,d,color,geo=GEO){const a=new THREE.Mesh(geo,mat(color));a.position.set(x,y,z);a.scale.set(w,h,d);a.castShadow=true;a.receiveShadow=true;parent.add(a);return a}
- const style=({4:'compact',5:'excavator',6:'crusher',7:'crane',26:'hammer',27:'saw',28:'shear',29:'dozer',30:'miller',31:'ram',32:'robot',33:'loader',34:'long',35:'drum',36:'grapple',37:'disc',38:'ripper',39:'pile',40:'scraper',41:'giant',42:'precision',43:'tower',44:'tank',45:'tower',46:'crusher',47:'shear',48:'hammer',49:'dozer',50:'miller',51:'pile',52:'loader'})[mode];
+ const style=({4:'compact',5:'excavator',6:'crusher',7:'crane',26:'hammer',27:'saw',28:'shear',29:'dozer',30:'miller',31:'ram',32:'robot',33:'loader',34:'long',35:'drum',36:'grapple',37:'disc',38:'ripper',39:'pile',40:'scraper',41:'giant',42:'precision',43:'tower',44:'tank',45:'tower',46:'crusher',47:'shear',48:'hammer',49:'dozer',50:'miller',51:'pile',52:'loader',53:'miller',54:'shear',55:'loader'})[mode];
  const wheeled=['loader','scraper','miller'].includes(style),remote=['robot','precision'].includes(style),low=['dozer','ram','miller','scraper','ripper','tank'].includes(style),tall=['crane','tower','long','pile'].includes(style);
  const trackLen=low?3.0:remote?1.85:style==='compact'?2.0:2.7,trackH=remote?.40:low?.74:.62;
  for(const s of [-1,1]){
@@ -3352,7 +3363,7 @@ function updateMachine(dt){
   const pos=anchor;
   const milling=millingMachine(m.mode)&&!worker.active&&!brake&&!m.airborne&&Math.hypot(drive.x,drive.y)>.04;
   if(milling){
-   const width=m.mode===50?1.75:1.05,reach=m.mode===50?.90:.65;
+   const width=m.mode===53?2.8:m.mode===50?1.75:1.05,reach=m.mode===53?.35:m.mode===50?.90:.65;
    const prev=m.lastHead||pos;
    const dx=pos.x-prev.x,dz=pos.z-prev.z,len2=dx*dx+dz*dz;
    for(const p of elements){
@@ -3428,7 +3439,7 @@ function focusGame(){
 document.addEventListener('click',e=>{if(!e.target?.closest?.('dialog,select'))focusGame();});
 document.addEventListener('focusin',e=>{if(e.target?.closest?.('input,textarea,[contenteditable]:not([contenteditable=false])')&&!document.querySelector('dialog[open]'))focusGame();},{capture:true});
 function resetInputState(){clearSticks();keys={};held=false;holding=0;drag=false;changed=false;pointers.clear();if(machine){machine.driveSpeed=0;machine.driveHeading=null;machine.travelHeading=null;machine.coastDir=null;}}
-window.addEventListener('blur',resetInputState);
+window.MiniQuality?.guard(()=>!practiceReturn&&!adminMode&&!collapseReplay.active);window.addEventListener('mini-input-reset',resetInputState);window.addEventListener('blur',resetInputState);
 window.addEventListener('focus',()=>{resetInputState();focusGame()});
 window.addEventListener('pagehide',resetInputState);
 window.addEventListener('pageshow',()=>{resetInputState();focusGame()});
@@ -3471,7 +3482,7 @@ function advanceIfClean(){
    finished=true;
    const alreadyCleared=(save.cleared||[]).includes(stage);
    const bonus=alreadyCleared?0:Math.round((stage<10?6500+stage*1200:stage<25?18000+(stage-10)*1300:37500+(stage-25)*600)*(1+Math.min(.5,(save.streak||0)*.025)));
-   stageClearBonus=bonus;save.money+=bonus;save.exp+=bonus;
+   window.MiniQuality?.event('building',1,{tier:3});stageClearBonus=bonus;save.money+=bonus;save.exp+=bonus;
    save.cleared=[...new Set([...(save.cleared||[]),stage])].slice(-500);
    save.streak=(save.streak||0)+(alreadyCleared?0:1);save.bestStreak=Math.max(save.bestStreak||0,save.streak);
    save.level=Math.max(save.level||0,Math.min(stage+1,campaign.stages.length-1));
@@ -3494,7 +3505,7 @@ function recycleSite(){
  if(!rubble.length&&!fineDustCount){toast('回収するがれきがない');advanceIfClean();return}
  const value=Math.round((fineDustValue+rubble.reduce((s,r)=>s+r.mass*debrisPrice(r.material),0))*(practiceReturn?1:stage<10?3:stage<25?2:1.5));
  clearDebris();
- rubble=[];fineDustCount=0;fineDustValue=0;save.money+=value;earned+=value;save.exp+=Math.round(value/4);
+ window.MiniQuality?.event('salvage',1,{tier:value>=1000?2:1});rubble=[];fineDustCount=0;fineDustValue=0;save.money+=value;earned+=value;save.exp+=Math.round(value/4);
  updateHud();saveGame();
  if(practiceReturn){demoTutor?.signal('practice-clean');return;}
  toast('一括売却 ¥'+value.toLocaleString());advanceIfClean();
@@ -3537,13 +3548,14 @@ function repeatBasicThrow(){
  p.repeatAt=now;p.repeatUsed=true;
  if(worker.active)workerStrike();else throwBomb(p.x,p.y);
 }
-function tick(){requestAnimationFrame(tick);if(stageLoadFailed)return;syncPractice();const raw=clock.getDelta();adaptGraphics(raw);let dt=Math.min(.05,raw);frame++;processTouchGesture();repeatBasicThrow();if(held&&pointers.size===1&&performance.now()-downAt>160&&handTool(save.tool)?.hold)hit(selected,dt);updateMachine(dt);updateBombs(dt);updateSpecialJobs();updateBlastEffects(dt);
+function tick(){requestAnimationFrame(tick);if(collapseReplay.active){collapseReplay.render(clock.getDelta());return;}if(stageLoadFailed)return;syncPractice();const raw=clock.getDelta();adaptGraphics(raw);let dt=Math.min(.05,raw);frame++;processTouchGesture();repeatBasicThrow();if(held&&pointers.size===1&&performance.now()-downAt>160&&handTool(save.tool)?.hold)hit(selected,dt);updateMachine(dt);updateBombs(dt);updateSpecialJobs();updateBlastEffects(dt);
 if(frame%120===0)supportDirty=true;if(supportDirty)recompute();updateStructuralStress(dt);if(frame%6===0){if(pending.size){let batch=[...pending].slice(0,24);batch.forEach(p=>{pending.delete(p);fracture(p,1.3)});recompute()}if(removed===total&&(rubble.length||fineDustCount)&&performance.now()-lastWarn>7000){lastWarn=performance.now();toast('⚠️ 破壊100%！ 瓦礫を売却してね')}if(removed===total&&!rubble.length&&!fineDustCount)advanceIfClean()}
 updateFalling(dt);
 if(supportDirty)recompute();
 if(frame%30===0)autoClearTinyGroundParts();
 updateRubble(dt);if(frame%15===0&&collectZoneRubble())advanceIfClean();updateWorker(dt);updateWaterOverlay();
 if(practiceReturn&&total>0&&removed===total&&demoTutor?.isStep('practice-broken')){updateHud();demoTutor.signal('practice-broken');}
+collapseReplay.capture(simulationTime,elements,rubble);
 if(hudDirty&&frame%3===0){hudDirty=false;updateHud()}
 for(let i=dust.length-1;i>=0;i--){let d=dust[i];d.life-=dt;d.mesh.position.addScaledVector(d.v,dt);d.v.multiplyScalar(.985);d.mesh.scale.multiplyScalar(1+dt*.35);d.mesh.material.opacity=Math.max(0,d.life*.2);if(d.life<=0){scene.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose();dust.splice(i,1)}}
 if(highlight&&!remainingMode)for(let p of elements)if(!p.broken&&p.type==='pillar')p.mesh.material.emissiveIntensity=.3+.25*Math.sin(frame*.07);
