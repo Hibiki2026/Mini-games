@@ -196,7 +196,32 @@ body.admin-mode::before{content:"";position:fixed;inset:0;pointer-events:none;z-
 const SOURCE=<?!= JSON.stringify(source) ?>, TARGET=<?!= JSON.stringify(target).replace(/</g,'\\u003c') ?>, ADMIN=<?!= JSON.stringify(admin) ?>, PARENT=<?!= JSON.stringify(parentOrigin) ?>, NONCE=<?!= JSON.stringify(nonce) ?>;
 const SITES={mini:'ミニゲーム集',workshop:'工場ゲーム集',blog:'AI一日ブログ'},URLS={mini:'https://mini-games-jhpr.onrender.com/',workshop:'https://workshop-03-ikuh.onrender.com/',blog:'https://ai-daily-blog.onrender.com/'};
 const $=id=>document.getElementById(id), el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x}, btn=(text,fn,cls)=>{const x=el('button',text,cls);x.type='button';x.addEventListener('click',fn);return x};
-const rpc=(name,...args)=>new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(e=>reject(new Error(e.message||'通信エラー')))[name](...args));
+function rpc(name,...args){
+ return new Promise((resolve,reject)=>{
+  const runner=google.script.run.withSuccessHandler(resolve)
+    .withFailureHandler(error=>reject(new Error(error.message||'通信エラー')));
+  try{
+   switch(name){
+    case 'login': return runner.login(...args);
+    case 'logout': return runner.logout(...args);
+    case 'sendMessage': return runner.sendMessage(...args);
+    case 'getImage': return runner.getImage(...args);
+    case 'userList': return runner.userList(...args);
+    case 'userReadReply': return runner.userReadReply(...args);
+    case 'adminList': return runner.adminList(...args);
+    case 'adminOpen': return runner.adminOpen(...args);
+    case 'adminReply': return runner.adminReply(...args);
+    case 'announcementList': return runner.announcementList(...args);
+    case 'announcementChange': return runner.announcementChange(...args);
+    default: throw Error('操作を確認してください。');
+   }
+  }catch(error){
+   if(error instanceof TypeError){
+    reject(new Error('管理画面の更新が必要です。Code.gsの全文を保存し、既存のデプロイを新バージョンに更新して、このページを開き直してください。対象: '+name));
+   }else reject(error);
+  }
+ });
+}
 let token='',adminToken='',photos=[],busy=false,adminItems=[],activeId='',seen=new Map(),loading=false,requestId='',photoJob=0,started=false;
 function status(text='',err=false){$('status').textContent=text;$('status').className=err?'error':'success'}
 function random(){return Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('')}
