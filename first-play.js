@@ -1,13 +1,15 @@
 // 操作がゲーム側で受理された時だけ進む。デモ操作やセーブの書き換えはしない。
 (() => {
   'use strict';
+  const mode = window.GameTutorial;
+  if (!mode?.training) return;
   const page = document.currentScript.dataset.game;
   const params = new URLSearchParams(location.search);
   const step = (event, text, target, path) => ({event, text, target, path});
-  const boardStart = step('start', '「対局開始！」を押そう。最初は先手がおすすめ。', '#settings button[onclick="startGame()"]');
+  const boardStart = step('start', '光った「対局開始！」を押そう。先手のままでOK。', '#settings button[onclick="startGame()"]');
   const boardMove = step('move', '光っているマスをタップして、選んだ駒を進めよう。', '#board .dot, #board .capture-dot');
   const lift = [
-    step('flap', '画面をタップして飛び上がろう。PCは Enter。', '#game', [.48,.45]),
+    step('flap', '画面を1回タップして飛ぼう。PCは Enter。', '#game', [.48,.45]),
     step('flap', '少し落ちてからもう一度タップ。高さを調節しよう。', '#game', [.48,.45])
   ];
   const drive = [
@@ -27,7 +29,7 @@
       step('hook', '次の輪が近づいたら、また画面を長押ししよう。', '#canvas', [.6,.55])
     ],
     'tricky-free-kick': [
-      step('practice', '「練習」を押そう。何度でも同じ操作を試せるよ。', '#practice'),
+      step('practice', '光った「練習」を押そう。次に正面からのキックを試すよ。', '#practice'),
       step('course', 'コース欄を開いて「基本・正面」を選ぼう。', '#courseSelect'),
       step('straight', 'ボールからゴールに向かってまっすぐ線を引き、離そう。', '#view canvas'),
       step('curve', '次はボールから点線に沿って、大きな弧を描こう。', '#view canvas')
@@ -85,7 +87,7 @@
     ],
     pacman: [
       step('start', 'START を押して迷路に入ろう。', '#start'),
-      step('move', '右か下の通れる方へスワイプして、点を食べよう。', '#game', [.35,.45,.63,.45]),
+      step('move', '右にスワイプして点を食べよう。通れないときは下へ。', '#game', [.35,.45,.63,.45]),
       step('turn', '別の方向にスワイプして曲がろう。矢印キーでも動けるよ。')
     ],
     floppy2048: lift,
@@ -97,11 +99,11 @@
     ],
     'block-blast': [
       step('pick', '下のブロックに指を置き、そのまま盤面へ運ぼう。', '#pieces .piece:not(.used)'),
-      step('place', '空いている場所に合わせて指を離そう。'),
+      step('place', 'そのまま上に運んで、ブロックが収まる場所で指を離そう。'),
       step('place', '別のブロックも置こう。縦か横に1列そろえると消えるよ。', '#pieces .piece:not(.used)')
     ],
     '2048': [
-      step('slide', '盤面をスワイプして数字を動かそう。矢印キーでも遊べるよ。', '#board', [.32,.45,.7,.45]),
+      step('slide', '丸から矢印に沿って右へ払おう。動かなければ上へ。PCは矢印キー。', '#board', [.32,.45,.7,.45]),
       step('merge', '同じ数字をぶつけて、1つにまとめよう。', '#board')
     ]
   };
@@ -132,26 +134,18 @@
   shadow.innerHTML = `
     <style>
       :host{all:initial!important;position:fixed!important;inset:0!important;z-index:2147483645!important;pointer-events:none!important}
-      section{box-sizing:border-box;position:absolute;left:50%;transform:translateX(-50%);width:min(450px,calc(100% - 20px));top:max(8px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px;padding:8px 9px 8px 14px;background:#10243afa;color:white;border:1px solid #70edd3;border-radius:15px;box-shadow:0 5px 18px #00122747;font:700 14px/1.45 system-ui,sans-serif;text-align:left;letter-spacing:normal}
-      section.low{top:auto;bottom:max(8px,env(safe-area-inset-bottom))}
-      div{flex:1} small{display:block;font-size:11px;font-weight:800;letter-spacing:.05em;color:#80ffe0;margin-bottom:2px}
-      button{pointer-events:auto;touch-action:manipulation;cursor:pointer;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #88abbf;background:#203e58;color:white;font:700 13px system-ui,sans-serif;white-space:nowrap}
-      button:active{background:#395e7e}
       i,b{position:absolute;box-sizing:border-box;border:3px solid #80ffe0;box-shadow:0 0 0 2px #113e54c9,0 0 16px #67fbdc99;border-radius:12px}
       b{width:29px;height:29px;margin:-14px;border-radius:50%;background:#80ffe055;animation:show 1.65s ease-in-out infinite}
       svg{position:absolute;overflow:visible;width:1px;height:1px}
       path{fill:none;stroke:#8affdf;stroke-width:4;stroke-linecap:round;stroke-dasharray:6 9;filter:drop-shadow(0 1px 2px #0a253b)}
       @keyframes show{0%,15%{transform:scale(.8)}42%{transform:translate(calc(var(--dx)*.5 + var(--bend)),calc(var(--dy)*.5))}70%,90%,100%{transform:translate(var(--dx),var(--dy)) scale(1.16)}90%,100%{opacity:0}}
       @media(prefers-reduced-motion:reduce){b{animation:none}}
-      @media(max-width:520px){section{font-size:12px;padding:6px 6px 6px 10px;gap:5px}button{padding:0 9px}}
     </style>
     <i hidden></i><svg aria-hidden="true"><path/></svg><b hidden></b>
-    <section><div role="status" aria-live="polite" aria-atomic="true"><small></small><span></span></div>
-      <button type="button">スキップ</button>
-    </section>`;
+    <svg aria-hidden="true"><polygon fill="#8affdf" points="11,0 -8,-9 -6,0 -8,9"/></svg>`;
   const $ = selector => shadow.querySelector(selector);
-  const card = $('section'), ring = $('i'), finger = $('b'), skip = $('button');
-  let id, key, steps, index, timer, finishTimer, hint, last, playing = false;
+  const ring = $('i'), finger = $('b'), tip = $('polygon');
+  let id, steps, index, timer, hint, last, playing = false;
   const visible = selector => {
     if (!selector) return null;
     for (const el of document.querySelectorAll(selector)) {
@@ -159,39 +153,13 @@
     }
     return null;
   };
-  // ボタンや戻るリンクを覆わない位置を選ぶ。操作中はカードを動かさない。
-  function position(target) {
-    const {width,height} = card.getBoundingClientRect();
-    const top = 8, bottom = innerHeight-height-8, left = (innerWidth-width)/2;
-    const boxes = Array.from(document.querySelectorAll('button,a[href],select,input,[role=button],.hud,#score'),
-      el => el.getBoundingClientRect()).filter(r=>r.width && r.height);
-    if (target && target.height<innerHeight*.45) boxes.push(target);
-    // フリーキックはカメラが変わっても画面の下側から蹴るので空けておく。
-    const kicking = id==='tricky-free-kick' && index>1;
-    const candidates = kicking ? [top,top+68,top+122] : [top,bottom,top+68,bottom-68];
-    const options = candidates.filter(y=>y>=0 && y+height<=innerHeight);
-    if (!kicking && target && target.bottom<innerHeight*.4) options.unshift(bottom);
-    let best = Infinity, y = top;
-    for (const candidate of options) {
-      let cost = 0;
-      for (const box of boxes) {
-        if (box.left < left+width+4 && box.right > left-4 && box.bottom > candidate-4 && box.top < candidate+height+4)
-          cost += box===target ? 50 : 1;
-      }
-      if (cost < best) {best=cost; y=candidate;}
-      if (!cost) break;
-    }
-    card.classList.toggle('low',y===bottom);
-    card.style.top = y===top || y===bottom ? '' : y+'px';
-  }
-  let track, lastBox;
+  let track;
   function draw() {
-    if (!playing || (window.frameElement?.hidden && host.isConnected)) return;
+    if (!playing || document.hidden || window.frameElement?.hidden) return;
     const parent = document.querySelector('dialog[open]') || document.body;
     if (host.parentNode !== parent) parent.append(host);
     const menu = menus[id]?.find(item => visible(item.target));
     const item = menu || steps[index];
-    if (id==='2048' && document.hidden) return;
     let el = visible(item.target);
     if (item.event==='pick' && (id==='chess'||id==='shogi')) {
       const second = document.querySelector('#turnChoices [data-v="second"].selected');
@@ -201,14 +169,9 @@
     const path = menu ? null : hint?.path || item.path || track?.(item.event);
     const text = menu ? item.text : hint?.text || item.text;
     if (item !== last) host.dataset.step = item.event || 'menu';
-    const label = menu ? '操作練習　準備' : '操作練習　' + (index+1) + ' / ' + steps.length;
-    if ($('small').textContent !== label) $('small').textContent = label;
-    if ($('span').textContent !== text) $('span').textContent = text;
-    if (item !== last || (r && !lastBox)) {
-      position(r);
-      last = item;
-    }
-    lastBox = !!r;
+    mode.cue(text,menu ? 0 : index+1,menu ? 0 : steps.length);
+    last=item;
+    tip.style.display='none';
     if (!r || !r.width || !r.height) {
       ring.hidden = finger.hidden = true;
       $('path').removeAttribute('d');
@@ -224,6 +187,8 @@
       finger.style.cssText = `left:`+x+'px;top:'+y+'px;--dx:'+dx+'px;--dy:'+dy+'px';
       finger.style.setProperty('--bend',(bend*r.width/2)+'px');
       if (dx || dy) {
+        tip.style.display='';
+        tip.setAttribute('transform','translate('+(x+dx)+' '+(y+dy)+') rotate('+Math.atan2(dy,dx-2*bend*r.width)*180/Math.PI+')');
         const control = (dx/2+bend*r.width)+' '+dy/2;
         $('path').setAttribute('d','M'+x+' '+y+' q'+control+' '+dx+' '+dy);
       }
@@ -234,48 +199,25 @@
   function clear() {
     playing = false;
     clearInterval(timer);
-    clearTimeout(finishTimer);
     host.remove();
   }
   function start(game, screen, watching) {
     clear();
     if (!Object.hasOwn(lessons,game) || watching || (screen && !['settings','play'].includes(screen))) return;
     id = game;
-    key = 'mini.first-play.v1.' + id;
-    try { if (localStorage.getItem(key) && params.get('guide') !== '1') return; } catch {}
     steps = lessons[id];
     index = screen === 'play' ? 1 : 0;
     last = hint = null;
     playing = true;
-    skip.hidden = false;
     draw();
     timer = setInterval(draw, 250);
-  }
-  function finish(result) {
-    try { localStorage.setItem(key,result); } catch {}
-    clear();
-    if (result !== 'done') return;
-    host.dataset.step = 'done';
-    $('path').removeAttribute('d');
-    ring.hidden = finger.hidden = skip.hidden = true;
-    $('small').textContent = '操作練習　✓';
-    $('span').textContent = 'できた！ このまま続けて遊ぼう。';
-    document.body.append(host);
-    finishTimer = setTimeout(clear, 1800);
   }
   function hit(event) {
     if (!playing || event !== steps[index].event) return;
     hint = null;
-    if (++index === steps.length) finish('done');
+    if (++index === steps.length) {clear();mode.finish();}
     else draw();
   }
-  for (const type of ['pointerdown','pointerup','touchstart','touchend','keydown','keyup','mousedown','click']) {
-    skip.addEventListener(type,e=>e.stopPropagation());
-  }
-  skip.addEventListener('click',()=>{
-    if (id==='eight-ball') document.querySelector('#rules[open]')?.close();
-    finish('skip');
-  });
   addEventListener('resize',()=>{last=null;draw()});
   let firstDirection;
   window.FirstPlay = {

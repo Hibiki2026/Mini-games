@@ -1,6 +1,7 @@
 // Shared by the collection toolbar and the stand-alone games.
 (() => {
   'use strict';
+  if(window.GameTutorial?.training)return;
   const {source, name, hub} = document.currentScript.dataset;
   const root = document.documentElement;
   function setReport(link, title) {
@@ -16,6 +17,14 @@
 
   if (hub !== undefined) {
     const link = document.getElementById('game-report');
+    const guide=document.getElementById('game-tutorial');
+    if(guide)guide.onclick=()=>{
+      const active=document.querySelector('#stage iframe:not([hidden]),#hub-stage iframe:not([hidden])');
+      if(!active)return;
+      const open=()=>active.contentWindow?.GameTutorial?.open();
+      if(active.contentWindow?.GameTutorial)open();
+      else active.addEventListener('load',open,{once:true});
+    };
     window.setGameReport = title => setReport(link, title);
     return;
   }
@@ -51,12 +60,23 @@
   for (const type of ['pointerdown','touchstart','mousedown','click']) {
     link.addEventListener(type, event => event.stopPropagation());
   }
+  const guide = window.GameTutorial && document.createElement('button');
+  if(guide){
+    guide.type='button';
+    guide.id='game-tutorial';
+    guide.textContent='チュートリアル';
+    guide.style.cssText=link.style.cssText+';font-size:11px;background:#153b39f5;color:#adffda;border-color:#58cfb4';
+    for (const type of ['pointerdown','touchstart','mousedown','click']) guide.addEventListener(type,e=>e.stopPropagation());
+    guide.onclick=()=>window.GameTutorial.open();
+  }
   // A native modal makes all controls outside it inert. Promote the same
   // link into the open dialog until it closes (e.g. first-play instructions).
   function mount() {
-    const modal = document.querySelector('dialog[open]');
+    const modal = document.querySelector('#tutorial-room[open]') || document.querySelector('dialog[open]');
     const host = modal || document.body;
     if (link.parentNode !== host) host.append(link);
+    if (guide && guide.parentNode!==host) host.append(guide);
+    if (guide) guide.style.display=modal?.id==='tutorial-room'?'none':'flex';
     position();
   }
 
@@ -65,9 +85,17 @@
   const controls = 'button,a[href],input,select,textarea,summary,[role=button],[onclick],label';
   const obstacles = controls + ',h1,h2,header,footer,nav,[role=status],.hud,#score,.score';
   function position() {
+    if (link.parentNode?.id==='tutorial-room'){
+      link.style.inset='max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) auto auto';
+      return;
+    }
+    place(link);
+    if(guide)place(guide);
+  }
+  function place(button) {
     const boxes = [];
     for (const el of document.querySelectorAll(obstacles)) {
-      if (el === link || !el.getClientRects().length) continue;
+      if (el === button || (button===link && el===guide) || !el.getClientRects().length) continue;
       const r = el.getBoundingClientRect();
       if (r.width && r.height && r.height < innerHeight * .8) boxes.push({r,weight:el.matches(controls)?100:1});
     }
@@ -86,9 +114,9 @@
       }
     }
     const {side,edge,offset} = chosen;
-    link.style.inset = 'auto';
-    link.style[side] = 'max(8px,env(safe-area-inset-' + side + '))';
-    link.style[edge] = 'calc(' + offset + 'px + env(safe-area-inset-' + edge + '))';
+    button.style.inset = 'auto';
+    button.style[side] = 'max(8px,env(safe-area-inset-' + side + '))';
+    button.style[edge] = 'calc(' + offset + 'px + env(safe-area-inset-' + edge + '))';
   }
   mount();
   new MutationObserver(mount).observe(document.body, {subtree:true, attributes:true, attributeFilter:['open']});

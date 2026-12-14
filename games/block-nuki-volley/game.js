@@ -236,6 +236,7 @@ function trainingUI(title,hint,gesture='',progress=0,advance=false){
   const spec=traceSpecs[lessons[lesson].kind];if(trainingPhase==='waitSwing'&&spec){$('trainingGesture').hidden=false;$('trainingGesture').className='trace';$('trainingHint').textContent='緑の丸から黄色の丸までなぞろう';tracePaint(spec,0);}
 }
 function trainingLesson(){
+  window.GameTutorial?.cue(lessons[lesson].name+'　'+lessons[lesson].hint,lesson+1,lessons.length);
   hidePoint();shownResult=false;clearPointer();trace=null;carry=0;pendingTrainingSwing=null;trainingPhase='approach';rally=newRally(lessons[lesson].pattern);rally.teachEdge=lessons[lesson].kind==='edge';
   trainingUI(lessons[lesson].name,'トスを見よう','',0);
 }
@@ -295,15 +296,15 @@ function trainingSwing(across,speed,length){
   swing(rally,across,speed,length);trainingPhase='flight';trainingUI(rally.shot||'タイミング確認','ボールの行方を見よう','',1);
 }
 $('tutorialStart').onclick=startTraining;
-$('trainingExit').onclick=()=>{try{localStorage.setItem(trainingKey,'1');}catch{}menu();};
+$('trainingExit').onclick=()=>{if(window.GameTutorial?.training){window.GameTutorial.leave();return}try{localStorage.setItem(trainingKey,'1');}catch{}menu();};
 $('trainingContinue').onclick=()=>{
   if(trainingPhase==='retry'){trainingLesson();return;}
   if(trainingPhase!=='success')return;
-  if(++lesson>=lessons.length){try{localStorage.setItem(trainingKey,'1');}catch{}menu();}else trainingLesson();
+  if(++lesson>=lessons.length){if(window.GameTutorial?.training){window.GameTutorial.finish();return}try{localStorage.setItem(trainingKey,'1');}catch{}menu();}else trainingLesson();
 };
 soundIcon();menu();
 $('matchLabel').textContent='10本勝負';
 $('match').disabled=false;$('practice').disabled=false;
 requestAnimationFrame(animate);
 
-try { if(localStorage.getItem(trainingKey)!=='1')startTraining(); } catch { startTraining(); }
+if(window.GameTutorial?.training)startTraining();

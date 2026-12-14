@@ -105,3 +105,6 @@
 @keyframes film-stripe{from{transform:skew(-24deg) scaleX(0)}to{transform:skew(-24deg) scaleX(1)}}
 @keyframes film-enter{from{opacity:0;transform:translate3d(5vw,0,0) rotate(4deg)}}
 @keyframes film-beat{40%{color:var(--ink);transform:scale(1.07)}}
+
+.toolbar #game-tutorial{color:#9bfbe1;border:1px solid #3e8275;background:#142d32}
+@media(max-width:560px){.toolbar{flex-wrap:wrap}.toolbar strong{display:none}.toolbar button,.toolbar #game-report{flex:1 0 auto}}

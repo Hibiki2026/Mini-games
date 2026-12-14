@@ -19,11 +19,11 @@ function status(){
   }
 }
 function menu(){burst=null;mode='menu';phase='';gesture=null;ball=null;notice();$('hint').hidden=true;$('panel').hidden=false;$('back').hidden=true;status()}
-function finishLesson(){try{localStorage.setItem(key,'1')}catch{}menu()}
+function finishLesson(){if(window.GameTutorial?.training){step===4?window.GameTutorial.finish():window.GameTutorial.leave();return}try{localStorage.setItem(key,'1')}catch{}menu()}
 function start(m){mode=m;step=0;points=[0,0];games=[0,0];deep=.5;marks=[];cpu.x=p.x=0;cpu.z=-3.5;p.z=3.6;difficulty=$('level').selectedIndex;$('panel').hidden=true;$('back').hidden=false;$('back').textContent=m==='lesson'?'スキップ':'メニュー';$('hint').hidden=false;feed()}
 $('back').onclick=()=>mode==='lesson'?finishLesson():mode==='intro'?boot():menu();
 for(const [id,m] of [['again','lesson'],['practice','practice'],['quick','quick'],['match','match']])$(id).onclick=()=>start(m);
-function boot(){let seen=false;try{seen=localStorage.getItem(key)}catch{}seen?menu():start('lesson')}
+function boot(){if(window.GameTutorial?.training)start('lesson');else menu()}
 function later(seconds,fn){phase='wait';wait=seconds;after=fn}
 function desired(){return mode==='lesson'?labels[step]:$('drill').value}
 // Keep the smash practice cue open long enough to finish the swipe it teaches.
@@ -31,7 +31,7 @@ function smashPractice(){return mode==='practice'&&desired()==='スマッシュ'
 function smashPracticeCue(){return smashPractice()&&ready&&ball.y>=2.15}
 function launch(from,x,z,T,side,type){gesture=null;ball={...from};flight={from:{...from},x,z,T,side,type};elapsed=0;trail=[];phase='fly';ready=false;anticipation=0}
 function position(t){let f=flight,k=(1-Math.exp(-1.45*t))/(1-Math.exp(-1.45*f.T));return {x:f.from.x+(f.x-f.from.x)*k,z:f.from.z+(f.z-f.from.z)*k,y:f.from.y*(1-t/f.T)+5*t*(f.T-t)}}
-function feed(){burst=null;notice();aim=actual=null;status();let guided=mode==='lesson'||mode==='practice';let high=guided&&desired()==='スマッシュ';$('hint').textContent=mode==='lesson'?['短く払う','奥に返す','空いた手前へ','高い球を振り下ろす'][step]:mode==='practice'?'水色の輪が狙い ／ 黄点が着地点':'光の輪でスワイプ';launch({x:guided?0:cpu.x,z:guided?-4:cpu.z,y:1.6},guided?0:rand(-1.6,1.6),guided?3.6:rand(2.8,5),high?2.05:1.65,1,'feed')}
+function feed(){if(mode==='lesson')window.GameTutorial?.cue(['短く上へ払って、手前に落とそう。','上に長く払って、奥まで返そう。','もう一度短く払って、手前に落とそう。','高い球を斜め下に鋭く払おう。'][step],step+1,4);burst=null;notice();aim=actual=null;status();let guided=mode==='lesson'||mode==='practice';let high=guided&&desired()==='スマッシュ';$('hint').textContent=mode==='lesson'?['短く払う','奥に返す','空いた手前へ','高い球を振り下ろす'][step]:mode==='practice'?'水色の輪が狙い ／ 黄点が着地点':'光の輪でスワイプ';launch({x:guided?0:cpu.x,z:guided?-4:cpu.z,y:1.6},guided?0:rand(-1.6,1.6),guided?3.6:rand(2.8,5),high?2.05:1.65,1,'feed')}
 function move(person,x,z,speed,dt){let dx=x-person.x,dz=z-person.z,r=Math.hypot(dx,dz),f=Math.min(1,speed*dt/(r||1));person.x+=dx*f;person.z+=dz*f}
 function miss(msg){notice(msg);gesture=null;ready=false;later(.8,feed)}
 function award(winner,reason){celebrate(winner);let guided=mode==='lesson';if(!guided)points[winner]++;status();notice(winner?'相手の得点':'あなたの得点',reason);if(guided){later(1.35,()=>++step===4?finishLesson():feed());return}let a=points[winner],b=points[1-winner],won=mode==='quick'?a>=7:a>=21&&(a-b>=2||a>=30);
@@ -369,4 +369,4 @@ function frame(now){
 }
 $('hint').textContent='奥へクリア → 手前へドロップ';
 $('back').textContent='すぐ始める';
-status();requestAnimationFrame(frame);
+if(window.GameTutorial?.training)boot();status();requestAnimationFrame(frame);

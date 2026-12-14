@@ -1,6 +1,7 @@
 (() => {
   "use strict";
 
+  if (window.GameTutorial?.training) return;
   const game = document.currentScript?.dataset.game;
   const boardsByGame = {
     "2048": [["2048","2048"]],

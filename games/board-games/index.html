@@ -2,7 +2,7 @@
 <!doctype html>
 <html lang="ja" data-report-game="">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>将棋・オセロ・チェス</title><script defer src="../../game-report.js?v=1" data-source="mini"></script><script defer src="../../first-play.js?v=1" data-game="board-games"></script>
+<title>将棋・オセロ・チェス</title><script src="../../tutorial-mode.js?v=2" data-game="board-games"></script><script defer src="../../game-report.js?v=lesson2" data-source="mini"></script><script defer src="../../first-play.js?v=2" data-game="board-games"></script>
 <script src="chess.js"></script>
 <style>
 /* 立体盤とマスを同じ奥行きにすると、タップを盤面が受け取る場合がある。 */
@@ -21,7 +21,7 @@ button,select{font:inherit}button{border:0;border-radius:12px;padding:11px 17px;
 .spectator-levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:16px}
 .spectator-levels select{width:100%;padding:10px 12px;border:1px solid #60728d;border-radius:10px;background:var(--panel2);color:var(--text)}
 .spectating .square{cursor:default}.spectating .square.last-move{box-shadow:inset 0 0 0 3px var(--gold)}
-</style><link rel="stylesheet" href="board-3d.css?v=2"><script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=2"><script src="../rankings.js?v=3" data-game="board-games"></script></head>
+</style><link rel="stylesheet" href="board-3d.css?v=2"><script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=2"><script src="../rankings.js?v=lesson2" data-game="board-games"></script></head>
 <body data-mini-layout="board-games"><div class="mini-game-layout"><div class="mini-game-main" id="miniGameMain">
 <section id="menu" class="screen active">
  <div class="brand"><h1>♟ 3つのボードゲーム</h1><p>好きなゲームを選んでCPUに挑戦しよう！</p></div>
@@ -92,6 +92,7 @@ function currentSide(){return currentGame==='chess'?game.turn():game.turn}
 function aiLabel(index){return gameInfo[currentGame].sides[index]+' AI Lv.'+spectatorLevels[index]}
 function activeLevel(){return spectating?spectatorLevels[sideIndex(currentSide())]:level}
 function screen(id){
+ if(id==='settings')window.GameTutorial?.selectBoard?.(currentGame);
  window.FirstPlay?.board(currentGame,id,spectating);
  document.documentElement.dataset.reportGame=gameInfo[currentGame].name;
  screens.forEach(x=>$(x).classList.toggle('active',x===id))}

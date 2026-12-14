@@ -259,8 +259,10 @@ function route(){
     return;
   }
   window.setGameReport?.(game.name);
+  const resumed=!!frame;
   if(!frame)frame=createGameFrame(game);
   frame.hidden=false;
+  if(resumed)frame.contentWindow?.GameTutorial?.open(false);
   $('gameTitle').textContent=game.name;
   recordGameOpen(game.id);
   launchEntrance(game,stage);
