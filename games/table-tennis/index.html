@@ -297,7 +297,7 @@ function saveCareer(){try{localStorage.setItem(CAREER_KEY,JSON.stringify(career.
 function careerPanel(){let box=$('careerPanel');if(!box){box=document.createElement('section');box.id='careerPanel';$('tourRoad').after(box);}box.hidden=$('mode').value!=='worldTour';if(box.hidden)return;
  const rank=career.rank(),state=career.state,e=state.event,player=state.players[0],op=e?state.players[e.opponent]:null;
  box.replaceChildren();const title=document.createElement('h2');title.style.cssText='color:#ffe394;font-size:22px';title.textContent='世界 '+rank+'位 ｜ シーズン '+state.season;box.append(title);
- const next=document.createElement('p');next.textContent=(e?e.name+'・'+({groups:'予選リーグ',repechage:'敗者復活',knockout:'決勝トーナメント'})[e.phase]+' ｜ 次：'+op.name:'次の大会を選び、プレイを押そう');box.append(next);
+ const next=document.createElement('p');next.textContent=(e?e.name+'・'+({groups:'予選リーグ',repechage:'敗者復活',knockout:'決勝トーナメント'})[e.phase]+' ｜ 次：'+op.name:'次の大会を選び、プレイを押そう');box.append(next);const rule=document.createElement('small');rule.textContent='予選1位はシードで決勝へ。2・3位は別組の選手と敗者復活戦。成績ポイントは52週で失効。';box.append(rule);
  const detail=document.createElement('details'),sum=document.createElement('summary');sum.textContent='ランキング・年間日程・対戦記録';detail.append(sum);
  const stats=document.createElement('p');stats.textContent='最高 '+Math.min(state.bestRank,rank)+'位 ／ '+career.points(player)+'pt ／ 優勝 '+player.titles+'回 ／ '+player.wins+'勝 '+player.losses+'敗';detail.append(stats);
  if(!e)for(const event of career.calendar){const b=document.createElement('button');b.type='button';b.textContent=event.week+'週 '+event.name+' ｜ '+event.points+'pt';b.disabled=!career.eligible(event);b.onclick=()=>{career.choose(event.id);saveCareer();careerPanel();};detail.append(b);}

@@ -26,9 +26,11 @@ function eligible(e){return e.tier<2||rank()<=(e.tier===3?64:160)||s.players[0].
 function choose(id){if(s.event)return s.event;let e=calendar.find(e=>e.id===id)||nextEvent();if(!eligible(e))return null;const cycle=Math.floor((s.week-1)/52),date=cycle*52+e.week;advance(date<s.week?date+52:date);
  const field=[0,...shuffle(ranking().filter(p=>p.id!==0).slice(0,Math.min(299,32+e.tier*64))).slice(0,15).map(p=>p.id)];
  // Four seeded groups, and only results from actual played/simulated matches determine qualification.
- const ordered=field.slice(1).sort((a,b)=>ranking().findIndex(p=>p.id===a)-ranking().findIndex(p=>p.id===b));
- const groups=Array.from({length:4},()=>[]);groups[0].push(0);ordered.forEach((id,i)=>groups[(i+1)%4].push(id));
- s.event={id:e.id,name:e.name,tier:e.tier,points:e.points,phase:'groups',groups,groupWins:Object.fromEntries(field.map(id=>[id,0])),played:[],round:0,wins:0,losses:0,bracket:[],opponent:groups[0][1],seeded:rank()<=8};return s.event;
+ const positions=new Map(ranking().map((p,i)=>[p.id,i]));
+ const ordered=field.slice().sort((a,b)=>positions.get(a)-positions.get(b));
+ const groups=Array.from({length:4},()=>[]);ordered.forEach((id,i)=>{const row=Math.floor(i/4),g=row%2?3-i%4:i%4;groups[g].push(id);});
+ const playerGroup=groups.findIndex(g=>g.includes(0));[groups[0],groups[playerGroup]]=[groups[playerGroup],groups[0]];
+ s.event={id:e.id,name:e.name,tier:e.tier,points:e.points,phase:'groups',groups,groupWins:Object.fromEntries(field.map(id=>[id,0])),played:[],round:0,wins:0,losses:0,bracket:[],opponent:groups[0].find(id=>id!==0),seeded:rank()<=8};return s.event;
 }
 function close(won){const e=s.event;if(!e)return;const reward=Math.round(e.points*(won?1:.10+.13*e.wins));award(0,reward);if(won)s.players[0].titles++;
  s.history.push({season:s.season,week:s.week,event:e.name,won,wins:e.wins,losses:e.losses,points:reward});s.history=s.history.slice(-120);
@@ -39,15 +41,18 @@ function playoff(bracket){const e=s.event;e.phase='knockout';e.bracket=bracket;e
 function qualify(){const e=s.event;
  for(let g=0;g<4;g++){const group=e.groups[g];for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)if(group[i]!==0&&group[j]!==0)e.groupWins[cpu(group[i],group[j])]++;}
  const sorted=e.groups.map(g=>g.slice().sort((a,b)=>e.groupWins[b]-e.groupWins[a]||s.players[b].elo-s.players[a].elo));const place=sorted[0].indexOf(0);
- const qualifiers=sorted.flatMap(g=>g.slice(0,2));
- if(place<2)playoff(qualifiers);
- else if(place===2){e.phase='repechage';e.bracket=qualifiers.filter(id=>id!==0);e.opponent=sorted[1][2];}
- else close(false);
+ if(place===3){close(false);return;}
+ // Group winners receive a seeded bye. Seconds and thirds earn their quarterfinal place on court.
+ const pairs=sorted.map((g,i)=>[g[1],sorted[(i+1)%4][2]]),revival=[];let rival=null;
+ for(const pair of pairs){if(pair.includes(0)){rival=pair.find(id=>id!==0);revival.push(0);}else revival.push(cpu(...pair));}
+ const bracket=sorted.flatMap((g,i)=>[g[0],revival[i]]);
+ if(place===0)playoff(bracket);else{e.phase='repechage';e.bracket=bracket;e.opponent=rival;}
+
 }
 function submit(won){const e=s.event;if(!e)return false;const opponent=e.opponent;result(0,opponent,won?0:opponent);e.wins+=won?1:0;e.losses+=won?0:1;
  s.meetings.push({season:s.season,week:s.week,opponent,won});s.meetings=s.meetings.slice(-200);s.match=null;
  if(e.phase==='groups'){e.groupWins[won?0:opponent]++;e.played.push(opponent);const next=e.groups[0].find(id=>id!==0&&!e.played.includes(id));if(next!==undefined)e.opponent=next;else qualify();}
- else if(e.phase==='repechage'){if(won)playoff([0,...e.bracket.slice(0,7)]);else close(false);}
+ else if(e.phase==='repechage'){if(won)playoff(e.bracket);else close(false);}
  else if(!won)close(false);
  else {const winners=[];for(let i=0;i<e.bracket.length;i+=2){const a=e.bracket[i],b=e.bracket[i+1];winners.push(a===0||b===0?0:cpu(a,b));}if(winners.length===1)close(true);else {e.bracket=winners;e.round++;e.opponent=winners[winners.indexOf(0)^1];}}
  return true;
