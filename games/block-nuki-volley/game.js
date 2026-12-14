@@ -89,7 +89,7 @@ function next(){
 }
 function start(which){
   hidePoint();$('training').hidden=true;
-  unlock();window.MiniQuality?.start({tutorial:which!=='match'});form.reset();matchTime=0;mode=which;round=0;results=[];bag=[];drill=0;screen='play';$('menu').hidden=true;
+  unlock();window.MiniQuality?.start({restart:true,tutorial:which!=='match'});form.reset();matchTime=0;mode=which;round=0;results=[];bag=[];drill=0;screen='play';$('menu').hidden=true;
   $('dialog').hidden=true;$('hud').hidden=false;$('pause').hidden=false;next();
 }
 function menu(){

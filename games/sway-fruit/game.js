@@ -36,7 +36,7 @@ function bootSwayFruit(){
   function start(level,ask=true){
     const s=m.state;
     if(ask&&!s.over&&s.drops>0&&!confirm('今のプレイを終了して、新しく始める？')){levelSelect.value=s.level;return;}
-    window.MiniQuality?.start();m.reset(level,(Date.now()^Math.floor(Math.random()*4294967296))>>>0);finishSent=false;imported=false;
+    window.MiniQuality?.start({restart:true});m.reset(level,(Date.now()^Math.floor(Math.random()*4294967296))>>>0);finishSent=false;imported=false;
     activePointer=null;notice='';noticeUntil=0;acc=0;splash=null;
     globalThis.MiniRank?.start(board(level));sync();
   }

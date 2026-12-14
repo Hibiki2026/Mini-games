@@ -21,7 +21,7 @@ function status(){
 }
 function menu(){burst=null;mode='menu';phase='';gesture=null;ball=null;notice();$('hint').hidden=true;$('panel').hidden=false;$('back').hidden=true;status()}
 function finishLesson(){if(window.GameTutorial?.training){step===4?window.GameTutorial.finish():window.GameTutorial.leave();return}try{localStorage.setItem(key,'1')}catch{}menu()}
-function start(m){window.MiniQuality?.start({tutorial:m==='lesson'||m==='practice'});form.reset();mode=m;step=0;points=[0,0];games=[0,0];deep=.5;marks=[];cpu.x=p.x=0;cpu.z=-3.5;p.z=3.6;difficulty=$('level').selectedIndex;$('panel').hidden=true;$('back').hidden=false;$('back').textContent=m==='lesson'?'スキップ':'メニュー';$('hint').hidden=false;feed()}
+function start(m){window.MiniQuality?.start({restart:true,tutorial:m==='lesson'||m==='practice'});form.reset();mode=m;step=0;points=[0,0];games=[0,0];deep=.5;marks=[];cpu.x=p.x=0;cpu.z=-3.5;p.z=3.6;difficulty=$('level').selectedIndex;$('panel').hidden=true;$('back').hidden=false;$('back').textContent=m==='lesson'?'スキップ':'メニュー';$('hint').hidden=false;feed()}
 $('back').onclick=()=>mode==='lesson'?finishLesson():mode==='intro'?boot():menu();
 for(const [id,m] of [['again','lesson'],['practice','practice'],['quick','quick'],['match','match']])$(id).onclick=()=>start(m);
 function boot(){if(window.GameTutorial?.training)start('lesson');else menu()}

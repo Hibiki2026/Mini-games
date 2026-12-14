@@ -26,7 +26,7 @@ function load(n,resetRun=false){
  $('start').textContent='タップしてスタート';$('start').hidden=false;
  $('stageInput').value=String(level);$('pause').textContent='一時停止';$('help').hidden=true;hud();
 }
-function begin(){if(state!=='ready')return;window.MiniQuality?.start();unlockAudio();state='playing';$('overlay').hidden=true;audio(720);say('HOLD & RELEASE',1.1);}
+function begin(){if(state!=='ready')return;window.MiniQuality?.start({restart:true});unlockAudio();state='playing';$('overlay').hidden=true;audio(720);say('HOLD & RELEASE',1.1);}
 function press(){if(paused||menu)return;if(state==='ready')begin();if(state!=='playing')return;held=true;E.input(p,stage,true);}
 function release(){held=false;if(p)E.input(p,stage,false);}
 function retry(){if(mode==='endless'&&state==='failed')load(1,true);else load(level);}
