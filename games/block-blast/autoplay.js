@@ -18,12 +18,15 @@ const blastAuto = (() => {
   return {
    board:state.board.map(row => row.slice()), gems:state.gems.map(row => row.slice()),
    hand:state.hand.slice(), holds:state.holds.slice(), score:state.score,
-   mode:currentMode, stage, collectedGems, gemGoal
+   mode:currentMode, stage, collectedGems, gemGoal, clearCombo, scoreRule
   };
  }
 
  function restore(saved) {
   currentMode = saved.mode;
+  clearCombo = Number.isSafeInteger(saved.clearCombo)&&saved.clearCombo>=0?saved.clearCombo:0;
+  scoreRule = saved.scoreRule===1?1:2;
+  $("comboStatus").textContent=clearCombo?clearCombo+" COMBO":"";
   stage = saved.stage;
   collectedGems = saved.collectedGems;
   gemGoal = saved.gemGoal;
@@ -239,6 +242,7 @@ const blastAuto = (() => {
 
  function begin(savedHistory = []) {
   globalThis.MiniRank?.auto();
+  assistedRun = true;
   running = true;
   history.length = 0;
   history.push(...savedHistory.slice(-40));

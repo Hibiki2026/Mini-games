@@ -5,7 +5,7 @@
   const game = document.currentScript?.dataset.game;
   const boardsByGame = {
     "2048": [["2048","2048"]],
-    "block-blast": [["block-blast:classic","通常"],["block-blast:gems","宝石集め"]],
+    "block-blast": [["block-blast:classic:combo-v2","コンボ・通常（端末内）"],["block-blast:gems:combo-v2","コンボ・宝石（端末内）"],["block-blast:classic","旧ルール・通常"],["block-blast:gems","旧ルール・宝石"]],
     "board-games": [["shogi","将棋"],["othello","オセロ"],["chess","チェス"]],
     "suika": [["suika:normal","通常"],["suika:slippery","よく滑る"]],
     "sway-fruit": [["sway-fruit:harbor","穏やかな港"],["sway-fruit:ocean","揺れる外海"],["sway-fruit:storm","荒波の海"]],
@@ -19,6 +19,8 @@
   const boards = boardsByGame[game];
   if (!boards) return;
   const boardSet = new Set(boards.map(([board]) => board));
+  // New scoring must not reach the unchanged GAS board allowlist or old records.
+  const localOnly = board => board.endsWith(":combo-v2") || (game==="sway-fruit"&&!["sway-fruit:harbor","sway-fruit:ocean","sway-fruit:storm"].includes(board));
   const supportsBot = ["2048","block-blast","suika","garden-gnome","pacman","floppy2048"].includes(game);
   const SCORE_KEY = "mini-games.manual-ranking.v1.";
   const fmt = new Intl.NumberFormat("ja-JP");
@@ -215,14 +217,14 @@
     d.addEventListener("close",()=>{reading++;botKey.value="";owner.open=false;opener?.focus({preventScroll:true});});
     function renderRecord(){
       const score=read(mode.value);
-      record.textContent=validScore(score)?"登録できる手動の自己ベスト："+formatScore(score):
+      record.textContent=validScore(score)?(localOnly(mode.value)?"手動の自己ベスト（端末内）：":"登録できる手動の自己ベスト：")+formatScore(score):
         (game==="board-games"?"手動でCPUに勝つと記録を登録できるよ。":"手動で1回遊び終えると記録を登録できるよ。");
-      submit.disabled=busy||!endpoint||!validScore(score);
+      submit.disabled=busy||!endpoint||localOnly(mode.value)||!validScore(score);
       const botScore=read("bot-best."+mode.value);
       botRecord.textContent=validScore(botScore)?"AIの自己ベスト："+formatScore(botScore):
         (game==="2048"?"新しいゲームでAIを使い、ストップすると記録が出るよ。":"新しいゲームでAIを使って遊び終えると記録が出るよ。");
-      botSubmit.disabled=busy||!endpoint||!validScore(botScore);
-      refresh.disabled=!endpoint;
+      botSubmit.disabled=busy||!endpoint||localOnly(mode.value)||!validScore(botScore);
+      refresh.disabled=!endpoint||localOnly(mode.value);
       mode.disabled=busy;
     }
     const rankingVisible=()=>side?!d.hidden:d.open;
@@ -230,6 +232,10 @@
     async function load(){
       const turn=++reading, board=mode.value;
       list.replaceChildren();
+      if(localOnly(board)){
+        mainStatus.textContent="この種目は端末内の別記録です。既存種目の共有ランキングは種目から見られます。";
+        return;
+      }
       mainStatus.textContent=endpoint?"ランキングを読み込み中…":"共有ランキングはまだ接続されていません。";
       if(!endpoint)return;
       try{
@@ -252,7 +258,7 @@
     form.addEventListener("submit",async e=>{
       e.preventDefault();
       const board=mode.value, score=read(board), name=nick.value.normalize("NFC").trim();
-      if(!endpoint||busy||!validScore(score))return;
+      if(!endpoint||busy||localOnly(board)||!validScore(score))return;
       if(name.normalize("NFKC").toLowerCase()==="bot"){
         sentStatus.textContent="「bot」は管理者の自動プレイ専用だよ。";return;
       }
@@ -297,7 +303,7 @@
       const board=mode.value, score=read("bot-best."+board);
       const key=botKey.value.trim();
       botKey.value="";
-      if(!supportsBot||!endpoint||busy||!validScore(score)||!/^[0-9a-f]{64}$/.test(key)){
+      if(!supportsBot||!endpoint||busy||localOnly(board)||!validScore(score)||!/^[0-9a-f]{64}$/.test(key)){
         botStatus.textContent="bot登録専用コードを確認してね。";return;
       }
       const storageKey="bot-submission."+board, prior=read(storageKey);

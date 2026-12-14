@@ -197,7 +197,7 @@ button:disabled{opacity:.35}
 
 <div class="stats">
  <div class="stat"><small>SCORE</small><strong id="score">0</strong></div>
- <div class="stat"><small>BEST</small><strong id="best">0</strong></div>
+ <div class="stat"><small>BEST（コンボ・手動）</small><strong id="best">0</strong></div>
  <div class="stat" id="gemStat">
   <small>💎 宝石</small><strong id="gemCount">0 / 5</strong>
  </div>
@@ -285,7 +285,9 @@ const hasMove=(board,p)=>{
 };
 
 let best=0;
-try{best=Number(localStorage.getItem("blockBlastBest"))||0}catch(e){}
+let scoreRule=2;
+const bestKey=()=>"blockBlastBest.combo-v2."+currentMode;
+function readBest(){try{best=Number(localStorage.getItem(bestKey()))||0}catch{best=0}}
 
 let state;
 let selected=null;
@@ -293,6 +295,7 @@ let drag=null;
 let turnTimer=null;
 let gameVersion=0;
 let clearCombo=0;
+let assistedRun=false;
 let particleBudget=0;
 const quietEffects=matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -520,9 +523,9 @@ function addScore(n){
   message("🎉 保留スペースが "+after+"枠に増えた！");
  }
 
- if(state.score>best){
+ if(!assistedRun&&!blastAuto.running&&!window.GameTutorial?.training&&state.score>best){
   best=state.score;
-  try{localStorage.setItem("blockBlastBest",String(best))}catch(e){}
+  try{localStorage.setItem(bestKey(),String(best))}catch(e){}
  }
 
  updateStats();
@@ -712,7 +715,7 @@ function place(r,c,source){
   boardEl.classList.add("impact");
 
   clearCombo++;
-  const bonus=count*40*Math.min(10,clearCombo-1)+40*count*(count-1);
+  const bonus=scoreRule===2?count*40*Math.min(10,clearCombo-1)+40*count*(count-1):0;
   addScore(count*80+bonus);
   $("comboStatus").textContent=clearCombo+" COMBO"+(bonus?"　ボーナス +"+bonus:"");
   if(!blastAuto.running&&!document.hidden&&!quietEffects.matches&&(clearCombo>=3||count>=2)){
@@ -834,6 +837,11 @@ function moveDrag(e){
  }
 }
 
+function cancelDrag(){
+ if(!drag)return;
+ drag=null;ghost.hidden=true;clearPreview();render();
+}
+
 function endDrag(e){
  if(!drag||e.pointerId!==drag.id)return;
 
@@ -892,6 +900,7 @@ window.addEventListener("pointercancel",()=>{
  }
 });
 
+document.addEventListener("visibilitychange",()=>{if(document.hidden)cancelDrag()});
 window.addEventListener("blur",()=>{
  if(drag){
   drag=null;
@@ -917,7 +926,10 @@ boardEl.addEventListener("click",e=>{
 });
 
 function restart(){
- globalThis.MiniRank?.start('block-blast:'+currentMode);
+ scoreRule=2;
+ assistedRun=false;
+ readBest();
+ globalThis.MiniRank?.start('block-blast:'+currentMode+':combo-v2');
  if(blastAuto.running)globalThis.MiniRank?.auto();
  gameVersion++;
  clearCombo=0;
@@ -980,21 +992,24 @@ $("menuButton").addEventListener("click",showModeMenu);
 globalThis.MiniTransfer={
  export(){
   if(!state||$("gameArea").style.display==="none"||state.busy||state.over||drag||blastAuto.running)throw Error("ゲーム中に、ブロックを置き終えてAIを停止してから発行してね。");
-  return {mode:currentMode,stage,collectedGems,gemGoal,score:state.score,board:state.board,gems:state.gems,hand:state.hand,holds:state.holds,clearCombo};
+  return {mode:currentMode,stage,collectedGems,gemGoal,score:state.score,board:state.board,gems:state.gems,hand:state.hand,holds:state.holds,clearCombo,scoreRule};
  },
  import(d){
   const n=(x,max)=>Number.isSafeInteger(x)&&x>=0&&x<=max;
   const grid=(a,test)=>Array.isArray(a)&&a.length===8&&a.every(r=>Array.isArray(r)&&r.length===8&&r.every(test));
   const piece=p=>p===null||(p&&COLORS.includes(p.color)&&Array.isArray(p.shape)&&SHAPES.some(s=>JSON.stringify(s)===JSON.stringify(p.shape)));
-  if(!d||!["classic","gems"].includes(d.mode)||!n(d.score,1e12)||!n(d.stage,1e6)||d.stage<1||d.gemGoal!==5+(d.stage-1)*2||!n(d.collectedGems,d.gemGoal-1)||!grid(d.board,v=>v===null||COLORS.includes(v))||!grid(d.gems,v=>typeof v==="boolean")||!Array.isArray(d.hand)||d.hand.length!==3||!d.hand.every(piece)||!Array.isArray(d.holds)||d.holds.length!==12||!d.holds.every(piece)||d.holds.slice(Math.min(12,1+Math.floor(d.score/3000))).some(Boolean)||(!d.hand.some(p=>hasMove(d.board,p))&&!d.holds.some(p=>hasMove(d.board,p))))throw Error("ブロックブラストのデータが正しくありません。");
+  if(!d||(d.scoreRule!==undefined&&![1,2].includes(d.scoreRule))||(d.clearCombo!==undefined&&!n(d.clearCombo,1e9))||!["classic","gems"].includes(d.mode)||!n(d.score,1e12)||!n(d.stage,1e6)||d.stage<1||d.gemGoal!==5+(d.stage-1)*2||!n(d.collectedGems,d.gemGoal-1)||!grid(d.board,v=>v===null||COLORS.includes(v))||!grid(d.gems,v=>typeof v==="boolean")||!Array.isArray(d.hand)||d.hand.length!==3||!d.hand.every(piece)||!Array.isArray(d.holds)||d.holds.length!==12||!d.holds.every(piece)||d.holds.slice(Math.min(12,1+Math.floor(d.score/3000))).some(Boolean)||(!d.hand.some(p=>hasMove(d.board,p))&&!d.holds.some(p=>hasMove(d.board,p))))throw Error("ブロックブラストのデータが正しくありません。");
   if(blastAuto.running||drag||state?.busy)throw Error("AIやブロックの操作を停止してから読み込んでね。");
   startMode(d.mode);
   globalThis.MiniRank?.assist();
+  assistedRun=true;
+  scoreRule=d.scoreRule??(d.clearCombo===undefined?1:2);
   stage=d.stage;collectedGems=d.collectedGems;gemGoal=d.gemGoal;
   clearCombo=n(d.clearCombo,1e9)?d.clearCombo:0;
   $("comboStatus").textContent=clearCombo?clearCombo+" COMBO":"";
   state={board:d.board,gems:d.gems,score:d.score,hand:d.hand,holds:d.holds,busy:false,over:false};
-  best=Math.max(best,state.score);try{localStorage.setItem("blockBlastBest",String(best))}catch{}
+  // Imported scores stay in the transferred-record namespace.
+  readBest();
   render();message("引き継ぎ完了！続きを遊ぼう。");
  }
 };
