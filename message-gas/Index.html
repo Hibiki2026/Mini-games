@@ -13,6 +13,12 @@ body.admin-mode::before{content:"";position:fixed;inset:0;pointer-events:none;z-
 .admin-mode #loginForm{max-width:440px;margin:60px auto;padding:30px;border:1px solid #ffffff;box-shadow:0 18px 65px #294b6820}
 .admin-mode #loginForm h2{margin:0 0 8px}
 .admin-mode #loginForm button{width:100%}
+.admin-menu{max-width:720px;margin:24px auto}
+.admin-menu h2{margin:0 0 16px}
+.admin-menu-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
+.admin-menu-links a,.admin-menu-links button{display:flex;align-items:center;min-height:52px;padding:12px 16px;border:1px solid #ced8e5;border-radius:12px;background:white;color:#24456d;text-align:start;text-decoration:none;font-weight:650}
+.admin-menu-links a:hover,.admin-menu-links button:hover{background:#edf7fb}
+.admin-menu footer{margin-top:16px;text-align:end}
 .inbox-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;padding:16px 20px;background:linear-gradient(115deg,#153e60,#246f82 72%,#418b99);color:white;border-radius:17px;box-shadow:0 9px 24px #214b6626}
 .inbox-count{display:flex;align-items:center;gap:14px}
 .inbox-envelope{width:46px;height:46px;flex:none;border-radius:14px;background:#ffffff24;display:grid;place-items:center}
@@ -128,9 +134,19 @@ body.admin-mode::before{content:"";position:fixed;inset:0;pointer-events:none;z-
 <section id="history" hidden><div class="actions"><button id="refresh">↻ 更新</button><button id="recovery">引き継ぎコード</button></div><p class="muted">表示中は60秒ごとに更新されます。別の端末で見る場合は引き継ぎコードを使用してください。</p><div id="historyList"></div></section>
 </section>
 <section id="admin" hidden>
-<form id="loginForm" class="panel"><h2>管理者ログイン</h2><p class="muted">あなた専用の受信箱</p><label for="password">パスワード</label><input id="password" type="password" autocomplete="current-password" required><p><button class="primary" id="loginButton">ログイン</button></p></form>
+<form id="loginForm" class="panel"><h2>管理者ログイン</h2><p class="muted">専用の管理者メニューを開きます。</p><label for="password">パスワード</label><input id="password" type="password" autocomplete="current-password" required><p><button class="primary" id="loginButton">ログイン</button></p></form>
+<section id="adminMenu" class="panel admin-menu" aria-labelledby="adminMenuTitle" hidden>
+  <h2 id="adminMenuTitle" tabindex="-1">管理者メニュー</h2>
+  <nav class="admin-menu-links" aria-label="管理機能">
+    <button type="button" id="openInbox">バグ報告・メッセージの受信箱</button>
+    <a href="https://script.google.com/macros/s/AKfycbwepzh_4fIHekryJuRwoGx8oJ-iMfZ2uoAOeoCHrANFZBteOuJvT1RpYvlPBgxcPX4g/exec?action=admin" target="_blank" rel="noopener noreferrer">Unity GAME HUBの管理</a>
+    <a href="https://link-library-xkwa.onrender.com/?mode=admin" target="_blank" rel="noopener noreferrer">エロハブの管理</a>
+    <a href="https://link-library-xkwa.onrender.com/?mode=admin&amp;view=announcements" target="_blank" rel="noopener noreferrer">お知らせ配信</a>
+  </nav>
+  <footer><button type="button" id="menuLogout">ログアウト</button></footer>
+</section>
 <div id="dashboard" hidden>
-<div class="inbox-banner"><div class="inbox-count"><span class="inbox-envelope" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span><div><div class="inbox-count-title">未読メッセージ</div><strong id="unreadCount" aria-live="polite">—</strong><small>件</small></div></div><div class="banner-actions"><button id="adminRefresh" title="今すぐ更新">↻ 更新</button><button id="logout">ログアウト</button></div></div>
+<div class="inbox-banner"><div class="inbox-count"><span class="inbox-envelope" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span><div><div class="inbox-count-title">未読メッセージ</div><strong id="unreadCount" aria-live="polite">—</strong><small>件</small></div></div><div class="banner-actions"><button type="button" id="backToAdminMenu">管理者メニュー</button><button id="adminRefresh" title="今すぐ更新">↻ 更新</button><button id="logout">ログアウト</button></div></div>
 <div class="inbox-grid" id="inboxGrid"><section class="inbox-side" aria-label="受信一覧"><div class="inbox-side-head"><h3>受信箱</h3><small>新しい順 · 5秒更新</small></div><div class="edition-filter"><label for="editionFilter">表示するメッセージ</label><select id="editionFilter"><option value="all">すべて</option><option value="mini">ミニゲーム集</option><option value="workshop">工場ゲーム集</option><optgroup label="AI一日ブログ"><option value="blog">ブログすべて</option><option value="am">朝の記事・7:00</option><option value="noon">昼の記事・12:00</option><option value="pm">夕方の記事・17:00</option><option value="night">夜の記事・22:00</option><option value="general">ブログ全般・未分類</option></optgroup></select></div><div id="adminList" class="inbox-list"></div></section><section id="detail" class="inbox-detail" aria-label="メッセージ詳細"></section></div>
 </div></section>
 <dialog id="confirmDialog"><form id="confirmForm"><h2>あなたを何とお呼びしたらいいですか？</h2><label for="nickname">ニックネーム（任意）</label><input id="nickname" maxlength="40" placeholder="空欄なら匿名"><p>本名でなくても大丈夫です。</p><p class="message" id="preview"></p><p><strong>送信前にご確認ください</strong></p><p>管理者はなるべく早く返信しますが、返信が遅れる場合もございますのでご了承ください。</p><p>返信が届くことがありますので、定期的にこのサイトをご確認ください。</p><div class="actions"><button type="button" id="cancelConfirm">戻る</button><button class="primary" id="send" type="submit">確認して送信</button></div><p class="error" id="confirmError" role="alert"></p></form></dialog>
@@ -190,12 +206,27 @@ $('editionFilter').onchange=()=>renderAdmin();
 function shortDate(v){const d=new Date(v);return isNaN(d)?'':new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d)}
 function clearDetail(){delete $('detail').dataset.edition;++detailSeq;detailLoading=false;activeId='';$('inboxGrid').classList.remove('detail-open');const x=el('div',undefined,'detail-placeholder');x.append(el('div','✉','placeholder-icon'),el('h3','メッセージを選択'),el('p','届いた内容を読んで、ここから返信できます。'));$('detail').replaceChildren(x);renderAdmin();}
 function adminError(e){if(/管理者として再ログイン/.test(e.message)){resetAdmin();status('ログインの有効期限が切れました。再ログインしてください。',true)}else status(e.message,true)}
-function resetAdmin(){adminEpoch++;detailSeq++;adminToken='';adminItems=[];activeId='';replyDrafts.clear();adminListVersion='';adminMutation=false;detailLoading=false;loading=false;$('adminList').replaceChildren();$('detail').replaceChildren();$('inboxGrid').classList.remove('detail-open');$('dashboard').hidden=true;$('loginForm').hidden=false;$('loginButton').disabled=false;$('adminRefresh').disabled=false;$('unreadCount').textContent='—';}
-$('loginForm').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;$('loginButton').disabled=true;try{adminToken=await rpc('login',$('password').value);adminEpoch++;$('password').value='';$('loginForm').hidden=true;$('dashboard').hidden=false;adminListVersion='';$('editionFilter').value='all';clearDetail();status('');await refreshAdmin();}catch(e){adminError(e)}finally{busy=false;$('loginButton').disabled=false}};
-$('logout').onclick=async()=>{const t=adminToken;resetAdmin();status('ログアウトしました');try{await rpc('logout',t)}catch{}};
+function resetAdmin(){adminEpoch++;detailSeq++;adminToken='';adminItems=[];activeId='';replyDrafts.clear();adminListVersion='';adminMutation=false;detailLoading=false;loading=false;$('adminList').replaceChildren();$('detail').replaceChildren();$('inboxGrid').classList.remove('detail-open');$('dashboard').hidden=true;$('adminMenu').hidden=true;$('loginForm').hidden=false;$('loginButton').disabled=false;$('adminRefresh').disabled=false;$('unreadCount').textContent='—';}
+$('loginForm').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;$('loginButton').disabled=true;try{const session=await rpc('login',$('password').value);if(typeof session!=='string'||!/^[a-f0-9]{64}$/.test(session))throw Error('管理者として再ログインしてください。');adminToken=session;adminEpoch++;$('password').value='';$('loginForm').hidden=true;adminListVersion='';$('editionFilter').value='all';clearDetail();showAdminMenu();}catch(e){adminError(e)}finally{busy=false;$('loginButton').disabled=false}};
+function showAdminMenu(){
+ if(!adminToken)return;
+ $('dashboard').hidden=true;
+ $('adminMenu').hidden=false;
+ status('');
+ $('adminMenuTitle').focus();
+}
+$('openInbox').onclick=()=>{
+ if(!adminToken)return;
+ $('adminMenu').hidden=true;
+ $('dashboard').hidden=false;
+ $('backToAdminMenu').focus();
+ refreshAdmin();
+};
+$('backToAdminMenu').onclick=showAdminMenu;
+$('logout').onclick=$('menuLogout').onclick=async()=>{const t=adminToken;resetAdmin();status('ログアウトしました');try{await rpc('logout',t)}catch{}};
 $('adminRefresh').onclick=()=>refreshAdmin(true);
 async function refreshAdmin(manual=false){
- if(!adminToken||loading||detailLoading||adminMutation)return;
+ if(!adminToken||$('dashboard').hidden||loading||detailLoading||adminMutation)return;
  loading=true;const epoch=adminEpoch,t=adminToken,seq=detailSeq;$('adminRefresh').disabled=true;
  try{const items=await rpc('adminList',t);if(epoch!==adminEpoch||seq!==detailSeq||adminMutation)return;adminItems=items;renderAdmin();syncReplyReceipts(items.find(x=>x.id===activeId)?.replyReads);if(manual)status('');}
  catch(e){if(epoch===adminEpoch)adminError(e)}
@@ -257,7 +288,7 @@ function showAdminDetail(m){
  }
  $('detail').replaceChildren(header,body,composer);
 }
-if(ADMIN){document.body.classList.add('admin-mode');$('heading').textContent='管理者メッセージ';$('intro').textContent='あなた専用のメッセージ受信箱';$('admin').hidden=false;}else if(PARENT&&NONCE&&window.top!==window){window.addEventListener('message',e=>{const d=e.data;if(e.origin===PARENT&&e.source===window.top&&d&&d.app==='linkbase-message-v1'&&d.nonce===NONCE&&d.type==='token')start(d.token)});window.top.postMessage({app:'linkbase-message-v1',nonce:NONCE,type:'ready'},PARENT);setTimeout(()=>start(''),2500)}else start('');
+if(ADMIN){document.body.classList.add('admin-mode');$('heading').textContent='管理者メッセージ';$('intro').textContent='あなた専用の管理画面';$('admin').hidden=false;}else if(PARENT&&NONCE&&window.top!==window){window.addEventListener('message',e=>{const d=e.data;if(e.origin===PARENT&&e.source===window.top&&d&&d.app==='linkbase-message-v1'&&d.nonce===NONCE&&d.type==='token')start(d.token)});window.top.postMessage({app:'linkbase-message-v1',nonce:NONCE,type:'ready'},PARENT);setTimeout(()=>start(''),2500)}else start('');
 setInterval(()=>{if(!document.hidden){if(ADMIN&&adminToken)refreshAdmin();else if(!ADMIN&&!$('history').hidden)refreshUser()}},ADMIN?5000:60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(ADMIN&&adminToken)refreshAdmin();else if(!ADMIN&&!$('history').hidden)refreshUser()}});
 </script></body></html>
