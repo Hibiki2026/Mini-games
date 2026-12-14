@@ -1,0 +1,137 @@
+// Shared by the normal browser game and the authoritative online server.
+export const PHYSICS_VERSION=3;
+export const TABLE_RESTITUTION=.75, PLAYER_NEAR_NET=.13;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>(1-t)*a+t;
+export function frontStance(z){return clamp((1.20-z)/.90,0,1)}
+export function bladeHeight(z){return .32-.12*frontStance(z)}
+export function solveServe(x,y,z,sx,sy,side){
+ const dir=side===0?-1:1,dt=1/240,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));let best=null;
+ for(let speed=2.6;speed<=5.4;speed+=.12)for(let vy=-3.4;vy<=1.3;vy+=.12){
+ let X=x,Y=y,Z=z,U=0,V=vy,W=dir*speed,A=sx,B=sy,n=0,first=0,netY=0,landing=0,apex=0;
+ for(let i=0;i<440;i++){
+ const oldY=Y,oldZ=Z;const fx=B*W*.022,fy=-A*W*.022,fz=(A*V-B*U)*.022;
+ U+=fx*dt;V+=(fy-9.8)*dt;W+=fz*dt;X+=U*dt;Y+=V*dt;Z+=W*dt;A*=Math.exp(-dt*.12);B*=Math.exp(-dt*.12);
+ if(oldZ*Z<=0&&oldZ!==Z){netY=oldY+(Y-oldY)*oldZ/(oldZ-Z);if(netY<.225)break}
+ if(oldY>=.035&&Y<.035){if(Math.abs(X)>.68||Math.abs(Z)>1.30||Math.sign(Z)!==(n===0?-dir:dir))break;n++;if(n===1)first=Z;else landing=Z;Y=.035;V=-V*.75;W+=Math.sign(W)*clamp(A*Math.sign(W)*.022,-.65,.65);U+=B*Math.sign(W)*.012;if(n===2){apex=.035+V*V/19.6;const target=side===1?.70:.58;if(netY>.225&&apex>=.17&&apex<=.55){const cost=Math.abs(Math.abs(landing)-target)*2+Math.abs(Math.abs(first)-.62)*.6+Math.abs(apex-.29)*3+Math.abs(X)*.8+Math.abs(speed-3.5)*.12;if(!best||cost<best.cost)best={speed,vy,cost,landing,apex,netY}}break}}
+ if(Y<-.3||Math.abs(Z)>2.3)break;
+ }
+ }return best;
+}
+export function solveReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance=false){
+ const dt=1/(240*Math.max(1,Math.min(8,Math.ceil(wantedSpeed/6)))),decay=Math.exp(-dt*.12);
+ function advance(q,u,n,gravity,record=false){
+  let A=sx,B=sy,net=NaN,peak=q[1];
+  for(let i=0;i<n;i++){
+   const ux=u[0],uy=u[1],uz=u[2],oldZ=q[2],oldY=q[1];
+   u[0]+=B*uz*.022*dt;u[1]+=(-A*uz*.022-gravity)*dt;u[2]+=(A*uy-B*ux)*.022*dt;
+   q[0]+=u[0]*dt;q[1]+=u[1]*dt;q[2]+=u[2]*dt;
+   A*=decay;B*=decay;
+   if(record){peak=Math.max(peak,q[1]);if(oldZ*q[2]<=0&&oldZ!==q[2])net=oldY+(q[1]-oldY)*oldZ/(oldZ-q[2]);if(i<n-1&&q[1]<.035)return null;}
+  }return {q,u,net,peak};
+ }
+ function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
+ function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}
+ let best=null;
+ const factor=1/(240*dt),ideal=(Math.abs(z)+depth)/(Math.max(.65,wantedSpeed)*dt);const candidates=new Set();for(let n=18;n<=264;n+=3)candidates.add(Math.round(n*factor));if(wantedSpeed>10){for(let k=-12;k<=40;k++)candidates.add(Math.max(1,Math.round(ideal+k*Math.max(1,ideal*.025))));for(let n=6;n<18;n++)candidates.add(Math.round(n*factor))}const response=new Map();{let prev=0;const g=[x,y,z],gu=[0,0,0],cols=[[0,0,0],[0,0,0],[0,0,0]],us=[[1,0,0],[0,1,0],[0,0,1]];let A=sx,B=sy;for(const n of [...candidates].sort((a,b)=>a-b)){for(;prev<n;prev++){for(let j=-1;j<3;j++){const q=j<0?g:cols[j],u=j<0?gu:us[j],ux=u[0],uy=u[1],uz=u[2];u[0]+=B*uz*.022*dt;u[1]+=(-A*uz*.022-(j<0?9.8:0))*dt;u[2]+=(A*uy-B*ux)*.022*dt;q[0]+=u[0]*dt;q[1]+=u[1]*dt;q[2]+=u[2]*dt;}A*=decay;B*=decay;}response.set(n,{g:g.slice(),cols:cols.map(q=>q.slice())});}}for(const n of candidates){
+  const {g,cols}=response.get(n);
+  const rhs=[destX-g[0],.035-g[1],dir*depth-g[2]],det=dot(cols[0],cross(cols[1],cols[2]));if(Math.abs(det)<1e-8)continue;
+  const u=[dot(rhs,cross(cols[1],cols[2]))/det,dot(cols[0],cross(rhs,cols[2]))/det,dot(cols[0],cross(cols[1],rhs))/det];
+  if(u[2]*dir<.65||Math.abs(u[0])>Math.max(5,wantedSpeed*.8)||u[1]>4.8)continue;
+  const trial=advance([x,y,z],u.slice(),n,9.8,true);if(!trial||!Number.isFinite(trial.net)||trial.net<.245||trial.u[1]>=0)continue;
+  const apex=.035+Math.pow(trial.u[1]*.75,2)/19.6;
+  if(chance&&(apex<.43||apex>.66))continue;const cost=Math.abs(Math.abs(u[2])-wantedSpeed)*.65+Math.abs(trial.net-.31)*2+(chance?Math.abs(apex-.53)*12:Math.max(0,apex-.48)*5+Math.max(0,trial.peak-.65)*4);
+  if(!best||cost<best.cost)best={u,cost,net:trial.net,apex,landing:trial.q,verticalAcceleration:-sx*u[2]*.022-9.8};
+ }return best;
+}
+export function wideBrush(dx,dz){const strength=Math.max(0,Math.min(1,(Math.abs(dx)-.16)/1.3));const lateral=Math.abs(dx)/(Math.abs(dx)+Math.abs(dz)*1.15+.04);return strength*Math.max(0,Math.min(1,(lateral-.48)/.32))}
+export function playerShotDirection(dx,dy,forward){const topspin=dy>.12&&forward>.15&&Math.abs(dx)<=forward*1.25;const power=Math.max(.55,forward,Math.abs(dy)/.85,Math.abs(dx));return {topspin,destination:Math.abs(dx)<.06?0:Math.max(-.61,Math.min(.61,dx/power*.85))}}
+export function contact(T,a,b,old,now,rotation,side=0,serve=false,previousRotation=rotation){
+  const sign=side===0?-1:1,R=.18,H=.011,B=.035;if(Math.min(a.x,b.x)-Math.max(old.x,now.x)>R+B||Math.min(old.x,now.x)-Math.max(a.x,b.x)>R+B||Math.min(a.y,b.y)-Math.max(old.y,now.y)>R+B||Math.min(old.y,now.y)-Math.max(a.y,b.y)>R+B||Math.min(a.z,b.z)-Math.max(old.z,now.z)>R+B||Math.min(old.z,now.z)-Math.max(a.z,b.z)>R+B)return false;
+  const rel0=a.clone().sub(old),rel1=b.clone().sub(now);
+  const q=new T.Vector3(),rot=new T.Quaternion();
+  function distance(t){
+    rot.copy(previousRotation).slerp(rotation,t).invert();
+    q.copy(rel0).lerp(rel1,t).applyQuaternion(rot);
+    if(!serve&&q.z*sign<-.002)return Infinity;
+    const radial=Math.max(0,Math.hypot(q.x,q.y)-R);
+    const axial=Math.max(0,Math.abs(q.z)-H);
+    return radial*radial+axial*axial;
+  }
+  const angularTravel=previousRotation.angleTo(rotation)*R;
+  const n=Math.max(8,Math.min(96,Math.ceil((rel0.distanceTo(rel1)+angularTravel)/.006)));
+  let best=Infinity,at=0;
+  for(let i=0;i<=n;i++){
+    const t=i/n,d=distance(t);
+    if(d<best){best=d;at=t}
+  }
+  let lo=Math.max(0,at-1/n),hi=Math.min(1,at+1/n);
+  for(let i=0;i<12;i++){const l=(2*lo+hi)/3,h=(lo+2*hi)/3;if(distance(l)<distance(h))hi=h;else lo=l}
+  return Math.min(best,distance((lo+hi)/2))<=B*B;
+}
+
+export function serveShot(p,v,spin,side,desiredSpin=null){
+ const dir=side===0?-1:1;let sx=desiredSpin?desiredSpin.x:0,sy=desiredSpin?desiredSpin.y:0,best=null;
+ for(const scale of [1,.65,.3,0]){best=solveServe(p.x,p.y,p.z,sx*scale,sy*scale,side);if(best){spin.set(sx*scale,sy*scale,0);break}}
+ if(best)v.set(0,best.vy,dir*best.speed);else{v.set(0,-.3,dir*3.5);spin.set(0,0,0)}
+}
+export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false){
+ // Always in the human player's own coordinates, facing negative Z.
+ const dir=-1,smash=!serve&&(chanceBall||(p.y>=.40&&Math.max(0,-velocity.z)>3.5));
+ const dx=clamp(velocity.x,-4,4),dy=clamp(velocity.y,-4,4),forward=Math.max(0,-velocity.z),effort=clamp((forward+Math.abs(velocity.x)*.12)/4,0,1);
+ let speed=serve?4.0:2.25+Math.max(0,forward)*2.25+Math.abs(velocity.x)*.13;
+ const escape=!serve?wideBrush(velocity.x,velocity.z):0,direction=playerShotDirection(velocity.x,dy,forward);
+ if(escape>.08)direction.topspin=false;
+ let destination=direction.destination;
+ const brush=!serve&&!direction.topspin?clamp((Math.abs(velocity.x)-.12)/.95,0,1)*clamp(1-Math.abs(velocity.z)*.7/(Math.abs(velocity.x)+.25),0,1):0;
+ if(brush>0)speed=lerp(speed,2.8,brush);
+ if(escape>0){destination=lerp(destination,Math.sign(velocity.x)*.69,escape);speed=lerp(speed,3.1,escape)}
+ let distance=serve?.9:Math.abs(p.z)+lerp(lerp(.30,1.04,effort),.28,brush);
+ if(!serve&&effort<.08&&brush<.12)speed=clamp((Math.abs(p.z)+.30)/.64,1.5,4.2);
+ const dominantSide=!direction.topspin&&Math.abs(dx)>Math.abs(dy)*.85&&Math.abs(dx)>.08,top=dominantSide?dy*.18:dy,lateral=direction.topspin?0:dominantSide?dx:dx*.45;
+ spin.set(clamp(top*27,-45,45)*dir,clamp(lateral*38,-70,70),0);
+ if(!serve&&!smash&&escape<.25&&forward>2.5)spin.x=dir*Math.max(Math.abs(spin.x),35+forward*7);
+ if(escape>0){spin.x*=1-escape*.85;spin.y=lerp(spin.y,-Math.sign(velocity.x)*78,escape)}
+ if(serve){spin.multiplyScalar(.55);serveShot(p,v,spin,0,spin.clone())}
+ else{
+ let depth=clamp(distance-Math.abs(p.z),.28,1.12);
+ if(escape>0)depth=lerp(depth,.64,escape);
+ if(top<-.12&&escape<.25){speed*=1-.28*clamp(-top/2,0,1);depth=Math.max(.32,depth-.18*clamp(-top/2,0,1))}
+ if(top>.12&&escape<.25)speed+=.35*clamp(top/2,0,1);
+ if(speed>8&&forward>4&&escape<.25){depth=Math.max(depth,1.17);spin.x=dir*Math.max(Math.abs(spin.x),45+forward*8);}
+ let result=solveReturn(p.x,p.y,p.z,spin.x,spin.y,dir,destination,depth,speed);
+ if(!smash&&forward>3&&escape<.25&&(!result||Math.abs(result.u[2])<speed*.85)){const stronger=dir*Math.max(Math.abs(spin.x),speed*9);const q=solveReturn(p.x,p.y,p.z,stronger,spin.y,dir,destination,depth,speed);if(q&&(!result||Math.abs(q.u[2]-dir*speed)<Math.abs(result.u[2]-dir*speed))){spin.x=stronger;result=q}}
+ if(!result){for(const scale of [.7,.4,0]){result=solveReturn(p.x,p.y,p.z,spin.x*scale,spin.y*scale,dir,destination,Math.min(depth,.85),speed);if(result){spin.multiplyScalar(scale);break}}}
+ if(result)v.set(...result.u);else{const t=Math.max(.45,(Math.abs(p.z)+depth)/3);v.set((destination-p.x)/t,(.035-p.y+4.9*t*t)/t,dir*(Math.abs(p.z)+depth)/t)}
+ }
+ return {dx,dy,dominantSide,escape,smash};
+}
+export function advanceFlight(p,v,spin,dt){
+ // Same arithmetic, order and decay as the original normal game.
+ const x=spin.y*v.z-spin.z*v.y,y=spin.z*v.x-spin.x*v.z,z=spin.x*v.y-spin.y*v.x;
+ v.x+=x*.022*dt;v.y+=y*.022*dt;v.z+=z*.022*dt;v.y-=9.8*dt;p.addScaledVector(v,dt);spin.multiplyScalar(Math.exp(-dt*.12));
+}
+export function bounceVelocity(v,spin){
+ v.y=-v.y*TABLE_RESTITUTION;v.z+=Math.sign(v.z)*clamp(spin.x*Math.sign(v.z)*.022,-.65,.65);v.x+=spin.y*Math.sign(v.z)*.012;
+}
+export function tableContact(old,p,v){return old.y>=.035&&p.y<.035&&v.y<0&&Math.abs(p.x)<=.782&&Math.abs(p.z)<=1.39;}
+export function netImpact(old,p,v,spin){
+ if(old.z*p.z<=0&&old.z!==p.z){let t=old.z/(old.z-p.z),y=old.y+(p.y-old.y)*t,x=old.x+(p.x-old.x)*t;if(Math.abs(x)<.86&&y<.187&&y>-.04){
+ const dir=Math.sign(v.z),speed=Math.abs(v.z),clearance=y+Math.max(0,v.y)*.012+Math.min(.008,speed*.0015);
+ if(clearance>=.177&&y>=.172){p.set(x,Math.max(.188,y),dir*.043);v.z=dir*clamp(speed*.25,.28,1.45);v.y=clamp(v.y*.28,-.15,.48);v.x*=.45;spin.multiplyScalar(.45);return 'in';}
+ p.set(x,Math.max(.045,y),-dir*.045);v.set(v.x*.18,Math.max(0,v.y*.12),-dir*clamp(speed*.13,.18,.75));spin.multiplyScalar(.15);return 'fall';
+ }}return null;
+}
+export function netFall(p,v,dt,state){state.netRecovery+=dt;if(state.netRoll>0){p.y=.035;p.x+=v.x*dt;p.z+=v.z*dt;v.multiplyScalar(Math.exp(-dt*4.5));state.netRoll+=dt;if(state.netRoll>.65||Math.abs(p.x)>.76||Math.abs(p.z)>1.37)return true;}else{v.y-=9.8*dt;p.addScaledVector(v,dt);if(p.y<=.035){p.y=.035;v.y=0;v.x*=.55;v.z*=.55;state.netRoll=dt}}return state.netRecovery>1.5;}
+export function outOfBounds(p){return p.y<-.75||Math.abs(p.z)>3.8||Math.abs(p.x)>3;}
+export function substepCount(v){return Math.max(1,Math.min(128,Math.ceil(v.length()/(240*.025))));}
+export function timeScale(phase,incoming,vz){return phase==='flight'&&incoming&&Math.abs(vz)>6.5?.55:.72;}
+export function pushOffPaddle(T,p,bat){const normal=new T.Vector3(0,0,-1).applyQuaternion(bat.quaternion);const gap=p.clone().sub(bat.position).dot(normal);if(gap<.047)p.addScaledVector(normal,.047-gap);}
+export function keepPaddleAboveTable(g,bounds){if(Math.abs(g.position.x)>1.12||Math.abs(g.position.z)>1.72||g.position.y>.34)return;g.updateMatrixWorld(true);bounds.setFromObject(g);if(bounds.min.x<.7625&&bounds.max.x>-.7625&&bounds.min.z<1.37&&bounds.max.z> -1.37&&bounds.min.y<.012){g.position.y+=.012-bounds.min.y;g.updateMatrixWorld(true)}}
+export function humanPaddleStep(T,bat,target,p,v,phase,incoming,bounces,serving,swing,recent,dt,bounds){
+ if(phase==='flight'){target.z=clamp(target.z,PLAYER_NEAR_NET,2.45);target.y=bladeHeight(target.z);if(incoming&&v.z>0&&bounces>=(serving?2:1)&&p.y>.35&&p.z>0){const t=clamp((target.z-.04-p.z)/Math.max(.1,v.z),0,.18);const h=p.y+v.y*t-4.9*t*t;if(Math.abs(p.x+v.x*t-target.x)<.42)target.y=clamp(h,target.y,.70)}}
+ bat.position.lerp(target,1-Math.exp(-dt*130));bat.rotation.y+=(clamp(recent?swing.x*.10:0,-.42,.42)-bat.rotation.y)*Math.min(1,dt*22);bat.rotation.x+=(clamp(recent?swing.y*.07:0,-.28,.28)-bat.rotation.x)*Math.min(1,dt*22);
+ let low=0;if(phase==='flight'&&incoming&&v.z>0&&bounces>=(serving?2:1)&&p.z>0){const t=clamp((target.z-.04-p.z)/Math.max(.1,v.z),0,.16);const y=p.y+v.y*t-4.9*t*t,dx=Math.abs(p.x+v.x*t-target.x);low=clamp((.26-y)/.16,0,1)*clamp(1-Math.max(0,dx-.18)/.32,0,1)*clamp(1-Math.max(0,Math.abs(p.z-target.z)-.22)/.55,0,1);}
+ const crouch=phase==='flight'?Math.max(frontStance(bat.position.z),low):0;bat.rotation.z+=(1.56*crouch-bat.rotation.z)*Math.min(1,dt*85);
+ if(low>0){bat.position.y=lerp(bat.position.y,.194,Math.min(1,low*1.6));bat.rotation.x*=1-low*.85;bat.rotation.y*=1-low*.65}keepPaddleAboveTable(bat,bounds);
+ if(phase==='flight'&&bat.position.z<.45){bounds.setFromObject(bat);if(bounds.min.z<.025){bat.position.z+=.025-bounds.min.z;bat.updateMatrixWorld(true)}}
+}
