@@ -328,7 +328,7 @@ function showAdminDetail(m){
  }
  $('detail').replaceChildren(header,body,composer);
 }
-function setupAnnouncementAdmin({ api, getSession, getGrant }) {
+function setupAnnouncementAdmin({ getSession, invoke }) {
   const el = id => document.getElementById("notice-" + id);
   const dialog = el("dialog");
   const form = el("form");
@@ -353,18 +353,10 @@ function setupAnnouncementAdmin({ api, getSession, getGrant }) {
   async function call(payload) {
     const session = getSession();
     if (!session) throw Error("管理者として再ログインしてください");
-    const grant = await getGrant(session);
+    const result = payload ?
+      await invoke("announcementChange", session, payload) :
+      await invoke("announcementList", session);
     if (getSession() !== session) throw Error("管理者として再ログインしてください");
-    const response = await fetch(api + "/admin/announcements", {
-      method: payload ? "POST" : "GET",
-      headers: { Authorization: "AnnouncementGrant " + grant, ...(payload && { "Content-Type": "application/json" }) },
-      ...(payload && { body: JSON.stringify(payload) }),
-      cache: "no-store",
-      credentials: "omit",
-      signal: AbortSignal.timeout(30_000),
-    });
-    const result = await response.json();
-    if (!response.ok) throw Error(result.error || "お知らせを処理できません");
     return result;
   }
 
@@ -501,11 +493,10 @@ function setupAnnouncementAdmin({ api, getSession, getGrant }) {
 }
 
 const announcementTools = setupAnnouncementAdmin({
- api: "https://link-library-admin.onrender.com",
  getSession: () => adminToken,
- async getGrant(session) {
+ async invoke(name, session, ...args) {
    try {
-     return await rpc("issueAnnouncementGrant", session);
+     return await rpc(name, session, ...args);
    } catch (error) {
      if (adminToken === session && /管理者として再ログイン/.test(error.message)) adminError(error);
      throw error;

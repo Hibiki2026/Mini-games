@@ -12,6 +12,10 @@ function doPost(e) {
     const body = e && e.postData && e.postData.contents;
     if (typeof body === 'string' && body.length <= 512) request = JSON.parse(body);
   } catch (_) {}
+  if (request && request.action === 'public-announcements') {
+    return ContentService.createTextOutput(JSON.stringify(announcementFeed_(request.site)))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
   let ok = false;
   if (request && request.action === 'redeem-announcement-grant' &&
       typeof request.grant === 'string' && /^[a-f0-9]{64}$/.test(request.grant)) {
