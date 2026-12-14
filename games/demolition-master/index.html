@@ -1488,8 +1488,10 @@ function autoClearTinyGroundParts(){
   if(p.broken||pending.has(p)||p.falling&&!p.body?.resting)continue;
   const tiny=p.chipGrid?p.chipGrid.remaining===1:Math.max(p.w,p.h,p.d)<=.23;
   if(!tiny)continue;
-  const box=worldBox(p),size=box.getSize(new THREE.Vector3());
-  if(Math.max(size.x,size.y,size.z)>.42||Math.abs(box.min.y-fallingTerrainSupport(box))>.08)continue;
+  const box=worldBox(p),size=box.getSize(new THREE.Vector3()),maxSize=Math.max(size.x,size.y,size.z);
+  const ground=fallingTerrainSupport(box);
+  // A final isolated chip can be partly embedded in the terrain.
+  if(maxSize>.42||box.min.y>ground+.14||box.max.y<ground-.5)continue;
   if(!p.falling&&(p.physicalNeighbors||[]).some(q=>!q.broken&&!q.falling&&(q.physicalLinks||[]).includes(p)))continue;
   if(p.body?.parts.some(q=>q!==p&&!q.broken))continue;
   if(motionBodies.some(b=>b.resting&&b.contacts.some(c=>c.q===p&&!c.p.broken)))continue;
@@ -3304,7 +3306,30 @@ function updateMachine(dt){
  }else{
   const pos=anchor;
   const milling=millingMachine(m.mode)&&!worker.active&&!brake&&!m.airborne&&Math.hypot(drive.x,drive.y)>.04;
-  if(milling){for(const p of elements){if(p.broken||p.h>.48)continue;const box=worldBox(p);if(box.max.y>m.root.position.y+.55||box.min.y<m.root.position.y-.4||simulationTime-(m.cooldowns.get(p)??-100)<.12)continue;const point=new THREE.Vector3(pos.x,box.max.y,pos.z);if(box.distanceToPoint(point)>(m.mode===50?1.65:.95))continue;const hit=point.clone().clamp(box.min,box.max);if(chipAt(p,hit,new THREE.Vector3(0,1,0).applyQuaternion(p.mesh.quaternion.clone().invert()),m.mode===50?1.75:1.05,m.mode===50?.90:.65,2.2))m.cooldowns.set(p,simulationTime);}}
+  if(milling){
+   const width=m.mode===50?1.75:1.05,reach=m.mode===50?.90:.65;
+   const prev=m.lastHead||pos;
+   const dx=pos.x-prev.x,dz=pos.z-prev.z,len2=dx*dx+dz*dz;
+   for(const p of elements){
+    if(p.broken||simulationTime-(m.cooldowns.get(p)??-100)<.12)continue;
+    const broad=(p.boundRadius??Math.hypot(p.w,p.h,p.d)*.5)+width+Math.sqrt(len2);
+    if(Math.abs(p.mesh.position.x-pos.x)>broad||Math.abs(p.mesh.position.z-pos.z)>broad)continue;
+    const box=worldBox(p),size=box.getSize(new THREE.Vector3()),tiny=Math.max(size.x,size.y,size.z)<=.42;
+    // The remaining chip's actual bounds, not the original wall height, determine reach.
+    if(size.y>.55||box.max.y>m.root.position.y+.60||box.max.y<m.root.position.y-reach)continue;
+    const cx=(box.min.x+box.max.x)*.5,cz=(box.min.z+box.max.z)*.5;
+    const t=len2>1e-8?THREE.MathUtils.clamp(((cx-prev.x)*dx+(cz-prev.z)*dz)/len2,0,1):1;
+    const point=new THREE.Vector3(prev.x+dx*t,box.max.y,prev.z+dz*t);
+    if(box.distanceToPoint(point)>width+(tiny?.18:0))continue;
+    // All small residual material is machinable by a ground cutter, but intact
+    // special steel/reinforced structures still require their designated tools.
+    if(tiny&&(!canBreakSpecial(p,m.mode))&&box.max.y<=m.root.position.y+.30){
+     fracture(p,.25,4);m.cooldowns.set(p,simulationTime);continue;
+    }
+    const hit=point.clone().clamp(box.min,box.max);
+    if(chipAt(p,hit,new THREE.Vector3(0,1,0).applyQuaternion(p.mesh.quaternion.clone().invert()),width,reach,2.2))m.cooldowns.set(p,simulationTime);
+   }
+  }
   const vel=m.lastHead?pos.clone().sub(m.lastHead).divideScalar(dt):new THREE.Vector3();
   const active=!brake&&(milling||Math.hypot(tip.x,tip.y)>.08||power>.08||vel.length()>.55);
   if(!m.airborne&&(active||vel.lengthSq()>.002))toolContacts(m,pos,vel,active);
