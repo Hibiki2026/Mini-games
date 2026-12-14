@@ -235,7 +235,7 @@ window.miniArcadeEntrance={preloadEntrance,playEntrance};
 'use strict';
 const live=window.miniArcadeEntrance;
 if(!live)return;
-const originals=new Set(['pacman','floppy2048','floppy-bird','tetris','block-blast','2048']);
+const originals=new Set(['eight-ball','pacman','floppy2048','floppy-bird','tetris','block-blast','2048']);
 // Six short, self-contained opening scenes. The lobby owns timing and accessibility.
 const TAU = Math.PI * 2;
 const clamp = t => Math.max(0, Math.min(1,t));
@@ -435,7 +435,24 @@ function sceneFloppy2048(g,t) {
   glitter(g,x,y,prog(t,.48,.87),'#f0b7ff',12);
 }
 
+function sceneEightBall(g,t){
+  const strike=.38, travel=prog(t,.20,strike), scatter=out(prog(t,strike,.83));
+  const wood=g.createLinearGradient(0,-126,0,126);wood.addColorStop(0,'#d6a36b');wood.addColorStop(.48,'#684127');wood.addColorStop(1,'#a56d3c');
+  box(g,-246,-119,492,248,22,'#0008');box(g,-246,-126,492,248,22,wood);
+  box(g,-231,-111,462,218,12,'#103b31');const felt=g.createRadialGradient(0,-20,10,0,0,255);felt.addColorStop(0,'#25866c');felt.addColorStop(1,'#105040');box(g,-220,-100,440,196,8,felt);
+  for(const x of [-220,0,220])for(const y of [-100,96]){dot(g,x,y,14,'#071411');dot(g,x,y,10,'#030809')}
+  for(let i=-3;i<=3;i++)for(const y of [-114,110])polygon(g,[[i*60-3,y],[i*60,y-3],[i*60+3,y],[i*60,y+3]],'#f5d9a0');
+  function ball(x,y,n,c,angle=0,scale=1){g.save();g.translate(x,y);g.scale(scale,scale);dot(g,2,3,12,'#0005');let shade=g.createRadialGradient(-4,-5,1,0,0,12);shade.addColorStop(0,'#fff');shade.addColorStop(.25,c);shade.addColorStop(1,'#142221');dot(g,0,0,12,shade);g.rotate(angle);if(n){dot(g,0,0,6.4,'#fff4df');label(g,n,0,0,9,'#16191b')}else dot(g,3,1,1.8,'#b84b43');g.restore()}
+  const cx=mix(-139,31,travel), pull=22*Math.sin(prog(t,0,.20)*Math.PI), cueX=t<.20?-139-pull:mix(-139,31,travel);
+  if(t<strike){path(g,[[cueX-137,0],[cueX-14,0]],'#ddbb7e',7);path(g,[[cueX-137,-2],[cueX-14,-2]],'#fff0b9',2)}
+  const rack=[1,10,2,11,8,3,4,12,5,13,14,6,9,15,7],cols=['#f1d457','#2477c8','#db493b','#784db3','#e78b36','#369b65','#933f36','#151a20'];
+  let k=0;for(let row=0;row<5;row++)for(let j=0;j<=row;j++){const n=rack[k++],x=55+row*21,y=(j-row/2)*24,dx=n===8?165:35+((n*29)%93),dy=n===8?-100:(y===0?(n%2?1:-1)*25:y*.9);let px=x+dx*scatter,py=y+dy*scatter;if(n===8){px=mix(x,220,scatter);py=mix(y,-100,scatter)}else{px=clamp((px+208)/416)*416-208;py=clamp((py+87)/174)*174-87}const drop=n===8?1-prog(t,.77,.88):1;if(drop>0)ball(px,py,n,cols[(n>8?n-9:n-1)],scatter*dx/12,drop)}
+  ball(t<strike?cx:31-18*scatter,scatter*25,0,'#f5f0da',travel*14);
+  glitter(g,43,0,prog(t,strike,.64),'#ffdf9a',12);
+  if(t>.78){g.save();g.globalAlpha=Math.sin(prog(t,.78,1)*Math.PI);dot(g,220,-100,22,'#f5d17944');label(g,'8 BALL IN!',0,-150,22,'#ffe3a0');g.restore()}
+}
 const scenes={
+  'eight-ball':[sceneEightBall,'#081714','#34584a',.38,'#f6d390'],
   '2048':[scene2048,'#211725','#8e565b',.40,'#ffd57d'],
   'block-blast':[sceneBlast,'#090c26','#263560',.53,'#ffcc8c'],
   tetris:[sceneTetris,'#150a25','#4e245f',.60,'#ccacff'],
