@@ -1,5 +1,5 @@
 // Shared by the normal browser game and the authoritative online server.
-export const PHYSICS_VERSION=3;
+export const PHYSICS_VERSION=4;
 export const TABLE_RESTITUTION=.75, PLAYER_NEAR_NET=.13;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>(1-t)*a+t;
 export function frontStance(z){return clamp((1.20-z)/.90,0,1)}
@@ -134,4 +134,33 @@ export function humanPaddleStep(T,bat,target,p,v,phase,incoming,bounces,serving,
  const crouch=phase==='flight'?Math.max(frontStance(bat.position.z),low):0;bat.rotation.z+=(1.56*crouch-bat.rotation.z)*Math.min(1,dt*85);
  if(low>0){bat.position.y=lerp(bat.position.y,.194,Math.min(1,low*1.6));bat.rotation.x*=1-low*.85;bat.rotation.y*=1-low*.65}keepPaddleAboveTable(bat,bounds);
  if(phase==='flight'&&bat.position.z<.45){bounds.setFromObject(bat);if(bounds.min.z<.025){bat.position.z+=.025-bounds.min.z;bat.updateMatrixWorld(true)}}
+}
+
+// Trace an entire unobstructed flight from the same exact hit state used by the browser.
+// Samples are pre-contact (before the net/table tests), just like step() in the game.
+// The referee uses this path to validate the receiving player's real local hit.
+export function traceFlight(T,origin){
+ const p=new T.Vector3(...origin.p),v=new T.Vector3(...origin.v),spin=new T.Vector3(...origin.spin),old=new T.Vector3();
+ let bounces=0,netTouched=false,phase='flight',time=0;
+ const net={netRecovery:0,netRoll:0},samples=[];let terminal=null;
+ for(let frame=0;frame<240*8&&!terminal;frame++){
+  const n=substepCount(v),dt=1/(240*n);
+  for(let k=0;k<n&&!terminal;k++){
+   time+=dt;
+   if(phase==='netfall'){if(netFall(p,v,dt,net))terminal={time,winner:1-origin.last,reason:'ネット',letPoint:false};continue}
+   old.copy(p);advanceFlight(p,v,spin,dt);
+   samples.push({time,p:p.toArray(),old:old.toArray(),v:v.toArray(),spin:spin.toArray(),bounces});
+   const impact=netImpact(old,p,v,spin);
+   if(impact){netTouched=true;if(impact==='fall'){phase='netfall';net.netRecovery=net.netRoll=0;continue}}
+   if(tableContact(old,p,v)){
+    const side=p.z>0?0:1,expected=origin.serve&&bounces===0?origin.last:1-origin.last;
+    if(bounces>=(origin.serve?2:1)){terminal={time,winner:origin.last,reason:'2バウンド',letPoint:false};break}
+    if(side!==expected){terminal={time,winner:1-origin.last,reason:netTouched?'ネット':'アウト',letPoint:false};break}
+    bounces++;p.y=.035;bounceVelocity(v,spin);
+    if(origin.serve&&bounces===2&&netTouched){terminal={time,winner:0,reason:'レット・やり直し',letPoint:true};break}
+   }
+   if(outOfBounds(p)){const legal=bounces>=(origin.serve?2:1);terminal={time,winner:legal?origin.last:1-origin.last,reason:legal?'返球ミス':'アウト',letPoint:false};}
+  }
+ }
+ return {samples,terminal:terminal||{time,winner:1-origin.last,reason:'アウト',letPoint:false}};
 }
