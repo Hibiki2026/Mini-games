@@ -204,10 +204,15 @@ async function run(browser, origin, fixture, dataFile) {
     assert.equal((await fetch(backend + "/announcements?site=unity", { headers: { Origin: SITES.mini } })).status, 403);
 
     const page = pages.library;
-    await page.locator("#adminEntry").click();
+    assert.equal(await page.locator("#adminEntry").count(), 0);
+    assert.equal(await page.locator("#adminLogin").isVisible(), false);
+    assert.equal(await page.locator("#notice-open").isVisible(), false);
+    await page.goto(origin + "/library/?mode=admin&view=announcements", { waitUntil: "domcontentloaded" });
+    await page.locator("#adminLogin").waitFor({ state: "visible" });
+    assert.equal(await page.locator("#notice-dialog").isVisible(), false);
     await page.locator("#adminPassword").fill(password);
     await page.locator("#adminSubmit").click();
-    await page.locator("#notice-open").click();
+    await page.locator("#notice-dialog").waitFor({ state: "visible" });
     const box = value => page.locator('#notice-form input[value="' + value + '"]');
     const choose = async (...values) => { for (const value of values) await box(value).check(); };
     const count = () => page.locator('#notice-form input:checked').count();
