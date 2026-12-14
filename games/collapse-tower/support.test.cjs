@@ -1,6 +1,6 @@
 'use strict';
 // MATTER_PATH can point to the project's existing pinned Matter 0.20.0 CDN artifact.
-const assert=require('node:assert/strict'),Matter=require(process.env.MATTER_PATH||'../../work/matter.cjs');
+const assert=require('node:assert/strict'),Matter=require(process.env.MATTER_PATH||'./vendor/matter.min.js');
 globalThis.Matter=Matter;
 const {supportedBodies}=require('./support.js');
 const {Engine,Bodies,Body,Composite}=Matter;
