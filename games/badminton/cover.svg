@@ -1,7 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
-<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#071f32"/><stop offset="1" stop-color="#21766d"/></linearGradient><pattern id="mesh" width="13" height="13" patternUnits="userSpaceOnUse" patternTransform="rotate(-25)"><path d="M0 0H13V13" fill="none" stroke="#abecd9" stroke-width="2"/></pattern></defs>
-<rect width="800" height="450" fill="url(#bg)"/><path d="M-100 450 245 164 640 164 900 450Z" fill="#178975"/><g fill="none" stroke="#e3edca" stroke-width="3"><path d="M-45 450 259 176H632L865 450M115 310H755M443 176l-3 134"/></g>
-<g transform="rotate(34 620 195)"><path d="M620 250v216" stroke="#192e38" stroke-width="17"/><path d="M620 290v100" stroke="#dfedce" stroke-width="8"/><ellipse cx="620" cy="178" rx="79" ry="112" fill="#0e454e"/><ellipse cx="620" cy="178" rx="76" ry="109" fill="url(#mesh)" stroke="#c9ff66" stroke-width="10"/></g>
-<path d="m694 4-145 151 84-47-147 96" fill="none" stroke="#ffe985" stroke-width="6" opacity=".65"/>
-<g transform="translate(496 180) rotate(52)"><path d="m-13 4-29-89 17 10 10-18 15 14 14-16 10 18 17-10L13 4Z" fill="#f9fff0"/><path d="m-25-75 18 74m31-76L7-1M0-80v79" fill="none" stroke="#b7dacf" stroke-width="3"/><path d="M-15-1h30v12a15 15 0 0 1-30 0Z" fill="#f9d9a6"/></g>
-<path d="M0 265h470l-62 185H0Z" fill="#0c2836" opacity=".94"/><g font-family="sans-serif" font-weight="900"><text x="29" y="303" fill="#cafa72" font-size="19" letter-spacing="5">SINGLES  /  BADMINTON</text><text x="26" y="363" fill="white" font-size="54">逆を突け！</text><text x="26" y="422" fill="white" font-size="51">バドミントン</text></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
+<defs>
+<linearGradient id="ice" x2=".3" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#96e7ff"/></linearGradient>
+<linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fffbc7"/><stop offset=".52" stop-color="#ffdf67"/><stop offset="1" stop-color="#ff9e35"/></linearGradient>
+<linearGradient id="tail"><stop stop-color="#95faff"/><stop offset="1" stop-color="#216fff" stop-opacity="0"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#139aff" stop-opacity=".85"/><stop offset="1" stop-color="#1242cd" stop-opacity="0"/></radialGradient>
+<radialGradient id="cork" cx=".28" cy=".28" r=".75"><stop stop-color="white"/><stop offset=".65" stop-color="#fff4df"/><stop offset="1" stop-color="#ce8756"/></radialGradient>
+<g id="feather"><path d="M4 0 90-14Q140-28 159-5L167 0Q144 26 94 15Z" fill="url(#ice)" stroke="#6597bb" stroke-width="2"/><path d="M0 0H160" stroke="#85a9ce" stroke-width="3"/></g>
+</defs>
+<ellipse cx="463" cy="185" rx="348" ry="210" fill="url(#glow)"/>
+<g transform="translate(445 180) rotate(-22)">
+<path d="M-35 0 388-130 178-29 432-32 49 35 327 57 48 62Z" fill="url(#tail)"/>
+<path d="M-159 33 212-84M-70 52 311-51M-292 4 38-37" stroke="url(#tail)" stroke-width="4"/>
+<g transform="translate(28 0)"><use href="#feather" transform="rotate(-27)"/><use href="#feather" transform="rotate(-16)"/><use href="#feather" transform="rotate(27)"/><use href="#feather" transform="rotate(16)"/><use href="#feather" transform="rotate(-6)"/><use href="#feather" transform="rotate(6)"/></g>
+<path d="M66-31Q46 0 66 31M96-44Q74 0 96 44" stroke="white" stroke-width="6" fill="none"/>
+<path d="M34-31H-2A31 31 0 0 0-2 31H34Z" fill="url(#cork)"/><path d="M33-31Q15 0 33 31" fill="none" stroke="#09254b" stroke-width="15"/>
+</g>
+<g transform="translate(56 0) skewX(-11)" font-family="Noto Sans CJK JP,Hiragino Sans,sans-serif" font-weight="1000" stroke-linejoin="round" paint-order="stroke">
+<text x="40" y="185" font-size="72" fill="url(#gold)" stroke="#081634" stroke-width="14">逆を突け！</text>
+<path d="M30 221H780L738 364H0Z" fill="#0a1941" opacity=".92"/>
+<text x="33" y="334" font-size="119" stroke="#102860" stroke-width="16" fill="url(#ice)">バドミントン</text>
+<path d="M29 363H762L426 371Z" fill="#ffbe50"/>
+<text x="42" y="409" font-size="24" fill="#95eaff" letter-spacing="8">SINGLES  /  BADMINTON</text>
+</g></svg>
