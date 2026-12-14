@@ -1,0 +1,33 @@
+// Grants stay in the Apps Script cache and do not contain the administrator password.
+function issueAnnouncementGrant(token) {
+  admin_(token);
+  const grant = random_();
+  CacheService.getScriptCache().put('ann:' + hash_(grant), hash_(token), 60);
+  return grant;
+}
+
+function doPost(e) {
+  let request;
+  try {
+    const body = e && e.postData && e.postData.contents;
+    if (typeof body === 'string' && body.length <= 512) request = JSON.parse(body);
+  } catch (_) {}
+  let ok = false;
+  if (request && request.action === 'redeem-announcement-grant' &&
+      typeof request.grant === 'string' && /^[a-f0-9]{64}$/.test(request.grant)) {
+    try {
+      ok = lock_(() => {
+        const cache = CacheService.getScriptCache();
+        const key = 'ann:' + hash_(request.grant);
+        const owner = cache.get(key);
+        if (!owner) return false;
+        cache.remove(key);
+        const epoch = P_.getProperty('ADMIN_EPOCH');
+        return Boolean(epoch && P_.getProperty('ADMIN_PASSWORD') === null &&
+          secureEq_(cache.get('a:' + owner), epoch));
+      });
+    } catch (_) {}
+  }
+  return ContentService.createTextOutput(JSON.stringify({ ok }))
+    .setMimeType(ContentService.MimeType.JSON);
+}

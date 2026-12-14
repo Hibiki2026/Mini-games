@@ -126,7 +126,7 @@ body.admin-mode::before{content:"";position:fixed;inset:0;pointer-events:none;z-
 .inbox-detail[data-edition="night"] .detail-replies .reply{background:#354766;border-color:#4b6182;color:#f0f3ff}
 .inbox-detail[data-edition="night"] .detail-replies .reply small{color:#c6d3e8}
 .reply-receipt{display:inline-block;margin-inline-start:10px;font-weight:650}.reply-receipt[data-read="true"]{color:#167044}.inbox-detail[data-edition="night"] .reply-receipt[data-read="true"]{color:#abebc8}.reply-open{margin-top:8px}.reply-read-note{display:block;margin-top:4px}
-#notice-dialog,#notice-confirm,#notice-login{width:min(94vw,740px)}
+#notice-dialog,#notice-confirm{width:min(94vw,740px)}
 #notice-dialog textarea{min-height:7em}
 #notice-dialog fieldset{border:1px solid #ced8e5;border-radius:10px;margin:14px 0;padding:12px}
 #notice-dialog .notice-target{display:inline-flex;align-items:center;gap:7px;margin:6px 12px 6px 0}
@@ -155,18 +155,6 @@ body.admin-mode::before{content:"";position:fixed;inset:0;pointer-events:none;z-
   </nav>
   <footer><button type="button" id="menuLogout">ログアウト</button></footer>
 </section>
-<dialog id="notice-login" aria-labelledby="notice-login-heading">
-  <form id="notice-login-form">
-    <h2 id="notice-login-heading">お知らせ配信のログイン</h2>
-    <label for="notice-password">エロハブで使っていた管理者パスワード</label>
-    <input id="notice-password" type="password" autocomplete="current-password" required maxlength="1024">
-    <p id="notice-login-error" role="alert" class="error"></p>
-    <div class="actions">
-      <button type="button" id="notice-login-cancel">戻る</button>
-      <button type="submit" id="notice-login-submit" class="primary">ログイン</button>
-    </div>
-  </form>
-</dialog>
 <dialog id="notice-dialog" aria-labelledby="notice-heading">
   <div class="dialog-head"><h2 id="notice-heading">お知らせ配信</h2><button type="button" id="notice-close" aria-label="閉じる">×</button></div>
   <form id="notice-form">
@@ -340,7 +328,7 @@ function showAdminDetail(m){
  }
  $('detail').replaceChildren(header,body,composer);
 }
-function setupAnnouncementAdmin({ api, getToken, onUnauthorized }) {
+function setupAnnouncementAdmin({ api, getSession, getGrant }) {
   const el = id => document.getElementById("notice-" + id);
   const dialog = el("dialog");
   const form = el("form");
@@ -363,18 +351,19 @@ function setupAnnouncementAdmin({ api, getToken, onUnauthorized }) {
   }
 
   async function call(payload) {
-    const token = getToken();
-    if (!token) throw Error("管理者として再ログインしてください");
+    const session = getSession();
+    if (!session) throw Error("管理者として再ログインしてください");
+    const grant = await getGrant(session);
+    if (getSession() !== session) throw Error("管理者として再ログインしてください");
     const response = await fetch(api + "/admin/announcements", {
       method: payload ? "POST" : "GET",
-      headers: { Authorization: "Bearer " + token, ...(payload && { "Content-Type": "application/json" }) },
+      headers: { Authorization: "AnnouncementGrant " + grant, ...(payload && { "Content-Type": "application/json" }) },
       ...(payload && { body: JSON.stringify(payload) }),
       cache: "no-store",
       credentials: "omit",
       signal: AbortSignal.timeout(30_000),
     });
     const result = await response.json();
-    if (response.status === 401) onUnauthorized();
     if (!response.ok) throw Error(result.error || "お知らせを処理できません");
     return result;
   }
@@ -410,7 +399,7 @@ function setupAnnouncementAdmin({ api, getToken, onUnauthorized }) {
   async function history() {
     const sequence = ++historyRequest;
     const { items } = await call();
-    if (sequence !== historyRequest || !getToken()) return;
+    if (sequence !== historyRequest || !getSession()) return;
     el("history").replaceChildren();
     if (!items.length) el("history").textContent = "配信履歴はありません。";
     for (const item of items) {
@@ -467,7 +456,7 @@ function setupAnnouncementAdmin({ api, getToken, onUnauthorized }) {
   el("close").onclick = () => dialog.close();
   el("refresh-history").onclick = () => history().catch(error => message(error.message));
   function open() {
-    if (!getToken()) return;
+    if (!getSession()) return;
     message("");
     if (!dialog.open) dialog.showModal();
     history().catch(error => message(error.message));
@@ -479,10 +468,10 @@ function setupAnnouncementAdmin({ api, getToken, onUnauthorized }) {
     el("publish").disabled = el("back").disabled = true;
     el("confirm-error").textContent = "";
     const { payload } = request;
-    const token = getToken();
+    const token = getSession();
     try {
       await call(payload);
-      if (getToken() !== token) return;
+      if (getSession() !== token) return;
       el("confirm").close();
       message(payload.action === "withdraw" ? "取り下げました。" : "公開しました。");
       if (payload.action === "withdraw") {
@@ -511,59 +500,20 @@ function setupAnnouncementAdmin({ api, getToken, onUnauthorized }) {
   } };
 }
 
-const announcementApi = "https://link-library-admin.onrender.com";
-let announcementToken = "";
-let announcementExpires = 0;
-const getAnnouncementToken = () => adminToken && Date.now() < announcementExpires ? announcementToken : "";
 const announcementTools = setupAnnouncementAdmin({
- api: announcementApi,
- getToken: getAnnouncementToken,
- onUnauthorized: () => { announcementToken = ""; announcementExpires = 0; },
-});
-$("notice-open").onclick = () => {
- if (!adminToken) return;
- if (getAnnouncementToken()) return announcementTools.open();
- $("notice-login-form").reset();
- $("notice-login-error").textContent = "";
- $("notice-login").showModal();
-};
-$("notice-login-cancel").onclick = () => $("notice-login").close();
-$("notice-login-form").onsubmit = async event => {
- event.preventDefault();
- if (!adminToken || $("notice-login-submit").disabled) return;
- const epoch = adminEpoch;
- $("notice-login-submit").disabled = true;
- $("notice-login-error").textContent = "";
- try {
-   const response = await fetch(announcementApi + "/admin/announcements/login", {
-     method: "POST",
-     headers: { "Content-Type": "application/json" },
-     body: JSON.stringify({ password: $("notice-password").value }),
-     credentials: "omit",
-     cache: "no-store",
-     signal: AbortSignal.timeout(45_000),
-   });
-   const result = await response.json();
-   if (!response.ok || typeof result.token !== "string" || !Number.isFinite(result.expiresAt)) {
-     throw Error(result.error || "ログインできませんでした。");
+ api: "https://link-library-admin.onrender.com",
+ getSession: () => adminToken,
+ async getGrant(session) {
+   try {
+     return await rpc("issueAnnouncementGrant", session);
+   } catch (error) {
+     if (adminToken === session && /管理者として再ログイン/.test(error.message)) adminError(error);
+     throw error;
    }
-   if (epoch !== adminEpoch || !$("notice-login").open) return;
-   announcementToken = result.token;
-   announcementExpires = result.expiresAt;
-   $("notice-login-form").reset();
-   $("notice-login").close();
-   announcementTools.open();
- } catch (error) {
-   if (epoch === adminEpoch && $("notice-login").open) $("notice-login-error").textContent = error.message;
- } finally {
-   $("notice-login-submit").disabled = false;
- }
-};
+ },
+});
+$("notice-open").onclick = announcementTools.open;
 function clearAnnouncementSession() {
- announcementToken = "";
- announcementExpires = 0;
- $("notice-login").close();
- $("notice-login-form").reset();
  announcementTools.clear();
 }
 if(ADMIN){document.body.classList.add('admin-mode');$('heading').textContent='管理者メッセージ';$('intro').textContent='あなた専用の管理画面';$('admin').hidden=false;}else if(PARENT&&NONCE&&window.top!==window){window.addEventListener('message',e=>{const d=e.data;if(e.origin===PARENT&&e.source===window.top&&d&&d.app==='linkbase-message-v1'&&d.nonce===NONCE&&d.type==='token')start(d.token)});window.top.postMessage({app:'linkbase-message-v1',nonce:NONCE,type:'ready'},PARENT);setTimeout(()=>start(''),2500)}else start('');
