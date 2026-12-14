@@ -346,7 +346,7 @@ function working(dt){
 function changed(result){
   if(beacon?.id!==undefined&&game.done.has(beacon.id)){beacon=null;scene.setBeacon(null);}
   save();refreshHUD();
-  if(result.areaComplete&&!justCompleted){const completedKey=game.plan.key;justCompleted=true;sound.stop();sound.cue('win');save(true);setTimeout(()=>{if(game.plan.key===completedKey&&game.done.size===game.plan.tasks.length)showCompletion(result);},450);}
+  if(result.areaComplete&&!justCompleted){window.MiniQuality?.event('success',1,{tier:3});const completedKey=game.plan.key;justCompleted=true;sound.stop();sound.cue('win');save(true);setTimeout(()=>{if(game.plan.key===completedKey&&game.done.size===game.plan.tasks.length)showCompletion(result);},450);}
 }
 function updateAim(){
   scene.markTask(target?.task?.id??null);

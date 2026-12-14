@@ -13,6 +13,7 @@ else
   git -C "$stage/git" archive FETCH_HEAD gashan-scrap-works | tar -x -C "$stage"
 fi
 dist=factory-hub-dist
+rm -rf "$dist"
 mkdir -p "$dist/games"
 cp factory-collection/{cross-promo.js,cross-promo.css,mini-footage.mp4,mini-footage.jpg,mini-promo-art.webp,badminton-promo.webp} "$dist/"
 cp factory-collection/{index.html,hub.css,gashan-press.webp,scrap-works-cover.webp,pitagora-factory-cover.webp,transitions.css,transitions.js,new-game-launch.js,launch-scene.js,press.css,press.js,cloth.css,cloth.js,deep-1000-cover.webp,demolition-master-cover.webp,workshop-new-scenes.js,miniature-city-cover.webp,domino-workshop-cover.webp} "$dist/"
@@ -20,10 +21,13 @@ cp assets/thumbnails/scrap-works.svg tutorial-mode.js workshop-tutorial.js "$dis
 cp games/deep-clean/thumbnail.jpg "$dist/deep-clean.jpg"
 cp -R "$stage/gashan-scrap-works" "$dist/games/gashan"
 patch --batch --fuzz=0 -d "$dist/games/gashan" -p1 < factory-collection/gashan-tutorial.patch
+node factory-collection/extend-automation.cjs "$dist/games/gashan"
 cp -R games/{scrap-works,deep-clean,pitagora-factory,deep-1000,demolition-master,miniature-city,domino-workshop} "$dist/games/"
 # Instrument every published page, including the separately imported Gashan game.
 cp factory-collection/game-report.js "$dist/"
 node scripts/add-game-reports.cjs "$dist"
+cp quality-core.js quality-ui.js "$dist/"
+node scripts/add-quality.cjs "$dist"
 # Supply the exact Three.js version SCRAP WORKS already uses via a local URL.
 base=https://raw.githubusercontent.com/mrdoob/three.js/r160
 target="$dist/games/scrap-works"
