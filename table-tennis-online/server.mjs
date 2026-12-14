@@ -22,7 +22,7 @@ const server=http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type');
  const pathname=new URL(req.url,'http://localhost').pathname.replace(/\/+$/,'')||'/';
  if(req.method==='OPTIONS'){res.statusCode=204;return res.end();}
- if(req.method==='GET'&&['/','/health','/presence'].includes(pathname)){return json(res,200,{ok:true,protocol:2,online:new Set([...clients.values()].map(p=>p.visitor||p.id)).size,waiting:codes.size});}
+ if(req.method==='GET'&&['/','/health','/presence'].includes(pathname)){return json(res,200,{ok:true,protocol:2,online:new Set([...clients.values()].map(p=>p.visitor||p.id)).size,waiting:[...clients.values()].filter(p=>p.waiting&&!p.room).length});}
  if(req.method!=='POST'||!['/api/connect','/api/exchange','/api/close'].includes(pathname))return json(res,404,{ok:false,error:'not_found',path:pathname});
  try{const data=await body(req);
  if(pathname==='/api/connect'){
@@ -46,7 +46,7 @@ function connectPeer(ws){const p={id:randomUUID(),ws,name:'ゲスト',visitor:nu
 if(m.type==='hello'){if(typeof m.visitor==='string'&&/^[a-zA-Z0-9_-]{8,80}$/.test(m.visitor))p.visitor=m.visitor;if(typeof m.name==='string')p.name=m.name.trim().slice(0,24)||'ゲスト';status();}
 else if(m.type==='create_code'){if(p.room)return;leave(p);let code;do{code=String(randomInt(100000,1000000));}while(codes.has(code));p.code=code;codes.set(code,p);send(ws,{type:'room_code',code});status();}
 else if(m.type==='join_code'){if(p.room)return;const code=String(m.code||'');const host=codes.get(code);if(!host||host===p||host.room||host.ws.readyState!==WebSocket.OPEN){send(ws,{type:'room_error',message:'部屋が見つかりません。コードを確認してください。'});return;}leave(p);pair(host,p);status();}
-else if(m.type==='queue'){if(p.room)return;p.waiting=true;const other=[...clients.values()].find(q=>q!==p&&q.waiting&&!q.room&&(!p.visitor||q.visitor!==p.visitor));if(other)pair(other,p);else send(ws,{type:'queued'});status();}
+else if(m.type==='queue'){if(p.room)return;if(p.code)leave(p);p.waiting=true;const other=[...clients.values()].find(q=>q!==p&&q.waiting&&!q.room&&q.ws.readyState===WebSocket.OPEN);if(other)pair(other,p);else send(ws,{type:'queued'});status();}
 else if(m.type==='leave'){leave(p);status();}
 else if(m.type==='input'&&p.room){const room=rooms.get(p.room);if(!room)return;const v=m.input;if(!v||![v.x,v.z].every(Number.isFinite))return;const i=room.players.indexOf(p);if(i<0)return;room.game.input[i]={x:clamp(v.x,-2.35,2.35),z:clamp(v.z,.25,2.45),y:clamp(Number.isFinite(v.y)?v.y:.32,.16,.72),sx:clamp(Number.isFinite(v.sx)?v.sx:0,-10,10),sz:clamp(Number.isFinite(v.sz)?v.sz:0,-10,10)};}
 });}
@@ -70,11 +70,10 @@ server.listen(Number(process.env.PORT)||10000,'0.0.0.0',async()=>{
  const post=async(path,data)=>{const r=await fetch(base+path,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(data)});if(!r.ok)throw Error(path+' '+r.status);return r.json();};
  let a,b;try{const h=await fetch(base+'/health').then(r=>r.json());if(!h.ok||h.protocol!==2)throw Error('health');
  a=(await post('/api/connect',{})).token;b=(await post('/api/connect',{})).token;
- const host=await post('/api/exchange',{token:a,messages:[{type:'create_code'}]});const code=host.events.find(m=>m.type==='room_code')?.code;
- if(!/^\d{6}$/.test(code||''))throw Error('room code');
- const guest=await post('/api/exchange',{token:b,messages:[{type:'join_code',code}]});
+ const host=await post('/api/exchange',{token:a,messages:[{type:'hello',visitor:'test_browser_a'},{type:'queue'}]});if(!host.events.some(m=>m.type==='queued'))throw Error('queue');
+ const guest=await post('/api/exchange',{token:b,messages:[{type:'hello',visitor:'test_browser_b'},{type:'queue'}]});
  const host2=await post('/api/exchange',{token:a,messages:[]});if(!guest.events.some(m=>m.type==='matched')||!host2.events.some(m=>m.type==='matched'))throw Error('match');
  await new Promise(r=>setTimeout(r,150));const snap=await post('/api/exchange',{token:b,messages:[{type:'input',input:{x:.2,z:1.5,y:.32}}]});if(!snap.events.some(m=>m.type==='state'&&m.score?.length===2))throw Error('state');
- console.log('ONLINE_SELF_TEST PASS: health, two HTTP clients, friend code, matchmaking, game state');
+ console.log('ONLINE_SELF_TEST PASS: health, two HTTPS-compatible HTTP clients, code-free matchmaking, game state');
  }catch(e){console.error('ONLINE_SELF_TEST FAIL:',e.message);}finally{for(const token of [a,b])if(token)await post('/api/close',{token}).catch(()=>{});}
 });
