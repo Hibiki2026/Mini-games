@@ -78,7 +78,7 @@ body .ws-lesson .ws-lesson-button{min-height:44px}
 #map-picker[hidden]~.ws-lesson[data-place="top"]{top:max(64px,calc(env(safe-area-inset-top) + 64px))}
 </style>
 <script src="../../workshop-tutorial.js"></script>
-<script type="module">
+<script src="daily-life.js?v=1"></script><script type="module">
 window.addEventListener('error',e=>{const f=document.getElementById('fatal');if(f){f.hidden=false;f.textContent='ゲームの描画エラー：'+(e.message||'再読み込みしてください')}});window.addEventListener('unhandledrejection',e=>{const f=document.getElementById('fatal');if(f){f.hidden=false;f.textContent='読み込みエラー：'+String(e.reason?.message||e.reason)}});
 const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), fmt=n=>Math.floor(n).toLocaleString('ja-JP'), key=(x,z)=>x+','+z;
 const D={
@@ -917,6 +917,12 @@ function routePedestrian(c){
  return {x:c.x+dx*.505,z:c.z+dz*.505,tx:-dz,tz:dx};
 }
 function walkPerson(a,dt){
+ if(a.life){
+  a.life.step(S.time,dt);const moving=a.life.visible;
+  a.m.scale.setScalar(moving?1:0);a.m.rotation.y=a.life.yaw;
+  a.gait+=moving?dt*13:0;a.swing=moving?Math.sin(a.gait)*.45:0;
+  a.m.position.set(a.life.position.x,.103+Math.abs(Math.sin(a.gait))*.009,a.life.position.z);return;
+ }
  if(a.parkRoute){walkParkVisitor(a,dt);return}
  a.t+=dt*.64;
  const u=Math.sin(a.t)*.27,dir=Math.cos(a.t)<0?-1:1,r=a.route;
@@ -944,6 +950,7 @@ function paintTraffic(){
  for(const mesh of trafficBatches)mesh.instanceMatrix.needsUpdate=true;
 }
 const MAX_CITY_CARS=240,MAX_STREET_WALKERS=120;
+let residentRouteJobs=[];
 let trafficTarget=0,streetTrafficCount=0,parkTrafficCount=0;
 function trafficBudget(length,pop,capacity){
  if(length<.025)return 0;
@@ -987,10 +994,11 @@ function rebuildTraffic(){
  spawnRoad(local,Math.max(0,groundTarget-commuteCount-oldMade));spawnRoad(high,highTarget);
  streetTrafficCount=movers.length;
  let j=0;
+ const lifeFactory=residentLifeFactory();
  const walkLots=[...stats.connected].map(k=>cells.get(k)).filter(c=>c&&c.t!=='road'&&c.t!=='park'&&!c.owner),walkCount=Math.min(MAX_STREET_WALKERS,walkLots.length*2,Math.max(Math.ceil(walkLots.length*.9),Math.ceil(Math.sqrt(Math.max(S.pop,stats.capacity*.3))*1.25)));
  for(let i=0;walkLots.length&&i<walkCount;i++){
   const c=walkLots[Math.floor(i*walkLots.length/walkCount)],route=routePedestrian(c);
-  movers.push({m:new T.Object3D(),parts:pedestrianVisual(j++),c,route,t:i*2.399963+Math.random()*.7,gait:Math.random()*8,car:false});
+  movers.push({m:new T.Object3D(),parts:pedestrianVisual(j++),c,route,life:lifeFactory(i,c),t:i*2.399963+Math.random()*.7,gait:Math.random()*8,car:false});
  }
  const parkRoutes=parkVisitRoutes();parkTrafficCount=parkRoutes.length;
  for(const route of parkRoutes){const idx=j++,a={m:new T.Object3D(),parts:pedestrianVisual(idx),parkRoute:route,visitIndex:0,visitT:0,pause:0,speed:.33+(idx%4)*.045,gait:idx*1.7,car:false};walkParkVisitor(a,idx%11*1.17);movers.push(a)}
@@ -1161,6 +1169,7 @@ function trafficStep(a,others,dt,index=null){
  index?.update(a);
 }
 function move(dt){
+ for(let i=0;i<2&&residentRouteJobs.length;i++)residentRouteJobs.shift()();
  const cars=movers.filter(a=>a.free||a.car),n=cars.length;animateTolls(dt,cars);
  if((n||busVehicles.length||freightVehicles.length)&&dt>0){
   const steps=Math.max(1,Math.ceil(dt/.03)),step=dt/steps;
@@ -2886,6 +2895,38 @@ function makeCommuteTrips(){
   const signature=a+'>'+b;if(seen.has(signature))continue;seen.add(signature);
   const path=streetRoute(streetNodes,a,b);if(path.length>=2){const route=commuteRoundTrip(path,streetNodes);if(route)result.push(route)}
  }return result
+}
+// Rebuild schedules and cached sidewalk paths only when the street/building graph changes.
+function residentLifeFactory(){
+ const sites=[...stats.connected].map(k=>cells.get(k)).filter(c=>c&&!c.owner&&c.t!=='road');
+ const homes=sites.filter(c=>D[c.t][3]>0),jobs=sites.filter(c=>jobCount(c)>0&&c.t!=='school'),schools=sites.filter(c=>c.t==='school'),shops=sites.filter(c=>c.t==='shop'||c.t==='mall');
+ residentRouteJobs=[];
+ const cache=new Map(),access=new Map(),pending=new Set();
+ function site(c,kind){
+  if(!c)return null;const signature=key(c.x,c.z)+':'+kind;
+  if(!access.has(signature)){
+   const node=nearestStreet(c.x,c.z,2.2,true),p=streetNodes.get(node);
+   access.set(signature,p?{node,kind,position:{x:c.x+(p.x-c.x)*.48,z:c.z+(p.z-c.z)*.48}}:null);
+  }return access.get(signature);
+ }
+ function route(from,to){
+  const signature=from+'>'+to;if(!cache.has(signature)&&!pending.has(signature)){
+   pending.add(signature);residentRouteJobs.push(()=>{
+   const ids=streetRoute(streetNodes,from,to),points=[];
+   for(let i=0;i<ids.length;i++){
+    const p=streetNodes.get(ids[i]),q=streetNodes.get(ids[Math.min(i+1,ids.length-1)]),prev=streetNodes.get(ids[Math.max(0,i-1)]);
+    if((p.h||0)>.10){points.length=0;break;}
+    const dx=(q===p?p.x-prev.x:q.x-p.x),dz=(q===p?p.z-prev.z:q.z-p.z),len=Math.hypot(dx,dz)||1;
+    points.push({x:p.x-dz/len*.43,z:p.z+dx/len*.43});
+   }
+   if(cache.size>=512)cache.clear();cache.set(signature,points);pending.delete(signature);
+   });
+  }return cache.get(signature)??null;
+ }
+ return (index,fallback)=>{
+  const home=site(homes.length?homes[index%homes.length]:fallback,'home');if(!home)return null;
+  return CityDailyLife.create({index,home,job:site(jobs[index%jobs.length],'work'),school:site(schools[index%schools.length],'school'),shop:site(shops[index%shops.length],'shopping'),route,speed:.48+index%4*.045});
+ };
 }
 function commuteLanePose(a){
  const L=a.route.length,i=a.ci,dir=a.cd,p=streetNodes.get(commuteNodeAt(a,i)),q=streetNodes.get(commuteNodeAt(a,i+dir));if(!p||!q)return null;
