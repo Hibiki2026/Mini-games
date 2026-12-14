@@ -11,9 +11,9 @@ function status(){const snapshot=presenceSnapshot();for(const [ws] of clients)se
 // Anonymous HTTP fallback for networks where WebSocket upgrades are unavailable.
 class HttpPeer extends EventEmitter {
  constructor(){super();this.readyState=WebSocket.OPEN;this.bufferedAmount=0;this.events=[];this.latestState=null;this.stream=null;this.streamAt=0;this.presence=null;this.lastPresenceAt=0;this.lastSeen=Date.now();this.token=randomUUID();}
- send(raw){const m=JSON.parse(raw);if(m.type==='state'){this.latestState=m;if(this.stream&&Date.now()-this.streamAt>=45){this.streamAt=Date.now();this.writeStream(raw);}}else if(m.type==='presence')this.presence=m;else if(this.events.length<32)this.events.push(m);}
+ send(raw){const m=JSON.parse(raw);if(m.type==='state'){this.latestState=m;if(this.stream&&Date.now()-this.streamAt>=25){this.streamAt=Date.now();this.writeStream(raw);}}else if(m.type==='presence')this.presence=m;else if(this.events.length<32)this.events.push(m);}
  writeStream(raw){const s=this.stream;if(!s||s.destroyed)return;if(s.writableLength>32768){s.end();this.stream=null;return;}s.write('data: '+raw+'\n\n');}
- drain(){const a=this.events.splice(0),now=Date.now();if(this.presence||now-this.lastPresenceAt>=9500){a.push(presenceSnapshot());this.presence=null;this.lastPresenceAt=now;}if(this.latestState&&!this.stream){a.push(this.latestState);this.latestState=null;}return a;}
+ drain(includeState=!this.stream){const a=this.events.splice(0),now=Date.now();if(this.presence||now-this.lastPresenceAt>=9500){a.push(presenceSnapshot());this.presence=null;this.lastPresenceAt=now;}if(this.latestState&&includeState){a.push(this.latestState);this.latestState=null;}return a;}
  close(){if(this.readyState!==WebSocket.OPEN)return;this.readyState=WebSocket.CLOSED;if(this.stream){this.stream.end();this.stream=null;}httpSessions.delete(this.token);this.emit('close');}
  terminate(){this.close();}
  ping(){}
@@ -37,7 +37,7 @@ const server=http.createServer(async(req,res)=>{
  peer.lastSeen=Date.now();
  if(pathname==='/api/close'){peer.close();return json(res,200,{ok:true});}
  if(Array.isArray(data.messages))for(const m of data.messages.slice(0,20)){if(m&&typeof m==='object')peer.emit('message',JSON.stringify(m));}
- return json(res,200,{ok:true,events:peer.drain()});
+ return json(res,200,{ok:true,events:peer.drain(data.stream!==true||!peer.stream)});
  }catch{if(!res.headersSent)json(res,400,{ok:false,error:'bad_request'});else res.end();}
 });
 const wss=new WebSocketServer({noServer:true,maxPayload:4096});
@@ -142,6 +142,7 @@ server.listen(Number(process.env.PORT)||10000,'0.0.0.0',async()=>{
  await new Promise(r=>setTimeout(r,150));const snap=await post('/api/exchange',{token:b,messages:[{type:'input',input:{x:.2,z:1.5,y:.32}}]});if(!snap.events.some(m=>m.type==='state'&&m.score?.length===2&&Number.isFinite(m.ball.vz)&&Number.isFinite(m.stamp)&&Number.isInteger(m.pointId)))throw Error('state');
  const shot=solveReturn(0,.28,1.5,-45,35,-1,.2,.85,7);if(!shot||shot.net<.245)throw Error('spin trajectory');const test=game();test.ball={x:0,y:.30,z:.5,vx:0,vy:0,vz:4,sx:25,sy:50};test.running=true;test.serve=false;test.last=1;test.bounces=0;tick(test,1/240);if(test.ball.vx<=0||test.ball.sx>=25)throw Error('Magnus spin');
  const stream=await fetch(base+'/api/stream?token='+encodeURIComponent(a));const reader=stream.body.getReader();const first=await reader.read();await reader.cancel();if(!stream.ok||!new TextDecoder().decode(first.value).includes('stream_ready'))throw Error('HTTPS stream');
+ for(const [stroke,label] of [[{sx:0,sy:3,sz:-4},'上回転'],[{sx:0,sy:-3,sz:3},'下回転'],[{sx:3,sy:0,sz:0},'右横回転']]){const t=game();t.running=true;t.serve=false;t.last=1;t.bounces=1;t.ball={x:0,y:.32,z:1.515,vx:0,vy:0,vz:3,sx:0,sy:0};t.stroke[0]={...stroke,at:Date.now()};tick(t,1/240);if(t.last!==0||t.shotLabel!==label||Math.hypot(t.ball.sx,t.ball.sy)<4)throw Error('stroke '+label+' '+t.shotLabel);}
  console.log('ONLINE_SELF_TEST PASS: code-free matchmaking, presence, HTTPS stream, spin trajectory and Magnus physics');
  }catch(e){console.error('ONLINE_SELF_TEST FAIL:',e.message);}finally{for(const token of [a,b])if(token)await post('/api/close',{token}).catch(()=>{});}
 });
