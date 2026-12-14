@@ -118,7 +118,7 @@ const history = records.split('\x1e').filter(record=>record.trim()).map(record=>
   let detail = notes[sha] || notes[sha.slice(0,7)] || [custom, original].map(s=>s.trim()).find(japaneseNote) || '';
   if (original === 'ゲーム集にアップデート履歴を追加') detail = 'ホームに「アップデート履歴」を追加。バージョンと更新日時が見られるようになった。';
   // Reviewed exceptions: these shared files only add or change one game's feature.
-  const reviewedGame = {'f117e1e':'homerun-sign','f6a4d12':'pin-bowling','21cc42c':'table-tennis','28be3ec':'pacman','9832a82':'eight-ball','ac5520c':'eight-ball'};
+  const reviewedGame = {'f117e1e':'homerun-sign','f6a4d12':'pin-bowling','21cc42c':'table-tennis','28be3ec':'pacman','9832a82':'eight-ball','ac5520c':'eight-ball','df9d92e':'table-tennis'};
   const game = reviewedGame[sha.slice(0,7)] || gameFor(changes, detail);
   if (!detail) detail = localizedFallback(changes,game);
   const fullDetail = expandedFallback(changes,original,game,detail);
@@ -126,3 +126,4 @@ const history = records.split('\x1e').filter(record=>record.trim()).map(record=>
 }).filter(row=>row && /^[0-9a-f]{40}$/.test(row.sha) && row.detail);
 if (!history.length) throw Error('No updates found');
 fs.writeFileSync(output, JSON.stringify({site,language:'ja',format:4,history},null,2)+'\n');
+
