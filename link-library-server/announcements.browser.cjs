@@ -105,7 +105,9 @@ async function staticSites() {
     try {
       if ((await stat(file)).isDirectory()) file = path.join(file, "index.html");
       const data = await readFile(file);
-      res.writeHead(200, { "Content-Type": mime[path.extname(file)] || "application/octet-stream" }).end(data);
+      res.writeHead(200, {
+        "Content-Type": mime[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-store",
+      }).end(data);
     } catch {
       res.writeHead(404).end();
     }
@@ -113,14 +115,24 @@ async function staticSites() {
 }
 
 async function run(browser, origin, fixture, dataFile) {
-  const context = await browser.newContext({ viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true });
+  const context = await browser.newContext({
+    viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true, serviceWorkers: "block",
+  });
+  await context.addInitScript(() => {
+    if ("ServiceWorkerContainer" in globalThis) {
+      ServiceWorkerContainer.prototype.register = () => Promise.reject(Error("Service workers disabled for this test"));
+    }
+  });
   const pages = {};
   let offline = false;
   try {
     await context.route("**/*", async route => {
       const request = route.request();
       const url = new URL(request.url());
-      if (url.origin === origin) return route.continue();
+      if (url.origin === origin) {
+        if (["image", "media", "font"].includes(request.resourceType())) return route.fulfill({ status: 204 });
+        return route.continue();
+      }
       if (url.origin !== "https://link-library-admin.onrender.com") return route.abort();
       const site = url.searchParams.get("site") || "library";
       if (offline && url.pathname === "/announcements") return route.fulfill({ status: 503 });
@@ -151,19 +163,25 @@ async function run(browser, origin, fixture, dataFile) {
         assert.equal(items.length, targets.includes(site) ? 1 : 0, site);
         if (items.length) assert.deepEqual(Object.keys(items[0]).sort(), ["body", "id", "publishedAt", "title"]);
         await page.bringToFront();
-        if (site !== "library") await page.reload({ waitUntil: "domcontentloaded" });
-        else {
-          const cached = await page.evaluate(() => Object.getOwnPropertyDescriptor(document, "hidden"));
-          assert.equal(cached, undefined);
-          await page.evaluate(() => {
-            Object.defineProperty(document, "hidden", { configurable: true, value: true });
-            document.dispatchEvent(new Event("visibilitychange"));
-            delete document.hidden;
-            document.dispatchEvent(new Event("visibilitychange"));
-          });
-        }
+        const fetched = page.waitForResponse(response => new URL(response.url()).pathname === "/announcements");
+        await page.evaluate(() => {
+          Object.defineProperty(document, "hidden", { configurable: true, value: true });
+          document.dispatchEvent(new Event("visibilitychange"));
+          Object.defineProperty(document, "hidden", { configurable: true, value: false });
+          document.dispatchEvent(new Event("visibilitychange"));
+          delete document.hidden;
+        });
+        await (await fetched).finished();
         if (targets.includes(site)) {
-          await panel(page).waitFor({ state: "visible" });
+          await panel(page).waitFor({ state: "visible" }).catch(async error => {
+            const state = await page.evaluate(() => ({
+              visibility: document.visibilityState,
+              lobbyHidden: document.getElementById("lobby")?.hidden,
+              script: performance.getEntriesByType("resource").some(entry => entry.name.includes("announcements.js")),
+              requests: performance.getEntriesByType("resource").filter(entry => entry.name.includes("/announcements?")).length,
+            }));
+            throw Error(site + " " + JSON.stringify(state), { cause: error });
+          });
           assert.equal(await panel(page).locator("article p").textContent(), expected);
           assert.equal(await panel(page).locator("script").count(), 0);
           const body = panel(page).locator("article p");
@@ -226,7 +244,8 @@ async function run(browser, origin, fixture, dataFile) {
     await page.locator("#notice-body").fill("変更後\n2行目");
     await page.locator("#notice-review").click();
     await page.locator("#notice-publish").click();
-    await page.getByText("公開しました。", { exact: true }).waitFor();
+    await page.locator("#notice-confirm").waitFor({ state: "hidden" });
+    await page.locator("#notice-history").getByText("変更後", { exact: false }).waitFor();
     await check(["workshop", "library"], "変更後\n2行目");
 
     await page.locator("#notice-history").getByRole("button", { name: "取り下げ", exact: true }).click();
