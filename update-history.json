@@ -4,6 +4,82 @@
   "format": 4,
   "history": [
     {
+      "sha": "cb05298b524725643bae50c551274df874ee3b3f",
+      "date": "2026-12-14T21:02:59+09:00",
+      "detail": "ミニゲーム集：軽微な修正。",
+      "game": null,
+      "gameName": null
+    },
+    {
+      "sha": "bcbcd77e386521522dc50d9720d48f065350797e",
+      "date": "2026-12-14T20:58:51+09:00",
+      "detail": "崩壊寸前タワー：軽微な修正。",
+      "fullDetail": "崩壊寸前タワー：ゲーム内の動き・当たり判定に関する実装を更新。",
+      "game": "collapse-tower",
+      "gameName": "崩壊寸前タワー"
+    },
+    {
+      "sha": "f324188e05e833f2ed1abc2005cec793330a7105",
+      "date": "2026-12-14T20:52:01+09:00",
+      "detail": "ピンで決めろ！ボウリング：軽微な修正。",
+      "fullDetail": "ピンで決めろ！ボウリング：保存・引き継ぎに関する実装を更新。",
+      "game": "pin-bowling",
+      "gameName": "ピンで決めろ！ボウリング"
+    },
+    {
+      "sha": "3c8caab6bb55b3d38cd29dfc532cc2d5fdc12612",
+      "date": "2026-12-14T20:52:01+09:00",
+      "detail": "フリーキック：軽微な修正。",
+      "fullDetail": "フリーキック：ゲーム本体の実装を更新。",
+      "game": "tricky-free-kick",
+      "gameName": "フリーキック"
+    },
+    {
+      "sha": "bee3db9445ba8801f8e4d2dbd54429c81b828dcb",
+      "date": "2026-12-14T20:52:01+09:00",
+      "detail": "ミニゲーム集：軽微な修正。",
+      "game": null,
+      "gameName": null
+    },
+    {
+      "sha": "0b50b1c01e38f8ddd1510fda253de91e8790f50c",
+      "date": "2026-12-14T20:52:01+09:00",
+      "detail": "崩壊寸前タワー：軽微な修正。",
+      "fullDetail": "崩壊寸前タワー：入力操作に関する実装を更新。",
+      "game": "collapse-tower",
+      "gameName": "崩壊寸前タワー"
+    },
+    {
+      "sha": "85a22687190c38eca20a25ae0e45768180ce9709",
+      "date": "2026-12-14T20:52:01+09:00",
+      "detail": "十球スマートボール：軽微な修正。",
+      "fullDetail": "十球スマートボール：ゲーム内の動き・当たり判定に関する実装を更新。",
+      "game": "smart-ball",
+      "gameName": "十球スマートボール"
+    },
+    {
+      "sha": "3ed1566b5db9e4099842a3da6af6ea5cb00febd2",
+      "date": "2026-12-14T20:52:01+09:00",
+      "detail": "ミニゲーム集：軽微な修正。",
+      "game": null,
+      "gameName": null
+    },
+    {
+      "sha": "fd9bd0ee42b9ae4fa02ac013622a57fd63f781aa",
+      "date": "2026-12-14T20:44:39+09:00",
+      "detail": "ミニゲーム集：軽微な修正。",
+      "game": null,
+      "gameName": null
+    },
+    {
+      "sha": "c928b005f5c3a2e0eb097cfd7a50d3b6ec51b5f2",
+      "date": "2026-12-14T20:27:21+09:00",
+      "detail": "ブロックブラスト：軽微な修正。",
+      "fullDetail": "ブロックブラスト：ゲーム本体の実装を更新。",
+      "game": "block-blast",
+      "gameName": "ブロックブラスト"
+    },
+    {
       "sha": "8815ff840ca3206a74b2cdc70212a6b0b2c51c8c",
       "date": "2026-12-14T19:16:46+09:00",
       "detail": "全25本のチュートリアルで次の操作を光と指で案内し、起動演出をゆっくり見られるように調整",
