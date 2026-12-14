@@ -9,7 +9,7 @@ function load(raw){if(!raw)return fresh();const d=typeof raw==='string'?JSON.par
 function create(raw){let s=load(raw);
 const random=()=>{let x=s.rng|0;x^=x<<13;x^=x>>>17;x^=x<<5;s.rng=x>>>0;return s.rng/4294967296;};
 const points=p=>p.results.filter(x=>s.week-x.week<52).reduce((a,b)=>a+b.points,0);
-const ranking=()=>s.players.slice().sort((a,b)=>points(b)-points(a)||b.elo-a.elo||a.id-b.id);
+const ranking=()=>s.players.slice().sort((a,b)=>b.elo-a.elo||points(b)-points(a)||a.id-b.id);
 const rank=()=>ranking().findIndex(p=>p.id===0)+1;
 function award(id,n){if(n>0)s.players[id].results.push({week:s.week,points:Math.round(n)});s.players[id].results=s.players[id].results.filter(x=>s.week-x.week<52).slice(-60);}
 function result(a,b,winner){const p=s.players[a],q=s.players[b],won=winner===a;p.wins+=won?1:0;p.losses+=won?0:1;q.wins+=won?0:1;q.losses+=won?1:0;const expected=1/(1+10**((q.elo-p.elo)/400)),delta=18*((won?1:0)-expected);p.elo+=delta;q.elo-=delta;return winner;}
@@ -32,7 +32,7 @@ function choose(id){if(s.event)return s.event;let e=calendar.find(e=>e.id===id)|
  const playerGroup=groups.findIndex(g=>g.includes(0));[groups[0],groups[playerGroup]]=[groups[playerGroup],groups[0]];
  s.event={id:e.id,name:e.name,tier:e.tier,points:e.points,phase:'groups',groups,groupWins:Object.fromEntries(field.map(id=>[id,0])),played:[],round:0,wins:0,losses:0,bracket:[],opponent:groups[0].find(id=>id!==0),seeded:rank()<=8};return s.event;
 }
-function close(won){const e=s.event;if(!e)return;const reward=Math.round(e.points*(won?1:.10+.13*e.wins));award(0,reward);if(won)s.players[0].titles++;
+function close(won){const e=s.event;if(!e)return;const reward=won?e.points:Math.round(e.points*Math.min(.35,.06*e.wins));award(0,reward);if(won)s.players[0].titles++;
  s.history.push({season:s.season,week:s.week,event:e.name,won,wins:e.wins,losses:e.losses,points:reward});s.history=s.history.slice(-120);
  advance(s.week+4);background();
  s.bestRank=Math.min(s.bestRank,rank());s.event=null;s.match=null;
