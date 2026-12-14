@@ -631,7 +631,7 @@ function update(dt){
     b.done=true;
     player.value*=2;
     player.r=Math.min(30,22+Math.log2(player.value/2)*.8);
-    score++;
+    score++;window.MiniQuality?.event('merge',1,{tier:score%10===0?3:1});
     numberEl.textContent=player.value;
     scoreEl.textContent=score;
     burst(b.x+b.w/2,b.y+b.h/2,"#ffffff",24);

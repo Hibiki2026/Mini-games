@@ -865,7 +865,7 @@ function checkSandBridge(){
    }
   }
   score+=removed;
-  lines++;
+  lines++;window.MiniQuality?.event('lines',1,{tier:removed>=150?3:1});
   updateStats();
  }
 }

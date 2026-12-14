@@ -379,7 +379,7 @@ function update() {
 
       if(!p.scored && p.x+70 < bird.x){
         p.scored=true;
-        score++;
+        score++;window.MiniQuality?.event('pipe',1,{tier:score%10===0?3:1});
         document.getElementById("score").textContent=score;
       }
 
