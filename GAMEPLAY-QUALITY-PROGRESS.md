@@ -79,3 +79,11 @@ GAS/Code.gs/bridge.html は変更禁止。iPad実機テストは未実施。
 Playwrightは開発用のみ。利用可能なplaywrightをNODE_PATHで指定し、scripts/gameplay-quality.browser.cjs、physics-quality.browser.cjs、sports-quality.browser.cjsを実行。WebKitはTEST_WEBKIT=1。TEST_URLで起動先を指定可能。
 
 工場側は `node games/miniature-city/daily-life.test.cjs`、scripts/daily-life.browser.cjs、`bash factory-collection/build.sh`。
+
+## 本番確認結果
+
+- ミニゲームのアプリ実装: cb05298b524725643bae50c551274df874ee3b3f をmainへ通常push。Render dep-dcftlu7b9u1s73d7nqeg は live。変更した公開ゲームファイル22/22がソースと一致。GitHub Pagesの両公開ワークフローも成功。
+- 工場: 9c16d7c2483637dd40066a6141370de5a22e12d4 をrender/workshop-03へ通常push。Render dep-dcftkvm7bikc73aur3fg は live。公開daily-life.jsと、公開HTMLが本番ビルド成果物に一致。
+- 公開URL上の変更した8ゲーム＋ミニチュアシティはChromium/WebKitで起動・描画し、ページJavaScriptエラーなし。
+- 公開画面テスト時、このCloudのChromiumがHTTPS証明書を信頼しなかったため、ブラウザテスト用コンテキストのみignoreHTTPSErrorsを有効化。公開ファイルのHTTPS取得・内容照合はPythonの通常の証明書検証を有効にして成功。利用者のブラウザ設定や本番のTLS設定は変更していない。
+- 既知の自動テスト失敗は残っていない。残り19項目とiPad実機確認は未完了であり、このプロジェクト全体の完成とは扱わない。
