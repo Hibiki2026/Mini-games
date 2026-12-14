@@ -56,8 +56,8 @@
     clear() { round = null; },
     eligible(board) { return round?.board === board && round.eligible === true; },
     moveMode(board) { if (round && boardSet.has(board)) { round.board = board; preferred = board; syncMode(); } },
-    assist() { if (round) {round.eligible=false;round.blocked=true;} },
-    auto() { if (round && supportsBot) {round.eligible=false;round.automated=true;} },
+    assist() { globalThis.MiniQuality?.block();if (round) {round.eligible=false;round.blocked=true;} },
+    auto() { if (round && supportsBot) {globalThis.MiniQuality?.block();round.eligible=false;round.automated=true;} },
     botCheckpoint(score) {
       if (!round?.automated || round.blocked || !validScore(score)) return;
       const key = "bot-best."+round.board;

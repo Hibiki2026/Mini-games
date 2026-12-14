@@ -107,4 +107,13 @@ Playwrightは開発用のみ。利用可能なplaywrightをNODE_PATHで指定し
 - mini: b93fcc9（更新履歴の日本語説明）を取り込んでから今回の変更をrebase。
 - workshop: 8cacd97（同上）を取り込んでから今回の変更をrebase。
 - 外部factory/mainも確認。鉄道の追加・撤回の履歴は今回のGashan変更では置き換えない。公開中の開放ヤード／自由カメラを含む1c9c0baの固定参照を維持。
-- 本番反映は最終検証後のfast-forward pushとRenderの自動デプロイで行う。最終SHA・公開確認結果は追記する。
+- 本番反映は最終検証後のfast-forward pushとRenderの自動デプロイで行う。公開確認結果は下記に記録。
+
+## 公開確認（2026-12-14 13:12 UTC以降）
+
+- miniアプリ 3e3fcc7b76914f167b0154b9c733ece693befe7b：Render dep-dcfult15efls73f9mtl0 がlive。mainとテストブランチへfast-forwardで反映済み。
+- 工場アプリ 5f3d74e556169efb9ad2fbde4dbfe2f17913a685：Render dep-dcfum4flk1mc73b98ef0 がlive。render/workshop-03とテストブランチへ反映済み。
+- https://mini-games-jhpr.onrender.com / https://workshop-03-ikuh.onrender.com
+- 公開18ファイルをTLS検証付きで取得し、検証したソース／build出力とバイト一致。公開9画面ずつをChromium・WebKitで起動し、実操作・描画・JSエラーなしを確認。
+- 最終補強：AI開始に切り替えたプレイ区間の称号・進捗を除外。実際の2048 AI開始→停止→手動混在を両ブラウザで確認し、終了済みの手動記録は維持。本記録と同じリリースに含む。
+- 公開サービスの設定と自動デプロイを維持。最終リリースSHAは、この記録を含む公開ブランチのコミットと最終報告を参照。
