@@ -10,12 +10,26 @@ const server=http.createServer((req,res)=>{res.setHeader('Cache-Control','no-sto
 const wss=new WebSocketServer({noServer:true,maxPayload:4096});
 server.on('upgrade',(req,socket,head)=>{if(req.url!=='/ws'||!origins.has(req.headers.origin)||clients.size>=500){socket.destroy();return;}wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws));});
 function leave(p){p.waiting=false;if(!p.room)return;const room=rooms.get(p.room);rooms.delete(p.room);p.room=null;if(room)for(const q of room.players)if(q!==p){q.room=null;send(q.ws,{type:'opponent_left'});}}
-function pair(a,b){const id=randomUUID();a.waiting=b.waiting=false;a.room=b.room=id;rooms.set(id,{players:[a,b]});send(a.ws,{type:'matched',room:id,side:0,opponent:b.name});send(b.ws,{type:'matched',room:id,side:1,opponent:a.name});}
+function pair(a,b){const id=randomUUID();a.waiting=b.waiting=false;a.room=b.room=id;rooms.set(id,{players:[a,b],game:game()});send(a.ws,{type:'matched',room:id,side:0,opponent:b.name});send(b.ws,{type:'matched',room:id,side:1,opponent:a.name});}
 wss.on('connection',ws=>{const p={id:randomUUID(),ws,name:'ゲスト',visitor:null,waiting:false,room:null,alive:true,window:Date.now(),messages:0};clients.set(ws,p);ws.on('pong',()=>p.alive=true);ws.on('error',()=>{});ws.on('close',()=>{leave(p);clients.delete(ws);status()});send(ws,{type:'hello',id:p.id,protocol:1});status();ws.on('message',raw=>{const now=Date.now();if(now-p.window>=1000){p.window=now;p.messages=0;}if(++p.messages>90){ws.close(1008,'rate');return;}let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return;
 if(m.type==='hello'){if(typeof m.visitor==='string'&&/^[a-zA-Z0-9_-]{8,80}$/.test(m.visitor))p.visitor=m.visitor;if(typeof m.name==='string')p.name=m.name.trim().slice(0,24)||'ゲスト';status();}
 else if(m.type==='queue'){if(p.room)return;p.waiting=true;const other=[...clients.values()].find(q=>q!==p&&q.waiting&&!q.room&&(!p.visitor||q.visitor!==p.visitor));if(other)pair(other,p);else send(ws,{type:'queued'});status();}
 else if(m.type==='leave'){leave(p);status();}
-else if(m.type==='input'&&p.room){const room=rooms.get(p.room);if(!room)return;const v=m.input;if(!v||![v.x,v.z].every(Number.isFinite))return;const input={x:Math.max(-2.5,Math.min(2.5,v.x)),z:Math.max(.1,Math.min(2.5,v.z))};for(const q of room.players)if(q!==p)send(q.ws,{type:'peer_input',input});}
+else if(m.type==='input'&&p.room){const room=rooms.get(p.room);if(!room)return;const v=m.input;if(!v||![v.x,v.z].every(Number.isFinite))return;const i=room.players.indexOf(p);if(i<0)return;room.game.input[i]={x:clamp(v.x,-2.35,2.35),z:clamp(v.z,.25,2.45),y:clamp(Number.isFinite(v.y)?v.y:.32,.16,.72),sx:clamp(Number.isFinite(v.sx)?v.sx:0,-10,10),sz:clamp(Number.isFinite(v.sz)?v.sz:0,-10,10)};}
 });});
 setInterval(()=>{for(const [ws,p] of clients){if(!p.alive){ws.terminate();continue;}p.alive=false;ws.ping();}},25000).unref();
+
+// Authoritative two-player simulation; each player sees their own end of the table.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function resetPoint(g){const s=(Math.floor((g.score[0]+g.score[1])/2))%2,d=s===0?1:-1;g.ball={x:0,y:.43,z:1.23*d,vx:0,vy:0,vz:0};g.last=s;g.bounces=0;g.serve=true;g.ready=Date.now()+1300;g.message='サーブ';g.running=false;}
+function game(){const g={score:[0,0],bats:[{x:0,z:1.52,y:.32},{x:0,z:1.52,y:.32}],input:[{x:0,z:1.52,y:.32,sx:0,sz:0},{x:0,z:1.52,y:.32,sx:0,sz:0}],done:false};resetPoint(g);return g;}
+function point(g,w,msg){g.score[w]++;if(g.score[w]>=11&&g.score[w]-g.score[1-w]>=2){g.done=true;g.message='試合終了';g.winner=w;return}resetPoint(g);g.message=msg;}
+function tick(g,dt){if(g.done)return;for(let i=0;i<2;i++){const b=g.bats[i],t=g.input[i];for(const k of ['x','y','z'])b[k]+=(t[k]-b[k])*Math.min(1,dt*65);}const b=g.ball;if(!g.running){if(Date.now()<g.ready)return;const d=g.last===0?1:-1;b.vz=-d*3.5;b.vy=.6;g.running=true;g.message='';}
+const ox=b.x,oy=b.y,oz=b.z;b.vy-=9.8*dt;b.vx+=(b.spin||0)*b.vz*.02*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;
+if(oz*b.z<0&&b.y<.19&&Math.abs(b.x)<.82){point(g,1-g.last,'ネット');return}
+if(oy>=.035&&b.y<.035&&Math.abs(b.x)<.782&&Math.abs(b.z)<1.39){const side=b.z>0?0:1,expected=g.serve&&g.bounces===0?g.last:1-g.last;if(g.bounces>=(g.serve?2:1)){point(g,g.last,'2バウンド');return}if(side!==expected){point(g,1-g.last,'アウト');return}g.bounces++;b.y=.035;b.vy=-b.vy*.88;}
+const receiver=1-g.last,dir=receiver===0?1:-1,bat=g.bats[receiver],inp=g.input[receiver];if(g.bounces>=(g.serve?2:1)&&b.vz*dir>0){const px=bat.x*dir,pz=bat.z*dir;const u=clamp((pz-oz)/(b.z-oz||1e-9),0,1),x=ox+(b.x-ox)*u,y=oy+(b.y-oy)*u,z=oz+(b.z-oz)*u;if(Math.hypot(x-px,y-bat.y)<.23&&Math.abs(z-pz)<.10){const speed=clamp(3.5+Math.max(0,-inp.sz)*1.1,3.5,10),dest=clamp(inp.sx*.13,-.67,.67)*dir,depth=.9;const t=Math.max(.24,(Math.abs(b.z)+depth)/speed);b.vx=(dest-b.x)/t;b.vy=(.035-b.y+4.9*t*t)/t;b.vz=-dir*(Math.abs(b.z)+depth)/t;b.spin=clamp(inp.sx*5,-40,40);b.z-=dir*.07;g.last=receiver;g.bounces=0;g.serve=false;return}}
+if(b.y<-.22||Math.abs(b.z)>3.5||Math.abs(b.x)>3){point(g,g.bounces>=(g.serve?2:1)?g.last:1-g.last,'アウト');}}
+setInterval(()=>{for(const room of rooms.values()){const g=room.game;if(!g)continue;for(let i=0;i<4;i++)tick(g,1/120);for(const p of room.players)send(p.ws,{type:'state',ball:g.ball,bats:g.bats,score:g.score,done:g.done,winner:g.winner,message:g.message});}},1000/30).unref();
+
 server.listen(Number(process.env.PORT)||10000,'0.0.0.0');
