@@ -1,6 +1,6 @@
 export function crashVisuals(T,scene){
-const limit=48,states=Array.from({length:limit},()=>({life:0})),geometry=new T.BoxGeometry(1,1,1),material=new T.MeshStandardMaterial({color:0x778d99,roughness:.45}),mesh=new T.InstancedMesh(geometry,material,limit),dummy=new T.Object3D();mesh.frustumCulled=false;scene.add(mesh);let cursor=0;
-function hit(body,world,speed){if(speed<9)return;const model=body.model||body,point=model.worldToLocal(new T.Vector3(world.x,.8,world.z)),w=body.spec?.w||1.8,l=body.spec?.l||4;
+const limit=48,states=Array.from({length:limit},()=>({life:0})),geometry=new T.BoxGeometry(1,1,1),material=new T.MeshStandardMaterial({color:0x778d99,roughness:.45}),mesh=new T.InstancedMesh(geometry,material,limit),dummy=new T.Object3D();mesh.count=0;mesh.frustumCulled=false;scene.add(mesh);let cursor=0;
+function hit(body,world,speed){if(speed<9)return;const model=body.model||body;model.updateMatrixWorld(true);const point=model.worldToLocal(new T.Vector3(world.x,.8,world.z)),w=body.spec?.w||1.8,l=body.spec?.l||4;
  if(!body.cracked){const vertices=[],side=Math.abs(point.x)>w*.35;for(let i=0;i<9;i++){const a=i*2.4,r=.12+(i%4)*.055,x=Math.max(-w*.4,Math.min(w*.4,point.x)),z=side?point.z:l*.17;vertices.push(x,1.07,z,x+Math.cos(a)*r,1.07+Math.sin(a)*r,z+.03);}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));const cracks=new T.LineSegments(geo,new T.LineBasicMaterial({color:0xdde9e8,transparent:true,opacity:.75}));model.add(cracks);body.cracked=cracks;}
  if(speed<14)return;
  const anchors=body.anchors||[];for(const a of anchors){if(!a.part.visible||a.home.distanceTo(point)>1.1)continue;a.part.visible=false;}
