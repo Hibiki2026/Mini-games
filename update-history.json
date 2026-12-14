@@ -4,6 +4,22 @@
   "format": 4,
   "history": [
     {
+      "sha": "0fdc61a370ededd848b280d3d87f13537cf01d3f",
+      "date": "2026-12-14T23:02:08+09:00",
+      "detail": "卓球：軽微な修正。",
+      "fullDetail": "卓球：得点・記録に関する実装を更新。",
+      "game": "table-tennis",
+      "gameName": "卓球"
+    },
+    {
+      "sha": "ea8fe745470bf84b70925e5fe0c21600165a1c82",
+      "date": "2026-12-14T23:02:00+09:00",
+      "detail": "卓球：軽微な修正。",
+      "fullDetail": "卓球：ゲーム本体の実装を更新。",
+      "game": "table-tennis",
+      "gameName": "卓球"
+    },
+    {
       "sha": "36dee6930f892e66d5d71f2724397220b0e877cd",
       "date": "2026-12-14T23:00:06+09:00",
       "detail": "卓球：軽微な修正。",
