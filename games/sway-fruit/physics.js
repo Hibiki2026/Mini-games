@@ -15,7 +15,13 @@ function createSwayFruit(){
   const levels={
     harbor:{label:'穏やかな港',desc:'高い縁・小さなさざ波',wall:136,limit:.30,spring:9,damping:4.4,torque:5.7,wave:9,period:5.8},
     ocean:{label:'揺れる外海',desc:'低めの縁・押し寄せる波',wall:108,limit:.43,spring:7.2,damping:3.5,torque:7.5,wave:23,period:4.6},
-    storm:{label:'荒波の海',desc:'低い縁・大波と激しい横揺れ',wall:78,limit:.55,spring:5.8,damping:2.8,torque:9.3,wave:39,period:3.7}
+    storm:{label:'荒波の海',desc:'低い縁・大波と激しい横揺れ',wall:78,limit:.55,spring:5.8,damping:2.8,torque:9.3,wave:39,period:3.7},
+    barge:{label:'大型貨物船',desc:'広い荷台・重い船体・穏やかな海',half:266,wall:140,limit:.24,spring:12,damping:5.5,torque:3.5,wave:8,period:6.8},
+    skiff:{label:'細身の小舟',desc:'狭い荷台・軽い船体・左右の重さが鍵',half:158,wall:120,limit:.40,spring:8,damping:3.8,torque:8.7,wave:12,period:5.7},
+    deep:{label:'深い船倉',desc:'高い壁で積める・重心の偏りに注意',half:205,wall:210,limit:.34,spring:8.8,damping:4.8,torque:6.1,wave:15,period:5.6},
+    hopper:{label:'すり鉢の船',desc:'斜めの底で中央へ転がる・連鎖を狙う',half:230,wall:155,hold:'hopper',limit:.35,spring:8.5,damping:4.3,torque:6.5,wave:15,period:5.4},
+    twin:{label:'ふた山の荷台',desc:'中央の山で左右に分かれる・均等に積もう',half:230,wall:138,hold:'twin',limit:.36,spring:8,damping:4.1,torque:7,wave:12,period:5.8},
+    weather:{label:'移り変わる海',desc:'波がゆっくり強まり、また静まる海',half:230,wall:120,limit:.40,spring:8,damping:4.2,torque:6.5,wave:28,period:5.4,weather:true}
   };
   const W=760,H=620,CX=380,CY=425,HALF=230,SEA=480,SPAWN=-315,DT=1/120;
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -36,7 +42,14 @@ function createSwayFruit(){
     s.current=randomFruit();s.next=randomFruit();
     return s;
   }
-  function aim(x){s.aim=clamp(x,-HALF+fruits[s.current].r+3,HALF-fruits[s.current].r-3);}
+  const half=()=>levels[s.level].half||HALF;
+  function holdPoints(cfg=levels[s.level]){
+    const h=cfg.half||HALF;
+    if(cfg.hold==='hopper')return [[-h,-cfg.wall],[-h,-65],[-140,0],[140,0],[h,-65],[h,-cfg.wall]];
+    if(cfg.hold==='twin')return [[-h,-cfg.wall],[-h,0],[-48,0],[0,-42],[48,0],[h,0],[h,-cfg.wall]];
+    return [[-h,-cfg.wall],[-h,0],[h,0],[h,-cfg.wall]];
+  }
+  function aim(x){s.aim=clamp(x,-half()+fruits[s.current].r+3,half()-fruits[s.current].r-3);}
   function body(level,x,y,vx=0,vy=0){return {level,x,y,vx,vy,spin:0,squash:0};}
   function drop(){
     if(s.over||s.cool>0)return false;
@@ -56,8 +69,9 @@ function createSwayFruit(){
   const K=2*Math.PI/690;
   function waveParts(x,t=s.elapsed){
     const cfg=levels[s.level],w=2*Math.PI/cfg.period;
-    return [cfg.wave*Math.sin(K*(x-CX)-w*t),
-      cfg.wave*.34*Math.sin(2.25*K*(x-CX)+w*1.38*t+.8)];
+    const amp=cfg.wave*(cfg.weather ? .55+.35*Math.sin(t*.11-Math.PI/2) : 1);
+    return [amp*Math.sin(K*(x-CX)-w*t),
+      amp*.34*Math.sin(2.25*K*(x-CX)+w*1.38*t+.8)];
   }
   function waterY(x,t=s.elapsed){
     const [a,b]=waveParts(x,t);return SEA+a+b;
@@ -76,16 +90,21 @@ function createSwayFruit(){
   function contactLoad(cfg){
     const arr=s.fruits.slice().sort((a,b)=>b.y-a.y), supported=[];
     let torque=0,total=0;
+    const width=cfg.half||HALF,points=holdPoints(cfg);
     for(const b of arr){
       const r=radius(b);
-      if(b.y>10||Math.abs(b.x)>HALF+r+2)continue;
-      const floor=b.y+r>=-3&&Math.abs(b.x)<=HALF+2;
-      const wall=b.y>=-cfg.wall-r*.45&&b.y<=0&&Math.abs(Math.abs(b.x)-HALF)<=r+3;
+      if(b.y>10||Math.abs(b.x)>width+r+2)continue;
+      const floor=b.y+r>=-3&&Math.abs(b.x)<=width+2;
+      const wall=b.y>=-cfg.wall-r*.45&&b.y<=0&&Math.abs(Math.abs(b.x)-width)<=r+3;
       const onFruit=supported.some(a=>a.y>=b.y-2&&Math.hypot(a.x-b.x,a.y-b.y)<=radius(a)+r+3);
-      if(floor||wall||onFruit){
+      const onHull=cfg.hold&&points.slice(1).some((p,i)=>{
+        const a=points[i],dx=p[0]-a[0],dy=p[1]-a[1],t=clamp(((b.x-a[0])*dx+(b.y-a[1])*dy)/(dx*dx+dy*dy),0,1);
+        return Math.hypot(b.x-a[0]-t*dx,b.y-a[1]-t*dy)<=r+3;
+      });
+      if((cfg.hold?onHull:floor||wall)||onFruit){
         supported.push(b);
         const m=mass(b);
-        total+=m;torque+=m*clamp(b.x/HALF,-1,1);
+        total+=m;torque+=m*clamp(b.x/half(),-1,1);
       }
     }
     return torque/(2.6+total);
@@ -107,7 +126,7 @@ function createSwayFruit(){
       b.vx+=ny*tangent*.009;b.vy-=nx*tangent*.009;
       if(vn<-55){
         b.squash=Math.max(b.squash,clamp(-vn/800,.04,.24));
-        if(impact&&ny<-.5)s.av+=clamp(-vn*mass(b)*b.x/HALF*.0007,-.3,.3);
+        if(impact&&ny<-.5)s.av+=clamp(-vn*mass(b)*b.x/half()*.0007,-.3,.3);
       }
     }
   }
@@ -159,16 +178,23 @@ function createSwayFruit(){
       b.spin=(b.spin+b.vx/radius(b)*DT*.65)%(Math.PI*2);
       b.squash*=.94;
     }
+    const points=holdPoints(cfg);
     for(let pass=0;pass<4;pass++){
       resolvePairs();
       for(const b of s.fruits){
-        segment(b,-HALF,0,HALF,0,0,-1,pass===0);
-        segment(b,-HALF,-cfg.wall,-HALF,0,1,0,false);
-        segment(b,HALF,-cfg.wall,HALF,0,-1,0,false);
+        if(!cfg.hold){
+          const h=half();
+          segment(b,-h,0,h,0,0,-1,pass===0);
+          segment(b,-h,-cfg.wall,-h,0,1,0,false);
+          segment(b,h,-cfg.wall,h,0,-1,0,false);
+        }else for(let i=1;i<points.length;i++){
+          const a=points[i-1],p=points[i],dx=p[0]-a[0],dy=p[1]-a[1],len=Math.hypot(dx,dy);
+          segment(b,...a,...p,dy/len,-dx/len,pass===0&&dx>0);
+        }
       }
     }
     for(const b of s.fruits){
-      const p=world(b.x,b.y),outside=Math.abs(b.x)>HALF||b.y>radius(b);
+      const p=world(b.x,b.y),outside=Math.abs(b.x)>half()||b.y>radius(b);
       if((outside&&p.y+radius(b)*.65>=waterY(p.x))||b.y>200||Math.abs(b.x)>1000){s.over=true;break;}
     }
   }
@@ -185,6 +211,6 @@ function createSwayFruit(){
     aim(s.aim);return s;
   }
   reset();
-  return {fruits,levels,W,H,CX,CY,HALF,SEA,SPAWN,DT,get state(){return s;},reset,aim,drop,step,world,waterY,seaMotion,exportState,importState};
+  return {fruits,levels,W,H,CX,CY,HALF,SEA,SPAWN,DT,get state(){return s;},half,holdPoints,reset,aim,drop,step,world,waterY,seaMotion,exportState,importState};
 }
 if(typeof module==='object'&&module.exports)module.exports=createSwayFruit;

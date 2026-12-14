@@ -7,6 +7,11 @@ function bootSwayFruit(){
   let splash=null,splashTime=0;
   const buttons=[...document.querySelectorAll('[data-level]')];
   const levelSelect=$('levelSelect'),score=$('score'),best=$('best'),next=$('next'),tilt=$('tilt'),status=$('status'),overlay=$('end');
+  for(const [id,cfg] of Object.entries(m.levels)){
+    if(![...levelSelect.options].some(o=>o.value===id)){
+      const option=document.createElement('option');option.value=id;option.textContent=cfg.label+'（特殊）';levelSelect.append(option);
+    }
+  }
   const bestFor=l=>{
     try{return Math.max(Number(JSON.parse(localStorage.getItem('mini-games.manual-ranking.v1.'+board(l))||'0'))||0,Number(localStorage.getItem('mini-games.transferred-personal.v1.'+board(l)))||0);}
     catch{return 0;}
@@ -226,6 +231,15 @@ function bootSwayFruit(){
     ctx.fillStyle=hold;ctx.fillRect(-HALF,-cfg.wall,HALF*2,cfg.wall);
   }
   function drawCargoRails(cfg){
+    if(cfg.half||cfg.hold){
+      const points=m.holdPoints(cfg);
+      ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+      for(const [width,color] of [[10,'#805535'],[5,'#f4d49e']]){
+        ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();
+        points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
+      }
+      ctx.restore();return;
+    }
     ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
     // These inner edges align with the physical sidewalls and the floor.
     for(const side of [-1,1]){
@@ -274,7 +288,7 @@ function bootSwayFruit(){
   function draw(t){
     const s=m.state,cfg=m.levels[s.level];
     ctx.clearRect(0,0,W,H);
-    const storm=s.level==='storm',ocean=s.level==='ocean';
+    const storm=s.level==='storm'||(cfg.weather&&Math.sin(t*.11-Math.PI/2)>.35),ocean=s.level==='ocean'||cfg.weather;
     const sky=ctx.createLinearGradient(0,0,0,H);
     sky.addColorStop(0,storm?'#3b5275':ocean?'#6eb2dd':'#a4dcfa');
     sky.addColorStop(.62,storm?'#9db5bd':ocean?'#c8e4ee':'#fff1ce');sky.addColorStop(1,'#6bbdd4');
@@ -306,7 +320,7 @@ function bootSwayFruit(){
       ctx.stroke();
     }
     ctx.save();ctx.translate(CX,CY+m.seaMotion().heave);ctx.rotate(s.angle);
-    drawShip(t,cfg);shipFinish(t);
+    ctx.save();ctx.scale(m.half()/HALF,1);drawShip(t,cfg);shipFinish(t);ctx.restore();
     if(!s.over&&s.cool<=0){
       const f=m.fruits[s.current];
       ctx.save();ctx.strokeStyle='rgba(36,75,93,.40)';ctx.lineWidth=1.8;ctx.setLineDash([6,8]);ctx.beginPath();ctx.moveTo(s.aim,SPAWN+f.r);ctx.lineTo(s.aim+Math.tan(s.angle)*(-SPAWN-f.r),-2);ctx.stroke();ctx.restore();
@@ -368,7 +382,7 @@ function bootSwayFruit(){
     while(acc>=DT){m.step();acc-=DT;}
     if(m.state.over&&!finishSent){
       finishSent=true;
-      const fallen=m.state.fruits.filter(b=>Math.abs(b.x)>HALF||b.y>m.fruits[b.level].r).map(b=>m.world(b.x,b.y)).sort((a,b)=>b.y-a.y)[0];
+      const fallen=m.state.fruits.filter(b=>Math.abs(b.x)>m.half()||b.y>m.fruits[b.level].r).map(b=>m.world(b.x,b.y)).sort((a,b)=>b.y-a.y)[0];
       if(fallen){const x=Math.max(0,Math.min(W,fallen.x));splash={x,y:m.waterY(x)};splashTime=now;}
       globalThis.MiniRank?.finish(m.state.score);
     }

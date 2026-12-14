@@ -8,7 +8,7 @@
     "block-blast": [["block-blast:classic:combo-v2","コンボ・通常（端末内）"],["block-blast:gems:combo-v2","コンボ・宝石（端末内）"],["block-blast:classic","旧ルール・通常"],["block-blast:gems","旧ルール・宝石"]],
     "board-games": [["shogi","将棋"],["othello","オセロ"],["chess","チェス"]],
     "suika": [["suika:normal","通常"],["suika:slippery","よく滑る"]],
-    "sway-fruit": [["sway-fruit:harbor","穏やかな港"],["sway-fruit:ocean","揺れる外海"],["sway-fruit:storm","荒波の海"]],
+    "sway-fruit": [["sway-fruit:harbor","穏やかな港"],["sway-fruit:ocean","揺れる外海"],["sway-fruit:storm","荒波の海"],...[ ["barge","大型貨物船"],["skiff","細身の小舟"],["deep","深い船倉"],["hopper","すり鉢の船"],["twin","ふた山の荷台"],["weather","移り変わる海"] ].map(([id,label])=>["sway-fruit:"+id,label+"（端末内）"])],
     "garden-gnome": [["garden-gnome","Garden Gnome"]],
     "pacman": [["pacman","Pacman"]],
     "floppy2048": [["floppy2048:easy","簡単"],["floppy2048:normal","普通"],["floppy2048:hard","難しい"],["floppy2048:extreme","ゲキムズ"]],
