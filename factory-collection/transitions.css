@@ -53,3 +53,6 @@ body.hub-running{overflow:hidden;overscroll-behavior:none}
 }
 .fx-fastener{box-shadow:0 1px 4px #010a0c77,0 0 0 3px #ffdb7566}
 .fx-fastener::after{background:#452e20}
+
+.player-toolbar #game-tutorial{color:#bcffdc;background:#153e34;border-color:#57aa87}
+@media(max-width:540px){.player-toolbar{flex-wrap:wrap}.player-toolbar #hub-direct{min-height:32px}.player-toolbar button,.player-toolbar a{flex:1 0 auto;justify-content:center}}
