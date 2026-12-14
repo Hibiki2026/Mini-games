@@ -177,7 +177,7 @@ function createAnnouncements({ admin, read, adminOrigin, announcementOrigin, sto
           .map(({ id, title, body, publishedAt }) => ({ id, title, body, publishedAt }));
         return respond(200, { items });
       }
-      if (!admin(req)) throw failure(401, "管理者ログインが必要です");
+      if (!await admin(req)) throw failure(401, "配信権限を確認できません。もう一度お試しください");
       if (req.method === "GET") return respond(200, await store.load().then(({ items }) => ({ items })));
       if (req.method === "POST") return respond(200, { item: await change(await read(req)) });
       throw failure(405, "この操作は使えません");

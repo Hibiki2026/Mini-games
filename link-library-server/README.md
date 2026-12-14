@@ -1,6 +1,6 @@
 # お知らせ配信
 
-LINK BASEの専用管理者メニュー（`https://linkbase-admin-message.onrender.com/?mode=admin`）からApps Scriptにログインし、「お知らせ配信」を同じ画面内で開く。配信の本人確認にはエロハブで使っていた管理者パスワードを使う。配信専用の署名付きセッションは、作品編集や既存カタログの更新には使えない。4サイトに公開するデータは既存の `link-library-admin` サービスが共有する。
+LINK BASEの専用管理者メニュー（`https://linkbase-admin-message.onrender.com/?mode=admin`）からApps Scriptにログインし、「お知らせ配信」を同じ画面内で開く。現行のApps Script画面では、配信APIの操作ごとに管理者セッションをサーバーで検証し、60秒の使い切り認可コードを発行する。配信APIは元のApps Scriptデプロイで認可コードを照合する。配信のためのパスワード入力は不要。認可コードは作品編集や既存カタログの更新には使えない。 管理者パスワードはApps Scriptのスクリプト プロパティに `ADMIN_PASSWORD`（12〜200文字）を設定して変更する。設定中は旧パスワードと既存セッションが無効になる。新しい値で最初にログインするとハッシュへ切り替わり、平文のプロパティを削除する。4サイトに公開するデータは既存の `link-library-admin` サービスが共有する。
 
 | 配信先 | GitHub | ブランチ | Render公開フォルダ |
 | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ LINK BASEの専用管理者メニュー（`https://linkbase-admin-message.onrend
 
 ## 試験環境
 
-`link-library-server/announcements.browser.cjs` は4サイトのトップ、Apps Scriptの管理者HTML、実際の配信APIを起動する。Apps Scriptの認証だけは試験用の応答を使用し、配信の認証は実サーバーで行う。GitHubへの接続だけを一時ファイルで動く試験用サービスに置き換える。試験告知はこの一時ファイルに保存する。
+`link-library-server/announcements.browser.cjs` は4サイトのトップ、Apps Scriptの管理者HTML、実際の配信APIを起動する。Apps Scriptのログインは試験用の応答を使用し、使い切り認可コードは実際のApps Script用コードと配信サーバーで検証する。GitHubへの接続だけを一時ファイルで動く試験用サービスに置き換える。試験告知はこの一時ファイルに保存する。
 
 1. 3つの別チェックアウトを用意し、工場側は `bash factory-collection/build.sh` を実行する。
 2. Playwrightを利用できる環境で、`MINI_TEST_ROOT`、`WORKSHOP_TEST_ROOT`（ビルド出力）、`UNITY_TEST_ROOT` に3サイトのフォルダを指定する。

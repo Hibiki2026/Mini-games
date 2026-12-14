@@ -33,7 +33,39 @@ const {createAnnouncements,githubStore}=require("../link-library-server/announce
 const announcementStore=githubStore({
   repo:process.env.ANNOUNCEMENTS_REPO,branch:process.env.ANNOUNCEMENTS_BRANCH||"main",token:process.env.ANNOUNCEMENTS_TOKEN,
 });
-const announcements=createAnnouncements({admin:req=>admin(req,"announcements"),read,adminOrigin:origin,announcementOrigin,store:announcementStore});
+const messageDeployment="https://script.google.com/macros/s/AKfycbxD3VZU0S6O2QhTghJzE8WXEXtoneYEYi0YTb7l0MOFIhtwCkZCNZJLKZSatt06qn4BbA/exec";
+let activeGrantChecks=0;
+async function announcementAdmin(req){
+ if(admin(req,"announcements"))return true;
+ const match=/^AnnouncementGrant ([a-f0-9]{64})$/.exec(req.headers.authorization||"");
+ if(!match||req.headers.origin!==announcementOrigin)return false;
+ const ip=String(req.headers["x-forwarded-for"]||req.socket.remoteAddress).split(",").pop().trim();
+ const limiter=limited(ip);
+ if(limiter.blocked||activeGrantChecks>=6)throw Object.assign(Error("配信認証が混み合っています。少し待ってお試しください"),{status:429});
+ activeGrantChecks++;
+ try{
+  const signal=AbortSignal.timeout(18000);
+  let response=await fetch(messageDeployment,{
+   method:"POST",redirect:"manual",signal,headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({action:"redeem-announcement-grant",grant:match[1]}),
+  });
+  if(response.status===302||response.status===303){
+   const target=new URL(response.headers.get("location"));
+   if(target.origin!=="https://script.googleusercontent.com")throw Error("Unexpected verification redirect");
+   response=await fetch(target,{redirect:"error",signal});
+  }
+  if(!response.ok)throw Error("Verification service unavailable");
+  const result=await response.json();
+  if(typeof result.ok!=="boolean")throw Error("Invalid verification response");
+  if(!result.ok)limiter.fail();
+  return result.ok;
+ }catch{
+  throw Object.assign(Error("配信認証と通信できません。管理画面の更新を確認して、再試行してください"),{status:503});
+ }finally{
+  activeGrantChecks--;
+ }
+}
+const announcements=createAnnouncements({admin:announcementAdmin,read,adminOrigin:origin,announcementOrigin,store:announcementStore});
 http.createServer(async(req,res)=>{try{const url=new URL(req.url,"http://localhost"),p=url.pathname,m=req.method;
 if(p==="/admin/announcements/login"){
  if(req.headers.origin!==announcementOrigin)return reply(req,res,403,{error:"許可されていない接続元です"});

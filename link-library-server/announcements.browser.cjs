@@ -5,6 +5,8 @@ const { spawn } = require("node:child_process");
 const { once } = require("node:events");
 const { mkdtemp, readFile, rm, stat, writeFile } = require("node:fs/promises");
 const http = require("node:http");
+const vm = require("node:vm");
+const crypto = require("node:crypto");
 const os = require("node:os");
 const path = require("node:path");
 const { chromium, webkit } = require("playwright");
@@ -22,6 +24,8 @@ const backend = "http://127.0.0.1:" + port;
 const password = "testing announcements only";
 const gasOrigin = "https://gas-admin.fixture.invalid";
 const gasTemplate = process.env.GAS_TEST_TEMPLATE || path.join(parent, "shared-admin-message/message-gas/Index.html");
+const grantHelper = path.join(path.dirname(gasTemplate), "announcement-grant.gs.txt");
+const gasAdminToken = "a".repeat(64);
 const repo = "fixtures/announcements";
 const text = "最初の行\n<script>window.executedNotice=true</script>\n最後の行";
 const mime = {
@@ -36,7 +40,55 @@ async function server(handler) {
   return { instance, url: "http://127.0.0.1:" + instance.address().port };
 }
 
-async function githubFixture(file) {
+async function grantFixture() {
+  const hash = value => crypto.createHash("sha256").update(value).digest("hex");
+  const cache = new Map();
+  const adminKey = "a:" + hash(gasAdminToken);
+  const epoch = "fixture-admin-epoch";
+  const context = vm.createContext({
+    hash_: hash,
+    random_: () => crypto.randomBytes(32).toString("hex"),
+    secureEq_: (a, b) => a === b,
+    P_: { getProperty: key => key === "ADMIN_EPOCH" ? epoch : null },
+    lock_: callback => callback(),
+    admin_(token) {
+      if (token !== gasAdminToken || cache.get(adminKey) !== epoch) throw Error("管理者として再ログインしてください。");
+    },
+    CacheService: { getScriptCache: () => ({
+      put: (key, value, ttl) => { assert.equal(ttl, 60); cache.set(key, value); },
+      get: key => cache.get(key) ?? null,
+      remove: key => cache.delete(key),
+    }) },
+    ContentService: {
+      createTextOutput: text => ({ setMimeType: () => JSON.parse(text) }),
+      MimeType: { JSON: "json" },
+    },
+  });
+  vm.runInContext(await readFile(grantHelper, "utf8"), context);
+  const fixture = {
+    issue: token => context.issueAnnouncementGrant(token),
+    redeem: contents => context.doPost({ postData: { contents } }),
+    logout: () => cache.delete(adminKey),
+    login: () => cache.set(adminKey, epoch),
+  };
+  assert.throws(() => fixture.issue(gasAdminToken));
+  fixture.login();
+  const redeem = grant => fixture.redeem(JSON.stringify({ action: "redeem-announcement-grant", grant })).ok;
+  const once = fixture.issue(gasAdminToken);
+  assert.equal(redeem(once), true);
+  assert.equal(redeem(once), false);
+  const beforeLogout = fixture.issue(gasAdminToken);
+  fixture.logout();
+  assert.equal(redeem(beforeLogout), false);
+  assert.throws(() => fixture.issue(gasAdminToken));
+  fixture.login();
+  const expired = fixture.issue(gasAdminToken);
+  cache.delete("ann:" + hash(expired));
+  assert.equal(redeem(expired), false);
+  return fixture;
+}
+
+async function githubFixture(file, grants) {
   let sha = 0;
   let failNext = false;
   return {
@@ -44,6 +96,18 @@ async function githubFixture(file) {
     ...await server(async (req, res) => {
       const send = (status, value) => res.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(value));
       try {
+        const parsed = new URL(req.url, "http://fixture");
+        if (req.url === "/fixture-apps-script" && req.method === "POST") {
+          const chunks = [];
+          for await (const chunk of req) chunks.push(chunk);
+          const verified = grants.redeem(Buffer.concat(chunks).toString("utf8"));
+          return res.writeHead(302, {
+            Location: "https://script.googleusercontent.com/macros/echo?fixture=" + Number(verified.ok),
+          }).end();
+        }
+        if (parsed.pathname === "/fixture-verification-response" && req.method === "GET") {
+          return send(200, { ok: parsed.searchParams.get("fixture") === "1" });
+        }
         if (req.headers.authorization !== "Bearer fixture-token") return send(401, {});
         const url = new URL(req.url, "http://fixture");
         if (url.pathname === "/repos/" + repo) return send(200, { private: true });
@@ -76,7 +140,10 @@ async function startBackend(directory, github) {
   const preload = path.join(directory, "test-github.cjs");
   await writeFile(preload, `
     const original = globalThis.fetch;
-    globalThis.fetch = (target, options) => original(String(target).replace(
+    globalThis.fetch = (target, options) => original(String(target)
+      .replace(/^https:\\/\\/script\\.google\\.com\\/macros\\/s\\/[^/]+\\/exec$/, process.env.FIXTURE_GITHUB + "/fixture-apps-script")
+      .replace(/^https:\\/\\/script\\.googleusercontent\\.com\\/macros\\/echo(?=\\?)/, process.env.FIXTURE_GITHUB + "/fixture-verification-response")
+      .replace(
       /^https:\\/\\/api\\.github\\.com(?=\\/)/, process.env.FIXTURE_GITHUB
     ), options);
   `);
@@ -98,9 +165,19 @@ async function startBackend(directory, github) {
   throw Error("Announcement server unavailable");
 }
 
-async function staticSites() {
+async function staticSites(grants) {
   return server(async (req, res) => {
     const [, site, ...segments] = new URL(req.url, "http://fixture").pathname.split("/");
+    if (site === "fixture-grant" && req.method === "POST") {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      try {
+        const grant = grants.issue(JSON.parse(Buffer.concat(chunks)).token);
+        return res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ grant }));
+      } catch {
+        return res.writeHead(401, { "Content-Type": "application/json" }).end(JSON.stringify({ error: "管理者として再ログインしてください。" }));
+      }
+    }
     if (site === "admin") {
       const values = ["mini", "", true, "", ""];
       let replacements = 0;
@@ -125,7 +202,7 @@ async function staticSites() {
   });
 }
 
-async function run(browser, origin, fixture, dataFile) {
+async function run(browser, origin, fixture, dataFile, grants) {
   const context = await browser.newContext({
     viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true, serviceWorkers: "block",
   });
@@ -134,6 +211,14 @@ async function run(browser, origin, fixture, dataFile) {
       return { withFailureHandler(no) { return {
         login(value) { value === "gas fixture login" ? ok("a".repeat(64)) : no({ message: "パスワードが違います。" }); },
         logout() { ok(true); },
+        issueAnnouncementGrant(token) {
+          fetch("/fixture-grant", { method: "POST", body: JSON.stringify({ token }) })
+            .then(async response => {
+              const data = await response.json();
+              if (!response.ok) throw Error(data.error);
+              ok(data.grant);
+            }).catch(no);
+        },
         adminList() { ok([]); },
       }; } };
     } } } };
@@ -236,15 +321,26 @@ async function run(browser, origin, fixture, dataFile) {
     assert.equal((await fetch(backend + "/session", { headers: scoped })).status, 401);
     assert.equal((await fetch(backend + "/catalog", { method: "PUT", headers: scoped, body: "{}" })).status, 401);
 
+    const grant = grants.issue(gasAdminToken);
+    const grantHeaders = { Origin: gasOrigin, Authorization: "AnnouncementGrant " + grant };
+    assert.equal((await fetch(backend + "/admin/announcements", { headers: grantHeaders })).status, 200);
+    assert.equal((await fetch(backend + "/admin/announcements", { headers: grantHeaders })).status, 401);
+    assert.equal((await fetch(backend + "/admin/announcements", {
+      headers: { Origin: gasOrigin, Authorization: "AnnouncementGrant " + "0".repeat(64) },
+    })).status, 401);
+
     const page = await context.newPage();
+    const passwords = [];
+    page.on("request", request => {
+      if (new URL(request.url()).pathname === "/admin/announcements/login") passwords.push(request.url());
+    });
     await page.goto(origin + "/admin/", { waitUntil: "domcontentloaded" });
     assert.equal(await page.locator("#notice-open").isVisible(), false);
     await page.locator("#password").fill("gas fixture login");
     await page.locator("#loginButton").click();
     await page.locator("#notice-open").click();
-    await page.locator("#notice-password").fill(password);
-    await page.locator("#notice-login-submit").click();
     await page.locator("#notice-dialog").waitFor({ state: "visible" });
+    assert.equal(await page.locator("#notice-password,#notice-login").count(), 0);
     assert.equal(new URL(page.url()).pathname, "/admin/");
     const box = value => page.locator('#notice-form input[value="' + value + '"]');
     const choose = async (...values) => { for (const value of values) await box(value).check(); };
@@ -291,7 +387,8 @@ async function run(browser, origin, fixture, dataFile) {
     await page.getByText("取り下げ済み", { exact: true }).waitFor();
     assert.match(await page.locator("#notice-history").textContent(), /工場ゲーム集、エロハブ.*日本時間/);
     await check([], "");
-    console.log("PASS target changes, withdrawal and filtered API");
+    assert.deepEqual(passwords, []);
+    console.log("PASS target changes, withdrawal, filtered API and no second password");
     assert.equal(JSON.parse(await readFile(dataFile, "utf8")).items[0].status, "withdrawn");
 
     const unity = pages.unity;
@@ -345,15 +442,16 @@ async function run(browser, origin, fixture, dataFile) {
   let service;
   let browser;
   try {
-    fixture = await githubFixture(dataFile);
-    staticServer = await staticSites();
+    const grants = await grantFixture();
+    fixture = await githubFixture(dataFile, grants);
+    staticServer = await staticSites(grants);
     service = await startBackend(directory, fixture.url);
     const engine = process.env.TEST_WEBKIT ? webkit : chromium;
     browser = await engine.launch(engine === chromium ? {
       executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium",
       args: ["--no-sandbox", "--enable-unsafe-swiftshader"],
     } : {});
-    await run(browser, staticServer.url, fixture, dataFile);
+    await run(browser, staticServer.url, fixture, dataFile, grants);
     console.log("PASS", engine.name(), "four production top pages, scoped delivery, edit, withdrawal, unauthorized rejection, retry and outage");
   } finally {
     await browser?.close();
