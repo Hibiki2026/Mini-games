@@ -50,7 +50,7 @@
     personalBest(board) { const score=read(board); return boardSet.has(board)&&validScore(score)?score:0; },
     start(board) {
       if (!boardSet.has(board)) return;
-      round = {board,eligible:true,automated:false,blocked:false};globalThis.MiniQuality?.start();
+      round = {board,eligible:true,automated:false,blocked:false};globalThis.MiniQuality?.start({restart:true});
       preferred = board;syncMode();
     },
     clear() { round = null; },
@@ -70,7 +70,8 @@
       const last = round;
       this.botCheckpoint(score);
       round = null;
-      if (!last?.eligible || !validScore(score)) return;
+      if(!last?.eligible)return;
+      if(!validScore(score)){if(score===0&&['2048','floppy-bird','floppy2048','pacman','suika','tetris','board-games'].includes(game))globalThis.MiniQuality?.finish(0,false);return;}
       if(game==='board-games'){globalThis.MiniQuality?.event('victory',1,{tier:score>=15?3:2});globalThis.MiniQuality?.event('level',score,{max:true});}
       if(['2048','floppy-bird','floppy2048','pacman','suika','tetris','board-games'].includes(game)){globalThis.MiniQuality?.event('success',1,{tier:score>=1000?3:2});globalThis.MiniQuality?.finish(score,game==='board-games');}
       const previous = read(last.board);
