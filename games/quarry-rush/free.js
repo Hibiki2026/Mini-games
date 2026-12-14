@@ -308,6 +308,7 @@ async function launch(T,preset,vehicle,damageEnabled,drivingMode) {
     forward*=Math.exp(-(hand?.73:unlimited?.059+.066*state.damage:.095+.10*state.damage)*dt);
     side*=Math.exp(-(hand?1.5:drifting?3.15*grip:7.8*grip)*dt);
     const steer=Number(down('right'))-Number(down('left'));
+    window.FirstPlay?.drive(throttle,steer,brake,forward);
     const desired=steer*1.78*clamp(forward/7,-.55,1)/(1+Math.abs(forward)*.031)*(hand?1.5:drifting?1.14:1);
     state.yaw+=(desired-state.yaw)*(1-Math.exp(-4.7*dt));
     state.vx=fx*forward+rx*side;state.vz=fz*forward+rz*side;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Suika</title><script defer src="../../game-report.js?v=1" data-source="mini"></script>
+<title>Suika</title><script defer src="../../game-report.js?v=1" data-source="mini"></script><script defer src="../../first-play.js?v=1" data-game="suika"></script>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
 <script src="autoplay.js"></script>
@@ -631,6 +631,7 @@ function dropFruit() {
   }
 
   addFruit(currentX, SPAWN, currentLevel);
+  if(!autoplay.active)window.FirstPlay?.hit(currentX<CENTER?'left':currentX>CENTER?'right':'center');
 
   if (!counted) {
     counted = true;

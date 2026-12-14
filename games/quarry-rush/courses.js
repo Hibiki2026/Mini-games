@@ -82,6 +82,7 @@ function validateDrawing() {
   const route=convert();
   points=route.points??null;closed=route.closed;crossings=route.crossings;
   $('save').disabled=!points;
+  if(points)window.FirstPlay?.hit('draw');
   $('guide').textContent=route.error??(closed?'周回コース。紫の点線で始点に戻る。':'片道コース。緑がスタート、黄色がゴール。');
   paint();
 }

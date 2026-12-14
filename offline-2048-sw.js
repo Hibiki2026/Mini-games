@@ -2,8 +2,8 @@
 // Cache only public static files. Saved games remain in browser storage.
 const ROOT=self.registration.scope;
 const PREFIX='mini-games-2048:'+ROOT+':';
-const CACHE=PREFIX+'offline-v15';
-const required=['index.html','app.js?v=folders1','style.css?v=folders1','game-report.js?v=1','games/2048/index.html','games/game-sidebar.css?v=2','games/rankings.js?v=3','games/ranking-config.js?v=1','manifest.webmanifest'];
+const CACHE=PREFIX+'offline-v16';
+const required=['index.html','app.js?v=folders1','style.css?v=folders1','game-report.js?v=1','first-play.js?v=1','games/2048/index.html','games/game-sidebar.css?v=2','games/rankings.js?v=3','games/ranking-config.js?v=1','manifest.webmanifest'];
 const optional=[
   ...['badminton','block-blast','rope-rush','chess','2048','smart-ball','pin-bowling'].map(id=>'assets/arcade-covers/'+id+'.webp'),
   'arcade-intro.js?v=6','assets/entrance-art/2048.webp?v=1',

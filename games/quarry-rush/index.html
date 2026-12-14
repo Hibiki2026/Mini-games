@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>クォーリー・ラッシュ</title><script defer src="../../game-report.js?v=1" data-source="mini"></script>
+<title>クォーリー・ラッシュ</title><script defer src="../../game-report.js?v=1" data-source="mini"></script><script defer src="../../first-play.js?v=1" data-game="quarry-rush"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#172227;color:#fff;font:600 14px system-ui,sans-serif;
@@ -1741,6 +1741,7 @@ function start(T) {
     const f=fwd(b), r=V(f.y,-f.x);
     let forward=b.v.dot(f), lateral=b.v.dot(r);
     const player=b===car;
+    if(player)window.FirstPlay?.drive(throttle,steering,braking,forward);
     const damageLevel=b.damage;
     const drifting=player&&mode==='drift';
     const grip=baseGrip*b.spec.grip*(player?(slide?.19:drifting?.56:1):difficulty.grip);

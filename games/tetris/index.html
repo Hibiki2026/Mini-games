@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>RAINBOW TETRIS</title><script defer src="../../game-report.js?v=1" data-source="mini" data-name="Tetris"></script>
+<title>RAINBOW TETRIS</title><script defer src="../../game-report.js?v=1" data-source="mini" data-name="Tetris"></script><script defer src="../../first-play.js?v=1" data-game="tetris"></script>
 <style>
 *{box-sizing:border-box}
 html,body{
@@ -310,7 +310,7 @@ function normalCollides(p,dx,dy,target=board){
 }
 
 function normalMove(dx){
- if(piece&&!normalCollides(piece,dx,0))piece.x+=dx;
+ if(piece&&!normalCollides(piece,dx,0)){piece.x+=dx;window.FirstPlay?.hit('side');}
 }
 
 function normalRotate(){
@@ -318,7 +318,7 @@ function normalRotate(){
  const old=piece.shape;
  const rotated=old[0].map((_,i)=>old.map(row=>row[i]).reverse());
  const test={...piece,shape:rotated};
- if(!normalCollides(test,0,0))piece.shape=rotated;
+ if(!normalCollides(test,0,0)){piece.shape=rotated;window.FirstPlay?.hit('rotate');}
 }
 
 function normalLock(){
@@ -592,6 +592,7 @@ function moveSandCells(step){
   p.x+=moved;
   p.prevX=p.x;
  }
+ if(moved)window.FirstPlay?.hit('side');
  return moved;
 }
 
@@ -635,6 +636,7 @@ function sandRotate(){
    p.x=x;p.y=y;
    p.prevX=x;p.prevY=y;
   }
+  window.FirstPlay?.hit('rotate');
   return;
  }
 }
@@ -904,6 +906,7 @@ function softDrop(){
 
 function hardDrop(){
  if(!running||paused||gameOver)return;
+ window.FirstPlay?.hit('drop');
 
  if(mode==='normal'){
   let distance=0;
