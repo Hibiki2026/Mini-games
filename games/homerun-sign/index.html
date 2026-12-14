@@ -123,7 +123,7 @@ function cpuDefense(){return !tutorial&&!activity&&playHalf===1}
 function defenseField(){return cpuDefense()?cpuLevel().field:1}function defenseArm(){return cpuDefense()?cpuLevel().arm:1}function flyDropChance(){return cpuDefense()?cpuLevel().flyDrop:FLY_DROP_RATE}function throwDropChance(){return cpuDefense()?cpuLevel().throwDrop:THROW_DROP_RATE}
 function cpuRunFactor(){return !tutorial&&!activity&&half===0?cpuLevel().run:1}
 const CUP_KEY='baseball.tournaments.v1';let cup,cupActive=false,baseballQuality={homeruns:0,deficit:0,reached:false};
-try{cup=BaseballTournament.create(localStorage.getItem(CUP_KEY))}catch{cup=BaseballTournament.create();}
+try{cup=BaseballTournament.create(localStorage.getItem(CUP_KEY))}catch{try{const raw=localStorage.getItem(CUP_KEY);if(raw)localStorage.setItem(CUP_KEY+'.unreadable',raw)}catch{}cup=BaseballTournament.create();}
 function saveCup(){try{localStorage.setItem(CUP_KEY,JSON.stringify(cup.snapshot()))}catch{}}
 function cupMenu(){let box=$('cupMenu');if(!box){box=document.createElement('section');box.id='cupMenu';$('modeCards').append(box);}box.replaceChildren();const title=document.createElement('h3');title.textContent='大会モード';box.append(title);
  for(const c of BaseballTournament.categories){const b=document.createElement('button');b.textContent=c.name+' ｜ 優勝 '+cup.state.records[c.id].titles+'回';b.onclick=()=>{if(readMatchSave()&&!confirm('途中の試合を終了して、この大会を始めますか？'))return;cup.begin(c.id);saveCup();startCupMatch();};box.append(b);}
