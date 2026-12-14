@@ -127,13 +127,42 @@ export function substepCount(v){return Math.max(1,Math.min(128,Math.ceil(v.lengt
 export function timeScale(phase,incoming,vz){return phase==='flight'&&incoming&&Math.abs(vz)>6.5?.55:.72;}
 export function pushOffPaddle(T,p,bat){const normal=new T.Vector3(0,0,-1).applyQuaternion(bat.quaternion);const gap=p.clone().sub(bat.position).dot(normal);if(gap<.047)p.addScaledVector(normal,.047-gap);}
 export function keepPaddleAboveTable(g,bounds){if(Math.abs(g.position.x)>1.12||Math.abs(g.position.z)>1.72||g.position.y>.34)return;g.updateMatrixWorld(true);bounds.setFromObject(g);if(bounds.min.x<.7625&&bounds.max.x>-.7625&&bounds.min.z<1.37&&bounds.max.z> -1.37&&bounds.min.y<.012){g.position.y+=.012-bounds.min.y;g.updateMatrixWorld(true)}}
-export function humanPaddleStep(T,bat,target,p,v,phase,incoming,bounces,serving,swing,recent,dt,bounds){
- if(phase==='flight'){target.z=clamp(target.z,PLAYER_NEAR_NET,2.45);target.y=bladeHeight(target.z);if(incoming&&v.z>0&&bounces>=(serving?2:1)&&p.y>.35&&p.z>0){const t=clamp((target.z-.04-p.z)/Math.max(.1,v.z),0,.18);const h=p.y+v.y*t-4.9*t*t;if(Math.abs(p.x+v.x*t-target.x)<.42)target.y=clamp(h,target.y,.70)}}
- bat.position.lerp(target,1-Math.exp(-dt*130));bat.rotation.y+=(clamp(recent?swing.x*.10:0,-.42,.42)-bat.rotation.y)*Math.min(1,dt*22);bat.rotation.x+=(clamp(recent?swing.y*.07:0,-.28,.28)-bat.rotation.x)*Math.min(1,dt*22);
- let low=0;if(phase==='flight'&&incoming&&v.z>0&&bounces>=(serving?2:1)&&p.z>0){const t=clamp((target.z-.04-p.z)/Math.max(.1,v.z),0,.16);const y=p.y+v.y*t-4.9*t*t,dx=Math.abs(p.x+v.x*t-target.x);low=clamp((.26-y)/.16,0,1)*clamp(1-Math.max(0,dx-.18)/.32,0,1)*clamp(1-Math.max(0,Math.abs(p.z-target.z)-.22)/.55,0,1);}
- const crouch=phase==='flight'?Math.max(frontStance(bat.position.z),low):0;bat.rotation.z+=(1.56*crouch-bat.rotation.z)*Math.min(1,dt*85);
- if(low>0){bat.position.y=lerp(bat.position.y,.194,Math.min(1,low*1.6));bat.rotation.x*=1-low*.85;bat.rotation.y*=1-low*.65}keepPaddleAboveTable(bat,bounds);
- if(phase==='flight'&&bat.position.z<.45){bounds.setFromObject(bat);if(bounds.min.z<.025){bat.position.z+=.025-bounds.min.z;bat.updateMatrixWorld(true)}}
+// The pointer determines the base height; receiving assistance is independent.
+const smooth01=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
+export function receiveHeight(target,p,v,incoming,bounces,serving,spin=null){
+ const base=bladeHeight(target.z);
+ if(!incoming||v.z<=.05||bounces<(serving?2:1)||p.z<=0)return {height:base,low:0};
+ // Evaluate the predicted ball height at the paddle, not its earlier apex.
+ const t=(target.z-.035-p.z)/v.z;
+ if(t<-.035||t>.36)return {height:base,low:0};
+ const time=Math.max(0,t),ax=(spin?.y||0)*v.z*.022,ay=-9.8-(spin?.x||0)*v.z*.022;
+ const x=p.x+v.x*time+.5*ax*time*time,y=p.y+v.y*time+.5*ay*time*time;
+ if(y<.025)return {height:base,low:0};
+ const align=1-smooth01((Math.abs(x-target.x)-.14)/.28);
+ const approach=(1-smooth01((t-.22)/.14))*smooth01((t+.035)/.035);
+ const weight=align*approach;
+ // A ball already within the .18 m blade radius does not need a lift.
+ const up=clamp(y-base-.14,0,.24)*weight;
+ const low=smooth01((base-.12-y)/.10)*weight;
+ const down=Math.min(Math.max(0,base-.194),.12)*low;
+ return {height:base+up-down,low};
+}
+export function humanPaddleStep(T,bat,target,p,v,phase,incoming,bounces,serving,swing,recent,dt,bounds,spin=null){
+ const flight=phase==='flight';
+ if(flight){target.z=clamp(target.z,PLAYER_NEAR_NET,2.45);target.y=bladeHeight(target.z);}
+ const receive=flight?receiveHeight(target,p,v,incoming,bounces,serving,spin):{height:target.y,low:0};
+ const follow=1-Math.exp(-dt*130);
+ bat.position.x=lerp(bat.position.x,target.x,follow);bat.position.z=lerp(bat.position.z,target.z,follow);
+ if(phase==='toss')bat.position.y=lerp(bat.position.y,target.y,follow);
+ else {const yDelta=(receive.height-bat.position.y)*(1-Math.exp(-dt*18));bat.position.y+=clamp(yDelta,-1.35*dt,1.35*dt);}
+ const low=receive.low;
+ const yaw=clamp(recent?swing.x*.10:0,-.42,.42)*(1-low*.65),pitch=clamp(recent?swing.y*.07:0,-.28,.28)*(1-low*.85);
+ bat.rotation.y+=(yaw-bat.rotation.y)*Math.min(1,dt*22);
+ bat.rotation.x+=(pitch-bat.rotation.x)*Math.min(1,dt*22);
+ const crouch=flight?Math.max(frontStance(bat.position.z),low):0;
+ bat.rotation.z+=(1.56*crouch-bat.rotation.z)*Math.min(1,dt*(flight?45:85));
+ keepPaddleAboveTable(bat,bounds);
+ if(flight&&bat.position.z<.45){bounds.setFromObject(bat);if(bounds.min.z<.025){bat.position.z+=.025-bounds.min.z;bat.updateMatrixWorld(true)}}
 }
 
 // Trace an entire unobstructed flight from the same exact hit state used by the browser.
