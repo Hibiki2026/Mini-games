@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
-const button=$('pushSettings'),dialog=$('pushDialog'),description=$('pushDescription'),status=$('pushStatus'),enable=$('pushEnable'),disable=$('pushDisable'),close=$('pushClose');
+const button=$('pushSettings'),dialog=$('pushDialog'),description=$('pushDescription'),status=$('pushStatus'),enable=$('pushEnable'),foreground=$('pushForeground'),disable=$('pushDisable'),close=$('pushClose');
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const supported='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&(!ios||standalone);
@@ -22,8 +22,9 @@ function rpc(type,fields){
 function render(){
  button.hidden=!key;button.textContent=enabled?'返信通知：ON':'返信通知';
  const denied=supported&&Notification.permission==='denied';
- description.textContent=ios&&!standalone?'Safariでこのページを開いている間は画面内に返信通知が表示されます。iPad・iPhoneでページを閉じていても受け取るには、Safariの共有メニューから「ホーム画面に追加」し、そのアイコンで開いて通知を許可してください。すでに投稿した方は、返信履歴の「引き継ぎコード」を控えて新しい画面で復元してください。':!supported?'このブラウザはWeb Push通知に対応していません。返信は履歴から確認できます。':denied?'通知が拒否されています。端末・ブラウザの通知設定から許可してください。':enabled?'この端末に返信のお知らせが届きます。通知に返信本文は表示されません。':'管理者が返信したとき、サイトを閉じていてもお知らせします。通知はいつでも停止できます。';
+ description.textContent=ios&&!standalone?'Safariでこのページを開いている間は画面内に返信通知が表示されます。画面内通知には端末の許可は不要です。端末通知はこのメッセージサイト自体をホーム画面に追加した場合のみ利用できます（別サイトのLink Baseから開いている場合は画面内通知になります）。':!supported?'このブラウザでは端末通知を利用できませんが、ページを表示中は画面内通知を受け取れます。':denied?'端末通知は利用できない状態です。画面内通知は許可なしで使えます。':enabled?'この端末に返信のお知らせが届きます。通知に返信本文は表示されません。':'管理者が返信したとき、サイトを閉じていてもお知らせします。通知はいつでも停止できます。';
  enable.hidden=!supported||denied||enabled;enable.disabled=busy||checking||!reg||!owner||!key;
+ foreground.hidden=enabled;foreground.disabled=busy;
  disable.hidden=!supported||(!enabled&&!sub);disable.disabled=busy||checking;
  close.textContent=enabled?'閉じる':'あとで';
  if(initError&&!busy)setStatus(initError);
@@ -63,6 +64,7 @@ window.LBPush={
 };
 try{owner=localStorage.getItem('lb-message-token-v1')||'';}catch{}
 button.onclick=open;
+foreground.onclick=()=>{const posted=postedPending;postedPending=false;window.LBBridge?.send('history');setStatus(posted?'メッセージを送信しました。ページを表示中は返信通知が画面に表示されます。':'ページを表示中は返信通知が画面に表示されます。');close.textContent='閉じる';};
 close.onclick=()=>{postedPending=false;dialog.close();};
 dialog.addEventListener('cancel',()=>{postedPending=false;});
 enable.onclick=async()=>{
