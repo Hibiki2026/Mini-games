@@ -11,7 +11,7 @@ assert.match(html,/ADMIN\?5000:60000/);assert.match(html,/userReadReply/);
 const writes=[];
 const ctx=vm.createContext({PropertiesService:{getScriptProperties:()=>({})},SpreadsheetApp:{flush:()=>{}},record:(n,col,v)=>writes.push([n,col,v])});
 vm.runInContext(code,ctx);
-vm.runInContext(`admin_=()=>{};lock_=fn=>fn();sheet_=()=>({getRange:(n,c)=>({setValue:v=>record(n,c,v)})});locate_=()=>({n:2,r:['id','owner','date','mini','感想','','','date','','Name','Message','[]','[]','req']});`,ctx);
+vm.runInContext(`admin_=()=>{};lock_=fn=>fn();sheet_=()=>({getMaxColumns:()=>14,getRange:(n,c)=>({setValue:v=>record(n,c,v)})});locate_=()=>({n:2,r:['id','owner','date','mini','感想','','','date','','Name','Message','[]','[]','req']});`,ctx);
 const reply=vm.runInContext('adminReply("admin","id","ありがとう")',ctx);
 assert.equal(reply.replies[0].text,'ありがとう');assert.equal(writes.length,2);assert.equal('push' in reply,false);
 console.log('Reply storage, read receipts, 5s/60s refresh, notification retirement checks passed');
