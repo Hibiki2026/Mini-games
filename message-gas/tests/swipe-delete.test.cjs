@@ -26,3 +26,19 @@ events.touchstart(touch(100,100));const swipe=touch(74,106);events.touchmove(swi
 events.touchstart(touch(50,100));events.touchmove(touch(78,101));events.touchend(touch(78,101,0));assert.equal(ctx.swipeId,'');
 events.touchstart(touch(100,100));const vertical=touch(98,130);events.touchmove(vertical);assert.equal(vertical.prevented,undefined);events.touchend(touch(98,130,0));assert.equal(ctx.swipeId,'');
 console.log('Short iPad-style touch swipe, native vertical scroll and close gesture passed');
+function stroke(points,expected){
+ const [first,...rest]=points,last=rest.pop();
+ events.touchstart(touch(...first));for(const pt of rest)events.touchmove(touch(...pt));
+ events.touchend(touch(...last,0));assert.equal(ctx.swipeId,expected);
+}
+stroke([[100,100],[99,106],[87,109],[87,109]],'msg');
+stroke([[80,100],[94,100]],'');
+stroke([[100,100],[91,101]],'msg');
+stroke([[80,100],[95,100]],'');
+stroke([[100,100],[81,100],[90,100]],'msg');
+stroke([[60,100],[77,101]],'');
+stroke([[100,100],[97,103],[99,104]],'');
+stroke([[100,100],[96,122],[72,148]],'');
+assert.equal(ctx.swipeOutcome(-9,false,9,400),false);
+assert.equal(ctx.swipeOutcome(-12,false,12,400),true);
+console.log('Wobble, fast flick without move, lift drift, tap and scroll checks passed');

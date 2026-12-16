@@ -146,11 +146,11 @@ body.admin-mode::before{display:none}
 .inbox-entry .inbox-hide{position:absolute;inset:0 0 0 auto;width:var(--delete-width);margin:0;border:0;border-radius:0;background:#c42f35;color:#fff;font-size:16px;font-weight:750;padding:8px;visibility:hidden;pointer-events:none}
 .inbox-entry.swipe-open .inbox-hide,.inbox-entry.swiping .inbox-hide{visibility:visible}
 .inbox-entry.swipe-open .inbox-hide{pointer-events:auto}
-.inbox-entry .inbox-row{position:relative;z-index:1;transform:translateX(var(--swipe-offset,0px));transition:transform .2s ease;touch-action:pan-y;background:#fff;user-select:none;-webkit-user-select:none;border-radius:0;padding:15px 13px;border:0}
+.inbox-entry .inbox-row{position:relative;z-index:1;transform:translate3d(var(--swipe-offset,0px),0,0);transition:transform .2s ease;touch-action:pan-y;background:#fff;user-select:none;-webkit-user-select:none;border-radius:0;padding:15px 13px;border:0}
 .inbox-entry .inbox-row:hover{background:#f5f9f9}
 .inbox-entry .inbox-row[data-edition]{background:var(--edition-sky)}
 .inbox-entry.swipe-open{--swipe-offset:calc(-1 * var(--delete-width))}
-.inbox-entry.swiping .inbox-row{transition:none}
+.inbox-entry.swiping .inbox-row{transition:none;will-change:transform}
 .inbox-entry .inbox-row.unread:not([data-edition]){background:#eaf5f4;box-shadow:inset 5px 0 #bf332b}
 .inbox-entry .inbox-row[aria-current="true"]:not([data-edition]){background:#dcefeb;box-shadow:inset 5px 0 #176e68}
 .inbox-entry .inbox-row.unread[aria-current="true"]:not([data-edition]){box-shadow:inset 5px 0 #bf332b}
@@ -218,7 +218,7 @@ dialog .actions{display:grid;grid-template-columns:1fr 1fr}
 .detail-header-top .inbox-hide{background:#fcebed;color:#b52b39}
 .detail-placeholder h3{color:#47546e}.detail-placeholder .placeholder-icon{color:#7992c8}
 .inbox-entry .inbox-row:active{opacity:1}
-.inbox-entry.swiping .inbox-row{transition:none}
+.inbox-entry.swiping .inbox-row{transition:none;will-change:transform}
 @media(max-width:740px){main,.admin-mode main{padding:17px 14px 30px}#user nav{margin-top:17px}.inbox-side{padding:8px}.inbox-banner{padding:10px}.admin-mode #loginForm{margin:28px auto}.inbox-row-top time{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.inbox-entry .inbox-row{transition:none}}
  .ticket[data-edition="am"]{background:linear-gradient(135deg,#fffaf1,#ffe7ca)}
@@ -310,9 +310,16 @@ const replyDrafts=new Map();
 let swipeId='',editInbox=false,gestureEntry=null;
 const pendingHides=new Map();let hideRevision=0;
 const DELETE_WIDTH=92;
-function swipeOutcome(dx,wasOpen){return wasOpen?dx<24:dx<=-23}
-function syncSwipe(){
- for(const entry of $('adminList').children){
+function swipeOutcome(dx,wasOpen,peak,elapsed){
+ const travel=wasOpen?dx:-dx;
+ const commit=travel>=12||(travel>=8&&elapsed<=145)||(peak>=16&&peak-travel<=10);
+ return wasOpen?!commit:commit;
+}
+function syncSwipe(current){
+ const list=$('adminList');
+ const entries=current?[list.querySelector('.swipe-open'),current]:list.children;
+ for(const entry of entries){
+  if(!entry)continue;
   const hide=entry.querySelector('.inbox-hide');if(!hide)continue;
   const open=entry.dataset.id===swipeId;
   entry.classList.toggle('editing',editInbox);
@@ -328,27 +335,35 @@ function attachSwipe(entry,row,id){
  let start=null,dragging=false,blockClick=false;
  function begin(x,y,key){
   if(editInbox||start)return;
-  blockClick=false;dragging=false;start={x,y,key,open:swipeId===id};gestureEntry=entry;
+  blockClick=false;dragging=false;start={x,y,key,open:swipeId===id,peak:0,time:Date.now()};gestureEntry=entry;
  }
  function move(x,y,key,e){
   if(!start||key!==start.key)return;
   const dx=x-start.x,dy=y-start.y;
   if(!dragging){
-   if(Math.max(Math.abs(dx),Math.abs(dy))<5)return;
-   if(Math.abs(dy)>Math.abs(dx)*1.25||(!start.open&&dx>6)){start=null;gestureEntry=null;return}
-   if(Math.abs(dx)<5)return;
-   dragging=true;blockClick=true;swipeId=start.open?id:'';syncSwipe();entry.classList.add('swiping');
+   const ax=Math.abs(dx),ay=Math.abs(dy);
+   // Don't abandon a swipe because of a tiny vertical wobble at touchdown.
+   if(ay>=10&&ay>ax*1.3){blockClick=true;start=null;gestureEntry=null;return}
+   if(ax<4||ay>ax*1.15||(!start.open&&dx>0))return;
+   dragging=true;blockClick=true;
+   if(swipeId&&swipeId!==id){swipeId='';syncSwipe(entry)}
+   entry.classList.add('swiping');
    if(e.pointerId!==undefined)try{row.setPointerCapture(e.pointerId)}catch{}
   }
   if(e.cancelable)e.preventDefault();
-  const offset=Math.max(-DELETE_WIDTH,Math.min(0,(start.open?-DELETE_WIDTH:0)+dx*1.35));
+  start.peak=Math.max(start.peak,start.open?dx:-dx);
+  const offset=Math.max(-DELETE_WIDTH,Math.min(0,(start.open?-DELETE_WIDTH:0)+dx*1.6));
   entry.style.setProperty('--swipe-offset',offset+'px');
  }
- function finish(x,key,cancel=false){
+ function finish(x,key,cancel=false,y){
   if(!start||key!==start.key)return;
+  const dx=x-start.x,dy=y-start.y;
+  // Fast flicks sometimes deliver only a start and an end.
+  if(!cancel&&!dragging&&Math.abs(dx)>=8&&Math.abs(dx)>=Math.abs(dy)&&
+     (start.open?dx>0:dx<0)){dragging=true;blockClick=true}
   if(dragging){
-   swipeId=(cancel?start.open:swipeOutcome(x-start.x,start.open))?id:'';
-   entry.classList.remove('swiping');entry.style.removeProperty('--swipe-offset');syncSwipe();
+   swipeId=(cancel?start.open:swipeOutcome(dx,start.open,start.peak,Date.now()-start.time))?id:'';
+   entry.classList.remove('swiping');entry.style.removeProperty('--swipe-offset');syncSwipe(entry);
   }
   start=null;dragging=false;gestureEntry=null;
  }
@@ -356,17 +371,17 @@ function attachSwipe(entry,row,id){
  // cancel only the horizontal movement once the axis is known.
  row.addEventListener('touchstart',e=>{if(e.touches.length===1){const t=e.changedTouches[0];begin(t.clientX,t.clientY,'t'+t.identifier)}else if(start)finish(start.x,start.key,true)},{passive:true});
  row.addEventListener('touchmove',e=>{if(e.touches.length!==1){if(start)finish(start.x,start.key,true);return}const t=e.changedTouches[0];if(t)move(t.clientX,t.clientY,'t'+t.identifier,e)},{passive:false});
- row.addEventListener('touchend',e=>{const t=e.changedTouches[0];if(t)finish(t.clientX,'t'+t.identifier)},{passive:true});
+ row.addEventListener('touchend',e=>{const t=e.changedTouches[0];if(t){finish(t.clientX,'t'+t.identifier,false,t.clientY);if(blockClick&&e.cancelable)e.preventDefault()}},{passive:false});
  row.addEventListener('touchcancel',()=>{if(start)finish(start.x,start.key,true)},{passive:true});
  // Mouse and pen use pointer capture, not the mobile touch event stream.
  row.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'&&e.isPrimary&&e.button===0)begin(e.clientX,e.clientY,e.pointerId)});
  row.addEventListener('pointermove',e=>{if(e.pointerType!=='touch')move(e.clientX,e.clientY,e.pointerId,e)},{passive:false});
- row.addEventListener('pointerup',e=>finish(e.clientX,e.pointerId));
+ row.addEventListener('pointerup',e=>finish(e.clientX,e.pointerId,false,e.clientY));
  row.addEventListener('pointercancel',e=>finish(e.clientX,e.pointerId,true));
  row.addEventListener('lostpointercapture',e=>finish(e.clientX,e.pointerId,true));
  row.addEventListener('pointerleave',e=>{if(start&&!dragging)finish(e.clientX,e.pointerId,true)});
  row.addEventListener('click',e=>{
-  if(blockClick&&e.detail!==0){blockClick=false;e.preventDefault();e.stopImmediatePropagation();return}
+  if(blockClick&&(e.detail!==0||e.pointerType==='touch')){blockClick=false;e.preventDefault();e.stopImmediatePropagation();return}
   if(editInbox||swipeId){e.preventDefault();e.stopImmediatePropagation();swipeId='';syncSwipe()}
  },true);
 }
