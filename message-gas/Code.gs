@@ -90,8 +90,8 @@ function setupPush(){
   lock_(()=>{
     pushSheet_();
     if(!P_.getProperty('PUSH_PRIVATE')){
-      const d=BigInt('0x'+random_())%(WP_N_-1n)+1n, p=wpMul_(d);
-      P_.setProperties({PUSH_PRIVATE:d.toString(16).padStart(64,'0'),PUSH_PUBLIC:wpB64_([4].concat(wpBytes_(p[0]),wpBytes_(p[1])))});
+      const d=wpKeyScalar_(random_()), p=wpMul_(d);
+      P_.setProperties({PUSH_PRIVATE:wpToHex_(d),PUSH_PUBLIC:wpB64_([4].concat(wpBytes_(p[0]),wpBytes_(p[1])))});
     }
     if(!P_.getProperty('PUSH_PUBLIC'))throw Error('通知鍵が不完全です。');
   });
@@ -145,37 +145,100 @@ function pushNotify_(owner){
   }
   return result;
 }
-// P-256 / ES256 with deterministic RFC 6979 nonce. All arithmetic stays in GAS V8.
-const WP_P_=0xffffffff00000001000000000000000000000000ffffffffffffffffffffffffn;
-const WP_N_=0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
-const WP_G_=[0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296n,0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5n];
-function wpMod_(x,m){return (x%m+m)%m;}
-function wpInv_(x,m){
-  let a=wpMod_(x,m),b=m,u=1n,v=0n;
-  while(a){const q=b/a;[a,b]=[b-q*a,a];[u,v]=[v-q*u,u];}
-  if(b!==1n)throw Error('inverse');return wpMod_(v,m);
+// P-256 / ES256 with RFC 6979 deterministic nonce.
+// Fixed-width 16-bit limbs + Montgomery multiplication; no BigInt runtime or literal syntax.
+function wpHex_(s){
+  s=String(s).replace(/^0x/i,'').padStart(64,'0');
+  if(!/^[0-9a-f]{64}$/i.test(s))throw Error('Invalid scalar');
+  const a=[];for(let i=64;i>0;i-=4)a.push(parseInt(s.slice(i-4,i),16));return a;
 }
-function wpAdd_(a,b){
-  if(!a)return b;if(!b)return a;
-  const [x,y]=a,[X,Y]=b,p=WP_P_;
-  if(x===X&&wpMod_(y+Y,p)===0n)return null;
-  const l=wpMod_((x===X?(3n*x*x-3n)*wpInv_(2n*y,p):(Y-y)*wpInv_(X-x,p)),p);
-  const z=wpMod_(l*l-x-X,p);return [z,wpMod_(l*(x-z)-y,p)];
+function wpToHex_(a){return a.slice().reverse().map(x=>x.toString(16).padStart(4,'0')).join('');}
+function wpCmp_(a,b){for(let i=15;i>=0;i--)if(a[i]!==b[i])return a[i]>b[i]?1:-1;return 0;}
+function wpZero_(a){return a.every(x=>x===0);}
+function wpRawSub_(a,b){const r=[];let borrow=0;for(let i=0;i<16;i++){let v=a[i]-b[i]-borrow;borrow=v<0?1:0;r.push(v&65535);}return r;}
+function wpRawAdd_(a,b){const r=[];let c=0;for(let i=0;i<16;i++){const v=a[i]+b[i]+c;r.push(v&65535);c=v>>>16;}return [r,c];}
+function wpReduce_(a,m){return wpCmp_(a,m)>=0?wpRawSub_(a,m):a;}
+function wpField_(m){
+  const one=wpHex_('1'),zero=wpHex_('0'),e=wpRawSub_(m,wpHex_('2'));
+  let w=1;for(let i=0;i<4;i++)w=(w*(2-m[0]*w))&65535;
+  const n0=(-w)&65535;
+  function add(a,b){const [r,c]=wpRawAdd_(a,b);return c||wpCmp_(r,m)>=0?wpRawSub_(r,m):r;}
+  function sub(a,b){return wpCmp_(a,b)>=0?wpRawSub_(a,b):wpRawSub_(m,wpRawSub_(b,a));}
+  function mul(a,b){
+    const t=Array(34).fill(0);
+    for(let i=0;i<16;i++){
+      let c=0;
+      for(let j=0;j<16;j++){const v=t[i+j]+a[i]*b[j]+c;t[i+j]=v&65535;c=Math.floor(v/65536);}
+      let j=i+16;while(c){const v=t[j]+c;t[j++]=v&65535;c=v>>>16;}
+    }
+    for(let i=0;i<16;i++){
+      const u=(t[i]*n0)&65535;let c=0;
+      for(let j=0;j<16;j++){const v=t[i+j]+u*m[j]+c;t[i+j]=v&65535;c=Math.floor(v/65536);}
+      let j=i+16;while(c){const v=t[j]+c;t[j++]=v&65535;c=v>>>16;}
+    }
+    const r=t.slice(16,32);return t[32]||wpCmp_(r,m)>=0?wpRawSub_(r,m):r;
+  }
+  // R-squared for conversion into Montgomery form, R = 2^256.
+  let r2=one;for(let i=0;i<512;i++)r2=add(r2,r2);
+  const enc=a=>mul(a,r2),dec=a=>mul(a,one),unit=enc(one),sq=a=>mul(a,a);
+  function inv(a){
+    if(wpZero_(a))throw Error('inverse');
+    let v=unit;
+    for(let i=255;i>=0;i--){v=sq(v);if((e[i>>>4]>>>(i&15))&1)v=mul(v,a);}
+    return v;
+  }
+  return {add,sub,mul,sq,inv,enc,dec,unit,zero};
 }
-function wpMul_(k){let a=null,b=WP_G_;while(k){if(k&1n)a=wpAdd_(a,b);b=wpAdd_(b,b);k>>=1n;}return a;}
-function wpBytes_(n){return n.toString(16).padStart(64,'0').match(/../g).map(x=>parseInt(x,16));}
-function wpInt_(b){return BigInt('0x'+b.map(x=>(x&255).toString(16).padStart(2,'0')).join(''));}
+const WP_P_=wpHex_('ffffffff00000001000000000000000000000000ffffffffffffffffffffffff');
+const WP_N_=wpHex_('ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551');
+const WP_HALF_N_=wpHex_('7fffffff800000007fffffffffffffffde737d56d38bcf4279dce5617e3192a8');
+const WP_G_=[wpHex_('6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'),wpHex_('4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')];
+let WP_FIELDS_=null;
+function wpFields_(){if(!WP_FIELDS_)WP_FIELDS_={p:wpField_(WP_P_),n:wpField_(WP_N_)};return WP_FIELDS_;}
+function wpKeyScalar_(hex){
+  const n1=wpRawSub_(WP_N_,wpHex_('1'));
+  return wpRawAdd_(wpReduce_(wpHex_(hex),n1),wpHex_('1'))[0];
+}
+function wpMul_(k){
+  const f=wpFields_().p,{add,sub,mul,sq}=f;
+  const gx=f.enc(WP_G_[0]),gy=f.enc(WP_G_[1]);
+  const twice=a=>add(a,a),three=a=>add(twice(a),a),four=a=>twice(twice(a)),eight=a=>twice(four(a));
+  function dbl(q){
+    if(!q||wpZero_(q[1]))return null;
+    const [x,y,z]=q,delta=sq(z),gamma=sq(y),beta=mul(x,gamma),alpha=three(mul(sub(x,delta),add(x,delta)));
+    const X=sub(sq(alpha),eight(beta)),Z=sub(sub(sq(add(y,z)),gamma),delta),Y=sub(mul(alpha,sub(four(beta),X)),eight(sq(gamma)));
+    return [X,Y,Z];
+  }
+  function plusG(q){
+    if(!q)return [gx,gy,f.unit];
+    const [x,y,z]=q,zz=sq(z),u=mul(gx,zz),s=mul(gy,mul(z,zz)),h=sub(u,x),r=sub(s,y);
+    if(wpZero_(h))return wpZero_(r)?dbl(q):null;
+    const hh=sq(h),hhh=mul(h,hh),v=mul(x,hh),X=sub(sub(sq(r),hhh),twice(v)),Y=sub(mul(r,sub(v,X)),mul(y,hhh)),Z=mul(z,h);
+    return [X,Y,Z];
+  }
+  let q=null;
+  for(let i=255;i>=0;i--){q=dbl(q);if((k[i>>>4]>>>(i&15))&1)q=plusG(q);}
+  if(!q)throw Error('Invalid P-256 point');
+  const iz=f.inv(q[2]),iz2=sq(iz);
+  return [f.dec(mul(q[0],iz2)),f.dec(mul(q[1],mul(iz,iz2)))];
+}
+function wpBytes_(n){return wpToHex_(n).match(/../g).map(x=>parseInt(x,16));}
+function wpInt_(b){return wpHex_(b.map(x=>(x&255).toString(16).padStart(2,'0')).join(''));}
 function wpSigned_(a){return a.map(x=>((x&255)+128)%256-128);}
 function wpB64_(a){return Utilities.base64EncodeWebSafe(wpSigned_(a)).replace(/=+$/,'');}
 function wpHmac_(k,v){return Utilities.computeHmacSha256Signature(wpSigned_(v),wpSigned_(k)).map(x=>x&255);}
 function wpSign_(d,h){
-  const n=WP_N_,z=wpInt_(h)%n,seed=wpBytes_(d).concat(wpBytes_(z));
+  const n=WP_N_,f=wpFields_().n,z=wpReduce_(wpInt_(h),n),seed=wpBytes_(d).concat(wpBytes_(z));
   let k=Array(32).fill(0),v=Array(32).fill(1);
   k=wpHmac_(k,v.concat([0],seed));v=wpHmac_(k,v);
   k=wpHmac_(k,v.concat([1],seed));v=wpHmac_(k,v);
   for(;;){
     v=wpHmac_(k,v);const q=wpInt_(v);
-    if(q>0n&&q<n){const r=wpMul_(q)[0]%n,s=wpMod_(wpInv_(q,n)*(z+r*d),n);if(r&&s)return wpBytes_(r).concat(wpBytes_(s>n/2n?n-s:s));}
+    if(!wpZero_(q)&&wpCmp_(q,n)<0){
+      const r=wpReduce_(wpMul_(q)[0],n);
+      const s=f.dec(f.mul(f.inv(f.enc(q)),f.add(f.enc(z),f.mul(f.enc(r),f.enc(d)))));
+      if(!wpZero_(r)&&!wpZero_(s))return wpBytes_(r).concat(wpBytes_(wpCmp_(s,WP_HALF_N_)>0?wpRawSub_(n,s):s));
+    }
     k=wpHmac_(k,v.concat([0]));v=wpHmac_(k,v);
   }
 }
@@ -184,5 +247,5 @@ function wpJwt_(aud){
   const ascii=s=>Array.from(s,c=>c.charCodeAt(0));
   const msg=wpB64_(ascii(JSON.stringify({typ:'JWT',alg:'ES256'})))+'.'+wpB64_(ascii(JSON.stringify({aud,exp:Math.floor(Date.now()/1000)+43200,sub:'https://linkbase-admin-message.onrender.com/'})));
   const h=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,msg,Utilities.Charset.UTF_8);
-  const jwt=msg+'.'+wpB64_(wpSign_(BigInt('0x'+P_.getProperty('PUSH_PRIVATE')),h));cache.put(key,jwt,21600);return jwt;
+  const jwt=msg+'.'+wpB64_(wpSign_(wpHex_(P_.getProperty('PUSH_PRIVATE')),h));cache.put(key,jwt,21600);return jwt;
 }
