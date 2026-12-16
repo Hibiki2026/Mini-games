@@ -6,7 +6,7 @@ const button=$('pushSettings'),dialog=$('pushDialog'),description=$('pushDescrip
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const supported='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&(!ios||standalone);
-let key='',owner='',reg=null,sub=null,enabled=false,busy=false,epoch=0,wantOffer=false,initError='',checking=false;
+let key='',owner='',reg=null,sub=null,enabled=false,busy=false,epoch=0,wantOffer=false,initError='',checking=false,postedPending=false;
 const waiters=new Map(),storeKey='lb-push-registration-v1';
 function record(){try{return JSON.parse(localStorage.getItem(storeKey)||'null')}catch{return null}}
 function setRecord(v){try{if(v)localStorage.setItem(storeKey,JSON.stringify(v));else localStorage.removeItem(storeKey)}catch{}}
@@ -29,7 +29,12 @@ function render(){
  if(initError&&!busy)setStatus(initError);
 }
 function open(){render();if(!dialog.open)dialog.showModal();}
-function offer(){if(!wantOffer||!key||checking||busy)return;wantOffer=false;if(!enabled&&!dialog.open)open();}
+async function confirmSent(){
+ if(!postedPending||!enabled||!reg)return;postedPending=false;
+ try{await reg.showNotification('メッセージを送信しました',{body:'管理者の返信をお待ちください。',icon:'./icon-192.png',badge:'./icon-192.png',data:{url:'./?history=1'}});}
+ catch{setStatus('投稿と通知登録は完了しました。送信確認の端末通知だけ表示できませんでした。');}
+}
+function offer(){if(!wantOffer||!key||checking||busy)return;wantOffer=false;if(enabled)confirmSent();else if(!dialog.open)open();}
 async function sync(){
  if(!reg||!owner||!key||busy||checking){render();return}
  checking=true;const v=epoch;render();
@@ -44,12 +49,12 @@ async function sync(){
  finally{checking=false;render();if(v!==epoch)queueMicrotask(sync);else offer();}
 }
 window.LBPush={
- owner(v){if(owner!==v){owner=v;epoch++;enabled=false;sync();}else render();},
+ owner(v){if(owner!==v){owner=v;epoch++;enabled=false;postedPending=false;sync();}else render();},
  message(d){
   if(d.type==='push-ready'||d.type==='push-offer'){
    if(typeof d.key!=='string'||!/^B[A-Za-z0-9_-]{86}$/.test(d.key))return;
    if(key!==d.key){key=d.key;epoch++;enabled=false;}
-   if(d.type==='push-offer')wantOffer=true;
+   if(d.type==='push-offer'){wantOffer=true;postedPending=true;}
    sync();offer();
   }else if(d.type==='push-result'&&waiters.has(d.id)){
    const p=waiters.get(d.id);waiters.delete(d.id);clearTimeout(p.timer);d.ok?p.resolve():p.reject(Error(d.error||'利用者コードが変更されました。'));
@@ -58,7 +63,8 @@ window.LBPush={
 };
 try{owner=localStorage.getItem('lb-message-token-v1')||'';}catch{}
 button.onclick=open;
-close.onclick=()=>dialog.close();
+close.onclick=()=>{postedPending=false;dialog.close();};
+dialog.addEventListener('cancel',()=>{postedPending=false;});
 enable.onclick=async()=>{
  if(busy||checking||!reg||!owner||!key)return;
  busy=true;const v=epoch,who=owner;setStatus('通知を設定しています…');render();
@@ -69,10 +75,10 @@ enable.onclick=async()=>{
   if(v!==epoch)throw Error('利用者コードが変わりました。再設定してください。');
   await rpc('push-register',{endpoint:sub.endpoint});
   if(v!==epoch)throw Error('利用者コードが変わりました。再設定してください。');
-  setRecord({owner:who,key,endpoint:sub.endpoint});enabled=true;setStatus('通知を有効にしました。');
+  setRecord({owner:who,key,endpoint:sub.endpoint});enabled=true;setStatus('通知を有効にしました。');await confirmSent();
  }catch(e){
   if(sub){try{await sub.unsubscribe()}catch{}sub=null;}
-  setRecord(null);enabled=false;setStatus(Notification.permission==='denied'?'通知は許可されませんでした。投稿は保存済みです。':(e.message||'通知設定に失敗しました。')+' 投稿は保存済みです。');
+  setRecord(null);enabled=false;if(Notification.permission==='denied')postedPending=false;setStatus(Notification.permission==='denied'?'通知は許可されませんでした。投稿は保存済みです。':(e.message||'通知設定に失敗しました。')+' 投稿は保存済みです。');
  }finally{busy=false;render();if(v!==epoch)sync();}
 };
 disable.onclick=async()=>{
