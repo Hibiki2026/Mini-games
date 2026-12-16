@@ -59,9 +59,116 @@ function userReadReply(token,id,index){
 }
 function adminList(t){admin_(t);return rows_(sheet_()).reverse().map(r=>{const x=item_(r);return {id:x.id,created:x.created,site:x.site,category:x.category,read:x.read,resolved:x.resolved,updated:x.updated,target:x.target,name:x.name,preview:x.message.slice(0,100),replyCount:x.replies.length,replyReads:x.replies.map(reply=>reply.readAt||'')};});}
 function adminOpen(t,id){admin_(t);return lock_(()=>{const sh=sheet_(),x=locate_(sh,id);if(!x.r[5]){x.r[5]=date_();x.r[7]=x.r[5];sh.getRange(x.n,6).setValue(x.r[5]);sh.getRange(x.n,8).setValue(x.r[7]);SpreadsheetApp.flush();}return item_(x.r);});}
-function adminReply(t,id,message){admin_(t);message=str_(message,3000,true);return lock_(()=>{const sh=sheet_(),x=locate_(sh,id),replies=JSON.parse(x.r[11]||'[]');if(replies.length>=30)throw Error('返信は30件までです。');replies.push({text:message,time:date_()});const json=JSON.stringify(replies);if(JSON.stringify(replies.map(({text,time})=>({text,time}))).length>45000)throw Error('返信の合計文字数上限です。');x.r[11]=json;x.r[7]=date_();sh.getRange(x.n,12).setValue(json);sh.getRange(x.n,8).setValue(x.r[7]);SpreadsheetApp.flush();return item_(x.r);});}
+function adminReply(t,id,message){admin_(t);message=str_(message,3000,true);let owner;const item=lock_(()=>{const sh=sheet_(),x=locate_(sh,id),replies=JSON.parse(x.r[11]||'[]');if(replies.length>=30)throw Error('返信は30件までです。');owner=x.r[1];replies.push({text:message,time:date_()});const json=JSON.stringify(replies);if(JSON.stringify(replies.map(({text,time})=>({text,time}))).length>45000)throw Error('返信の合計文字数上限です。');x.r[11]=json;x.r[7]=date_();sh.getRange(x.n,12).setValue(json);sh.getRange(x.n,8).setValue(x.r[7]);SpreadsheetApp.flush();return item_(x.r);});try{item.push=pushNotify_(owner);}catch(e){item.push={accepted:0,failed:1};}return item;}
 function adminResolve(t,id,resolved){admin_(t);return lock_(()=>{const sh=sheet_(),x=locate_(sh,id);sh.getRange(x.n,7,1,2).setValues([[resolved===true,date_()]]);return true;});}
 function adminUnread(t,id){admin_(t);return lock_(()=>{const sh=sheet_(),x=locate_(sh,id);sh.getRange(x.n,6).clearContent();sh.getRange(x.n,8).setValue(date_());return true;});}
 function adminDelete(t,id){admin_(t);return lock_(()=>{const sh=sheet_(),x=locate_(sh,id);JSON.parse(x.r[12]||'[]').forEach(f=>DriveApp.getFileById(f).setTrashed(true));sh.deleteRow(x.n);return true;});}
 function getImage(auth,id,index){const sh=sheet_(),x=locate_(sh,id);allowed_(auth,x.r);const fs=JSON.parse(x.r[12]||'[]');if(!Number.isInteger(index)||index<0||index>=fs.length)throw Error('画像がありません。');const b=DriveApp.getFileById(fs[index]).getBlob();return 'data:image/jpeg;base64,'+Utilities.base64Encode(b.getBytes());}
 function doGet(e){const q=(e&&e.parameter)||{},t=HtmlService.createTemplateFromFile('Index');t.source=Object.prototype.hasOwnProperty.call(SITES_,q.source)?q.source:'mini';t.target=String(q.target||'').slice(0,120);t.admin=q.mode==='admin';t.parentOrigin=q.parent==='https://linkbase-admin-message.onrender.com'||q.parent==='https://hibiki2026.github.io'?q.parent:'';t.nonce=/^[a-f0-9]{48}$/.test(q.nonce||'')?q.nonce:'';const out=t.evaluate().setTitle('管理者にメッセージ').addMetaTag('viewport','width=device-width, initial-scale=1');if(!t.admin&&t.parentOrigin&&t.nonce)out.setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);return out;}
+
+
+// Web Push (RFC 8030 / 8292): empty payload, no private content on lock screens.
+// Private VAPID key never leaves Script Properties; subscriptions stay in the existing private DB.
+function setupPush(){
+  const a=Session.getActiveUser().getEmail(), b=Session.getEffectiveUser().getEmail();
+  if(!a||!b||a.toLowerCase()!==b.toLowerCase())throw Error('所有者のみ設定できます。');
+  need_();
+  lock_(()=>{
+    pushSheet_();
+    if(!P_.getProperty('PUSH_PRIVATE')){
+      const d=BigInt('0x'+random_())%(WP_N_-1n)+1n, p=wpMul_(d);
+      P_.setProperties({PUSH_PRIVATE:d.toString(16).padStart(64,'0'),PUSH_PUBLIC:wpB64_([4].concat(wpBytes_(p[0]),wpBytes_(p[1])))});
+    }
+    if(!P_.getProperty('PUSH_PUBLIC'))throw Error('通知鍵が不完全です。');
+  });
+  // Force authorization of UrlFetchApp without sending a notification.
+  UrlFetchApp.getRequest('https://fcm.googleapis.com/',{method:'post'});
+  console.log('Web Push 初期設定完了。鍵を削除・再生成しないでください。');
+}
+function pushKey(){return P_.getProperty('PUSH_PUBLIC')||'';}
+function pushSheet_(){
+  const db=SpreadsheetApp.openById(P_.getProperty('DB'));
+  let s=db.getSheetByName('PushSubscriptions');
+  if(!s){s=db.insertSheet('PushSubscriptions');s.appendRow(['Owner hash','Endpoint','Updated']);s.setFrozenRows(1);}
+  return s;
+}
+function pushRows_(s){const n=s.getLastRow()-1;return n>0?s.getRange(2,1,n,3).getValues():[];}
+function pushEndpoint_(v){
+  if(typeof v!=='string'||v.length>2048||!/^https:\/\/([a-z0-9.-]+)\/[A-Za-z0-9._~!$&'()*+,;=:@%/?-]+$/.test(v))throw Error('通知先が不正です。');
+  const host=v.split('/')[2];
+  if(!/^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|(?:[a-z0-9-]+\.)*push\.apple\.com|(?:[a-z0-9-]+\.)+notify\.windows\.com)$/.test(host))throw Error('このブラウザの通知先は未対応です。');
+  return 'https://'+host;
+}
+function pushRegister(token,endpoint){
+  need_();if(!pushKey())throw Error('通知はまだ準備中です。');
+  const owner=token_(token);pushEndpoint_(endpoint);
+  return lock_(()=>{
+    if(!rows_(sheet_()).some(r=>secureEq_(r[1],owner)))throw Error('メッセージを送信してから通知を設定してください。');
+    const s=pushSheet_(),rs=pushRows_(s),i=rs.findIndex(r=>r[1]===endpoint);
+    if(i>=0&&!secureEq_(rs[i][0],owner))throw Error('以前の利用者コードの通知です。通知を解除してから再登録してください。');
+    if(i>=0){s.getRange(i+2,3).setValue(date_());return true;}
+    const mine=rs.map((r,i)=>({r,i})).filter(x=>secureEq_(x.r[0],owner));
+    if(mine.length>=5){mine.sort((a,b)=>String(a.r[2]).localeCompare(String(b.r[2])));s.deleteRow(mine[0].i+2);}
+    s.appendRow([owner,endpoint,date_()]);return true;
+  });
+}
+function pushRemove(token,endpoint){
+  const owner=token_(token);pushEndpoint_(endpoint);
+  return lock_(()=>{const s=pushSheet_(),rs=pushRows_(s);for(let i=rs.length-1;i>=0;i--)if(rs[i][1]===endpoint&&secureEq_(rs[i][0],owner))s.deleteRow(i+2);return true;});
+}
+function pushNotify_(owner){
+  const result={accepted:0,failed:0};if(!pushKey())return result;
+  const subs=lock_(()=>pushRows_(pushSheet_()).filter(r=>secureEq_(r[0],owner)));
+  for(const r of subs){
+    const endpoint=r[1];
+    try{
+      const aud=pushEndpoint_(endpoint), jwt=wpJwt_(aud);
+      const response=UrlFetchApp.fetch(endpoint,{method:'post',headers:{Authorization:'vapid t='+jwt+', k='+pushKey(),TTL:'604800',Urgency:'high'},payload:'',followRedirects:false,muteHttpExceptions:true});
+      const code=response.getResponseCode();
+      if(code>=200&&code<300)result.accepted++;
+      else {result.failed++;if(code===404||code===410)lock_(()=>{const s=pushSheet_(),rs=pushRows_(s);for(let i=rs.length-1;i>=0;i--)if(rs[i][1]===endpoint&&secureEq_(rs[i][0],owner)&&String(rs[i][2])===String(r[2]))s.deleteRow(i+2);});}
+    }catch(e){result.failed++;}
+  }
+  return result;
+}
+// P-256 / ES256 with deterministic RFC 6979 nonce. All arithmetic stays in GAS V8.
+const WP_P_=0xffffffff00000001000000000000000000000000ffffffffffffffffffffffffn;
+const WP_N_=0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
+const WP_G_=[0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296n,0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5n];
+function wpMod_(x,m){return (x%m+m)%m;}
+function wpInv_(x,m){
+  let a=wpMod_(x,m),b=m,u=1n,v=0n;
+  while(a){const q=b/a;[a,b]=[b-q*a,a];[u,v]=[v-q*u,u];}
+  if(b!==1n)throw Error('inverse');return wpMod_(v,m);
+}
+function wpAdd_(a,b){
+  if(!a)return b;if(!b)return a;
+  const [x,y]=a,[X,Y]=b,p=WP_P_;
+  if(x===X&&wpMod_(y+Y,p)===0n)return null;
+  const l=wpMod_((x===X?(3n*x*x-3n)*wpInv_(2n*y,p):(Y-y)*wpInv_(X-x,p)),p);
+  const z=wpMod_(l*l-x-X,p);return [z,wpMod_(l*(x-z)-y,p)];
+}
+function wpMul_(k){let a=null,b=WP_G_;while(k){if(k&1n)a=wpAdd_(a,b);b=wpAdd_(b,b);k>>=1n;}return a;}
+function wpBytes_(n){return n.toString(16).padStart(64,'0').match(/../g).map(x=>parseInt(x,16));}
+function wpInt_(b){return BigInt('0x'+b.map(x=>(x&255).toString(16).padStart(2,'0')).join(''));}
+function wpSigned_(a){return a.map(x=>((x&255)+128)%256-128);}
+function wpB64_(a){return Utilities.base64EncodeWebSafe(wpSigned_(a)).replace(/=+$/,'');}
+function wpHmac_(k,v){return Utilities.computeHmacSha256Signature(wpSigned_(v),wpSigned_(k)).map(x=>x&255);}
+function wpSign_(d,h){
+  const n=WP_N_,z=wpInt_(h)%n,seed=wpBytes_(d).concat(wpBytes_(z));
+  let k=Array(32).fill(0),v=Array(32).fill(1);
+  k=wpHmac_(k,v.concat([0],seed));v=wpHmac_(k,v);
+  k=wpHmac_(k,v.concat([1],seed));v=wpHmac_(k,v);
+  for(;;){
+    v=wpHmac_(k,v);const q=wpInt_(v);
+    if(q>0n&&q<n){const r=wpMul_(q)[0]%n,s=wpMod_(wpInv_(q,n)*(z+r*d),n);if(r&&s)return wpBytes_(r).concat(wpBytes_(s>n/2n?n-s:s));}
+    k=wpHmac_(k,v.concat([0]));v=wpHmac_(k,v);
+  }
+}
+function wpJwt_(aud){
+  const cache=CacheService.getScriptCache(),key='push-jwt:'+hash_(aud+pushKey()),prior=cache.get(key);if(prior)return prior;
+  const ascii=s=>Array.from(s,c=>c.charCodeAt(0));
+  const msg=wpB64_(ascii(JSON.stringify({typ:'JWT',alg:'ES256'})))+'.'+wpB64_(ascii(JSON.stringify({aud,exp:Math.floor(Date.now()/1000)+43200,sub:'https://linkbase-admin-message.onrender.com/'})));
+  const h=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,msg,Utilities.Charset.UTF_8);
+  const jwt=msg+'.'+wpB64_(wpSign_(BigInt('0x'+P_.getProperty('PUSH_PRIVATE')),h));cache.put(key,jwt,21600);return jwt;
+}
