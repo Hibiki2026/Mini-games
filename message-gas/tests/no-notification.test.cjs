@@ -1,0 +1,17 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const root=path.resolve(__dirname,'../..');
+const code=fs.readFileSync(path.join(root,'message-gas/Code.gs'),'utf8');
+const html=fs.readFileSync(path.join(root,'message-gas/Index.html'),'utf8');
+const wrapper=fs.readFileSync(path.join(root,'message-site/index.html'),'utf8');
+const sw=fs.readFileSync(path.join(root,'message-site/sw.js'),'utf8');
+for(const content of [code,html,wrapper])assert.doesNotMatch(content,/pushKey|pushRegister|pushNotify_|pollReplyAlerts|replyAlert|pushDialog|pushSettings|showNotification/);
+assert.doesNotMatch(sw,/addEventListener\(['"]push/);
+assert.match(wrapper,/reg\.unregister\(\)/);assert.match(wrapper,/lb-message-token-v1/);
+assert.match(html,/ADMIN\?5000:60000/);assert.match(html,/userReadReply/);
+const writes=[];
+const ctx=vm.createContext({PropertiesService:{getScriptProperties:()=>({})},SpreadsheetApp:{flush:()=>{}},record:(n,col,v)=>writes.push([n,col,v])});
+vm.runInContext(code,ctx);
+vm.runInContext(`admin_=()=>{};lock_=fn=>fn();sheet_=()=>({getRange:(n,c)=>({setValue:v=>record(n,c,v)})});locate_=()=>({n:2,r:['id','owner','date','mini','感想','','','date','','Name','Message','[]','[]','req']});`,ctx);
+const reply=vm.runInContext('adminReply("admin","id","ありがとう")',ctx);
+assert.equal(reply.replies[0].text,'ありがとう');assert.equal(writes.length,2);assert.equal('push' in reply,false);
+console.log('Reply storage, read receipts, 5s/60s refresh, notification retirement checks passed');
