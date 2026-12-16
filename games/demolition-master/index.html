@@ -2146,6 +2146,10 @@ function finishChippedPart(p){
 function checkLocalSupport(p){supportDirty=true}
 function specialMaterial(p){
  if(practiceReturn||stage<5||!p||p.scenery&&p.type!=='floor')return null;
+ // Ground-contact remnants must never require a specialized attachment.
+ const box=worldBox(p),floor=fallingTerrainSupport(box);
+ if(box.min.y<=floor+.12&&box.max.y<=floor+.35)return null;
+ if(p.chipGrid&&p.chipGrid.remaining===1&&box.min.y<=floor+.18)return null;
  const id=p.id??0;
  if(p.material==='steel'&&id%3===0)return {name:'超硬鋼鉄',hint:'金属切断機',tools:[6,27,28,36,37,46,47,54]};
  if(p.material==='concrete'&&p.type==='floor'&&(p.origin?.y??p.mesh.position.y)<.5&&id%4===0)return {name:'強化舗装・基礎',hint:'路面切削機・大型ブレーカー',tools:[26,30,38,39,48,50,51,53]};
