@@ -126,7 +126,8 @@ function resetFrameClock(){last=performance.now();acc=0;nextBeat=0;}
 function closeExit(leave){if(!exitDialog?.open)return;exitDialog.close();resetFrameClock();if(leave)menu();}
 function requestMenu(){
   if(exitDialog?.open)return;
-  if(visible!=='play'||training>=0||!active?.started||active.phase==='done'){menu();return;}
+  if(visible==='play'&&training<0&&active?.phase==='done'){result();return;}
+  if(visible!=='play'||training>=0||!active?.started){menu();return;}
   cancelPull();
   if(typeof exitDialog?.showModal==='function'){exitDialog.showModal();return;}
   const leave=window.confirm('台選びに戻る？ 今のプレイは記録には残らないよ。');
