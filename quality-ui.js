@@ -3,10 +3,13 @@ if(window.MiniQuality||!window.MiniQualityCore)return;
 const script=document.currentScript,game=script.dataset.game,KEY='mini-quality.v1.'+game;
 let humanReady=false;
 let stored=null,error='',writeTimer=0;try{stored=localStorage.getItem(KEY);if(stored)MiniQualityCore.parse(stored);}catch{error='称号データを読めませんでした。既存のゲームセーブはそのままです。';try{localStorage.setItem(KEY+'.unreadable',stored||'')}catch{}stored=null;}
-const core=MiniQualityCore.create(game,stored);let guard=()=>true,automated=false,session=false,lastFx=0,audio,canvas,ctx,raf=0,particles=[],pending=[];
+const core=MiniQualityCore.create(game,stored);let savedSnapshot=JSON.stringify(core.snapshot());let guard=()=>true,automated=false,session=false,lastFx=0,audio,canvas,ctx,raf=0,particles=[],pending=[];
 const training=()=>window.GameTutorial?.training===true;
 const valid=()=>!training()&&!automated&&guard();
-function save(){clearTimeout(writeTimer);try{const old=localStorage.getItem(KEY);if(old){try{MiniQualityCore.parse(old);localStorage.setItem(KEY+'.backup',old)}catch{}}localStorage.setItem(KEY,JSON.stringify(core.snapshot()));}catch{error='この端末では称号を保存できません。';}}
+function save(){clearTimeout(writeTimer);writeTimer=0;const snapshot=JSON.stringify(core.snapshot());
+ // An idle duplicate tab must not replace a newer save or its backup.
+ if(snapshot===savedSnapshot)return;
+ try{const old=localStorage.getItem(KEY);if(old){try{MiniQualityCore.parse(old);localStorage.setItem(KEY+'.backup',old)}catch{}}localStorage.setItem(KEY,snapshot);savedSnapshot=snapshot;}catch{error='この端末では称号を保存できません。';}}
 function persist(){if(!writeTimer)writeTimer=setTimeout(()=>{writeTimer=0;save()},500);const got=core.drain();if(got.length){pending.push(...got);notify();}}
 let toast,badge,dialog;
 function notify(){if(!toast||!pending.length||toast.dataset.busy||document.hidden)return;const title=pending.shift();toast.dataset.busy='1';toast.textContent='🏅 '+title.name;toast.hidden=false;setTimeout(()=>{toast.hidden=true;delete toast.dataset.busy;notify()},1900);}
