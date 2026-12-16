@@ -8,7 +8,7 @@ function getSlot(id){return SLOTS.find(s=>s.id===id)}
 const CLOCK_LABELS={am:'朝',noon:'お昼',pm:'夕方',night:'夜'};
 function editionLabel(s){return String(s.hour).padStart(2,'0')+':00 '+CLOCK_LABELS[s.id]+'の記事'}
 function publishTime(date,s){return new Date(date+'T'+String(s.hour).padStart(2,'0')+':00:00+09:00').getTime()}
-function countdown(ms){const sec=Math.max(0,Math.ceil(ms/1000));return 'あと '+Math.floor(sec/3600)+'時間 '+String(Math.floor(sec%3600/60)).padStart(2,'0')+'分 '+String(sec%60).padStart(2,'0')+'秒'}
+function countdown(ms){const sec=Math.max(0,Math.ceil(ms/1000));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;if(h>0)return 'あと '+h+'時間 '+String(m).padStart(2,'0')+'分 '+String(s).padStart(2,'0')+'秒';if(m>0)return 'あと '+m+'分 '+String(s).padStart(2,'0')+'秒';return 'あと '+s+'秒'}
 let lastBoundaryRefresh=0;
 function tick(){const now=Date.now(),d=jstDate();if(routeKey!=='home')return;if(today&&today!==d){monthOptions();home(true);return}let due=false;for(const n of document.querySelectorAll('[data-publish-at]')){const t=Number(n.dataset.publishAt);if(t>now){n.textContent=countdown(t-now)}else{n.textContent='公開準備中';due=true}}if(due&&now-lastBoundaryRefresh>=60000){lastBoundaryRefresh=now;home(true)}}
 
