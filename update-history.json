@@ -4,6 +4,22 @@
   "format": 4,
   "history": [
     {
+      "sha": "df5615b9f440b9384e7ea2f5802dd545a28a8494",
+      "date": "2026-12-17T08:52:00+09:00",
+      "detail": "卓球：軽微な修正。",
+      "fullDetail": "卓球：ゲーム内の動き・当たり判定に関する実装を更新。",
+      "game": "table-tennis",
+      "gameName": "卓球"
+    },
+    {
+      "sha": "f3dd69c48f8f7fea146a22969e29cae1f610333b",
+      "date": "2026-12-17T08:51:41+09:00",
+      "detail": "ブロック抜きバレー：軽微な修正。",
+      "fullDetail": "ブロック抜きバレー：ゲーム本体の実装を更新。",
+      "game": "block-nuki-volley",
+      "gameName": "ブロック抜きバレー"
+    },
+    {
       "sha": "8cc7fe009488e80a5f84f66be57a28ed43483f5d",
       "date": "2026-12-17T08:49:10+09:00",
       "detail": "8 BALL / ビリヤード：軽微な修正。",
