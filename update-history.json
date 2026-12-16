@@ -4,6 +4,14 @@
   "format": 4,
   "history": [
     {
+      "sha": "51321cc9fb74c8d83ab4ae1228acd87ef2ea1d0f",
+      "date": "2026-12-17T08:47:55+09:00",
+      "detail": "卓球：軽微な修正。",
+      "fullDetail": "卓球：ゲーム本体の実装を更新。",
+      "game": "table-tennis",
+      "gameName": "卓球"
+    },
+    {
       "sha": "17f3066dc3e27c4374d41ed01cbe6ec72ce65b86",
       "date": "2026-12-17T08:36:12+09:00",
       "detail": "パックマン起動時に開始ボタンと迷路が画面内に収まるよう調整",
