@@ -21,3 +21,8 @@ events.pointerdown(event(100,100));events.pointermove(event(30,100));events.poin
 assert.match(html,/id="editInbox"/);
 assert.match(html,/rpc\('adminHide',t,id\)/);
 console.log('Left swipe reveal, right swipe close, vertical scroll, click suppression and cancellation passed');
+function touch(x,y,n=1){const t={clientX:x,clientY:y,identifier:7};return {touches:n?[t]:[],changedTouches:[t],cancelable:true,preventDefault(){this.prevented=true}}}
+events.touchstart(touch(100,100));const swipe=touch(74,106);events.touchmove(swipe);assert.equal(swipe.prevented,true);events.touchend(touch(74,106,0));assert.equal(ctx.swipeId,'msg');
+events.touchstart(touch(50,100));events.touchmove(touch(78,101));events.touchend(touch(78,101,0));assert.equal(ctx.swipeId,'');
+events.touchstart(touch(100,100));const vertical=touch(98,130);events.touchmove(vertical);assert.equal(vertical.prevented,undefined);events.touchend(touch(98,130,0));assert.equal(ctx.swipeId,'');
+console.log('Short iPad-style touch swipe, native vertical scroll and close gesture passed');
