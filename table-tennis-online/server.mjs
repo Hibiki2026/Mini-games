@@ -6,16 +6,16 @@ import * as T from 'three';
 import * as P from '../games/table-tennis/physics.mjs';
 const origins=new Set(['https://mini-games-jhpr.onrender.com','https://hibiki2026.github.io','https://hibiki-table-tennis-online.onrender.com','null']);
 const clients=new Map();
-const rooms=new Map(),codes=new Map(),httpSessions=new Map();
+const rooms=new Map(),codes=new Map(),httpSessions=new Map(),invites=new Map();
 const send=(ws,data)=>{if(ws.readyState===WebSocket.OPEN&&ws.bufferedAmount<65536)ws.send(JSON.stringify(data))};
 function presenceSnapshot(){const now=Date.now(),live=[...clients.values()].filter(p=>p.ws.readyState===WebSocket.OPEN&&(!(p.ws instanceof HttpPeer)||now-p.ws.lastSeen<=35000));return {type:'presence',online:new Set(live.map(p=>p.visitor||p.id)).size,waiting:live.filter(p=>p.waiting&&!p.room).length};}
-function status(){const snapshot=presenceSnapshot();for(const [ws] of clients)send(ws,snapshot);}
+function status(){const snapshot=presenceSnapshot();for(const [ws] of clients)send(ws,snapshot);publishLobby();}
 // Anonymous HTTP fallback for networks where WebSocket upgrades are unavailable.
 class HttpPeer extends EventEmitter {
- constructor(){super();this.readyState=WebSocket.OPEN;this.bufferedAmount=0;this.events=[];this.latestState=null;this.stream=null;this.streamAt=0;this.presence=null;this.lastPresenceAt=0;this.lastSeen=Date.now();this.token=randomUUID();}
- send(raw){const m=JSON.parse(raw);if(m.type==='state'){this.latestState=m;if(this.stream&&Date.now()-this.streamAt>=25){this.streamAt=Date.now();this.writeStream(raw);}}else if(m.type==='presence')this.presence=m;else if(this.events.length<32){this.events.push(m);if(this.stream&&m.type==='hit_rejected')this.writeStream(raw);}}
+ constructor(){super();this.readyState=WebSocket.OPEN;this.bufferedAmount=0;this.events=[];this.latestState=null;this.latestLobby=null;this.stream=null;this.streamAt=0;this.presence=null;this.lastPresenceAt=0;this.lastSeen=Date.now();this.token=randomUUID();}
+ send(raw){const m=JSON.parse(raw);if(m.type==='state'){this.latestState=m;if(this.stream&&Date.now()-this.streamAt>=25){this.streamAt=Date.now();this.writeStream(raw);}}else if(m.type==='presence')this.presence=m;else if(m.type==='lobby_list')this.latestLobby=m;else if(this.events.length<32){this.events.push(m);if(this.stream&&m.type==='hit_rejected')this.writeStream(raw);}}
  writeStream(raw){const s=this.stream;if(!s||s.destroyed)return;if(s.writableLength>32768){s.end();this.stream=null;return;}s.write('data: '+raw+'\n\n');}
- drain(includeState=!this.stream){const a=this.events.splice(0),now=Date.now();if(this.presence||now-this.lastPresenceAt>=9500){a.push(presenceSnapshot());this.presence=null;this.lastPresenceAt=now;}if(this.latestState&&includeState){a.push(this.latestState);this.latestState=null;}return a;}
+ drain(includeState=!this.stream){const a=this.events.splice(0),now=Date.now();if(this.presence||now-this.lastPresenceAt>=9500){a.push(presenceSnapshot());this.presence=null;this.lastPresenceAt=now;}if(this.latestLobby){a.push(this.latestLobby);this.latestLobby=null;}if(this.latestState&&includeState){a.push(this.latestState);this.latestState=null;}return a;}
  close(){if(this.readyState!==WebSocket.OPEN)return;this.readyState=WebSocket.CLOSED;if(this.stream){this.stream.end();this.stream=null;}httpSessions.delete(this.token);this.emit('close');}
  terminate(){this.close();}
  ping(){}
@@ -27,7 +27,7 @@ const server=http.createServer(async(req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname.replace(/\/+$/,'')||'/';
  if(req.method==='OPTIONS'){res.statusCode=204;return res.end();}
  if(req.method==='GET'&&pathname==='/api/stream'){const token=new URL(req.url,'http://localhost').searchParams.get('token'),peer=httpSessions.get(token);if(!peer)return json(res,410,{ok:false,error:'expired'});if(peer.stream)peer.stream.end();res.setHeader('Content-Type','text/event-stream');res.setHeader('X-Accel-Buffering','no');res.setHeader('Cache-Control','no-cache, no-transform');res.flushHeaders();peer.stream=res;peer.lastSeen=Date.now();peer.writeStream(JSON.stringify({type:'stream_ready'}));if(peer.latestState)peer.writeStream(JSON.stringify(peer.latestState));res.on('close',()=>{if(peer.stream===res)peer.stream=null;});return;}
- if(req.method==='GET'&&['/','/health','/presence'].includes(pathname)){const {online,waiting}=presenceSnapshot();return json(res,200,{ok:true,protocol:2,online,waiting});}
+ if(req.method==='GET'&&['/','/health','/presence'].includes(pathname)){const {online,waiting}=presenceSnapshot();return json(res,200,{ok:true,protocol:2,lobby:1,online,waiting});}
  if(req.method!=='POST'||!['/api/connect','/api/exchange','/api/close'].includes(pathname))return json(res,404,{ok:false,error:'not_found',path:pathname});
  try{const data=await body(req);
  if(pathname==='/api/connect'){
@@ -44,14 +44,54 @@ const server=http.createServer(async(req,res)=>{
 });
 const wss=new WebSocketServer({noServer:true,maxPayload:4096});
 server.on('upgrade',(req,socket,head)=>{if(new URL(req.url,'http://localhost').pathname.replace(/\/+$/,'')!=='/ws'||!origins.has(req.headers.origin)||clients.size>=500){console.log('upgrade rejected',JSON.stringify({path:req.url,origin:req.headers.origin||'(none)',count:clients.size}));socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');socket.destroy();return;}wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws));});
-function leave(p){if(p.code){codes.delete(p.code);p.code=null;}p.waiting=false;if(!p.room)return;const room=rooms.get(p.room);rooms.delete(p.room);p.room=null;if(room)for(const q of room.players)if(q!==p){q.room=null;send(q.ws,{type:'opponent_left'});}}
+const lobbyName=value=>typeof value==='string'?Array.from(value.trim().replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,'')).slice(0,16).join('').trim():'';
+function publishLobby(){
+ const members=[...clients.values()].filter(p=>p.lobby&&p.ws.readyState===WebSocket.OPEN);
+ for(const p of members){
+  if(p.room)continue;
+  const others=members.filter(q=>q!==p).slice(0,100).map(q=>({id:q.id,name:q.name,state:q.room?'playing':q.invite?'invited':'available'}));
+  const packet={type:'lobby_list',players:others},key=JSON.stringify(packet);
+  if(p.lastLobby!==key){p.lastLobby=key;send(p.ws,packet);}
+ }
+}
+function closeInvite(inv,reason){
+ if(!inv||!invites.delete(inv.id))return;
+ for(const p of [inv.from,inv.to]){if(p.invite===inv.id)p.invite=null;send(p.ws,{type:'invite_closed',id:inv.id,message:reason});}
+}
+function cancelPlayerInvite(p,reason){if(p.invite)closeInvite(invites.get(p.invite),reason);}
+function lobbyMessage(p,m){
+ if(m.type==='lobby_join'){
+  if(p.room)return;
+  const name=lobbyName(m.name);if(!name){send(p.ws,{type:'lobby_error',message:'ニックネームを入力してください。'});return;}
+  if(p.code){codes.delete(p.code);p.code=null;}p.waiting=false;p.lobby=true;p.name=name;p.lastLobby=null;
+  send(p.ws,{type:'lobby_ready',name});status();return;
+ }
+ if(!p.lobby||p.room)return;
+ if(m.type==='lobby_invite'){
+  const q=[...clients.values()].find(q=>q.id===m.target&&q!==p&&q.lobby&&q.ws.readyState===WebSocket.OPEN);
+  if(!q||q.room||q.invite||p.invite){send(p.ws,{type:'lobby_error',message:'相手は現在対戦できません。'});publishLobby();return;}
+  const inv={id:randomUUID(),from:p,to:q,expires:Date.now()+30000};invites.set(inv.id,inv);p.invite=q.invite=inv.id;
+  send(p.ws,{type:'invite_sent',id:inv.id,name:q.name});send(q.ws,{type:'invite_received',id:inv.id,name:p.name});publishLobby();return;
+ }
+ const inv=invites.get(p.invite);
+ if(!inv||m.id!==inv.id||(inv.from!==p&&inv.to!==p)){send(p.ws,{type:'lobby_error',message:'招待の有効期限が切れました。'});return;}
+ if(m.type==='lobby_cancel'){closeInvite(inv,'対戦の招待が取り消されました。');publishLobby();return;}
+ if(m.type==='lobby_reply'&&inv.to===p){
+  if(m.accept!==true||Date.now()>=inv.expires||inv.from.room||inv.to.room||inv.from.ws.readyState!==WebSocket.OPEN||inv.to.ws.readyState!==WebSocket.OPEN){
+   closeInvite(inv,m.accept===true?'招待の有効期限が切れました。':'対戦の招待が辞退されました。');publishLobby();return;
+  }
+  invites.delete(inv.id);inv.from.invite=inv.to.invite=null;pair(inv.from,inv.to);status();
+ }
+}
+function leave(p){cancelPlayerInvite(p,'相手がオンラインを退出しました。');p.lobby=false;p.lastLobby=null;if(p.code){codes.delete(p.code);p.code=null;}p.waiting=false;if(!p.room)return;const room=rooms.get(p.room);rooms.delete(p.room);p.room=null;if(room)for(const q of room.players)if(q!==p){q.room=null;send(q.ws,{type:'opponent_left'});}}
 function pair(a,b){if(a.code)codes.delete(a.code);if(b.code)codes.delete(b.code);a.code=b.code=null;const id=randomUUID();a.waiting=b.waiting=false;a.room=b.room=id;rooms.set(id,{players:[a,b],game:game()});send(a.ws,{type:'matched',room:id,side:0,opponent:b.name});send(b.ws,{type:'matched',room:id,side:1,opponent:a.name});}
 wss.on('connection',ws=>{console.log('WebSocket connected');connectPeer(ws);});
-function connectPeer(ws){const p={id:randomUUID(),ws,name:'ゲスト',visitor:null,waiting:false,room:null,alive:true,window:Date.now(),messages:0};clients.set(ws,p);ws.on('pong',()=>p.alive=true);ws.on('error',()=>{});ws.on('close',()=>{leave(p);clients.delete(ws);status()});send(ws,{type:'hello',id:p.id,protocol:1});status();ws.on('message',raw=>{const now=Date.now();if(now-p.window>=1000){p.window=now;p.messages=0;}if(++p.messages>90){ws.close(1008,'rate');return;}let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return;
+function connectPeer(ws){const p={id:randomUUID(),ws,name:'ゲスト',visitor:null,waiting:false,room:null,lobby:false,invite:null,lastLobby:null,alive:true,window:Date.now(),messages:0};clients.set(ws,p);ws.on('pong',()=>p.alive=true);ws.on('error',()=>{});ws.on('close',()=>{leave(p);clients.delete(ws);status()});send(ws,{type:'hello',id:p.id,protocol:1});status();ws.on('message',raw=>{const now=Date.now();if(now-p.window>=1000){p.window=now;p.messages=0;}if(++p.messages>90){ws.close(1008,'rate');return;}let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return;
 if(m.type==='hello'){if(typeof m.visitor==='string'&&/^[a-zA-Z0-9_-]{8,80}$/.test(m.visitor))p.visitor=m.visitor;if(typeof m.name==='string')p.name=m.name.trim().slice(0,24)||'ゲスト';status();}
+else if(['lobby_join','lobby_invite','lobby_reply','lobby_cancel'].includes(m.type)){lobbyMessage(p,m);}
 else if(m.type==='create_code'){if(p.room)return;leave(p);let code;do{code=String(randomInt(100000,1000000));}while(codes.has(code));p.code=code;codes.set(code,p);send(ws,{type:'room_code',code});status();}
 else if(m.type==='join_code'){if(p.room)return;const code=String(m.code||'');const host=codes.get(code);if(!host||host===p||host.room||host.ws.readyState!==WebSocket.OPEN){send(ws,{type:'room_error',message:'部屋が見つかりません。コードを確認してください。'});return;}leave(p);pair(host,p);status();}
-else if(m.type==='queue'){if(p.room)return;if(p.code)leave(p);p.waiting=true;const other=[...clients.values()].find(q=>q!==p&&q.waiting&&!q.room&&q.ws.readyState===WebSocket.OPEN);if(other)pair(other,p);else send(ws,{type:'queued'});status();}
+else if(m.type==='queue'){if(p.room)return;if(p.code||p.lobby)leave(p);p.waiting=true;const other=[...clients.values()].find(q=>q!==p&&q.waiting&&!q.room&&q.ws.readyState===WebSocket.OPEN);if(other)pair(other,p);else send(ws,{type:'queued'});status();}
 else if(m.type==='leave'){leave(p);status();}
 else if(p.room){const room=rooms.get(p.room);if(!room)return;const i=room.players.indexOf(p);if(i<0)return;const g=room.game;
  if(m.type==='input'){const v=m.input;if(!v||v.pointId!==g.pointId)return;const pose=readPose(v.pose,v.q);if(pose){g.bats[i].position.copy(pose.position);g.bats[i].quaternion.copy(pose.quaternion);}}
@@ -59,6 +99,7 @@ else if(p.room){const room=rooms.get(p.room);if(!room)return;const i=room.player
  else if(m.type==='flight_end'&&m.pointId===g.pointId&&m.shotId===g.shotId&&g.phase==='flight'&&i===1-g.anchor.last){const t=g.trace.terminal;if(now-g.startedAt>=t.time/.72*1000-350){finish(g,t.winner,t.reason,t.letPoint,now);broadcast(room);}}
 }
 });}
+setInterval(()=>{let changed=false;for(const inv of invites.values())if(Date.now()>=inv.expires){closeInvite(inv,'招待の有効期限が切れました。');changed=true;}if(changed)publishLobby();},1000).unref();
 setInterval(()=>{for(const ws of httpSessions.values()){if(Date.now()-ws.lastSeen>35000)ws.close();else if(ws.stream&&!ws.stream.destroyed)ws.stream.write(': keepalive\n\n');}},5000).unref();
 setInterval(()=>{for(const [ws,p] of clients){if(ws instanceof HttpPeer)continue;if(!p.alive){ws.terminate();continue;}p.alive=false;ws.ping();}},25000).unref();
 
