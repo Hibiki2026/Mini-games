@@ -4,6 +4,13 @@
   "format": 4,
   "history": [
     {
+      "sha": "afb7fbbf8370613cc767a6d87a9e95fbcb9baec3",
+      "date": "2026-12-17T08:29:37+09:00",
+      "detail": "スマートボールの練習中に本番の時計と球が進む不具合を修正",
+      "game": "smart-ball",
+      "gameName": "十球スマートボール"
+    },
+    {
       "sha": "9b6a516511d1f3b089cfafd8061001c7adae524b",
       "date": "2026-12-17T08:25:47+09:00",
       "detail": "卓球：軽微な修正。",
