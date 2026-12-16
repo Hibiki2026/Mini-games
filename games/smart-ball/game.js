@@ -123,6 +123,23 @@ function scheduleResult(){if(active?.phase!=='done'||active.result)return;const 
 function event(kind,b,h,value){if(kind==='gate'){window.MiniQuality?.event('gate',1);note('金の穴 OPEN！ 6秒',1.2);playSound('big');return;}if(kind==='clack'||kind==='collision'){playSound('clack');return;}if(kind==='peg'){playSound('peg',b.hit.size);if(training<0){burst(active,h.x,h.y,'#fff0aa');if(b.hit.size>=3&&b.hit.size%3===0)note('釘 '+b.hit.size+' HIT！',.6);}return;}if(kind==='entered'){if(training>=0)note('転がり中…',1);return;}if(kind==='fall'){if(training>=0)note('落下中…',.4);return;}if(kind==='hit'&&training<0){window.MiniQuality?.event('hole',1,{tier:active.chain>=3?3:1});window.MiniQuality?.event('combo',active.chain,{max:true});}if(kind==='hit')playSound(active.chain>=3?'fever':value>=50?'big':'hit',active.chain||1);if(training>=0){if(trainingStage===0&&kind==='weak'&&b.power<.42){trainingStage=1;}else if(trainingStage===1&&b.entered&&b.power>=.4){trainingStage=2;}else if(trainingStage===2&&kind==='hit'&&h.id===0&&b.hit.size){endTrain();return;}active=createRun(-1,0);trainHint();hud();return;}if(kind!=='weak')guideMode=false;if(kind==='hit'&&active.aim===h.id&&(active.mode===1||active.mode===3))active.aim=null;hud();if(kind==='weak')note('弱打 · 球が戻りました');else if(kind==='hit'){burst(active,h.x,h.y,h.color,value,'hit');const combo=active.chain;reward(combo>=3?'FEVER！ '+combo+'連続入球':combo>=2?combo+'連続入球！':value>=50?'大当たり！':'NICE IN！','+'+value+'点'+(b.hit.size?' · 釘 '+b.hit.size+' HIT':''));note('+'+value+'点',1);if(!reduced&&(combo>=3||value>=50)){const w=$('boardWrap');w.classList.remove('celebrate');void w.offsetWidth;w.classList.add('celebrate');}if(!reduced)$('score').animate?.([{transform:'scale(1.25)',color:'#fff'},{transform:'scale(1)'}],{duration:260});}else note('外れ',.65);scheduleResult();}
 const exitDialog=$('exitConfirm');
 function resetFrameClock(){last=performance.now();acc=0;nextBeat=0;}
+let tutorialDialog=null,tutorialPaused=false;
+const tutorialObserver=new MutationObserver(syncTutorial);
+function syncTutorial(){
+  const dialog=$('tutorial-room');
+  if(dialog!==tutorialDialog){
+    tutorialObserver.disconnect();
+    tutorialDialog=dialog;
+    if(dialog)tutorialObserver.observe(dialog,{attributes:true,attributeFilter:['open']});
+  }
+  const paused=!!dialog?.open;
+  if(paused===tutorialPaused)return;
+  tutorialPaused=paused;
+  if(paused)cancelPull();
+  resetFrameClock();
+}
+new MutationObserver(syncTutorial).observe(document.body,{childList:true});
+syncTutorial();
 function closeExit(leave){if(!exitDialog?.open)return;exitDialog.close();resetFrameClock();if(leave)menu();}
 function requestMenu(){
   if(exitDialog?.open)return;
@@ -137,12 +154,12 @@ function requestMenu(){
 $('exitStay')?.addEventListener('click',()=>closeExit(false));
 $('exitGo')?.addEventListener('click',()=>closeExit(true));
 exitDialog?.addEventListener('cancel',e=>{e.preventDefault();closeExit(false);});
-function frame(now){const delta=Math.max(0,(now-last)/1000),elapsed=Math.min(.05,delta);last=now;if(active&&visible==='play'&&!document.hidden&&!exitDialog?.open){const s=active;advanceClock(s,delta);acc+=elapsed;while(acc>=DT){if(active&&visible==='play')step(active,event,0);acc-=DT;}if(active){if(active.mode===4&&active.balls.length)hud();clockHud();music();if(now>noticeUntil)$('notice').textContent=training>=0?'右下のバネを引いて離す':active.duration&&active.started&&active.remaining===0?(active.balls.length?'TIME UP！ 残りの玉を集計中':'TIME UP！'):canFire(active)?'次の球を発射！':active.balls.length?'転がり中…':'10球終了！';scheduleResult();draw();}}else{acc=0;nextBeat=0;}requestAnimationFrame(frame);}
+function frame(now){const delta=Math.max(0,(now-last)/1000),elapsed=Math.min(.05,delta);last=now;if(active&&visible==='play'&&!document.hidden&&!exitDialog?.open&&!tutorialPaused){const s=active;advanceClock(s,delta);acc+=elapsed;while(acc>=DT){if(active&&visible==='play')step(active,event,0);acc-=DT;}if(active){if(active.mode===4&&active.balls.length)hud();clockHud();music();if(now>noticeUntil)$('notice').textContent=training>=0?'右下のバネを引いて離す':active.duration&&active.started&&active.remaining===0?(active.balls.length?'TIME UP！ 残りの玉を集計中':'TIME UP！'):canFire(active)?'次の球を発射！':active.balls.length?'転がり中…':'10球終了！';scheduleResult();draw();}}else{acc=0;nextBeat=0;}requestAnimationFrame(frame);}
 function cancelPull(){if(drag)release({pointerId:drag.id},true);}
 addEventListener('blur',cancelPull);
 document.addEventListener('visibilitychange',()=>{cancelPull();last=performance.now();acc=0;nextBeat=0;});
 function coords(e){const r=board.getBoundingClientRect();return [(e.clientX-r.left)*board.width/r.width,(e.clientY-r.top)*board.height/r.height];}
-function down(e){if(visible!=='play'||!active||drag||exitDialog?.open||e.button>0)return;const [x,y]=coords(e),q=P(LANE,791,12),px=(x-offX)/scale,py=(y-offY)/scale;if(hypot(px-q[0],py-q[1])>85){if(training<0&&active.mode!==2&&active.phase!=='done'){const hit=active.board.holes.find(h=>{const p=P(h.x,h.y,2);return hypot(px-p[0],py-p[1])<Math.max(23,h.r*.85+7);});if(hit){e.preventDefault();active.aim=active.aim===hit.id?null:hit.id;aimDisplay();}}return;}if(!canFire(active))return;e.preventDefault();unlockAudio();drag={id:e.pointerId,y:e.clientY,scale:scale/(board.width/board.getBoundingClientRect().width)};board.setPointerCapture(e.pointerId);power=0;updateMeter();}
+function down(e){if(visible!=='play'||!active||drag||exitDialog?.open||tutorialPaused||e.button>0)return;const [x,y]=coords(e),q=P(LANE,791,12),px=(x-offX)/scale,py=(y-offY)/scale;if(hypot(px-q[0],py-q[1])>85){if(training<0&&active.mode!==2&&active.phase!=='done'){const hit=active.board.holes.find(h=>{const p=P(h.x,h.y,2);return hypot(px-p[0],py-p[1])<Math.max(23,h.r*.85+7);});if(hit){e.preventDefault();active.aim=active.aim===hit.id?null:hit.id;aimDisplay();}}return;}if(!canFire(active))return;e.preventDefault();unlockAudio();drag={id:e.pointerId,y:e.clientY,scale:scale/(board.width/board.getBoundingClientRect().width)};board.setPointerCapture(e.pointerId);power=0;updateMeter();}
 function move(e){if(!drag||drag.id!==e.pointerId)return;e.preventDefault();power=clamp((e.clientY-drag.y)/(76*drag.scale),0,1);updateMeter();}
 function release(e,cancel=false){if(!drag||drag.id!==e.pointerId)return;if(!cancel)move(e);const p=power;drag=null;power=0;updateMeter();if(!cancel&&active&&fire(active,p)){note('発射！',.35);playSound('launch');hud();}if(board.hasPointerCapture(e.pointerId))board.releasePointerCapture(e.pointerId);}
 board.addEventListener('pointerdown',down);board.addEventListener('pointermove',move);board.addEventListener('pointerup',release);board.addEventListener('pointercancel',e=>release(e,true));board.addEventListener('lostpointercapture',e=>release(e,true));board.addEventListener('contextmenu',e=>e.preventDefault());addEventListener('resize',resize);new ResizeObserver(resize).observe($('boardWrap'));
