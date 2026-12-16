@@ -171,6 +171,18 @@ const kits={
   home:{shirt:'#eaf5ff',side:'#728dc9',short:'#34466e',trim:'#b9c9f5'},
   away:{shirt:'#f768a4',side:'#a92970',short:'#49304f',trim:'#ffe28c'}
 };
+function spikeArm(s,at,reach,elapsed,soft=false){
+  const wind=elapsed<0?reach:Math.max(0,1-elapsed/.065)*reach;
+  const strike=elapsed<0?0:clamp(elapsed/.075,0,1);
+  const follow=elapsed<0?0:clamp((elapsed-.075)/.22,0,1);
+  const recover=elapsed<0?0:clamp((elapsed-.30)/.30,0,1);
+  if(s===1){
+    const elbow=at(.38-.12*follow,1.30+.38*reach-.28*follow,-.23*wind+.25*strike);
+    const hand=at(.32-.48*follow,1.19+.94*reach-.20*wind-(soft?.40:.98)*follow-.18*recover,.11-.43*wind+.27*reach+.32*strike+.23*follow-.55*recover);
+    return [elbow,hand];
+  }
+  return [at(-.40,1.23+.40*reach-.23*follow,.08),at(-.44,1.20+.58*reach-.48*follow,.29)];
+}
 function athlete(d,x,z,lift,dir,type,pose,index) {
   // Referee faces across the net, toward negative X; rotate the whole local skeleton.
   if(type==='referee'){
@@ -317,12 +329,7 @@ export function makeArena(canvas) {
     const swing=r.swungAt===null?-1:r.t-r.swungAt;
     const reach=clamp(h.lift/.62,0,1);
     person(h.x,h.z,h.lift,-1,'hitter',{stride:.22*Math.sin(r.t*17)*clamp(1.35-r.t,0,1),arm:(s,at)=>{
-      if(s===1){
-        const follow=swing>=0?clamp(swing/.20,0,1):0;
-        return [at(.38,1.30+.38*reach,.01+follow*.23),
-          at(.32,1.19+.94*reach-.71*follow,.11+.27*reach+.22*follow)];
-      }
-      return [at(-.40,1.23+.29*reach,.08),at(-.44,1.20+.35*reach,.29)];}},0);
+      return spikeArm(s,at,reach,swing,r.shot==='フェイント');}},0);
     const set= r.t<.48?.88:Math.max(0,1-(r.t-.48)*1.9);
     person(.55,1.34,0,-1,'setter',{arm:(s,at)=>[at(.35*s,1.24+.39*set,.10),at(.17*s,1.35+.70*set,.19)]},1);
     function counterPerson(p,i){
@@ -334,7 +341,7 @@ export function makeArena(canvas) {
         person(p.x,p.z,lift,1,'guard',{stride:.16*Math.sin(t*20)*clamp(1-t/.52,0,1),arm:(s,at)=>[at(s*.30,1.33+.40*reach,.13),at(s*.08,1.35+.75*reach,.32)]},i);
       }else{
         const reach=clamp(lift/.62,0,1),follow=clamp((t-1.19)/.24,0,1);
-        person(p.x,p.z,lift,1,'guard',{stride:.19*Math.sin(t*19)*clamp(1-t/.88,0,1),arm:(s,at)=>s===1?[at(.38,1.30+.38*reach,.10+follow*.24),at(.32,1.19+.94*reach-.71*follow,.11+.27*reach+.24*follow)]:[at(-.40,1.23+.29*reach,.08),at(-.44,1.20+.35*reach,.29)]},i);
+        person(p.x,p.z,lift,1,'guard',{stride:.19*Math.sin(t*19)*clamp(1-t/.88,0,1),arm:(s,at)=>spikeArm(s,at,reach,t-1.19)},i);
       }
       return true;
     }
