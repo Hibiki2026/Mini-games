@@ -277,6 +277,44 @@ if(window.GameTutorial?.training)window.GameTutorial.follow(()=>{
 });
 let onlineActive=false,onlineSocket=null,onlineSide=0,onlineState=null,onlineSent=0,onlineWaiting=false,onlineReconnect=null,onlineFailures=0,friendRequest=null,onlineRtt=100,onlinePoint=-1,onlineShot=-1,onlineLastInput=null,onlineElapsed=0,onlinePending=null,onlineBlockedShot=-1,onlineBreakFrame=false,onlineLocalEnded=false,onlineEndLogged=false,onlineAcc=0,onlineAwaitServe=false;
 const onlineViewProbe=new T.Vector3();
+// The physics position remains authoritative. Render from a short fixed-step
+// history so uneven frame times and network shot anchors never drive the mesh directly.
+const onlineBallHistory=[],onlineBallRendered=new T.Vector3(),onlineBallCorrection=new T.Vector3(),onlineBallSaved=new T.Vector3();
+let onlineBallReady=false,onlineBallRenderTime=null;
+function recordOnlineBall(){
+ const previous=onlineBallHistory[onlineBallHistory.length-1];
+ if(previous&&previous.time===clock){previous.pos.copy(p);return;}
+ onlineBallHistory.push({time:clock,pos:p.clone()});
+ if(onlineBallHistory.length>48)onlineBallHistory.shift();
+}
+function resetOnlineBallVisual(blend=false){
+ onlineBallCorrection.set(0,0,0);
+ if(blend&&onlineBallReady&&p.z<-.15){
+  onlineBallCorrection.copy(onlineBallRendered).sub(p);
+  // A long-disconnected/stale state must not show a false collision.
+  if(onlineBallCorrection.length()>2.5)onlineBallCorrection.set(0,0,0);
+ }
+ onlineBallHistory.length=0;onlineBallRenderTime=null;recordOnlineBall();
+ onlineBallRendered.copy(p).add(onlineBallCorrection);onlineBallReady=true;
+}
+function drawOnlineBall(dt){
+ if(!onlineBallReady||!onlineBallHistory.length)resetOnlineBallVisual();
+ // Sender is slightly ahead of the receiver due to transit. A small far-side
+ // visual buffer closes that gap; the ball near your own blade is never delayed.
+ const lag=last===0&&!onlineAwaitServe?.055*clamp((.9-p.z)/1.3,0,1):0;
+ const desired=clock-1/240+onlineAcc-lag;
+ onlineBallRenderTime=onlineBallRenderTime===null?desired:Math.max(onlineBallRenderTime,desired);
+ while(onlineBallHistory.length>2&&onlineBallHistory[1].time<=onlineBallRenderTime)onlineBallHistory.shift();
+ const a=onlineBallHistory[0],b=onlineBallHistory[1]||a;
+ const t=b===a?0:clamp((onlineBallRenderTime-a.time)/(b.time-a.time),0,1);
+ onlineBallRendered.copy(a.pos).lerp(b.pos,t);
+ // Ease only the visual offset from a remote stroke, not the ball simulation.
+ // Fade it out before the ball reaches this player's side of the table.
+ onlineBallCorrection.multiplyScalar(Math.exp(-Math.max(0,dt)*29));
+ if(onlineBallCorrection.lengthSq()<.000001||p.z>=.35)onlineBallCorrection.set(0,0,0);
+ onlineBallRendered.addScaledVector(onlineBallCorrection,clamp((.35-p.z)/.5,0,1));
+ return onlineBallRendered;
+}
 const onlineCpuTarget=new T.Vector3(),onlineRemoteRotation=new T.Quaternion(),onlineFlip=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI);
 const httpOnlineUrl='https://hibiki-table-tennis-online.onrender.com';
 let preferHttp=false,onlineTransport='http';
@@ -340,7 +378,7 @@ function httpPeer(){
  peer.close=()=>{if(closed)return;closed=true;peer.readyState=3;clearTimeout(timer);stopStream();controller?.abort();if(token)fetch(httpOnlineUrl+'/api/close',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({token}),keepalive:true,credentials:'omit'}).catch(()=>{});peer.onclose?.()};
  Promise.resolve().then(async()=>{try{const d=await post('/api/connect',{},65000);if(closed)return;if(typeof d.token!=='string')throw Error('token');token=d.token;peer.readyState=1;peer.onopen?.();dispatch(d.events);schedule(0)}catch(e){if(!closed){peer.onerror?.(e);peer.close()}}});
  return peer;
-}let onlineVisitor=readLocal('tt.online.visitor',null);if(!onlineVisitor){onlineVisitor=globalThis.crypto?.randomUUID?.()||('guest_'+Math.random().toString(36).slice(2));saveLocal('tt.online.visitor',onlineVisitor)}function onlineSend(m){if(onlineSocket?.readyState===1)onlineSocket.send(JSON.stringify(m))}function onlineLabel(s){$('onlineStatus').textContent=s}function onlineConnect(){if((!onlineWaiting&&!onlineActive)||document.hidden||onlineSocket&&onlineSocket.readyState<2)return;clearTimeout(onlineReconnect);$('onlineCount').textContent='● 今オンライン：接続中…';const ws=transportPeer();onlineSocket=ws;ws.onopen=()=>{if(onlineSocket!==ws||(!onlineWaiting&&!onlineActive))return;onlineSend({type:'hello',visitor:onlineVisitor,name:'ゲスト'});if(onlineWaiting&&friendRequest)onlineSend(friendRequest)};ws.onmessage=e=>{if(onlineSocket!==ws||(!onlineWaiting&&!onlineActive))return;let m;try{m=JSON.parse(e.data)}catch{return}if(m.type==='presence'){onlineFailures=0;$('onlineCount').textContent='● 今オンライン：'+m.online+'人（自分を含む）';$('onlineCount').title='約10秒ごとに自動更新';}else if(m.type==='room_error'){onlineLeave();onlineLabel(m.message);}else if(m.type==='queued')onlineLabel('対戦相手を待っています…（コードは不要）');else if(m.type==='matched'){if(!onlineWaiting||active){onlineSend({type:'leave'});return}onlineWaiting=false;friendRequest=null;$('onlineCancel').hidden=true;onlineSide=m.side;resetRemoteMotion();onlineState=null;onlinePoint=-1;onlineShot=-1;onlineLastInput=null;onlineElapsed=0;onlinePending=null;onlineBlockedShot=-1;onlineLocalEnded=false;onlineEndLogged=false;onlineAcc=0;onlineAwaitServe=true;onlineFrame.endShown=-1;ball.quaternion.identity();onlineSent=0;feedPaused=false;held=false;inputSamples=[];swipe.set(0,0,0);ball.visible=true;onlineActive=true;active=true;tutorial=false;mode='online';worldTourActive=tournamentActive=false;points=[0,0];games=[0,0];resetLoose();clearTrails();resetShotLog();clearResult();$('menu').hidden=true;$('shotLog').hidden=false;$('smashRank').hidden=true;$('feedPause').hidden=true;$('athleteNames').hidden=false;$('athleteNames').textContent='あなた VS '+m.opponent;cpu.visible=true;feeder.visible=false;phase='flight';target.set(0,bladeHeight(1.52),1.52);player.position.copy(target);player.rotation.set(0,0,0);cpu.position.set(0,.32,-1.52);cpu.rotation.set(0,0,0);p.set(0,.4,1.24);v.set(0,0,0);spin.set(0,0,0);resize();onlineEnsureRackets();hud();say('対戦開始！',.5);}else if(m.type==='state'&&onlineActive){if(m.physics!==P.PHYSICS_VERSION){returnToMenu();onlineLabel('物理演算のバージョンが違います。再読み込みしてください。');return}onlineApplyState(m);}else if(m.type==='hit_rejected'&&onlineActive){onlineRejectHit(m);}else if(m.type==='opponent_left'&&onlineActive){returnToMenu();onlineLabel('相手が退出しました。');}};ws.onclose=()=>{if(onlineSocket!==ws)return;if(onlineActive){returnToMenu();onlineLabel('通信が切断されました。');return}if(!onlineWaiting)return;onlineFailures++;if(onlineFailures>=3){onlineLeave();$('onlineCount').textContent='● 今オンライン：取得できません（対戦ボタンで再接続）';onlineLabel('通信できません。時間をおいてお試しください。');return}$('onlineCount').textContent='● 今オンライン：接続待ち';if(!document.hidden)onlineReconnect=setTimeout(onlineConnect,onlineFailures===1?15000:60000)};ws.onerror=()=>{}}function onlineLeave(){clearTimeout(onlineReconnect);onlineReconnect=null;friendRequest=null;const ws=onlineSocket;onlineSocket=null;if(ws)ws.close();$('onlineCount').textContent='● オンライン対戦を選ぶと接続します';onlineActive=false;onlineState=null;onlinePending=null;onlineAcc=0;onlineElapsed=0;onlineAwaitServe=false;onlineWaiting=false;ball.quaternion.identity();document.body.classList.remove('tt-online');$('onlineCancel').hidden=true;onlineLabel('');}
+}let onlineVisitor=readLocal('tt.online.visitor',null);if(!onlineVisitor){onlineVisitor=globalThis.crypto?.randomUUID?.()||('guest_'+Math.random().toString(36).slice(2));saveLocal('tt.online.visitor',onlineVisitor)}function onlineSend(m){if(onlineSocket?.readyState===1)onlineSocket.send(JSON.stringify(m))}function onlineLabel(s){$('onlineStatus').textContent=s}function onlineConnect(){if((!onlineWaiting&&!onlineActive)||document.hidden||onlineSocket&&onlineSocket.readyState<2)return;clearTimeout(onlineReconnect);$('onlineCount').textContent='● 今オンライン：接続中…';const ws=transportPeer();onlineSocket=ws;ws.onopen=()=>{if(onlineSocket!==ws||(!onlineWaiting&&!onlineActive))return;onlineSend({type:'hello',visitor:onlineVisitor,name:'ゲスト'});if(onlineWaiting&&friendRequest)onlineSend(friendRequest)};ws.onmessage=e=>{if(onlineSocket!==ws||(!onlineWaiting&&!onlineActive))return;let m;try{m=JSON.parse(e.data)}catch{return}if(m.type==='presence'){onlineFailures=0;$('onlineCount').textContent='● 今オンライン：'+m.online+'人（自分を含む）';$('onlineCount').title='約10秒ごとに自動更新';}else if(m.type==='room_error'){onlineLeave();onlineLabel(m.message);}else if(m.type==='queued')onlineLabel('対戦相手を待っています…（コードは不要）');else if(m.type==='matched'){if(!onlineWaiting||active){onlineSend({type:'leave'});return}onlineWaiting=false;friendRequest=null;$('onlineCancel').hidden=true;onlineSide=m.side;resetRemoteMotion();onlineState=null;onlinePoint=-1;onlineShot=-1;onlineLastInput=null;onlineElapsed=0;onlinePending=null;onlineBlockedShot=-1;onlineLocalEnded=false;onlineEndLogged=false;onlineAcc=0;onlineAwaitServe=true;onlineFrame.endShown=-1;ball.quaternion.identity();onlineSent=0;feedPaused=false;held=false;inputSamples=[];swipe.set(0,0,0);ball.visible=true;onlineActive=true;active=true;tutorial=false;mode='online';worldTourActive=tournamentActive=false;points=[0,0];games=[0,0];resetLoose();clearTrails();resetShotLog();clearResult();$('menu').hidden=true;$('shotLog').hidden=false;$('smashRank').hidden=true;$('feedPause').hidden=true;$('athleteNames').hidden=false;$('athleteNames').textContent='あなた VS '+m.opponent;cpu.visible=true;feeder.visible=false;phase='flight';target.set(0,bladeHeight(1.52),1.52);player.position.copy(target);player.rotation.set(0,0,0);cpu.position.set(0,.32,-1.52);cpu.rotation.set(0,0,0);p.set(0,.4,1.24);v.set(0,0,0);spin.set(0,0,0);resetOnlineBallVisual();resize();onlineEnsureRackets();hud();say('対戦開始！',.5);}else if(m.type==='state'&&onlineActive){if(m.physics!==P.PHYSICS_VERSION){returnToMenu();onlineLabel('物理演算のバージョンが違います。再読み込みしてください。');return}onlineApplyState(m);}else if(m.type==='hit_rejected'&&onlineActive){onlineRejectHit(m);}else if(m.type==='opponent_left'&&onlineActive){returnToMenu();onlineLabel('相手が退出しました。');}};ws.onclose=()=>{if(onlineSocket!==ws)return;if(onlineActive){returnToMenu();onlineLabel('通信が切断されました。');return}if(!onlineWaiting)return;onlineFailures++;if(onlineFailures>=3){onlineLeave();$('onlineCount').textContent='● 今オンライン：取得できません（対戦ボタンで再接続）';onlineLabel('通信できません。時間をおいてお試しください。');return}$('onlineCount').textContent='● 今オンライン：接続待ち';if(!document.hidden)onlineReconnect=setTimeout(onlineConnect,onlineFailures===1?15000:60000)};ws.onerror=()=>{}}function onlineLeave(){clearTimeout(onlineReconnect);onlineReconnect=null;friendRequest=null;const ws=onlineSocket;onlineSocket=null;if(ws)ws.close();$('onlineCount').textContent='● オンライン対戦を選ぶと接続します';onlineActive=false;onlineState=null;onlinePending=null;onlineAcc=0;onlineElapsed=0;onlineAwaitServe=false;onlineWaiting=false;ball.quaternion.identity();document.body.classList.remove('tt-online');$('onlineCancel').hidden=true;onlineLabel('');}
 // The live match uses the original scene, racket meshes, pointer handlers,
  // humanPaddleStep(), step() and hit(). Networking never owns the local racket.
 function onlineEnsureRackets(){
@@ -377,7 +415,7 @@ function onlineResetPoint(s){
   // In the old idle phase the original pointerdown handler ignored the touch.
   phase='flight';target.z=clamp(target.z,PLAYER_NEAR_NET,2.45);target.y=bladeHeight(target.z);
  }
- onlineEnsureRackets();hud();say('',0);
+ resetOnlineBallVisual();onlineEnsureRackets();hud();say('',0);
  if(onlineAwaitServe)$('hint').textContent='相手のサーブを待っています。ラケットは動かせます。';
 }
 function onlineAnchor(s){
@@ -385,7 +423,7 @@ function onlineAnchor(s){
  const own=a.last===onlineSide;onlineAwaitServe=false;
  endTrail();p.set(a.p[0]*d,a.p[1],a.p[2]*d);v.set(a.v[0]*d,a.v[1],a.v[2]*d);spin.set(a.spin[0]*d,a.spin[1],a.spin[2]*d);
  onlineShot=s.shotId;onlineElapsed=onlineAcc=0;onlineBlockedShot=-1;onlineLocalEnded=false;onlineEndLogged=false;onlinePending=null;last=own?0:1;serving=a.serve;bounces=0;netTouched=false;netRecovery=netRoll=0;phase='flight';serveSwing=false;serveInputAnchor=null;
- startTrail(last);if(last===1)captureIncoming(null,serving);else{smashReady=!!a.smash;recordPlayerShot(serving,a.escape||0);}
+ resetOnlineBallVisual(!own);startTrail(last);if(last===1)captureIncoming(null,serving);else{smashReady=!!a.smash;recordPlayerShot(serving,a.escape||0);}
  hud();
 }
 function onlineApplyState(s){
@@ -410,13 +448,13 @@ function onlineLocalHit(old,velocity){
  const proof={type:'hit',pointId:onlinePoint,shotId:onlineShot,elapsed:onlineElapsed,p:p.toArray(),old:old.toArray(),v:v.toArray(),spin:spin.toArray(),batOld:prevPlayer.toArray(),bat:player.position.toArray(),qOld:previousPlayerRotation.toArray(),q:player.quaternion.toArray(),swing:velocity.toArray(),held,serveSwing};
  onlinePending={base:onlineShot,nextShot:onlineShot+1,pointId:onlinePoint,proof,phase,last,serving,bounces,netTouched,netRecovery,netRoll};
  // This is literally the same hit function as CPU/practice play.
- hit(0,velocity);onlineShot++;onlineElapsed=0;onlineBreakFrame=true;onlineBlockedShot=-1;onlineLocalEnded=false;onlineEndLogged=false;serveSwing=false;
+ hit(0,velocity);resetOnlineBallVisual();onlineShot++;onlineElapsed=0;onlineBreakFrame=true;onlineBlockedShot=-1;onlineLocalEnded=false;onlineEndLogged=false;serveSwing=false;
  onlineSend(proof);
 }
 function onlineRejectHit(s){
  const q=onlinePending;if(!q||s.pointId!==q.pointId||s.base!==q.base||s.shotId!==q.base)return;
  const a=q.proof;onlinePending=null;onlineShot=q.base;onlineElapsed=a.elapsed;phase=q.phase;last=q.last;serving=q.serving;bounces=q.bounces;netTouched=q.netTouched;netRecovery=q.netRecovery;netRoll=q.netRoll;
- p.fromArray(a.p);v.fromArray(a.v);spin.fromArray(a.spin);endTrail();settleShotLog(false,'同期できなかった打球');onlineBlockedShot=phase==='toss'?-1:onlineShot;held=false;serveSwing=false;inputSamples=[];swipe.set(0,0,0);onlineAcc=0;onlineLocalEnded=false;onlineEndLogged=false;hud();say('通信の同期に失敗しました',.8);
+ p.fromArray(a.p);v.fromArray(a.v);spin.fromArray(a.spin);resetOnlineBallVisual();endTrail();settleShotLog(false,'同期できなかった打球');onlineBlockedShot=phase==='toss'?-1:onlineShot;held=false;serveSwing=false;inputSamples=[];swipe.set(0,0,0);onlineAcc=0;onlineLocalEnded=false;onlineEndLogged=false;hud();say('通信の同期に失敗しました',.8);
 }
 function onlineFinish(winner,reason,letPoint=false){
  if(phase==='pause'||phase==='done')return;
@@ -428,7 +466,8 @@ function onlineFrame(now,dt){
  const s=onlineState;if(replaying||feedPaused&&s?.done)return;
  // Same fixed steps, real blade and physics as the original normal play.
  onlineEnsureRackets();
- onlineAcc+=dt*P.timeScale(phase,last===1,v.z);
+ // Both endpoints must use the receiver's timing, including fast drives.
+ onlineAcc+=dt*P.timeScale(phase,true,v.z);
  while(onlineAcc>=1/240){
   const n=P.substepCount(v);onlineBreakFrame=false;
   for(let k=0;k<n;k++){
@@ -442,7 +481,7 @@ function onlineFrame(now,dt){
    }else{step(h);trailPoint();}
    if(onlineBreakFrame)break;
   }
-  onlineAcc-=1/240;if(onlineBreakFrame){onlineAcc=0;break;}
+  recordOnlineBall();onlineAcc-=1/240;if(onlineBreakFrame){onlineAcc=0;break;}
  }
  onlineEnsureRackets();
  if(notice>0&&(notice-=dt)<=0)$('msg').textContent='';
@@ -452,5 +491,5 @@ function onlineFrame(now,dt){
  if(!s.done&&now-onlineSent>=30&&(changed||now-onlineSent>=250)){onlineSent=now;onlineLastInput=input;onlineSend({type:'input',input});}
  renderRemote(now,dt);
 }
-$('onlineMatch').onclick=()=>{if(active||onlineWaiting)return;onlineFailures=0;onlineWaiting=true;friendRequest={type:'queue'};$('onlineCancel').hidden=false;onlineLabel('対戦相手を探しています…（相手もオンライン対戦を押してください）');if(onlineSocket?.readyState===1)onlineSend(friendRequest);else onlineConnect()};$('onlineCancel').onclick=()=>onlineLeave();$('start').addEventListener('click',()=>{if(onlineWaiting||onlineSocket)onlineLeave()},true);$('tutorialOpen').addEventListener('click',()=>{if(onlineWaiting||onlineSocket)onlineLeave()},true);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(onlineWaiting||onlineActive)&&onlineFailures<3)onlineConnect()});addEventListener('pagehide',()=>{clearTimeout(onlineReconnect);if(onlineSocket){const ws=onlineSocket;onlineSocket=null;ws.close()}});addEventListener('pageshow',()=>{if(!document.hidden&&onlineWaiting&&!onlineSocket){onlineFailures=0;onlineConnect()}});$('titlesOpen').onclick=()=>window.MiniQuality?.show();let then=performance.now(),acc=0;function frame(now){requestAnimationFrame(frame);const rawMs=now-then;let dt=Math.min(.05,rawMs/1000);then=now;if(document.hidden)return;if(active&&!replaying&&!feedPaused&&rawMs>4&&rawMs<150){renderAverage=renderAverage*.96+rawMs*.04;renderSamples++;if(renderSamples>60&&now-renderAdaptAt>4000){const next=renderAverage>23?Math.max(.65,renderRatio-.15):renderAverage<17.8?Math.min(maxRenderRatio,renderRatio+.10):renderRatio;if(Math.abs(next-renderRatio)>.025){renderRatio=next;renderer.setPixelRatio(renderRatio);renderAdaptAt=now;renderAverage=18;renderSamples=0;}}}if(tutorial&&tutorialRetryAt&&now>=tutorialRetryAt&&!feedPaused&&!replaying){tutorialRetryAt=0;$('tutorialLaunch').click()}if(onlineActive){onlineFrame(now,dt)}else if(active&&!replaying&&!feedPaused){if(tutorial&&tutorialHit){tutorialTimer+=dt;if(tutorialTimer>6)completeTutorialShot();}acc+=dt*P.timeScale(phase,mode==='match'&&last===1,v.z);while(acc>=1/240&&!feedPaused){const n=P.substepCount(v);for(let i=0;i<n;i++){step(1/(240*n));trailPoint()}acc-=1/240}if(notice>0&&(notice-=dt)<=0)$('msg').textContent=''}shadow.position.set(p.x,.005,p.z);shadow.visible=ball.visible&&Math.abs(p.x)<.78&&Math.abs(p.z)<1.39;shadow.scale.setScalar(1+p.y*.4);guide.visible=active&&!onlineActive&&mode!=='match'&&phase==='flight'&&last===1&&bounces===0;if(guide.visible){let t=(v.y+Math.sqrt(Math.max(0,v.y*v.y+19.6*(p.y-.035))))/9.8;guide.position.set(p.x+v.x*t,.009,p.z+v.z*t);guide.rotation.x=-Math.PI/2;guide.visible=guide.position.z>0&&guide.position.z<1.37&&Math.abs(guide.position.x)<.76}fadeTrails(now);animateFeeder();drawLoose();updateReplay(dt);poseAthlete(hero,player.position,replaying);poseAthlete(rival,cpu.position,false);$("replayOpen").hidden=!active||tutorial||onlineActive&&!onlineState?.done;$("pauseNotice").hidden=!(active&&feedPaused&&!replaying&&phase!=="done");if(tutorial&&!tutorialHit&&!replaying){const q=player.position.clone().project(camera),rect=court.getBoundingClientRect();$("tutorialArrow").style.left=((q.x+1)*rect.width/2)+"px";$("tutorialArrow").style.top=((1-q.y)*rect.height/2-55)+"px";}if(active||replaying||now-lastPaint>=200){renderer.render(scene,camera);lastPaint=now;}}requestAnimationFrame(frame);
+$('onlineMatch').onclick=()=>{if(active||onlineWaiting)return;onlineFailures=0;onlineWaiting=true;friendRequest={type:'queue'};$('onlineCancel').hidden=false;onlineLabel('対戦相手を探しています…（相手もオンライン対戦を押してください）');if(onlineSocket?.readyState===1)onlineSend(friendRequest);else onlineConnect()};$('onlineCancel').onclick=()=>onlineLeave();$('start').addEventListener('click',()=>{if(onlineWaiting||onlineSocket)onlineLeave()},true);$('tutorialOpen').addEventListener('click',()=>{if(onlineWaiting||onlineSocket)onlineLeave()},true);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(onlineWaiting||onlineActive)&&onlineFailures<3)onlineConnect()});addEventListener('pagehide',()=>{clearTimeout(onlineReconnect);if(onlineSocket){const ws=onlineSocket;onlineSocket=null;ws.close()}});addEventListener('pageshow',()=>{if(!document.hidden&&onlineWaiting&&!onlineSocket){onlineFailures=0;onlineConnect()}});$('titlesOpen').onclick=()=>window.MiniQuality?.show();let then=performance.now(),acc=0;function frame(now){requestAnimationFrame(frame);const rawMs=now-then;let dt=Math.max(0,Math.min(onlineActive?.08:.05,rawMs/1000));then=now;if(document.hidden)return;if(active&&!replaying&&!feedPaused&&rawMs>4&&rawMs<150){renderAverage=renderAverage*.96+rawMs*.04;renderSamples++;if((onlineActive&&renderAverage>23?renderSamples>30&&now-renderAdaptAt>1200:renderSamples>60&&now-renderAdaptAt>4000)){const next=renderAverage>23?Math.max(.65,renderRatio-.15):renderAverage<17.8?Math.min(maxRenderRatio,renderRatio+.10):renderRatio;if(Math.abs(next-renderRatio)>.025){renderRatio=next;renderer.setPixelRatio(renderRatio);renderAdaptAt=now;renderAverage=18;renderSamples=0;}}}if(tutorial&&tutorialRetryAt&&now>=tutorialRetryAt&&!feedPaused&&!replaying){tutorialRetryAt=0;$('tutorialLaunch').click()}if(onlineActive){onlineFrame(now,dt)}else if(active&&!replaying&&!feedPaused){if(tutorial&&tutorialHit){tutorialTimer+=dt;if(tutorialTimer>6)completeTutorialShot();}acc+=dt*P.timeScale(phase,mode==='match'&&last===1,v.z);while(acc>=1/240&&!feedPaused){const n=P.substepCount(v);for(let i=0;i<n;i++){step(1/(240*n));trailPoint()}acc-=1/240}if(notice>0&&(notice-=dt)<=0)$('msg').textContent=''}const visualBall=onlineActive&&!replaying?drawOnlineBall(dt):p;shadow.position.set(visualBall.x,.005,visualBall.z);shadow.visible=ball.visible&&Math.abs(visualBall.x)<.78&&Math.abs(visualBall.z)<1.39;shadow.scale.setScalar(1+visualBall.y*.4);guide.visible=active&&!onlineActive&&mode!=='match'&&phase==='flight'&&last===1&&bounces===0;if(guide.visible){let t=(v.y+Math.sqrt(Math.max(0,v.y*v.y+19.6*(p.y-.035))))/9.8;guide.position.set(p.x+v.x*t,.009,p.z+v.z*t);guide.rotation.x=-Math.PI/2;guide.visible=guide.position.z>0&&guide.position.z<1.37&&Math.abs(guide.position.x)<.76}fadeTrails(now);animateFeeder();drawLoose();updateReplay(dt);poseAthlete(hero,player.position,replaying);poseAthlete(rival,cpu.position,false);$("replayOpen").hidden=!active||tutorial||onlineActive&&!onlineState?.done;$("pauseNotice").hidden=!(active&&feedPaused&&!replaying&&phase!=="done");if(tutorial&&!tutorialHit&&!replaying){const q=player.position.clone().project(camera),rect=court.getBoundingClientRect();$("tutorialArrow").style.left=((q.x+1)*rect.width/2)+"px";$("tutorialArrow").style.top=((1-q.y)*rect.height/2-55)+"px";}if(active||replaying||now-lastPaint>=200){if(onlineActive&&!replaying){onlineBallSaved.copy(p);ball.position.copy(visualBall);try{renderer.render(scene,camera)}finally{ball.position.copy(onlineBallSaved)}}else renderer.render(scene,camera);lastPaint=now;}}requestAnimationFrame(frame);
 </script></html>
