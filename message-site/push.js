@@ -22,7 +22,7 @@ function rpc(type,fields){
 function render(){
  button.hidden=!key;button.textContent=enabled?'返信通知：ON':'返信通知';
  const denied=supported&&Notification.permission==='denied';
- description.textContent=ios&&!standalone?'iPad・iPhoneは、Safariの共有メニューから「ホーム画面に追加」し、そのアイコンで開いて通知を許可してください。すでに投稿した方は、返信履歴の「引き継ぎコード」を控えて新しい画面で復元してください。':!supported?'このブラウザはWeb Push通知に対応していません。返信は履歴から確認できます。':denied?'通知が拒否されています。端末・ブラウザの通知設定から許可してください。':enabled?'この端末に返信のお知らせが届きます。通知に返信本文は表示されません。':'管理者が返信したとき、サイトを閉じていてもお知らせします。通知はいつでも停止できます。';
+ description.textContent=ios&&!standalone?'Safariでこのページを開いている間は画面内に返信通知が表示されます。iPad・iPhoneでページを閉じていても受け取るには、Safariの共有メニューから「ホーム画面に追加」し、そのアイコンで開いて通知を許可してください。すでに投稿した方は、返信履歴の「引き継ぎコード」を控えて新しい画面で復元してください。':!supported?'このブラウザはWeb Push通知に対応していません。返信は履歴から確認できます。':denied?'通知が拒否されています。端末・ブラウザの通知設定から許可してください。':enabled?'この端末に返信のお知らせが届きます。通知に返信本文は表示されません。':'管理者が返信したとき、サイトを閉じていてもお知らせします。通知はいつでも停止できます。';
  enable.hidden=!supported||denied||enabled;enable.disabled=busy||checking||!reg||!owner||!key;
  disable.hidden=!supported||(!enabled&&!sub);disable.disabled=busy||checking;
  close.textContent=enabled?'閉じる':'あとで';

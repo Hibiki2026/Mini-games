@@ -40,6 +40,20 @@ function sendMessage(token,d){need_();const owner=token_(token);if(!d||!Object.p
 return lock_(()=>{const sh=sheet_(),rs=rows_(sh),now=Date.now(),mine=rs.filter(r=>r[1]===owner);const prior=mine.find(r=>r[13]===req);if(prior)return item_(prior);if(mine.some(r=>now-Date.parse(r[2])<30000))throw Error('連続送信は30秒空けてください。');if(mine.filter(r=>now-Date.parse(r[2])<86400000).length>=10)throw Error('1日10件まで送信できます。');if(rs.filter(r=>now-Date.parse(r[2])<86400000).length>=200)throw Error('本日の受付上限です。明日再試行してください。');if(rs.length>=10000)throw Error('現在受付を停止しています。');const id=Utilities.getUuid(),ts=date_(),files=[];try{if(bytes.length){const folder=DriveApp.getFolderById(P_.getProperty('FOLDER'));bytes.forEach((b,i)=>files.push(folder.createFile(Utilities.newBlob(b,'image/jpeg',id+'-'+i+'.jpg')).getId()));}const r=[id,owner,ts,d.site,d.category,'',false,ts,safe_(target),safe_(name),safe_(message),'[]',JSON.stringify(files),req];sh.appendRow(r);SpreadsheetApp.flush();return item_(sh.getRange(sh.getLastRow(),1,1,14).getValues()[0]);}catch(e){files.forEach(f=>{try{DriveApp.getFileById(f).setTrashed(true);}catch(_){}});throw e;}});
 }
 function userList(token){const owner=token_(token),sh=sheet_();return rows_(sh).filter(r=>secureEq_(r[1],owner)).reverse().map(item_);}
+// Lightweight foreground notification poll. Only this user's unread reply IDs leave the server.
+function userReplyStatus(token){
+  const owner=token_(token),sh=sheet_(),n=sh.getLastRow()-1;
+  if(n<1)return [];
+  // One snapshot prevents row deletions from mixing identities and replies.
+  const snapshot=sh.getRange(2,1,n,12).getValues(),unread=[];
+  for(const r of snapshot){
+    if(!secureEq_(r[1],owner))continue;
+    const list=JSON.parse(r[11]||'[]');
+    list.forEach((reply,index)=>{if(!reply.readAt)unread.push(String(r[0])+':'+index);});
+  }
+  return unread;
+}
+
 // Replies are append-only. An index points to the exact reply the owner opened.
 function userReadReply(token,id,index){
   const owner=token_(token);
