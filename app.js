@@ -125,12 +125,12 @@ for(const g of games){
 }
 const newestWindow=7*24*60*60*1000;
 const folders=new Map([
-  ['sports', {name:'スポーツ', cover:'badminton', color:'#74eec9'}],
-  ['puzzle', {name:'パズル', cover:'block-blast', color:'#ffcf7c'}],
-  ['action', {name:'アクション', cover:'rope-rush', color:'#ff9e92'}],
-  ['board',  {name:'ボードゲーム', cover:'chess', color:'#b9adff'}],
-  ['new',    {name:'新しいゲーム', color:'#ffcb7d'}],
-  ['all',    {name:'すべてのゲーム', cover:'2048', color:'#8ed8ff'}],
+  ['sports', {name:'スポーツ', emoji:'⚽', color:'#74eec9'}],
+  ['puzzle', {name:'パズル', emoji:'🧩', color:'#ffcf7c'}],
+  ['action', {name:'アクション', emoji:'⚡', color:'#ff9e92'}],
+  ['board',  {name:'ボードゲーム', emoji:'♟️', color:'#b9adff'}],
+  ['new',    {name:'新しいゲーム', emoji:'✨', color:'#ffcb7d'}],
+  ['all',    {name:'すべてのゲーム', emoji:'🎮', color:'#8ed8ff'}],
 ]);
 const cards=Array.from($('games').children);
 const folderLinks=new Map();
@@ -150,15 +150,8 @@ for(const [key,info] of folders){
   a.href='#folder/'+key;
   a.dataset.folder=key;
   a.style.setProperty('--folder-color',info.color);
-  a.innerHTML=`
-    <span class="folder-art" aria-hidden="true"></span>
-    <span class="folder-label">${info.name}</span>
-    <span class="folder-size"></span>
-    <svg class="chevron" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  a.innerHTML=`<span class="folder-emoji" aria-hidden="true">${info.emoji}</span><span class="folder-label">${info.name}</span>`;
   if(key==='new')a.title='公開から7日以内';
-  if(!shortcut){
-    a.insertAdjacentHTML('afterbegin','<svg class="folder-icon" viewBox="0 0 24 20" aria-hidden="true"><path d="M2 5V4a2 2 0 0 1 2-2h6l3 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5Zm0 2h20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>');
-  }
   folderLinks.set(key,a);
   $(shortcut?'collections':'genres').append(a);
 }
@@ -167,24 +160,8 @@ function refreshFolders(){
   const now=Date.now();
   for(const [key,info] of folders){
     const list=games.filter(game=>matches(game,key,now));
-    const a=folderLinks.get(key);
-    const count=list.length+'本';
-    a.querySelector('.folder-size').textContent=count;
-    // Reuse the same art and revisions as the game cards.
-    const cover=list.find(g=>g.id===info.cover)||list[0];
-    const art=a.querySelector('.folder-art');
-    if(art.dataset.cover!==(cover?.id||'')){
-      art.dataset.cover=cover?.id||'';
-      art.replaceChildren();
-      if(cover){
-        const img=document.createElement('img');
-        img.alt='';
-        img.src=cards[games.indexOf(cover)].querySelector('img').src;
-        img.onerror=()=>{img.onerror=null;img.src=cover.thumbnail||'assets/thumbnails/'+cover.id+'.jpg';};
-        art.append(img);
-      }else art.textContent='☆';
-    }
     if(key!==folder)continue;
+    const count=list.length+'本';
     $('folder-title').textContent=info.name;
     $('folder-count').textContent=count;
     cards.forEach((card,i)=>{card.hidden=!matches(games[i],key,now);});
