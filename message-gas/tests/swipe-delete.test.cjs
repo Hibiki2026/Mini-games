@@ -6,7 +6,8 @@ let swipeId='',editInbox=false;
 const events={};
 const entry={classList:{add(){},remove(){}},style:{setProperty(){},removeProperty(){}}};
 const row={addEventListener(n,fn){events[n]=fn},setPointerCapture(){}};
-const ctx={adminMutation:false,editInbox,swipeId,gestureEntry:null,DELETE_WIDTH:88,syncSwipe(){},row,entry};
+const frames=new Map();let frameId=0;
+const ctx={requestAnimationFrame(fn){frames.set(++frameId,fn);return frameId},cancelAnimationFrame(id){frames.delete(id)},adminMutation:false,editInbox,swipeId,gestureEntry:null,DELETE_WIDTH:92,syncSwipe(){},row,entry};
 vm.createContext(ctx);
 const code=html.slice(html.indexOf('function swipeOutcome'),html.indexOf('function syncSwipe'))+
  html.slice(html.indexOf('function attachSwipe'),html.indexOf("const chip="));
@@ -42,3 +43,8 @@ stroke([[100,100],[96,122],[72,148]],'');
 assert.equal(ctx.swipeOutcome(-9,false,9,400),false);
 assert.equal(ctx.swipeOutcome(-12,false,12,400),true);
 console.log('Wobble, fast flick without move, lift drift, tap and scroll checks passed');
+
+let offset;entry.style.setProperty=(key,value)=>offset=value;
+events.touchstart(touch(100,100));events.touchmove(touch(90,100));events.touchmove(touch(78,100));
+assert.equal(frames.size,1);const paint=[...frames.values()][0];frames.clear();paint();assert.equal(offset,'-22px');
+events.touchmove(touch(60,100));events.touchend(touch(60,100,0));assert.equal(frames.size,0);
