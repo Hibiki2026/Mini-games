@@ -110,6 +110,7 @@ function updateLoose(dt){for(const b of looseBalls){if(b.rest)continue;const q=b
  }}
 function drawLoose(){if(!looseBalls.length&&!looseMesh.count)return;looseMesh.count=looseBalls.length;for(let i=0;i<looseBalls.length;i++){looseTransform.position.copy(looseBalls[i].q);looseTransform.updateMatrix();looseMesh.setMatrixAt(i,looseTransform.matrix)}looseMesh.instanceMatrix.needsUpdate=true;}
 const clamp=T.MathUtils.clamp;
+const {TABLE_RESTITUTION,PLAYER_NEAR_NET,frontStance,bladeHeight,solveServe,solveReturn,wideBrush,playerShotDirection}=P;
 function resize(){
   const w=Math.max(1,court.clientWidth),h=Math.max(1,court.clientHeight),a=w/h;
   renderer.setSize(w,h,false);camera.aspect=a;
@@ -137,7 +138,6 @@ function resize(){
 }
 addEventListener('resize',resize);resize();
 function say(s,t=.8){$('msg').textContent=s;notice=t}function hud(){if(onlineActive){$('tourBanner').hidden=true;$('score').textContent=points.join(' : ');$('modeLabel').textContent='オンライン対戦';$('hint').textContent=phase==='toss'?'固定されたボールをラケットで打つ':phase==='idle'?'相手のサーブを待っています':'指・マウスで前後左右に移動';return}const banner=$('tourBanner');banner.hidden=!active||(!tournamentActive&&!worldTourActive);if(!banner.hidden){const st=tourProfile();banner.textContent=st.city+' ｜ '+st.opponent+'　連続 '+tourStreak+'点 ／ ラリー '+tourRally+'打';} $('score').textContent=mode==='match'?points[0]+' : '+points[1]:mode==='machine'?machineHits+' / '+feedCount:'練習';$('modeLabel').textContent=mode==='match'?(tournamentActive?'第'+(tournamentStage+1)+'戦 '+stages[tournamentStage].name+' ｜ '+stages[tournamentStage].opponent+'CPU ｜ 第'+(gameIndex+1)+'ゲーム ｜ ':'')+'ゲーム '+games[0]+' : '+games[1]:({rally:'ラリー',serve:'サーブ',machine:'球出し'})[mode];$('hint').textContent=phase==='ready'?'固定されたボールをラケットで打つ':phase==='toss'?'固定されたボールをラケットで打つ':'指・マウスで前後左右に移動'}
-const {TABLE_RESTITUTION,PLAYER_NEAR_NET,frontStance,bladeHeight,solveServe,solveReturn,wideBrush,playerShotDirection}=P;
 // Lower the real blade, not an invisible hitbox, when a reachable low ball approaches.
 function lowReceiveStance(){if(phase!=='flight'||last!==1||v.z<=0||bounces<(serving?2:1)||p.z<=0)return 0;const t=clamp((target.z-.04-p.z)/Math.max(.1,v.z),0,.16);const y=p.y+v.y*t-4.9*t*t;const dx=Math.abs(p.x+v.x*t-target.x);return clamp((.26-y)/.16,0,1)*clamp(1-Math.max(0,dx-.18)/.32,0,1)*clamp(1-Math.max(0,Math.abs(p.z-target.z)-.22)/.55,0,1)}
 function serveVelocity(side,desiredSpin=null){P.serveShot(p,v,spin,side,desiredSpin)}
