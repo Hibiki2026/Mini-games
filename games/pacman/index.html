@@ -16,19 +16,30 @@
   .pac-start button{padding-block:8px;min-height:44px}
   #game{width:min(100%,max(170px,calc(100vh - 247px)));width:min(100%,max(170px,calc(100dvh - 247px)));margin:8px auto}
 }
+#restart-confirm:not([open]){display:none}
+#restart-confirm{width:min(90vw,360px);max-width:100%;padding:20px;background:#111936;color:#f5f6ff;border:1px solid #526cff;border-radius:14px;box-shadow:0 12px 40px #0009}
+#restart-confirm::backdrop{background:#02030ab8}
+#restart-confirm p{margin:8px 0 16px;color:#d6dcff}
+#restart-confirm .actions{flex-wrap:wrap}
+#restart-accept{background:#9b2d48}
 </style>
 <script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=2"><script src="../rankings.js?v=lesson2" data-game="pacman"></script></head>
 <body data-mini-layout="pacman"><div class="mini-game-layout"><div class="mini-game-main" id="miniGameMain">
 <main>
 <h1>PAC-MAZE</h1>
 <div class="stats" aria-label="ゲームの成績"><div><span>SCORE</span><b id="score">0</b></div><div><span>LIFE</span><b id="life">3</b></div><div><span>STAGE</span><b id="stage">1</b></div></div>
-<div class="actions pac-start"><button id="start">▶ START / NEW GAME</button><button id="pause" class="secondary" disabled>Ⅱ PAUSE</button></div>
+<div class="actions pac-start"><button id="start">▶ はじめる</button><button id="pause" class="secondary" disabled>Ⅱ PAUSE</button></div>
 <canvas id="game" width="600" height="600" aria-label="パックマンの迷路。矢印キー、WASD、下の方向ボタン、スワイプで操作できます"></canvas>
-<div id="message" role="status" aria-live="polite">STARTを押してね！</div>
+<div id="message" role="status" aria-live="polite">「はじめる」を押してね！</div>
 
 <div id="controls" aria-label="移動方向"><button id="up" aria-label="上へ">▲</button><button id="left" aria-label="左へ">◀</button><button id="down" aria-label="下へ">▼</button><button id="right" aria-label="右へ">▶</button></div>
 <small>矢印キー / WASD / 方向ボタン / 迷路をスワイプ<br>曲がる方向は早めに入力OK・逆方向で即反転・Spaceで一時停止</small>
 
+<dialog id="restart-confirm" aria-labelledby="restart-title" aria-describedby="restart-description">
+<h2 id="restart-title">最初からやり直す？</h2>
+<p id="restart-description">いまのプレイの進み具合は失われます。</p>
+<div class="actions"><button id="restart-cancel" class="secondary" type="button" autofocus>キャンセル</button><button id="restart-accept" type="button">やり直す</button></div>
+</dialog>
 </main>
 </div><aside class="mini-game-sidebar" id="miniGameSidebar" aria-label="ランキング・引き継ぎ"><section class="savebox" data-mini-transfer><h2>セーブ・引き継ぎ</h2><small>現在の状態をコードに保存。以前のバージョン3のコードも読み込めます。</small><label for="savecode">引き継ぎコード</label><textarea id="savecode" placeholder="引き継ぎコードを貼り付け" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><div class="actions"><button id="copy">コードをコピー</button><button id="load" class="secondary">コードを読み込む</button></div><p id="save-status" role="status" aria-live="polite"></p></section>
 <div data-mini-ai id="ai-controls"><button id="ai-toggle" type="button" aria-pressed="false">▶ AI自動プレイ</button><small id="ai-state" role="status">AI停止中</small></div></aside></div>
@@ -150,7 +161,7 @@ class MazeAutoplay{
  }
 }
 class Game{
- constructor(random=Math.random){this.random=random;this.state='idle';this.score=0;this.life=3;this.stage=1;this.powerTime=0;this.invulnerable=0;this.map=maze(random);this.player=actor(1,1);this.ghosts=[];this.pellets=new Set();this.powerPellets=new Set();this.notice='STARTを押してね！';this.noticeTime=0;this.field=null;this.autoplay=false;this.planner=null;}
+ constructor(random=Math.random){this.random=random;this.state='idle';this.score=0;this.life=3;this.stage=1;this.powerTime=0;this.invulnerable=0;this.map=maze(random);this.player=actor(1,1);this.ghosts=[];this.pellets=new Set();this.powerPellets=new Set();this.notice='「はじめる」を押してね！';this.noticeTime=0;this.field=null;this.autoplay=false;this.planner=null;}
  say(text,seconds=2.5){this.notice=text;this.noticeTime=seconds;}
  start(){this.score=0;globalThis.MiniRank?.start('pacman');this.life=3;this.stage=1;this.newStage();this.state='playing';this.say('STAGE 1 — START!');}
  spawnSpots(){const distances=distanceField(this.map,1,1),spots=[];for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++)if(distances[key(x,y)]>12)spots.push({x,y});return spots;}
@@ -265,7 +276,7 @@ function validateSave(d){
 function encodeSave(data){const bytes=new TextEncoder().encode(JSON.stringify(data));let binary='';for(const b of bytes)binary+=String.fromCharCode(b);return btoa(binary);}
 function decodeSave(code){if(typeof code!=='string'||code.length>100000)throw new Error('invalid length');const raw=atob(code.replace(/\s/g,''));return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(raw,c=>c.charCodeAt(0))));}
 
-const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d'),game=new Game();
+const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d'),game=new Game(),restartDialog=$('restart-confirm');
 let previous=0,accumulator=0,swipe=null,uiSignature='';
 function drawCopies(a,paint){
  const p=position(a);for(const ox of [-N,0,N])for(const oy of [-N,0,N]){const x=(p.x+ox)*S,y=(p.y+oy)*S;if(x>=-S&&x<=600+S&&y>=-S&&y<=600+S)paint(x,y);}
@@ -287,21 +298,35 @@ function draw(now){
  });
  if(game.powerTime>0){ctx.fillStyle='#7dfcff';ctx.font='bold 14px system-ui';ctx.textAlign='left';ctx.fillText('POWER '+game.powerTime.toFixed(1)+'s',10,20);}
  if(game.state!=='playing'){
-  ctx.fillStyle='#02030ab8';ctx.fillRect(0,0,600,600);ctx.textAlign='center';ctx.fillStyle='#ffe600';ctx.font='bold 34px system-ui';ctx.fillText({idle:'READY?',paused:'PAUSED',over:'GAME OVER'}[game.state],300,285);ctx.fillStyle='#fff';ctx.font='17px system-ui';ctx.fillText(game.state==='paused'?'RESUME または Space で再開':'START でゲーム開始',300,320);
+  ctx.fillStyle='#02030ab8';ctx.fillRect(0,0,600,600);ctx.textAlign='center';ctx.fillStyle='#ffe600';ctx.font='bold 34px system-ui';ctx.fillText({idle:'READY?',paused:'PAUSED',over:'GAME OVER'}[game.state],300,285);ctx.fillStyle='#fff';ctx.font='17px system-ui';ctx.fillText(game.state==='paused'?'RESUME または Space で再開':'「はじめる」でゲーム開始',300,320);
  }
  const signature=[game.score,game.life,game.stage,game.state,game.notice,game.autoplay].join('|');
- if(signature!==uiSignature){uiSignature=signature;$('score').textContent=game.score;$('life').textContent=game.life;$('stage').textContent=game.stage;$('pause').disabled=!['playing','paused'].includes(game.state);$('pause').textContent=game.state==='paused'?'▶ RESUME':'Ⅱ PAUSE';$('pause').setAttribute('aria-pressed',String(game.state==='paused'));$('message').textContent=game.state==='paused'?'一時停止中 — RESUMEで再開':game.notice;const toggle=$('ai-toggle');toggle.setAttribute('aria-pressed',String(game.autoplay));toggle.textContent=game.autoplay?'■ AIを停止':'▶ AI自動プレイ';$('ai-state').textContent=game.autoplay?(game.state==='paused'?'AI一時停止中':'AIプレイ中。方向操作で手動に切り替え'):'AI停止中';}
+ if(signature!==uiSignature){uiSignature=signature;$('score').textContent=game.score;$('life').textContent=game.life;$('stage').textContent=game.stage;$('start').textContent=game.state==='playing'||game.state==='paused'?'最初から':'▶ はじめる';$('pause').disabled=!['playing','paused'].includes(game.state);$('pause').textContent=game.state==='paused'?'▶ RESUME':'Ⅱ PAUSE';$('pause').setAttribute('aria-pressed',String(game.state==='paused'));$('message').textContent=game.state==='paused'?'一時停止中 — RESUMEで再開':game.notice;const toggle=$('ai-toggle');toggle.setAttribute('aria-pressed',String(game.autoplay));toggle.textContent=game.autoplay?'■ AIを停止':'▶ AI自動プレイ';$('ai-state').textContent=game.autoplay?(game.state==='paused'?'AI一時停止中':'AIプレイ中。方向操作で手動に切り替え'):'AI停止中';}
 }
 function frame(now){
  const elapsed=previous?Math.max(0,Math.min((now-previous)/1000,.1)):0;previous=now;
- if(game.state==='playing'){accumulator+=elapsed;while(accumulator>=STEP){game.update(STEP);accumulator-=STEP;if(game.state!=='playing'){accumulator=0;break;}}}else accumulator=0;
+ if(game.state==='playing'&&!restartDialog.open){accumulator+=elapsed;while(accumulator>=STEP){game.update(STEP);accumulator-=STEP;if(game.state!=='playing'){accumulator=0;break;}}}else accumulator=0;
  draw(now);requestAnimationFrame(frame);
 }
 function resetClock(){previous=0;accumulator=0;}
 function pause(){game.togglePause();resetClock();}
-$('start').addEventListener('click',()=>{game.autoplay=false;game.start();resetClock();window.FirstPlay?.hit('start');
+function startGame(){game.autoplay=false;game.start();resetClock();window.FirstPlay?.hit('start');
  const right=open(game.map,2,1);
- window.FirstPlay?.hint('move',right?'右にスワイプして、通路の点を食べよう。':'下にスワイプして、通路の点を食べよう。',right?[.35,.45,.63,.45]:[.45,.32,.45,.6]);});$('pause').addEventListener('click',pause);
+ window.FirstPlay?.hint('move',right?'右にスワイプして、通路の点を食べよう。':'下にスワイプして、通路の点を食べよう。',right?[.35,.45,.63,.45]:[.45,.32,.45,.6]);}
+$('start').addEventListener('click',()=>{
+ if(game.state==='playing'||game.state==='paused'){
+  swipe=null;
+  if(typeof restartDialog.showModal==='function'){restartDialog.showModal();resetClock();return;}
+  const accepted=window.confirm('いまのプレイの進み具合は失われます。最初からやり直しますか？');
+  resetClock();
+  if(!accepted)return;
+ }
+ startGame();
+});
+$('restart-cancel').addEventListener('click',()=>restartDialog.close());
+$('restart-accept').addEventListener('click',()=>{restartDialog.close();startGame();});
+restartDialog.addEventListener('close',resetClock);
+$('pause').addEventListener('click',pause);
 $('ai-toggle').addEventListener('click',()=>{
  if(game.autoplay){game.autoplay=false;return;}
  if(game.state==='idle'||game.state==='over')game.start();
@@ -312,7 +337,7 @@ $('ai-toggle').addEventListener('click',()=>{
 function manualDirection(d){if(game.state==='playing'){game.autoplay=false;game.direction(d);}}
 const KEYS={arrowup:'up',w:'up',arrowdown:'down',s:'down',arrowleft:'left',a:'left',arrowright:'right',d:'right'};
 document.addEventListener('keydown',e=>{
- if(e.target.closest('input,textarea,select,[contenteditable="true"]')||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(restartDialog.open||e.target.closest('input,textarea,select,[contenteditable="true"]')||e.ctrlKey||e.metaKey||e.altKey)return;
  const k=e.key.toLowerCase();if(KEYS[k]){e.preventDefault();manualDirection(KEYS[k]);}
  if(k===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)pause();}
 });
