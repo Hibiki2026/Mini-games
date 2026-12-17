@@ -57,7 +57,7 @@ hr{border:0;border-top:1px solid #91bcde33;margin:16px 0}
 #controls{display:flex;gap:7px;pointer-events:auto}
 #settings{background:#10284c;border-color:#7adaef;color:#bffaff}
 #practiceOptions{display:grid;gap:7px}
-#practiceDialog{width:min(390px,94vw);max-height:92dvh;overflow:auto;background:linear-gradient(150deg,#19385e,#070e24);color:white;border:1px solid #97dcff70;border-radius:16px;padding:18px;box-shadow:0 15px 50px #02071880}
+#practiceDialog{width:min(640px,94vw);max-height:92dvh;overflow:auto;background:linear-gradient(150deg,#19385e,#070e24);color:white;border:1px solid #97dcff70;border-radius:16px;padding:18px;box-shadow:0 15px 50px #02071880}
 #practiceDialog::backdrop{background:#02081eb0}
 #practiceDialog h2{font-size:19px;margin:0 0 16px}
 #practiceDialog footer{display:flex;gap:10px;margin-top:16px}
@@ -77,6 +77,35 @@ hr{border:0;border-top:1px solid #91bcde33;margin:16px 0}
  #practiceOptions{gap:2px}
  #practiceOptions select{min-height:32px}
 }
+
+#setup{display:grid;grid-template-columns:1fr 1.1fr;gap:22px;align-items:center}
+#mapArea{text-align:center;font-size:13px;color:#dcf8ff}
+#map{position:relative;display:block;width:100%;height:clamp(170px,35dvh,285px);margin:7px auto 10px;padding:0;border:3px solid #e6fffb;border-top:6px double white;border-radius:2px;background:linear-gradient(180deg,#058284,#096859);touch-action:none;cursor:crosshair;overflow:hidden}
+#map:active{transform:none}
+#map:before{content:'';position:absolute;inset:29.55% 0 0;border-top:2px solid #dafef7;background:linear-gradient(90deg,transparent calc(50% - 1px),#dafef7 calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px))}
+#map i{position:absolute;width:23px;height:23px;background:#ffcf56;border:3px solid #fff;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 6px #ffc32c46,0 3px 12px #06172f;pointer-events:none}
+#location{color:#ffdf82;font-size:15px}
+#speed{width:100%;height:32px;accent-color:#6ee3ff;margin:0;touch-action:pan-y}
+#speedLabel{color:#76ecff;font-variant-numeric:tabular-nums}
+#practiceOptions{gap:10px}
+#practiceOptions select{width:56%}
+#score .scored{animation:scored .7s ease-out}
+@keyframes scored{from{transform:scale(1.22);box-shadow:0 0 18px #ffd45b}to{transform:scale(1)}}
+@media(max-width:550px) and (orientation:portrait){
+ #setup{grid-template-columns:1fr;gap:10px}
+ #map{width:85%;height:clamp(135px,27dvh,230px)}
+ #practiceDialog{padding:14px}
+ #practiceDialog h2{margin:0 0 6px;font-size:17px}
+ #practiceOptions{gap:5px}
+ #practiceDialog footer{margin-top:8px}
+}
+@media(max-height:490px) and (orientation:landscape){
+ #practiceDialog{padding:10px 15px;max-height:98dvh}
+ #practiceDialog h2{display:none}
+ #practiceOptions{gap:4px}
+ #practiceDialog footer{margin-top:6px}
+ #map{height:44dvh}
+}
 </style>
 <canvas id="court"></canvas>
 <div id="bar"><span id="score"></span><div id="controls"><button id="settings" hidden>球出し設定</button><button id="back">メニュー</button></div></div>
@@ -89,25 +118,30 @@ hr{border:0;border-top:1px solid #91bcde33;margin:16px 0}
 <label>21点制<select id="sets"><option>1ゲーム先取</option><option>2ゲーム先取</option></select></label>
 <button id="match">普通の試合</button>
 <hr>
-<div id="practiceOptions">
-<label>練習する球種<select id="drill"><option>クリア</option><option>ドロップ</option><option>スマッシュ</option></select></label>
-<label>球出しコース<select id="course">
-<option value="center">中央</option>
-<optgroup label="ネット寄り"><option value="lf">左前</option><option value="cf">中央前</option><option value="rf">右前</option></optgroup>
-<optgroup label="中盤"><option value="lm">左</option><option value="rm">右</option></optgroup>
-<optgroup label="後方"><option value="lb">左奥</option><option value="cb">中央奥</option><option value="rb">右奥</option></optgroup>
-<option value="sides">左右交互</option><option value="depth">前後交互</option><option value="random">ランダム</option>
-</select></label>
-<label>返球の狙い<select id="target"><option value="free">自由</option><option value="-1.85">左</option><option value="0">中央</option><option value="1.85">右</option></select></label>
-<label>次の球まで<select id="interval"><option value="0.5">0.5秒</option><option value="0.9" selected>0.9秒</option><option value="1.5">1.5秒</option><option value="2.5">2.5秒</option></select></label>
-</div>
-<button id="practice">球出し開始</button>
+<button id="practice">球出し練習</button>
 <button id="again">↻　もう一度練習</button>
 </section></div>
 <dialog id="practiceDialog" aria-labelledby="settingsTitle">
 <h2 id="settingsTitle">球出し設定</h2>
+<div id="setup">
+<div id="mapArea">
+ネット側
+<button type="button" id="map" aria-label="自分のコートをタップして球出し位置を指定。矢印キーでも移動できます"></button>
+<output id="location" aria-live="polite"></output>
+</div>
+<div id="practiceOptions">
+<label>練習する球種<select id="drill"><option>クリア</option><option>ドロップ</option><option>スマッシュ</option></select></label>
+<label>球出し<select id="course">
+<option value="point">指定位置</option><option value="sides">左右交互</option><option value="depth">前後交互</option><option value="random">ランダム</option>
+</select></label>
+<div><label for="speed">球速 <output id="speedLabel">1.0倍</output></label>
+<input type="range" id="speed" min="0.6" max="1.5" value="1" step="0.1"></div>
+<label>返球の狙い<select id="target"><option value="free">自由</option><option value="-1.85">左</option><option value="0">中央</option><option value="1.85">右</option></select></label>
+<label>次の球まで<select id="interval"><option value="0.5">0.5秒</option><option value="0.9" selected>0.9秒</option><option value="1.5">1.5秒</option><option value="2.5">2.5秒</option></select></label>
+</div>
+</div>
 <footer><button id="cancel">キャンセル</button><button id="apply">この設定で再開</button></footer>
 </dialog>
 <div id="result" role="status"></div><div id="hint"></div>
-<script src="../form-state.js?v=1"></script><script src="game.js?v=feed-court1"></script>
+<script src="../form-state.js?v=1"></script><script src="game.js?v=quiet-court2"></script>
 </html>
