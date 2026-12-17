@@ -617,11 +617,10 @@ function stadium(){
 // Match shuttles stay separate from the practice floor until the attendant takes them.
 let retrieval=null;
 function dispatchAttendant(item,winner){
-  const side=item.x<0&&Math.abs(item.z)>1.45?-1:1;
-  const stop=item.x+side*.39;
-  const entrance=side*Math.max(4.18,Math.abs(stop)+.65);
-  const run=.29+Math.abs(entrance-stop)*.052;
-  retrieval={item,winner,side,stop,entrance,run,start:clock,duration:2*run+.42};
+  const half=item.z<0?-1:1;
+  const stop=item.x+.39*.84*Math.min(1,H*1.32/S);
+  const run=.26+Math.hypot(3.67-stop,half*3.25-item.z)*.063;
+  retrieval={item,winner,half,stop,run,start:clock,duration:2*run+.64};
 }
 function drawUmpire(){
   const [x,y]=proj(-3.64,0,0),k=S/18;
@@ -660,26 +659,41 @@ function drawUmpire(){
   line([.12,-2.25],[.16,-2.25],'#743b35',.021);
   ctx.restore();
 }
-function drawAttendant(){
-  const {item,side,entrance,stop,run,duration,start}=retrieval;
-  const t=clock-start;
-  const pickup=.28;
-  const local=t-.055;
-  const carrying=local>=run+pickup/2;
-  if(!carrying)paintResting(ctx,item);
-  if(local<=0||t>=duration)return;
+function drawAttendant(half){
+  // One station per half keeps both routes clear of the net.
+  const homeZ=half*3.25,homeX=3.67;
+  const [bx,by]=proj(homeX+.43,0,homeZ+.38);
+  const unit=S/(18-homeZ-.38);
+  ctx.save();ctx.translate(bx,by);ctx.scale(unit,unit);
+  oval(0,0,.278,.063,'#00122c6b');
+  poly([[-.236,-.49],[.236,-.49],[.183,0],[-.183,0]],gradient(-.49,0,'#416489','#132845'));
+  for(let i=-2;i<=2;i++)line([i*.081,-.43],[i*.066,-.06],'#708ba5',.023);
+  oval(0,-.48,.24,.052,'#0c192d');
+  for(const dx of [-.115,.015,.114]){
+    poly([[dx,-.454],[dx-.083,-.61],[dx+.045,-.625]],'#fcf7e9');
+  }
+  line([-.235,-.46],[.235,-.46],'#ffc15d',.044);
+  ctx.restore();
+  const active=retrieval&&retrieval.half===half;
+  const {item,stop,run,start}=active?retrieval:{item:{z:homeZ},stop:homeX,run:1,start:clock};
+  const local=clock-start-.055,pickup=.28;
   const back=local>run+pickup;
   const progress=clamp((back?local-run-pickup:run-local)/run,0,1);
-  const distance=progress*progress*(2-progress);
+  const distance=progress*progress*(3-2*progress);
+  const arrival=local-2*run-pickup;
+  const carrying=active&&local>=run+pickup/2&&arrival<.24;
+  const deposit=back?clamp((arrival+.15)/.17,0,1):0;
+  const idle=carrying?0:clamp((progress-.78)/.22,0,1);
+  if(active&&local<run+pickup/2)paintResting(ctx,item);
   const bend=Math.sin(Math.PI*clamp((local-run)/pickup,0,1));
-  const x=stop+(entrance-stop)*distance;
-  const [u,v]=proj(x,0,item.z);
-  const k=S/(18-item.z);
-  const stride=Math.sin(local*25)*Math.min(1,distance*10);
+  const x=stop+(homeX-stop)*distance;
+  const z=item.z+(homeZ-item.z)*distance;
+  const [u,v]=proj(x,0,z);
+  const k=Math.min(S,H*1.32)*.84/(18-z);
+  const stride=Math.sin(local*25)*Math.min(1,progress*10,(1-progress)*10);
   ctx.save();
-  ctx.globalAlpha=clamp((1-distance)*6,0,1);
   ctx.translate(u,v);
-  ctx.scale((back?side:-side)*k,k);
+  ctx.scale((back&&(progress<1||carrying)?1:-1)*k,k);
   oval(0,0,.41,.09,'#03153366');
   const hip=-.78+.38*bend-.055*Math.abs(stride);
   const skin='#ffcca9',hair='#402137',pink='#fa497f';
@@ -693,22 +707,22 @@ function drawAttendant(){
     line(foot,[foot[0]+.135,foot[1]],'#fff',.115);
     line([foot[0]-.025,foot[1]+.05],[foot[0]+.16,foot[1]+.05],pink,.04);
   }
-  const shoulderX=.12+.23*bend,shoulderY=hip-.48+.22*bend;
+  const shoulderX=.12+.23*bend-.09*idle+.12*deposit*(1-idle),shoulderY=hip-.48+.22*bend;
   const faceX=shoulderX+.048,faceY=shoulderY-.28;
   // Swing the ponytail from its tie, then layer the bow over the crown.
   const ink='#291933',rose='#ff4277',pearl='#fff7ee';
   function shape(path,fill){
     ctx.fillStyle=fill;ctx.fill(new Path2D(path));
   }
-  ctx.save();ctx.translate(faceX-.18,faceY-.165);
-  ctx.rotate(.28*stride-.49*bend);
+  ctx.save();ctx.translate(faceX-.14,faceY-.09);
+  ctx.scale(.76,.76);ctx.rotate(.28*stride-.49*bend);
   shape('M0 0 Q-.16 -.19 -.32 .02 T-.62 .16 Q-.42 .36 -.22 .17 Q-.1 .044 0 .09Z',gradient(-.1,.24,'#87445c',hair,ink));
   shape('M-.1 -.02 Q-.27 -.04 -.4 .17 Q-.24 .04 -.1 .04Z','#cb7080');
   ctx.restore();
   const swing=.31*stride;
-  const farElbow=[shoulderX+.18+swing,shoulderY+.21];
+  const farElbow=[shoulderX+.18+swing-.06*idle,shoulderY+.21];
   line([shoulderX,shoulderY],farElbow,'#bd275a',.128);
-  line(farElbow,[farElbow[0]+.14,farElbow[1]-.15+.21*bend],'#e8a17b',.097);
+  line(farElbow,[farElbow[0]+.14-.14*idle,farElbow[1]-.15+.21*bend+.38*idle],'#e8a17b',.097);
   line([shoulderX,shoulderY],[faceX,faceY+.14],skin,.14);
   const left=shoulderX-.163,right=shoulderX+.15;
   poly([[left,shoulderY],[right,shoulderY],[.143,hip],[-.154,hip]],gradient(shoulderY,hip,'#ff93ad',rose,'#a91c54'));
@@ -723,6 +737,12 @@ function drawAttendant(){
   ctx.restore();
   const elbow=[shoulderX-.15-swing*(1-bend)+.155*bend,shoulderY+.194+.104*bend];
   const hand=[.17+.22*bend-.24*stride,(shoulderY+.27+.185*stride)*(1-bend)-.047*bend];
+  if(idle){
+    hand[0]-=.29*idle;hand[1]+=.22*idle;
+  }else if(deposit){
+    elbow[0]+=.22*deposit;
+    hand[0]+=.36*deposit;hand[1]+=.18*deposit;
+  }
   const pivot=[left+.03,shoulderY+.052];
   line(pivot,elbow,'#ea9c79',.107);
   line(pivot,[pivot[0]*.4+elbow[0]*.6,pivot[1]*.4+elbow[1]*.6],rose,.147);
@@ -730,10 +750,13 @@ function drawAttendant(){
   line([hand[0]*.76+elbow[0]*.24,hand[1]*.76+elbow[1]*.24],[hand[0]*.85+elbow[0]*.15,hand[1]*.85+elbow[1]*.15],pearl,.119);
   oval(...hand,.064,.066,skin);
   if(carrying){
+    ctx.save();
+    const drop=clamp((arrival-.02)/.22,0,1);
+    ctx.translate(drop*((bx-u)/k-hand[0]),drop*drop*((by-v-.49*unit)/k-hand[1]));
     poly([[hand[0],hand[1]],[hand[0]+.135,hand[1]-.17],[hand[0]+.21,hand[1]-.04]],'#fff');
-    oval(...hand,.047,.047,'#ffce67');
+    oval(...hand,.047,.047,'#ffce67');ctx.restore();
   }
-  ctx.translate(faceX,faceY);ctx.rotate(.42*bend+.045*stride);
+  ctx.translate(faceX,faceY+.043);ctx.scale(.76,.76);ctx.rotate(.42*bend+.045*stride);
   oval(-.029,-.04,.275,.282,ink);
   oval(-.03,-.067,.26,.253,gradient(-.33,.15,'#924960','#47233b',ink));
   oval(-.183,.057,.069,.067,'#f5a67f');
@@ -756,76 +779,57 @@ function drawAttendant(){
   ctx.restore();
 }
 function drawFeeder(){
-  const practice=mode==='practice';
-  const base=practice?-7.08:-4;
-  const [x,y]=proj(0,1.6,base);
-  const k=S/(18-base);
-  const floor=(proj(0,0,base)[1]-y)/k;
-  const charging=phase==='wait'?clamp(1-wait/Number($('interval').value),0,1):0;
-  const flash=phase==='fly'&&flight.side===1?Math.max(0,1-elapsed/.18):0;
+  const z=mode==='practice'?-7.08:-4;
+  const [x,y]=proj(0,1.6,z);
+  const k=S/(18-z),floor=(proj(0,0,z)[1]-y)/k;
+  const kick=phase==='fly'&&flight.side===1?clamp(1-elapsed/.14,0,1):0;
   ctx.save();ctx.translate(x,y);ctx.scale(k,k);
-  function box(left,top,width,height,radius,fill){
-    ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(left,top,width,height,radius);ctx.fill();
+  function box(a,b,w,h,r,c){
+    ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(a,b,w,h,r);ctx.fill();
   }
-  oval(0,floor,.82,.145,'#00133480');
+  const steel='#a0acb6',black='#1c222b',white='#f6f5ec';
+  oval(0,floor,.57,.09,'#00102870');
+  // Folding tripod, locking collar and rubber feet.
+  for(const d of [0,-1,1]){
+    const foot=[d*.45,floor-(d?.02:.14)];
+    line([0,floor-.61],foot,black,.072);
+    line([0,floor-.6],[foot[0],foot[1]-.045],steel,.035);
+    line([0,floor-.18],[d*.32,floor-.215],'#535860',.035);
+    box(foot[0]-.064,foot[1]-.052,.128,.088,.024,black);
+  }
+  line([0,.14],[0,floor-.16],black,.11);
+  line([-.009,.18],[-.009,floor-.25],steel,.065);
+  line([-.025,.18],[-.025,floor-.31],white,.016);
+  box(-.087,floor-.65,.174,.13,.02,black);
+  box(.065,floor-.63,.086,.055,.01,'#c04227');
+  // Transparent vertical magazine with nested corks.
+  box(-.126,-.97,.252,.89,.025,'#17293b');
+  box(-.104,-.95,.208,.79,.014,'#90aabb');
+  for(let i=0;i<7;i++){
+    const a=-.28-i*.087;
+    oval(0,a,.042,.047,'#e3be87');
+    poly([[-.043,a],[.043,a],[.093,a-.138],[-.093,a-.138]],white);
+    line([-.045,a-.015],[.045,a-.015],'#506479',.018);
+  }
+  box(-.09,-.95,.036,.71,.01,'#ffffff85');
+  box(-.14,-.999,.28,.065,.014,black);
+  box(-.156,-.303,.312,.117,.021,'#363c41');
+  box(-.29,.15,.58,.154,.035,black);
+  ctx.translate(0,kick*.033);
+  box(-.452,-.214,.904,.437,.075,'#151d27');
+  box(-.43,-.206,.86,.39,.065,gradient(-.21,.19,'#fffef6','#dae0df','#8b969e'));
+  box(-.414,-.156,.828,.043,.012,'#cd4028');
+  box(-.209,-.17,.418,.335,.054,'#111923');
   for(const d of [-1,1]){
-    box(d*.43-.143,-.97,.286,.92,.08,'#08223b');
-    box(d*.43-.11,-.93,.22,.76,.04,'#5894b9');
-    for(let i=0;i<5;i++){
-      const cx=d*.43,tip=-.33-i*.12;
-      poly([[cx-.049,tip],[cx+.049,tip],[cx+.098,tip-.124],[cx-.098,tip-.124]],'#e1fcff');
-      line([cx-.047,tip],[cx+.047,tip],'#ffce70',.034);
-    }
-    box(d*.43-.143,-1.015,.286,.092,.038,'#ffac33');
-    box(d*.43-.092,-.927,.044,.63,.021,'#ffffff85');
+    box(d*.145-.048,-.133,.096,.265,.032,'#525761');
+    for(let i=0;i<5;i++)line([d*.114,-.097+i*.047],[d*.173,-.097+i*.047],black,.019);
+    for(let i=0;i<3;i++)box(d*.312-.067,-.054+i*.044,.134,.02,.009,'#38434c');
+    oval(d*.35,.114,.018,.018,'#5b6367');
   }
-
-  const metal=gradient(.42,floor,'#effaff','#728cb4','#192945','#405779','#09132d');
-  box(-.79,floor-.34,1.58,.29,.1,'#061124');
-  box(-.72,floor-.34,1.44,.17,.06,metal);
-  box(-.44,.38,.88,floor-.59,.1,metal);
-  box(-.33,.58,.66,floor-.86,.05,'#071428');
-  for(let i=0;i<4;i++)box(-.24,.75+i*.078,.48,.034,.01,'#68849e');
-  box(-.46,floor-.223,.92,.043,.02,'#61fff2');
-  for(const d of [-1,1]){
-    const cx=d*.676;
-    box(cx-.123,floor-.38,.246,.38,.065,'#020d20');
-    for(let j=0;j<5;j++)box(cx-.115,floor-.356+j*.067,.23,.031,.01,'#354463');
-    line([d*.31,.99],[cx,.47],'#061331',.16);
-    line([d*.31,.99],[cx,.47],'#fd9e24',.086);
-    box(cx-.123,-.76,.246,.89,.062,'#091833');
-    box(cx-.083,-.71,.166,.75,.03,gradient(-.71,.04,'#f4ffff','#87c2da','#305a88'));
-    for(let i=0;i<4;i++)line([cx-.07,-.6+i*.117],[cx+.07,-.6+i*.117],'#264169',.036);
-    box(cx-.11,-.81,.22,.08,.028,'#ffa833');
-  }
-  const hull=[[-.91,-.24],[-.66,-.5],[.66,-.5],[.91,-.24],[.82,.43],[.56,.68],[-.56,.68],[-.82,.43]];
-  poly(hull,gradient(-.5,.68,'#f5ffff','#a1bada','#374771','#0a1e41'));
-  poly(hull.map(([x,y])=>[x*.94,y*.9]),gradient(-.45,.6,'#334566','#030c1c','#162b49'));
-  for(const d of [-1,1]){
-    const mirror=pts=>pts.map(([x,y])=>[d*x,y]);
-    poly(mirror([[.48,-.44],[.66,-.44],[.87,-.22],[.78,.39],[.53,.61],[.42,.44],[.64,.18],[.65,-.19]]),gradient(-.44,.61,'#fff7c5','#ffb327','#ee5808','#ffb728'));
-    line(...mirror([[.78,-.19],[.73,.17]]),'#fff7d7',.049);
-    for(let j=0;j<4;j++)line(...mirror([[.48,-.18+j*.101],[.578,-.2+j*.101]]),'#7092ad',.036);
-    oval(d*.62,.36,.063,.063,'#0e1833');
-    oval(d*.62,.36,.028,.028,'#e1e9fc');
-  }
-  box(-.45,.43,.9,.138,.04,'#000919');
-  for(let i=0;i<9;i++)box(-.414+i*.094,.458,.075,.077,.01,flash||charging*9>i?'#60ffda':'#344967');
-  ctx.translate(0,flash*.065);
-  for(const [r,c] of [[.45,'#01091c'],[.41,gradient(-.41,.41,'white','#35517e','#adc3df')],[.37,'#06122a'],[.29,'#45fffc'],[.249,'#02081c']])oval(0,0,r,r,c);
-  for(let j=0;j<12;j++){
-    ctx.rotate(Math.PI/6);
-    line([.32,-.036],[.328,.045],(j+Math.floor(clock*9))%4?'#3f5370':'#bfffff',.039);
-    poly([[.236,0],[.206,.116],[.121,.074],[.14,.032]],'#25416a');
-  }
-  if(flash||charging>.5){
-    ctx.globalAlpha=flash||charging*.6;
-    glow(0,0,.72,'#8fffff');
-    oval(0,0,.15,.15,'white');
-  }
+  box(-.138,.213,.276,.064,.01,'#464d53');
+  oval(.085,.244,.021,.021,kick?'#ffae47':'#97e888');
   ctx.restore();
 }
-
 function net(){
   poly([proj(-2.9,.8,0),proj(2.9,.8,0),proj(2.9,1.52,0),proj(-2.9,1.52,0)],'#07153640');
   for(let y=.80;y<1.52;y+=.094)line(proj(-2.9,y,0),proj(2.9,y,0),'#061b3270',.75);
@@ -1042,11 +1046,11 @@ function draw(){
     }
   }
   if(mode==='practice'||(mode==='lesson'&&flight.side===1))drawFeeder();
-  if(retrieval&&retrieval.item.z<0)drawAttendant();
+  if(competitive())drawAttendant(-1);
   net();
   if(competitive())drawUmpire();
   player(p,true);
-  if(retrieval&&retrieval.item.z>=0)drawAttendant();
+  if(competitive())drawAttendant(1);
   if(ball&&phase!=='wait')shuttle();
   effects();
   if(!window.GameTutorial?.training&&mode==='lesson'&&phase==='fly'&&flight.side===1){
