@@ -357,7 +357,7 @@ function drawOnlineBall(dt){
 }
 const onlineCpuTarget=new T.Vector3(),onlineRemoteRotation=new T.Quaternion(),onlineFlip=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI);
 const httpOnlineUrl='https://hibiki-table-tennis-online.onrender.com';
-let preferHttp=false,onlineTransport='http';
+
 const remoteSamples=[];let remoteClockOffset=null,remoteRenderStamp=null,remoteLastArrival=0,remoteInterval=34;
 function resetRemoteMotion(){remoteSamples.length=0;remoteClockOffset=remoteRenderStamp=null;remoteLastArrival=0;remoteInterval=34;}
 function sampleRemote(s){
@@ -375,7 +375,7 @@ function sampleRemote(s){
 }
 function renderRemote(now,dt){
  if(!remoteSamples.length)return;
- const delay=clamp(remoteInterval*1.75+16,onlineTransport==='ws'?55:75,170);
+ const delay=clamp(remoteInterval*1.75+16,75,170);
  const ideal=now-remoteClockOffset-delay;
  // Never rewind the displayed opponent as the buffer adapts to jitter.
  remoteRenderStamp=remoteRenderStamp===null?ideal:Math.max(remoteRenderStamp,Math.min(ideal,remoteRenderStamp+dt*1250));
@@ -387,24 +387,8 @@ function renderRemote(now,dt){
  const mix=1-Math.exp(-dt*34);
  cpu.position.lerp(onlineCpuTarget,mix);cpu.quaternion.slerp(onlineRemoteRotation,mix);
 }
-// Prefer a persistent WebSocket; fall back to HTTPS/SSE on restrictive networks.
-// The caller sees the same interface, and no match is queued until one path is ready.
-function transportPeer(){
- const peer={readyState:0,onopen:null,onmessage:null,onclose:null,onerror:null};let ws=null,http=null,deadline=null,closed=false;
- const stopCandidate=()=>{clearTimeout(deadline);if(ws){const old=ws;ws=null;old.onopen=old.onmessage=old.onclose=old.onerror=null;old.close();}};
- const fallback=()=>{if(closed||http)return;stopCandidate();preferHttp=true;onlineTransport='http';http=httpPeer();http.onopen=()=>{if(closed)return;peer.readyState=1;peer.onopen?.()};http.onmessage=e=>{if(!closed)peer.onmessage?.(e)};http.onclose=()=>{if(!closed){closed=true;peer.readyState=3;peer.onclose?.()}};http.onerror=e=>peer.onerror?.(e);};
- peer.send=raw=>{if(closed||peer.readyState!==1)return;if(http)http.send(raw);else if(ws?.readyState===1){if(ws.bufferedAmount>16384){try{if(JSON.parse(raw).type==='input')return;}catch{}}ws.send(raw);}};
- peer.close=()=>{if(closed)return;closed=true;peer.readyState=3;stopCandidate();http?.close();peer.onclose?.();};
- if(preferHttp||!globalThis.WebSocket){queueMicrotask(fallback);return peer;}
- try{
-  const socket=new WebSocket(httpOnlineUrl.replace(/^http/,'ws')+'/ws');ws=socket;
-  deadline=setTimeout(fallback,2500);
-  socket.onmessage=e=>{if(closed||ws!==socket)return;if(peer.readyState===0){let m;try{m=JSON.parse(e.data)}catch{return}if(m.type!=='hello')return;clearTimeout(deadline);onlineTransport='ws';peer.readyState=1;peer.onopen?.();}peer.onmessage?.(e);};
-  socket.onerror=()=>{if(ws===socket&&peer.readyState===0)fallback();};
-  socket.onclose=()=>{if(closed||ws!==socket)return;if(peer.readyState===0){fallback();return;}preferHttp=true;closed=true;peer.readyState=3;clearTimeout(deadline);peer.onclose?.();};
- }catch{queueMicrotask(fallback);}
- return peer;
-}
+// HTTPS only: POST for input, EventSource for incoming state, polling fallback.
+function transportPeer(){return httpPeer();}
 if(window.GameTutorial?.training)startTutorial();
 function httpPeer(){
  const peer={readyState:0,onopen:null,onmessage:null,onclose:null,onerror:null},queue=[];let token=null,timer=null,busy=false,closed=false,latestInput=null,controller=null,stream=null,streamActive=false,streamTried=false,streamRetryAt=0,streamSince=0,lastStreamState=0,lastPollStart=0;
@@ -413,8 +397,8 @@ function httpPeer(){
  function stopStream(){if(stream){stream.close();stream=null;}streamActive=false;streamSince=0;lastStreamState=0;streamTried=false;streamRetryAt=performance.now()+5000;}
  function startStream(){if(streamTried||performance.now()<streamRetryAt||!token||!globalThis.EventSource)return;streamTried=true;streamSince=performance.now();try{const es=new EventSource(httpOnlineUrl+'/api/stream?token='+encodeURIComponent(token));stream=es;es.onmessage=e=>{if(closed||stream!==es)return;let m;try{m=JSON.parse(e.data)}catch{return}if(m.type==='state'){streamActive=true;lastStreamState=performance.now();dispatch([m]);}else if(m.type==='hit_rejected')dispatch([m]);};es.onerror=()=>{if(stream===es)stopStream()}}catch{stopStream()}}
  function schedule(ms){clearTimeout(timer);if(!closed)timer=setTimeout(poll,ms)}
- async function poll(){if(closed||busy||!token)return;busy=true;const started=performance.now();lastPollStart=started;if(onlineActive&&!onlineState?.done){startStream();if(stream&&started-(lastStreamState||streamSince)>2200)stopStream();}else if(stream){stopStream();streamTried=false;}const messages=queue.splice(0,20);if(latestInput&&messages.length<20){messages.push(latestInput);latestInput=null}try{const d=await post('/api/exchange',{token,messages,stream:streamActive});onlineRtt=onlineRtt*.75+Math.min(1000,performance.now()-started)*.25;dispatch(d.events)}catch(e){if(!closed){peer.onerror?.(e);peer.close()}}finally{busy=false;if(!closed)schedule(queue.length?0:onlineActive?(onlineState?.done?2000:Math.max(12,(streamActive?(latestInput?45:220):65)-(performance.now()-started))):onlineWaiting?1200:10000)}}
- peer.send=raw=>{if(closed)return;let m;try{m=JSON.parse(raw)}catch{return}if(m.type==='input'){latestInput=m;if(streamActive&&!busy)schedule(Math.max(0,45-(performance.now()-lastPollStart)));}else if(queue.length<20){queue.push(m);schedule(0)}};
+ async function poll(){if(closed||busy||!token)return;busy=true;const started=performance.now();lastPollStart=started;if(onlineActive&&!onlineState?.done){startStream();if(stream&&started-(lastStreamState||streamSince)>2200)stopStream();}else if(stream){stopStream();streamTried=false;}const messages=queue.splice(0,20);if(latestInput&&messages.length<20){messages.push(latestInput);latestInput=null}try{const d=await post('/api/exchange',{token,messages,stream:streamActive});onlineRtt=onlineRtt*.75+Math.min(1000,performance.now()-started)*.25;dispatch(d.events)}catch(e){if(!closed){peer.onerror?.(e);peer.close()}}finally{busy=false;if(!closed)schedule(queue.length?0:onlineActive?(onlineState?.done?2000:Math.max(12,(streamActive?(latestInput?40:220):50)-(performance.now()-started))):onlineWaiting?1200:10000)}}
+ peer.send=raw=>{if(closed)return;let m;try{m=JSON.parse(raw)}catch{return}if(m.type==='input'){latestInput=m;if(streamActive&&!busy)schedule(Math.max(0,40-(performance.now()-lastPollStart)));}else if(queue.length<20){queue.push(m);schedule(0)}};
  peer.close=()=>{if(closed)return;closed=true;peer.readyState=3;clearTimeout(timer);stopStream();controller?.abort();if(token)fetch(httpOnlineUrl+'/api/close',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({token}),keepalive:true,credentials:'omit'}).catch(()=>{});peer.onclose?.()};
  Promise.resolve().then(async()=>{try{const d=await post('/api/connect',{},65000);if(closed)return;if(typeof d.token!=='string')throw Error('token');token=d.token;peer.readyState=1;peer.onopen?.();dispatch(d.events);schedule(0)}catch(e){if(!closed){peer.onerror?.(e);peer.close()}}});
  return peer;
