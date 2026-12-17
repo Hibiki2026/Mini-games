@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const dir = process.argv[2] || '.';
-const tag = '<script defer src="../../game-report.js?v=1" data-source="mini"></script>';
+const tag = '<script defer src="../../game-report.js?v=feedback2" data-source="mini"></script>';
 for (const game of fs.readdirSync(path.join(dir,'games'), {withFileTypes:true})) {
   if (!game.isDirectory()) continue;
   const folder = path.join(dir,'games',game.name);

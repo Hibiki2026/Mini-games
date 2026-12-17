@@ -2,7 +2,7 @@
 <!doctype html>
 <html lang="ja" data-report-game="">
 <head><meta charset="utf-8"><script src="../../quality-core.js?v=1"></script><script src="../../quality-ui.js?v=1" data-game="board-games"></script><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>将棋・オセロ・チェス</title><script src="../../tutorial-mode.js?v=3" data-game="board-games"></script><script defer src="../../game-report.js?v=lesson2" data-source="mini"></script><script defer src="../../first-play.js?v=3" data-game="board-games"></script>
+<title>将棋・オセロ・チェス</title><script src="../../tutorial-mode.js?v=3" data-game="board-games"></script><script defer src="../../game-report.js?v=feedback2" data-source="mini"></script><script defer src="../../first-play.js?v=3" data-game="board-games"></script>
 <script src="chess.js"></script>
 <style>
 /* 立体盤とマスを同じ奥行きにすると、タップを盤面が受け取る場合がある。 */
@@ -21,6 +21,14 @@ button,select{font:inherit}button{border:0;border-radius:12px;padding:11px 17px;
 .spectator-levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:16px}
 .spectator-levels select{width:100%;padding:10px 12px;border:1px solid #60728d;border-radius:10px;background:var(--panel2);color:var(--text)}
 .spectating .square{cursor:default}.spectating .square.last-move{box-shadow:inset 0 0 0 3px var(--gold)}
+#shogi-promotion{width:min(360px,calc(100% - 32px));max-height:90vh;margin:auto;padding:24px;border:1px solid #60728d;border-radius:20px;background:var(--panel);color:var(--text);box-shadow:0 20px 60px #0009;text-align:center}
+#shogi-promotion::backdrop{background:#08111dbb}
+#shogi-promotion h2{margin:0 0 8px;font-size:22px}
+#shogi-promotion p{margin:8px 0 18px;color:var(--muted)}
+#shogi-promotion .promotion-options{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#shogi-promotion button{min-height:76px;padding:10px 8px;display:grid;gap:6px;place-items:center;touch-action:manipulation;font-size:16px}
+#shogi-promotion button span{font-family:serif;font-size:27px;line-height:1.2}
+#shogi-promotion button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 </style><link rel="stylesheet" href="board-3d.css?v=2"><script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=2"><script src="../rankings.js?v=lesson2" data-game="board-games"></script></head>
 <body data-mini-layout="board-games"><div class="mini-game-layout"><div class="mini-game-main" id="miniGameMain">
 <section id="menu" class="screen active">
@@ -56,9 +64,18 @@ button,select{font:inherit}button{border:0;border-radius:12px;padding:11px 17px;
  </div></div>
 </section>
 </div><aside class="mini-game-sidebar" id="miniGameSidebar" aria-label="ランキング・引き継ぎ"></aside></div>
+<dialog id="shogi-promotion" aria-labelledby="shogi-promotion-title" aria-describedby="shogi-promotion-detail">
+ <h2 id="shogi-promotion-title">駒を成りますか？</h2>
+ <p id="shogi-promotion-detail"></p>
+ <div class="promotion-options">
+  <button type="button" id="shogi-promote" onclick="chooseShogiPromotion(true)"><span id="shogi-promoted-piece"></span>成る</button>
+  <button type="button" class="secondary" id="shogi-decline" onclick="chooseShogiPromotion(false)"><span id="shogi-original-piece"></span>成らない</button>
+ </div>
+</dialog>
 <script>
 const $=id=>document.getElementById(id);
-let runId=0;
+let runId=0,pendingShogiPromotion=null;
+$('shogi-promotion').addEventListener('cancel',event=>event.preventDefault());
 let currentGame='shogi',level=5,first='first',othelloColor='black',game=null,history=[],selected=null,legalTargets=[],thinking=false,flipSquares={},lastMove=null,othelloAnimating=false;
 const screens=['menu','rules','settings','spectatorSettings','play'];
 const gameInfo={
@@ -92,6 +109,7 @@ function currentSide(){return currentGame==='chess'?game.turn():game.turn}
 function aiLabel(index){return gameInfo[currentGame].sides[index]+' AI Lv.'+spectatorLevels[index]}
 function activeLevel(){return spectating?spectatorLevels[sideIndex(currentSide())]:level}
 function screen(id){
+ clearShogiPromotion();
  if(id==='settings')window.GameTutorial?.selectBoard?.(currentGame);
  window.FirstPlay?.board(currentGame,id,spectating);
  document.documentElement.dataset.reportGame=gameInfo[currentGame].name;
@@ -101,11 +119,12 @@ function chooseGame(g){globalThis.MiniRank?.select(g);spectating=false;runId++;w
 $('turnChoices').addEventListener('click',e=>{let b=e.target.closest('button[data-v]');if(!b)return;first=b.dataset.v;if(currentGame==='othello'){othelloColor=first==='first'?'black':'white';[...$('colorChoices').children].forEach(x=>x.classList.toggle('selected',x.dataset.v===othelloColor))}[...$('turnChoices').children].forEach(x=>x.classList.toggle('selected',x===b))});
 $('colorChoices').addEventListener('click',e=>{let b=e.target.closest('button[data-v]');if(!b)return;othelloColor=b.dataset.v;first=othelloColor==='black'?'first':'second';[...$('turnChoices').children].forEach(x=>x.classList.toggle('selected',x.dataset.v===first));[...$('colorChoices').children].forEach(x=>x.classList.toggle('selected',x===b))});
 function showRules(g){currentGame=g;let data={
- shogi:['将棋のルール',[ '自分の番に駒を1つ動かします。●が表示されたマスに動けます。','相手の駒があるマスに進むと、その駒を取って持ち駒にできます。','持ち駒は自分の番に空いているマスへ打てます（王手放置などは禁止）。','敵陣に入る・敵陣から出るとき、歩・香・桂・銀・飛・角は成ることができます。','相手の玉を逃げられなくすれば勝ちです。'] ],
+ shogi:['将棋のルール',[ '自分の番に駒を1つ動かします。●が表示されたマスに動けます。','相手の駒があるマスに進むと、その駒を取って持ち駒にできます。','持ち駒は自分の番に空いているマスへ打てます（王手放置などは禁止）。','敵陣（相手側の3段）へ入る・敵陣内を動く・敵陣から出るとき、歩・香・桂・銀・飛・角は成るか成らないか選べます。行き場がなくなる歩・香・桂は必ず成ります。','相手の玉を逃げられなくすれば勝ちです。'] ],
  othello:['オセロのルール',['黒が先攻です。空いているマスに置き、相手の石を縦・横・斜めに挟むと裏返せます。','置ける場所がないときは自動でパスします。両者が置けなくなると終了です。','最後に石の数が多い方が勝ちです。'] ],
  chess:['チェスのルール',['白が先攻です。駒ごとに動き方が違います。●が表示された場所へ動かせます。','キングが攻撃されるとチェック。逃げ道がなくなるとチェックメイトで負けです。','ポーンは前に1マス（初回は2マスも可）、斜め前に相手の駒を取ります。最後の段に着くとクイーンなどに昇格します。','アンパッサン：相手のポーンが初期位置から2マス進んで真横に来たとき、直後の1手だけ、通過したマスへ斜め前に進んでそのポーンを取れます。','ナイトはL字、ビショップは斜め、ルークは縦横、クイーンは全方向、キングは1マス動きます。'] ]
  };$('rulesTitle').textContent=data[g][0]+'のルール';$('rulesText').innerHTML='<ul>'+data[g][1].map(x=>'<li style="margin:12px 0;line-height:1.7">'+x+'</li>').join('')+'</ul>';screen('rules')}
 function startGame(){
+ clearShogiPromotion();
  runId++;
  window.BoardCpu?.cancel();
  window.clearBoardResult?.();
@@ -151,7 +170,7 @@ function recordShogiPosition(){
  }
 }
 function pushHistory(){if(spectating){if(currentGame==='shogi')recordShogiPosition();return}history.push(snapshot());if(history.length>300)history.shift()}
-function undoMove(){if(spectating)return;globalThis.ArcadeScore?.invalidate();if(thinking||othelloAnimating||history.length<2)return;runId++;(globalThis.MiniQuality?.block(),globalThis.MiniRank?.assist());flipSquares={};window.clearBoardResult?.();history.pop();restore(history[history.length-1]);selected=null;legalTargets=[];lastMove=null;render()}
+function undoMove(){if(spectating||pendingShogiPromotion)return;globalThis.ArcadeScore?.invalidate();if(thinking||othelloAnimating||history.length<2)return;runId++;(globalThis.MiniQuality?.block(),globalThis.MiniRank?.assist());flipSquares={};window.clearBoardResult?.();history.pop();restore(history[history.length-1]);selected=null;legalTargets=[];lastMove=null;render()}
 function restartGame(){startGame()}
 function humanSide(){return first==='first'?(currentGame==='chess'?'w':currentGame==='shogi'?'b':'black'):(currentGame==='chess'?'b':currentGame==='shogi'?'w':'white')}
 function cpuTurn(){if(spectating)return true;if(currentGame==='shogi')return game.turn!==humanSide();if(currentGame==='othello')return game.turn!==(othelloColor==='black'?'B':'W');return game.turn()!==humanSide()}
@@ -232,9 +251,36 @@ function sLegal(g,m){
  return !shogiInCheck(sApply(g,m),g.turn);
 }
 function sLegalMoves(g,side=g.turn){return sAllMoves(g,side).filter(m=>sLegal({...g,turn:side},m))}
-function shogiClick(x,y){if(thinking||cpuTurn()||game.over)return;let p=game.board[y][x];if(selected?.drop){if(legalTargets.some(m=>m.to[0]===x&&m.to[1]===y)){doShogi(legalTargets.find(m=>m.to[0]===x&&m.to[1]===y));return}}if(p?.s===game.turn){selected={from:[x,y]};legalTargets=sLegalMoves(game).filter(m=>m.from&&m.from[0]===x&&m.from[1]===y);renderShogi();if(legalTargets.length)window.FirstPlay?.hit('pick');return}let m=legalTargets.find(m=>m.to[0]===x&&m.to[1]===y);if(m)doShogi(m)}
-function doShogi(m){window.FirstPlay?.hit('move');if(!m.drop){const pc=game.board[m.from[1]][m.from[0]];if(sCanPromote(pc,m.from[1],m.to[1])&&!sMustPromote(pc,m.to[1]))m={...m,promote:confirm(pc.p+'を成りますか？\n「OK」：成る ／ 「キャンセル」：成らない')};}let to=$('board').children[m.to[1]*9+m.to[0]],captured=game.board[m.to[1]][m.to[0]],captureRect=captured?to.getBoundingClientRect():null,capturingSide=game.turn;game=sApply(game,m);pushHistory();selected=null;legalTargets=[];render();if(captured){requestAnimationFrame(()=>{let hand=$('hands').querySelector('[data-hand-side="'+capturingSide+'"]');if(hand)animateCaptureRects(captureRect,hand.getBoundingClientRect(),captured.p)})}endCheck();if(!game.over&&cpuTurn())scheduleCpu(350)}
-function renderShogi(){let b=$('board');b.className='board shogi-board';b.innerHTML='';for(let y=0;y<9;y++)for(let x=0;x<9;x++){let q=game.board[y][x],el=document.createElement('div');el.className='square'+(selected?.from?.[0]===x&&selected?.from?.[1]===y?' selected-square':'');if(spectating&&lastMove?.includes(y*9+x))el.classList.add('last-move');el.onclick=()=>shogiClick(x,y);if(q){let p=document.createElement('span');p.className='piece'+(['と','成銀','成桂','成香','龍','馬'].includes(q.p)?' promoted':'');p.textContent=q.p;if(q.s==='w')p.classList.add('opponent');el.append(p)}if(legalTargets.some(m=>m.to[0]===x&&m.to[1]===y)){let d=document.createElement('i');d.className=q?'capture-dot':'dot';el.append(d)}b.append(el)}let h=$('hands');h.innerHTML='';for(let side of ['w','b']){let box=document.createElement('div');box.className='captured';box.dataset.handSide=side;box.innerHTML='<h3>'+(side==='b'?'先手':'後手')+'の持ち駒</h3>'; let row=document.createElement('div');row.className='hand';for(let p of S_PIECES.slice(1).reverse()){let c=game.hands[side][p]||0;if(c){let bt=document.createElement('button');bt.textContent=p+' ×'+c;bt.disabled=side!==game.turn||cpuTurn();bt.onclick=()=>{selected={drop:p};legalTargets=sLegalMoves(game).filter(m=>m.drop===p);renderShogi()};row.append(bt)}}box.append(row);h.append(box)}}
+function shogiClick(x,y){if(pendingShogiPromotion||thinking||cpuTurn()||game.over)return;let p=game.board[y][x];if(selected?.drop){if(legalTargets.some(m=>m.to[0]===x&&m.to[1]===y)){doShogi(legalTargets.find(m=>m.to[0]===x&&m.to[1]===y));return}}if(p?.s===game.turn){selected={from:[x,y]};legalTargets=sLegalMoves(game).filter(m=>m.from&&m.from[0]===x&&m.from[1]===y);renderShogi();if(legalTargets.length)window.FirstPlay?.hit('pick');return}let m=legalTargets.find(m=>m.to[0]===x&&m.to[1]===y);if(m)doShogi(m)}
+function clearShogiPromotion(){
+ pendingShogiPromotion=null;
+ const dialog=$('shogi-promotion');
+ if(dialog.open)dialog.close();
+}
+function doShogi(m){
+ if(pendingShogiPromotion)return;
+ if(!m.drop){
+  const pc=game.board[m.from[1]][m.from[0]];
+  if(sCanPromote(pc,m.from[1],m.to[1])&&!sMustPromote(pc,m.to[1])){
+   pendingShogiPromotion={move:m,position:game,run:runId};
+   $('shogi-promotion-detail').textContent=pc.p+' → '+sPromote(pc.p);
+   $('shogi-promoted-piece').textContent=sPromote(pc.p);
+   $('shogi-original-piece').textContent=pc.p;
+   $('shogi-promotion').showModal();
+   return;
+  }
+ }
+ commitShogiMove(m);
+}
+function chooseShogiPromotion(promote){
+ const pending=pendingShogiPromotion;
+ if(!pending)return;
+ clearShogiPromotion();
+ if(pending.run!==runId||pending.position!==game||currentGame!=='shogi'||cpuTurn()||game.over)return;
+ commitShogiMove({...pending.move,promote});
+}
+function commitShogiMove(m){window.FirstPlay?.hit('move');let to=$('board').children[m.to[1]*9+m.to[0]],captured=game.board[m.to[1]][m.to[0]],captureRect=captured?to.getBoundingClientRect():null,capturingSide=game.turn;game=sApply(game,m);pushHistory();selected=null;legalTargets=[];render();if(captured){requestAnimationFrame(()=>{let hand=$('hands').querySelector('[data-hand-side="'+capturingSide+'"]');if(hand)animateCaptureRects(captureRect,hand.getBoundingClientRect(),captured.p)})}endCheck();if(!game.over&&cpuTurn())scheduleCpu(350)}
+function renderShogi(){let b=$('board');b.className='board shogi-board';b.innerHTML='';for(let y=0;y<9;y++)for(let x=0;x<9;x++){let q=game.board[y][x],el=document.createElement('div');el.className='square'+(selected?.from?.[0]===x&&selected?.from?.[1]===y?' selected-square':'');if(spectating&&lastMove?.includes(y*9+x))el.classList.add('last-move');el.onclick=()=>shogiClick(x,y);if(q){let p=document.createElement('span');p.className='piece'+(['と','成銀','成桂','成香','龍','馬'].includes(q.p)?' promoted':'');p.textContent=q.p;if(q.s==='w')p.classList.add('opponent');el.append(p)}if(legalTargets.some(m=>m.to[0]===x&&m.to[1]===y)){let d=document.createElement('i');d.className=q?'capture-dot':'dot';el.append(d)}b.append(el)}let h=$('hands');h.innerHTML='';for(let side of ['w','b']){let box=document.createElement('div');box.className='captured';box.dataset.handSide=side;box.innerHTML='<h3>'+(side==='b'?'先手':'後手')+'の持ち駒</h3>'; let row=document.createElement('div');row.className='hand';for(let p of S_PIECES.slice(1).reverse()){let c=game.hands[side][p]||0;if(c){let bt=document.createElement('button');bt.textContent=p+' ×'+c;bt.disabled=side!==game.turn||cpuTurn();bt.onclick=()=>{if(pendingShogiPromotion)return;selected={drop:p};legalTargets=sLegalMoves(game).filter(m=>m.drop===p);renderShogi()};row.append(bt)}}box.append(row);h.append(box)}}
 function shogiAI(){let moves=sLegalMoves(game);if(!moves.length){game.over='詰みまたは合法手なし。';return null}let vals={王:10000,飛:950,角:850,金:600,銀:500,桂:320,香:280,歩:100,龍:1100,馬:1000};let best=null,bestScore=-Infinity;for(let m of moves){let n=sApply(game,m),score=Math.random()*Math.max(1,21-level)*15;if(m.drop)score-=vals[m.drop]*.03;else{let c=game.board[m.to[1]][m.to[0]];if(c)score+=vals[c.p]||0;let p=game.board[m.from[1]][m.from[0]].p;score+=(vals[p]||0)*.01}if(score>bestScore){bestScore=score;best=m}}return best}
 // OTHELLO
 function initialOthello(){let b=Array.from({length:8},()=>Array(8).fill('.'));b[3][3]='W';b[4][4]='W';b[3][4]='B';b[4][3]='B';return {board:b,turn:'B',over:false,passed:false}}
@@ -300,7 +346,7 @@ function renderChess(){
 }
 function chessAI(){let moves=game.moves({verbose:true});if(!moves.length)return null;let depth=level<5?1:level<10?2:level<16?2:3,vals={p:100,n:320,b:330,r:500,q:900,k:20000};function evalPos(){let sc=0,board=game.board();for(let y=0;y<8;y++)for(let x=0;x<8;x++){let p=board[y][x];if(p)sc+=(p.color==='w'?1:-1)*(vals[p.type]+(p.type==='p'?(p.color==='w'?6-y:y-1)*3:0))}return sc*(game.turn()==='w'?1:-1)}function minimax(d,a,b){if(d===0||game.game_over())return evalPos();let ms=game.moves();if(game.turn()==='w'){let v=-Infinity;for(let m of ms){game.move(m);v=Math.max(v,minimax(d-1,a,b));game.undo();a=Math.max(a,v);if(b<=a)break}return v}else{let v=Infinity;for(let m of ms){game.move(m);v=Math.min(v,minimax(d-1,a,b));game.undo();b=Math.min(b,v);if(b<=a)break}return v}}let best=moves[0],bestScore=-Infinity;for(let m of moves){game.move(m);let score=-minimax(depth-1,-Infinity,Infinity);game.undo();score+=Math.random()*(21-level)*2;if(score>bestScore){bestScore=score;best=m}}return best}
 async function cpuMove(){
- if(thinking||othelloAnimating||!$('play').classList.contains('active')||!cpuTurn()||boardOutcome())return;
+ if(pendingShogiPromotion||thinking||othelloAnimating||!$('play').classList.contains('active')||!cpuTurn()||boardOutcome())return;
  thinking=true;
  const id=runId,kind=currentGame,difficulty=activeLevel();
  $('turnStatus').textContent=(spectating?aiLabel(sideIndex(currentSide())):'CPU')+'が考えています…';

@@ -1,6 +1,6 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync(__dirname+'/index.html','utf8').match(/<script>\s*([\s\S]*?)<\/script>/)[1];
-const timers=[],nodes=new Map();const node=()=>({addEventListener(){},classList:{contains:()=>true,toggle(){}},children:[],style:{},append(){},innerHTML:''});
+const timers=[],nodes=new Map();const node=()=>({open:false,showModal(){this.open=true},close(){this.open=false},addEventListener(){},classList:{contains:()=>true,toggle(){}},children:[],style:{},append(){},innerHTML:''});
 const ctx={console,document:{getElementById:id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id)}},setTimeout:fn=>timers.push(fn),window:{},confirm:()=>false};vm.createContext(ctx);vm.runInContext(source,ctx);
 vm.runInContext(`
 function empty(){return {board:Array.from({length:9},()=>Array(9).fill(null)),turn:'b',hands:{b:{},w:{}},over:''}}
@@ -11,6 +11,18 @@ g=empty();g.board[2][4]={p:'飛',s:'b'};if(sApply(g,{from:[4,2],to:[4,3],promote
 g=empty();g.board[1][4]={p:'桂',s:'b'};if(sApply(g,{from:[4,1],to:[3,0],promote:false}).board[0][3].p!=='成桂')throw Error('mandatory');
 if(!sCanPromote({p:'銀',s:'w'},5,6)||sCanPromote({p:'金',s:'w'},5,6))throw Error('white eligibility');
 render=()=>{};endCheck=()=>{};scheduleCpu=()=>{};
+currentGame='shogi';first='first';spectating=false;game=empty();game.board[3][4]={p:'歩',s:'b'};history=[snapshot()];
+const promoteMove={from:[4,3],to:[4,2]};
+doShogi(promoteMove);if(!pendingShogiPromotion||!$('shogi-promotion').open||game.turn!=='b'||game.board[3][4]?.p!=='歩'||history.length!==1)throw Error('choice must wait');
+shogiClick(0,0);if(game.turn!=='b')throw Error('input during promotion');
+chooseShogiPromotion(false);if(pendingShogiPromotion||$('shogi-promotion').open||game.board[2][4]?.p!=='歩'||game.turn!=='w'||history.length!==2)throw Error('decline UI');
+chooseShogiPromotion(true);if(history.length!==2)throw Error('duplicate choice');
+game=empty();game.board[3][4]={p:'歩',s:'b'};doShogi(promoteMove);chooseShogiPromotion(true);if(game.board[2][4]?.p!=='と')throw Error('accept UI');
+game=empty();game.board[3][4]={p:'金',s:'b'};doShogi(promoteMove);if(pendingShogiPromotion||game.board[2][4]?.p!=='金')throw Error('gold should not prompt');
+game=empty();game.board[1][4]={p:'歩',s:'b'};doShogi({from:[4,1],to:[4,0]});if(pendingShogiPromotion||game.board[0][4]?.p!=='と')throw Error('forced move should not prompt');
+game=empty();game.hands.b.銀=1;doShogi({drop:'銀',to:[4,2]});if(pendingShogiPromotion||game.board[2][4]?.p!=='銀')throw Error('drop should not prompt');
+game=empty();game.board[3][4]={p:'歩',s:'b'};doShogi(promoteMove);clearShogiPromotion();chooseShogiPromotion(true);if(game.board[3][4]?.p!=='歩')throw Error('cancel pending');
+currentGame='shogi';first='second';game=empty();game.turn='w';game.board[5][4]={p:'銀',s:'w'};doShogi({from:[4,5],to:[4,6]});chooseShogiPromotion(true);if(game.board[6][4]?.p!=='成銀')throw Error('second player choice');
 currentGame='othello';game=initialOthello();history=[];
 playOthelloMove(oMoves(game)[0]);if(!othelloAnimating)throw Error('not locked');
 const state=JSON.stringify(game);oClick(0,0);if(state!==JSON.stringify(game))throw Error('input during flip');
