@@ -19,7 +19,7 @@ vm.runInContext(html.slice(html.indexOf('let directory='),html.indexOf('function
 dom.siteSearch.value='';ctx.drawDirectory();assert.equal(dom.siteCards.items.length,4);
 dom.siteSearch.value='漢字';ctx.drawDirectory();assert.equal(dom.siteCards.items.length,1);
 ctx.showQR(data[0][0],data[0][1],data[0][4]);assert.equal(dom.qrUrl.href,data[0][1]);assert(dom.siteQR.open);
-assert.equal(JSON.parse(read('PASTE.gs').split('const INDEX_HTML_ = ').pop().trim().slice(0,-1)),html);
+assert.equal(read('PASTE.gs'),read('Code.gs'));
 const properties={};
 Object.assign(ctx,{URL,props:{getProperties:()=>({...properties}),setProperty:(k,v)=>properties[k]=v,deleteProperty:k=>delete properties[k]}});
 vm.runInContext("Object.assign(P_,props);lock_=fn=>fn();hash_=x=>x;",ctx);
