@@ -1093,13 +1093,13 @@ function freeRoadOptions(i,forward){
 function planFreeTurn(a){
  const options=freeRoadOptions(a.i,a.forward),p=roadEnd(a.i,a.forward,false),q=roadEnd(a.i,a.forward,true);
  if(!options.length)return {i:a.i,forward:!a.forward,point:p,score:-1};
- const alternate=options.filter(v=>v.score>-.2);
+ const alternate=options.filter(v=>v.score>-.2&&v.score>=options[0].score-.35);
  return alternate.length>1&&Math.random()<.30?alternate[Math.floor(Math.random()*alternate.length)]:options[0];
 }
 function roadCar(a,dt){
  let r=freeRoads[a.i];if(!r)return;
  if(!a.laneNext)a.laneNext=planFreeTurn(a);
- if(!a.lanePrev){const prev=freeRoadOptions(a.i,!a.forward)[0];a.lanePrev=prev?.point||roadEnd(a.i,a.forward,true)}
+ if(!a.lanePrev){const prev=freeRoadOptions(a.i,!a.forward)[0],p=roadEnd(a.i,a.forward,false),q=roadEnd(a.i,a.forward,true);a.lanePrev=prev?.point||{x:2*p.x-q.x,z:2*p.z-q.z,h:p.h}}
  let distance=dt*kindOf(r).speed*tollSpeed(a);
  for(let guard=0;distance>0&&guard<12;guard++){
   const len=roadLen(r),gap=(1-a.t)*len;
@@ -1750,6 +1750,7 @@ function highwayEndpoint(p,other){
   const len=roadLen(e.r),dx=(e.r[2]-e.r[0])/len,dz=(e.r[3]-e.r[1])/len,sign=(other.x-q.x)*dx+(other.z-q.z)*dz>=0?1:-1;
   best=d;hit={...q,h:Math.round(roadPointHeight(e.r,q.x,q.z)*1000)/1000,tx:dx*sign,tz:dz*sign};
  }
+ if(roadCrossChoice==='join'&&ground)return {...p,h:0};
  if(roadCrossChoice==='join'&&hit)return hit;
  return {...p,h:roadCrossChoice==='join'&&(ground||cells.get(key(p.x,p.z))?.t==='road')?0:1.24};
 }
@@ -2045,10 +2046,17 @@ function smoothHighway(raw){
 function strokeRoadPlan(s){
  const route=s.straight?s.segments:s.road==='highway'?smoothHighway(s.segments):smoothTrace(s.segments);
  if(s.tooLong)return {route,chosen:[],bad:route,cost:0,dist:0,tooLong:true};
- const plan=planTrace(route,s.noBranch);
+ let graded=route;
+ if(route.length&&s.road==='highway'){
+  const st={...s,first:{x:route[0][0],z:route[0][1]},last:{x:route.at(-1)[2],z:route.at(-1)[3]}};
+  const grade=planElevatedHighway(route,st);
+  if(!grade.ok)return {route,chosen:[],bad:route,cost:0,dist:0,reason:grade.reason};
+  graded=grade.route;
+ }
+ const plan=planTrace(graded,s.noBranch);
  // Straight roads are one placement; never build two pieces with a gap.
  if((s.straight||s.road==='branch'||s.road==='highway')&&plan.bad.length)return {...plan,route,chosen:[],bad:route,cost:0,dist:0};
- return {...plan,route};
+ return {...plan,route:graded};
 }
 function showTrace(){
  roadPreviewDirty=false;
@@ -2316,7 +2324,11 @@ function connectRoadJunctions(existing,added){
   for(const i of near){
    const b=existing[i];if(!b)continue;
    const ax=a[2]-a[0],az=a[3]-a[1],bx=b[2]-b[0],bz=b[3]-b[1],det=ax*bz-az*bx;
-   if(Math.abs(det)<1e-8)continue;
+   if(Math.abs(det)<1e-8){
+    for(const u of [0,1]){const x=a[u*2],z=a[u*2+1],v=((x-b[0])*bx+(z-b[1])*bz)/(bx*bx+bz*bz||1);if(v>=0&&v<=1&&pointRoadDistance(x,z,b)<.0005&&Math.abs(storedRoadHeight(a,u)-storedRoadHeight(b,v))<.001)add(cuts,i,v)}
+    for(const v of [0,1]){const x=b[v*2],z=b[v*2+1],u=((x-a[0])*ax+(z-a[1])*az)/(ax*ax+az*az||1);if(u>=0&&u<=1&&pointRoadDistance(x,z,a)<.0005&&Math.abs(storedRoadHeight(a,u)-storedRoadHeight(b,v))<.001)add(newCuts,j,u)}
+    continue;
+   }
    const x=b[0]-a[0],z=b[1]-a[1],u=(x*bz-z*bx)/det,v=(x*az-z*ax)/det;
    if(u<-.0001||u>1.0001||v<-.0001||v>1.0001)continue;
    if((roadHasGrade(a)||roadHasGrade(b))&&Math.abs(storedRoadHeight(a,clamp(u,0,1))-storedRoadHeight(b,clamp(v,0,1)))>.025)continue;
