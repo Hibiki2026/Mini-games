@@ -43,11 +43,11 @@ body{background:var(--bg)}.shell{max-width:1120px;padding:clamp(16px,3vw,28px)}h
 
 [hidden]{display:none!important}
 .admin-status{color:#b7f99c;font-size:12px;font-weight:650;letter-spacing:.03em}.admin-login-note{margin-top:10px;color:var(--muted);font-size:12px}.shell{padding-bottom:54px}
-.bug-report-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font:inherit;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}.bug-report-link:hover{background:var(--soft)}.bug-report-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bug-report-link{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 16px;touch-action:manipulation;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font:inherit;font-size:15px;font-weight:750;text-decoration:none;white-space:nowrap}.bug-report-link:hover{background:var(--soft)}.bug-report-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style><link rel="stylesheet" href="./announcements.css?v=1">
 <script defer src="./announcements.js?v=1"></script>
 </head>
-<body><div class="shell"><header><div class="brand"><div class="logo" aria-hidden="true">E</div><div><h1>エロハブ</h1><p class="muted">作品ライブラリ</p></div></div><div class="actions"><a class="bug-report-link" href="https://linkbase-admin-message.onrender.com/?target=%E3%82%A8%E3%83%AD%E3%83%8F%E3%83%96" rel="noreferrer">バグ報告</a><span id="adminStatus" class="admin-status" hidden>管理者モード</span><button id="adminLogout" type="button" hidden>ログアウト</button><button id="settings" hidden>設定</button><button id="addFolder" hidden>＋ フォルダ</button><button class="primary" id="add" hidden>＋ 追加</button></div></header>
+<body><div class="shell"><header><div class="brand"><div class="logo" aria-hidden="true">E</div><div><h1>エロハブ</h1><p class="muted">作品ライブラリ</p></div></div><div class="actions"><a class="bug-report-link" href="https://linkbase-admin-message.onrender.com/?target=%E3%82%A8%E3%83%AD%E3%83%8F%E3%83%96" rel="noreferrer">バグ&amp;意見箱</a><span id="adminStatus" class="admin-status" hidden>管理者モード</span><button id="adminLogout" type="button" hidden>ログアウト</button><button id="settings" hidden>設定</button><button id="addFolder" hidden>＋ フォルダ</button><button class="primary" id="add" hidden>＋ 追加</button></div></header>
 <section class="site-announcements" data-announcement-site="library" aria-labelledby="site-announcement-heading" hidden>
   <h2 id="site-announcement-heading">お知らせ</h2>
   <div class="site-announcement-items"></div>
