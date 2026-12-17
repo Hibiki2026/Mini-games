@@ -21,15 +21,15 @@ class HttpPeer extends EventEmitter {
  ping(){}
 }
 const json=(res,status,data)=>{res.statusCode=status;res.end(JSON.stringify(data));};
-async function body(req){let size=0,raw='';for await(const chunk of req){size+=chunk.length;if(size>8192)throw Error('too large');raw+=chunk;}return JSON.parse(raw||'{}');}
+async function body(req,max=8192){let size=0,raw='';for await(const chunk of req){size+=chunk.length;if(size>max)throw Error('too large');raw+=chunk;}return JSON.parse(raw||'{}');}
 const server=http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type');
  const pathname=new URL(req.url,'http://localhost').pathname.replace(/\/+$/,'')||'/';
  if(req.method==='OPTIONS'){res.statusCode=204;return res.end();}
  if(req.method==='GET'&&pathname==='/api/stream'){const token=new URL(req.url,'http://localhost').searchParams.get('token'),peer=httpSessions.get(token);if(!peer)return json(res,410,{ok:false,error:'expired'});if(peer.stream)peer.stream.end();res.setHeader('Content-Type','text/event-stream');res.setHeader('X-Accel-Buffering','no');res.setHeader('Cache-Control','no-cache, no-transform');res.flushHeaders();peer.stream=res;peer.lastSeen=Date.now();peer.writeStream(JSON.stringify({type:'stream_ready'}));if(peer.latestState)peer.writeStream(JSON.stringify(peer.latestState));res.on('close',()=>{if(peer.stream===res)peer.stream=null;});return;}
- if(req.method==='GET'&&['/','/health','/presence'].includes(pathname)){const {online,waiting}=presenceSnapshot();return json(res,200,{ok:true,protocol:2,lobby:1,online,waiting});}
- if(req.method!=='POST'||!['/api/connect','/api/exchange','/api/close'].includes(pathname))return json(res,404,{ok:false,error:'not_found',path:pathname});
- try{const data=await body(req);
+ if(req.method==='GET'&&['/','/health','/presence'].includes(pathname)){const {online,waiting}=presenceSnapshot();return json(res,200,{ok:true,protocol:2,lobby:1,signal:1,online,waiting});}
+ if(req.method!=='POST'||!['/api/connect','/api/exchange','/api/signal','/api/close'].includes(pathname))return json(res,404,{ok:false,error:'not_found',path:pathname});
+ try{const data=await body(req,pathname==='/api/signal'?24576:8192);
  if(pathname==='/api/connect'){
   if(clients.size>=500)return json(res,503,{ok:false,error:'full'});
   const peer=new HttpPeer();httpSessions.set(peer.token,peer);connectPeer(peer);console.log('HTTP fallback connected');return json(res,200,{ok:true,token:peer.token,events:peer.drain()});
@@ -37,6 +37,17 @@ const server=http.createServer(async(req,res)=>{
  const peer=httpSessions.get(data.token);
  if(!peer)return json(res,410,{ok:false,error:'expired'});
  peer.lastSeen=Date.now();
+ if(pathname==='/api/signal'){
+  const player=clients.get(peer),room=rooms.get(player?.room);
+  const side=room?.players.indexOf(player);
+  if(!room||side<0||player.room!==data.room)return json(res,409,{ok:false,error:'unmatched'});
+  const box=data.box;
+  if(box!==null&&(typeof box!=='string'||!(/^[A-Za-z0-9+/=]{40,22000}$/).test(box)))return json(res,400,{ok:false});
+  const signal=room.signal??={boxes:[null,null],until:Date.now()+95000};
+  if(Date.now()>signal.until)return json(res,410,{ok:false,error:'expired'});
+  if(box)signal.boxes[side]=box;
+  return json(res,200,{ok:true,box:signal.boxes[1-side]});
+ }
  if(pathname==='/api/close'){peer.close();return json(res,200,{ok:true});}
  if(Array.isArray(data.messages))for(const m of data.messages.slice(0,20)){if(m&&typeof m==='object')peer.emit('message',JSON.stringify(m));}
  return json(res,200,{ok:true,events:peer.drain(data.stream!==true||!peer.stream)});
@@ -84,7 +95,7 @@ function lobbyMessage(p,m){
  }
 }
 function leave(p){cancelPlayerInvite(p,'相手がオンラインを退出しました。');p.lobby=false;p.lastLobby=null;if(p.code){codes.delete(p.code);p.code=null;}p.waiting=false;if(!p.room)return;const room=rooms.get(p.room);rooms.delete(p.room);p.room=null;if(room)for(const q of room.players)if(q!==p){q.room=null;send(q.ws,{type:'opponent_left'});}}
-function pair(a,b){if(a.code)codes.delete(a.code);if(b.code)codes.delete(b.code);a.code=b.code=null;const id=randomUUID();a.waiting=b.waiting=false;a.room=b.room=id;rooms.set(id,{players:[a,b],game:game()});send(a.ws,{type:'matched',room:id,side:0,opponent:b.name});send(b.ws,{type:'matched',room:id,side:1,opponent:a.name});}
+function pair(a,b){if(a.code)codes.delete(a.code);if(b.code)codes.delete(b.code);a.code=b.code=null;const id=randomUUID();a.waiting=b.waiting=false;a.room=b.room=id;rooms.set(id,{players:[a,b],game:game()});send(a.ws,{type:'matched',signal:1,room:id,side:0,opponent:b.name});send(b.ws,{type:'matched',signal:1,room:id,side:1,opponent:a.name});}
 wss.on('connection',ws=>{console.log('WebSocket connected');connectPeer(ws);});
 function connectPeer(ws){const p={id:randomUUID(),ws,name:'ゲスト',visitor:null,waiting:false,room:null,lobby:false,invite:null,lastLobby:null,alive:true,window:Date.now(),messages:0};clients.set(ws,p);ws.on('pong',()=>p.alive=true);ws.on('error',()=>{});ws.on('close',()=>{leave(p);clients.delete(ws);status()});send(ws,{type:'hello',id:p.id,protocol:1});status();ws.on('message',raw=>{const now=Date.now();if(now-p.window>=1000){p.window=now;p.messages=0;}if(++p.messages>90){ws.close(1008,'rate');return;}let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return;
 if(m.type==='hello'){if(typeof m.visitor==='string'&&/^[a-zA-Z0-9_-]{8,80}$/.test(m.visitor))p.visitor=m.visitor;if(typeof m.name==='string')p.name=m.name.trim().slice(0,24)||'ゲスト';status();}
