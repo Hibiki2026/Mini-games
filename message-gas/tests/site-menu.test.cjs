@@ -1,6 +1,6 @@
 const vm=require('node:vm'),assert=require('node:assert/strict'),fs=require('node:fs');
 const read=f=>fs.readFileSync(__dirname+'/../'+f,'utf8');
-const ctx=vm.createContext({PropertiesService:{getScriptProperties:()=>({})}});
+const ctx=vm.createContext({PropertiesService:{getScriptProperties:()=>({getProperties:()=>({})})}});
 vm.runInContext(read('Code.gs'),ctx);
 vm.runInContext("admin_=t=>{if(t!=='admin')throw Error('auth')}",ctx);
 assert.throws(()=>ctx.adminSites('guest'),/auth/);
@@ -20,3 +20,19 @@ dom.siteSearch.value='';ctx.drawDirectory();assert.equal(dom.siteCards.items.len
 dom.siteSearch.value='漢字';ctx.drawDirectory();assert.equal(dom.siteCards.items.length,1);
 ctx.showQR(data[0][0],data[0][1],data[0][4]);assert.equal(dom.qrUrl.href,data[0][1]);assert(dom.siteQR.open);
 assert.equal(JSON.parse(read('PASTE.gs').split('const INDEX_HTML_ = ').pop().trim().slice(0,-1)),html);
+const properties={};
+Object.assign(ctx,{URL,props:{getProperties:()=>({...properties}),setProperty:(k,v)=>properties[k]=v,deleteProperty:k=>delete properties[k]}});
+vm.runInContext("Object.assign(P_,props);lock_=fn=>fn();hash_=x=>x;",ctx);
+const change=(act,url)=>ctx.adminChangeSite('admin',act,url,'新しいサイト','ゲーム');
+assert.throws(()=>ctx.adminChangeSite('guest','remove',data[0][1]),/auth/);
+assert.throws(()=>change('add','javascript:alert(1)'));
+assert.throws(()=>ctx.normalizeSite('https://name:password@example.org'));
+const url=ctx.normalizeSite('example.org/新着?x=1');
+assert.equal(change('add',url).length,25);
+assert.equal(ctx.adminSites('admin').at(-1)[1],url);
+assert.throws(()=>change('add',url),/登録済み/);
+assert.equal(change('remove',url).length,24);
+assert.equal(change('remove',data[0][1]).length,23);
+assert.equal(change('add',data[0][1]).length,24);
+vm.runInContext(html.slice(html.indexOf('function siteMatrix('),html.indexOf('function sitePng(')),ctx);
+assert(ctx.siteMatrix(url).length>=21);

@@ -3,7 +3,7 @@ const html=fs.readFileSync(__dirname+'/../Index.html','utf8');
 const node=()=>({setAttribute(k,v){this[k]=v},addEventListener(k,v){this[k]=v},classList:{toggle(k,v){this[k]=v}},focus(){}});
 const rows=['a','b'].map(id=>{const parts={'.minus':node(),'.inbox-hide':node(),'.inbox-row':node()};return {...node(),dataset:{id},querySelector:k=>parts[k]}});
 const dom={adminList:{children:rows},editInbox:node(),reloadSite:{...node(),href:'https://script.google.com/macros/s/test/exec'},prepare:node()};
-const ctx=vm.createContext({$:k=>dom[k],swipeId:'',editInbox:false,gestureEntry:null,URL,ADMIN:true,busy:false,adminMutation:false,pendingHides:new Map(),replyDrafts:new Map(),adminToken:'test',confirm:()=>true});
+const ctx=vm.createContext({$:k=>dom[k],swipeId:'',editInbox:false,gestureEntry:null,URL,ADMIN:true,busy:false,siteSaving:false,adminMutation:false,pendingHides:new Map(),replyDrafts:new Map(),adminToken:'test',confirm:()=>true});
 vm.runInContext(html.slice(html.indexOf('function syncSwipe'),html.indexOf('function attachSwipe')),ctx);
 const click=html.match(/const minus=btn\('',(\(\)=>\{.*?\}),'minus'/)[1];
 dom.editInbox.onclick();
