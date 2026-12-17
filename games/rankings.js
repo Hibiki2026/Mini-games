@@ -7,7 +7,10 @@
     "2048": [["2048","2048"]],
     "block-blast": [["block-blast:classic:combo-v2","コンボ・通常（端末内）"],["block-blast:gems:combo-v2","コンボ・宝石（端末内）"],["block-blast:classic","旧ルール・通常"],["block-blast:gems","旧ルール・宝石"]],
     "board-games": [["shogi","将棋"],["othello","オセロ"],["chess","チェス"]],
-    "suika": [["suika:normal","通常"],["suika:slippery","よく滑る"]],
+    "suika": [["suika:normal","通常"],["suika:slippery","よく滑る"],
+      ...Object.entries(typeof SuikaModes==='undefined'?{}:SuikaModes)
+        .filter(([id])=>!['normal','slippery'].includes(id))
+        .map(([id,rule])=>['suika:'+id,rule.name+'（端末内）'])],
     "sway-fruit": [["sway-fruit:harbor","穏やかな港"],["sway-fruit:ocean","揺れる外海"],["sway-fruit:storm","荒波の海"],...[ ["barge","大型貨物船"],["skiff","細身の小舟"],["deep","深い船倉"],["hopper","すり鉢の船"],["twin","ふた山の荷台"],["weather","移り変わる海"] ].map(([id,label])=>["sway-fruit:"+id,label+"（端末内）"])],
     "garden-gnome": [["garden-gnome","Garden Gnome"]],
     "pacman": [["pacman","Pacman"]],
@@ -20,7 +23,8 @@
   if (!boards) return;
   const boardSet = new Set(boards.map(([board]) => board));
   // New scoring must not reach the unchanged GAS board allowlist or old records.
-  const localOnly = board => board.endsWith(":combo-v2") || (game==="sway-fruit"&&!["sway-fruit:harbor","sway-fruit:ocean","sway-fruit:storm"].includes(board));
+  const localOnly = board => (game==='suika' && !['suika:normal','suika:slippery'].includes(board)) ||
+    board.endsWith(":combo-v2") || (game==="sway-fruit"&&!["sway-fruit:harbor","sway-fruit:ocean","sway-fruit:storm"].includes(board));
   const supportsBot = ["2048","block-blast","suika","garden-gnome","pacman","floppy2048"].includes(game);
   const SCORE_KEY = "mini-games.manual-ranking.v1.";
   const fmt = new Intl.NumberFormat("ja-JP");
@@ -219,10 +223,16 @@
     let reading=0,busy=false,opener;
     d.addEventListener("close",()=>{reading++;botKey.value="";owner.open=false;opener?.focus({preventScroll:true});});
     function renderRecord(){
+      if(game==='suika'){
+        const local=localOnly(mode.value);
+        for(const node of [guide,refresh,list,form,privacy,sentStatus,owner])node.hidden=local;
+        heading.textContent=local?'自己記録':'🏆 みんなのランキング';
+      }
       const score=read(mode.value);
       record.textContent=validScore(score)?(localOnly(mode.value)?"手動の自己ベスト（端末内）：":"登録できる手動の自己ベスト：")+formatScore(score):
         (game==="board-games"?"手動でCPUに勝つと記録を登録できるよ。":"手動で1回遊び終えると記録を登録できるよ。");
       submit.disabled=busy||!endpoint||localOnly(mode.value)||!validScore(score);
+      if(game==='suika'&&localOnly(mode.value)&&!validScore(score))record.textContent='手動で遊び終えると自己ベストを保存します。';
       const botScore=read("bot-best."+mode.value);
       botRecord.textContent=validScore(botScore)?"AIの自己ベスト："+formatScore(botScore):
         (game==="2048"?"新しいゲームでAIを使い、ストップすると記録が出るよ。":"新しいゲームでAIを使って遊び終えると記録が出るよ。");
@@ -403,7 +413,7 @@
     const recordKeys={
       "2048":["2048_game_best_v3"],"block-blast":["blockBlastBest"],"floppy-bird":["floppyBest","floppyViews"],
       "floppy2048":["floppy2048_best","floppy2048_plays"],"garden-gnome":["gnomeBest","gnomePlays"],"pacman":[],
-      "suika":["suikaBest","suikaPlays"],"tetris":["rainbowTetrisBest"],"board-games":[]
+      "suika":["suikaBest","suikaPlays",...(game==='suika'?boards.slice(1).map(([b])=>'suikaBest.'+b.slice(6)):[])],"tetris":["rainbowTetrisBest"],"board-games":[]
     }[game]||[];
     const recordNamespace="mini-games.transferred-personal.v1.";
     const integer=v=>Number.isSafeInteger(v)&&v>=0&&v<=1e14;

@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8"><script src="../../quality-core.js?v=1"></script><script src="../../quality-ui.js?v=1" data-game="floppy-bird"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Floppy Bird</title><script src="../../tutorial-mode.js?v=3" data-game="floppy-bird"></script><script defer src="../../game-report.js?v=feedback2" data-source="mini"></script><script defer src="../../first-play.js?v=3" data-game="floppy-bird"></script>
+<title>Floppy Bird</title><link rel="preload" as="image" href="pip.webp"><script src="../../tutorial-mode.js?v=3" data-game="floppy-bird"></script><script defer src="../../game-report.js?v=feedback2" data-source="mini"></script><script defer src="../../first-play.js?v=3" data-game="floppy-bird"></script>
 <style>
 * { box-sizing: border-box; }
 body {
@@ -115,12 +115,40 @@ button:active { transform:translateY(3px); box-shadow:0 2px 0 #c95d2b; }
   padding:8px;
 }
 </style>
-<script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=2"><script src="../rankings.js?v=lesson2" data-game="floppy-bird"></script></head>
+<script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=2"><script src="../rankings.js?v=lesson2" data-game="floppy-bird"></script><style>
+  body[data-mini-layout=floppy-bird]{background:linear-gradient(#92e1ff,#eefbff);min-height:100dvh}
+  .mini-game-main{padding:4px 4px 14px}
+  .mini-game-main header{padding:3px 0}
+  .mini-game-main h1{display:flex;align-items:center;justify-content:center;font:1000 clamp(20px,4vw,30px) system-ui,sans-serif;letter-spacing:-1px;color:#e56823;gap:5px;margin:0;text-shadow:0 2px white}
+  .mini-game-main .stats{gap:6px;margin:4px auto 9px;max-width:420px;flex-wrap:nowrap}
+  .mini-game-main .stat{flex:1;min-width:0;padding:5px 3px;border:2px solid #fff;background:#ffffffc9}
+  .mini-game-main .stat strong{font-size:20px;color:#ad4e15}
+  .mini-game-main .stat small{font-weight:800;font-size:11px;color:#286285}
+  .mini-game-main .digit{width:17px;height:22px;font-size:16px;line-height:22px}
+  .mini-game-main .slot{margin-top:1px}
+  body[data-mini-layout=floppy-bird] .game-wrap{width:min(420px,97%,max(240px,calc((100dvh - 132px) * .6)));margin:6px auto;box-shadow:0 5px #3f8cb226,0 14px 30px #1c678229}
+  .pip{display:inline-block;flex:none;aspect-ratio:1;width:38px;background:url(pip.webp) 0 0/300% 100% no-repeat;animation:wings .52s steps(1,end) infinite}
+  .overlay{background:linear-gradient(#eefaff38,#ffffff14,#209acf24);color:#10496d;padding:8px}
+  .overlay h2{white-space:nowrap;font:1000 clamp(21px,5vw,31px) system-ui,sans-serif;letter-spacing:-1px;color:white;text-shadow:0 3px #19619c,0 5px 10px #1778a366}
+  .overlay p{font-size:14px;line-height:1.55;margin:4px auto 18px;text-shadow:0 1px #fff}
+  .overlay .pip{width:min(56%,165px);filter:drop-shadow(0 8px 6px #17496836);animation:wings .54s steps(1,end) infinite,drift 2s ease-in-out infinite}
+  .overlay button{font-size:18px;min-height:46px;padding:12px 25px;color:#642d10;background:linear-gradient(#ffeb78,#ffb327);border:2px solid #fff8cf;box-shadow:0 5px #d47517,0 7px 10px #99490038}
+  .overlay #finalScore{color:#af5003!important}
+  @keyframes wings{0%,100%{background-position:0 0}25%,75%{background-position:50% 0}50%{background-position:100% 0}}
+  @keyframes drift{50%{transform:translateY(-7%) rotate(-4deg)}}
+  @media(prefers-reduced-motion:reduce){.pip,.overlay .pip{animation:none}}
+  @media(max-width:740px){
+    body:has(> #game-report){padding-top:56px}
+    body > #game-report,body > #game-tutorial{top:6px!important;bottom:auto!important}
+    body > #game-report{left:auto!important;right:8px!important}
+    body > #game-tutorial{left:8px!important;right:auto!important}
+  }
+</style></head>
 <body data-mini-layout="floppy-bird"><div class="mini-game-layout"><div class="mini-game-main" id="miniGameMain">
 
 <header>
-  <h1>🐤 FLOPPY BIRD</h1>
-  <div class="subtitle">TAP TO FLY!</div>
+  <h1><span class="pip" aria-hidden="true"></span> FLOPPY BIRD</h1>
+
 </header>
 
 <div class="stats">
@@ -142,13 +170,13 @@ button:active { transform:translateY(3px); box-shadow:0 2px 0 #c95d2b; }
   <canvas id="game" width="420" height="700"></canvas>
 
   <div class="overlay" id="start">
-    <h2>🐤 FLOPPY BIRD</h2>
-    <p>ドカンをよけて進もう！<br>タップ または ENTER</p>
-    <button id="startBtn">GAME START</button>
+    <span class="pip" aria-hidden="true"></span><h2>FLOPPY BIRD</h2>
+    <p>タップ または Enter で羽ばたこう！</p>
+    <button id="startBtn">スタート</button>
   </div>
 
   <div class="overlay hidden" id="over">
-    <h2>GAME OVER</h2>
+    <span class="pip" aria-hidden="true"></span><h2>GAME OVER</h2>
     <p>通過したドカン<br><span id="finalScore" style="font-size:38px;color:#ffe66d">0</span> 本</p>
     <button id="retryBtn">もう一度！</button>
   </div>
@@ -165,6 +193,10 @@ const ctx = canvas.getContext("2d");
 
 const W = 420, H = 700;
 const ground = 650;
+const resolution = Math.min(2,window.devicePixelRatio || 1);
+canvas.width = W*resolution;
+canvas.height = H*resolution;
+ctx.setTransform(resolution,0,0,resolution,0,0);
 
 let bird, pipes, score, state, frame;
 let animation;
@@ -195,13 +227,14 @@ function reset() {
   score = 0;
   frame = 0;
   state = "ready";
-  document.getElementById("startBtn").textContent="GAME START";
+  document.getElementById("startBtn").textContent="スタート";
   document.getElementById("score").textContent = 0;
   draw();
 }
 
 function startGame() {
   if (state === "over" || state === "running") return;
+  document.activeElement?.blur();
   if(state==="paused"){
     state="running";document.getElementById("start").classList.add("hidden");return;
   }
@@ -209,7 +242,7 @@ function startGame() {
   document.getElementById("over").classList.add("hidden");
   state = "running";
   globalThis.MiniRank?.start('floppy-bird');
-  bird.vy = -7.5;
+  flapStart = frame; bird.vy = -7.5;
 }
 
 function jump() {
@@ -217,7 +250,7 @@ function jump() {
     startGame();
     return;
   }
-  if (state === "running") {bird.vy = -7.5;window.FirstPlay?.hit('flap');}
+  if (state === "running") {flapStart = frame; bird.vy = -7.5;window.FirstPlay?.hit('flap');}
 }
 
 function endGame() {
@@ -276,11 +309,26 @@ function drawPipe(x,y,w,h,flip=false) {
   ctx.restore();
 }
 
+const pip = new Image();
+pip.src = 'pip.webp';
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+let flapStart = 0;
 function drawBird() {
   ctx.save();
   ctx.translate(bird.x,bird.y);
   ctx.rotate(bird.rotation);
 
+  if (pip.naturalWidth && pip.complete) {
+    // Each cell is square. The head and body stay locked to the original collision centre.
+    const t = frame - flapStart;
+    const pose = still.matches ? 1 : [0,1,2,1][Math.floor(t / (t < 12 ? 3 : 5)) % 4];
+    const cell = pip.naturalWidth / 3;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(pip, pose*cell, 0, cell, cell, -26, -24, 49, 49);
+    ctx.restore();
+    return;
+  }
+  // Fallback while the sprite sheet loads.
   // 体
   ctx.fillStyle="#ffd43b";
   ctx.beginPath();
@@ -354,14 +402,7 @@ function draw() {
     drawPipe(p.x,p.bottom,70,ground-p.bottom,false);
   });
 
-  drawBird();
-
-  if(state==="ready"){
-    ctx.fillStyle="#ffffff";
-    ctx.font="bold 20px Arial";
-    ctx.textAlign="center";
-    ctx.fillText("TAP OR PRESS ENTER",W/2,540);
-  }
+  if (state === "running") drawBird();
 }
 
 function update() {
@@ -408,13 +449,13 @@ function update() {
 
 function handleInput(e) {
   if(e.type==="keydown"){
-    if(e.key!=="Enter") return;
+    if(e.key!=="Enter" || e.target.closest?.("input,textarea,select,button,dialog")) return;
     e.preventDefault();
   } else {
     e.preventDefault();
   }
 
-  if(state==="over") return;
+  if(state==="over" || document.querySelector("dialog[open]")) return;
   jump();
 }
 
