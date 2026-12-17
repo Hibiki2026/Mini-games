@@ -3,6 +3,7 @@
 
   if (window.GameTutorial?.training) return;
   const game = document.currentScript?.dataset.game;
+  const suika = game === "suika" ? globalThis.SuikaRanking : null;
   const boardsByGame = {
     "2048": [["2048","2048"]],
     "block-blast": [["block-blast:classic:combo-v2","コンボ・通常（端末内）"],["block-blast:gems:combo-v2","コンボ・宝石（端末内）"],["block-blast:classic","旧ルール・通常"],["block-blast:gems","旧ルール・宝石"]],
@@ -10,7 +11,7 @@
     "suika": [["suika:normal","通常"],["suika:slippery","よく滑る"],
       ...Object.entries(typeof SuikaModes==='undefined'?{}:SuikaModes)
         .filter(([id])=>!['normal','slippery'].includes(id))
-        .map(([id,rule])=>['suika:'+id,rule.name+'（端末内）'])],
+        .map(([id,rule])=>['suika:'+id,rule.name+(suika?'':'（端末内）')])],
     "sway-fruit": [["sway-fruit:harbor","穏やかな港"],["sway-fruit:ocean","揺れる外海"],["sway-fruit:storm","荒波の海"],...[ ["barge","大型貨物船"],["skiff","細身の小舟"],["deep","深い船倉"],["hopper","すり鉢の船"],["twin","ふた山の荷台"],["weather","移り変わる海"] ].map(([id,label])=>["sway-fruit:"+id,label+"（端末内）"])],
     "garden-gnome": [["garden-gnome","Garden Gnome"]],
     "pacman": [["pacman","Pacman"]],
@@ -23,7 +24,7 @@
   if (!boards) return;
   const boardSet = new Set(boards.map(([board]) => board));
   // New scoring must not reach the unchanged GAS board allowlist or old records.
-  const localOnly = board => (game==='suika' && !['suika:normal','suika:slippery'].includes(board)) ||
+  const localOnly = board => (game==='suika' && !suika && !['suika:normal','suika:slippery'].includes(board)) ||
     board.endsWith(":combo-v2") || (game==="sway-fruit"&&!["sway-fruit:harbor","sway-fruit:ocean","sway-fruit:storm"].includes(board));
   const supportsBot = ["2048","block-blast","suika","garden-gnome","pacman","floppy2048"].includes(game);
   const SCORE_KEY = "mini-games.manual-ranking.v1.";
@@ -46,7 +47,7 @@
     memory.set(key, value);
     try { localStorage.setItem(SCORE_KEY + key, JSON.stringify(value)); } catch {}
   }
-  const validScore = score => Number.isSafeInteger(score) && score > 0 && (game !== "board-games" || score <= 20);
+  const validScore = score => Number.isSafeInteger(score) && (score > 0 || (!!suika && score === 0)) && (game !== "board-games" || score <= 20);
   let round = null;
   let preferred = boards[0][0];
   let reflect = () => {}, syncMode = () => {};
@@ -74,8 +75,20 @@
       const last = round;
       this.botCheckpoint(score);
       round = null;
+      if(suika && last) {
+        preferred = last.board;
+        syncMode();
+        suika.finish(last, score, randomId);
+      }
       if(!last?.eligible)return;
-      if(!validScore(score)){if(score===0&&['2048','floppy-bird','floppy2048','pacman','suika','tetris','board-games'].includes(game))globalThis.MiniQuality?.finish(0,false);return;}
+      if(!validScore(score) || score===0){
+        if(suika && score===0 && !validScore(read(last.board))) {
+          write(last.board,0);
+          reflect();
+        }
+        if(score===0&&['2048','floppy-bird','floppy2048','pacman','suika','tetris','board-games'].includes(game))globalThis.MiniQuality?.finish(0,false);
+        return;
+      }
       if(game==='board-games'){globalThis.MiniQuality?.event('victory',1,{tier:score>=15?3:2});globalThis.MiniQuality?.event('level',score,{max:true});}
       if(['2048','floppy-bird','floppy2048','pacman','suika','tetris','board-games'].includes(game)){globalThis.MiniQuality?.event('success',1,{tier:score>=1000?3:2});globalThis.MiniQuality?.finish(score,game==='board-games');}
       const previous = read(last.board);
@@ -104,13 +117,13 @@
         clearTimeout(timer);
         window.removeEventListener("message",receive);
         frame.remove();
-        if (ok) resolve(value); else reject(new Error("ランキングに接続できませんでした。"));
+        if (ok) resolve(value); else reject(Object.assign(new Error("ランキングに接続できませんでした。"),{code:value}));
       }
       function receive(event) {
         if (event.source !== frame.contentWindow || event.origin !== "null" || event.data?.token !== token) return;
         const value = event.data.value;
         if (value?.ok !== true || value.board !== params.board) {
-          finish(false); return;
+          finish(false,value?.error); return;
         }
         finish(true,value);
       }
@@ -134,7 +147,7 @@
     const timer = setTimeout(() => controller.abort(),7500);
     try {
       await fetch(endpoint,{method:"POST",mode:"no-cors",credentials:"omit",referrerPolicy:"no-referrer",
-        signal:controller.signal,headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify(payload)});
+        signal:controller.signal,keepalive:!!suika,headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify(payload)});
     } catch {} finally { clearTimeout(timer); }
   }
   const sleep = ms => new Promise(resolve => setTimeout(resolve,ms));
@@ -147,8 +160,8 @@
           if (receipt.entry?.name === payload.name && receipt.entry?.score === payload.score) return true;
           throw new Error("別の記録が登録されています。");
         }
-      } catch {
-        if (navigator.onLine === false) return false;
+      } catch (error) {
+        if (navigator.onLine === false || error.code === "BAD_BOARD") return false;
       }
     }
     return false;
@@ -212,7 +225,14 @@
     botForm.append(botRecord,botKey,botSubmit,botStatus);
     owner.append(element("summary","管理者：AIの記録を登録"),botForm);
     form.append(nick,submit);
-    d.append(row,mode,guide,refresh,mainStatus,list,record,form,privacy,sentStatus);
+    if (suika) {
+      guide.textContent="プレイ終了時に自動登録。AI・練習・引き継ぎは対象外です。";
+      const player=element("button"), pending=element("p"), retry=element("button","未送信の記録を再送");
+      player.id="rankPlayer";player.type="button";player.setAttribute("aria-haspopup","dialog");
+      pending.id="rankPending";pending.setAttribute("role","status");
+      retry.id="rankRetry";retry.type="button";retry.hidden=true;
+      d.append(row,mode,player,guide,pending,retry,refresh,mainStatus,list,record);
+    } else d.append(row,mode,guide,refresh,mainStatus,list,record,form,privacy,sentStatus);
     if(supportsBot)d.append(owner);
     let showRanking=null;
     if(side)showRanking=mountSidebar(side,d,element);else document.body.append(d);
@@ -223,7 +243,7 @@
     let reading=0,busy=false,opener;
     d.addEventListener("close",()=>{reading++;botKey.value="";owner.open=false;opener?.focus({preventScroll:true});});
     function renderRecord(){
-      if(game==='suika'){
+      if(game==='suika' && !suika){
         const local=localOnly(mode.value);
         for(const node of [guide,refresh,list,form,privacy,sentStatus,owner])node.hidden=local;
         heading.textContent=local?'自己記録':'🏆 みんなのランキング';
@@ -233,6 +253,7 @@
         (game==="board-games"?"手動でCPUに勝つと記録を登録できるよ。":"手動で1回遊び終えると記録を登録できるよ。");
       submit.disabled=busy||!endpoint||localOnly(mode.value)||!validScore(score);
       if(game==='suika'&&localOnly(mode.value)&&!validScore(score))record.textContent='手動で遊び終えると自己ベストを保存します。';
+      if(suika)record.textContent=validScore(score)?"手動の自己ベスト（端末内） "+formatScore(score)+" 点":"";
       const botScore=read("bot-best."+mode.value);
       botRecord.textContent=validScore(botScore)?"AIの自己ベスト："+formatScore(botScore):
         (game==="2048"?"新しいゲームでAIを使い、ストップすると記録が出るよ。":"新しいゲームでAIを使って遊び終えると記録が出るよ。");
@@ -259,15 +280,18 @@
         mainStatus.textContent=entries.length?"":"まだ登録された記録がないよ。";
         for(const entry of entries){
           const li=element("li");
+          if (suika && entry.name===suika.nickname) li.className="rank-mine";
           li.append(element("span",String(entry.rank)+"位"),element("span",entry.name),element("b",formatScore(entry.score)));
           list.append(li);
         }
-      }catch{
-        if(turn===reading)mainStatus.textContent="ランキングを読み込めなかったよ。ネット接続を確かめて更新してね。";
+      }catch(error){
+        if(turn===reading)mainStatus.textContent=suika && error.code==="BAD_BOARD"
+          ? "このモードの共有ランキングは準備中です。公開後にゲームを開き直すと再送します。"
+          : "ランキングを読み込めなかったよ。ネット接続を確かめて更新してね。";
       }
     }
     mode.addEventListener("change",()=>{sentStatus.textContent="";renderRecord();load();});
-    refresh.addEventListener("click",load);
+    refresh.addEventListener("click",()=>{suika?.retryAll();load();});
     form.addEventListener("submit",async e=>{
       e.preventDefault();
       const board=mode.value, score=read(board), name=nick.value.normalize("NFC").trim();
@@ -343,6 +367,14 @@
       const requested=new URLSearchParams(location.search).get("game");
       mode.value=boardSet.has(requested)?requested:preferred;
       preferred=mode.value;renderRecord();load();
+      suika?.attach({
+        async send(payload) {
+          if (!endpoint || !boardSet.has(payload.board)) return false;
+          await fireSubmission(payload);
+          return verifyReceipt(payload);
+        },
+        refresh(board) { if(rankingVisible() && mode.value===board)load(); }
+      });
     }
     const slots=document.querySelectorAll("[data-mini-rank-slot]");
     for(const slot of slots){

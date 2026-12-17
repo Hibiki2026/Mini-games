@@ -360,6 +360,7 @@ function resetMode(id){
   }
   best=readCounter(highKey());
   globalThis.MiniRank?.start('suika:'+mode);
+  globalThis.SuikaRanking?.setPlaying(false);
 }
 
 function updateProgress(){
@@ -410,6 +411,7 @@ function finishRound(title){
   gameOver=true;
   autoplay.stop();
   globalThis.MiniRank?.finish(score);
+  globalThis.SuikaRanking?.setPlaying(false);
   byId('gameOverTitle').textContent=title;
   byId('finalScore').textContent=score.toLocaleString('ja-JP')+' 点';
   const detail=mode==='order'?'　注文 '+round.orders+'件':mode==='festival'?'　大収穫 '+round.pairs+'回':'';
@@ -442,7 +444,7 @@ function tickRules(dt){
   if(mode==='rush'||mode==='fever'||settling)updateProgress();
 }
 
-function canAct(){return !gameOver && !settling && cooldown===0 && !document.hidden && !document.querySelector('dialog[open]');}
+function canAct(){return globalThis.SuikaRanking?.ready !== false && !gameOver && !settling && cooldown===0 && !document.hidden && !document.querySelector('dialog[open]');}
 function openPicker(){
   if(message.open)message.close();
   byId('options').hidden=false;
@@ -567,6 +569,7 @@ function dropFruit() {
   if(!autoplay.active)window.FirstPlay?.hit(currentX<CENTER?'left':currentX>CENTER?'right':'center');
 
   if (!counted) {
+    globalThis.SuikaRanking?.setPlaying(true);
     counted = true;
     plays = Math.max(
       plays,
@@ -1043,6 +1046,7 @@ function loadSave() {
   );
 
   counted = data.counted;
+  globalThis.SuikaRanking?.setPlaying(counted);
   currentLevel = data.currentLevel;
   nextLevel = data.nextLevel;
   cooldown = data.cooldown;
@@ -1207,4 +1211,6 @@ byId('suikaAutoStart').addEventListener('click',()=>{if(autoplay.active)(globalT
 createEvolution();
 updateStats();
 
+draw(0);
+globalThis.SuikaRanking?.begin();
 requestAnimationFrame(frame);

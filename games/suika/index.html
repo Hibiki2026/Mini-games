@@ -8,10 +8,10 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
 <script src="autoplay.js"></script>
 
-<script src="modes.js?v=2"></script>
+<script src="modes.js?v=rank1"></script>
 <link rel="preload" as="image" href="fruit.webp">
-<script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=2"><script src="../rankings.js?v=garden1" data-game="suika"></script>
-<link rel="stylesheet" href="garden.css?v=wheel1">
+<script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=2"><script src="ranking.js?v=rank1"></script><script src="../rankings.js?v=rank1" data-game="suika"></script>
+<link rel="stylesheet" href="garden.css?v=rank1">
 </head>
 
 <body data-mini-layout="suika"><div class="mini-game-layout"><div class="mini-game-main" id="miniGameMain">
@@ -46,6 +46,7 @@
     <h2 id="chooseTitle">モード選択</h2>
     <button id="back">閉じる</button>
   </div>
+  <button type="button" id="editPlayer" class="player-link" hidden></button>
   <div id="options"></div>
   <div id="confirmMode" hidden>
     <h3 id="confirmTitle"></h3>
@@ -60,8 +61,25 @@
   <h2 id="gameOverTitle">ゲームオーバー！</h2>
   <p id="finalScore"></p>
   <p id="summary"></p>
+  <div id="rankResult" role="status" hidden></div>
+  <button type="button" id="retryResult" hidden>再送する</button>
   <button id="restart" class="primary">もう一度遊ぶ</button>
   <button id="other">モード選択</button>
+</dialog>
+<dialog class="basket" id="playerDialog" aria-labelledby="playerTitle">
+  <form id="playerForm" novalidate>
+    <div class="player-mark" aria-hidden="true"><i class="fruit"></i></div>
+    <h2 id="playerTitle">ニックネームを決めよう</h2>
+    <p id="playerInfo">プレイ終了時に、ニックネームとスコアを<br>モード別ランキングに自動で公開します。</p>
+    <label for="playerName">ニックネーム <small>1〜24文字</small></label>
+    <input id="playerName" type="text" maxlength="48" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例　すいか丸" enterkeyhint="done" aria-describedby="playerInfo playerHint playerError">
+    <small id="playerHint">本名や個人情報は入れないでね。</small>
+    <p id="playerError" role="alert"></p>
+    <div class="player-actions">
+      <button type="button" id="cancelName" hidden>戻る</button>
+      <button type="submit" id="confirmName" class="primary">この名前で遊ぶ</button>
+    </div>
+  </form>
 </dialog>
 <dialog class="basket" id="wheelDialog" aria-labelledby="wheelTitle">
   <div class="picker-head">
@@ -125,6 +143,6 @@
   <p class="hint" id="lastFruit"></p>
 </section></aside></div>
 <script src="paint.js"></script>
-<script src="garden.js?v=wheel1"></script>
+<script src="garden.js?v=rank1"></script>
 </body>
 </html>

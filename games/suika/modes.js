@@ -1,4 +1,4 @@
-// Loaded by the game and its ranking sidebar. Only the two original boards exist on GAS.
+// Loaded by the game and its ranking sidebar. Each mode has its own GAS board.
 const SuikaModes = {
   normal:    {name:'通常', icon:9, rule:'同じ果物を合わせてスイカを作ろう'},
   slippery:  {name:'よく滑る',icon:8,rule:'つるつるの床で転がして合体'},
