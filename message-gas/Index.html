@@ -330,6 +330,27 @@ body,body.admin-mode{background:radial-gradient(ellipse at 9% 0,#e3edff,transpar
 #siteForm p{margin:12px 0;font-size:14px}
 #siteForm .actions{margin-bottom:0}
 #siteForm input,#siteForm select{font-size:16px}
+
+#siteCards{display:block;margin-top:18px}
+.site-folder{margin:0 0 13px;border-radius:21px;background:#ffffffac;border:1px solid #fff;overflow:hidden}
+.site-folder summary{list-style:none;display:flex;align-items:center;gap:12px;padding:15px 18px;font-size:17px;font-weight:720;cursor:pointer;min-height:64px}
+.site-folder summary::-webkit-details-marker{display:none}
+.site-folder summary:before{content:'';width:29px;height:21px;border-radius:5px;background:linear-gradient(#80c7ff,#3988e4);box-shadow:0 -5px 0 -1px #529be7;clip-path:polygon(0 -25%,42% -25%,56% 0,100% 0,100% 100%,0 100%)}
+.site-folder:first-child summary:before{background:linear-gradient(#b29af8,#7455d7);box-shadow:0 -5px 0 -1px #936be5}
+.site-folder summary:after{content:'›';font:24px system-ui;color:#6f7890;transition:transform .18s}
+.site-folder[open] summary:after{transform:rotate(90deg)}
+.site-folder summary small{margin-left:auto;font-weight:550}
+.folder-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:14px;padding:0 15px 16px}
+.folder-grid .site-card{display:flex;align-items:stretch;flex-direction:column;padding:0 0 10px;border:1px solid #e3e9f4;overflow:hidden;border-radius:18px;gap:9px}
+.folder-grid .site-card a{display:flex;flex-direction:column;align-items:stretch;gap:11px}
+.folder-grid .site-name{padding:0 12px;font-size:15px}
+.folder-grid .site-name small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:12px;color:#627289}
+.folder-grid .site-mark{width:100%;height:auto;aspect-ratio:1.95;position:relative;overflow:hidden;font-size:43px;border-radius:0;background:radial-gradient(ellipse at 12% 0,#ffffff60,transparent 57%),linear-gradient(135deg,var(--tile),#182747)}
+.site-mark img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.site-mark img.logo{object-fit:contain;background:linear-gradient(135deg,#f7faff,#e3ebfa);padding:22px}
+.site-mark img.logo.dark{background:#24314a}
+.folder-grid .site-card button{margin:0 10px;min-height:44px}
+@media(max-width:520px){.folder-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:0 8px 10px;gap:8px}.folder-grid .site-name{font-size:14px;padding:0 8px}.site-mark img.logo{padding:12px}.folder-grid .site-mark{font-size:30px}}
 </style></head><body><main>
 <div class="portal-tools"><small>LINK BASE / PRIVATE SUPPORT</small><a href="<?= serviceUrl ?>" target="_top" id="reloadSite">↻ サイトを再読み込み</a></div><h1 id="heading">管理者にメッセージ</h1><p class="muted" id="intro">ご意見・不具合報告などを管理者へ直接届けます。他の利用者には公開されません。</p>
 <div id="status" role="status" aria-live="polite"></div>
@@ -343,14 +364,14 @@ body,body.admin-mode{background:radial-gradient(ellipse at 9% 0,#e3edff,transpar
 <section id="menuHome">
 <div class="home-hero"><div><h2>未読メッセージ</h2><strong id="homeUnread" aria-live="polite">—</strong>件</div><div class="actions"><button id="goMail">受信箱を開く　›</button><button id="logout">ログアウト</button></div></div>
 <div class="site-head"><h2>マイサイト</h2><div class="site-tools"><button id="siteEdit" aria-pressed="false">編集</button><button class="primary" id="siteAdd">＋ サイトを追加</button></div><input type="search" id="siteSearch" aria-label="サイトを検索" placeholder="サイト名で検索"></div>
-<div class="site-tabs" id="siteTabs" aria-label="サイトの種類"></div>
+<div class="site-tabs" id="siteTabs" hidden aria-label="サイトの種類"></div>
 <div class="site-cards" id="siteCards"></div>
 </section>
 <dialog id="siteEditor" aria-labelledby="siteTitle"><form id="siteForm">
 <h2 id="siteTitle">サイトを追加</h2>
 <label for="newName">サイト名</label><input id="newName" required maxlength="50">
 <label for="newUrl">公開URL</label><input id="newUrl" inputmode="url" autocapitalize="none" spellcheck="false" required placeholder="https://example.com/">
-<label for="newGroup">分類</label><select id="newGroup"><option>メイン</option><option>ゲーム</option><option>学習・ツール</option></select>
+<label for="newGroup">分類</label><select id="newGroup"><option>メイン</option><option>ゲーム</option><option>学習・ツール</option><option>管理者</option></select><label for="newImage">サムネイル画像のURL（任意）</label><input id="newImage" type="url" placeholder="https://example.com/cover.jpg" maxlength="1024">
 <p class="muted">追加するとQRコードが表示されます。ログイン情報を含むURLは登録しないでください。</p>
 <p class="error" role="alert" id="siteError"></p>
 <div class="actions"><button id="siteCancel" type="button">キャンセル</button><button class="primary" id="siteSave">追加する</button></div>
@@ -1803,7 +1824,8 @@ function showMenu(home){
 }
 $('homeBack').onclick=()=>showMenu(true);
 $('goMail').onclick=()=>showMenu(false);
-let siteEditing=false,siteSaving=false;
+let siteEditing=false,siteSaving=false,editingUrl='';
+const expandedSites=new Set(['メイン','管理者']);
 function normalizeSite(value){
  let raw=value.trim();
  if(!raw)throw Error('URLを入力してください。');
@@ -1817,12 +1839,12 @@ function editSites(on){
 }
 function savingSite(on){
  siteSaving=on;
- for(const id of ['siteEdit','siteAdd','siteSave','siteCancel','newName','newUrl','newGroup','logout'])$(id).disabled=on;
- $('siteSave').textContent=on?'保存中…':'追加する';
+ for(const id of ['siteEdit','siteAdd','siteSave','siteCancel','newName','newUrl','newImage','newGroup','logout'])$(id).disabled=on;
+ $('siteSave').textContent=on?'保存中…':editingUrl?'保存する':'追加する';
 }
 $('siteEdit').onclick=()=>editSites(!siteEditing);
 $('siteAdd').onclick=()=>{
- $('siteForm').reset();$('siteError').textContent='';$('newGroup').value=siteGroup==='すべて'?'メイン':siteGroup;
+ editingUrl='';$('siteTitle').textContent='サイトを追加';$('siteSave').textContent='追加する';$('newUrl').readOnly=false;$('siteForm').reset();$('siteError').textContent='';$('newGroup').value=siteGroup==='すべて'?'メイン':siteGroup;
  $('siteEditor').showModal();
 };
 $('siteCancel').onclick=()=>$('siteEditor').close();
@@ -1832,11 +1854,12 @@ $('siteForm').onsubmit=async e=>{
  const epoch=adminEpoch,name=$('newName').value.trim(),group=$('newGroup').value;
  try{
   if(!name)throw Error('サイト名を入力してください。');
-  const url=normalizeSite($('newUrl').value),png=sitePng(url);
+  const url=editingUrl||normalizeSite($('newUrl').value),png=sitePng(url);
+  const image=$('newImage').value.trim();
   savingSite(true);directoryVersion++;$('siteError').textContent='';
-  const result=await rpc('adminChangeSite',adminToken,'add',url,name,group);
+  const result=await rpc('adminChangeSite',adminToken,editingUrl?'edit':'add',url,name,group,image);
   if(epoch!==adminEpoch)return;
-  directory=result;siteGroup=group;$('siteSearch').value='';editSites(false);$('siteEditor').close();showQR(name,url,png);
+  directory=result;siteGroup=group;expandedSites.add(group);$('siteSearch').value='';editSites(false);$('siteEditor').close();if(!editingUrl)showQR(name,url,png);
  }catch(err){if(epoch===adminEpoch){if(/管理者として再ログイン/.test(err.message))adminError(err);else $('siteError').textContent=err.message}}
  finally{if(epoch===adminEpoch)savingSite(false)}
 };
@@ -1862,26 +1885,39 @@ $('copySite').onclick=async()=>{
 };
 function drawDirectory(){
  const q=$('siteSearch').value.trim().toLowerCase();
- const groups=['メイン','ゲーム','学習・ツール','すべて'];
- $('siteTabs').replaceChildren(...groups.map(group=>{
-  const tab=btn(group,()=>{siteGroup=group;$('siteSearch').value='';drawDirectory()});
-  tab.setAttribute('aria-pressed',String(group===(q?'すべて':siteGroup)));return tab;
- }));
- const colors=['#3452ac','#8750c0','#b35a24','#247b83','#396bab','#a74467'];
- const cards=[];
- directory.forEach(([name,url,group,mark,png],i)=>{
-  if(q?!(name+' '+url).toLowerCase().includes(q):siteGroup!=='すべて'&&siteGroup!==group)return;
-  const card=el('article',undefined,'site-card'),a=el('a'),icon=el('span',mark,'site-mark'),label=el('span',name,'site-name');
-  icon.style.setProperty('--tile',colors[i%colors.length]);icon.setAttribute('aria-hidden','true');
-  a.href=url;a.target='_blank';a.rel='noopener noreferrer';label.append(el('small','開く ↗'));a.append(icon,label);
-  const qr=btn('QRコード',()=>showQR(name,url,png));qr.setAttribute('aria-label',name+'のQRコード');
-  if(siteEditing){
-   const remove=btn('削除',()=>removeSite(name,url,remove),'remove-site');
-   remove.setAttribute('aria-label',name+'を一覧から削除');card.append(a,remove);
-  }else card.append(a,qr);
-  cards.push(card);
- });
- $('siteCards').replaceChildren(...(cards.length?cards:[el('p','該当するサイトがありません。')]));
+ const folders=[];
+ for(const group of ['管理者','メイン','ゲーム','学習・ツール']){
+  const rows=directory.filter(([name,url,g])=>g===group&&(!q||(name+' '+url+' '+g).toLowerCase().includes(q)));
+  if(!rows.length)continue;
+  const folder=el('details',undefined,'site-folder'),head=el('summary',group),grid=el('div',undefined,'folder-grid');
+  head.append(el('small',String(rows.length)));folder.append(head,grid);
+  folder.open=Boolean(q)||expandedSites.has(group);
+  folder.ontoggle=()=>{if(q||!folder.isConnected)return;if(folder.open){expandedSites.add(group);siteGroup=group}else expandedSites.delete(group)};
+  rows.forEach(([name,url,g,mark,png,art],i)=>{
+   const card=el('article',undefined,'site-card'),a=el('a'),icon=el('span',mark,'site-mark'),label=el('span',name,'site-name');
+   const dest=new URL(url);
+   icon.style.setProperty('--tile',['#375bc1','#8355b8','#ae502d','#147773','#396bab','#a74467'][i%6]);icon.setAttribute('aria-hidden','true');
+   const img=el('img');img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+   const logo=!art||art.endsWith('.ico')||art.endsWith('.svg')||/apple-touch-icon|icon-192|apps_script_64dp/.test(art);
+   if(logo)img.className='logo'+(dest.hostname==='github.com'?' dark':'');
+   img.onerror=()=>img.remove();
+   if(art||dest.protocol==='https:'){img.src=art||dest.origin+'/favicon.ico';icon.append(img)}
+   a.href=url;a.target='_blank';a.rel='noopener noreferrer';label.append(el('small',dest.hostname));a.append(icon,label);card.append(a);
+   if(siteEditing){
+    const edit=btn('名前・分類・画像',()=>{
+     editingUrl=url;$('siteTitle').textContent='サイトを編集';$('siteSave').textContent='保存する';
+     $('newUrl').value=url;$('newUrl').readOnly=true;$('newName').value=name;$('newGroup').value=g;$('newImage').value=art||'';
+     $('siteError').textContent='';$('siteEditor').showModal();
+    });
+    const remove=btn('削除',()=>removeSite(name,url,remove),'remove-site');card.append(edit,remove);
+   }else{
+    const qr=btn('QRコード',()=>showQR(name,url,png));qr.setAttribute('aria-label',name+'のQRコード');card.append(qr);
+   }
+   grid.append(card);
+  });
+  folders.push(folder);
+ }
+ $('siteCards').replaceChildren(...(folders.length?folders:[el('p','該当するサイトがありません。')]));
 }
 $('siteSearch').oninput=()=>{if(directory.length)drawDirectory()};
 async function loadDirectory(){
@@ -1890,7 +1926,7 @@ async function loadDirectory(){
  try{const data=await rpc('adminSites',adminToken);if(version!==directoryVersion)return;directory=data;$('siteAdd').disabled=$('siteEdit').disabled=false;drawDirectory()}
  catch(e){if(version!==directoryVersion)return;$('siteCards').replaceChildren(btn('サイトを再取得',loadDirectory));adminError(e)}
 }
-function resetAdmin(){savingSite(false);$('siteEditor').close();$('siteForm').reset();siteEditing=false;$('siteEdit').textContent='編集';$('siteEdit').setAttribute('aria-pressed','false');directoryVersion++;directory=[];$('siteQR').close();$('qrImage').removeAttribute('src');$('qrUrl').removeAttribute('href');$('qrUrl').textContent='';$('qrName').textContent='';$('siteCards').replaceChildren();$('siteTabs').replaceChildren();$('siteSearch').value='';$('homeUnread').textContent='—';$('heading').textContent='管理者メニュー';resetSwipe();pendingHides.clear();hideRevision++;adminEpoch++;detailSeq++;adminToken='';adminItems=[];activeId='';replyDrafts.clear();adminListVersion='';adminMutation=false;detailLoading=false;loading=false;$('adminList').replaceChildren();$('detail').replaceChildren();$('inboxGrid').classList.remove('detail-open');$('dashboard').hidden=true;$('loginForm').hidden=false;$('loginButton').disabled=false;$('adminRefresh').disabled=false;$('unreadCount').textContent='—';}
+function resetAdmin(){editingUrl='';savingSite(false);$('siteEditor').close();$('siteForm').reset();siteEditing=false;$('siteEdit').textContent='編集';$('siteEdit').setAttribute('aria-pressed','false');directoryVersion++;directory=[];$('siteQR').close();$('qrImage').removeAttribute('src');$('qrUrl').removeAttribute('href');$('qrUrl').textContent='';$('qrName').textContent='';$('siteCards').replaceChildren();$('siteTabs').replaceChildren();$('siteSearch').value='';$('homeUnread').textContent='—';$('heading').textContent='管理者メニュー';resetSwipe();pendingHides.clear();hideRevision++;adminEpoch++;detailSeq++;adminToken='';adminItems=[];activeId='';replyDrafts.clear();adminListVersion='';adminMutation=false;detailLoading=false;loading=false;$('adminList').replaceChildren();$('detail').replaceChildren();$('inboxGrid').classList.remove('detail-open');$('dashboard').hidden=true;$('loginForm').hidden=false;$('loginButton').disabled=false;$('adminRefresh').disabled=false;$('unreadCount').textContent='—';}
 $('loginForm').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;$('loginButton').disabled=true;try{adminToken=await rpc('login',$('password').value);adminEpoch++;$('password').value='';$('loginForm').hidden=true;$('dashboard').hidden=false;siteGroup='メイン';showMenu(true);loadDirectory();adminListVersion='';$('editionFilter').value='all';clearDetail();status('');await refreshAdmin();}catch(e){adminError(e)}finally{busy=false;$('loginButton').disabled=false}};
 $('logout').onclick=async()=>{const t=adminToken;resetAdmin();status('ログアウトしました');try{await rpc('logout',t)}catch{}};
 $('adminRefresh').onclick=()=>refreshAdmin(true);
