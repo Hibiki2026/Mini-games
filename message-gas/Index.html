@@ -339,10 +339,8 @@ body,body.admin-mode{background:radial-gradient(ellipse at 9% 0,#e3edff,transpar
 .folder-grid .site-name small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:12px;color:#627289}
 .folder-grid .site-mark{width:100%;height:auto;aspect-ratio:1.95;position:relative;overflow:hidden;font-size:43px;border-radius:0;background:radial-gradient(ellipse at 12% 0,#ffffff60,transparent 57%),linear-gradient(135deg,var(--tile),#182747)}
 .site-mark img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.site-mark img.logo{object-fit:contain;background:linear-gradient(135deg,#f7faff,#e3ebfa);padding:22px}
-.site-mark img.logo.dark{background:#24314a}
 .folder-grid .site-card button{margin:0 10px;min-height:44px}
-@media(max-width:520px){.folder-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:0 8px 10px;gap:8px}.folder-grid .site-name{font-size:14px;padding:0 8px}.site-mark img.logo{padding:12px}.folder-grid .site-mark{font-size:30px}}
+@media(max-width:520px){.folder-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:0 8px 10px;gap:8px}.folder-grid .site-name{font-size:14px;padding:0 8px}.folder-grid .site-mark{font-size:30px}}
 
 /* Moonlit lake, shared by the two administrator views. */
 body.admin-mode{
@@ -419,14 +417,14 @@ body.admin-mode{
 #siteCards .site-card a{padding:0}
 .link-tools{display:flex;gap:6px;padding:0 8px;margin-top:auto}
 #siteCards .link-tools button{margin:0;flex:1;padding:6px 2px;min-width:0}
-.site-mark .artwork{display:block;position:absolute;inset:0;background:repeating-radial-gradient(ellipse at 95% 110%,transparent 0 13px,#fff2 14px 15px,transparent 16px 23px),linear-gradient(130deg,var(--tile),#07152f);color:white}
-.artwork b{position:absolute;top:14%;left:8%;font:800 clamp(10px,1vw,13px) system-ui;letter-spacing:.13em}
-.artwork strong{position:absolute;left:8%;bottom:10%;font:800 clamp(24px,3vw,42px) system-ui;letter-spacing:-.04em;text-shadow:0 3px 12px #0013}
-#siteCards .site-mark img.logo{inset:22% 7% auto auto;height:56%;width:auto;aspect-ratio:1;padding:5%;border-radius:25%;box-shadow:0 6px 16px #0014}
+#siteCards .site-mark{aspect-ratio:2;isolation:isolate}
+.site-mark .artwork{position:absolute;inset:-1.4%;overflow:hidden}
+.site-mark .artwork img{height:400%;max-width:none;max-height:none;object-fit:fill;right:auto;bottom:auto}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .site-mark{transition:filter .22s}
+ .site-card a:hover .site-mark{filter:brightness(1.09)}
+}
 @media(max-width:540px){#siteTabs:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#siteTabs button{font-size:14px;padding:12px 2px}.folder-symbol{zoom:.8}}
-#siteCards .artwork .line-icon{inset:29% 4% auto auto;width:39%;height:63%;object-fit:contain;filter:drop-shadow(0 3px 6px #0015)}
-.artwork:has(.line-icon) strong{font-size:clamp(16px,2vw,28px)}
-@media(max-width:520px){.artwork b{font-size:8px}.artwork:has(.line-icon) strong{font-size:14px}}
 </style></head><body><main>
 <div class="portal-tools"><small>LINK BASE</small><a href="<?= serviceUrl ?>" target="_top" id="reloadSite">↻ サイトを再読み込み</a></div><h1 id="heading">管理者にメッセージ</h1><p class="muted" id="intro">ご意見・不具合報告などを管理者へ直接届けます。他の利用者には公開されません。</p>
 <div id="status" role="status" aria-live="polite"></div>
@@ -447,7 +445,7 @@ body.admin-mode{
 <h2 id="siteTitle">サイトを追加</h2>
 <label for="newName">サイト名</label><input id="newName" required maxlength="50">
 <label for="newUrl">公開URL</label><input id="newUrl" inputmode="url" autocapitalize="none" spellcheck="false" required placeholder="https://example.com/">
-<label for="newGroup">保存先フォルダ</label><select id="newGroup"><option>メイン</option><option>ゲーム</option><option>学習・ツール</option><option>管理者</option></select><label for="newImage">サムネイル画像のURL（任意）</label><input id="newImage" type="url" placeholder="https://example.com/cover.jpg" maxlength="1024">
+<label for="newGroup">保存先フォルダ</label><select id="newGroup"><option>メイン</option><option>ゲーム</option><option>学習・ツール</option><option>管理者</option></select><label for="newImage">サムネイル画像のURL（任意）</label><input id="newImage" type="url" placeholder="空欄で標準のサムネに戻す" maxlength="1024">
 <p class="muted">追加するとQRコードが表示されます。ログイン情報を含むURLは登録しないでください。</p>
 <p class="error" role="alert" id="siteError"></p>
 <div class="actions"><button id="siteCancel" type="button">キャンセル</button><button class="primary" id="siteSave">追加する</button></div>
@@ -1972,27 +1970,38 @@ function menuSites(data){
   return r;
  });
 }
-const covers=new Map([
- ['my-links-phdf','LINK BASE','∞','#0872c3'],['mini-games-jhpr','MINI GAMES','✦','#8955d4'],
- ['workshop-03-ikuh','WORKSHOP','03','#ec7633'],['unitywebglplayer','GAME HUB','◈','#663feb'],
- ['ai-daily-blog','DAILY JOURNAL','日々','#e9864e'],['linkbase-admin-message','INBOX','✉','#217fb4'],
- ['link-library-xkwa','PRIVATE','18+','#c63674'],['kanji-kakijun','筆順','永','#bc4537'],
- ['morse-academy-jp','MORSE','SOS','#137967'],['morse-academy-independent','MORSE SOLO','CW','#254fcb'],
- ['random-problem-mechanism','QUIZ','x² + y²','#8657cd'],['tap-stopwatch','STOPWATCH','00:01','#d27619'],
- ['chatgpt','CHATGPT','AI','#108974'],['script','APPS SCRIPT','{ }','#2f74d8'],
- ['manus','MANUS','M','#535c76'],['claude','CLAUDE','✳','#d67349'],['github','GITHUB','</>','#65569f'],
- ['dashboard','RENDER','R','#138675'],['mail','GMAIL','M','#bd4540']
-].map(([key,...v])=>[key,v]));
-const illustrations={
- unitywebglplayer:'M14 42Q8 63 23 56L33 45H51L61 56Q76 63 70 42L65 23Q62 14 52 18H32Q22 14 19 23Z M24 32H36M30 26V38M53 35h1M59 28h1',
- 'ai-daily-blog':'M42 23Q28 12 11 18V55Q28 49 42 60Q56 49 73 55V18Q56 12 42 23V60 M19 27L33 30M19 36L33 39M51 30L65 27M51 39L65 36',
- 'link-library-xkwa':'M18 29H66V62H18Z M28 29V20A14 14 0 0 1 56 20V29M42 43V49',
- 'kanji-kakijun':'M31 39L62 8Q73 3 72 16L41 48Z M31 39Q21 36 19 50Q18 57 9 60Q36 65 41 48M48 59H73',
- 'morse-academy-jp':'M42 32V60M31 61H53M41 30h2M31 20Q21 30 31 40M53 20Q63 30 53 40M21 11Q2 30 21 49M63 11Q82 30 63 49',
- 'morse-academy-independent':'M13 47V35A29 29 0 0 1 71 35V47M13 37H25V58H13ZM71 37H59V58H71ZM35 40V49M42 35V54M49 40V49',
- 'random-problem-mechanism':'M19 10H65V61H19ZM19 25H65M29 35H37M33 31V39M48 35H56M29 47L37 55M37 47L29 55M48 49H56M48 54H56',
- 'tap-stopwatch':'M42 16A24 24 0 1 0 42.01 16M42 16V7M35 7H49M60 22L66 16M42 26V40L53 46'
-};
+// In reading order, 3 × 4 sites and 2 × 4 tools (last tile is the generic cover).
+const coverDefaults=[
+ ["https://my-links-phdf.onrender.com/","https://my-links-phdf.onrender.com/apple-touch-icon.png?v=3"],
+ ["https://mini-games-jhpr.onrender.com/","https://workshop-03-ikuh.onrender.com/mini-promo-art.webp"],
+ ["https://workshop-03-ikuh.onrender.com/","https://mini-games-jhpr.onrender.com/workshop-promo-art.webp"],
+ ["https://unitywebglplayer.onrender.com/",""],
+ ["https://ai-daily-blog.onrender.com/",""],
+ ["https://linkbase-admin-message.onrender.com/","https://linkbase-admin-message.onrender.com/icon-192.png"],
+ ["https://kanji-kakijun.onrender.com/",""],
+ ["https://link-library-xkwa.onrender.com/",""],
+ ["https://morse-academy-jp.onrender.com/",""],
+ ["https://morse-academy-independent.onrender.com/",""],
+ ["https://random-problem-mechanism.onrender.com/",""],
+ ["https://tap-stopwatch.onrender.com/",""],
+ ["https://chatgpt.com/","https://chatgpt.com/favicon.ico"],
+ ["https://script.google.com/home","https://www.gstatic.com/images/branding/product/2x/apps_script_64dp.png"],
+ ["https://manus.im/","https://manus.im/favicon.ico"],
+ ["https://claude.ai/","https://claude.ai/favicon.ico"],
+ ["https://github.com/","https://github.githubassets.com/favicons/favicon.svg"],
+ ["https://dashboard.render.com/","https://render.com/favicon.ico"],
+ ["https://mail.google.com/","https://ssl.gstatic.com/ui/v1/icons/mail/rfr/gmail.ico"]
+];
+function siteCover(url,art){
+ const index=coverDefaults.findIndex(row=>row[0]===url);
+ const tool=index<0||index>=12,columns=tool?2:3;
+ const slot=index<0?7:tool?index-12:index;
+ return {
+  src:'https://linkbase-admin-message.onrender.com/'+(tool?'tools':'sites')+'-v2.webp',
+  columns,x:slot%columns,y:Math.floor(slot/columns),
+  custom:art&&art!==coverDefaults[index]?.[1]?art:''
+ };
+}
 function drawDirectory(){
  const q=$('siteSearch').value.trim().toLowerCase(),sites=menuSites(directory);
  const tabs=$('siteTabs'),folders=[];
@@ -2014,27 +2023,22 @@ function drawDirectory(){
   rows.forEach(([name,url,g,mark,png,art])=>{
    const card=el('article',undefined,'site-card'),a=el('a'),icon=el('span',mark,'site-mark'),label=el('span',name,'site-name');
    const dest=new URL(url);
-   const [title,symbol,color]=covers.get(dest.hostname.split('.')[0])||['WEB',Array.from(name).slice(0,2).join(''),'#336db4'];
-   icon.textContent='';icon.style.setProperty('--tile',color);icon.setAttribute('aria-hidden','true');
+   const {src,columns,x,y,custom}=siteCover(url,art);
+   icon.style.setProperty('--tile','#155388');icon.setAttribute('aria-hidden','true');
    const cover=el('span',undefined,'artwork');
-   cover.append(el('b',title),el('strong',symbol));icon.append(cover);
-   const path=illustrations[dest.hostname.split('.')[0]];
-   if(path){
-    const line=el('img');line.alt='';
-    line.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 84 72"><path stroke="white" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="none" d="'+path+'"/></svg>');
-    line.className='line-icon';cover.append(line);
+   const sheet=el('img');sheet.alt='';sheet.decoding='async';sheet.referrerPolicy='no-referrer';
+   sheet.style.width=columns*100+'%';sheet.style.left=-100*x+'%';sheet.style.top=-100*y+'%';
+   sheet.onerror=()=>cover.remove();sheet.src=src;cover.append(sheet);icon.append(cover);
+   if(custom){
+    const img=el('img');img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+    img.onerror=()=>img.remove();img.src=custom;icon.append(img);
    }
-   const img=el('img');img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
-   const logo=!art||art.endsWith('.ico')||art.endsWith('.svg')||/apple-touch-icon|icon-192|apps_script_64dp/.test(art);
-   if(logo)img.className='logo'+(dest.hostname==='github.com'?' dark':'');
-   img.onerror=()=>img.remove();
-   if(art||(!covers.has(dest.hostname.split('.')[0])&&dest.protocol==='https:')){img.src=art||dest.origin+'/favicon.ico';icon.append(img)}
    a.href=url;a.target='_blank';a.rel='noopener noreferrer';label.append(el('small',dest.hostname));a.append(icon,label);card.append(a);
    const actions=el('div',undefined,'link-tools');
    const edit=btn('編集',()=>{
      if(siteSaving)return;
      editingUrl=url;$('siteTitle').textContent='サイトを編集';$('siteSave').textContent='保存する';
-     $('newUrl').value=url;$('newUrl').readOnly=true;$('newName').value=name;$('newGroup').value=g;$('newImage').value=art||'';
+     $('newUrl').value=url;$('newUrl').readOnly=true;$('newName').value=name;$('newGroup').value=g;$('newImage').value=custom;
      $('siteError').textContent='';$('siteEditor').showModal();
     });
    edit.setAttribute('aria-label',name+'を編集');

@@ -77,3 +77,13 @@ assert(cards().every(card=>card.children[1].children[0].text==='編集'));
 dom.siteSearch.value='エロハブ';ctx.drawDirectory();
 assert(dom.siteTabs.hidden);assert.equal(cards().length,1);
 assert.equal(cards()[0].children[0].children[0].children[0].cls,'artwork');
+const positions=new Set();
+for(const [,url,,,qr,art] of [...data.slice(0,12),...data.slice(24)]){
+ const c=ctx.siteCover(url,art);
+ assert.equal(c.custom,'');
+ assert(fs.existsSync(__dirname+'/../../message-site/'+new URL(c.src).pathname.slice(1)));
+ positions.add([c.src,c.x,c.y].join());
+ assert.equal(ctx.siteCover(url,'https://example.com/custom.png').custom,'https://example.com/custom.png');
+}
+assert.equal(positions.size,19);
+assert.equal(ctx.siteCover('https://example.com/','').y,3);
