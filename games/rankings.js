@@ -24,7 +24,7 @@
       ["collapse-tower:"+id+":floor",label+"・最高階数"],
       ["collapse-tower:"+id+":score",label+"・最高スコア"]
     ]),
-    "table-tennis": [["table-tennis:smash","最速スマッシュ"]]
+    "table-tennis": [["table-tennis:smash","スマッシュ速度"],["table-tennis:drive","ドライブ速度"],["table-tennis:spin","最大回転数"]]
   };
   const boards = boardsByGame[game];
   if (!boards) return;
@@ -35,13 +35,16 @@
   const supportsBot = ["2048","block-blast","suika","garden-gnome","pacman","floppy2048"].includes(game);
   const SCORE_KEY = "mini-games.manual-ranking.v1.";
   const fmt = new Intl.NumberFormat("ja-JP");
-  const metric = game === "board-games" ? "倒したCPUのレベル" : game === "garden-gnome" ? "飛距離" : game === "table-tennis" ? "成功したスマッシュの初速（km/h）" : "スコア";
+  const metric = game === "board-games" ? "倒したCPUのレベル" : game === "garden-gnome" ? "飛距離" : game === "table-tennis" ? "成功した打球の速度・回転数" : "スコア";
   const formatScore = (score, board) => game === "board-games" ? "Lv. " + fmt.format(score) :
-    fmt.format(score) + (game === "garden-gnome" ? " m" : game === "table-tennis" ? " km/h" : board?.endsWith(":floor") ? " 階" : "");
+    fmt.format(score) + (game === "garden-gnome" ? " m" : game === "table-tennis" ? (board==="table-tennis:spin"?" rpm":" km/h") : board?.endsWith(":floor") ? " 階" : "");
   let endpoint;
   const configured = globalThis.MINI_GAMES_RANKING_ENDPOINT;
   if (typeof configured === "string" && /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(configured.trim())) endpoint = configured.trim();
 
+  const extraEndpoint = globalThis.MINI_GAMES_TABLE_TENNIS_EXTRA_ENDPOINT;
+  const sharedTT = typeof extraEndpoint==="string" && /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(extraEndpoint.trim()) ? extraEndpoint.trim() : undefined;
+  const endpointFor = board => game==="table-tennis" && (board==="table-tennis:drive"||board==="table-tennis:spin") ? sharedTT : endpoint;
   const memory = new Map();
   function read(key) {
     try {
@@ -140,7 +143,7 @@
       frame.hidden = true;
       frame.tabIndex = -1;
       frame.setAttribute("aria-hidden","true");
-      const url = new URL(endpoint);
+      const url = new URL(endpointFor(params.board));
       url.search = new URLSearchParams({...params,callback:cb,_:token});
       let done = false;
       const timer = setTimeout(() => finish(false),timeoutMs);
@@ -179,7 +182,7 @@
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(),7500);
     try {
-      await fetch(endpoint,{method:"POST",mode:"no-cors",credentials:"omit",referrerPolicy:"no-referrer",
+      await fetch(endpointFor(payload.board),{method:"POST",mode:"no-cors",credentials:"omit",referrerPolicy:"no-referrer",
         signal:controller.signal,keepalive:!!suika||autoGame,headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify(payload)});
     } catch {} finally { clearTimeout(timer); }
   }
@@ -231,7 +234,7 @@
     } catch {}
   }
   async function flushQueue() {
-    if (!endpoint || sending || !queue.size || navigator.onLine===false) {
+    if (sending || !queue.size || navigator.onLine===false) {
       refreshQueued();
       return;
     }
@@ -240,7 +243,7 @@
     refreshQueued();
     try {
       for (const [key,payload] of [...queue]) {
-        if (queue.get(key)?.id!==payload.id) continue;
+        if (queue.get(key)?.id!==payload.id || !endpointFor(payload.board)) continue;
         await fireSubmission(payload);
         if (!await verifyReceipt(payload)) continue;
         write(sentKey+key,Math.max(read(sentKey+key)||0,payload.score));
@@ -396,7 +399,7 @@
         autoName.hidden=!automatic;
         autoName.textContent=player ? "ニックネームを変更（"+player+"）" : "ニックネームを設定";
         guide.textContent=automatic ? (game==="table-tennis"
-          ? "球出し練習の「毎球（スマッシュ練習）」で決まったスマッシュの初速を自動登録します。"
+          ? "記録チャレンジで相手コートに入った打球の記録を自動登録します。"
           : "新しい手動プレイの終了時に自己ベストを自動登録します。引き継ぎは対象外です。")
           : "旧ルールの共有ランキングです。";
       }
@@ -410,7 +413,7 @@
       botRecord.textContent=validScore(botScore)?"AIの自己ベスト："+formatScore(botScore):
         (game==="2048"?"新しいゲームでAIを使い、ストップすると記録が出るよ。":"新しいゲームでAIを使って遊び終えると記録が出るよ。");
       botSubmit.disabled=busy||!endpoint||localOnly(mode.value)||!validScore(botScore);
-      refresh.disabled=!endpoint||localOnly(mode.value);
+      refresh.disabled=!endpointFor(board)||localOnly(mode.value);
       mode.disabled=busy;
     }
     const rankingVisible=()=>side?!d.hidden:d.open;
@@ -428,8 +431,8 @@
         mainStatus.textContent="この種目は端末内の別記録です。既存種目の共有ランキングは種目から見られます。";
         return;
       }
-      mainStatus.textContent=endpoint?"ランキングを読み込み中…":"共有ランキングはまだ接続されていません。";
-      if(!endpoint)return;
+      mainStatus.textContent=endpointFor(board)?"ランキングを読み込み中…":"共有ランキングはまだ接続されていません。";
+      if(!endpointFor(board))return;
       try{
         const reply=await jsonp({action:"list",board});
         if(turn!==reading)return;
@@ -538,7 +541,7 @@
     const slots=document.querySelectorAll("[data-mini-rank-slot]");
     for(const slot of slots){
       if(side&&!slot.dataset.miniRankSlot){slot.hidden=true;continue;}
-      const button=element("button",game==="table-tennis"?"🏆 スマッシュ速度ランキング":"🏆 ランキング");button.className="mini-rank-btn";button.type="button";
+      const button=element("button",game==="table-tennis"?"記録ランキング":"🏆 ランキング");button.className="mini-rank-btn";button.type="button";
       if(!side)button.setAttribute("aria-haspopup","dialog");else button.setAttribute("aria-controls","miniGameSidebar");
       button.addEventListener("click",e=>{
         e.stopPropagation();
