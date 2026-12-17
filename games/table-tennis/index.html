@@ -5,7 +5,7 @@ import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.modul
 import * as P from './physics.mjs?v=7';
 const $=id=>document.getElementById(id), court=$('court'), scene=new T.Scene();scene.background=new T.Color(0xc8d1da);scene.fog=new T.Fog(0xc8d1da,19,42);
 const camera=new T.PerspectiveCamera(43,1,.05,50);camera.position.set(0,1.95,4.55);camera.lookAt(0,.28,.15);
-const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance',alpha:false});const maxRenderRatio=Math.min(devicePixelRatio||1,1.25);let renderRatio=maxRenderRatio,renderAverage=16.7,renderSamples=0,renderAdaptAt=0,lastPaint=0;renderer.setPixelRatio(renderRatio);court.append(renderer.domElement);renderer.outputColorSpace=T.SRGBColorSpace;
+const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance',alpha:false});const maxRenderRatio=Math.min(devicePixelRatio||1,1.25);let renderRatio=maxRenderRatio,renderAverage=16.7,renderSamples=0,renderAdaptAt=0,lastPaint=0,onlineRenderMode=false,onlineRenderCeiling=1;renderer.setPixelRatio(renderRatio);court.append(renderer.domElement);renderer.outputColorSpace=T.SRGBColorSpace;
 scene.add(new T.HemisphereLight(0xffffff,0x52677c,2));const sun=new T.DirectionalLight(0xffffff,2);sun.position.set(-3,7,4);scene.add(sun);
 const mat=(c)=>new T.MeshStandardMaterial({color:c,roughness:.65});function box(w,h,d,x,y,z,c){const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);scene.add(m);return m}
 // Static indoor arena: shared geometries/materials and instanced details.
@@ -155,6 +155,8 @@ const clamp=T.MathUtils.clamp;
 const {TABLE_RESTITUTION,PLAYER_NEAR_NET,frontStance,bladeHeight,solveServe,solveReturn,wideBrush,playerShotDirection}=P;
 function resize(){
   const w=Math.max(1,court.clientWidth),h=Math.max(1,court.clientHeight),a=w/h;
+  onlineRenderCeiling=Math.min(1,maxRenderRatio,Math.max(.55,Math.sqrt(1050000/(w*h))));
+  if(onlineRenderMode&&renderRatio>onlineRenderCeiling){renderRatio=onlineRenderCeiling;renderer.setPixelRatio(renderRatio);}
   renderer.setSize(w,h,false);camera.aspect=a;
   // Portrait uses more depth on screen. Landscape uses a low, tighter view.
   // Keep the camera fixed for the entire rally; recompute only on resize.
@@ -240,7 +242,15 @@ if(side===0&&!serve&&!smash&&escape<.25&&forward>2.5){spin.x=dir*Math.max(Math.a
  if(!result){for(const scale of [.7,.4,0]){result=solveReturn(p.x,p.y,p.z,spin.x*scale,spin.y*scale,dir,destination,Math.min(depth,.85),speed);if(result){spin.multiplyScalar(scale);break}}}
  if(result)v.set(...result.u);else{const t=Math.max(.45,(Math.abs(p.z)+depth)/3);v.set((destination-p.x)/t,(.035-p.y+4.9*t*t)/t,dir*(Math.abs(p.z)+depth)/t)}
 }if(side===1){captureIncoming(null,serve);}else {chanceBall=false;recordPlayerShot(serve,escape);if(tutorial){const x=-spin.x,y=spin.y;tutorialPassed=tutorialSteps[tutorialStage].test(x,y,escape,dx);const label=escape>.45?(dx>0?'右横回転（外に逃げる球）':'左横回転（外に逃げる球）'):Math.abs(y)>Math.max(4,Math.abs(x))?(y>0?'右横回転':'左横回転'):x>4?'上回転':x< -4?'下回転':'ほぼ無回転';const horizontal=escape>.45?Math.sign(dx):Math.abs(y)>5?Math.sign(y):0;const opposite=(tutorialStage===3&&horizontal===-1)||(tutorialStage===4&&horizontal===1);tutorialFeedback=opposite?'右左わかるかいw':label+'・'+rotationRPM()+' rpm';$('tutorialText').textContent=tutorialFeedback;}}if(side===0)resetCpuObservation();if(side===0&&!tutorial)say(!serve&&(smash||Math.abs(v.z)>8)?(smash?'スマッシュ！ ':'高速ドライブ！ ')+Math.round(Math.abs(v.z)*3.6)+' km/h':escape>.45?'外に逃げる横回転！':rising?'ライジング！':dominantSide?(dx>0?'右横回転':'左横回転'):dy>.12?'上回転':dy<-.12?'下回転':'フラット',.5);if(serve){target.y=.32;serveInputAnchor=null}inputSamples=[];hud()}
-let serveSwing=false,serveInputAnchor=null;let gestureStart=null,tossLock=0,tossReleased=false, swipe=new T.Vector3(), lastInputTime=0, lastInput=null;const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),-.22),mouse=new T.Vector2();let pointerActive=false;let inputSamples=[],inputKind='mouse';const projected=new T.Vector3();const paddleNormal=new T.Vector3(), invRotation=new T.Quaternion();function swingNow(){if(inputKind==='touch'&&!held)return new T.Vector3();const now=performance.now();const recent=inputSamples.filter(a=>now-a.t<105);if(recent.length<2||now-recent[recent.length-1].t>65)return new T.Vector3();const a=recent[0],b=recent[recent.length-1],dt=Math.max(.001,(b.t-a.t)/1000);const dx=(b.x-a.x)/dt,dz=(b.z-a.z)/dt,dy=(b.y-a.y)/dt;return new T.Vector3(dx,clamp(phase==='toss'?dy:-dz*.85,-4,4),dz)}
+let serveSwing=false,serveInputAnchor=null;let gestureStart=null,tossLock=0,tossReleased=false, swipe=new T.Vector3(), lastInputTime=0, lastInput=null;const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),-.22),mouse=new T.Vector2();let pointerActive=false;let inputSamples=[],inputKind='mouse';const projected=new T.Vector3();const paddleNormal=new T.Vector3(), invRotation=new T.Quaternion();const swingScratch=new T.Vector3();
+function swingNow(){
+ const now=performance.now(),n=inputSamples.length;
+ if((inputKind==='touch'&&!held)||n<2||now-inputSamples[n-1].t>65)return swingScratch.set(0,0,0);
+ let i=0;while(i<n-1&&now-inputSamples[i].t>=105)i++;
+ if(i===n-1)return swingScratch.set(0,0,0);
+ const a=inputSamples[i],b=inputSamples[n-1],dt=Math.max(.001,(b.t-a.t)/1000),dx=(b.x-a.x)/dt,dz=(b.z-a.z)/dt,dy=(b.y-a.y)/dt;
+ return swingScratch.set(dx,clamp(phase==='toss'?dy:-dz*.85,-4,4),dz);
+}
 function move(e,reset=false){inputKind=e.pointerType;const r=court.getBoundingClientRect();const offset=e.pointerType==='touch'?Math.min(24,r.height*.035):0;mouse.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top-offset)/r.height)*2+1);const service=phase==='ready'||phase==='toss';ray.setFromCamera(mouse,camera);const q=new T.Vector3();if(service){const sp=new T.Plane(new T.Vector3(0,0,1),-1.24);if(!ray.ray.intersectPlane(sp,q))return;if(!serveInputAnchor||reset){serveInputAnchor={x:q.x,y:q.y,base:target.clone()};}const dx=q.x-serveInputAnchor.x,dy=q.y-serveInputAnchor.y;target.set(clamp(serveInputAnchor.base.x+dx*1.45,-2.45,2.45),clamp(serveInputAnchor.base.y+dy*.22,.34,.68),clamp(serveInputAnchor.base.z-dy*1.45,1.275,2.10))}else{const near=projected.set(0,bladeHeight(2.45),2.45).project(camera).y;const far=projected.set(0,bladeHeight(PLAYER_NEAR_NET),PLAYER_NEAR_NET).project(camera).y;// Make the rear limit reachable before the finger reaches the screen edge.
   const rearZone=clamp((far-mouse.y)/Math.max(.001,far-near),0,1);mouse.y=far+(near-far)*Math.min(1,rearZone*1.18);let lo=PLAYER_NEAR_NET,hi=2.45;for(let i=0;i<16;i++){const z=(lo+hi)/2;const sy=projected.set(0,bladeHeight(z),z).project(camera).y;if(sy>mouse.y)lo=z;else hi=z}const depth=(lo+hi)/2;plane.constant=-bladeHeight(depth);ray.setFromCamera(mouse,camera);if(!ray.ray.intersectPlane(plane,q))return;
   // Inverse projection preserves the pointer/face alignment. Only constrain
@@ -274,7 +284,8 @@ function contact(a,b,old,now,rotation,side=0,serve=false,previousRotation=rotati
 const paddleBounds=new T.Box3();function keepPaddleAboveTable(g){P.keepPaddleAboveTable(g,paddleBounds)}
 const CPU_Z_LIMIT=3.15,CPU_MOVE=[4.5,6.6,9.0],CPU_DEPTH=[6.2,8.6,12.0];function cpuMoveSpeed(){return CPU_MOVE[difficulty]*(tourProfile()?.move||1)}function cpuDepthSpeed(){return CPU_DEPTH[difficulty]*(tourProfile()?.move||1)}let cpuPlan=null,cpuObservation=null,cpuSamples=[],cpuSampleAt=-1,cpuReaction=.16,cpuPlanAt=-Infinity;function resetCpuObservation(){cpuPlanAt=-Infinity;cpuPlan=null;cpuObservation=null;cpuSamples=[];cpuSampleAt=-1;cpuWait=0;cpuReaction=[.125,.085,.055][difficulty]*(tourProfile()?.react||1)*(.9+Math.random()*.2)}function observeCpuBall(){if(clock-cpuSampleAt<1/90)return;cpuSampleAt=clock;cpuSamples.push({t:clock,p:p.clone(),n:bounces});if(cpuSamples.length>24)cpuSamples.shift();const lag=[.045,.03,.02][difficulty],samples=cpuSamples.filter(s=>s.t<=clock-lag);if(samples.length<2)return;const b=samples[samples.length-1],a=samples[samples.length-2],dt=b.t-a.t;if(a.n!==b.n)return;const u=b.p.clone().sub(a.p).multiplyScalar(1/dt);let curve=new T.Vector3();if(samples.length>=3){const z=samples[samples.length-3];if(z.n===a.n){const prior=a.p.clone().sub(z.p).multiplyScalar(1/(a.t-z.t));curve.copy(u).sub(prior).multiplyScalar(2/(b.t-z.t));curve.y+=9.8;curve.clampLength(0,32);}}const previous=cpuObservation?.curve||new T.Vector3();curve.lerp(previous,.45);cpuObservation={p:b.p.clone(),u,curve,n:b.n,t:b.t};}function cpuPressure(){const o=cpuObservation;if(!o)return .65;return clamp((o.u.length()-3)/10+o.curve.length()/35,0,1)}function predictCpuContact(){if(!cpuObservation)return null;const o=cpuObservation,q=o.p.clone(),u=o.u.clone(),curve=o.curve.clone();let n=o.n;const required=serving?2:1;const dt=1/120;for(let i=0;i<220;i++){const oldY=q.y;u.addScaledVector(curve,dt);u.y-=9.8*dt;q.addScaledVector(u,dt);if(oldY>=.035&&q.y<.035){if(Math.abs(q.x)>.782||Math.abs(q.z)>1.39||n>=required)return null;const expected=serving&&n===0?1:-1;if(Math.sign(q.z)!==expected)return null;n++;q.y=.035;u.y=-u.y*TABLE_RESTITUTION;}if(n>=required&&(u.y<=0||(Math.abs(o.u.z)>5.5&&u.y<[1.6,2.2,3.2][difficulty]))&&q.z<-.13&&q.z> -CPU_Z_LIMIT&&q.y>.045&&q.y<.65){const t=(i+1)*dt;const aimZ=clamp(q.z-.035,-CPU_Z_LIMIT,-.13),aimY=clamp(q.y,q.z< -1.43?.07:.16,.72);const reachTime=Math.hypot((q.x-cpu.position.x)/cpuMoveSpeed(),(aimY-cpu.position.y)/cpuMoveSpeed(),(aimZ-cpu.position.z)/cpuDepthSpeed());if(t>clock-o.t+.008&&reachTime<=Math.max(0,t-(clock-o.t)-.008)+.065)return {x:clamp(q.x,-2.35,2.35),y:aimY,z:aimZ}}if(q.y<-.25||q.z< -CPU_Z_LIMIT-.3)return null}return null}
 function cpuStroke(){const pressure=cpuPressure(),attack=clamp((tourProfile()?.attack??[.30,.55,.8][difficulty])*(1-pressure*.85),0,1);if(Math.random()<attack){const sign=Math.random()<.5?-1:1;return new T.Vector3(sign*([.65,1.45,2.5][difficulty])*(1-pressure*.6),.25+difficulty*.3,0)}return new T.Vector3((Math.random()-.5)*pressure,.12-pressure*.45,0)}
-function step(dt){clock+=dt;if(onlineActive&&(phase==='flight'||phase==='netfall'))onlineElapsed+=dt;if(mode==='machine')updateLoose(dt);if(phase==='netfall'){const state={netRecovery,netRoll};const done=P.netFall(p,v,dt,state);netRecovery=state.netRecovery;netRoll=state.netRoll;if(done)fault('ネット');return;}prevPlayer.copy(player.position);prevCpu.copy(cpu.position);previousPlayerRotation.copy(player.quaternion);previousCpuRotation.copy(cpu.quaternion);if(phase==='flight'||phase==='toss')swipe.copy(swingNow());P.humanPaddleStep(T,player,target,p,v,phase,last===1,bounces,serving,swipe,performance.now()-lastInputTime<150,dt,paddleBounds,spin);pv.copy(player.position).sub(prevPlayer).divideScalar(dt);if(phase==='pause'){if(onlineActive)return;if(mode==='machine'&&feedPaused)return;delay-=dt;if(delay<=0)next();return}if(phase==='done'||phase==='idle'||phase==='ready')return;tossLock=Math.max(0,tossLock-dt);let old=p.clone();if(!onlineActive){if(mode!=='machine'&&phase==='flight'&&last===0&&v.z<0){cpuWait+=dt;observeCpuBall();if(cpuWait>=cpuReaction&&cpuObservation){if(clock-cpuPlanAt>=1/45){cpuPlanAt=clock;cpuPlan=predictCpuContact();}if(cpuPlan&&worldTourActive&&!cpuPlan.careerAdjusted){cpuPlan.careerAdjusted=true;cpuPlan.x=clamp(cpuPlan.x+careerBrain.aimBias(),-2.35,2.35);}const o=cpuObservation,aim=cpuPlan?new T.Vector3(cpuPlan.x,cpuPlan.y,cpuPlan.z):new T.Vector3(clamp(o.p.x+o.u.x*(clock-o.t+.12),-2.35,2.35),clamp(o.p.y+o.u.y*(clock-o.t+.08)-4.9*(clock-o.t+.08)**2,.12,.65),clamp(o.p.z+Math.min(0,o.u.z)*(clock-o.t+.16)-.08,-CPU_Z_LIMIT,-.25));const delta=aim.sub(cpu.position);const travel=Math.hypot(delta.x/cpuMoveSpeed(),delta.y/cpuMoveSpeed(),delta.z/cpuDepthSpeed());if(travel>0)cpu.position.addScaledVector(delta,Math.min(1,dt/travel))}}else{cpuWait=0;cpuPlan=null;const delta=new T.Vector3(0,.32,-1.52).sub(cpu.position);if(delta.length()>0)cpu.position.addScaledVector(delta,Math.min(1,2*dt/delta.length()))}cpu.rotation.z+=(1.56*Math.max(frontStance(Math.abs(cpu.position.z)),clamp((.32-cpu.position.y)/.13,0,1))-cpu.rotation.z)*Math.min(1,dt*85);keepPaddleAboveTable(cpu);}
+const oldFlightPosition=new T.Vector3();
+function step(dt){clock+=dt;if(onlineActive&&(phase==='flight'||phase==='netfall'))onlineElapsed+=dt;if(mode==='machine')updateLoose(dt);if(phase==='netfall'){const state={netRecovery,netRoll};const done=P.netFall(p,v,dt,state);netRecovery=state.netRecovery;netRoll=state.netRoll;if(done)fault('ネット');return;}prevPlayer.copy(player.position);prevCpu.copy(cpu.position);previousPlayerRotation.copy(player.quaternion);previousCpuRotation.copy(cpu.quaternion);if(phase==='flight'||phase==='toss')swipe.copy(swingNow());P.humanPaddleStep(T,player,target,p,v,phase,last===1,bounces,serving,swipe,performance.now()-lastInputTime<150,dt,paddleBounds,spin);pv.copy(player.position).sub(prevPlayer).divideScalar(dt);if(phase==='pause'){if(onlineActive)return;if(mode==='machine'&&feedPaused)return;delay-=dt;if(delay<=0)next();return}if(phase==='done'||phase==='idle'||phase==='ready')return;tossLock=Math.max(0,tossLock-dt);const old=oldFlightPosition.copy(p);if(!onlineActive){if(mode!=='machine'&&phase==='flight'&&last===0&&v.z<0){cpuWait+=dt;observeCpuBall();if(cpuWait>=cpuReaction&&cpuObservation){if(clock-cpuPlanAt>=1/45){cpuPlanAt=clock;cpuPlan=predictCpuContact();}if(cpuPlan&&worldTourActive&&!cpuPlan.careerAdjusted){cpuPlan.careerAdjusted=true;cpuPlan.x=clamp(cpuPlan.x+careerBrain.aimBias(),-2.35,2.35);}const o=cpuObservation,aim=cpuPlan?new T.Vector3(cpuPlan.x,cpuPlan.y,cpuPlan.z):new T.Vector3(clamp(o.p.x+o.u.x*(clock-o.t+.12),-2.35,2.35),clamp(o.p.y+o.u.y*(clock-o.t+.08)-4.9*(clock-o.t+.08)**2,.12,.65),clamp(o.p.z+Math.min(0,o.u.z)*(clock-o.t+.16)-.08,-CPU_Z_LIMIT,-.25));const delta=aim.sub(cpu.position);const travel=Math.hypot(delta.x/cpuMoveSpeed(),delta.y/cpuMoveSpeed(),delta.z/cpuDepthSpeed());if(travel>0)cpu.position.addScaledVector(delta,Math.min(1,dt/travel))}}else{cpuWait=0;cpuPlan=null;const delta=new T.Vector3(0,.32,-1.52).sub(cpu.position);if(delta.length()>0)cpu.position.addScaledVector(delta,Math.min(1,2*dt/delta.length()))}cpu.rotation.z+=(1.56*Math.max(frontStance(Math.abs(cpu.position.z)),clamp((.32-cpu.position.y)/.13,0,1))-cpu.rotation.z)*Math.min(1,dt*85);keepPaddleAboveTable(cpu);}
 if(phase!=='toss')P.advanceFlight(p,v,spin,dt);
 if((!onlineActive||onlineBlockedShot!==onlineShot)&&((phase==='toss'&&tossLock===0&&serveSwing&&held)||(phase==='flight'&&last===1&&P.canReceive(p,0,bounces,serving)))&&contact(old,p,prevPlayer,player.position,player.quaternion,0,phase==='toss',previousPlayerRotation)){const velocity=swingNow();if(onlineActive)onlineLocalHit(old,velocity);else hit(0,velocity);return}if(!onlineActive&&!tutorial&&mode!=='machine'&&phase==='flight'&&last===0&&cpuWait>=cpuReaction&&cpuObservation&&P.canReceive(p,1,bounces,serving)&&(v.y<=0||(Math.abs(cpuObservation.u.z)>5.5&&v.y<[1.6,2.2,3.2][difficulty]))&&contact(old,p,prevCpu,cpu.position,cpu.quaternion,1,false,previousCpuRotation)){hit(1,cpuStroke());return}
 if(phase==='toss')return;
@@ -378,72 +389,89 @@ let onlineActive=false,onlineSocket=null,onlineSide=0,onlineState=null,onlineSen
 const onlineViewProbe=new T.Vector3();
 // The physics position remains authoritative. Render from a short fixed-step
 // history so uneven frame times and network shot anchors never drive the mesh directly.
-const onlineBallHistory=[],onlineBallRendered=new T.Vector3(),onlineBallCorrection=new T.Vector3(),onlineBallSaved=new T.Vector3();
-let onlineBallReady=false,onlineBallRenderTime=null;
+const onlineBallHistory=[],onlineBallPool=[],onlineBallRendered=new T.Vector3(),onlineBallCorrection=new T.Vector3(),onlineBallSaved=new T.Vector3();
+let onlineBallReady=false,onlineBallRenderTime=null,onlineBallLag=0,onlineLastMotionAt=-Infinity,onlineStatsAt=-Infinity;
 function recordOnlineBall(){
  const previous=onlineBallHistory[onlineBallHistory.length-1];
  if(previous&&previous.time===clock){previous.pos.copy(p);return;}
- onlineBallHistory.push({time:clock,pos:p.clone()});
- if(onlineBallHistory.length>48)onlineBallHistory.shift();
+ const entry=onlineBallPool.pop()||{time:0,pos:new T.Vector3()};
+ entry.time=clock;entry.pos.copy(p);onlineBallHistory.push(entry);
+ if(onlineBallHistory.length>80)onlineBallPool.push(onlineBallHistory.shift());
 }
 function resetOnlineBallVisual(blend=false){
  onlineBallCorrection.set(0,0,0);
- if(blend&&onlineBallReady&&p.z<-.15){
+ if(blend&&onlineBallReady&&p.z<-.10){
   onlineBallCorrection.copy(onlineBallRendered).sub(p);
-  // A long-disconnected/stale state must not show a false collision.
-  if(onlineBallCorrection.length()>2.5)onlineBallCorrection.set(0,0,0);
+  if(onlineBallCorrection.length()>1.4)onlineBallCorrection.set(0,0,0);
  }
- onlineBallHistory.length=0;onlineBallRenderTime=null;recordOnlineBall();
+ onlineBallPool.push(...onlineBallHistory);onlineBallHistory.length=0;onlineBallRenderTime=null;onlineBallLag=0;recordOnlineBall();
  onlineBallRendered.copy(p).add(onlineBallCorrection);onlineBallReady=true;
 }
 function drawOnlineBall(dt){
  if(!onlineBallReady||!onlineBallHistory.length)resetOnlineBallVisual();
- // Sender is slightly ahead of the receiver due to transit. A small far-side
- // visual buffer closes that gap; the ball near your own blade is never delayed.
- const lag=last===0&&!onlineAwaitServe?clamp(onlineRtt*.0005,.008,.055)*clamp((.9-p.z)/1.3,0,1):0;
- const desired=clock-1/240+onlineAcc-lag;
+ // An outgoing shot needs a round-trip visual buffer: the receiver starts it
+ // after the message arrives, and their return message needs another trip.
+ // Ramp it in as the shot leaves us; never pause the ball by jumping the clock.
+ const targetLag=last===0&&!onlineAwaitServe?clamp(onlineRtt*.00065,.006,.13)*clamp((1.10-p.z)/1.45,0,1):0;
+ onlineBallLag+=clamp(targetLag-onlineBallLag,-dt*.40,dt*.22);
+ const desired=clock-1/240+Math.min(onlineAcc,1/240)-onlineBallLag;
  onlineBallRenderTime=onlineBallRenderTime===null?desired:Math.max(onlineBallRenderTime,desired);
- while(onlineBallHistory.length>2&&onlineBallHistory[1].time<=onlineBallRenderTime)onlineBallHistory.shift();
- const a=onlineBallHistory[0],b=onlineBallHistory[1]||a;
- const t=b===a?0:clamp((onlineBallRenderTime-a.time)/(b.time-a.time),0,1);
+ while(onlineBallHistory.length>2&&onlineBallHistory[1].time<=onlineBallRenderTime)onlineBallPool.push(onlineBallHistory.shift());
+ const a=onlineBallHistory[0],b=onlineBallHistory[1]||a,t=b===a?0:clamp((onlineBallRenderTime-a.time)/(b.time-a.time),0,1);
  onlineBallRendered.copy(a.pos).lerp(b.pos,t);
- // Ease only the visual offset from a remote stroke, not the ball simulation.
- // Fade it out before the ball reaches this player's side of the table.
- onlineBallCorrection.multiplyScalar(Math.exp(-Math.max(0,dt)*29));
- if(onlineBallCorrection.lengthSq()<.000001||p.z>=.35)onlineBallCorrection.set(0,0,0);
- onlineBallRendered.addScaledVector(onlineBallCorrection,clamp((.35-p.z)/.5,0,1));
+ // Remote-shot correction is visual only. Fade before the ball reaches the
+ // net so contact always uses the real, current simulation location.
+ onlineBallCorrection.multiplyScalar(Math.exp(-Math.max(0,dt)*19));
+ if(onlineBallCorrection.lengthSq()<.000001||p.z>=.20)onlineBallCorrection.set(0,0,0);
+ onlineBallRendered.addScaledVector(onlineBallCorrection,clamp((.20-p.z)/.5,0,1));
  return onlineBallRendered;
 }
 const onlineCpuTarget=new T.Vector3(),onlineRemoteRotation=new T.Quaternion(),onlineFlip=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI);
 const httpOnlineUrl='https://hibiki-table-tennis-online.onrender.com';
 
-const remoteSamples=[];let remoteClockOffset=null,remoteRenderStamp=null,remoteLastArrival=0,remoteInterval=17;
-function resetRemoteMotion(){remoteSamples.length=0;remoteClockOffset=remoteRenderStamp=null;remoteLastArrival=0;remoteInterval=17;}
+const remoteSamples=[],remoteDelta=new T.Vector3();
+let remoteClockOffset=null,remoteRenderStamp=null,remoteLastArrival=0,remoteInterval=17,remoteJitter=0,remoteTimeSource=null;
+function resetRemoteMotion(){remoteSamples.length=0;remoteClockOffset=remoteRenderStamp=null;remoteLastArrival=0;remoteInterval=17;remoteJitter=0;remoteTimeSource=null;}
 function sampleRemote(s){
  const b=s.bats?.[1-onlineSide],stamp=s.stamp,now=performance.now();
  if(!b||![b.x,b.y,b.z,stamp].every(Number.isFinite)||!Array.isArray(b.q)||b.q.length!==4||!b.q.every(Number.isFinite)||Math.hypot(...b.q)<=.5)return;
- const q=new T.Quaternion().fromArray(b.q).normalize().premultiply(onlineFlip),pos=new T.Vector3(-b.x,b.y,-b.z);
+ const source=!!s.senderTime;
+ if(remoteTimeSource!==null&&source!==remoteTimeSource)resetRemoteMotion();
+ remoteTimeSource=source;
  const previous=remoteSamples[remoteSamples.length-1];
  if(previous&&stamp<=previous.stamp)return;
- if(remoteLastArrival&&now-remoteLastArrival<100)remoteInterval=remoteInterval*.8+Math.min(60,now-remoteLastArrival)*.2;
+ if(previous&&remoteLastArrival){
+  const sendGap=stamp-previous.stamp,arrivalGap=now-remoteLastArrival;
+  if(sendGap<120&&arrivalGap<250){
+   remoteInterval=remoteInterval*.86+clamp(sendGap,8,70)*.14;
+   remoteJitter=remoteJitter*.88+Math.min(90,source?Math.abs(arrivalGap-sendGap):Math.abs(arrivalGap-remoteInterval))*.12;
+  }
+ }
  remoteLastArrival=now;
- // Estimate server clock offset without repeatedly chasing late packets.
  const offset=now-stamp;
- remoteClockOffset=remoteClockOffset===null?offset:Math.min(remoteClockOffset+.15,offset);
+ remoteClockOffset=remoteClockOffset===null?offset:Math.min(remoteClockOffset+.35,offset);
+ const q=new T.Quaternion().fromArray(b.q).normalize().premultiply(onlineFlip),pos=new T.Vector3(-b.x,b.y,-b.z);
  remoteSamples.push({stamp,pos,q});if(remoteSamples.length>24)remoteSamples.shift();
 }
 function renderRemote(now,dt){
  if(!remoteSamples.length)return;
- const delay=clamp(remoteInterval*.85+3,14,42);
+ const delay=clamp(remoteInterval*1.15+remoteJitter*1.7+5,24,95);
  const ideal=now-remoteClockOffset-delay;
- // Never rewind the displayed opponent as the buffer adapts to jitter.
- remoteRenderStamp=remoteRenderStamp===null?ideal:Math.max(remoteRenderStamp,Math.min(ideal,remoteRenderStamp+dt*1250));
+ remoteRenderStamp=remoteRenderStamp===null?ideal:Math.max(remoteRenderStamp,Math.min(ideal,remoteRenderStamp+dt*1120));
  while(remoteSamples.length>2&&remoteSamples[1].stamp<=remoteRenderStamp)remoteSamples.shift();
- const a=remoteSamples[0],b=remoteSamples[1]||a;
- const t=a===b?0:clamp((remoteRenderStamp-a.stamp)/(b.stamp-a.stamp),0,1);
+ const a=remoteSamples[0],b=remoteSamples[1]||a,span=b.stamp-a.stamp;
+ const t=span>0?clamp((remoteRenderStamp-a.stamp)/span,0,1):0;
  onlineCpuTarget.copy(a.pos).lerp(b.pos,t);onlineRemoteRotation.copy(a.q).slerp(b.q,t);
- // Small visual damping when a delayed packet suddenly closes a gap.
- const mix=1-Math.exp(-dt*85);
+ // A missing disposable packet must not make the paddle stop abruptly.
+ // Predict at most 35 ms and 12 cm, then settle safely on the last real pose.
+ const beyond=remoteRenderStamp-b.stamp;
+ if(beyond>0&&span>=6&&span<100){
+  const amount=Math.min(beyond,35)/span*Math.max(0,1-Math.max(0,beyond-45)/85);
+  remoteDelta.copy(b.pos).sub(a.pos).multiplyScalar(amount);
+  if(remoteDelta.lengthSq()>.12*.12)remoteDelta.setLength(.12);
+  onlineCpuTarget.add(remoteDelta);
+ }
+ const mix=1-Math.exp(-dt*38);
  cpu.position.lerp(onlineCpuTarget,mix);cpu.quaternion.slerp(onlineRemoteRotation,mix);
 }
 // 利用者指定：ロビーと接続準備はHTTPS、対戦はWebRTC DataChannel。WebSocketは使わない。
@@ -451,7 +479,7 @@ function transportPeer(){return httpPeer();}
 if(window.GameTutorial?.training)startTutorial();
 function directMatch(match,token,emit,fail){
  const side=match.side,other=1-side;
- const abort=new AbortController();let motion,tx=0,rx=0,fast=false;
+ const abort=new AbortController();let motion,tx=0,rx=0,fast=false,poseTime=false;
  let node,link,heartbeat,nextPoint,closed=false,ready=false,lastSeen=performance.now();
  let point=0,shot=0,serverSide=0,turn=0,score=[0,0],paused=false;
  const deadline=setTimeout(()=>fail('対戦相手につながりませんでした。時間をおいてもう一度試してください。'),90000);
@@ -492,11 +520,12 @@ function directMatch(match,token,emit,fail){
   if(m.type==='input'){
    if(paused)return;
    if(fast&&motion?.readyState==='open'){
-    if(motion.bufferedAmount>72)return;
-    const packet=new Float32Array(9);
+    if(motion.bufferedAmount>80)return;
+    const packet=new Float32Array(poseTime?10:9);
     packet[0]=point;packet[1]=++tx;packet.set(m.input.pose,2);packet.set(m.input.q,5);
+    if(poseTime)packet[9]=performance.now();
     motion.send(packet.buffer);
-   }else if(link.bufferedAmount<256)send({type:'bat',point,pose:m.input.pose,q:m.input.q});
+   }else if(link.bufferedAmount<256)send({type:'bat',point,pose:m.input.pose,q:m.input.q,...(poseTime?{stamp:performance.now()}:null)});
   }else if(m.type==='hit'&&turn===side&&!paused){
    const world=t=>[side?-t.x:t.x,t.y,side?-t.z:t.z];
    const msg={type:'shot',point,shot:shot+1,p:world(p),v:world(v),spin:world(spin)};
@@ -511,16 +540,16 @@ function directMatch(match,token,emit,fail){
   lastSeen=performance.now();
   if(!ready){
    if(m.type!=='ready'||m.physics!==P.PHYSICS_VERSION||m.side!==other)return fail('対戦相手とバージョンが違います。');
-   fast=m.motion===1;onlineRtt=40;ready=true;clearTimeout(deadline);abort.abort();emit(match);state();send({type:"ping",time:performance.now()});
+   fast=m.motion===1;poseTime=m.poseTime===1;onlineRtt=40;ready=true;clearTimeout(deadline);abort.abort();emit(match);state();send({type:"ping",time:performance.now()});
    heartbeat=setInterval(()=>{
     if(performance.now()-lastSeen>15000)return fail('相手との接続が切れました。');
     send({type:'ping',time:performance.now()});
    },2500);return;
   }
   if(m.type==='ping')send({type:'pong',time:m.time});
-  if(m.type==='pong'&&Number.isFinite(m.time))onlineRtt=clamp(performance.now()-m.time,1,1000);
+  if(m.type==='pong'&&Number.isFinite(m.time)){const measured=clamp(performance.now()-m.time,1,1000);onlineRtt=onlineRtt*.72+measured*.28;}
   if(m.type==='bat'&&!paused&&m.point===point&&vector(m.pose)&&vector(m.q,4)){
-   const [x,y,z]=m.pose;sampleRemote({stamp:performance.now(),bats:{[other]:{x,y,z,q:m.q}}});
+   const [x,y,z]=m.pose,senderTime=poseTime&&Number.isFinite(m.stamp);sampleRemote({stamp:senderTime?m.stamp:performance.now(),senderTime,bats:{[other]:{x,y,z,q:m.q}}});
   }
   if(m.type==='shot')strike(m,other);
   if(m.type==='end')end(m,other);
@@ -530,18 +559,18 @@ function directMatch(match,token,emit,fail){
   if(!closed&&!motion&&c.label==='motion'){
    motion=c;c.binaryType='arraybuffer';
    c.onmessage=e=>{
-    if(closed||!ready||paused||!(e.data instanceof ArrayBuffer)||e.data.byteLength!==36)return;
+    if(closed||!ready||paused||!(e.data instanceof ArrayBuffer)||![36,40].includes(e.data.byteLength))return;
     const data=new Float32Array(e.data);
     if(data[0]!==point||!Number.isSafeInteger(data[1])||data[1]<=rx||!data.every(Number.isFinite))return;
     rx=data[1];
-    receive({type:'bat',point,pose:Array.from(data.subarray(2,5)),q:Array.from(data.subarray(5))});
+    receive({type:'bat',point,pose:Array.from(data.subarray(2,5)),q:Array.from(data.subarray(5,9)),stamp:data.length===10?data[9]:undefined});
    };
    return;
   }
   if(closed||link||c.label!=='tt'){c.close();return}
   link=c;
   c.onmessage=e=>{if(typeof e.data!=='string'||e.data.length>8000)return;let msg;try{msg=JSON.parse(e.data)}catch{return}receive(msg)};
-  c.onopen=()=>send({type:'ready',side,motion:1,physics:P.PHYSICS_VERSION});
+  c.onopen=()=>send({type:'ready',side,motion:1,poseTime:1,physics:P.PHYSICS_VERSION});
   c.onclose=c.onerror=()=>{if(!closed)fail('相手との接続が切れました。')};
  }
  async function negotiate(){
@@ -697,7 +726,7 @@ function onlineEnsureRackets(){
  if(!finite(cpu.position)||!validRotation(cpu.quaternion)){cpu.position.set(0,.32,-1.52);cpu.rotation.set(0,0,0);}
 }
 function onlineResetPoint(s){
- endTrail();incomingShot=null;chanceBall=false;smashReady=false;netRecovery=netRoll=0;serveSwing=false;serveInputAnchor=null;tossLock=0;tossReleased=true;held=false;inputSamples=[];swipe.set(0,0,0);
+ resetRemoteMotion();onlineLastMotionAt=-Infinity;endTrail();incomingShot=null;chanceBall=false;smashReady=false;netRecovery=netRoll=0;serveSwing=false;serveInputAnchor=null;tossLock=0;tossReleased=true;held=false;inputSamples=[];swipe.set(0,0,0);
  onlinePoint=s.pointId;onlineShot=s.shotId;onlineElapsed=onlineAcc=0;onlinePending=null;onlineBlockedShot=-1;onlineLocalEnded=false;onlineEndLogged=false;onlineLastInput=null;onlineSent=0;
  last=s.server===onlineSide?0:1;server=last;serving=true;bounces=0;netTouched=false;spin.set(0,0,0);v.set(0,0,0);p.set(0,.40,last===0?1.24:-1.24);ball.visible=true;clearResult();
  onlineAwaitServe=last===1;
@@ -773,16 +802,32 @@ function onlineFrame(now,dt){
    }else{step(h);trailPoint();}
    if(onlineBreakFrame)break;
   }
-  recordOnlineBall();onlineAcc-=1/240;if(onlineBreakFrame){onlineAcc=0;break;}
+  recordOnlineBall();onlineAcc-=1/240;if(onlineBreakFrame){onlineAcc=Math.min(onlineAcc,1/60);break;}
  }
  onlineEnsureRackets();
  if(notice>0&&(notice-=dt)<=0)$('msg').textContent='';
  if(!s)return;
  const pose=player.position.toArray(),q=player.quaternion.toArray(),input={pose,q,pointId:onlinePoint},prev=onlineLastInput;
  const changed=!prev||prev.pointId!==input.pointId||pose.some((x,i)=>Math.abs(x-prev.pose[i])>.001)||q.some((x,i)=>Math.abs(x-prev.q[i])>.004);
- if(!s.done&&now-onlineSent>=15&&(changed||now-onlineSent>=250)){onlineSent=now;onlineLastInput=input;onlineSend({type:'input',input});}
+ if(changed)onlineLastMotionAt=now;
+ // Send a few identical resting samples after a swipe so extrapolation ends
+ // at the actual resting point, not at the previous moving sample.
+ if(!s.done&&now-onlineSent>=15&&(changed||now-onlineLastMotionAt<110||now-onlineSent>=250)){onlineSent=now;onlineLastInput=input;onlineSend({type:'input',input});}
  renderRemote(now,dt);
+ if(now-onlineStatsAt>=1000){
+  onlineStatsAt=now;const fps=Math.min(120,Math.round(1000/Math.max(1,renderAverage))),rtt=Math.round(onlineRtt);
+  const label=fps<48||rtt>90?'オンライン対戦 ・ '+fps+'fps / '+rtt+'ms':'オンライン対戦';
+  if($('modeLabel').textContent!==label)$('modeLabel').textContent=label;
+ }
 }
-$('onlineMatch').onclick=openOnlineLobby;$('onlineNameForm').onsubmit=submitOnlineLobby;$('onlineAccept').onclick=()=>replyLobby(true);$('onlineDecline').onclick=()=>replyLobby(false);$('onlineInviteCancel').onclick=cancelLobbyInvite;$('onlineCancel').onclick=()=>onlineLeave();$('start').addEventListener('click',()=>{if(onlineWaiting||onlineSocket||!$('onlineLobby').hidden)onlineLeave()},true);$('tutorialOpen').addEventListener('click',()=>{if(onlineWaiting||onlineSocket||!$('onlineLobby').hidden)onlineLeave()},true);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(onlineWaiting||onlineActive)&&onlineFailures<3)onlineConnect()});addEventListener('pagehide',()=>{clearTimeout(onlineReconnect);if(onlineSocket){const ws=onlineSocket;onlineSocket=null;ws.close()}});addEventListener('pageshow',()=>{if(!document.hidden&&onlineWaiting&&!onlineSocket){onlineFailures=0;onlineConnect()}});$('titlesOpen').onclick=()=>window.MiniQuality?.show();let then=performance.now(),acc=0;function frame(now){requestAnimationFrame(frame);const rawMs=now-then;let dt=Math.max(0,Math.min(onlineActive?.08:.05,rawMs/1000));then=now;if(document.hidden)return;if(active&&!replaying&&!feedPaused&&rawMs>4&&rawMs<150){renderAverage=renderAverage*.96+rawMs*.04;renderSamples++;if((onlineActive&&renderAverage>23?renderSamples>30&&now-renderAdaptAt>1200:renderSamples>60&&now-renderAdaptAt>4000)){const next=renderAverage>23?Math.max(.65,renderRatio-.15):renderAverage<17.8?Math.min(maxRenderRatio,renderRatio+.10):renderRatio;if(Math.abs(next-renderRatio)>.025){renderRatio=next;renderer.setPixelRatio(renderRatio);renderAdaptAt=now;renderAverage=18;renderSamples=0;}}}if(tutorial&&tutorialRetryAt&&now>=tutorialRetryAt&&!feedPaused&&!replaying){tutorialRetryAt=0;$('tutorialLaunch').click()}if(onlineActive){onlineFrame(now,dt)}else if(active&&!replaying&&!feedPaused){if(tutorial&&tutorialHit){tutorialTimer+=dt;if(tutorialTimer>6)completeTutorialShot();}acc+=dt*P.timeScale(phase,mode==='match'&&last===1,v.z);while(acc>=1/240&&!feedPaused){const n=P.substepCount(v);for(let i=0;i<n;i++){step(1/(240*n));trailPoint()}acc-=1/240}if(notice>0&&(notice-=dt)<=0)$('msg').textContent=''}const visualBall=onlineActive&&!replaying?drawOnlineBall(dt):p;shadow.position.set(visualBall.x,.005,visualBall.z);shadow.visible=ball.visible&&Math.abs(visualBall.x)<.78&&Math.abs(visualBall.z)<1.39;shadow.scale.setScalar(1+visualBall.y*.4);guide.visible=active&&!onlineActive&&mode!=='match'&&phase==='flight'&&last===1&&bounces===0;if(guide.visible){let t=(v.y+Math.sqrt(Math.max(0,v.y*v.y+19.6*(p.y-.035))))/9.8;guide.position.set(p.x+v.x*t,.009,p.z+v.z*t);guide.rotation.x=-Math.PI/2;guide.visible=guide.position.z>0&&guide.position.z<1.37&&Math.abs(guide.position.x)<.76}fadeTrails(now);if(!active)crowdStart=-Infinity;paintCrowd(now,!active||replaying);animateFeeder();drawLoose();updateReplay(dt);poseAthlete(hero,player.position,replaying);poseAthlete(rival,cpu.position,false);$("replayOpen").hidden=!active||tutorial||onlineActive&&!onlineState?.done;$("pauseNotice").hidden=!(active&&feedPaused&&!replaying&&phase!=="done");if(tutorial&&!tutorialHit&&!replaying){const q=player.position.clone().project(camera),rect=court.getBoundingClientRect();$("tutorialArrow").style.left=((q.x+1)*rect.width/2)+"px";$("tutorialArrow").style.top=((1-q.y)*rect.height/2-55)+"px";}if(active||replaying||now-lastPaint>=200){if(onlineActive&&!replaying){onlineBallSaved.copy(p);ball.position.copy(visualBall);try{renderer.render(scene,camera)}finally{ball.position.copy(onlineBallSaved)}}else renderer.render(scene,camera);lastPaint=now;}}requestAnimationFrame(frame);
+$('onlineMatch').onclick=openOnlineLobby;$('onlineNameForm').onsubmit=submitOnlineLobby;$('onlineAccept').onclick=()=>replyLobby(true);$('onlineDecline').onclick=()=>replyLobby(false);$('onlineInviteCancel').onclick=cancelLobbyInvite;$('onlineCancel').onclick=()=>onlineLeave();$('start').addEventListener('click',()=>{if(onlineWaiting||onlineSocket||!$('onlineLobby').hidden)onlineLeave()},true);$('tutorialOpen').addEventListener('click',()=>{if(onlineWaiting||onlineSocket||!$('onlineLobby').hidden)onlineLeave()},true);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(onlineWaiting||onlineActive)&&onlineFailures<3)onlineConnect()});addEventListener('pagehide',()=>{clearTimeout(onlineReconnect);if(onlineSocket){const ws=onlineSocket;onlineSocket=null;ws.close()}});addEventListener('pageshow',()=>{if(!document.hidden&&onlineWaiting&&!onlineSocket){onlineFailures=0;onlineConnect()}});$('titlesOpen').onclick=()=>window.MiniQuality?.show();let then=performance.now(),acc=0;function frame(now){requestAnimationFrame(frame);const rawMs=now-then;let dt=Math.max(0,Math.min(onlineActive?.08:.05,rawMs/1000));then=now;if(document.hidden)return;if(onlineRenderMode!==onlineActive){onlineRenderMode=onlineActive;renderRatio=onlineActive?onlineRenderCeiling:maxRenderRatio;renderer.setPixelRatio(renderRatio);renderAverage=16.7;renderSamples=0;renderAdaptAt=now;}
+if(active&&!replaying&&!feedPaused&&rawMs>4&&rawMs<150){
+ renderAverage=renderAverage*(onlineActive?.9:.96)+rawMs*(onlineActive?.1:.04);renderSamples++;
+ const down=renderAverage>(onlineActive?20.5:23),up=renderAverage<17.5;
+ if(renderSamples>(onlineActive&&down?12:60)&&now-renderAdaptAt>(onlineActive&&down?450:5000)){
+  const next=down?Math.max(onlineActive?.5:.65,renderRatio-(onlineActive?.12:.15)):up?Math.min(onlineActive?onlineRenderCeiling:maxRenderRatio,renderRatio+.075):renderRatio;
+  if(Math.abs(next-renderRatio)>.025){renderRatio=next;renderer.setPixelRatio(renderRatio);renderAdaptAt=now;renderAverage=17.5;renderSamples=0;}
+ }
+}if(tutorial&&tutorialRetryAt&&now>=tutorialRetryAt&&!feedPaused&&!replaying){tutorialRetryAt=0;$('tutorialLaunch').click()}if(onlineActive){onlineFrame(now,dt)}else if(active&&!replaying&&!feedPaused){if(tutorial&&tutorialHit){tutorialTimer+=dt;if(tutorialTimer>6)completeTutorialShot();}acc+=dt*P.timeScale(phase,mode==='match'&&last===1,v.z);while(acc>=1/240&&!feedPaused){const n=P.substepCount(v);for(let i=0;i<n;i++){step(1/(240*n));trailPoint()}acc-=1/240}if(notice>0&&(notice-=dt)<=0)$('msg').textContent=''}const visualBall=onlineActive&&!replaying?drawOnlineBall(dt):p;shadow.position.set(visualBall.x,.005,visualBall.z);shadow.visible=ball.visible&&Math.abs(visualBall.x)<.78&&Math.abs(visualBall.z)<1.39;shadow.scale.setScalar(1+visualBall.y*.4);guide.visible=active&&!onlineActive&&mode!=='match'&&phase==='flight'&&last===1&&bounces===0;if(guide.visible){let t=(v.y+Math.sqrt(Math.max(0,v.y*v.y+19.6*(p.y-.035))))/9.8;guide.position.set(p.x+v.x*t,.009,p.z+v.z*t);guide.rotation.x=-Math.PI/2;guide.visible=guide.position.z>0&&guide.position.z<1.37&&Math.abs(guide.position.x)<.76}fadeTrails(now);if(!active)crowdStart=-Infinity;paintCrowd(now,!active||replaying);animateFeeder();drawLoose();updateReplay(dt);poseAthlete(hero,player.position,replaying);poseAthlete(rival,cpu.position,false);$("replayOpen").hidden=!active||tutorial||onlineActive&&!onlineState?.done;$("pauseNotice").hidden=!(active&&feedPaused&&!replaying&&phase!=="done");if(tutorial&&!tutorialHit&&!replaying){const q=player.position.clone().project(camera),rect=court.getBoundingClientRect();$("tutorialArrow").style.left=((q.x+1)*rect.width/2)+"px";$("tutorialArrow").style.top=((1-q.y)*rect.height/2-55)+"px";}if(active||replaying||now-lastPaint>=200){if(onlineActive&&!replaying){onlineBallSaved.copy(p);ball.position.copy(visualBall);try{renderer.render(scene,camera)}finally{ball.position.copy(onlineBallSaved)}}else renderer.render(scene,camera);lastPaint=now;}}requestAnimationFrame(frame);
 restoreCareer();
 </script></html>
