@@ -4,6 +4,14 @@
   "format": 4,
   "history": [
     {
+      "sha": "1bcc05a74f7aab99c949f0dfbcd461d7f9739fab",
+      "date": "2026-12-17T12:15:18+09:00",
+      "detail": "卓球：軽微な修正。",
+      "fullDetail": "卓球：入力操作、開始・やり直しの操作に関する実装を更新。",
+      "game": "table-tennis",
+      "gameName": "卓球"
+    },
+    {
       "sha": "8187cf7e99c624f3370d8ac64331a5080a7831dd",
       "date": "2026-12-17T12:13:33+09:00",
       "detail": "卓球：軽微な修正。",
