@@ -1,0 +1,69 @@
+// ミニゲーム集の共通ランキング用 Code.gs に、このファイルの全文を末尾へ貼り付けます。
+// const RANKING_BOARDS = Object.freeze({ の直下に次の1行を追加します。
+//   ...miniGamesExtraBoards_(),
+// スイカの ...suikaExtraBoards_(), があれば、その行も残します。
+// 保存後、関数 setupMiniGamesExtraRankings を選び「実行」します。
+// ログで準備完了を確認したら、既存のウェブアプリのデプロイを新バージョンで更新します。
+// 共通ランキングのデプロイID末尾は HSWm0a54Mhgq79Q です。
+// 卓球のスマッシュ速度は、既存の専用GASにあるランキングを使います。
+
+function miniGamesExtraBoards_() {
+  const boards = {
+    'block-blast:classic:combo-v2': 'rank_block_blast_classic_combo_v2',
+    'block-blast:gems:combo-v2': 'rank_block_blast_gems_combo_v2'
+  };
+  for (const mode of ['harbor', 'ocean', 'storm', 'barge', 'skiff', 'deep', 'hopper', 'twin', 'weather']) {
+    boards['sway-fruit:' + mode] = 'rank_sway_fruit_' + mode;
+  }
+  for (const mode of ['normal', 'easy', 'hard', 'challenge']) {
+    for (const metric of ['floor', 'score']) {
+      boards['collapse-tower:' + mode + ':' + metric] = 'rank_collapse_tower_' + mode + '_' + metric;
+    }
+  }
+  return boards;
+}
+
+function setupMiniGamesExtraRankings() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const raw = props.getProperty(RANKING_FILE_MAP_KEY);
+    if (!raw) throw Error('共通ランキングの保存先が見つかりません。プロジェクトを確認してください。');
+    const files = JSON.parse(raw);
+    const extra = Object.entries(miniGamesExtraBoards_());
+    if (extra.some(([board, filename]) => RANKING_BOARDS[board] !== filename)) {
+      throw Error('RANKING_BOARDS に ...miniGamesExtraBoards_(), の1行を追加してください。');
+    }
+    rankingStore_('suika:normal');
+    const parents = DriveApp.getFileById(files['suika:normal']).getParents();
+    if (!parents.hasNext()) throw Error('通常スイカの保存フォルダが見つかりません。');
+    const folder = parents.next();
+    let created = 0;
+    for (const [board, stem] of extra) {
+      if (Object.prototype.hasOwnProperty.call(files, board)) {
+        rankingStore_(board);
+        continue;
+      }
+      const filename = stem + '.json';
+      const matches = folder.getFilesByName(filename);
+      let file;
+      if (matches.hasNext()) {
+        file = matches.next();
+        const data = JSON.parse(file.getBlob().getDataAsString('UTF-8'));
+        if (matches.hasNext() || data?.version !== 1 || data.board !== board || !Array.isArray(data.rows)) {
+          throw Error(filename + ' の重複または形式を確認してください。');
+        }
+      } else {
+        file = folder.createFile(filename, JSON.stringify({version: 1, board, rows: []}), MimeType.PLAIN_TEXT);
+        created++;
+      }
+      files[board] = file.getId();
+      props.setProperty(RANKING_FILE_MAP_KEY, JSON.stringify(files));
+      rankingStore_(board);
+    }
+    console.log('ランキング準備完了。確認した種目 ' + extra.length + '、新規作成 ' + created);
+  } finally {
+    lock.releaseLock();
+  }
+}

@@ -337,6 +337,7 @@ function bootSwayFruit(){
   }
   function release(){
     if(m.state.over)return;
+    if(!imported && globalThis.MiniRank?.ensureName(release)===false)return;
     if(!m.drop())announce(m.state.cool>0?'次の果物を準備中…':'少し待って、別の場所に落とそう');
     else window.FirstPlay?.hit(m.state.aim<0?'left':m.state.aim>0?'right':'center');
   }

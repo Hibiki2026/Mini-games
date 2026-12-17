@@ -173,7 +173,7 @@ button:disabled{opacity:.35}
  *,*:after{animation-duration:.01ms!important}
 }
 </style>
-<script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=2"><script src="../rankings.js?v=lesson2" data-game="block-blast"></script></head>
+<script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=2"><script src="../rankings.js?v=shared-scores1" data-game="block-blast"></script></head>
 <body data-mini-layout="block-blast"><div class="mini-game-layout"><div class="mini-game-main" id="miniGameMain">
 <main>
 
@@ -960,6 +960,10 @@ function restart(){
   :"ブロックをドラッグして遊ぼう！");
 }
 
+function startRankedMode(mode) {
+ if (globalThis.MiniRank?.ensureName(()=>startMode(mode))!==false) startMode(mode);
+}
+
 function startMode(mode){
  currentMode=mode;
  stage=1;
@@ -986,9 +990,11 @@ function showModeMenu(){
  $("autoStart").disabled=true;
 }
 
-$("classicMode").addEventListener("click",()=>startMode("classic"));
-$("gemMode").addEventListener("click",()=>startMode("gems"));
-$("restartButton").addEventListener("click",restart);
+$("classicMode").addEventListener("click",()=>startRankedMode("classic"));
+$("gemMode").addEventListener("click",()=>startRankedMode("gems"));
+$("restartButton").addEventListener("click",()=>{
+ if (globalThis.MiniRank?.ensureName(restart)!==false) restart();
+});
 $("menuButton").addEventListener("click",showModeMenu);
 globalThis.MiniTransfer={
  export(){
