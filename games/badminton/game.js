@@ -500,6 +500,54 @@ function stadium(){
   for(const dir of [-1,1]){
     const x=W*.5+dir*W*.34;
     glow(x,H*.5,H*.44,'#148dff4a');
+    // Tiered seating is baked into the background, including the rail lights.
+    const accent=dir<0?'#44eaff':'#ffb653';
+    for(let row=0;row<9;row++){
+      const offset=5.35+row*.68;
+      const seat=(z,h=0)=>proj(dir*offset,h,z);
+      if(dir*(seat(-7)[0]-W/2)>W*.5)break;
+      poly([seat(-7),seat(8),proj(dir*(offset+.65),0,8),proj(dir*(offset+.65),0,-7)],row%2?'#0b1b39':'#122950');
+      line(seat(-7),seat(8),'#436599',2);
+      for(let i=0;i<21;i++){
+        const z=-6.5+i*.69+row%2*.3;
+        if(i===7||i===14)continue;
+        const [u,v]=seat(z);
+        if(u<-60||u>W+60)break;
+        ctx.save();ctx.translate(u,v);ctx.scale(-dir*S/(18-z),S/(18-z));
+        const shirt=random()<.16?accent:crowd[Math.floor(random()*crowd.length)];
+        const skin=['#ecae83','#ffd4aa','#bb7967'][Math.floor(random()*3)];
+        oval(-.06,-.22,.28,.24,'#081730');
+        oval(-.04,-.26,.22,.19,shirt);
+        line([-.2,-.16],[-.2,.01],'#254580',.12);
+        const wave=random()<.25;
+        line([.04,-.29],[.25,wave?-.54:-.19],shirt,.086);
+        oval(.25,wave?-.54:-.19,.052,.05,skin);
+        if(wave)line([.25,-.54],[.32,-.78],accent,.045);
+        oval(.057,-.49,.138,.145,skin);
+        oval(.014,-.55,.151,.117,random()<.72?'#111e3c':'#693e48');
+        if(random()<.2)line([-.1,-.55],[.205,-.55],shirt,.056);
+        ctx.restore();
+      }
+    }
+    const railEdge=proj(dir*5.04,0,8);
+    const outer=dir<0?0:W;
+    poly([[outer,edge], [proj(dir*5.04,0,-7)[0],edge],railEdge,[outer,railEdge[1]]],gradient(edge,H,'#05173955','#06184390'));
+    for(let z=-7;z<7;z+=1.75){
+      const rail=(a,h)=>proj(dir*5.06,h,a);
+      line(rail(z,0),rail(z,.55),'#071935',4);
+      line(rail(z,.55),rail(z+1.75,.55),'#7189af',2);
+      line(rail(z,.04),rail(z+1.55,.04),accent,2);
+    }
+    // Inlaid lanes frame the court without encroaching on the playing surface.
+    ground(dir*3.34,-7,dir*3.34,7,'#94caff57',1.6);
+    for(let z of [-4.7,3.25,5.55]){
+      const [u,v]=proj(dir*3.9,0,z);
+      const size=S/(18-z);
+      ctx.save();ctx.translate(u,v);ctx.scale(size,size*.64);
+      ctx.rotate(dir*Math.PI/2);
+      for(let a of [-.28,0,.28])poly([[a-.18,-.3],[a+.06,0],[a-.18,.3],[a,.3],[a+.24,0],[a,-.3]],accent+'66');
+      ctx.restore();
+    }
     for(let i=0;i<4;i++){
       let z=-6.98+i*3.7, end=z+3.55;
       let board=(a,y)=>proj(dir*4.6,y,a);
@@ -591,7 +639,8 @@ function drawAttendant(){
   if(!carrying)paintResting(ctx,item);
   if(local<=0||t>=duration)return;
   const back=local>run+pickup;
-  const distance=clamp((back?local-run-pickup:run-local)/run,0,1);
+  const progress=clamp((back?local-run-pickup:run-local)/run,0,1);
+  const distance=progress*progress*(2-progress);
   const bend=Math.sin(Math.PI*clamp((local-run)/pickup,0,1));
   const x=stop+(entrance-stop)*distance;
   const [u,v]=proj(x,0,item.z);
@@ -606,7 +655,7 @@ function drawAttendant(){
   const skin='#ffcca9',hair='#402137',pink='#fa497f';
   for(const d of [-1,1]){
     const step=d*stride;
-    const knee=[.09+.19*step+.16*bend,hip+.34-.13*Math.max(step,0)];
+    const knee=[.09+.19*step+.16*bend+.065*d,hip+.34-.13*Math.max(step,0)-.17*bend];
     const foot=[.37*step+.115*d-.08*bend,-.068-.24*Math.max(-step,0)];
     line([0,hip],knee,skin,.136);
     line(knee,foot,'#edab88',.115);
@@ -616,37 +665,64 @@ function drawAttendant(){
   }
   const shoulderX=.12+.23*bend,shoulderY=hip-.48+.22*bend;
   const faceX=shoulderX+.048,faceY=shoulderY-.28;
-  const ponyY=faceY-.06+.085*stride;
-  line([faceX-.13,faceY-.11],[faceX-.39,ponyY],hair,.145);
-  line([faceX-.39,ponyY],[faceX-.56,ponyY+.11],hair,.085);
-  oval(faceX-.19,faceY-.115,.067,.07,'#ffb5cc');
-  const armSwing=.25*stride;
-  line([shoulderX,shoulderY],[shoulderX+.05+armSwing,shoulderY+.32],skin,.10);
-  poly([[shoulderX-.18,shoulderY],[shoulderX+.16,shoulderY], [.18,hip],[-.18,hip]],pink);
-  poly([[shoulderX-.145,shoulderY],[shoulderX+.10,shoulderY],[.17,hip-.11]],'#ff8eb4');
-  line([shoulderX-.11,shoulderY],[shoulderX+.09,shoulderY],'#fff',.052);
-  line([-.105,hip],[.115,hip],'#182047',.224);
-  line([-.17,hip-.07],[.17,hip-.07],'#fff6ed',.036);
-  const elbow=[shoulderX-.16-armSwing,shoulderY+.235];
-  const hand=[.195+.195*bend-.13*stride,(shoulderY+.33)*(1-bend)-.04*bend];
-  line([shoulderX-.09,shoulderY+.057],elbow,'#d9356a',.14);
-  line(elbow,hand,skin,.103);
+  // Swing the ponytail from its tie, then layer the bow over the crown.
+  const ink='#291933',rose='#ff4277',pearl='#fff7ee';
+  function shape(path,fill){
+    ctx.fillStyle=fill;ctx.fill(new Path2D(path));
+  }
+  ctx.save();ctx.translate(faceX-.18,faceY-.165);
+  ctx.rotate(.28*stride-.49*bend);
+  shape('M0 0 Q-.16 -.19 -.32 .02 T-.62 .16 Q-.42 .36 -.22 .17 Q-.1 .044 0 .09Z',gradient(-.1,.24,'#87445c',hair,ink));
+  shape('M-.1 -.02 Q-.27 -.04 -.4 .17 Q-.24 .04 -.1 .04Z','#cb7080');
+  ctx.restore();
+  const swing=.31*stride;
+  const farElbow=[shoulderX+.18+swing,shoulderY+.21];
+  line([shoulderX,shoulderY],farElbow,'#bd275a',.128);
+  line(farElbow,[farElbow[0]+.14,farElbow[1]-.15+.21*bend],'#e8a17b',.097);
+  line([shoulderX,shoulderY],[faceX,faceY+.14],skin,.14);
+  const left=shoulderX-.163,right=shoulderX+.15;
+  poly([[left,shoulderY],[right,shoulderY],[.143,hip],[-.154,hip]],gradient(shoulderY,hip,'#ff93ad',rose,'#a91c54'));
+  poly([[left,shoulderY],[right,shoulderY],[shoulderX+.045,shoulderY+.14]],pearl);
+  poly([[left+.055,shoulderY],[right-.055,shoulderY],[shoulderX+.04,shoulderY+.076]],'#eeae89');
+  oval(shoulderX+.097,shoulderY+.155,.034,.034,'#ffe39a');
+  ctx.save();ctx.translate(0,hip);
+  shape('M-.17 -.08 L.16 -.08 L.263 .114 Q.01 .186 -.27 .096Z',gradient(-.08,.14,'#202047','#514182','#141b46'));
+  for(let j=-2;j<=2;j++)line([j*.06,-.036],[j*.088,.098],'#7466ad',.018);
+  line([-.16,-.065],[.157,-.065],pearl,.042);
+  shape('M-.258 .068 Q0 .142 .249 .084 L.259 .109 Q0 .171 -.268 .094Z',rose);
+  ctx.restore();
+  const elbow=[shoulderX-.15-swing*(1-bend)+.155*bend,shoulderY+.194+.104*bend];
+  const hand=[.17+.22*bend-.24*stride,(shoulderY+.27+.185*stride)*(1-bend)-.047*bend];
+  const pivot=[left+.03,shoulderY+.052];
+  line(pivot,elbow,'#ea9c79',.107);
+  line(pivot,[pivot[0]*.4+elbow[0]*.6,pivot[1]*.4+elbow[1]*.6],rose,.147);
+  line(elbow,hand,skin,.102);
+  line([hand[0]*.76+elbow[0]*.24,hand[1]*.76+elbow[1]*.24],[hand[0]*.85+elbow[0]*.15,hand[1]*.85+elbow[1]*.15],pearl,.119);
+  oval(...hand,.064,.066,skin);
   if(carrying){
     poly([[hand[0],hand[1]],[hand[0]+.135,hand[1]-.17],[hand[0]+.21,hand[1]-.04]],'#fff');
-    oval(...hand,.047,.047,'#ffdc9b');
+    oval(...hand,.047,.047,'#ffce67');
   }
-  oval(faceX-.026,faceY-.028,.229,.24,hair);
-  oval(faceX+.02,faceY,.186,.198,skin);
-  for(const dx of [-.041,.124]){
-    oval(faceX+dx,faceY,.026,.039,'#301c32');
-    oval(faceX+dx+.007,faceY-.012,.009,.011,'white');
-    oval(faceX+dx,faceY+.064,.036,.017,'#ff938d');
+  ctx.translate(faceX,faceY);ctx.rotate(.42*bend+.045*stride);
+  oval(-.029,-.04,.275,.282,ink);
+  oval(-.03,-.067,.26,.253,gradient(-.33,.15,'#924960','#47233b',ink));
+  oval(-.183,.057,.069,.067,'#f5a67f');
+  oval(.033,.004,.214,.218,gradient(-.2,.23,'#ec9d7d','#ffe4c5','#ffceb0'));
+  for(const dx of [-.041,.154]){
+    oval(dx,.016,.043,.063,ink);
+    oval(dx,.035,.031,.035,'#9c5361');
+    oval(dx+.008,.008,.028,.04,'#261933');
+    oval(dx-.01,-.009,.016,.019,'white');
+    oval(dx+.016,.042,.009,.008,'#ffdb95');
+    line([dx-.045,-.036],[dx+.018,-.046],ink,.019);
+    oval(dx,.099,.045,.023,'#ff9891');
   }
-  ctx.beginPath();ctx.arc(faceX+.044,faceY+.07,.043,.22,Math.PI-.22);
-  ctx.strokeStyle='#a3494f';ctx.lineWidth=.018;ctx.stroke();
-  poly([[faceX-.18,faceY-.025],[faceX+.03,faceY-.133],[faceX+.16,faceY-.06],[faceX+.18,faceY-.16],[faceX-.16,faceY-.18]],hair);
-  line([faceX-.18,faceY-.155],[faceX+.225,faceY-.155],'#ff629b',.075);
-  line([faceX+.06,faceY-.13],[faceX+.266,faceY-.13],'#fff',.035);
+  shape('M.016 .108 Q.063 .128 .11 .1 Q.073 .211 .016 .108','#ae4258');
+  shape('M-.219 -.116 Q-.09 -.31 .197 -.184 L.238 -.038 Q.14 -.08 .099 -.143 Q.07 -.069 -.05 -.058 L-.018 -.121 Q-.14 -.074 -.157 .128 Q-.24 .087 -.219 -.116',hair);
+  shape('M-.245 -.155 Q-.041 -.29 .201 -.182 L.234 -.118 Q-.05 -.203 -.227 -.083Z',rose);
+  shape('M-.057 -.152 Q.22 -.202 .35 -.104 Q.23 -.067 -.057 -.152Z',pearl);
+  shape('M-.229 -.179 Q-.42 -.335 -.35 -.1 L-.228 -.139 Q-.106 -.259 -.209 -.309Z',rose);
+  oval(-.236,-.165,.049,.049,'#ffdf84');
   ctx.restore();
 }
 function drawFeeder(){
@@ -663,10 +739,6 @@ function drawFeeder(){
   }
   oval(0,floor,.82,.145,'#00133480');
   for(const d of [-1,1]){
-    line([d*.29,.47],[d*.49,floor-.13],'#061532',.15);
-    line([d*.29,.47],[d*.49,floor-.13],'#aacceb',.068);
-    oval(d*.49,floor-.11,.114,.134,'#071435');
-    oval(d*.49,floor-.11,.054,.071,'#82a9ca');
     box(d*.43-.143,-.97,.286,.92,.08,'#08223b');
     box(d*.43-.11,-.93,.22,.76,.04,'#5894b9');
     for(let i=0;i<5;i++){
@@ -677,21 +749,44 @@ function drawFeeder(){
     box(d*.43-.143,-1.015,.286,.092,.038,'#ffac33');
     box(d*.43-.092,-.927,.044,.63,.021,'#ffffff85');
   }
-  line([-.46,floor-.22],[.46,floor-.22],'#0d2546',.108);
-  box(-.69,-.38,1.38,1.055,.18,'#071530');
-  box(-.65,-.345,1.30,.936,.15,gradient(-.35,.59,'#ffeb9a','#ffae2e','#e9651a'));
-  box(-.57,-.27,1.14,.805,.11,gradient(-.3,.53,'#375578','#0b1b39'));
+
+  const metal=gradient(.42,floor,'#effaff','#728cb4','#192945','#405779','#09132d');
+  box(-.79,floor-.34,1.58,.29,.1,'#061124');
+  box(-.72,floor-.34,1.44,.17,.06,metal);
+  box(-.44,.38,.88,floor-.59,.1,metal);
+  box(-.33,.58,.66,floor-.86,.05,'#071428');
+  for(let i=0;i<4;i++)box(-.24,.75+i*.078,.48,.034,.01,'#68849e');
+  box(-.46,floor-.223,.92,.043,.02,'#61fff2');
   for(const d of [-1,1]){
-    for(let i=0;i<3;i++)line([d*.42,-.125+i*.119],[d*.51,-.125+i*.119],'#081632',.052);
-    line([d*.611,-.156],[d*.611,.205],'#f6f9ff',.036);
+    const cx=d*.676;
+    box(cx-.123,floor-.38,.246,.38,.065,'#020d20');
+    for(let j=0;j<5;j++)box(cx-.115,floor-.356+j*.067,.23,.031,.01,'#354463');
+    line([d*.31,.99],[cx,.47],'#061331',.16);
+    line([d*.31,.99],[cx,.47],'#fd9e24',.086);
+    box(cx-.123,-.76,.246,.89,.062,'#091833');
+    box(cx-.083,-.71,.166,.75,.03,gradient(-.71,.04,'#f4ffff','#87c2da','#305a88'));
+    for(let i=0;i<4;i++)line([cx-.07,-.6+i*.117],[cx+.07,-.6+i*.117],'#264169',.036);
+    box(cx-.11,-.81,.22,.08,.028,'#ffa833');
   }
-  box(-.47,.348,.94,.134,.036,'#06122a');
-  for(let i=0;i<7;i++)box(-.436+i*.127,.374,.104,.075,.014,flash||charging*7>i?'#7affe1':'#365169');
-  ctx.translate(0,flash*.06);
-  for(const [r,c] of [[.365,'#051735'],[.324,'#96b5cf'],[.288,'#20344d'],[.238,'#5efbff'],[.189,'#020a1c']])oval(0,0,r,r,c);
-  for(let i=0;i<8;i++){
-    const angle=i*Math.PI/4;
-    oval(.305*Math.cos(angle),.305*Math.sin(angle),.018,.018,'#ebffff');
+  const hull=[[-.91,-.24],[-.66,-.5],[.66,-.5],[.91,-.24],[.82,.43],[.56,.68],[-.56,.68],[-.82,.43]];
+  poly(hull,gradient(-.5,.68,'#f5ffff','#a1bada','#374771','#0a1e41'));
+  poly(hull.map(([x,y])=>[x*.94,y*.9]),gradient(-.45,.6,'#334566','#030c1c','#162b49'));
+  for(const d of [-1,1]){
+    const mirror=pts=>pts.map(([x,y])=>[d*x,y]);
+    poly(mirror([[.48,-.44],[.66,-.44],[.87,-.22],[.78,.39],[.53,.61],[.42,.44],[.64,.18],[.65,-.19]]),gradient(-.44,.61,'#fff7c5','#ffb327','#ee5808','#ffb728'));
+    line(...mirror([[.78,-.19],[.73,.17]]),'#fff7d7',.049);
+    for(let j=0;j<4;j++)line(...mirror([[.48,-.18+j*.101],[.578,-.2+j*.101]]),'#7092ad',.036);
+    oval(d*.62,.36,.063,.063,'#0e1833');
+    oval(d*.62,.36,.028,.028,'#e1e9fc');
+  }
+  box(-.45,.43,.9,.138,.04,'#000919');
+  for(let i=0;i<9;i++)box(-.414+i*.094,.458,.075,.077,.01,flash||charging*9>i?'#60ffda':'#344967');
+  ctx.translate(0,flash*.065);
+  for(const [r,c] of [[.45,'#01091c'],[.41,gradient(-.41,.41,'white','#35517e','#adc3df')],[.37,'#06122a'],[.29,'#45fffc'],[.249,'#02081c']])oval(0,0,r,r,c);
+  for(let j=0;j<12;j++){
+    ctx.rotate(Math.PI/6);
+    line([.32,-.036],[.328,.045],(j+Math.floor(clock*9))%4?'#3f5370':'#bfffff',.039);
+    poly([[.236,0],[.206,.116],[.121,.074],[.14,.032]],'#25416a');
   }
   if(flash||charging>.5){
     ctx.globalAlpha=flash||charging*.6;
