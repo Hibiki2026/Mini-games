@@ -53,9 +53,33 @@ hr{border:0;border-top:1px solid #91bcde33;margin:16px 0}
  hr{margin:7px 0}section button,select,#again{min-height:32px;padding:5px 9px;margin-top:4px;font-size:14px}
  #hint{padding:6px 12px}
 }
+
+#controls{display:flex;gap:7px;pointer-events:auto}
+#settings{background:#10284c;border-color:#7adaef;color:#bffaff}
+#practiceOptions{display:grid;gap:7px}
+#practiceDialog{width:min(390px,94vw);max-height:92dvh;overflow:auto;background:linear-gradient(150deg,#19385e,#070e24);color:white;border:1px solid #97dcff70;border-radius:16px;padding:18px;box-shadow:0 15px 50px #02071880}
+#practiceDialog::backdrop{background:#02081eb0}
+#practiceDialog h2{font-size:19px;margin:0 0 16px}
+#practiceDialog footer{display:flex;gap:10px;margin-top:16px}
+#apply{flex:1;color:#081a31;background:#7ce9ff}
+#practiceOptions select{min-height:40px}
+@media(max-width:540px){
+ #bar{inset:8px 7px auto}
+ body:has(#game-report) #hint{bottom:calc(59px + env(safe-area-inset-bottom));padding:6px 12px}
+ #controls button{padding:6px 9px;font-size:13px}
+ #score{max-width:45vw;white-space:pre-line}
+ #panel{justify-content:flex-start;padding:10px}
+ header{width:min(85vw,32vh);flex-shrink:0}
+ section{flex-shrink:0}
+}
+@media(max-height:640px) and (orientation:landscape){
+ #panel{align-items:flex-start}
+ #practiceOptions{gap:2px}
+ #practiceOptions select{min-height:32px}
+}
 </style>
 <canvas id="court"></canvas>
-<div id="bar"><span id="score"></span><button id="back">メニュー</button></div>
+<div id="bar"><span id="score"></span><div id="controls"><button id="settings" hidden>球出し設定</button><button id="back">メニュー</button></div></div>
 <div id="panel" hidden>
 <header><img src="cover.svg?v=arena" alt="逆を突け！バドミントン"></header>
 <section>
@@ -65,10 +89,25 @@ hr{border:0;border-top:1px solid #91bcde33;margin:16px 0}
 <label>21点制<select id="sets"><option>1ゲーム先取</option><option>2ゲーム先取</option></select></label>
 <button id="match">普通の試合</button>
 <hr>
-<label>球出し練習<select id="drill"><option>クリア</option><option>ドロップ</option><option>スマッシュ</option></select></label>
+<div id="practiceOptions">
+<label>練習する球種<select id="drill"><option>クリア</option><option>ドロップ</option><option>スマッシュ</option></select></label>
+<label>球出しコース<select id="course">
+<option value="center">中央</option>
+<optgroup label="ネット寄り"><option value="lf">左前</option><option value="cf">中央前</option><option value="rf">右前</option></optgroup>
+<optgroup label="中盤"><option value="lm">左</option><option value="rm">右</option></optgroup>
+<optgroup label="後方"><option value="lb">左奥</option><option value="cb">中央奥</option><option value="rb">右奥</option></optgroup>
+<option value="sides">左右交互</option><option value="depth">前後交互</option><option value="random">ランダム</option>
+</select></label>
+<label>返球の狙い<select id="target"><option value="free">自由</option><option value="-1.85">左</option><option value="0">中央</option><option value="1.85">右</option></select></label>
+<label>次の球まで<select id="interval"><option value="0.5">0.5秒</option><option value="0.9" selected>0.9秒</option><option value="1.5">1.5秒</option><option value="2.5">2.5秒</option></select></label>
+</div>
 <button id="practice">球出し開始</button>
 <button id="again">↻　もう一度練習</button>
 </section></div>
+<dialog id="practiceDialog" aria-labelledby="settingsTitle">
+<h2 id="settingsTitle">球出し設定</h2>
+<footer><button id="cancel">キャンセル</button><button id="apply">この設定で再開</button></footer>
+</dialog>
 <div id="result" role="status"></div><div id="hint"></div>
-<script src="../form-state.js?v=1"></script><script src="game.js?v=coach3"></script>
+<script src="../form-state.js?v=1"></script><script src="game.js?v=feed-court1"></script>
 </html>

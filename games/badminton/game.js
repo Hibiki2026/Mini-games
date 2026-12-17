@@ -7,7 +7,60 @@ const form=GameForm.create(),competitive=()=>mode==='quick'||mode==='match';
 const p={x:0,z:3.6},cpu={x:0,z:-3.5};let swing=0,enemySwing=0,ready=false,anticipation=0,underhand=false;
 function tone(smash){if(!audio)return;let o=audio.createOscillator(),g=audio.createGain();o.type=smash?'sawtooth':'triangle';o.frequency.setValueAtTime(smash?610:400,audio.currentTime);o.frequency.exponentialRampToValueAtTime(80,audio.currentTime+.085);g.gain.setValueAtTime(.11,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.09);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.1)}
 function notice(main='',sub=''){$('result').style.color=main.startsWith('あなた')?'#ffdf7a':main.startsWith('相手')?'#ff9a81':'white';$('result').textContent=main;if(sub){let s=document.createElement('small');s.textContent=sub;$('result').append(s)}}
+const practiceDialog=$('practiceDialog');
+const options=$('practiceOptions');
+let settingsBeforeEdit, feedIndex=0;
+$('settings').onclick=()=>{
+  if(mode!=='practice')return;
+  gesture=null;
+  settingsBeforeEdit=Array.from(options.querySelectorAll('select'),select=>select.value);
+  practiceDialog.querySelector('footer').before(options);
+  practiceDialog.showModal();
+};
+function closeSettings(apply){
+  if(!apply){
+    options.querySelectorAll('select').forEach((select,i)=>select.value=settingsBeforeEdit[i]);
+  }
+  $('practice').before(options);
+  practiceDialog.close();
+  if(apply){
+    feedIndex=0;
+    marks=[];
+    swing=0;
+    feed();
+  }
+}
+$('cancel').onclick=()=>closeSettings(false);
+$('apply').onclick=()=>closeSettings(true);
+practiceDialog.oncancel=e=>{
+  e.preventDefault();
+  closeSettings(false);
+};
+
+const courses={
+  lf:[-1.95,1.55],cf:[0,1.55],rf:[1.95,1.55],
+  lm:[-1.95,3.6],center:[0,3.6],rm:[1.95,3.6],
+  lb:[-1.95,5.95],cb:[0,5.95],rb:[1.95,5.95]
+};
+function practiceCourse(){
+  const choice=$('course').value;
+  const odd=feedIndex++%2;
+  if(choice==='sides')return odd?courses.rm:courses.lm;
+  if(choice==='depth')return odd?courses.cb:courses.cf;
+  if(choice==='random'){
+    const spots=Object.values(courses);
+    return spots[Math.floor(Math.random()*spots.length)];
+  }
+  return courses[choice];
+}
+function practiceTarget(){
+  const lane=$('target').value;
+  if(lane==='free')return null;
+  const depth={'ドロップ':-1.1,'クリア':-5.6,'スマッシュ':-3.8};
+  return {x:Number(lane),z:depth[desired()]};
+}
 function status(){
+  $('settings').hidden=mode!=='practice';
   const board=$('score');
   if(mode==='quick'||mode==='match'){
     const target=mode==='quick'?'7点先取':'21点制　ゲーム '+games.join(' – ');
@@ -16,12 +69,12 @@ function status(){
     board.innerHTML='<small>'+caption+'</small>'+
       ['あなた','相手'].map((name,i)=>'<div><span>'+name+(form.hot(i,clock)?' 🔥':'')+'</span><b>'+points[i]+'</b></div>').join('');
   }else{
-    board.textContent=mode==='lesson'?'操作練習　'+(step+1)+' / 4':mode==='practice'?'球出し　'+$('drill').value:'BADMINTON　／　SINGLES';
+    board.textContent=mode==='lesson'?'操作練習　'+(step+1)+' / 4':mode==='practice'?$('drill').value+' ／ '+$('course').selectedOptions[0].text:'BADMINTON　／　SINGLES';
   }
 }
 function menu(){burst=null;mode='menu';phase='';gesture=null;ball=null;notice();$('hint').hidden=true;$('panel').hidden=false;$('back').hidden=true;status()}
 function finishLesson(){if(window.GameTutorial?.training){step===4?window.GameTutorial.finish():window.GameTutorial.leave();return}try{localStorage.setItem(key,'1')}catch{}menu()}
-function start(m){window.MiniQuality?.start({restart:true,tutorial:m==='lesson'||m==='practice'});form.reset();mode=m;step=0;points=[0,0];games=[0,0];deep=.5;marks=[];cpu.x=p.x=0;cpu.z=-3.5;p.z=3.6;difficulty=$('level').selectedIndex;$('panel').hidden=true;$('back').hidden=false;$('back').textContent=m==='lesson'?'スキップ':'メニュー';$('hint').hidden=false;feed()}
+function start(m){window.MiniQuality?.start({restart:true,tutorial:m==='lesson'||m==='practice'});form.reset();mode=m;step=0;points=[0,0];games=[0,0];deep=.5;feedIndex=0;marks=[];cpu.x=p.x=0;cpu.z=-3.5;p.z=3.6;difficulty=$('level').selectedIndex;$('panel').hidden=true;$('back').hidden=false;$('back').textContent=m==='lesson'?'スキップ':'メニュー';$('hint').hidden=false;feed()}
 $('back').onclick=()=>mode==='lesson'?finishLesson():mode==='intro'?boot():menu();
 for(const [id,m] of [['again','lesson'],['practice','practice'],['quick','quick'],['match','match']])$(id).onclick=()=>start(m);
 function boot(){if(window.GameTutorial?.training)start('lesson');else menu()}
@@ -32,27 +85,64 @@ function smashPractice(){return mode==='practice'&&desired()==='スマッシュ'
 function smashPracticeCue(){return smashPractice()&&ready&&ball.y>=2.15}
 function launch(from,x,z,T,side,type){gesture=null;ball={...from};flight={from:{...from},x,z,T,side,type};elapsed=0;trail=[];phase='fly';ready=false;anticipation=0}
 function position(t){let f=flight,k=(1-Math.exp(-1.45*t))/(1-Math.exp(-1.45*f.T));return {x:f.from.x+(f.x-f.from.x)*k,z:f.from.z+(f.z-f.from.z)*k,y:f.from.y*(1-t/f.T)+5*t*(f.T-t)}}
-function feed(){if(mode==='lesson')window.GameTutorial?.cue(['短く上へ払って、手前に落とそう。','上に長く払って、奥まで返そう。','もう一度短く払って、手前に落とそう。','高い球を斜め下に鋭く払おう。'][step],step+1,4);burst=null;notice();aim=actual=null;status();let guided=mode==='lesson'||mode==='practice';let high=guided&&desired()==='スマッシュ';$('hint').textContent=mode==='lesson'?['短く払う','奥に返す','空いた手前へ','高い球を振り下ろす'][step]:mode==='practice'?'水色の輪が狙い ／ 黄点が着地点':'光の輪でスワイプ';launch({x:guided?0:cpu.x,z:guided?-4:cpu.z,y:1.6},guided?0:rand(-1.6,1.6),guided?3.6:rand(2.8,5),high?2.05:1.65,1,'feed')}
+function feed(){
+  burst=null;
+  notice();
+  aim=actual=null;
+  status();
+  if(mode==='practice'){
+    const [x,z]=practiceCourse();
+    aim=practiceTarget();
+    $('hint').textContent=aim?'水色の輪を狙おう ／ 黄点が着地点':'黄点が返球の着地点';
+    // Allow a full diagonal recovery between successive corners.
+    const travel=Math.hypot(x-p.x,z-.25-p.z)/4.4;
+    const duration=Math.max(smashPractice()?2.05:1.65,travel+.46);
+    launch({x:0,z:-7.08,y:1.6},x,z,duration,1,'feed');
+    return;
+  }
+  if(mode==='lesson'){
+    window.GameTutorial?.cue(['短く上へ払って、手前に落とそう。','上に長く払って、奥まで返そう。','もう一度短く払って、手前に落とそう。','高い球を斜め下に鋭く払おう。'][step],step+1,4);
+    $('hint').textContent=['短く払う','奥に返す','空いた手前へ','高い球を振り下ろす'][step];
+    launch({x:0,z:-4,y:1.6},0,3.6,desired()==='スマッシュ'?2.05:1.65,1,'feed');
+    return;
+  }
+  $('hint').textContent='光の輪でスワイプ';
+  launch({x:cpu.x,z:cpu.z,y:1.6},rand(-1.6,1.6),rand(2.8,5),1.65,1,'feed');
+}
 function move(person,x,z,speed,dt){let dx=x-person.x,dz=z-person.z,r=Math.hypot(dx,dz),f=Math.min(1,speed*dt/(r||1));person.x+=dx*f;person.z+=dz*f}
-function miss(msg){notice(msg);gesture=null;ready=false;later(.8,feed)}
+function miss(msg){notice(msg);gesture=null;ready=false;later(mode==='practice'?Number($('interval').value):.8,feed)}
 function award(winner,reason){if(competitive()){form.point(winner,clock);if(winner===0)window.MiniQuality?.event('success',1,{tier:flight.type==='スマッシュ'?2:1});}celebrate(winner);let guided=mode==='lesson';if(!guided)points[winner]++;status();notice(winner?'相手の得点':'あなたの得点',reason);if(guided){later(1.35,()=>++step===4?finishLesson():feed());return}let a=points[winner],b=points[1-winner],won=mode==='quick'?a>=7:a>=21&&(a-b>=2||a>=30);
 if(won){games[winner]++;let end=mode==='quick'||games[winner]>=$('sets').selectedIndex+1;later(1.3,()=>{notice(winner?'相手の勝利':'あなたの勝利',points.join(' – '));later(1.8,()=>{if(end)menu();else{points=[0,0];feed()}})})}else later(1.3,feed)}
-function landing(net){const f=flight,out=Math.abs(ball.x)>2.59+.025||Math.abs(ball.z)>6.7+.025;const fault=net||out;actual={x:ball.x,z:ball.z};let reason=net?'ネット':out?'アウト':f.side===0?'相手が拾えず':'あなたが拾えず';if(mode==='lesson'){if(f.side||fault)return miss(f.side?'遅かった':reason);if(step===1){step++;later(.35,feed)}else award(0,reason)}else if(mode==='practice'){if(!f.side){marks.push({aim,actual});marks=marks.slice(-4)}notice(fault||f.side?reason:f.type);later(.9,feed)}else award(fault?1-f.side:f.side,reason)}
-function shot(type,x,z,side){(side?cpu:p).contact={...ball};let T=type==='スマッシュ'?.48:type==='クリア'?1.85:1.20;if(type==='スマッシュ'&&competitive()){if(side===0)window.MiniQuality?.event('smash',1);form.skill(side,clock);T/=form.power(side,clock);status();}let from={...ball};if(type==='ドロップ'&&from.y<1.2)T+=.32;launch(from,x,z,T,side,type);tone(type==='スマッシュ');if(side)enemySwing=.28;else swing=.28}
+function landing(net){const f=flight,out=Math.abs(ball.x)>2.59+.025||Math.abs(ball.z)>6.7+.025;const fault=net||out;actual={x:ball.x,z:ball.z};let reason=net?'ネット':out?'アウト':f.side===0?'相手が拾えず':'あなたが拾えず';if(mode==='lesson'){if(f.side||fault)return miss(f.side?'遅かった':reason);if(step===1){step++;later(.35,feed)}else award(0,reason)}else if(mode==='practice'){
+  if(!f.side){
+    marks.push(actual);
+    marks=marks.slice(-4);
+  }
+  if(f.side)notice('拾えず');
+  else if(fault)notice(reason);
+  else if(aim){
+    const error=Math.hypot(aim.x-ball.x,aim.z-ball.z);
+    notice(error<=.65?'狙い通り！':f.type,'目標まで '+error.toFixed(2)+' m');
+  }else notice(f.type);
+  later(Number($('interval').value),feed);
+}else award(fault?1-f.side:f.side,reason)}
+function shot(type,x,z,side){(side?cpu:p).contact={...ball};let T=type==='スマッシュ'?.48:type==='クリア'?1.85:1.20;// A smash from the back line must travel farther to reach the same target.
+if(type==='スマッシュ'&&mode==='practice')T+=Math.max(0,ball.z-3.6)*.077;
+if(type==='スマッシュ'&&competitive()){if(side===0)window.MiniQuality?.event('smash',1);form.skill(side,clock);T/=form.power(side,clock);status();}let from={...ball};if(type==='ドロップ'&&from.y<1.2)T+=.32;launch(from,x,z,T,side,type);tone(type==='スマッシュ');if(side)enemySwing=.28;else swing=.28}
 const unit=()=>Math.min(innerWidth,innerHeight,820);
 function strike(dx,dy,ms){if(phase!=='fly'||flight.side!==1)return;let guided=mode==='lesson'||mode==='practice';if(!ready){if(guided)miss(ball.z<1||ball.y>3?'早かった':'届かない');else $('hint').textContent='届かない';return}
 let u=unit(),down=dy>u*.045,high=ball.y>=1.85,smash=down&&high&&dy/ms>.10;let type=smash?'スマッシュ':-dy>u*.155?'クリア':'ドロップ';if(guided&&(desired()!==type||Math.hypot(dx,dy)<u*.028||(!down&&dy>=0))){miss(down&&!high?'球が低い':desired()==='スマッシュ'?'鋭く振り下ろす':desired()==='クリア'?'短すぎた':'短く払う');return}
 let x=clamp(dx/u*8,-3.5,3.5),z=smash?-3.8:type==='クリア'?-4.4-Math.max(0,-dy/u)*5:-.72-Math.max(0,-dy/u)*4;
-if(mode==='lesson'){x=clamp(x,-1.8,1.8);z=clamp(z,-6.2,-1.15)}underhand=ball.y<1.35;aim={x,z};shot(type,x,z,0);$('hint').textContent=type}
+if(mode==='lesson'){x=clamp(x,-1.8,1.8);z=clamp(z,-6.2,-1.15)}underhand=ball.y<1.35;shot(type,x,z,0);$('hint').textContent=type}
 canvas.onpointerdown=e=>{if(gesture)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume()}catch{}gesture={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId};canvas.setPointerCapture(e.pointerId)};
 canvas.onpointerup=e=>{if(gesture?.id!==e.pointerId)return;let g=gesture;gesture=null;strike(e.clientX-g.x,e.clientY-g.y,Math.max(1,performance.now()-g.t))};canvas.onpointercancel=()=>gesture=null;canvas.onlostpointercapture=()=>gesture=null;addEventListener('blur',()=>gesture=null);
 function update(dt){clock+=dt;swing=Math.max(0,swing-dt);enemySwing=Math.max(0,enemySwing-dt);if(mode==='intro'){introTime+=dt;let t=introTime;if(t<1.25){p.contact={x:0,y:1,z:4};swing=Math.max(0,.28-t);ball={x:0,z:4-10*t/1.25,y:1+3*Math.sin(Math.PI*t/1.25)};move(cpu,0,-6,3,dt)}else if(t<1.95){let k=(t-1.25)/.7;ball={x:0,z:-6+10*k,y:1+2*Math.sin(Math.PI*k)};cpu.contact={x:0,y:1,z:-6};enemySwing=Math.max(0,.28-.7*k)}else{let k=Math.min(1,(t-1.95)/.85);p.contact={x:0,y:1.6,z:4};swing=Math.max(0,.28-.85*k);ball={x:1.5*k,z:4-5*k,y:1.6*(1-k)+1.4*Math.sin(Math.PI*k)}}if(t>2.95)boot();return}
 if(phase==='wait'){wait-=dt;if(wait<=0)after();return}if(phase!=='fly')return;
 let old=ball;let slow=(mode==='lesson'&&ready) ? .035 : smashPracticeCue() ? .12 : 1;elapsed+=dt*slow;ball=position(Math.min(elapsed,flight.T));trail.push({...ball});if(trail.length>7)trail.shift();
 let incoming=flight.side===1;
-if(incoming){move(p,clamp(flight.x,-2.8,2.8),clamp(flight.z-.25,.35,6.5),4.4,dt);if(mode!=='lesson'||step!==2)move(cpu,mode==='lesson'&&step===1?1.25:Math.sin(clock)*.4,-2.5-deep*2.8,1.2,dt)}
-else{anticipation+=dt;if(anticipation>[.32,.23,.15][difficulty]){let look=[.13,.22,.32][difficulty],vx=(ball.x-old.x)/(dt||1),vz=(ball.z-old.z)/(dt||1);move(cpu,clamp(ball.x+vx*look,-2.8,2.8),clamp(ball.z+vz*look,-6.55,-.4),[2.7,3.6,4.6][difficulty],dt)}
-if(!['lesson','practice'].includes(mode)&&ball.z<-.25&&ball.y>.35&&ball.y<2.65&&Math.hypot(cpu.x-ball.x,cpu.z-ball.z)<.95){deep=.72*deep+.28*(Math.abs(ball.z)/6.7);let type=ball.y>2&&Math.random()<.32?'スマッシュ':Math.random()<.53?'クリア':'ドロップ';shot(type,rand(-2.75,2.75),type==='クリア'?rand(4.8,6.9):type==='ドロップ'?rand(.8,2.1):rand(2,5),1);return}}
+if(incoming){move(p,clamp(flight.x,-2.8,2.8),clamp(flight.z-.25,.35,6.5),4.4,dt);if(competitive()||(mode==='lesson'&&step!==2))move(cpu,mode==='lesson'&&step===1?1.25:Math.sin(clock)*.4,-2.5-deep*2.8,1.2,dt)}
+else if(mode!=='practice'){anticipation+=dt;if(anticipation>[.32,.23,.15][difficulty]){let look=[.13,.22,.32][difficulty],vx=(ball.x-old.x)/(dt||1),vz=(ball.z-old.z)/(dt||1);move(cpu,clamp(ball.x+vx*look,-2.8,2.8),clamp(ball.z+vz*look,-6.55,-.4),[2.7,3.6,4.6][difficulty],dt)}
+if(competitive()&&ball.z<-.25&&ball.y>.35&&ball.y<2.65&&Math.hypot(cpu.x-ball.x,cpu.z-ball.z)<.95){deep=.72*deep+.28*(Math.abs(ball.z)/6.7);let type=ball.y>2&&Math.random()<.32?'スマッシュ':Math.random()<.53?'クリア':'ドロップ';shot(type,rand(-2.75,2.75),type==='クリア'?rand(4.8,6.9):type==='ドロップ'?rand(.8,2.1):rand(2,5),1);return}}
 ready=incoming&&ball.y>.28&&ball.y<2.85&&Math.hypot(p.x-ball.x,p.z-ball.z)<1.3&&ball.z>.1;
 if(old.z*ball.z<=0&&old.z!==ball.z&&old.y+(ball.y-old.y)*(-old.z/(ball.z-old.z))<1.52){ball.z=0;landing(true)}else if(elapsed>=flight.T)landing(false)}
 let W,H,S;
@@ -323,11 +413,17 @@ function draw(){
     if(a)oval(...proj(a.x,.015,a.z),S/(18-a.z)*.22,S/(18-a.z)*.08,c,ring);
   }
   if(mode==='practice'){
-    for(let m of marks){mark(m.aim,'#72ecff',true);mark(m.actual,'#ffcf58',false)}
-    mark(aim,'#72ecff',true);mark(actual,'#ffcf58',false);
+    for(const m of marks)mark(m,'#ffcf58',false);
+    if(aim){
+      const [tx,ty]=proj(aim.x,.015,aim.z);
+      const r=S*.65/(18-aim.z);
+      oval(tx,ty,r,r*.42,'#34edff4d');
+      oval(tx,ty,r,r*.42,'#8cfcff',true);
+      oval(tx,ty,r*.45,r*.19,'#8cfcff',true);
+    }
   }
-  if(ball&&phase==='fly')mark(flight,'#bff777',true);
-  if(mode!=='practice'&&(mode!=='lesson'||step===1||step===2))player(cpu,false);
+  if(ball&&phase==='fly'&&(mode!=='practice'||flight.side===1))mark(flight,'#bff777',true);
+  if(competitive()||mode==='intro'||(mode==='lesson'&&(step===1||step===2)))player(cpu,false);
   if(burst&&clock-burst.start<1){
     for(let i=0;i<10;i++){
       const age=clock-burst.start-i*.065;
@@ -337,8 +433,8 @@ function draw(){
       oval(x,y,2.5,2.5,'#fff');
     }
   }
-  if((mode==='practice'||mode==='lesson')&&flight.side===1){
-    const m=(x,y,z)=>proj(x,y,-4+z);
+  if(mode==='practice'||(mode==='lesson'&&flight.side===1)){
+    const m=(x,y,z)=>proj(x,y,(mode==='practice'?-7.26:-4)+z);
     for(let x of [-.32,.32]){
       line(m(x,0,0),m(x,.85,0),'#1b2933',5);
       oval(...m(x,.08,0),5,5,'#17222b');
@@ -367,7 +463,8 @@ let last=performance.now();
 function frame(now){
   const dt=Math.min(.045,(now-last)/1000);
   last=now;
-  update(dt);draw();requestAnimationFrame(frame);
+  if(!practiceDialog.open){update(dt);draw()}
+  requestAnimationFrame(frame);
 }
 $('hint').textContent='奥へクリア → 手前へドロップ';
 $('back').textContent='すぐ始める';
