@@ -92,8 +92,16 @@ assert.equal(cards().length,7);
 cards().forEach((card,i)=>{
  const logo=card.children[0].children[0].children[0];
  assert.equal(logo.cls,'service-logo');
- assert.equal(logo.children[0].src,data[24+i][5]);
- assert.equal(ctx.siteCover(data[24+i][1],'').logo,data[24+i][5]);
+ const [,url,,,,originalArt]=data[24+i];
+ const isRender=url==='https://dashboard.render.com/';
+ const expected=isRender?'https://linkbase-admin-message.onrender.com/render-mark.svg':originalArt;
+ assert.equal(logo.children[0].src,expected);
+ assert.equal(ctx.siteCover(url,'').logo,expected);
+ if(isRender){
+  assert.equal(ctx.siteCover(url,originalArt).custom,'');
+  assert.equal(ctx.siteCover(url,'https://example.com/custom.png').custom,'https://example.com/custom.png');
+  assert.match(read('../message-site/render-mark.svg'),/<svg[^>]*>.*<title>Render<\/title>/s);
+ }
  logo.children[0].onerror();
  assert.match(logo.children[0].src,/favicons/);
 });
