@@ -87,3 +87,14 @@ for(const [,url,,,qr,art] of [...data.slice(0,12),...data.slice(24)]){
 }
 assert.equal(positions.size,19);
 assert.equal(ctx.siteCover('https://example.com/','').y,3);
+dom.siteSearch.value='';ctx.drawDirectory();
+assert.equal(cards().length,7);
+cards().forEach((card,i)=>{
+ const logo=card.children[0].children[0].children[0];
+ assert.equal(logo.cls,'service-logo');
+ assert.equal(logo.children[0].src,data[24+i][5]);
+ assert.equal(ctx.siteCover(data[24+i][1],'').logo,data[24+i][5]);
+ logo.children[0].onerror();
+ assert.match(logo.children[0].src,/favicons/);
+});
+for(const row of data.slice(0,12))assert.equal(ctx.siteCover(row[1],row[5]).logo,'');
