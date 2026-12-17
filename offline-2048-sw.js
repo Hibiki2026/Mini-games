@@ -2,8 +2,8 @@
 // Cache only public static files. Saved games remain in browser storage.
 const ROOT=self.registration.scope;
 const PREFIX='mini-games-2048:'+ROOT+':';
-const CACHE=PREFIX+'offline-v20';
-const required=['index.html','app.js?v=launch3','style.css?v=feedback2','game-report.js?v=feedback2','game-report.js?v=lesson2','tutorial-mode.js?v=3','first-play.js?v=3','games/2048/index.html','games/game-sidebar.css?v=2','games/rankings.js?v=lesson2','games/ranking-config.js?v=1','manifest.webmanifest'];
+const CACHE=PREFIX+'offline-v21';
+const required=['index.html','app.js?v=launch3','app.js?v=volleyCopy1','style.css?v=feedback2','style.css?v=siteRefresh1','site-refresh.js?v=1','game-report.js?v=feedback2','game-report.js?v=lesson2','tutorial-mode.js?v=3','first-play.js?v=3','games/2048/index.html','games/game-sidebar.css?v=2','games/rankings.js?v=lesson2','games/ranking-config.js?v=1','manifest.webmanifest'];
 const optional=[
   ...['badminton','block-blast','rope-rush','chess','2048','smart-ball','pin-bowling'].map(id=>'assets/arcade-covers/'+id+'.webp'),
   'arcade-intro.js?v=launch3','cinematic-intro.js?v=launch3',
@@ -55,7 +55,7 @@ async function networkOrCache(request,key){
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),3500);
   let response=null;
-  try{response=await fetch(request,{signal:controller.signal});}catch(error){}
+  try{const refresh=new URL(request.url).searchParams.has('_site_refresh');response=await fetch(request,{signal:controller.signal,...(refresh?{cache:'reload'}:{})});}catch(error){}
   finally{clearTimeout(timer);}
   if(response&&response.ok){
     try{
