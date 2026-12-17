@@ -135,7 +135,21 @@ function practiceTarget(type=desired()){
 const cupKey='badminton.cup.v1';
 const rounds=['1回戦','準々決勝','準決勝','決勝'];
 const countries=['日本','カナダ','スペイン','ドイツ','フランス','イングランド','インド','タイ','韓国','マレーシア','デンマーク','インドネシア','中国','台湾','シンガポール','オーストラリア'];
-let cup;
+let cup, cupSaveFailed=false;
+const cupNote=document.createElement('small');
+cupNote.style.cssText='display:block;color:#fff4c2;font-size:12px;line-height:1.4';
+const cupLabel=document.createElement('span');
+cupLabel.textContent='ワールドカップ';
+cupLabel.append(cupNote);
+$('cupOpen').replaceChildren(cupLabel);
+function refreshCupLabel(){
+  if(!cupSaveFailed)cup=loadCup()||cup;
+  if(!cup){cupNote.textContent='';return}
+  const resumed=cup.history.length||cup.score.some(Boolean)||cup.started;
+  cupNote.textContent=cupSaveFailed?'保存できませんでした':cup.ended?
+    (cup.score[0]===7?'🏆 優勝':rounds[cup.history.length-1]+'で敗退'):
+    resumed?'続きから　'+rounds[cup.history.length]+'　'+cup.score.join(' – '):'';
+}
 function newCup(){
   const draw=countries.slice(1);
   for(let i=draw.length-1;i>0;i--){
@@ -152,10 +166,14 @@ function loadCup(){
        data.score?.length===2&&data.score.every(n=>Number.isInteger(n)&&n>=0&&n<=7)&&
        (data.ended||data.teams.length===16/(2**data.history.length)))return data;
   }catch{}
-  return newCup();
+  return undefined;
 }
 function saveCup(){
-  try{localStorage.setItem(cupKey,JSON.stringify(cup))}catch{}
+  try{
+    localStorage.setItem(cupKey,JSON.stringify(cup));
+    cupSaveFailed=false;
+  }catch{cupSaveFailed=true}
+  refreshCupLabel();
 }
 function recordCupPoint(winner){
   cup.score=points.slice();
@@ -173,6 +191,17 @@ function recordCupPoint(winner){
 }
 function showCup(){
   const round=cup.history.length;
+  let info=$('cupStorage');
+  if(!info){
+    info=document.createElement('small');
+    info.id='cupStorage';
+    info.style.display='block';
+    $('cupPath').after(info);
+  }
+  info.style.color=cupSaveFailed?'#ffaea8':'#a5f7df';
+  info.textContent=cupSaveFailed?'保存できません。閉じると進捗が失われます':
+    cup.ended?'大会結果を保存済み':'このブラウザに1点ごとに自動保存';
+
   const title=cup.ended?(cup.score[0]===7?'🏆 日本が世界一！':rounds[round-1]+'で敗退'):'日本代表 ／ 16か国トーナメント・7点先取';
   $('cupTitle').textContent=title;
   $('cupPath').replaceChildren();
@@ -186,15 +215,15 @@ function showCup(){
     }
     $('cupPath').append(row);
   });
-  $('cupPlay').textContent=cup.ended?'新しい大会へ':cup.score.some(Boolean)?'続きから　'+cup.score.join(' – '):rounds[round]+'を始める';
+  $('cupPlay').textContent=cup.ended?'新しい大会へ':(cup.started||round||cup.score.some(Boolean))?'続きから　'+cup.score.join(' – '):rounds[round]+'を始める';
   $('cupView').showModal();
 }
-$('cupOpen').onclick=()=>{cup??=loadCup();showCup()};
+$('cupOpen').onclick=()=>{refreshCupLabel();if(!cup){cup=newCup();saveCup()}else if(cupSaveFailed)saveCup();showCup()};
 $('cupClose').onclick=()=>$('cupView').close();
 $('cupPlay').onclick=()=>{
   $('cupView').close();
   if(cup.ended){cup=newCup();saveCup();showCup();return}
-  saveCup();start('cup');
+  cup.started=true;saveCup();start('cup');
 };
 const opponents=[
   {delay:.46,pace:2.1,look:.07,smash:.04,accuracy:.32,tempo:1.13},
@@ -249,6 +278,7 @@ function status(){
 }
 let cupRound=0,cupRival='';
 function menu(){
+  refreshCupLabel();
   if(mode==='online')badmintonNet.close();
   retrieval=null;burst=null;mode='menu';phase='';gesture=null;ball=null;notice();$('hint').hidden=true;$('panel').hidden=false;$('back').hidden=true;status()}
 function finishLesson(){if(window.GameTutorial?.training){step===4?window.GameTutorial.finish():window.GameTutorial.leave();return}try{localStorage.setItem(key,'1')}catch{}menu()}
