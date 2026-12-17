@@ -4,6 +4,14 @@
   "format": 4,
   "history": [
     {
+      "sha": "36937b7e29c1fafdbbb92a3ee9ecb4287081ebf2",
+      "date": "2026-12-17T09:53:43+09:00",
+      "detail": "卓球：軽微な修正。",
+      "fullDetail": "卓球：保存・引き継ぎに関する実装を更新。",
+      "game": "table-tennis",
+      "gameName": "卓球"
+    },
+    {
       "sha": "181e2f14c7c2cec30457ec9d449ea1c4b509561a",
       "date": "2026-12-17T09:37:07+09:00",
       "detail": "パックマン：プレイ中の誤リセットを確認画面で防止",
