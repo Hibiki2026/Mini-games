@@ -8,6 +8,37 @@ const p={x:0,z:3.6},cpu={x:0,z:-3.5};let swing=0,enemySwing=0,ready=false,antici
 function tone(smash){if(!audio)return;let o=audio.createOscillator(),g=audio.createGain();o.type=smash?'sawtooth':'triangle';o.frequency.setValueAtTime(smash?610:400,audio.currentTime);o.frequency.exponentialRampToValueAtTime(80,audio.currentTime+.085);g.gain.setValueAtTime(.11,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.09);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.1)}
 function notice(main='',sub=''){$('result').style.color=main.startsWith('あなた')?'#ffdf7a':main.startsWith('相手')?'#ff9a81':'white';$('result').textContent=main;if(sub){let s=document.createElement('small');s.textContent=sub;$('result').append(s)}}
 const practiceDialog=$('practiceDialog');
+const pauseDialog=$('paused');
+function pauseGame(){
+  if($('pause').hidden||pauseDialog.open||practiceDialog.open)return;
+  gesture=null;
+  pauseDialog.showModal();
+}
+function resumeGame(){
+  gesture=null;
+  last=performance.now();
+  pauseDialog.close();
+}
+// A touch directly after a swipe may end without a synthesized click.
+$('pause').onpointerup=e=>{
+  if(e.pointerType==='touch'&&document.elementFromPoint(e.clientX,e.clientY)===$('pause'))pauseGame();
+};
+$('pause').onclick=pauseGame;
+$('resume').onclick=resumeGame;
+$('exitPause').onclick=()=>{
+  resumeGame();
+  if(mode==='lesson')finishLesson();
+  else menu();
+};
+pauseDialog.oncancel=e=>{e.preventDefault();resumeGame()};
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)pauseGame();
+});
+document.addEventListener('keydown',e=>{
+  if(e.code!=='KeyP'||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(pauseDialog.open)resumeGame();
+  else pauseGame();
+});
 const options=$('practiceOptions');
 let settingsBeforeEdit, feedIndex=0;
 let spot={x:0,z:3.6};
@@ -93,13 +124,14 @@ function practiceCourse(){
     default:return [spot.x,spot.z];
   }
 }
-function practiceTarget(){
+function practiceTarget(type=desired()){
   const lane=$('target').value;
   if(lane==='free')return null;
   const depth={'ドロップ':-1.1,'クリア':-5.6,'スマッシュ':-3.8};
-  return {x:Number(lane),z:depth[desired()]};
+  return {x:Number(lane),z:depth[type]??-3.4};
 }
 function status(){
+  $('pause').hidden=mode==='menu'||mode==='intro';
   $('settings').hidden=mode!=='practice';
   const board=$('score');
   if(mode==='quick'||mode==='match'){
@@ -121,6 +153,9 @@ function boot(){if(window.GameTutorial?.training)start('lesson');else menu()}
 function later(seconds,fn){phase='wait';wait=seconds;after=fn}
 function desired(){return mode==='lesson'?labels[step]:$('drill').value}
 // Keep the smash practice cue open long enough to finish the swipe it teaches.
+function freePractice(){
+  return mode==='practice'&&desired()==='自由に打つ';
+}
 function smashPractice(){return mode==='practice'&&desired()==='スマッシュ'}
 function smashPracticeCue(){return smashPractice()&&ready&&ball.y>=2.15}
 function launch(from,x,z,T,side,type){gesture=null;ball={...from};flight={from:{...from},x,z,T,side,type};elapsed=0;trail=[];phase='fly';ready=false;anticipation=0}
@@ -134,7 +169,7 @@ function feed(){
     const [x,z]=practiceCourse();
     aim=practiceTarget();
     // Allow a full diagonal recovery between successive corners.
-    const duration=smashPractice()?2.05:1.65;
+    const duration=smashPractice()?2.05:freePractice()?1.85:1.65;
     const travel=Math.hypot(x-p.x,z-.25-p.z);
     launch({x:0,z:-7.08,y:1.6},x,z,duration,1,'feed');
     flight.rate=Number($('speed').value);
@@ -224,16 +259,23 @@ function shot(type,x,z,side){(side?cpu:p).contact={...ball};let T=type==='スマ
 if(type==='スマッシュ'&&mode==='practice')T+=Math.max(0,ball.z-3.6)*.077;
 if(type==='スマッシュ'&&competitive()){if(side===0)window.MiniQuality?.event('smash',1);form.skill(side,clock);T/=form.power(side,clock);status();}let from={...ball};if(type==='ドロップ'&&from.y<1.2)T+=.32;launch(from,x,z,T,side,type);tone(type==='スマッシュ');if(side)enemySwing=.28;else swing=.28}
 const unit=()=>Math.min(innerWidth,innerHeight,820);
-function strike(dx,dy,ms){if(phase!=='fly'||flight.side!==1)return;let guided=mode==='lesson'||mode==='practice';if(!ready){if(guided)miss(ball.z<1||ball.y>3?'早かった':'届かない');else $('hint').textContent='届かない';return}
-let u=unit(),down=dy>u*.045,high=ball.y>=1.85,smash=down&&high&&dy/ms>.10;let type=smash?'スマッシュ':-dy>u*.155?'クリア':'ドロップ';if(guided&&(desired()!==type||Math.hypot(dx,dy)<u*.028||(!down&&dy>=0))){miss(down&&!high?'球が低い':desired()==='スマッシュ'?'鋭く振り下ろす':desired()==='クリア'?'短すぎた':'短く払う');return}
+function strike(dx,dy,ms){
+if(pauseDialog.open||practiceDialog.open||phase!=='fly'||flight.side!==1)return;let guided=mode==='lesson'||mode==='practice';if(!ready){if(guided)miss(ball.z<1||ball.y>3?'早かった':'届かない');else $('hint').textContent='届かない';return}
+let u=unit(),down=dy>u*.045,high=ball.y>=1.85,smash=down&&high&&dy/ms>.10;let type=smash?'スマッシュ':-dy>u*.155?'クリア':'ドロップ';if(guided&&((!freePractice()&&desired()!==type)||Math.hypot(dx,dy)<u*.028||(!down&&dy>=0))){miss(down&&!high?'球が低い':desired()==='スマッシュ'?'鋭く振り下ろす':desired()==='クリア'?'短すぎた':'短く払う');return}
 let x=clamp(dx/u*8,-3.5,3.5),z=smash?-3.8:type==='クリア'?-4.4-Math.max(0,-dy/u)*5:-.72-Math.max(0,-dy/u)*4;
+// Limit overshoot beyond the baseline to the run-off area, before projection.
+if(z < -6.7)z=-6.7-2.1*Math.tanh((-z-6.7)/2.1);
+if(freePractice()){
+  aim=practiceTarget(type);
+  $('score').textContent=type+' ／ '+locationName();
+}
 if(mode==='lesson'){x=clamp(x,-1.8,1.8);z=clamp(z,-6.2,-1.15)}underhand=ball.y<1.35;shot(type,x,z,0);$('hint').textContent=type}
-canvas.onpointerdown=e=>{if(gesture)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume()}catch{}gesture={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId};canvas.setPointerCapture(e.pointerId)};
+canvas.onpointerdown=e=>{if(gesture||practiceDialog.open||pauseDialog.open)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume()}catch{}gesture={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId};canvas.setPointerCapture(e.pointerId)};
 canvas.onpointerup=e=>{if(gesture?.id!==e.pointerId)return;let g=gesture;gesture=null;strike(e.clientX-g.x,e.clientY-g.y,Math.max(1,performance.now()-g.t))};canvas.onpointercancel=()=>gesture=null;canvas.onlostpointercapture=()=>gesture=null;addEventListener('blur',()=>gesture=null);
 function update(dt){clock+=dt;swing=Math.max(0,swing-dt);enemySwing=Math.max(0,enemySwing-dt);if(mode==='intro'){introTime+=dt;let t=introTime;if(t<1.25){p.contact={x:0,y:1,z:4};swing=Math.max(0,.28-t);ball={x:0,z:4-10*t/1.25,y:1+3*Math.sin(Math.PI*t/1.25)};move(cpu,0,-6,3,dt)}else if(t<1.95){let k=(t-1.25)/.7;ball={x:0,z:-6+10*k,y:1+2*Math.sin(Math.PI*k)};cpu.contact={x:0,y:1,z:-6};enemySwing=Math.max(0,.28-.7*k)}else{let k=Math.min(1,(t-1.95)/.85);p.contact={x:0,y:1.6,z:4};swing=Math.max(0,.28-.85*k);ball={x:1.5*k,z:4-5*k,y:1.6*(1-k)+1.4*Math.sin(Math.PI*k)}}if(t>2.95)boot();return}
 if(phase==='drop'||phase==='settle'){settle(dt);return}
 if(phase==='wait'){wait-=dt;if(wait<=0)after();return}if(phase!=='fly')return;
-let old=ball;let slow=(mode==='lesson'&&ready) ? .035 : smashPracticeCue() ? .12 : 1;elapsed+=dt*slow*(flight.rate||1);ball=position(Math.min(elapsed,flight.T));trail.push({...ball});if(trail.length>7)trail.shift();
+let old=ball;let slow=(mode==='lesson'&&ready) ? .035 : smashPracticeCue() ? .12 : freePractice()&&ready&&ball.y>=1.85 ? .32 : 1;elapsed+=dt*slow*(flight.rate||1);ball=position(Math.min(elapsed,flight.T));trail.push({...ball});if(trail.length>7)trail.shift();
 if(old.z*ball.z<=0&&old.z!==ball.z){
   const height=old.y+(ball.y-old.y)*(-old.z/(ball.z-old.z));
   if(height<1.52&&Math.abs(old.x+(ball.x-old.x)*(-old.z/(ball.z-old.z)))<=2.9){
@@ -283,9 +325,10 @@ function stadium(){
   ctx.fillStyle=gradient(0,H*.24,'#030717','#162552','#073357');
   ctx.fillRect(0,0,W,H);
   const crowd=['#44549c','#596496','#1b6696','#24325d','#e1ad90','#7d96ba','#a05163','#266faa'];
-  const top=H*.208;
-  for(let j=0;j<8;j++){
-    let y=H*(.063+j*.019), spacing=H*(.008+j*.0014);
+  const edge=proj(0,0,-10.5)[1];
+  const top=edge-H*.032;
+  for(let j=0;j<6;j++){
+    let y=H*(.059+j*.014), spacing=H*(.008+j*.0014);
     line([0,y+spacing*.45],[W,y+spacing*.45],'#0a1337',spacing*.75);
     for(let x=(j%2)*spacing/2;x<W;x+=spacing){
       if((x/W*7)%1<.075||random()<.08)continue;
@@ -304,14 +347,14 @@ function stadium(){
       oval(x+l*W*.011,H*.045,W*.004,H*.005,'#efffff');
     }
   }
-  const edge=H*.24;
+
   ctx.fillStyle=gradient(top,edge,'#173670','#0e2045');
   ctx.fillRect(0,top,W,edge-top+2);
   line([0,top],[W,top],'#45ebfb',2);
-  for(let i=0;i<5;i++)lettering(i%2?'◆  S I N G L E S  ◆':'SHUTTLE  /  ARENA',(i+.5)*W/5,H*.23,Math.min(W*.016,H*.014),i%2?'#ffde85':'#bdecff');
+  for(let i=0;i<5;i++)lettering(i%2?'◆  S I N G L E S  ◆':'SHUTTLE  /  ARENA',(i+.5)*W/5,edge-H*.01,Math.min(W*.016,H*.014),i%2?'#ffde85':'#bdecff');
   ctx.fillStyle=gradient(edge,H,'#254986','#142e60','#0d1e41');
   ctx.fillRect(0,edge,W,H-edge);
-  for(let i=-9;i<=9;i++)ground(i,-7.35,i,9,'#99ccff12');
+  for(let i=-9;i<=9;i++)ground(i,-10.5,i,9,'#99ccff12');
   for(const dir of [-1,1]){
     const x=W*.5+dir*W*.34;
     glow(x,H*.5,H*.44,'#148dff4a');
@@ -596,7 +639,7 @@ let last=performance.now();
 function frame(now){
   const dt=Math.min(.045,(now-last)/1000);
   last=now;
-  if(!practiceDialog.open){update(dt);draw()}
+  if(!practiceDialog.open&&!pauseDialog.open){update(dt);draw()}
   requestAnimationFrame(frame);
 }
 $('hint').textContent='奥へクリア → 手前へドロップ';

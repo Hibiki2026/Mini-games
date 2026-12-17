@@ -106,9 +106,29 @@ hr{border:0;border-top:1px solid #91bcde33;margin:16px 0}
  #practiceDialog footer{margin-top:6px}
  #map{height:44dvh}
 }
+#pause{font:bold 19px/1 system-ui;min-width:44px;padding:0;background:#10284ce8}
+#paused{color:white;background:linear-gradient(145deg,#153052,#08162d);border:1px solid #8fccf285;border-radius:18px;width:min(385px,92vw);padding:20px;max-height:90dvh;overflow:auto}
+#paused::backdrop{background:#03081c99}
+#pauseTitle{text-align:center;font-size:21px;margin:0 0 12px}
+#paused button{display:block;width:100%;margin-top:10px}
+#resume{background:#80edff;color:#082342}
+.strokes div{display:flex;align-items:center;gap:9px;color:#c2daeb;font-size:14px;padding:7px 0;border-top:1px solid #b8e4ff26}
+.strokes b{width:22px;text-align:center;color:#ffee99;font-size:21px}
+.strokes span{margin-left:auto;color:white}
+@media(max-width:540px){
+ #controls{gap:4px}
+ #controls #pause{padding:0;min-width:39px}
+ #score{max-width:calc(100vw - 225px);font-size:11px;padding:6px;align-self:center}
+ #controls button{padding:6px;font-size:12px}
+}
+@media(max-width:350px){
+ #bar{flex-wrap:wrap;row-gap:4px}
+ #score{max-width:95px}
+ .strokes div{font-size:12px;gap:4px}
+}
 </style>
 <canvas id="court"></canvas>
-<div id="bar"><span id="score"></span><div id="controls"><button id="settings" hidden>球出し設定</button><button id="back">メニュー</button></div></div>
+<div id="bar"><span id="score"></span><div id="controls"><button id="pause" aria-label="一時停止" hidden>Ⅱ</button><button id="settings" hidden>球出し設定</button><button id="back">メニュー</button></div></div>
 <div id="panel" hidden>
 <header><img src="cover.svg?v=arena" alt="逆を突け！バドミントン"></header>
 <section>
@@ -121,6 +141,16 @@ hr{border:0;border-top:1px solid #91bcde33;margin:16px 0}
 <button id="practice">球出し練習</button>
 <button id="again">↻　もう一度練習</button>
 </section></div>
+<dialog id="paused" aria-labelledby="pauseTitle">
+<h2 id="pauseTitle">一時停止</h2>
+<div class="strokes">
+<div><b>↑</b>短く上へ<span>ドロップ</span></div>
+<div><b>⟰</b>長く上へ<span>クリア</span></div>
+<div><b>↓</b>高い球を鋭く下へ<span>スマッシュ</span></div>
+</div>
+<button id="resume">再開</button>
+<button id="exitPause">メニューへ戻る</button>
+</dialog>
 <dialog id="practiceDialog" aria-labelledby="settingsTitle">
 <h2 id="settingsTitle">球出し設定</h2>
 <div id="setup">
@@ -130,7 +160,7 @@ hr{border:0;border-top:1px solid #91bcde33;margin:16px 0}
 <output id="location" aria-live="polite"></output>
 </div>
 <div id="practiceOptions">
-<label>練習する球種<select id="drill"><option>クリア</option><option>ドロップ</option><option>スマッシュ</option></select></label>
+<label>練習する球種<select id="drill"><option>自由に打つ</option><option>クリア</option><option>ドロップ</option><option>スマッシュ</option></select></label>
 <label>球出し<select id="course">
 <option value="point">指定位置</option><option value="sides">左右交互</option><option value="depth">前後交互</option><option value="random">ランダム</option>
 </select></label>
@@ -143,5 +173,5 @@ hr{border:0;border-top:1px solid #91bcde33;margin:16px 0}
 <footer><button id="cancel">キャンセル</button><button id="apply">この設定で再開</button></footer>
 </dialog>
 <div id="result" role="status"></div><div id="hint"></div>
-<script src="../form-state.js?v=1"></script><script src="game.js?v=quiet-court2"></script>
+<script src="../form-state.js?v=1"></script><script src="game.js?v=pause-mix1"></script>
 </html>
