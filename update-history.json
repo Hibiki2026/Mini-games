@@ -4,6 +4,20 @@
   "format": 4,
   "history": [
     {
+      "sha": "628b925d44bdeb4e3bd3b1d728d68868bdbbe11e",
+      "date": "2026-12-17T17:15:27+09:00",
+      "detail": "卓球：対戦の接続・案内文から専門用語を外す",
+      "game": "table-tennis",
+      "gameName": "卓球"
+    },
+    {
+      "sha": "7c016b19f630cfc375a964fcded049ccd6e8e2bc",
+      "date": "2026-12-17T17:15:00+09:00",
+      "detail": "ミニゲーム集：軽微な修正。",
+      "game": null,
+      "gameName": null
+    },
+    {
       "sha": "b9dfd37231bdea33ecf3d437dfe7b267940f2d5f",
       "date": "2026-12-17T17:07:48+09:00",
       "detail": "ミニゲーム集：将棋で成れる駒は「成る／成らない」を選べるようにした。ロビーと各ゲームの報告ボタンは「バグ＆意見箱」に改名し、押しやすく拡大。",
