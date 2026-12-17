@@ -408,28 +408,17 @@ function renderRemote(now,dt){
 // HTTPS is used only until the lobby pairs two players.
 function transportPeer(){return httpPeer();}
 if(window.GameTutorial?.training)startTutorial();
-let peerLibrary;
-function loadPeer(){
- if(!peerLibrary)peerLibrary=new Promise((resolve,reject)=>{
-  const tag=document.createElement('script');
-  tag.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
-  tag.integrity='sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu';
-  tag.crossOrigin='anonymous';tag.onload=()=>resolve(window.Peer);
-  tag.onerror=()=>{peerLibrary=null;reject(Error('PeerJS'))};document.head.append(tag);
- });
- return peerLibrary;
-}
-function directMatch(match,invite,emit,fail){
+function directMatch(match,token,emit,fail){
  const side=match.side,other=1-side;
- let node,link,remote,retry,heartbeat,nextPoint,closed=false,ready=false,lastSeen=performance.now();
+ const abort=new AbortController();let node,link,heartbeat,nextPoint,closed=false,ready=false,lastSeen=performance.now();
  let point=0,shot=0,serverSide=0,turn=0,score=[0,0],paused=false;
- const deadline=setTimeout(()=>fail('WebRTCで接続できません。回線を確認してください。'),25000);
+ const deadline=setTimeout(()=>fail('WebRTCで接続できません。回線を確認してください。'),90000);
  function stop(){
-  if(closed)return;closed=true;clearTimeout(deadline);clearTimeout(retry);
-  clearInterval(heartbeat);clearTimeout(nextPoint);node?.destroy();
+  if(closed)return;closed=true;clearTimeout(deadline);abort.abort();
+  clearInterval(heartbeat);clearTimeout(nextPoint);link?.close();node?.close();
  }
  function send(m){
-  if(!closed&&link?.open)link.send(m);
+  if(!closed&&link?.readyState==='open')link.send(JSON.stringify(m));
  }
  function state(extra={}){
   emit({type:'state',physics:P.PHYSICS_VERSION,score:score.slice(),server:serverSide,
@@ -459,7 +448,7 @@ function directMatch(match,invite,emit,fail){
  function local(m){
   if(!ready||closed)return;
   if(m.type==='input'){
-   if(!paused&&link.dataChannel?.bufferedAmount<8192)send({type:'bat',point,pose:m.input.pose,q:m.input.q});
+   if(!paused&&link.bufferedAmount<8192)send({type:'bat',point,pose:m.input.pose,q:m.input.q});
   }else if(m.type==='hit'&&turn===side&&!paused){
    const world=t=>[side?-t.x:t.x,t.y,side?-t.z:t.z];
    const msg={type:'shot',point,shot:shot+1,p:world(p),v:world(v),spin:world(spin)};
@@ -474,7 +463,7 @@ function directMatch(match,invite,emit,fail){
   lastSeen=performance.now();
   if(!ready){
    if(m.type!=='ready'||m.physics!==P.PHYSICS_VERSION||m.side!==other)return fail('対戦相手とバージョンが違います。');
-   ready=true;clearTimeout(deadline);node.disconnect();emit(match);state();
+   ready=true;clearTimeout(deadline);abort.abort();emit(match);state();
    heartbeat=setInterval(()=>{
     if(performance.now()-lastSeen>15000)return fail('相手との接続が切れました。');
     send({type:'ping',time:performance.now()});
@@ -490,33 +479,60 @@ function directMatch(match,invite,emit,fail){
   if(m.type==='next'&&side===1&&paused&&!onlineState?.done&&m.point===point)advance();
  }
  function attach(c){
-  if(closed||link||c.peer!==remote){c.close();return}
+  if(closed||link||c.label!=='tt'){c.close();return}
   link=c;
-  c.on('data',receive);
-  c.on('open',()=>send({type:'ready',side,physics:P.PHYSICS_VERSION}));
-  c.on('close',()=>{if(!closed&&link===c)fail('相手との接続が切れました。')});
-  c.on('error',()=>{if(!closed&&link===c)fail('対戦通信に失敗しました。')});
+  c.onmessage=e=>{if(typeof e.data!=='string'||e.data.length>8000)return;let msg;try{msg=JSON.parse(e.data)}catch{return}receive(msg)};
+  c.onopen=()=>send({type:'ready',side,physics:P.PHYSICS_VERSION});
+  c.onclose=c.onerror=()=>{if(!closed)fail('相手との接続が切れました。')};
  }
- function dial(){if(!closed&&!link)attach(node.connect(remote,{serialization:'json',reliable:true}))}
- (async()=>{
-  if(invite==null||!globalThis.RTCPeerConnection)throw Error('RTC');
-  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('tt-v1-'+invite));
-  const prefix='tt-'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')+'-';
-  const Peer=await loadPeer();if(closed)return;
-  remote=prefix+other;node=new Peer(prefix+side);
-  node.on('connection',c=>side===0?attach(c):c.close());
-  node.on('open',()=>{if(side===1)dial()});
-  node.on('error',e=>{
+ async function negotiate(){
+  if(!match.room||!globalThis.RTCPeerConnection)throw Error('RTC');
+  const enc=new TextEncoder(),dec=new TextDecoder();
+  const digest=label=>crypto.subtle.digest('SHA-256',enc.encode(label+match.room));
+  const key=await crypto.subtle.importKey('raw',await digest('tt-key-v2-'),'AES-GCM',false,['encrypt','decrypt']);
+  if(closed)return;
+  node=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+  node.onconnectionstatechange=()=>{if(!closed&&node.connectionState==='failed')fail('WebRTCで接続できませんでした。')};
+  let box=null;
+  async function publish(description){
+   await node.setLocalDescription(description);
+   if(node.iceGatheringState!=='complete')await new Promise(resolve=>{
+    const timer=setTimeout(resolve,4000);
+    node.onicegatheringstatechange=()=>{if(node.iceGatheringState==='complete'){clearTimeout(timer);resolve()}};
+   });
+   if(closed)return;
+   const iv=crypto.getRandomValues(new Uint8Array(12));
+   const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode(String(side))},key,enc.encode(JSON.stringify(node.localDescription)));
+   box=btoa(String.fromCharCode(...iv,...new Uint8Array(encrypted)));
+  }
+  if(side===0){attach(node.createDataChannel('tt',{ordered:true}));await publish(await node.createOffer())}
+  else node.ondatachannel=e=>attach(e.channel);
+  let applied=false;
+  while(!closed&&!ready){
+   let result;
+   try{
+    const res=await fetch(httpOnlineUrl+'/api/signal',{method:'POST',headers:{'Content-Type':'text/plain'},cache:'no-store',credentials:'omit',signal:abort.signal,body:JSON.stringify({token,room:match.room,box})});
+    if(res.ok)result=await res.json();else if([400,409,410].includes(res.status))return fail('対戦ルームの有効期限が切れました。');
+   }catch{if(closed||ready)return}
    if(closed||ready)return;
-   if(side===1&&e.type==='peer-unavailable'){
-    const old=link;link=null;old?.close();retry=setTimeout(dial,700);
-   }else fail('WebRTCの接続準備に失敗しました。');
-  });
- })().catch(()=>{if(!closed)fail('この環境ではWebRTCを開始できません。')});
+   if(result?.box&&!applied){
+    const raw=Uint8Array.from(atob(result.box),c=>c.charCodeAt(0));
+    const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12),additionalData:enc.encode(String(other))},key,raw.slice(12));
+    const desc=JSON.parse(dec.decode(plain));
+    if(desc.type!==(side?'offer':'answer'))throw Error('SDP');
+    await node.setRemoteDescription(desc);applied=true;
+    if(!side)return;
+    await publish(await node.createAnswer());continue;
+   }
+   if(applied&&result)return;
+   await new Promise(resolve=>setTimeout(resolve,result?400:1200));
+  }
+ }
+ negotiate().catch(()=>{if(!closed&&!ready)fail('WebRTCの接続準備に失敗しました。')});
  return {stop,local};
 }
 function httpPeer(){
- const peer={readyState:0,onopen:null,onmessage:null,onclose:null,onerror:null},queue=[];let token=null,timer=null,busy=false,closed=false,controller=null,direct=null,invite=null;
+ const peer={readyState:0,onopen:null,onmessage:null,onclose:null,onerror:null},queue=[];let token=null,timer=null,busy=false,closed=false,controller=null,direct=null;
  async function post(path,data,timeout=15000){const abort=new AbortController();controller=abort;const t=setTimeout(()=>abort.abort(),timeout);try{const res=await fetch(httpOnlineUrl+path,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(data),signal:abort.signal,cache:'no-store',credentials:'omit'});if(!res.ok)throw Error('HTTP '+res.status);const d=await res.json();if(!d.ok)throw Error('invalid response');return d}finally{clearTimeout(t);if(controller===abort)controller=null}}
 
  function emit(m){if(!closed)peer.onmessage?.({data:JSON.stringify(m)})}
@@ -527,10 +543,10 @@ function httpPeer(){
  function dispatch(events){
   for(const m of events||[]){
    if(closed||direct)return;
-   if(m.type==='invite_received'||m.type==='invite_sent')invite=m.id;
+
    if(m.type==='matched'){
     clearTimeout(timer);onlineLabel('WebRTCで接続しています…');
-    direct=directMatch(m,invite,event=>{if(event.type==='matched'){release();onlineLabel('');}emit(event)},message=>{
+    direct=directMatch(m,token,event=>{if(event.type==='matched'){release();onlineLabel('');}emit(event)},message=>{
      if(closed)return;
      if(onlineActive&&onlineState?.done){direct.stop();return}
      if(onlineActive)returnToMenu();else onlineLeave();
