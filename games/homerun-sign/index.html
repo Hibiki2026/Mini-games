@@ -148,7 +148,7 @@ function cupMenu(){migrateLegacyCupMatch();let box=$('cupMenu');if(!box){box=doc
 let c=activeCup(),s=readCupMatch();if(c){let b=document.createElement('button');b.id='continueCup';b.className='cupContinue';b.textContent='▶ 大会の続きから　'+c.name+'・'+c.label+'（'+c.round+'/7勝）'+(s?'　'+s.inning+'回'+(s.half===1-s.topTeamIndex?'裏':'表')+'　あなた '+s.runs[1]+' - '+s.runs[0]+' CPU':'　次の試合へ');b.onclick=startCupMatch;box.append(b)}
 let note=document.createElement('p');note.className='cupNote';note.textContent=cupPersistent?'大会の進行・試合途中・優勝記録をこのブラウザに自動保存します。':'ブラウザの保存が使えません。このタブを閉じると進捗を失う可能性があります。';box.append(note);
 for(let cat of BaseballTournament.categories){let b=document.createElement('button');b.className='cupCategory';b.textContent=cat.name+' ｜ 優勝 '+cup.state.records[cat.id].titles+'回';b.onclick=()=>beginCup(cat.id);box.append(b)}}
-function startCupMatch(){let c=activeCup();if(!c)return;let s=readCupMatch();audioReady();if(s){start('match',{cup:true,resume:{...s,limit:CUP_INNINGS}});return}
+function startCupMatch(){let c=activeCup();if(!c)return;let s=readCupMatch();audioReady();if(s){start('match',{cup:true,resume:s});return}
 $('innings').value=String(CUP_INNINGS);$('batOrder').value='1';$('opponentLevel').value=String(c.level);cup.state.settings={limit:CUP_INNINGS,topTeamIndex:1};difficultyPreview();start('match',{cup:true})}
 function completeCupMatch(){if(!cupActive||cupOutcome||tutorial||activity)return;let c=activeCup();if(!c||c.token!==cupMatchToken||c.round!==cupMatchRound)return;
 let won=runs[1]>runs[0],draw=runs[1]===runs[0],champion=won&&c.round===6;cupOutcome={won,draw,champion,name:c.name,label:c.label,round:c.round,opponent:c.opponent};
