@@ -66,6 +66,15 @@ const badmintonNet=(()=>{
   function action(s,title,message){
     const button=document.createElement('button');
     button.textContent=title;
+    if(message.type==='lobby_reply'){
+      const yes=message.accept;
+      button.textContent=(yes?'✓　':'×　')+title;
+      Object.assign(button.style,{
+        background:yes?'linear-gradient(115deg,#087549,#03583f)':'linear-gradient(115deg,#bd273e,#921933)',
+        borderColor:yes?'#76ffc1':'#ff9daa',color:'#fff',fontWeight:'800',
+        fontSize:'17px',minHeight:'50px'
+      });
+    }
     button.onclick=()=>{
       if(session!==s||s.match||s.pending)return;
       s.pending=true;s.queue.push(message);
