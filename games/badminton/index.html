@@ -126,6 +126,11 @@ hr{border:0;border-top:1px solid #91bcde33;margin:16px 0}
  #score{max-width:95px}
  .strokes div{font-size:12px;gap:4px}
 }
+#result.matchPoint:not(:empty){top:1%;font-size:clamp(22px,4.4vh,44px);padding:6px 0;background:linear-gradient(95deg,transparent 18%,#070f2bcf 37% 63%,transparent 82%)}
+#result.matchPoint small{font-size:clamp(12px,2.2vh,17px)}
+@media(max-width:600px){
+ #result.matchPoint:not(:empty){top:7%;font-size:20px}
+}
 </style>
 <canvas id="court"></canvas>
 <div id="bar"><span id="score"></span><div id="controls"><button id="pause" aria-label="一時停止" hidden>Ⅱ</button><button id="settings" hidden>球出し設定</button><button id="back">メニュー</button></div></div>
@@ -173,5 +178,5 @@ hr{border:0;border-top:1px solid #91bcde33;margin:16px 0}
 <footer><button id="cancel">キャンセル</button><button id="apply">この設定で再開</button></footer>
 </dialog>
 <div id="result" role="status"></div><div id="hint"></div>
-<script src="../form-state.js?v=1"></script><script src="game.js?v=pause-mix1"></script>
+<script src="../form-state.js?v=1"></script><script src="game.js?v=courtside1"></script>
 </html>
