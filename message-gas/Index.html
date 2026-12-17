@@ -2000,7 +2000,8 @@ function siteCover(url,art){
  const slot=index<0?7:tool?index-12:index;
  return {
   src:'https://linkbase-admin-message.onrender.com/'+(tool?'tools':'sites')+'-v2.webp',
-  logo:index>=12?coverDefaults[index][1]:'',
+  // Keep the old URL in coverDefaults so saved old defaults aren't treated as custom art.
+  logo:url==='https://dashboard.render.com/'?'https://linkbase-admin-message.onrender.com/render-mark.svg':index>=12?coverDefaults[index][1]:'',
   columns,x:slot%columns,y:Math.floor(slot/columns),
   custom:art&&art!==coverDefaults[index]?.[1]?art:''
  };
