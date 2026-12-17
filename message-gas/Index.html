@@ -291,6 +291,37 @@ body,body.admin-mode{background:radial-gradient(ellipse at 9% 0,#e3edff,transpar
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
 @media(max-width:550px){#user nav .back{margin:auto;padding:6px 10px}.portal-tools small{font-size:10px;max-width:130px}#reloadSite{font-size:13px;padding:0 10px}.detail-header,.detail-body,.detail-composer{padding:16px}.fields label{margin-top:0}}
+
+.admin-mode main{max-width:1250px}
+.admin-mode #loginForm{padding:0 26px 20px;overflow:hidden;margin:clamp(24px,6vh,70px) auto 0}
+.login-art,.home-hero{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 80% 10%,#91e5e577,transparent 52%),linear-gradient(117deg,#172e66,#315cb8 62%,#387aa4);color:white}
+.login-art{margin:0 -26px 26px;height:130px;display:grid;place-items:center}
+.login-art:before,.home-hero:before{content:'';position:absolute;width:400px;height:400px;border-radius:42%;transform:rotate(32deg);right:-70px;top:45%;border:1px solid #ffffff42;box-shadow:0 0 0 30px #ffffff0d,0 0 0 70px #ffffff12,0 0 0 110px #ffffff0d;z-index:-1}
+.lb-mark{display:grid;place-items:center;background:linear-gradient(140deg,#ffffff42,#ffffff0c);border:1px solid #fff8;border-radius:23px;box-shadow:0 8px 26px #10255744;color:#fff;width:76px;height:76px;font:bold 31px system-ui;letter-spacing:-2px}
+.home-hero{border-radius:26px;padding:clamp(20px,3vw,34px);display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;box-shadow:0 12px 30px #294b9220;margin:18px 0 24px}
+.home-hero h2{font-size:18px;margin:0 0 6px}.home-hero strong{font-size:38px;letter-spacing:-.04em;margin-right:5px;font-variant-numeric:tabular-nums}
+.home-hero button{border-radius:24px;padding:13px 20px;background:white;color:#23478c}
+.home-hero #logout{background:#162f683d;color:white;border:1px solid #ffffff52}
+.home-hero .actions{margin:0}
+.site-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.site-head h2{margin:0;font-size:24px}.site-head #siteSearch{width:min(100%,310px);background:#fff;border-radius:17px}
+.site-tabs{display:flex;gap:6px;overflow:auto;margin:14px 0 16px}
+.site-tabs button{white-space:nowrap;padding:9px 15px;border-radius:24px;background:#fff;color:#41526e;font-size:14px}
+.site-tabs button[aria-pressed=true]{background:#254eaa;color:#fff}
+.site-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:13px}
+.site-card{min-width:0;display:flex;align-items:center;gap:7px;background:#ffffffed;border-radius:20px;padding:14px;box-shadow:0 4px 18px #22355209;border:1px solid #fff}
+.site-card a{display:flex;gap:12px;align-items:center;flex:1;min-width:0;color:#192841;text-decoration:none;min-height:64px}
+.site-mark{display:grid;place-items:center;width:48px;height:48px;flex:none;font-size:19px;font-weight:760;color:white;background:linear-gradient(140deg,var(--tile),#10235045),var(--tile);border-radius:15px;box-shadow:inset 0 1px 2px #ffffff66}
+.site-name{font-weight:700;font-size:16px;overflow-wrap:anywhere;line-height:1.4}
+.site-name small{display:block;font-size:13px;color:#355aa3;font-weight:550;margin-top:4px}
+.site-card button{color:#244b9a;background:#edf2fc;border-radius:15px;padding:8px 10px;flex:none;font-size:13px}
+#siteQR{text-align:center;background:white;width:min(94vw,460px);padding:24px}
+#qrImage{display:block;margin:0 auto;width:min(100%,44dvh,360px);aspect-ratio:1;image-rendering:pixelated}
+#qrUrl{display:block;color:#264b92;overflow-wrap:anywhere;font-size:14px;margin:0 0 16px}
+#siteQR .actions{display:flex;justify-content:center;margin-bottom:0}
+#homeBack{border-radius:22px;background:#e9efff}
+@media(max-width:740px){.site-cards{gap:10px}.home-hero .actions{width:100%}.home-hero button{padding:11px 15px;font-size:14px}.site-tabs button{padding:9px 12px}.inbox-banner{flex-wrap:wrap}}
+@media(prefers-reduced-motion:no-preference){#menuHome:not([hidden]),#mailPane:not([hidden]){animation:paneIn .2s ease-out}}
 </style></head><body><main>
 <div class="portal-tools"><small>LINK BASE / PRIVATE SUPPORT</small><a href="<?= serviceUrl ?>" target="_top" id="reloadSite">↻ サイトを再読み込み</a></div><h1 id="heading">管理者にメッセージ</h1><p class="muted" id="intro">ご意見・不具合報告などを管理者へ直接届けます。他の利用者には公開されません。</p>
 <div id="status" role="status" aria-live="polite"></div>
@@ -299,11 +330,19 @@ body,body.admin-mode{background:radial-gradient(ellipse at 9% 0,#e3edff,transpar
 <section id="history" hidden><div class="actions"><button id="refresh">↻ 更新</button><button id="recovery">引き継ぎコード</button></div><p class="muted">表示中は60秒ごとに更新されます。別の端末で見る場合は引き継ぎコードを使用してください。</p><div id="historyList"></div></section>
 </section>
 <section id="admin" hidden>
-<form id="loginForm" class="panel"><h2>管理者ログイン</h2><p class="muted">あなた専用の受信箱</p><label for="password">パスワード</label><input id="password" type="password" autocomplete="current-password" required><p><button class="primary" id="loginButton">ログイン</button></p></form>
+<form id="loginForm" class="panel"><div class="login-art" aria-hidden="true"><span class="lb-mark">LB</span></div><h2>管理者ログイン</h2><label for="password">パスワード</label><input id="password" type="password" autocomplete="current-password" required><p><button class="primary" id="loginButton">ログイン</button></p></form>
 <div id="dashboard" hidden>
-<div class="inbox-banner"><div class="inbox-count"><span class="inbox-envelope" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span><div><div class="inbox-count-title">未読メッセージ</div><strong id="unreadCount" aria-live="polite">—</strong><small>件</small></div></div><div class="banner-actions"><button id="adminRefresh" title="今すぐ更新">受信箱を更新</button><button id="logout">ログアウト</button></div></div>
+<section id="menuHome">
+<div class="home-hero"><div><h2>未読メッセージ</h2><strong id="homeUnread" aria-live="polite">—</strong>件</div><div class="actions"><button id="goMail">受信箱を開く　›</button><button id="logout">ログアウト</button></div></div>
+<div class="site-head"><h2>マイサイト</h2><input type="search" id="siteSearch" aria-label="サイトを検索" placeholder="サイト名で検索"></div>
+<div class="site-tabs" id="siteTabs" aria-label="サイトの種類"></div>
+<div class="site-cards" id="siteCards"></div>
+</section>
+<dialog id="siteQR" aria-labelledby="qrName"><h2 id="qrName"></h2><img id="qrImage" alt="サイトを開くQRコード"><a id="qrUrl" target="_blank" rel="noopener noreferrer"></a><div class="actions"><button id="copySite">URLをコピー</button><button class="primary" id="closeQR" autofocus>閉じる</button></div></dialog>
+<section id="mailPane" hidden>
+<div class="inbox-banner"><div class="inbox-count"><span class="inbox-envelope" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span><div><div class="inbox-count-title">未読メッセージ</div><strong id="unreadCount" aria-live="polite">—</strong><small>件</small></div></div><div class="banner-actions"><button id="adminRefresh" title="今すぐ更新">受信箱を更新</button><button id="homeBack">‹ 管理者メニュー</button></div></div>
 <div class="inbox-grid" id="inboxGrid"><section class="inbox-side" aria-label="受信一覧"><div class="inbox-side-head"><h3>受信箱</h3><button type="button" id="editInbox" aria-pressed="false">編集</button></div><div class="edition-filter"><label for="editionFilter">表示するメッセージ</label><select id="editionFilter"><option value="all">すべて</option><option value="mini">ミニゲーム集</option><option value="workshop">工場ゲーム集</option><optgroup label="AI一日ブログ"><option value="blog">ブログすべて</option><option value="am">朝の記事・7:00</option><option value="noon">昼の記事・12:00</option><option value="pm">夕方の記事・17:00</option><option value="night">夜の記事・22:00</option><option value="general">ブログ全般・未分類</option></optgroup></select></div><small class="inbox-help">軽く左にスワイプして削除（利用者の履歴は残ります）</small><div id="adminList" class="inbox-list"></div></section><section id="detail" class="inbox-detail" aria-label="メッセージ詳細"></section></div>
-</div></section>
+</section></div></section>
 <dialog id="confirmDialog"><form id="confirmForm"><h2>送信内容の確認</h2><label for="nickname">ニックネーム（任意）</label><input id="nickname" maxlength="40" autocomplete="nickname" placeholder="空欄なら匿名"><p>本名でなくても大丈夫です。</p><p class="message" id="preview"></p><p><strong>送信前にご確認ください</strong></p><p>管理者はなるべく早く返信しますが、返信が遅れる場合もございますのでご了承ください。</p><p>返信が届くことがありますので、定期的にこのサイトをご確認ください。</p><div class="actions"><button type="button" id="cancelConfirm">戻る</button><button class="primary" id="send" type="submit">確認して送信</button></div><p class="error" id="confirmError" role="alert"></p></form></dialog>
 <dialog id="recoveryDialog"><h2>引き継ぎコード</h2><p>このコードを知っている人はあなたのメッセージを読めます。他人に教えないでください。ブラウザのデータを消す前に控えておいてください。</p><textarea id="recoveryCode" readonly></textarea><button id="copyCode">コピー</button><label for="restoreCode">保存済みのコードから復元</label><input id="restoreCode" autocomplete="off"><div class="actions"><button id="restore">復元</button><button id="closeRecovery">閉じる</button></div></dialog>
 </main><script>
@@ -453,8 +492,52 @@ $('editionFilter').onchange=()=>{resetSwipe();renderAdmin()};
 function shortDate(v){const d=new Date(v);return isNaN(d)?'':new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d)}
 function clearDetail(){delete $('detail').dataset.edition;++detailSeq;detailLoading=false;activeId='';$('inboxGrid').classList.remove('detail-open');const x=el('div',undefined,'detail-placeholder');x.append(el('div','✉','placeholder-icon'),el('h3','メッセージを選択'),el('p','届いた内容を読んで、ここから返信できます。'));$('detail').replaceChildren(x);renderAdmin();}
 function adminError(e){if(/管理者として再ログイン/.test(e.message)){resetAdmin();status('ログインの有効期限が切れました。再ログインしてください。',true)}else status(e.message,true)}
-function resetAdmin(){resetSwipe();pendingHides.clear();hideRevision++;adminEpoch++;detailSeq++;adminToken='';adminItems=[];activeId='';replyDrafts.clear();adminListVersion='';adminMutation=false;detailLoading=false;loading=false;$('adminList').replaceChildren();$('detail').replaceChildren();$('inboxGrid').classList.remove('detail-open');$('dashboard').hidden=true;$('loginForm').hidden=false;$('loginButton').disabled=false;$('adminRefresh').disabled=false;$('unreadCount').textContent='—';}
-$('loginForm').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;$('loginButton').disabled=true;try{adminToken=await rpc('login',$('password').value);adminEpoch++;$('password').value='';$('loginForm').hidden=true;$('dashboard').hidden=false;adminListVersion='';$('editionFilter').value='all';clearDetail();status('');await refreshAdmin();}catch(e){adminError(e)}finally{busy=false;$('loginButton').disabled=false}};
+let directory=[],siteGroup='メイン',directoryVersion=0;
+function showMenu(home){
+ $('menuHome').hidden=!home;$('mailPane').hidden=home;
+ $('heading').textContent=home?'管理者メニュー':'管理者メッセージ';
+ if(home){resetSwipe();window.scrollTo(0,0)}
+ else{renderAdmin();window.scrollTo(0,0)}
+}
+$('homeBack').onclick=()=>showMenu(true);
+$('goMail').onclick=()=>showMenu(false);
+function showQR(name,url,png){
+ $('qrName').textContent=name;$('qrImage').src='data:image/png;base64,'+png;
+ $('qrUrl').href=url;$('qrUrl').textContent=url;$('copySite').textContent='URLをコピー';$('siteQR').showModal();
+}
+$('closeQR').onclick=()=>$('siteQR').close();
+$('copySite').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('qrUrl').href);$('copySite').textContent='コピーしました'}
+ catch{const range=document.createRange();range.selectNodeContents($('qrUrl'));const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);$('copySite').textContent='選択したURLをコピーしてください'}
+};
+function drawDirectory(){
+ const q=$('siteSearch').value.trim().toLowerCase();
+ const groups=['メイン','ゲーム','学習・ツール','すべて'];
+ $('siteTabs').replaceChildren(...groups.map(group=>{
+  const tab=btn(group,()=>{siteGroup=group;$('siteSearch').value='';drawDirectory()});
+  tab.setAttribute('aria-pressed',String(group===(q?'すべて':siteGroup)));return tab;
+ }));
+ const colors=['#3452ac','#8750c0','#b35a24','#247b83','#396bab','#a74467'];
+ const cards=[];
+ directory.forEach(([name,url,group,mark,png],i)=>{
+  if(q?!(name+' '+url).toLowerCase().includes(q):siteGroup!=='すべて'&&siteGroup!==group)return;
+  const card=el('article',undefined,'site-card'),a=el('a'),icon=el('span',mark,'site-mark'),label=el('span',name,'site-name');
+  icon.style.setProperty('--tile',colors[i%colors.length]);icon.setAttribute('aria-hidden','true');
+  a.href=url;a.target='_blank';a.rel='noopener noreferrer';label.append(el('small','開く ↗'));a.append(icon,label);
+  const qr=btn('QRコード',()=>showQR(name,url,png));qr.setAttribute('aria-label',name+'のQRコード');
+  card.append(a,qr);cards.push(card);
+ });
+ $('siteCards').replaceChildren(...(cards.length?cards:[el('p','該当するサイトがありません。')]));
+}
+$('siteSearch').oninput=()=>{if(directory.length)drawDirectory()};
+async function loadDirectory(){
+ const version=++directoryVersion;
+ $('siteCards').replaceChildren(el('p','サイトを読み込み中…'));
+ try{const data=await rpc('adminSites',adminToken);if(version!==directoryVersion)return;directory=data;drawDirectory()}
+ catch(e){if(version!==directoryVersion)return;$('siteCards').replaceChildren(btn('サイトを再取得',loadDirectory));adminError(e)}
+}
+function resetAdmin(){directoryVersion++;directory=[];$('siteQR').close();$('qrImage').removeAttribute('src');$('qrUrl').removeAttribute('href');$('qrUrl').textContent='';$('qrName').textContent='';$('siteCards').replaceChildren();$('siteTabs').replaceChildren();$('siteSearch').value='';$('homeUnread').textContent='—';$('heading').textContent='管理者メニュー';resetSwipe();pendingHides.clear();hideRevision++;adminEpoch++;detailSeq++;adminToken='';adminItems=[];activeId='';replyDrafts.clear();adminListVersion='';adminMutation=false;detailLoading=false;loading=false;$('adminList').replaceChildren();$('detail').replaceChildren();$('inboxGrid').classList.remove('detail-open');$('dashboard').hidden=true;$('loginForm').hidden=false;$('loginButton').disabled=false;$('adminRefresh').disabled=false;$('unreadCount').textContent='—';}
+$('loginForm').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;$('loginButton').disabled=true;try{adminToken=await rpc('login',$('password').value);adminEpoch++;$('password').value='';$('loginForm').hidden=true;$('dashboard').hidden=false;siteGroup='メイン';showMenu(true);loadDirectory();adminListVersion='';$('editionFilter').value='all';clearDetail();status('');await refreshAdmin();}catch(e){adminError(e)}finally{busy=false;$('loginButton').disabled=false}};
 $('logout').onclick=async()=>{const t=adminToken;resetAdmin();status('ログアウトしました');try{await rpc('logout',t)}catch{}};
 $('adminRefresh').onclick=()=>refreshAdmin(true);
 async function refreshAdmin(manual=false){
@@ -466,7 +549,7 @@ async function refreshAdmin(manual=false){
 }
 function renderAdmin(){
  if(!adminToken)return;
- const count=String(adminItems.filter(m=>!m.read).length);if($('unreadCount').textContent!==count)$('unreadCount').textContent=count;
+ const count=String(adminItems.filter(m=>!m.read).length);if($('unreadCount').textContent!==count)$('unreadCount').textContent=count;const badge=$('homeUnread');if(badge&&badge.textContent!==count)badge.textContent=count;
  const filter=$('editionFilter').value;
  const items=adminItems.filter(m=>filter==='all'||(filter==='mini'||filter==='workshop'||filter==='blog'?m.site===filter:m.site==='blog'&&parseBlogTarget(m.target).edition===filter)).sort((a,b)=>Date.parse(b.created)-Date.parse(a.created));
  const sig=JSON.stringify([activeId,filter,items]);if(gestureEntry||sig===adminListVersion)return;adminListVersion=sig;
@@ -526,7 +609,7 @@ async function openAdmin(id,scroll=true){
  const peek=el('div',undefined,'detail-header detail-peek');
  peek.append(el('small','読み込み中…'),el('h2',summaryNow?.name||'匿名'),el('p',summaryNow?.preview||'','message'));
  $('detail').replaceChildren(peek);
- if(scroll&&matchMedia('(max-width:740px)').matches)$('detail').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+ if(scroll&&!$('mailPane').hidden&&matchMedia('(max-width:740px)').matches)$('detail').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
  try{const m=await rpc('adminOpen',t,id);if(seq!==detailSeq||epoch!==adminEpoch)return;const summary=adminItems.find(x=>x.id===id);if(summary){summary.read=m.read;summary.updated=m.updated;summary.replyCount=m.replies.length;summary.replyReads=m.replies.map(r=>r.readAt||'')}renderAdmin();showAdminDetail(m);}
  catch(e){if(seq===detailSeq&&epoch===adminEpoch){clearDetail();adminError(e)}}
  finally{if(seq===detailSeq&&epoch===adminEpoch){detailLoading=false;refreshAdmin();}}
@@ -578,7 +661,7 @@ reloadLink.addEventListener('click',e=>{
  else{url.searchParams.set('source',SOURCE);if(TARGET)url.searchParams.set('target',TARGET);if(!$('history').hidden)url.searchParams.set('history','1')}
  url.searchParams.set('_reload',String(Date.now()));reloadLink.href=url.href;
 });
-if(ADMIN){document.body.classList.add('admin-mode');$('heading').textContent='管理者メッセージ';$('intro').textContent='あなた専用のメッセージ受信箱';$('admin').hidden=false;}else if(PARENT&&NONCE&&window.top!==window){window.addEventListener('message',e=>{const d=e.data;if(e.origin===PARENT&&e.source===window.top&&d&&d.app==='linkbase-message-v1'&&d.nonce===NONCE ){if(d.type==='token')start(d.token,d.history===true,typeof d.nickname==='string'?d.nickname:null)}});window.top.postMessage({app:'linkbase-message-v1',nonce:NONCE,type:'ready'},PARENT);setTimeout(()=>start(''),2500)}else start('',<?!= JSON.stringify(showHistoryOnLoad) ?>);
+if(ADMIN){document.body.classList.add('admin-mode');$('heading').textContent='管理者メニュー';$('intro').textContent='あなた専用のメッセージ受信箱';$('admin').hidden=false;}else if(PARENT&&NONCE&&window.top!==window){window.addEventListener('message',e=>{const d=e.data;if(e.origin===PARENT&&e.source===window.top&&d&&d.app==='linkbase-message-v1'&&d.nonce===NONCE ){if(d.type==='token')start(d.token,d.history===true,typeof d.nickname==='string'?d.nickname:null)}});window.top.postMessage({app:'linkbase-message-v1',nonce:NONCE,type:'ready'},PARENT);setTimeout(()=>start(''),2500)}else start('',<?!= JSON.stringify(showHistoryOnLoad) ?>);
 setInterval(()=>{if(!document.hidden){if(ADMIN&&adminToken)refreshAdmin();else if(!ADMIN&&!$('history').hidden)refreshUser()}},ADMIN?5000:60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(ADMIN&&adminToken)refreshAdmin();else if(!ADMIN&&!$('history').hidden)refreshUser()}});
 </script></body></html>
