@@ -35,7 +35,7 @@ h1 .fruit{width:clamp(36px,5vw,52px);filter:drop-shadow(0 3px #284e254d)}
 #modeName{background:#ffdf76;color:#78460c;border-radius:12px;font-weight:900;padding:5px 10px;white-space:nowrap}
 #progress{flex:1;font-variant-numeric:tabular-nums;text-wrap:balance}
 #progress.urgent{color:#ffdf76}
-#game{position:relative;width:min(100%,max(263px,calc((100dvh - 264px)*.79245)));aspect-ratio:420/530;touch-action:none;cursor:crosshair;margin:0 auto;-webkit-touch-callout:none}
+#game{position:relative;width:min(100%,max(263px,calc((100dvh - 284px)*.79245)));aspect-ratio:420/530;touch-action:none;cursor:crosshair;margin:0 auto;-webkit-touch-callout:none}
 #physicsCanvas{display:block;width:100%;height:100%;pointer-events:none}
 #controls{display:flex;margin:0 auto 8px;justify-content:center;gap:10px;max-width:390px}
 #controls button{flex:1;font-size:18px;min-height:48px;border-radius:25px;padding:6px 10px}
@@ -78,7 +78,7 @@ h1 .fruit{width:clamp(36px,5vw,52px);filter:drop-shadow(0 3px #284e254d)}
 #evolution li.is-next{border-color:#ffd264;background:#fff0b6}
 .visually-hidden{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
 body:has(> #game-report){padding-top:56px}
-body:has(> #game-report) #game{width:min(100%,max(263px,calc((100dvh - 320px)*.79245)))}
+body:has(> #game-report) #game{width:min(100%,max(263px,calc((100dvh - 340px)*.79245)))}
 body:has(> #game-report) .mini-game-main{min-height:calc(100dvh - 76px)}
 body > #game-report, body > #game-tutorial{top:6px!important;bottom:auto!important}
 body > #game-report{right:8px!important;left:auto!important}
@@ -107,8 +107,8 @@ body > #game-tutorial{left:8px!important;right:auto!important}
   h1 .fruit{width:35px}
   .scoreboard{padding:2px 0}
   .instructions{display:none}
-  #game{width:min(100%,max(235px,calc((100dvh - 223px)*.79245)))}
-  body:has(> #game-report) #game{width:min(100%,max(235px,calc((100dvh - 279px)*.79245)))}
+  #game{width:min(100%,max(235px,calc((100dvh - 241px)*.79245)))}
+  body:has(> #game-report) #game{width:min(100%,max(235px,calc((100dvh - 297px)*.79245)))}
 }
 @media(max-width:360px){
   h1 .fruit{display:none}

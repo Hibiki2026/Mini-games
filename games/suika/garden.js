@@ -215,8 +215,8 @@ function createEvolution() {
 
 function updateEvolution() {
   [...byId("evolution").children].forEach((item, level) => {
-    const isCurrent = level === currentLevel;
-    const isNext = level === nextLevel;
+    const isCurrent = level === currentLevel || (mode==='twin' && level===round.twin);
+    const isNext = level === nextLevel || (mode==='twin' && level===round.twinNext);
     item.classList.toggle("is-current", isCurrent);
     item.classList.toggle("is-next", isNext);
     item.querySelector(".evolution-state").textContent =
@@ -275,7 +275,7 @@ function resetMode(id){
   byId('lastFruit').textContent=mode==='festival'
     ? 'スイカ同士で＋1000点！ 2個とも消えて場所が空くよ。'
     : 'スイカが最後です。スイカ同士は合体しません。';
-  engine.gravity.y=mode==='moon'?.34:1;
+  engine.gravity.y = mode === 'moon' ? .34 : 1;
   round=freshRound();
   if(mode==='twin'){
     round.twin=randomLevel();
@@ -287,7 +287,7 @@ function resetMode(id){
 
 function updateProgress(){
   const rule=SuikaModes[mode];
-  const remaining=rule.limit-round.drops;
+  const remaining=(rule.limit??Infinity)-round.drops;
   let label=rule.rule, urgent=false;
   if(settling)label='最後の合体を集計中…';
   else if(mode==='rush'){
@@ -347,7 +347,7 @@ function tickRules(dt){
   const rules=SuikaModes[mode];
   if(!settling){
     round.elapsed+=dt;
-    if(round.drops>=rules.limit||round.elapsed>=rules.time*1000){
+    if((rules.limit && round.drops>=rules.limit)||(rules.time && round.elapsed>=rules.time*1000)){
       settling=true;
       autoplay.stop();
       dropButton.disabled=true;
@@ -509,6 +509,7 @@ function dropFruit() {
   }
   cooldown = mode==='rush'?190:DROP_DELAY;
   dropButton.disabled = true;
+  byId('swap').disabled=true;
 
   updateStats();
 }
@@ -627,6 +628,7 @@ function clearBoard() {
   issuedCode = "";
 
   dropButton.disabled = false;
+  byId('swap').disabled=false;
 
   if (message.open) {
     message.close();
@@ -663,10 +665,12 @@ function frame(time) {
       accumulator-=STEP;
     }
     tickRules(dt);
-    dropButton.disabled=cooldown>0||settling;
+    const locked=cooldown>0||settling;
+    if(dropButton.disabled!==locked)dropButton.disabled=locked;
+    if(byId('swap').disabled!==locked)byId('swap').disabled=locked;
     if(!settling&&!gameOver)autoplay.tick(time);
   }
-  if(dt || !gameOver)draw(dt);
+  if(!paused && !gameOver)draw(dt);
   requestAnimationFrame(frame);
 }
 document.addEventListener('visibilitychange',()=>{lastFrame=undefined;pointer=null;});
@@ -967,6 +971,7 @@ function loadSave() {
   cooldown = data.cooldown;
 
   dropButton.disabled = cooldown > 0;
+  byId('swap').disabled=cooldown>0;
 
   setAim(data.currentX);
 
