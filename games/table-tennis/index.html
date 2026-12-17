@@ -359,7 +359,7 @@ function drawOnlineBall(dt){
  if(!onlineBallReady||!onlineBallHistory.length)resetOnlineBallVisual();
  // Sender is slightly ahead of the receiver due to transit. A small far-side
  // visual buffer closes that gap; the ball near your own blade is never delayed.
- const lag=last===0&&!onlineAwaitServe?.055*clamp((.9-p.z)/1.3,0,1):0;
+ const lag=last===0&&!onlineAwaitServe?clamp(onlineRtt*.0005,.008,.055)*clamp((.9-p.z)/1.3,0,1):0;
  const desired=clock-1/240+onlineAcc-lag;
  onlineBallRenderTime=onlineBallRenderTime===null?desired:Math.max(onlineBallRenderTime,desired);
  while(onlineBallHistory.length>2&&onlineBallHistory[1].time<=onlineBallRenderTime)onlineBallHistory.shift();
@@ -376,15 +376,15 @@ function drawOnlineBall(dt){
 const onlineCpuTarget=new T.Vector3(),onlineRemoteRotation=new T.Quaternion(),onlineFlip=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI);
 const httpOnlineUrl='https://hibiki-table-tennis-online.onrender.com';
 
-const remoteSamples=[];let remoteClockOffset=null,remoteRenderStamp=null,remoteLastArrival=0,remoteInterval=34;
-function resetRemoteMotion(){remoteSamples.length=0;remoteClockOffset=remoteRenderStamp=null;remoteLastArrival=0;remoteInterval=34;}
+const remoteSamples=[];let remoteClockOffset=null,remoteRenderStamp=null,remoteLastArrival=0,remoteInterval=17;
+function resetRemoteMotion(){remoteSamples.length=0;remoteClockOffset=remoteRenderStamp=null;remoteLastArrival=0;remoteInterval=17;}
 function sampleRemote(s){
  const b=s.bats?.[1-onlineSide],stamp=s.stamp,now=performance.now();
  if(!b||![b.x,b.y,b.z,stamp].every(Number.isFinite)||!Array.isArray(b.q)||b.q.length!==4||!b.q.every(Number.isFinite)||Math.hypot(...b.q)<=.5)return;
  const q=new T.Quaternion().fromArray(b.q).normalize().premultiply(onlineFlip),pos=new T.Vector3(-b.x,b.y,-b.z);
  const previous=remoteSamples[remoteSamples.length-1];
  if(previous&&stamp<=previous.stamp)return;
- if(remoteLastArrival)remoteInterval=remoteInterval*.8+Math.min(250,now-remoteLastArrival)*.2;
+ if(remoteLastArrival&&now-remoteLastArrival<100)remoteInterval=remoteInterval*.8+Math.min(60,now-remoteLastArrival)*.2;
  remoteLastArrival=now;
  // Estimate server clock offset without repeatedly chasing late packets.
  const offset=now-stamp;
@@ -393,7 +393,7 @@ function sampleRemote(s){
 }
 function renderRemote(now,dt){
  if(!remoteSamples.length)return;
- const delay=clamp(remoteInterval*1.75+16,75,170);
+ const delay=clamp(remoteInterval*.85+3,14,42);
  const ideal=now-remoteClockOffset-delay;
  // Never rewind the displayed opponent as the buffer adapts to jitter.
  remoteRenderStamp=remoteRenderStamp===null?ideal:Math.max(remoteRenderStamp,Math.min(ideal,remoteRenderStamp+dt*1250));
@@ -402,7 +402,7 @@ function renderRemote(now,dt){
  const t=a===b?0:clamp((remoteRenderStamp-a.stamp)/(b.stamp-a.stamp),0,1);
  onlineCpuTarget.copy(a.pos).lerp(b.pos,t);onlineRemoteRotation.copy(a.q).slerp(b.q,t);
  // Small visual damping when a delayed packet suddenly closes a gap.
- const mix=1-Math.exp(-dt*34);
+ const mix=1-Math.exp(-dt*85);
  cpu.position.lerp(onlineCpuTarget,mix);cpu.quaternion.slerp(onlineRemoteRotation,mix);
 }
 // HTTPS is used only until the lobby pairs two players.
@@ -410,12 +410,13 @@ function transportPeer(){return httpPeer();}
 if(window.GameTutorial?.training)startTutorial();
 function directMatch(match,token,emit,fail){
  const side=match.side,other=1-side;
- const abort=new AbortController();let node,link,heartbeat,nextPoint,closed=false,ready=false,lastSeen=performance.now();
+ const abort=new AbortController();let motion,tx=0,rx=0,fast=false;
+ let node,link,heartbeat,nextPoint,closed=false,ready=false,lastSeen=performance.now();
  let point=0,shot=0,serverSide=0,turn=0,score=[0,0],paused=false;
  const deadline=setTimeout(()=>fail('WebRTCで接続できません。回線を確認してください。'),90000);
  function stop(){
   if(closed)return;closed=true;clearTimeout(deadline);abort.abort();
-  clearInterval(heartbeat);clearTimeout(nextPoint);link?.close();node?.close();
+  clearInterval(heartbeat);clearTimeout(nextPoint);motion?.close();link?.close();node?.close();
  }
  function send(m){
   if(!closed&&link?.readyState==='open')link.send(JSON.stringify(m));
@@ -448,7 +449,13 @@ function directMatch(match,token,emit,fail){
  function local(m){
   if(!ready||closed)return;
   if(m.type==='input'){
-   if(!paused&&link.bufferedAmount<8192)send({type:'bat',point,pose:m.input.pose,q:m.input.q});
+   if(paused)return;
+   if(fast&&motion?.readyState==='open'){
+    if(motion.bufferedAmount>72)return;
+    const packet=new Float32Array(9);
+    packet[0]=point;packet[1]=++tx;packet.set(m.input.pose,2);packet.set(m.input.q,5);
+    motion.send(packet.buffer);
+   }else if(link.bufferedAmount<256)send({type:'bat',point,pose:m.input.pose,q:m.input.q});
   }else if(m.type==='hit'&&turn===side&&!paused){
    const world=t=>[side?-t.x:t.x,t.y,side?-t.z:t.z];
    const msg={type:'shot',point,shot:shot+1,p:world(p),v:world(v),spin:world(spin)};
@@ -463,7 +470,7 @@ function directMatch(match,token,emit,fail){
   lastSeen=performance.now();
   if(!ready){
    if(m.type!=='ready'||m.physics!==P.PHYSICS_VERSION||m.side!==other)return fail('対戦相手とバージョンが違います。');
-   ready=true;clearTimeout(deadline);abort.abort();emit(match);state();
+   fast=m.motion===1;onlineRtt=40;ready=true;clearTimeout(deadline);abort.abort();emit(match);state();send({type:"ping",time:performance.now()});
    heartbeat=setInterval(()=>{
     if(performance.now()-lastSeen>15000)return fail('相手との接続が切れました。');
     send({type:'ping',time:performance.now()});
@@ -479,10 +486,21 @@ function directMatch(match,token,emit,fail){
   if(m.type==='next'&&side===1&&paused&&!onlineState?.done&&m.point===point)advance();
  }
  function attach(c){
+  if(!closed&&!motion&&c.label==='motion'){
+   motion=c;c.binaryType='arraybuffer';
+   c.onmessage=e=>{
+    if(closed||!ready||paused||!(e.data instanceof ArrayBuffer)||e.data.byteLength!==36)return;
+    const data=new Float32Array(e.data);
+    if(data[0]!==point||!Number.isSafeInteger(data[1])||data[1]<=rx||!data.every(Number.isFinite))return;
+    rx=data[1];
+    receive({type:'bat',point,pose:Array.from(data.subarray(2,5)),q:Array.from(data.subarray(5))});
+   };
+   return;
+  }
   if(closed||link||c.label!=='tt'){c.close();return}
   link=c;
   c.onmessage=e=>{if(typeof e.data!=='string'||e.data.length>8000)return;let msg;try{msg=JSON.parse(e.data)}catch{return}receive(msg)};
-  c.onopen=()=>send({type:'ready',side,physics:P.PHYSICS_VERSION});
+  c.onopen=()=>send({type:'ready',side,motion:1,physics:P.PHYSICS_VERSION});
   c.onclose=c.onerror=()=>{if(!closed)fail('相手との接続が切れました。')};
  }
  async function negotiate(){
@@ -505,7 +523,7 @@ function directMatch(match,token,emit,fail){
    const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode(String(side))},key,enc.encode(JSON.stringify(node.localDescription)));
    box=btoa(String.fromCharCode(...iv,...new Uint8Array(encrypted)));
   }
-  if(side===0){attach(node.createDataChannel('tt',{ordered:true}));await publish(await node.createOffer())}
+  if(side===0){attach(node.createDataChannel('tt',{ordered:true}));attach(node.createDataChannel('motion',{ordered:false,maxRetransmits:0}));await publish(await node.createOffer())}
   else node.ondatachannel=e=>attach(e.channel);
   let applied=false;
   while(!closed&&!ready){
@@ -564,6 +582,7 @@ function httpPeer(){
   catch(e){if(!closed){peer.onerror?.(e);peer.close()}}
   finally{busy=false;schedule(queue.length?0:1200)}
  }
+ peer.motionInput=m=>{if(!closed)direct?.local(m)};
  peer.send=raw=>{
   if(closed)return;
   const m=JSON.parse(raw);
@@ -611,7 +630,7 @@ function submitOnlineLobby(e){
 }
 function replyLobby(accept){if(!lobbyInvite||lobbyInvite.direction!=='in'||lobbyPending)return;lobbyPending=true;onlineSend({type:'lobby_reply',id:lobbyInvite.id,accept});renderLobby();}
 function cancelLobbyInvite(){if(!lobbyInvite||lobbyPending)return;lobbyPending=true;onlineSend({type:'lobby_cancel',id:lobbyInvite.id});renderLobby();}
-function onlineSend(m){if(onlineSocket?.readyState===1)onlineSocket.send(JSON.stringify(m))}function onlineLabel(s){$('onlineStatus').textContent=s}function onlineConnect(){if((!onlineWaiting&&!onlineActive)||document.hidden||onlineSocket&&onlineSocket.readyState<2)return;clearTimeout(onlineReconnect);$('onlineCount').textContent='● 今オンライン：接続中…';const ws=transportPeer();onlineSocket=ws;ws.onopen=()=>{if(onlineSocket!==ws||(!onlineWaiting&&!onlineActive))return;onlineSend({type:'hello',visitor:onlineVisitor,name:onlineNickname});if(onlineWaiting&&friendRequest)onlineSend(friendRequest)};ws.onmessage=e=>{if(onlineSocket!==ws||(!onlineWaiting&&!onlineActive))return;let m;try{m=JSON.parse(e.data)}catch{return}if(m.type==='presence'){onlineFailures=0;$('onlineCount').textContent='● 今オンライン：'+m.online+'人（自分を含む）';$('onlineCount').title='約10秒ごとに自動更新';}else if(m.type==='room_error'){onlineLeave();onlineLabel(m.message);}else if(m.type==='lobby_ready'&&onlineWaiting){lobbyJoined=true;onlineNickname=m.name;saveLocal('tt.online.nickname',m.name);$('onlineNickname').value=m.name;lobbyPending=false;onlineLabel('対戦相手を選んでください');renderLobby();}
+function onlineSend(m){if(m.type==='input'&&onlineSocket?.motionInput){onlineSocket.motionInput(m);return}if(onlineSocket?.readyState===1)onlineSocket.send(JSON.stringify(m))}function onlineLabel(s){$('onlineStatus').textContent=s}function onlineConnect(){if((!onlineWaiting&&!onlineActive)||document.hidden||onlineSocket&&onlineSocket.readyState<2)return;clearTimeout(onlineReconnect);$('onlineCount').textContent='● 今オンライン：接続中…';const ws=transportPeer();onlineSocket=ws;ws.onopen=()=>{if(onlineSocket!==ws||(!onlineWaiting&&!onlineActive))return;onlineSend({type:'hello',visitor:onlineVisitor,name:onlineNickname});if(onlineWaiting&&friendRequest)onlineSend(friendRequest)};ws.onmessage=e=>{if(onlineSocket!==ws||(!onlineWaiting&&!onlineActive))return;let m;try{m=JSON.parse(e.data)}catch{return}if(m.type==='presence'){onlineFailures=0;$('onlineCount').textContent='● 今オンライン：'+m.online+'人（自分を含む）';$('onlineCount').title='約10秒ごとに自動更新';}else if(m.type==='room_error'){onlineLeave();onlineLabel(m.message);}else if(m.type==='lobby_ready'&&onlineWaiting){lobbyJoined=true;onlineNickname=m.name;saveLocal('tt.online.nickname',m.name);$('onlineNickname').value=m.name;lobbyPending=false;onlineLabel('対戦相手を選んでください');renderLobby();}
 else if(m.type==='lobby_list'&&onlineWaiting){lobbyPlayers=Array.isArray(m.players)?m.players.filter(u=>u&&typeof u.id==='string'&&typeof u.name==='string'):[];renderLobby();}
 else if((m.type==='invite_received'||m.type==='invite_sent')&&onlineWaiting){lobbyPending=false;lobbyInvite={id:m.id,name:m.name,direction:m.type==='invite_received'?'in':'out'};onlineLabel('');renderLobby();}
 else if(m.type==='invite_closed'&&onlineWaiting){if(lobbyInvite?.id===m.id)lobbyInvite=null;lobbyPending=false;onlineLabel(m.message||'招待が終了しました');renderLobby();}
@@ -720,7 +739,7 @@ function onlineFrame(now,dt){
  if(!s)return;
  const pose=player.position.toArray(),q=player.quaternion.toArray(),input={pose,q,pointId:onlinePoint},prev=onlineLastInput;
  const changed=!prev||prev.pointId!==input.pointId||pose.some((x,i)=>Math.abs(x-prev.pose[i])>.001)||q.some((x,i)=>Math.abs(x-prev.q[i])>.004);
- if(!s.done&&now-onlineSent>=30&&(changed||now-onlineSent>=250)){onlineSent=now;onlineLastInput=input;onlineSend({type:'input',input});}
+ if(!s.done&&now-onlineSent>=15&&(changed||now-onlineSent>=250)){onlineSent=now;onlineLastInput=input;onlineSend({type:'input',input});}
  renderRemote(now,dt);
 }
 $('onlineMatch').onclick=openOnlineLobby;$('onlineNameForm').onsubmit=submitOnlineLobby;$('onlineAccept').onclick=()=>replyLobby(true);$('onlineDecline').onclick=()=>replyLobby(false);$('onlineInviteCancel').onclick=cancelLobbyInvite;$('onlineCancel').onclick=()=>onlineLeave();$('start').addEventListener('click',()=>{if(onlineWaiting||onlineSocket||!$('onlineLobby').hidden)onlineLeave()},true);$('tutorialOpen').addEventListener('click',()=>{if(onlineWaiting||onlineSocket||!$('onlineLobby').hidden)onlineLeave()},true);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(onlineWaiting||onlineActive)&&onlineFailures<3)onlineConnect()});addEventListener('pagehide',()=>{clearTimeout(onlineReconnect);if(onlineSocket){const ws=onlineSocket;onlineSocket=null;ws.close()}});addEventListener('pageshow',()=>{if(!document.hidden&&onlineWaiting&&!onlineSocket){onlineFailures=0;onlineConnect()}});$('titlesOpen').onclick=()=>window.MiniQuality?.show();let then=performance.now(),acc=0;function frame(now){requestAnimationFrame(frame);const rawMs=now-then;let dt=Math.max(0,Math.min(onlineActive?.08:.05,rawMs/1000));then=now;if(document.hidden)return;if(active&&!replaying&&!feedPaused&&rawMs>4&&rawMs<150){renderAverage=renderAverage*.96+rawMs*.04;renderSamples++;if((onlineActive&&renderAverage>23?renderSamples>30&&now-renderAdaptAt>1200:renderSamples>60&&now-renderAdaptAt>4000)){const next=renderAverage>23?Math.max(.65,renderRatio-.15):renderAverage<17.8?Math.min(maxRenderRatio,renderRatio+.10):renderRatio;if(Math.abs(next-renderRatio)>.025){renderRatio=next;renderer.setPixelRatio(renderRatio);renderAdaptAt=now;renderAverage=18;renderSamples=0;}}}if(tutorial&&tutorialRetryAt&&now>=tutorialRetryAt&&!feedPaused&&!replaying){tutorialRetryAt=0;$('tutorialLaunch').click()}if(onlineActive){onlineFrame(now,dt)}else if(active&&!replaying&&!feedPaused){if(tutorial&&tutorialHit){tutorialTimer+=dt;if(tutorialTimer>6)completeTutorialShot();}acc+=dt*P.timeScale(phase,mode==='match'&&last===1,v.z);while(acc>=1/240&&!feedPaused){const n=P.substepCount(v);for(let i=0;i<n;i++){step(1/(240*n));trailPoint()}acc-=1/240}if(notice>0&&(notice-=dt)<=0)$('msg').textContent=''}const visualBall=onlineActive&&!replaying?drawOnlineBall(dt):p;shadow.position.set(visualBall.x,.005,visualBall.z);shadow.visible=ball.visible&&Math.abs(visualBall.x)<.78&&Math.abs(visualBall.z)<1.39;shadow.scale.setScalar(1+visualBall.y*.4);guide.visible=active&&!onlineActive&&mode!=='match'&&phase==='flight'&&last===1&&bounces===0;if(guide.visible){let t=(v.y+Math.sqrt(Math.max(0,v.y*v.y+19.6*(p.y-.035))))/9.8;guide.position.set(p.x+v.x*t,.009,p.z+v.z*t);guide.rotation.x=-Math.PI/2;guide.visible=guide.position.z>0&&guide.position.z<1.37&&Math.abs(guide.position.x)<.76}fadeTrails(now);animateFeeder();drawLoose();updateReplay(dt);poseAthlete(hero,player.position,replaying);poseAthlete(rival,cpu.position,false);$("replayOpen").hidden=!active||tutorial||onlineActive&&!onlineState?.done;$("pauseNotice").hidden=!(active&&feedPaused&&!replaying&&phase!=="done");if(tutorial&&!tutorialHit&&!replaying){const q=player.position.clone().project(camera),rect=court.getBoundingClientRect();$("tutorialArrow").style.left=((q.x+1)*rect.width/2)+"px";$("tutorialArrow").style.top=((1-q.y)*rect.height/2-55)+"px";}if(active||replaying||now-lastPaint>=200){if(onlineActive&&!replaying){onlineBallSaved.copy(p);ball.position.copy(visualBall);try{renderer.render(scene,camera)}finally{ball.position.copy(onlineBallSaved)}}else renderer.render(scene,camera);lastPaint=now;}}requestAnimationFrame(frame);
