@@ -131,21 +131,52 @@ hr{border:0;border-top:1px solid #91bcde33;margin:16px 0}
 @media(max-width:600px){
  #result.matchPoint:not(:empty){top:7%;font-size:20px}
 }
+#cupOpen,#cupPlay{background:linear-gradient(115deg,#7d3c12,#c88425);border-color:#ffdb82}
+#netOpen,#join{background:linear-gradient(115deg,#056769,#16649e);border-color:#66e3ee}
+.competition{width:min(450px,94vw);max-height:91dvh;padding:22px;color:white;background:linear-gradient(145deg,#19365a,#090f25);border:1px solid #74b1d8;border-radius:18px}
+.competition::backdrop{background:#010618bb}
+.competition h2{margin:0 0 10px;font-size:22px}
+.competition p{color:#bce7fa;font-size:14px;line-height:1.65}
+.competition button{width:100%;margin-top:10px}
+.competition input{font:inherit;background:#071833;color:white;width:59%;border:1px solid #799abc;border-radius:8px;padding:12px}
+.competition button:disabled{opacity:.55}
+#cupPath div{display:grid;grid-template-columns:1fr 1.25fr auto;gap:4px;align-items:center;padding:15px 6px;color:#a5bfda;font-size:14px;border-top:1px solid #85b2ff39}
+#cupPath .current{background:#ffdc7721;color:#ffdc81;border-left:3px solid}
+#cupPath .won{color:#71ecce}
+#cupPath .lost{color:#ffad93}
+#score span{max-width:140px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media(max-height:700px){section{padding:14px 18px}section button{min-height:42px;margin-top:6px}hr{margin:9px 0}}
+@media(max-height:490px) and (orientation:landscape){section{display:grid;grid-template-columns:1fr 1fr;gap:5px;width:65vw}header{width:29vw}section label{grid-column:1/-1}section hr{display:none}section button{font-size:12px;margin:0}#quick,#match{grid-column:1/-1}}
 </style>
 <canvas id="court"></canvas>
 <div id="bar"><span id="score"></span><div id="controls"><button id="pause" aria-label="一時停止" hidden>Ⅱ</button><button id="settings" hidden>球出し設定</button><button id="back">メニュー</button></div></div>
 <div id="panel" hidden>
 <header><img src="cover.svg?v=arena" alt="逆を突け！バドミントン"></header>
 <section>
-<label>CPUの強さ<select id="level"><option>やさしい</option><option selected>ふつう</option><option>むずかしい</option></select></label>
+<label>CPUの強さ<select id="level"><option>入門</option><option>やさしい</option><option selected>ふつう</option><option>むずかしい</option><option>世界トップ</option></select></label>
 <button id="quick">さくっと対戦 ／ 7点先取</button>
 <hr>
 <label>21点制<select id="sets"><option>1ゲーム先取</option><option>2ゲーム先取</option></select></label>
 <button id="match">普通の試合</button>
 <hr>
+<button id="cupOpen">ワールドカップ</button>
+<button id="netOpen">オンライン対戦</button>
 <button id="practice">球出し練習</button>
 <button id="again">↻　もう一度練習</button>
 </section></div>
+<dialog id="cupView" class="competition">
+<h2>ワールドカップ</h2>
+<p id="cupTitle"></p><div id="cupPath"></div>
+<button id="cupPlay"></button>
+<button id="cupClose">戻る</button>
+</dialog>
+<dialog id="netView" class="competition">
+<h2>オンライン対戦</h2>
+<form id="joinForm"><label>ニックネーム<input id="nickname" placeholder="名前を入力" maxlength="16" required></label><button id="join">ロビーに入る</button></form>
+<p id="netStatus" role="status"></p>
+<div id="roster"></div>
+<button id="netExit">戻る</button>
+</dialog>
 <dialog id="paused" aria-labelledby="pauseTitle">
 <h2 id="pauseTitle">一時停止</h2>
 <div class="strokes">
@@ -178,5 +209,6 @@ hr{border:0;border-top:1px solid #91bcde33;margin:16px 0}
 <footer><button id="cancel">キャンセル</button><button id="apply">この設定で再開</button></footer>
 </dialog>
 <div id="result" role="status"></div><div id="hint"></div>
-<script src="../form-state.js?v=1"></script><script src="game.js?v=courtside1"></script>
+<script src="../form-state.js?v=1"></script><script src="game.js?v=global1"></script>
+<script src="online.js?v=global1"></script>
 </html>
