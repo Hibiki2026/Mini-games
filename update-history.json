@@ -4,6 +4,13 @@
   "format": 4,
   "history": [
     {
+      "sha": "c82a2024a9c2b7167ac2aca40371202eecd27919",
+      "date": "2026-12-17T14:35:57+09:00",
+      "detail": "卓球：利用者指定のHTTPS専用対戦を復元し再発チェックを追加",
+      "game": "table-tennis",
+      "gameName": "卓球"
+    },
+    {
       "sha": "b40a084f9b3256cdcefae360055bf9b4c6c7a062",
       "date": "2026-12-17T14:28:35+09:00",
       "detail": "卓球：HTTPSポーリングで接続し、対戦は低遅延WebRTCに復帰。ラケット判定と観客演出を維持",
