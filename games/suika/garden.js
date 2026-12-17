@@ -194,7 +194,82 @@ function updateStats() {
   updateEvolution();
 }
 
+// The wheel follows the live game's level order. Leave a gap between the final
+// and first fruit: a watermelon never turns back into a cherry.
+const wheelDialog = byId('wheelDialog');
+const wheelSteps = [];
+const wheelChoices = [];
+
+function placeOnRing(node, degrees) {
+  const angle = degrees * Math.PI / 180;
+  node.style.left = (50 + Math.cos(angle) * 38) + '%';
+  node.style.top = (50 + Math.sin(angle) * 38) + '%';
+}
+
+function createWheel(container, interactive) {
+  // Allow more room for the larger fruit towards the end.
+  const weights = RADII.map(radius => 1 + radius / 145);
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  let angle = -90;
+  FRUIT_NAMES.forEach((name, level) => {
+    const arc = 360 * weights[level] / total;
+    const step = document.createElement(interactive ? 'button' : 'span');
+    step.className = 'ring-step';
+    step.style.width = (12.2 + 5.6 * level / (FRUITS.length - 1)) + '%';
+    placeOnRing(step, angle + arc / 2);
+    step.append(icon(level));
+    if (interactive) {
+      step.type = 'button';
+      step.setAttribute('aria-label', name);
+      step.onclick = () => inspectFruit(level);
+      wheelChoices.push(step);
+    } else {
+      wheelSteps.push(step);
+    }
+    container.append(step);
+    angle += arc;
+    if (level === FRUITS.length - 1) return;
+    const arrow = document.createElement('span');
+    arrow.className = 'ring-arrow';
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.style.transform = 'translate(-50%,-50%) rotate(' + (angle + 45) + 'deg)';
+    placeOnRing(arrow, angle);
+    container.append(arrow);
+  });
+}
+
+function inspectFruit(level) {
+  const name = FRUIT_NAMES[level];
+  const next = FRUIT_NAMES[level + 1];
+  wheelChoices.forEach((choice, i) => choice.setAttribute('aria-pressed', String(level === i)));
+  const recipe = byId('wheelRecipe');
+  if (next) {
+    recipe.replaceChildren(icon(level), '×2', '→', icon(level + 1));
+  } else {
+    recipe.replaceChildren(icon(level), mode === 'festival' ? '×2' : '');
+  }
+  byId('wheelFrom').textContent = name;
+  byId('wheelTo').textContent = next || (mode === 'festival' ? '＋1,000点' : '最終進化');
+  byId('wheelTo').setAttribute('aria-label', next ? name + 'を2つ合わせると' + next : byId('lastFruit').textContent);
+}
+
+function openWheel() {
+  if (wheelDialog.open || gameOver) return;
+  inspectFruit(currentLevel);
+  wheelDialog.showModal();
+  wheelDialog.scrollTop = 0;
+}
+
+function initWheel() {
+  createWheel(byId('ringPreview'), false);
+  createWheel(byId('ringDetail'), true);
+  byId('wheelDock').onclick = openWheel;
+  byId('wheelSmall').onclick = openWheel;
+  byId('closeWheel').onclick = () => wheelDialog.close();
+}
+
 function createEvolution() {
+  initWheel();
   const list = byId("evolution");
   FRUITS.forEach((emoji, level) => {
     const item = document.createElement("li");
@@ -217,6 +292,8 @@ function updateEvolution() {
   [...byId("evolution").children].forEach((item, level) => {
     const isCurrent = level === currentLevel || (mode==='twin' && level===round.twin);
     const isNext = level === nextLevel || (mode==='twin' && level===round.twinNext);
+    wheelSteps[level].classList.toggle('is-current', isCurrent);
+    wheelSteps[level].classList.toggle('is-next', isNext);
     item.classList.toggle("is-current", isCurrent);
     item.classList.toggle("is-next", isNext);
     item.querySelector(".evolution-state").textContent =
