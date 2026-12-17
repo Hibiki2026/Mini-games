@@ -46,13 +46,13 @@ export function solveReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance=false
 export function wideBrush(dx,dz){const strength=Math.max(0,Math.min(1,(Math.abs(dx)-.16)/1.3));const lateral=Math.abs(dx)/(Math.abs(dx)+Math.abs(dz)*1.15+.04);return strength*Math.max(0,Math.min(1,(lateral-.48)/.32))}
 export function playerShotDirection(dx,dy,forward){const topspin=dy>.12&&forward>.15&&Math.abs(dx)<=forward*1.25;const power=Math.max(.55,forward,Math.abs(dy)/.85,Math.abs(dx));return {topspin,destination:Math.abs(dx)<.06?0:Math.max(-.61,Math.min(.61,dx/power*.85))}}
 export function contact(T,a,b,old,now,rotation,side=0,serve=false,previousRotation=rotation){
-  const sign=side===0?-1:1,R=.18,H=.011,B=.035;if(Math.min(a.x,b.x)-Math.max(old.x,now.x)>R+B||Math.min(old.x,now.x)-Math.max(a.x,b.x)>R+B||Math.min(a.y,b.y)-Math.max(old.y,now.y)>R+B||Math.min(old.y,now.y)-Math.max(a.y,b.y)>R+B||Math.min(a.z,b.z)-Math.max(old.z,now.z)>R+B||Math.min(old.z,now.z)-Math.max(a.z,b.z)>R+B)return false;
+  const R=.18,H=.011,B=.035;if(Math.min(a.x,b.x)-Math.max(old.x,now.x)>R+B||Math.min(old.x,now.x)-Math.max(a.x,b.x)>R+B||Math.min(a.y,b.y)-Math.max(old.y,now.y)>R+B||Math.min(old.y,now.y)-Math.max(a.y,b.y)>R+B||Math.min(a.z,b.z)-Math.max(old.z,now.z)>R+B||Math.min(old.z,now.z)-Math.max(a.z,b.z)>R+B)return false;
   const rel0=a.clone().sub(old),rel1=b.clone().sub(now);
   const q=new T.Vector3(),rot=new T.Quaternion();
   function distance(t){
     rot.copy(previousRotation).slerp(rotation,t).invert();
     q.copy(rel0).lerp(rel1,t).applyQuaternion(rot);
-    if(!serve&&q.z*sign<-.002)return Infinity;
+    // Both visible rubber faces and the rim are solid. Rally direction and bounce legality are checked by the caller.
     const radial=Math.max(0,Math.hypot(q.x,q.y)-R);
     const axial=Math.max(0,Math.abs(q.z)-H);
     return radial*radial+axial*axial;
