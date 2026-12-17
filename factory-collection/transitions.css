@@ -58,3 +58,6 @@ body.hub-running{overflow:hidden;overscroll-behavior:none}
 
 .player-toolbar #game-tutorial{color:#bcffdc;background:#153e34;border-color:#57aa87}
 @media(max-width:540px){.player-toolbar{flex-wrap:wrap}.player-toolbar #hub-direct{min-height:32px}.player-toolbar button,.player-toolbar a{flex:1 0 auto;justify-content:center}}
+
+.player-toolbar #game-report{min-height:48px;padding:10px 15px;font-size:15px;font-weight:750;white-space:nowrap}
+@media(max-width:650px){.player-toolbar #game-report{padding-inline:10px;font-size:14px}}
