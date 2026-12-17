@@ -1,5 +1,7 @@
 // Shared by the normal browser game and the authoritative online server.
-export const PHYSICS_VERSION=5;
+export const PHYSICS_VERSION=6;
+// Rendered dimensions in metres; shared by both clients and the referee.
+export const BLADE_RADIUS=.18,BLADE_HALF_THICKNESS=.011,BALL_RADIUS=.035;
 export const TABLE_RESTITUTION=.75, PLAYER_NEAR_NET=.13;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>(1-t)*a+t*b;
 export function frontStance(z){return clamp((1.20-z)/.90,0,1)}
@@ -45,28 +47,42 @@ export function solveReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance=false
 }
 export function wideBrush(dx,dz){const strength=Math.max(0,Math.min(1,(Math.abs(dx)-.16)/1.3));const lateral=Math.abs(dx)/(Math.abs(dx)+Math.abs(dz)*1.15+.04);return strength*Math.max(0,Math.min(1,(lateral-.48)/.32))}
 export function playerShotDirection(dx,dy,forward){const topspin=dy>.12&&forward>.15&&Math.abs(dx)<=forward*1.25;const power=Math.max(.55,forward,Math.abs(dy)/.85,Math.abs(dx));return {topspin,destination:Math.abs(dx)<.06?0:Math.max(-.61,Math.min(.61,dx/power*.85))}}
+// Test the swept ball against the entire circular rubber face, on either side.
+// The small contact skin absorbs frame/input quantization without making the grip solid.
 export function contact(T,a,b,old,now,rotation,side=0,serve=false,previousRotation=rotation){
-  const R=.18,H=.011,B=.035;if(Math.min(a.x,b.x)-Math.max(old.x,now.x)>R+B||Math.min(old.x,now.x)-Math.max(a.x,b.x)>R+B||Math.min(a.y,b.y)-Math.max(old.y,now.y)>R+B||Math.min(old.y,now.y)-Math.max(a.y,b.y)>R+B||Math.min(a.z,b.z)-Math.max(old.z,now.z)>R+B||Math.min(old.z,now.z)-Math.max(a.z,b.z)>R+B)return false;
-  const rel0=a.clone().sub(old),rel1=b.clone().sub(now);
-  const q=new T.Vector3(),rot=new T.Quaternion();
-  function distance(t){
-    rot.copy(previousRotation).slerp(rotation,t).invert();
-    q.copy(rel0).lerp(rel1,t).applyQuaternion(rot);
-    // Both visible rubber faces and the rim are solid. Rally direction and bounce legality are checked by the caller.
-    const radial=Math.max(0,Math.hypot(q.x,q.y)-R);
-    const axial=Math.max(0,Math.abs(q.z)-H);
-    return radial*radial+axial*axial;
-  }
-  const angularTravel=previousRotation.angleTo(rotation)*R;
-  const n=Math.max(8,Math.min(96,Math.ceil((rel0.distanceTo(rel1)+angularTravel)/.006)));
-  let best=Infinity,at=0;
-  for(let i=0;i<=n;i++){
-    const t=i/n,d=distance(t);
-    if(d<best){best=d;at=t}
-  }
-  let lo=Math.max(0,at-1/n),hi=Math.min(1,at+1/n);
-  for(let i=0;i<12;i++){const l=(2*lo+hi)/3,h=(lo+2*hi)/3;if(distance(l)<distance(h))hi=h;else lo=l}
-  return Math.min(best,distance((lo+hi)/2))<=B*B;
+ const R=BLADE_RADIUS,H=BLADE_HALF_THICKNESS,B=BALL_RADIUS+.008,B2=B*B;
+ const extent=R+B+.001;
+ if(Math.min(a.x,b.x)-Math.max(old.x,now.x)>extent||Math.min(old.x,now.x)-Math.max(a.x,b.x)>extent||
+    Math.min(a.y,b.y)-Math.max(old.y,now.y)>extent||Math.min(old.y,now.y)-Math.max(a.y,b.y)>extent||
+    Math.min(a.z,b.z)-Math.max(old.z,now.z)>extent||Math.min(old.z,now.z)-Math.max(a.z,b.z)>extent)return false;
+ const rel0=a.clone().sub(old),rel1=b.clone().sub(now),q=new T.Vector3(),rot=new T.Quaternion();
+ // Exact distance from a point to a finite solid disk, independent of handle/roll.
+ function distance(t){
+  rot.copy(previousRotation).slerp(rotation,t).invert();
+  q.copy(rel0).lerp(rel1,t).applyQuaternion(rot);
+  const radial=Math.max(0,Math.hypot(q.x,q.y)-R),axial=Math.max(0,Math.abs(q.z)-H);
+  return radial*radial+axial*axial;
+ }
+ if(distance(0)<=B2||distance(1)<=B2)return true;
+ const travel=rel0.distanceTo(rel1)+previousRotation.angleTo(rotation)*Math.hypot(R,H);
+ if(travel<1e-8)return false;
+ // Sweep the whole interval, not just the final paddle position. A Lipschitz
+ // bound discards intervals that cannot touch, including fast edge grazes.
+ const d0=Math.sqrt(distance(0)),d1=Math.sqrt(distance(1));
+ function sweep(lo,hi,dl,dh,depth){
+  const span=travel*(hi-lo);
+  if(Math.min(dl,dh)-span*.5>B)return false;
+  const mid=(lo+hi)*.5,dm=Math.sqrt(distance(mid));
+  if(dm<=B)return true;
+  if(depth>=12||span<.0005)return false;
+  return sweep(lo,mid,dl,dm,depth+1)||sweep(mid,hi,dm,dh,depth+1);
+ }
+ return sweep(0,1,d0,d1,0);
+}
+// Once a legal bounce has happened, return on the receiving half even if spin
+// makes the ball travel sideways or back towards the net.
+export function canReceive(p,side,bounces,serving){
+ return bounces>=(serving?2:1)&&(side===0?p.z>0:p.z<0);
 }
 
 export function serveShot(p,v,spin,side,desiredSpin=null){
@@ -125,7 +141,7 @@ export function netFall(p,v,dt,state){state.netRecovery+=dt;if(state.netRoll>0){
 export function outOfBounds(p){return p.y<-.75||Math.abs(p.z)>3.8||Math.abs(p.x)>3;}
 export function substepCount(v){return Math.max(1,Math.min(128,Math.ceil(v.length()/(240*.025))));}
 export function timeScale(phase,incoming,vz){return phase==='flight'&&incoming&&Math.abs(vz)>6.5?.55:.72;}
-export function pushOffPaddle(T,p,bat){const normal=new T.Vector3(0,0,-1).applyQuaternion(bat.quaternion);const gap=p.clone().sub(bat.position).dot(normal);if(gap<.047)p.addScaledVector(normal,.047-gap);}
+export function pushOffPaddle(T,p,bat,side=0){const normal=new T.Vector3(0,0,side===0?-1:1).applyQuaternion(bat.quaternion);const gap=p.clone().sub(bat.position).dot(normal),clearance=BLADE_HALF_THICKNESS+BALL_RADIUS+.001;if(gap<clearance)p.addScaledVector(normal,clearance-gap);}
 export function keepPaddleAboveTable(g,bounds){if(Math.abs(g.position.x)>1.12||Math.abs(g.position.z)>1.72||g.position.y>.34)return;g.updateMatrixWorld(true);bounds.setFromObject(g);if(bounds.min.x<.7625&&bounds.max.x>-.7625&&bounds.min.z<1.37&&bounds.max.z> -1.37&&bounds.min.y<.012){g.position.y+=.012-bounds.min.y;g.updateMatrixWorld(true)}}
 // The pointer determines the base height; receiving assistance is independent.
 const smooth01=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
@@ -193,3 +209,4 @@ export function traceFlight(T,origin){
  }
  return {samples,terminal:terminal||{time,winner:1-origin.last,reason:'アウト',letPoint:false}};
 }
+

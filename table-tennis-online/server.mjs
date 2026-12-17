@@ -141,7 +141,7 @@ function acceptHit(g,i,m,now){
  if(serve){
   if(p.distanceTo(new T.Vector3(0,.40,1.24))>.002||old.distanceTo(p)>.002||v.length()>.002||spin.length()>.002||m.held!==true||m.serveSwing!==true)return false;
  }else{
-  if(!Number.isFinite(m.elapsed)||m.elapsed<0||m.elapsed>8.01||m.elapsed/.72*1000>now-g.startedAt+450||v.z<=0)return false;
+  if(!Number.isFinite(m.elapsed)||m.elapsed<0||m.elapsed>8.01||m.elapsed/.72*1000>now-g.startedAt+450||p.z<=0)return false;
   const d=i===0?1:-1,required=g.anchor.serve?2:1;
   const gp=new T.Vector3(p.x*d,p.y,p.z*d),go=new T.Vector3(old.x*d,old.y,old.z*d),gv=new T.Vector3(v.x*d,v.y,v.z*d),gs=new T.Vector3(spin.x*d,spin.y,spin.z*d);
   const near=(a,b,e)=>(a[0]-b.x)**2+(a[1]-b.y)**2+(a[2]-b.z)**2<=e*e;
@@ -192,3 +192,4 @@ server.listen(Number(process.env.PORT)||10000,'0.0.0.0',async()=>{
  console.log('ONLINE_SELF_TEST PASS: original local contact, instant shot anchor, mirrored side-spin parity, manual serve, HTTPS and referee');
  }catch(e){console.error('ONLINE_SELF_TEST FAIL:',e.message);}finally{for(const token of [a,b])if(token)await post('/api/close',{token}).catch(()=>{});}
 });
+
