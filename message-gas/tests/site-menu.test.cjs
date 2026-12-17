@@ -16,7 +16,7 @@ const node=()=>({style:{setProperty(){}},setAttribute(){},append(){},replaceChil
 const dom=Object.fromEntries(ids.map(id=>[id,node()]));
 Object.assign(ctx,{URL,$:id=>dom[id],el:node,btn:node,data});
 vm.runInContext(html.slice(html.indexOf('let directory='),html.indexOf('function resetAdmin('))+';directory=data;',ctx);
-dom.siteSearch.value='';ctx.drawDirectory();assert.equal(dom.siteCards.items.length,4);
+dom.siteSearch.value='';ctx.drawDirectory();assert.equal(dom.siteTabs.items.length,3);
 dom.siteSearch.value='漢字';ctx.drawDirectory();assert.equal(dom.siteCards.items.length,1);
 ctx.showQR(data[0][0],data[0][1],data[0][4]);assert.equal(dom.qrUrl.href,data[0][1]);assert(dom.siteQR.open);
 assert.equal(read('PASTE.gs'),read('Code.gs'));
@@ -43,12 +43,37 @@ assert.throws(()=>ctx.adminChangeSite('admin','edit',data[1][1],'改名','管理
 vm.runInContext('P_.setProperties=()=>{};Utilities={getUuid:()=>"uuid"}',ctx);
 assert.throws(()=>ctx.setAdminPassword_('1234567'));
 ctx.setAdminPassword_('12345678');
-const visible=vm.runInContext("directory.filter(r=>!standaloneGames.has(r[1]))",ctx);
+const visible=vm.runInContext("menuSites(directory)",ctx);
 assert.equal(visible.length,19);
-assert.equal(visible.filter(r=>r[2]==='メイン').length,6);
+assert.equal(visible.filter(r=>r[2]==='メイン').length,7);
 assert.equal(visible.filter(r=>r[2]==='管理者').length,7);
-assert.equal(visible.filter(r=>r[2]==='ゲーム').length,1);
+assert.equal(visible.filter(r=>r[2]==='ゲーム').length,0);
 for(const row of data.slice(12,24)){
  dom.siteSearch.value=row[1];ctx.drawDirectory();
  assert.equal(dom.siteCards.items[0].open,undefined);
 }
+const hub=data.find(r=>r[0]==='エロハブ');
+assert.equal(ctx.menuSites([hub])[0][2],'メイン');
+for(const group of ['管理者','ゲーム','メイン']){
+ const result=ctx.adminChangeSite('admin','edit',hub[1],'改名後',group,'');
+ const moved=ctx.menuSites(result).find(r=>r[1]===hub[1]);
+ assert.equal(moved[0],'改名後');assert.equal(moved[2],group);
+}
+const element=(tag,text,cls)=>({...node(),tag,text,cls,children:[],append(...items){this.children.push(...items)},setAttribute(k,v){this[k]=v}});
+Object.assign(ctx,{el:element,btn:(label,click,cls)=>({...element('button',label,cls),click})});
+dom.siteSearch.value='';
+ctx.drawDirectory();
+const cards=()=>dom.siteCards.items[0].children[1].children;
+assert.equal(cards().length,7);
+assert(dom.siteTabs.items.every(tab=>tab.children[0].cls==='folder-symbol'));
+const editHub=cards().at(-1).children[1].children[0];
+assert.equal(editHub['aria-label'],'エロハブを編集');
+editHub.click();
+assert.equal(dom.newGroup.value,'メイン');
+assert.equal(dom.newName.value,'エロハブ');
+dom.siteTabs.items[1].click();
+assert.equal(cards().length,7);
+assert(cards().every(card=>card.children[1].children[0].text==='編集'));
+dom.siteSearch.value='エロハブ';ctx.drawDirectory();
+assert(dom.siteTabs.hidden);assert.equal(cards().length,1);
+assert.equal(cards()[0].children[0].children[0].children[0].cls,'artwork');

@@ -332,14 +332,6 @@ body,body.admin-mode{background:radial-gradient(ellipse at 9% 0,#e3edff,transpar
 #siteForm input,#siteForm select{font-size:16px}
 
 #siteCards{display:block;margin-top:18px}
-.site-folder{margin:0 0 13px;border-radius:21px;background:#ffffffac;border:1px solid #fff;overflow:hidden}
-.site-folder summary{list-style:none;display:flex;align-items:center;gap:12px;padding:15px 18px;font-size:17px;font-weight:720;cursor:pointer;min-height:64px}
-.site-folder summary::-webkit-details-marker{display:none}
-.site-folder summary:before{content:'';width:29px;height:21px;border-radius:5px;background:linear-gradient(#80c7ff,#3988e4);box-shadow:0 -5px 0 -1px #529be7;clip-path:polygon(0 -25%,42% -25%,56% 0,100% 0,100% 100%,0 100%)}
-.site-folder:first-child summary:before{background:linear-gradient(#b29af8,#7455d7);box-shadow:0 -5px 0 -1px #936be5}
-.site-folder summary:after{content:'›';font:24px system-ui;color:#6f7890;transition:transform .18s}
-.site-folder[open] summary:after{transform:rotate(90deg)}
-.site-folder summary small{margin-left:auto;font-weight:550}
 .folder-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:14px;padding:0 15px 16px}
 .folder-grid .site-card{display:flex;align-items:stretch;flex-direction:column;padding:0 0 10px;border:1px solid #e3e9f4;overflow:hidden;border-radius:18px;gap:9px}
 .folder-grid .site-card a{display:flex;flex-direction:column;align-items:stretch;gap:11px}
@@ -386,10 +378,6 @@ body.admin-mode{
 #menuHome .site-head h2{font-size:23px}
 #menuHome #siteSearch{margin-left:auto;border-radius:14px}
 #menuHome #siteSearch::placeholder{color:#b0bfd0}
-#siteCards .site-folder{background:#15253bb8;border-color:#9cb4d32b;box-shadow:0 5px 18px #0001;border-radius:20px;margin-bottom:16px}
-#siteCards .site-folder summary{color:#f4f1e8;letter-spacing:.035em;padding:16px 21px}
-#siteCards .site-folder summary:before{background:var(--metal);box-shadow:0 -5px 0 -1px #b28c55}
-#siteCards .site-folder summary small,#siteCards .site-folder summary:after{color:#d5bf95}
 #siteCards .folder-grid{padding:0 18px 18px}
 #siteCards .site-card{border-color:#acbfdb26;background:#1c3049;box-shadow:0 6px 15px #07112035}
 #siteCards .site-name{color:#fff;font-weight:620}
@@ -417,6 +405,28 @@ body.admin-mode{
  #menuHome #siteSearch{width:100%}
  #siteCards .folder-grid{padding:0 9px 10px}
 }
+
+#siteTabs[hidden]{display:none}
+#siteTabs:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;overflow:visible}
+#siteTabs button{display:grid;justify-items:center;gap:7px;color:white;background:#10335785;border:1px solid #adceff42;border-radius:21px;padding:21px 4px 15px;font-size:16px}
+#siteTabs button[aria-pressed=true]{background:#23568899;border-color:#8ddaff;box-shadow:inset 0 0 0 1px #8ddaff}
+#siteTabs small{color:#c2dcf6;font-weight:500}
+.folder-symbol{display:block;width:66px;height:51px;position:relative;background:linear-gradient(140deg,#48b6ff,#187bcc);clip-path:polygon(0 0,39% 0,52% 16%,100% 16%,100% 100%,0 100%);border-radius:7px}
+.folder-symbol:after{content:"";position:absolute;inset:8px 0 0;border-radius:6px;background:linear-gradient(#76ceff 15%,#bdeaff 16% 21%,#83daff 22%,#55baf6)}
+#siteCards .folder-grid{padding:0}
+#siteCards h3{color:white;margin:20px 0 14px}
+#siteCards .site-name{overflow-wrap:anywhere}
+#siteCards .site-card a{padding:0}
+.link-tools{display:flex;gap:6px;padding:0 8px;margin-top:auto}
+#siteCards .link-tools button{margin:0;flex:1;padding:6px 2px;min-width:0}
+.site-mark .artwork{display:block;position:absolute;inset:0;background:repeating-radial-gradient(ellipse at 95% 110%,transparent 0 13px,#fff2 14px 15px,transparent 16px 23px),linear-gradient(130deg,var(--tile),#07152f);color:white}
+.artwork b{position:absolute;top:14%;left:8%;font:800 clamp(10px,1vw,13px) system-ui;letter-spacing:.13em}
+.artwork strong{position:absolute;left:8%;bottom:10%;font:800 clamp(24px,3vw,42px) system-ui;letter-spacing:-.04em;text-shadow:0 3px 12px #0013}
+#siteCards .site-mark img.logo{inset:22% 7% auto auto;height:56%;width:auto;aspect-ratio:1;padding:5%;border-radius:25%;box-shadow:0 6px 16px #0014}
+@media(max-width:540px){#siteTabs:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#siteTabs button{font-size:14px;padding:12px 2px}.folder-symbol{zoom:.8}}
+#siteCards .artwork .line-icon{inset:29% 4% auto auto;width:39%;height:63%;object-fit:contain;filter:drop-shadow(0 3px 6px #0015)}
+.artwork:has(.line-icon) strong{font-size:clamp(16px,2vw,28px)}
+@media(max-width:520px){.artwork b{font-size:8px}.artwork:has(.line-icon) strong{font-size:14px}}
 </style></head><body><main>
 <div class="portal-tools"><small>LINK BASE</small><a href="<?= serviceUrl ?>" target="_top" id="reloadSite">↻ サイトを再読み込み</a></div><h1 id="heading">管理者にメッセージ</h1><p class="muted" id="intro">ご意見・不具合報告などを管理者へ直接届けます。他の利用者には公開されません。</p>
 <div id="status" role="status" aria-live="polite"></div>
@@ -437,7 +447,7 @@ body.admin-mode{
 <h2 id="siteTitle">サイトを追加</h2>
 <label for="newName">サイト名</label><input id="newName" required maxlength="50">
 <label for="newUrl">公開URL</label><input id="newUrl" inputmode="url" autocapitalize="none" spellcheck="false" required placeholder="https://example.com/">
-<label for="newGroup">分類</label><select id="newGroup"><option>メイン</option><option>ゲーム</option><option>学習・ツール</option><option>管理者</option></select><label for="newImage">サムネイル画像のURL（任意）</label><input id="newImage" type="url" placeholder="https://example.com/cover.jpg" maxlength="1024">
+<label for="newGroup">保存先フォルダ</label><select id="newGroup"><option>メイン</option><option>ゲーム</option><option>学習・ツール</option><option>管理者</option></select><label for="newImage">サムネイル画像のURL（任意）</label><input id="newImage" type="url" placeholder="https://example.com/cover.jpg" maxlength="1024">
 <p class="muted">追加するとQRコードが表示されます。ログイン情報を含むURLは登録しないでください。</p>
 <p class="error" role="alert" id="siteError"></p>
 <div class="actions"><button id="siteCancel" type="button">キャンセル</button><button class="primary" id="siteSave">追加する</button></div>
@@ -1891,7 +1901,7 @@ function showMenu(home){
 $('homeBack').onclick=()=>showMenu(true);
 $('goMail').onclick=()=>showMenu(false);
 let siteEditing=false,siteSaving=false,editingUrl='';
-const expandedSites=new Set(['メイン','管理者']);
+
 function normalizeSite(value){
  let raw=value.trim();
  if(!raw)throw Error('URLを入力してください。');
@@ -1925,7 +1935,7 @@ $('siteForm').onsubmit=async e=>{
   savingSite(true);directoryVersion++;$('siteError').textContent='';
   const result=await rpc('adminChangeSite',adminToken,editingUrl?'edit':'add',url,name,group,image);
   if(epoch!==adminEpoch)return;
-  directory=result;siteGroup=group;expandedSites.add(group);$('siteSearch').value='';editSites(false);$('siteEditor').close();if(!editingUrl)showQR(name,url,png);
+  directory=result;siteGroup=group;$('siteSearch').value='';editSites(false);$('siteEditor').close();if(!editingUrl)showQR(name,url,png);
  }catch(err){if(epoch===adminEpoch){if(/管理者として再ログイン/.test(err.message))adminError(err);else $('siteError').textContent=err.message}}
  finally{if(epoch===adminEpoch)savingSite(false)}
 };
@@ -1955,37 +1965,86 @@ const standaloneGames=new Set([
  'gashan-scrap-works','factory-0wuq','coin-pusher','garden-gnome-cd8a',
  'pacman-bzgn','floppy-bird-ud7z','suika-fc7a','two048-bfnd'
 ].map(slug=>'https://'+slug+'.onrender.com/'));
+// Default GAS rows have a precomputed QR. An explicit edit clears it.
+function menuSites(data){
+ return data.filter(r=>!standaloneGames.has(r[1])).map(r=>{
+  if(r[1]==='https://link-library-xkwa.onrender.com/'&&r[2]==='ゲーム'&&r[4])return [r[0],r[1],'メイン',...r.slice(3)];
+  return r;
+ });
+}
+const covers=new Map([
+ ['my-links-phdf','LINK BASE','∞','#0872c3'],['mini-games-jhpr','MINI GAMES','✦','#8955d4'],
+ ['workshop-03-ikuh','WORKSHOP','03','#ec7633'],['unitywebglplayer','GAME HUB','◈','#663feb'],
+ ['ai-daily-blog','DAILY JOURNAL','日々','#e9864e'],['linkbase-admin-message','INBOX','✉','#217fb4'],
+ ['link-library-xkwa','PRIVATE','18+','#c63674'],['kanji-kakijun','筆順','永','#bc4537'],
+ ['morse-academy-jp','MORSE','SOS','#137967'],['morse-academy-independent','MORSE SOLO','CW','#254fcb'],
+ ['random-problem-mechanism','QUIZ','x² + y²','#8657cd'],['tap-stopwatch','STOPWATCH','00:01','#d27619'],
+ ['chatgpt','CHATGPT','AI','#108974'],['script','APPS SCRIPT','{ }','#2f74d8'],
+ ['manus','MANUS','M','#535c76'],['claude','CLAUDE','✳','#d67349'],['github','GITHUB','</>','#65569f'],
+ ['dashboard','RENDER','R','#138675'],['mail','GMAIL','M','#bd4540']
+].map(([key,...v])=>[key,v]));
+const illustrations={
+ unitywebglplayer:'M14 42Q8 63 23 56L33 45H51L61 56Q76 63 70 42L65 23Q62 14 52 18H32Q22 14 19 23Z M24 32H36M30 26V38M53 35h1M59 28h1',
+ 'ai-daily-blog':'M42 23Q28 12 11 18V55Q28 49 42 60Q56 49 73 55V18Q56 12 42 23V60 M19 27L33 30M19 36L33 39M51 30L65 27M51 39L65 36',
+ 'link-library-xkwa':'M18 29H66V62H18Z M28 29V20A14 14 0 0 1 56 20V29M42 43V49',
+ 'kanji-kakijun':'M31 39L62 8Q73 3 72 16L41 48Z M31 39Q21 36 19 50Q18 57 9 60Q36 65 41 48M48 59H73',
+ 'morse-academy-jp':'M42 32V60M31 61H53M41 30h2M31 20Q21 30 31 40M53 20Q63 30 53 40M21 11Q2 30 21 49M63 11Q82 30 63 49',
+ 'morse-academy-independent':'M13 47V35A29 29 0 0 1 71 35V47M13 37H25V58H13ZM71 37H59V58H71ZM35 40V49M42 35V54M49 40V49',
+ 'random-problem-mechanism':'M19 10H65V61H19ZM19 25H65M29 35H37M33 31V39M48 35H56M29 47L37 55M37 47L29 55M48 49H56M48 54H56',
+ 'tap-stopwatch':'M42 16A24 24 0 1 0 42.01 16M42 16V7M35 7H49M60 22L66 16M42 26V40L53 46'
+};
 function drawDirectory(){
- const q=$('siteSearch').value.trim().toLowerCase();
- const folders=[];
- for(const group of ['管理者','メイン','ゲーム','学習・ツール']){
-  const rows=directory.filter(([name,url,g])=>g===group&&!standaloneGames.has(url)&&(!q||(name+' '+url+' '+g).toLowerCase().includes(q)));
+ const q=$('siteSearch').value.trim().toLowerCase(),sites=menuSites(directory);
+ const tabs=$('siteTabs'),folders=[];
+ const groups=['メイン','管理者','学習・ツール','ゲーム'];
+ const available=groups.filter(g=>sites.some(r=>r[2]===g));
+ if(!available.includes(siteGroup))siteGroup=available[0]||'メイン';
+ tabs.hidden=!!q||!available.length;
+ tabs.replaceChildren(...available.map(group=>{
+  const tab=btn('',()=>{siteGroup=group;drawDirectory()});
+  tab.setAttribute('aria-pressed',String(group===siteGroup));
+  tab.append(el('span',undefined,'folder-symbol'),el('b',group),el('small',sites.filter(r=>r[2]===group).length+' 個のリンク'));
+  return tab;
+ }));
+ for(const group of q?groups:[siteGroup]){
+  const rows=sites.filter(([name,url,g])=>g===group&&(!q||(name+' '+url+' '+g).toLowerCase().includes(q)));
   if(!rows.length)continue;
-  const folder=el('details',undefined,'site-folder'),head=el('summary',group),grid=el('div',undefined,'folder-grid');
-  head.append(el('small',String(rows.length)));folder.append(head,grid);
-  folder.open=Boolean(q)||expandedSites.has(group);
-  folder.ontoggle=()=>{if(q||!folder.isConnected)return;if(folder.open){expandedSites.add(group);siteGroup=group}else expandedSites.delete(group)};
-  rows.forEach(([name,url,g,mark,png,art],i)=>{
+  const folder=el('section'),grid=el('div',undefined,'folder-grid');
+  folder.append(el('h3',group),grid);
+  rows.forEach(([name,url,g,mark,png,art])=>{
    const card=el('article',undefined,'site-card'),a=el('a'),icon=el('span',mark,'site-mark'),label=el('span',name,'site-name');
    const dest=new URL(url);
-   icon.style.setProperty('--tile',['#375bc1','#8355b8','#ae502d','#147773','#396bab','#a74467'][i%6]);icon.setAttribute('aria-hidden','true');
+   const [title,symbol,color]=covers.get(dest.hostname.split('.')[0])||['WEB',Array.from(name).slice(0,2).join(''),'#336db4'];
+   icon.textContent='';icon.style.setProperty('--tile',color);icon.setAttribute('aria-hidden','true');
+   const cover=el('span',undefined,'artwork');
+   cover.append(el('b',title),el('strong',symbol));icon.append(cover);
+   const path=illustrations[dest.hostname.split('.')[0]];
+   if(path){
+    const line=el('img');line.alt='';
+    line.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 84 72"><path stroke="white" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="none" d="'+path+'"/></svg>');
+    line.className='line-icon';cover.append(line);
+   }
    const img=el('img');img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
    const logo=!art||art.endsWith('.ico')||art.endsWith('.svg')||/apple-touch-icon|icon-192|apps_script_64dp/.test(art);
    if(logo)img.className='logo'+(dest.hostname==='github.com'?' dark':'');
    img.onerror=()=>img.remove();
-   if(art||dest.protocol==='https:'){img.src=art||dest.origin+'/favicon.ico';icon.append(img)}
+   if(art||(!covers.has(dest.hostname.split('.')[0])&&dest.protocol==='https:')){img.src=art||dest.origin+'/favicon.ico';icon.append(img)}
    a.href=url;a.target='_blank';a.rel='noopener noreferrer';label.append(el('small',dest.hostname));a.append(icon,label);card.append(a);
-   if(siteEditing){
-    const edit=btn('名前・分類・画像',()=>{
+   const actions=el('div',undefined,'link-tools');
+   const edit=btn('編集',()=>{
+     if(siteSaving)return;
      editingUrl=url;$('siteTitle').textContent='サイトを編集';$('siteSave').textContent='保存する';
      $('newUrl').value=url;$('newUrl').readOnly=true;$('newName').value=name;$('newGroup').value=g;$('newImage').value=art||'';
      $('siteError').textContent='';$('siteEditor').showModal();
     });
-    const remove=btn('削除',()=>removeSite(name,url,remove),'remove-site');card.append(edit,remove);
+   edit.setAttribute('aria-label',name+'を編集');
+   actions.append(edit);
+   if(siteEditing){
+    const remove=btn('削除',()=>removeSite(name,url,remove),'remove-site');actions.append(remove);
    }else{
-    const qr=btn('QRコード',()=>showQR(name,url,png));qr.setAttribute('aria-label',name+'のQRコード');card.append(qr);
+    const qr=btn('QRコード',()=>showQR(name,url,png));qr.setAttribute('aria-label',name+'のQRコード');actions.append(qr);
    }
-   grid.append(card);
+   card.append(actions);grid.append(card);
   });
   folders.push(folder);
  }
@@ -1994,11 +2053,11 @@ function drawDirectory(){
 $('siteSearch').oninput=()=>{if(directory.length)drawDirectory()};
 async function loadDirectory(){
  const version=++directoryVersion;$('siteAdd').disabled=$('siteEdit').disabled=true;
- $('siteCards').replaceChildren(el('p','サイトを読み込み中…'));
+ $('siteTabs').hidden=true;$('siteCards').replaceChildren(el('p','サイトを読み込み中…'));
  try{const data=await rpc('adminSites',adminToken);if(version!==directoryVersion)return;directory=data;$('siteAdd').disabled=$('siteEdit').disabled=false;drawDirectory()}
  catch(e){if(version!==directoryVersion)return;$('siteCards').replaceChildren(btn('サイトを再取得',loadDirectory));adminError(e)}
 }
-function resetAdmin(){editingUrl='';savingSite(false);$('siteEditor').close();$('siteForm').reset();siteEditing=false;$('siteEdit').textContent='編集';$('siteEdit').setAttribute('aria-pressed','false');directoryVersion++;directory=[];$('siteQR').close();$('qrImage').removeAttribute('src');$('qrUrl').removeAttribute('href');$('qrUrl').textContent='';$('qrName').textContent='';$('siteCards').replaceChildren();$('siteTabs').replaceChildren();$('siteSearch').value='';$('homeUnread').textContent='—';$('heading').textContent='管理者メニュー';resetSwipe();pendingHides.clear();hideRevision++;adminEpoch++;detailSeq++;adminToken='';adminItems=[];activeId='';replyDrafts.clear();adminListVersion='';adminMutation=false;detailLoading=false;loading=false;$('adminList').replaceChildren();$('detail').replaceChildren();$('inboxGrid').classList.remove('detail-open');$('dashboard').hidden=true;$('loginForm').hidden=false;$('loginButton').disabled=false;$('adminRefresh').disabled=false;$('unreadCount').textContent='—';}
+function resetAdmin(){siteGroup='メイン';editingUrl='';savingSite(false);$('siteEditor').close();$('siteForm').reset();siteEditing=false;$('siteEdit').textContent='編集';$('siteEdit').setAttribute('aria-pressed','false');directoryVersion++;directory=[];$('siteQR').close();$('qrImage').removeAttribute('src');$('qrUrl').removeAttribute('href');$('qrUrl').textContent='';$('qrName').textContent='';$('siteCards').replaceChildren();$('siteTabs').replaceChildren();$('siteSearch').value='';$('homeUnread').textContent='—';$('heading').textContent='管理者メニュー';resetSwipe();pendingHides.clear();hideRevision++;adminEpoch++;detailSeq++;adminToken='';adminItems=[];activeId='';replyDrafts.clear();adminListVersion='';adminMutation=false;detailLoading=false;loading=false;$('adminList').replaceChildren();$('detail').replaceChildren();$('inboxGrid').classList.remove('detail-open');$('dashboard').hidden=true;$('loginForm').hidden=false;$('loginButton').disabled=false;$('adminRefresh').disabled=false;$('unreadCount').textContent='—';}
 $('loginForm').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;$('loginButton').disabled=true;try{adminToken=await rpc('login',$('password').value);adminEpoch++;$('password').value='';$('loginForm').hidden=true;$('dashboard').hidden=false;siteGroup='メイン';showMenu(true);loadDirectory();adminListVersion='';$('editionFilter').value='all';clearDetail();status('');await refreshAdmin();}catch(e){adminError(e)}finally{busy=false;$('loginButton').disabled=false}};
 $('logout').onclick=async()=>{const t=adminToken;resetAdmin();status('ログアウトしました');try{await rpc('logout',t)}catch{}};
 $('adminRefresh').onclick=()=>refreshAdmin(true);
