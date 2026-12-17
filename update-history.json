@@ -4,6 +4,21 @@
   "format": 4,
   "history": [
     {
+      "sha": "226fda8caa8354dbd9684bf49b7f2f68392e1f3e",
+      "date": "2026-12-17T23:51:19+09:00",
+      "detail": "3D野球：軽微な修正。",
+      "fullDetail": "3D野球：ゲーム本体の実装を更新。",
+      "game": "homerun-sign",
+      "gameName": "3D野球"
+    },
+    {
+      "sha": "95b69cb8387dfdddffcd4ba893f31565a306dc72",
+      "date": "2026-12-17T23:50:54+09:00",
+      "detail": "バドミントンの球出し練習をマシン専用にして送球コース・目標・間隔を選択可能にする",
+      "game": "badminton",
+      "gameName": "逆を突け！バドミントン"
+    },
+    {
       "sha": "decee792730eb9575fd7f589b175aad78c51a437",
       "date": "2026-12-17T23:37:16+09:00",
       "detail": "卓球：軽微な修正。",
