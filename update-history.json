@@ -4,6 +4,13 @@
   "format": 4,
   "history": [
     {
+      "sha": "37dadea7f1b44f89c0e5d697c06bda69405b5fa7",
+      "date": "2026-12-17T17:03:17+09:00",
+      "detail": "卓球：利用者指定で対戦通信をWebRTCへ切り替え",
+      "game": "table-tennis",
+      "gameName": "卓球"
+    },
+    {
       "sha": "4567b00f46311ebd0c7b73e52511cd832304b9a3",
       "date": "2026-12-17T16:34:53+09:00",
       "detail": "一括移行：書き出し対象と含まれないセーブを明記",
