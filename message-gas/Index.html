@@ -1949,11 +1949,17 @@ $('copySite').onclick=async()=>{
  try{await navigator.clipboard.writeText($('qrUrl').href);$('copySite').textContent='コピーしました'}
  catch{const range=document.createRange();range.selectNodeContents($('qrUrl'));const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);$('copySite').textContent='選択したURLをコピーしてください'}
 };
+// Exclude only the original standalone game links, including renamed entries.
+const standaloneGames=new Set([
+ 'hibiki-eaglercraftx-18','driftvale','demolition-master','deep-clean',
+ 'gashan-scrap-works','factory-0wuq','coin-pusher','garden-gnome-cd8a',
+ 'pacman-bzgn','floppy-bird-ud7z','suika-fc7a','two048-bfnd'
+].map(slug=>'https://'+slug+'.onrender.com/'));
 function drawDirectory(){
  const q=$('siteSearch').value.trim().toLowerCase();
  const folders=[];
  for(const group of ['管理者','メイン','ゲーム','学習・ツール']){
-  const rows=directory.filter(([name,url,g])=>g===group&&(!q||(name+' '+url+' '+g).toLowerCase().includes(q)));
+  const rows=directory.filter(([name,url,g])=>g===group&&!standaloneGames.has(url)&&(!q||(name+' '+url+' '+g).toLowerCase().includes(q)));
   if(!rows.length)continue;
   const folder=el('details',undefined,'site-folder'),head=el('summary',group),grid=el('div',undefined,'folder-grid');
   head.append(el('small',String(rows.length)));folder.append(head,grid);

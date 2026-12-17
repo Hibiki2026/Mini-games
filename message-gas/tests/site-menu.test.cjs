@@ -43,3 +43,12 @@ assert.throws(()=>ctx.adminChangeSite('admin','edit',data[1][1],'改名','管理
 vm.runInContext('P_.setProperties=()=>{};Utilities={getUuid:()=>"uuid"}',ctx);
 assert.throws(()=>ctx.setAdminPassword_('1234567'));
 ctx.setAdminPassword_('12345678');
+const visible=vm.runInContext("directory.filter(r=>!standaloneGames.has(r[1]))",ctx);
+assert.equal(visible.length,19);
+assert.equal(visible.filter(r=>r[2]==='メイン').length,6);
+assert.equal(visible.filter(r=>r[2]==='管理者').length,7);
+assert.equal(visible.filter(r=>r[2]==='ゲーム').length,1);
+for(const row of data.slice(12,24)){
+ dom.siteSearch.value=row[1];ctx.drawDirectory();
+ assert.equal(dom.siteCards.items[0].open,undefined);
+}
