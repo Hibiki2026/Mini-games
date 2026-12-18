@@ -111,7 +111,7 @@
   <section id="onlineView" hidden><div id="onlineCount" role="status">未接続</div><section id="onlineLobby" hidden aria-label="オンライン対戦ロビー"><form id="onlineNameForm"><label for="onlineNickname">ニックネーム</label><input id="onlineNickname" type="text" maxlength="16" autocomplete="nickname" placeholder="ニックネーム" required><button id="onlineJoin" type="submit">オンラインに接続</button></form><div id="onlineRoster" hidden><div class="lobbyHeading"><strong>対戦相手を選ぶ</strong><small id="onlineRosterCount"></small></div><div id="onlinePlayers"></div><div id="onlinePager" hidden><button type="button" id="onlinePrev" aria-label="前のページ">‹</button><span id="onlinePageNumber"></span><button type="button" id="onlineNext" aria-label="次のページ">›</button></div><div id="onlineInvite" hidden aria-live="polite"><strong id="onlineInviteText"></strong><div class="lobbyActions"><button type="button" id="onlineAccept" hidden>対戦する</button><button type="button" id="onlineDecline" hidden>断る</button><button type="button" id="onlineInviteCancel" hidden>招待を取り消す</button></div></div></div></section></section>
   <div id="onlineStatus" role="status" aria-live="polite"></div>
  </div>
-</div><dialog id="rulesDialog" aria-labelledby="rulesTitle"><h2 id="rulesTitle">卓球の遊び方</h2><div id="rulesQuick"><div><b>① ↔</b>ラケットを動かす</div><div><b>② ↗</b>振って打つ</div><div><b>③ ▶</b>ログで見直す</div></div><h3>操作・回転</h3><div class="ruleGrid"><div>↑ 前へ振る<br><b>上回転</b></div><div>↓ 手前へ引く<br><b>下回転</b></div><div>← → 横へ振る<br><b>横回転</b></div></div><p>速く振るほど強打。サーブは固定球を打つ。</p><h3>モード</h3><div class="ruleLines"><span>CPU対戦</span><span>11点先取・10対10から2点差</span><span>ワールドカップ</span><span>世界ランキング・自動保存</span><span>ラリー</span><span>CPUと打ち合う</span><span>球出し</span><span>コース・間隔・苦手克服</span><span>サーブ</span><span>繰り返し練習</span></div><h3>ログ・3Dリプレイ</h3><div class="ruleGrid"><div>ログをタップ<br><b>自動停止・再生</b></div><div>⏮ 最初から<br><b>ラリー全体</b></div><div>× 閉じる<br><b>プレイ再開</b></div></div><p>球種・速度・rpm・成否を確認。黄色い矢印＝回転方向。<br>再生速度：1〜1/40倍／視点切替あり。</p><p>スマッシュ練習：自己最高速度・ランキング。</p><label><input type="checkbox" id="rulesSkip">次から表示しない</label><button id="rulesClose" type="button">閉じる</button></dialog><script>(()=>{const d=document.getElementById("rulesDialog"),s=document.getElementById("rulesSkip");let skip=false;try{skip=localStorage.getItem("tt.rules.hide")==="1"}catch{}s.checked=skip;document.getElementById("rulesOpen").onclick=()=>d.showModal();document.getElementById("rulesClose").onclick=()=>{try{localStorage.setItem("tt.rules.hide",s.checked?"1":"0")}catch{}d.close()};d.addEventListener("cancel",e=>e.preventDefault());})();</script><script src="career.js?v=6"></script><script type="module">
+</div><dialog id="rulesDialog" aria-labelledby="rulesTitle"><h2 id="rulesTitle">卓球の遊び方</h2><div id="rulesQuick"><div><b>① ↔</b>ラケットを動かす</div><div><b>② ↗</b>振って打つ</div><div><b>③ ▶</b>ログで見直す</div></div><h3>操作・回転</h3><div class="ruleGrid"><div>↑ 前へ振る<br><b>上回転</b></div><div>↓ 手前へ引く<br><b>下回転</b></div><div>← → 横へ振る<br><b>横回転</b></div></div><p>速く振るほど強打。サーブは固定球を打つ。</p><h3>モード</h3><div class="ruleLines"><span>CPU対戦</span><span>11点先取・10対10から2点差</span><span>ワールドカップ</span><span>世界ランキング・自動保存</span><span>ラリー</span><span>CPUと打ち合う</span><span>球出し</span><span>コース・間隔・苦手克服</span><span>サーブ</span><span>繰り返し練習</span></div><h3>ログ・3Dリプレイ</h3><div class="ruleGrid"><div>ログをタップ<br><b>自動停止・再生</b></div><div>⏮ 最初から<br><b>ラリー全体</b></div><div>× 閉じる<br><b>プレイ再開</b></div></div><p>球種・速度・rpm・成否を確認。黄色い矢印＝回転方向。<br>再生速度：1〜1/40倍／視点切替あり。</p><p>スマッシュ練習：自己最高速度・ランキング。</p><label><input type="checkbox" id="rulesSkip">次から表示しない</label><button id="rulesClose" type="button">閉じる</button></dialog><script>(()=>{const d=document.getElementById("rulesDialog"),s=document.getElementById("rulesSkip");let skip=false;try{skip=localStorage.getItem("tt.rules.hide")==="1"}catch{}s.checked=skip;document.getElementById("rulesOpen").onclick=()=>d.showModal();document.getElementById("rulesClose").onclick=()=>{try{localStorage.setItem("tt.rules.hide",s.checked?"1":"0")}catch{}d.close()};d.addEventListener("cancel",e=>e.preventDefault());})();</script><script src="career.js?v=7"></script><script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import * as P from './physics.mjs?v=7';
 const $=id=>document.getElementById(id), court=$('court'), scene=new T.Scene();scene.background=new T.Color(0xc8d1da);scene.fog=new T.Fog(0xc8d1da,19,42);
@@ -330,10 +330,14 @@ function cpuShotPlan(strength,pressure,style=-1,attack=.6,height=.30,random=Math
  if(ranked){
   // More brush on every class of shot. On an aggressive topspin, the
   // extra angular velocity helps bend the higher-speed ball onto the table.
-  if(drive){sx=65+strength*105;sy=sign*(5+strength*14);}
-  else if(sx<0){sx=-(26+strength*77);sy=sign*(5+strength*14);}
-  else if(Math.abs(sy)>10){sx=20+strength*38;sy=sign*(44+strength*90);}
-  else {sx=26+strength*69;sy=sign*(4+strength*13);}
+  const g=TableCareer.spinProgress(strength),kind=drive?(random()<.30?'topside':'top'):TableCareer.spinKind(style,random);
+  [sx,sy]=TableCareer.spinVector(kind,strength,sign,.86+random()*.28);
+  if(drive){sx=24+146*g;sy=kind==='topside'?sign*(10+70*g):0;}
+  else if(kind==='flat'){speed*=1.02;depth=.69+random()*.38;}
+  else if(kind==='back'||kind==='backside'){speed*=.79;depth=.64+random()*.40;}
+  else if(kind==='side'||kind==='topside'){speed*=.88;depth=.49+random()*.43;}
+  else if(kind==='top'){speed*=1.01;}
+
  }
  return {drive,speed:Math.max(2.8,speed),sx,sy,depth};
 }
@@ -361,7 +365,7 @@ function addShotLog(number,type,speed){const row=document.createElement('article
 function bindLogTrail(entry){if(!entry.trail&&!entry.incoming?.trail&&!entry.rally?.length)return;const row=entry.row;row.tabIndex=0;row.setAttribute('role','button');row.setAttribute('aria-label',entry.number+'球目の3Dリプレイを再生');row.onclick=()=>showReview(entry);row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showReview(entry)}}}
 let incomingShot=null,chanceBall=false,smashReady=false;
 function rotationRPM(){return Math.round(spin.length()*60/(2*Math.PI))}
-function captureIncoming(profile=null,serve=false){const sx=spin.x,sy=spin.y;const rotation=[sx>4?'上回転':sx< -4?'下回転':'',Math.abs(sy)>4?'横回転':''].filter(Boolean).join('＋')||'フラット';const speed=Math.round(v.length()*3.6);const type=profile?.escape?'外に逃げる横回転':chanceBall?'チャンスボール':(serve?'サーブ・':Math.abs(v.z)>8?(spin.x>20?'高速ドライブ・':'スマッシュ・'):'')+rotation;incomingShot={type,speed,rpm:rotationRPM(),trail:liveTrail&&liveTrail.side===1?liveTrail:null,course:profile?(profile.x<-.2?'左':profile.x>.2?'右':'中央')+'・'+(profile.depth<.52?'短い':profile.depth>1?'深い':'中間'):''};return incomingShot}
+function captureIncoming(profile=null,serve=false){const sx=spin.x,sy=spin.y;const rotation=[sx>4?'上回転':sx< -4?'下回転':'',Math.abs(sy)>4?(worldTourActive?(sy>0?'右横回転':'左横回転'):'横回転'):''].filter(Boolean).join('＋')||'フラット';const speed=Math.round(v.length()*3.6);const type=profile?.escape?'外に逃げる横回転':chanceBall?'チャンスボール':(serve?'サーブ・':Math.abs(v.z)>8?(spin.x>20?'高速ドライブ・':'スマッシュ・'):'')+rotation;incomingShot={type,speed,rpm:rotationRPM(),trail:liveTrail&&liveTrail.side===1?liveTrail:null,course:profile?(profile.x<-.2?'左':profile.x>.2?'右':'中央')+'・'+(profile.depth<.52?'短い':profile.depth>1?'深い':'中間'):''};return incomingShot}
 function incomingLabel(info){return info?'相手：'+info.type+' '+info.speed+' km/h・'+info.rpm+' rpm'+(info.course?'・'+info.course:''):''}
 function beginFeedLog(profile){const info=captureIncoming(profile);const entry=addShotLog(feedCount,'球出し',null);entry.incoming=info;bindLogTrail(entry);entry.detail.textContent=incomingLabel(info)+'　返球待ち';}
 function recordPlayerShot(serve,escape,velocity){const sx=spin.x*-1,sy=spin.y;let type=serve?'サーブ':smashReady?'スマッシュ':Math.abs(v.z)>8?'高速ドライブ':escape>.45?'逃げる横回転':Math.abs(sy)>Math.max(4,Math.abs(sx)*.85)?'横回転':sx>4?'上回転':sx< -4?'下回転':'フラット';if((type==='スマッシュ'||type==='高速ドライブ')&&sx>4)type+='・上回転';const speed=Math.round(v.length()*3.6);if(mode==='machine'&&loggedShot&&loggedShot.number===feedCount){loggedShot.title.textContent=feedCount+'球目　'+type;loggedShot.speed=speed;loggedShot.rpm=rotationRPM();loggedShot.stroke={smash:smashReady,forward:Math.max(0,-velocity.z),swing:Math.hypot(velocity.x,velocity.y,velocity.z),drive:!smashReady&&-v.z>=8&&-spin.x>=10};loggedShot.trail=liveTrail;loggedShot.detail.textContent=speed+' km/h・'+loggedShot.rpm+' rpm　飛行中';bindLogTrail(loggedShot)}else {const entry=addShotLog(++shotNumber,type,speed);entry.incoming=incomingShot;entry.rpm=rotationRPM();entry.detail.textContent=speed+' km/h・'+entry.rpm+' rpm　飛行中';bindLogTrail(entry)}}
@@ -420,13 +424,13 @@ let cpuPlan=null,cpuObservation=null,cpuSamples=[],cpuSampleAt=-Infinity,cpuReac
 const cpuVisionBias=new T.Vector3();
 function resetCpuObservation(){
  cpuPlanAt=-Infinity;cpuPlan=null;cpuObservation=null;cpuSamples=[];cpuSampleAt=-Infinity;cpuWait=0;cpuLearnedBounce=-1;
- const st=tourProfile();cpuReaction=clamp((worldTourActive?st.reactionDelay:[.17,.125,.09][difficulty]*(st?.react||1))*(.9+Math.random()*.2),worldTourActive?.055:.075,.28);
+ const st=tourProfile();cpuReaction=clamp((worldTourActive?st.reactionDelay:[.17,.125,.09][difficulty]*(st?.react||1))*(.9+Math.random()*.2),worldTourActive?.035:.075,.28);
  const e=worldTourActive?st.visionError:[.032,.020,.010][difficulty];cpuVisionBias.set((Math.random()*2-1)*e,(Math.random()*2-1)*e*.5,(Math.random()*2-1)*e*.6);
 }
 // CPU is allowed only delayed visual positions and visible bounce events.
 // No access to v, spin, player gesture, intended course, or the future trajectory.
 function observeCpuBall(){
- if(clock-cpuSampleAt<1/60)return;
+ if(clock-cpuSampleAt<(worldTourActive?1/100:1/60))return;
  cpuSampleAt=clock;cpuSamples.push({t:clock,p:p.clone().add(cpuVisionBias),n:bounces,opponent:player.position.clone()});
  if(cpuSamples.length>36)cpuSamples.shift();
  const lag=worldTourActive?tourProfile().visionLag:[.090,.068,.050][difficulty],samples=cpuSamples.filter(s=>s.t<=clock-lag);
@@ -440,15 +444,15 @@ function observeCpuBall(){
   cpuLearnedBounce=b.n;careerBrain.observe({x:b.p.x,vx:0,spin:0});
  }
  let a=null;
- for(let i=samples.length-2;i>=0;i--){const q=samples[i];if(q.n!==b.n)break;if(b.t-q.t>=.028){a=q;break}}
- if(!a){if(cpuObservation&&cpuObservation.n!==b.n){cpuObservation=null;cpuPlan=null;}return;}
+ for(let i=samples.length-2;i>=0;i--){const q=samples[i];if(q.n!==b.n)break;if(b.t-q.t>=(worldTourActive?.019:.028)){a=q;break}}
+ if(!a){if(!worldTourActive&&cpuObservation&&cpuObservation.n!==b.n){cpuObservation=null;cpuPlan=null;}return;}
  const dt=b.t-a.t,u=b.p.clone().sub(a.p).multiplyScalar(1/dt);
  // Secant velocity plus known gravity; curvature requires several measured
  // samples, and is deliberately uncertain even for the strongest CPU.
  u.y-=4.9*dt;
  const previous=cpuObservation,curve=new T.Vector3();
  let c=null;
- for(let i=samples.indexOf(a)-1;i>=0;i--){const q=samples[i];if(q.n!==a.n)break;if(a.t-q.t>=.045){c=q;break}}
+ for(let i=samples.indexOf(a)-1;i>=0;i--){const q=samples[i];if(q.n!==a.n)break;if(a.t-q.t>=(worldTourActive?.030:.045)){c=q;break}}
  if(c){
   const prior=a.p.clone().sub(c.p).multiplyScalar(1/(a.t-c.t));prior.y-=4.9*(a.t-c.t);
   curve.copy(u).sub(prior).multiplyScalar(1/(b.t-a.t));curve.y+=9.8;
@@ -461,6 +465,7 @@ function observeCpuBall(){
 function cpuPressure(){const o=cpuObservation;if(!o)return .7;return clamp((o.u.length()-3)/10+o.curve.length()/24,0,1)}
 function predictCpuContact(){
  if(!cpuObservation)return null;
+ if(worldTourActive)return predictRankedContact();
  const o=cpuObservation,q=o.p.clone(),u=o.u.clone(),curve=o.curve.clone();
  let n=o.n;const required=serving?2:1,dt=1/120,age=clock-o.t;
  for(let i=0;i<140;i++){
@@ -480,8 +485,50 @@ function predictCpuContact(){
  }
  return null;
 }
+// Predict from delayed observations, including a possible future bounce.
+ // Fast drives are defended with a short compact block instead of waiting until
+ // their entire rising flight has passed the racket. Normal balls are still
+ // played near / after the apex. Physical blade contact is required.
+function predictRankedContact(){
+ const o=cpuObservation;if(!o)return null;
+ const strength=cpuStrength(),q=o.p.clone(),u=o.u.clone(),curve=o.curve.clone();
+ let n=o.n,required=serving?2:1,age=clock-o.t,dt=1/120,best=null,bestCost=Infinity;
+ const fast=Math.abs(o.u.z)>6.5,limit=CPU_Z_LIMIT;
+ for(let i=0;i<168;i++){
+  const oldY=q.y;u.addScaledVector(curve,dt);u.y-=9.8*dt;q.addScaledVector(u,dt);curve.multiplyScalar(.982);
+  if(oldY>=.035&&q.y<.035){
+   if(Math.abs(q.x)>.80||Math.abs(q.z)>1.40||n>=required||Math.sign(q.z)!==(serving&&n===0?1:-1))break;
+   n++;q.y=.035;u.y=-u.y*TABLE_RESTITUTION;curve.multiplyScalar(.18);
+  }
+  const t=(i+1)*dt,remaining=t-age;
+  if(n>=required&&remaining>-.018&&q.z<-.17&&q.z>-limit&&q.y>.045&&q.y<.74){
+   // Prefer near-apex/descending contact; a fast ball may be intercepted
+   // earlier if the CPU has seen enough of the approach.
+   const block=fast&&u.y>.35&&u.y<1.35+.95*strength;
+   if(u.y<=.35||block){
+    const aimZ=clamp(q.z-.027,-limit,-.17),aimY=clamp(q.y,Math.abs(q.z)>1.43?.07:.14,.76),aimX=clamp(q.x,-2.35,2.35);
+    const reach=Math.hypot((aimX-cpu.position.x)/cpuMoveSpeed(),(aimY-cpu.position.y)/cpuMoveSpeed(),(aimZ-cpu.position.z)/cpuDepthSpeed());
+    const tolerance=.035+.025*strength;
+    if(reach<=Math.max(0,remaining)+tolerance){
+     const cost=Math.max(0,remaining)*.80+reach*.33+(block?.04*(1-strength):0)+Math.max(0,.12-aimY)*.8;
+     if(cost<bestCost){bestCost=cost;best={x:aimX,y:aimY,z:aimZ,at:o.t+t,block,fast};}
+    }
+   }
+  }
+  if(q.y<-.25||q.z<-limit-.30)break;
+ }
+ return best;
+}
 function cpuReadyToSwing(){
- const o=cpuObservation;if(!o||o.n<(serving?2:1)||clock-o.t>.23)return false;
+ const o=cpuObservation;if(!o||clock-o.t>.23)return false;
+ if(worldTourActive){
+  const needed=serving?2:1,fast=Math.abs(o.u.z)>6.5,estimated=o.u.y+(o.curve.y-9.8)*(clock-o.t);
+  // During the short gap just after a visible bounce, use the previously
+  // forecast intercept; actual canReceive + swept contact still gate the hit.
+  if(o.n<needed)return !!(fast&&cpuPlan&&clock>=cpuPlan.at-(.045+.02*cpuStrength()));
+  return estimated<.45||fast&&estimated<1.35+.95*cpuStrength()||!!(fast&&cpuPlan&&clock>=cpuPlan.at-.042);
+ }
+ if(o.n<(serving?2:1))return false;
  const age=clock-o.t,estimatedY=o.u.y+(o.curve.y-9.8)*age;
  // No privileged check of the true incoming velocity; wait for the observed
  // bounce/trajectory and normally strike after the apex.
@@ -493,6 +540,12 @@ function cpuReturnShot(){
  if(mode==='match'&&Math.random()<(worldTourActive?.13-.105*strength:.18-.145*strength)*(1-pressure*.4)&&chanceReturn((Math.random()-.5)*.55,.72))return;
  const style=worldTourActive?st.styleId:tournamentActive?[2,1,3,4,0][tournamentStage]:-1;
  const shot=cpuShotPlan(strength,pressure,style,st?.attack??[.30,.55,.82][difficulty],p.y,Math.random,worldTourActive);
+ const defensiveBlock=worldTourActive&&o&&Math.abs(o.u.z)>6.5&&(pressure>.55||p.y<.25||Math.random()<.55-.25*strength);
+ if(defensiveBlock){
+  shot.drive=false;shot.speed=3.9+strength*2.8;shot.depth=.76+Math.random()*.23;
+  const kind=Math.random()<.52?'top':Math.random()<.50?'flat':'back';
+  [shot.sx,shot.sy]=TableCareer.spinVector(kind,strength,1,.76);
+ }
  let destination=(Math.random()-.5)*(.55+strength*.60);
  if(o&&Math.random()<.24+strength*.66){
   const opponent=o.opponent,motion=o.opponentVelocity,course=cpuOpenCourse(opponent.x,opponent.z,motion.x,motion.z);
@@ -503,11 +556,11 @@ function cpuReturnShot(){
  // Actual contact offset is physical feedback, not advance knowledge of spin.
  const edge=clamp(Math.hypot(p.x-cpu.position.x,p.y-cpu.position.y)/.20,0,1);
  const uncertainty=(.035+pressure*.15+edge*.07)*(1.25-strength*.62);
- destination=clamp(destination+(Math.random()*2-1)*uncertainty,-.68,.68);
+ destination=clamp(destination+(Math.random()*2-1)*uncertainty,defensiveBlock?-.48:-.68,defensiveBlock?.48:.68);
  spin.set(shot.sx,shot.sy,0);
  let result=solveReturn(p.x,p.y,p.z,spin.x,spin.y,1,destination,shot.depth,shot.speed);
  if(shot.drive&&(!result||result.u[2]<shot.speed*.78)){
-  const top=worldTourActive?Math.min(190,Math.max(shot.sx,shot.speed*9.9)):Math.min(112,shot.speed*8.0);
+  const top=worldTourActive?Math.min(188,Math.max(shot.sx,24+164*TableCareer.spinProgress(strength))):Math.min(112,shot.speed*8.0);
   const candidate=solveReturn(p.x,p.y,p.z,top,shot.sy*.4,1,destination,1.19,shot.speed);
   if(candidate&&(!result||Math.abs(candidate.u[2]-shot.speed)<Math.abs(result.u[2]-shot.speed))){result=candidate;spin.set(top,shot.sy*.4,0);}
  }
@@ -530,14 +583,14 @@ function cpuReturnShot(){
  else{const time=Math.max(.45,(Math.abs(p.z)+shot.depth)/3);v.set((destination-p.x)/time,(.035-p.y+4.9*time*time)/time,(Math.abs(p.z)+shot.depth)/time);spin.set(0,0,0);}
  // Imperfect racket contact may produce a net ball or an out: lower levels
  // and difficult observed arrivals are more prone to these natural mistakes.
- const miss=worldTourActive?clamp((.018+.095*pressure+.045*edge)*(1.05-.78*strength),.007,.19):clamp((.025+.12*pressure+.065*edge)*(1.30-.85*strength),.015,.29);
+ const miss=worldTourActive?clamp((.009+.035*pressure+.026*edge)*(1.02-.84*strength)*(defensiveBlock?.48:1),.002,.075):clamp((.025+.12*pressure+.065*edge)*(1.30-.85*strength),.015,.29);
  if(Math.random()<miss){
   if(Math.random()<.55)v.y-=.18+pressure*.45+edge*.13;
   else v.x+=(Math.random()<.5?-1:1)*(.27+pressure*.70+edge*.35);
  }
 }
 const oldFlightPosition=new T.Vector3();
-function step(dt){clock+=dt;if(onlineActive&&(phase==='flight'||phase==='netfall'))onlineElapsed+=dt;if(looseBalls.length)updateLoose(dt);if(phase==='netfall'){const state={netRecovery,netRoll};const done=P.netFall(p,v,dt,state);netRecovery=state.netRecovery;netRoll=state.netRoll;if(done)fault('ネット');return;}if(!onlineActive||!onlinePaddleOnce){prevPlayer.copy(player.position);prevCpu.copy(cpu.position);previousPlayerRotation.copy(player.quaternion);previousCpuRotation.copy(cpu.quaternion);if(phase==='flight'||phase==='toss')swipe.copy(swingNow());P.humanPaddleStep(T,player,target,p,v,phase,last===1,bounces,serving,swipe,performance.now()-lastInputTime<150,onlineActive?dt/onlineStepScale:dt,paddleBounds,spin);pv.copy(player.position).sub(prevPlayer).divideScalar(onlineActive?dt/onlineStepScale:dt);}if(phase==='pause'){if(onlineActive)return;if(mode==='machine'&&feedPaused)return;delay-=dt;if(delay<=0)next();return}if(phase==='done'||phase==='idle'||phase==='ready')return;tossLock=Math.max(0,tossLock-dt);const old=oldFlightPosition.copy(p);if(!onlineActive){if(mode!=='machine'&&phase==='flight'&&last===0){cpuWait+=dt;observeCpuBall();if(cpuWait>=cpuReaction&&cpuObservation){if(clock-cpuPlanAt>=1/30){cpuPlanAt=clock;cpuPlan=predictCpuContact();}if(cpuPlan&&worldTourActive&&!cpuPlan.careerAdjusted){cpuPlan.careerAdjusted=true;cpuPlan.x=clamp(cpuPlan.x+careerBrain.aimBias()*.16,-2.35,2.35);}const o=cpuObservation,aim=cpuPlan?new T.Vector3(cpuPlan.x,cpuPlan.y,cpuPlan.z):new T.Vector3(clamp(o.p.x+o.u.x*(clock-o.t+.12),-2.35,2.35),clamp(o.p.y+o.u.y*(clock-o.t+.08)-4.9*(clock-o.t+.08)**2,.12,.65),clamp(o.p.z+Math.min(0,o.u.z)*(clock-o.t+.16)-.08,-CPU_Z_LIMIT,-.25));const delta=aim.sub(cpu.position);const travel=Math.hypot(delta.x/cpuMoveSpeed(),delta.y/cpuMoveSpeed(),delta.z/cpuDepthSpeed());if(travel>0)cpu.position.addScaledVector(delta,Math.min(1,dt/travel))}}else{cpuWait=0;cpuPlan=null;const delta=new T.Vector3(0,.32,-1.52).sub(cpu.position);if(delta.length()>0)cpu.position.addScaledVector(delta,Math.min(1,2*dt/delta.length()))}cpu.rotation.z+=(1.56*Math.max(frontStance(Math.abs(cpu.position.z)),clamp((.32-cpu.position.y)/.13,0,1))-cpu.rotation.z)*Math.min(1,dt*85);keepPaddleAboveTable(cpu);}
+function step(dt){clock+=dt;if(onlineActive&&(phase==='flight'||phase==='netfall'))onlineElapsed+=dt;if(looseBalls.length)updateLoose(dt);if(phase==='netfall'){const state={netRecovery,netRoll};const done=P.netFall(p,v,dt,state);netRecovery=state.netRecovery;netRoll=state.netRoll;if(done)fault('ネット');return;}if(!onlineActive||!onlinePaddleOnce){prevPlayer.copy(player.position);prevCpu.copy(cpu.position);previousPlayerRotation.copy(player.quaternion);previousCpuRotation.copy(cpu.quaternion);if(phase==='flight'||phase==='toss')swipe.copy(swingNow());P.humanPaddleStep(T,player,target,p,v,phase,last===1,bounces,serving,swipe,performance.now()-lastInputTime<150,onlineActive?dt/onlineStepScale:dt,paddleBounds,spin);pv.copy(player.position).sub(prevPlayer).divideScalar(onlineActive?dt/onlineStepScale:dt);}if(phase==='pause'){if(onlineActive)return;if(mode==='machine'&&feedPaused)return;delay-=dt;if(delay<=0)next();return}if(phase==='done'||phase==='idle'||phase==='ready')return;tossLock=Math.max(0,tossLock-dt);const old=oldFlightPosition.copy(p);if(!onlineActive){if(mode!=='machine'&&phase==='flight'&&last===0){cpuWait+=dt;observeCpuBall();if(cpuWait>=cpuReaction&&cpuObservation){if(clock-cpuPlanAt>=(worldTourActive?1/50:1/30)){cpuPlanAt=clock;const plan=predictCpuContact();if(plan||!worldTourActive||!cpuPlan||clock>cpuPlan.at+.07)cpuPlan=plan;}if(cpuPlan&&worldTourActive&&!cpuPlan.careerAdjusted){cpuPlan.careerAdjusted=true;cpuPlan.x=clamp(cpuPlan.x+careerBrain.aimBias()*.06,-2.35,2.35);}const o=cpuObservation,aim=cpuPlan?new T.Vector3(cpuPlan.x,cpuPlan.y,cpuPlan.z):new T.Vector3(clamp(o.p.x+o.u.x*(clock-o.t+.12),-2.35,2.35),clamp(o.p.y+o.u.y*(clock-o.t+.08)-4.9*(clock-o.t+.08)**2,.12,.65),clamp(o.p.z+Math.min(0,o.u.z)*(clock-o.t+.16)-.08,-CPU_Z_LIMIT,-.25));const delta=aim.sub(cpu.position);const travel=Math.hypot(delta.x/cpuMoveSpeed(),delta.y/cpuMoveSpeed(),delta.z/cpuDepthSpeed());if(travel>0)cpu.position.addScaledVector(delta,Math.min(1,dt/travel))}}else{cpuWait=0;cpuPlan=null;const delta=new T.Vector3(0,.32,-1.52).sub(cpu.position);if(delta.length()>0)cpu.position.addScaledVector(delta,Math.min(1,2*dt/delta.length()))}cpu.rotation.z+=(1.56*Math.max(frontStance(Math.abs(cpu.position.z)),clamp((.32-cpu.position.y)/.13,0,1))-cpu.rotation.z)*Math.min(1,dt*85);keepPaddleAboveTable(cpu);}
 if(phase!=='toss')P.advanceFlight(p,v,spin,dt);
 if((!onlineActive||onlineBlockedShot!==onlineShot)&&((phase==='toss'&&tossLock===0&&serveSwing&&held)||(phase==='flight'&&last===1&&P.canReceive(p,0,bounces,serving)))&&contact(old,p,prevPlayer,player.position,player.quaternion,0,phase==='toss',previousPlayerRotation)){const velocity=swingNow();if(onlineActive)onlineLocalHit(old,velocity);else hit(0,velocity);return}if(!onlineActive&&!tutorial&&mode!=='machine'&&phase==='flight'&&last===0&&cpuWait>=cpuReaction&&cpuObservation&&P.canReceive(p,1,bounces,serving)&&cpuReadyToSwing()&&contact(old,p,prevCpu,cpu.position,cpu.quaternion,1,false,previousCpuRotation)){hit(1,null);return}
 if(phase==='toss')return;
