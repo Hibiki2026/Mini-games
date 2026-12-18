@@ -670,7 +670,7 @@ function cpuReadyToSwing(){
  return !!o&&o.n===seen.n&&o.u.y<.55;
 }
 function cpuCanReturnServe(){
- return !onlineActive&&!tutorial&&mode!=='machine'&&phase==='flight'&&last===0&&serving&&bounces===2&&!netTouched&&p.z<0;
+ return !onlineActive&&!tutorial&&mode==='serve'&&phase==='flight'&&last===0&&serving&&bounces===2&&!netTouched&&p.z<0;
 }
 // This is a reaction after the legal bounce, not a predicted landing.
 // Chase briefly at a faster pace, keeping the racket visible in the normal pose pipeline.
@@ -714,8 +714,9 @@ function cpuSafeServeReturn(strength){
 function cpuReturnShot(incoming){
  const strength=cpuStrength();
  const neutralRally=mode==='rally'&&$('feed').value==='random';
- if((mode==='match'||neutralRally||incoming?.serve)&&cpuOpportunityDrive(incoming,strength))return;
- if(incoming?.serve&&cpuSafeServeReturn(strength))return;
+ const practiceServe=mode==='serve'&&incoming?.serve;
+ if((practiceServe||!incoming?.serve&&(mode==='match'||neutralRally))&&cpuOpportunityDrive(incoming,strength))return;
+ if(practiceServe&&cpuSafeServeReturn(strength))return;
  if(spaceActive){hideSpaceAttack();if((spaceSequence<2||Math.random()<.74)&&launchSpaceReturn())return;}
  if(mode!=='match'&&launchPractice(practiceProfile($('feed').value,++feedCount)))return;
  const pressure=cpuPressure(),st=tourProfile(),o=cpuObservation;
@@ -766,7 +767,7 @@ function cpuReturnShot(incoming){
  // Imperfect racket contact may produce a net ball or an out: lower levels
  // and difficult observed arrivals are more prone to these natural mistakes.
  const miss=rankCpu()?clamp((.007+.027*pressure+.018*edge)*(1.0-.90*strength)*(defensiveBlock?.48:1),.001,.055):clamp((.025+.12*pressure+.065*edge)*(1.30-.85*strength),.015,.29);
- if(!incoming?.serve&&Math.random()<miss){
+ if(!practiceServe&&Math.random()<miss){
   if(Math.random()<.55)v.y-=.18+pressure*.45+edge*.13;
   else v.x+=(Math.random()<.5?-1:1)*(.27+pressure*.70+edge*.35);
  }
@@ -776,7 +777,7 @@ function step(dt){clock+=dt;if(onlineActive&&(phase==='flight'||phase==='netfall
 if(phase!=='toss'){const special=spaceActive&&last===1&&spaceAttack?.flight?SpaceTour.step(spaceAttack,p,v,dt):null;if(special&&!special.handled)spin.multiplyScalar(.10);if(!special?.handled)P.advanceFlight(p,v,spin,dt);if(special?.jump){old.copy(p);trailPoint(true);}}
 if((!onlineActive||onlineBlockedShot!==onlineShot)&&((phase==='toss'&&tossLock===0&&serveSwing&&held)||(phase==='flight'&&last===1&&P.canReceive(p,0,bounces,serving)))&&contact(old,p,prevPlayer,player.position,player.quaternion,0,phase==='toss',previousPlayerRotation)){const velocity=swingNow();if(onlineActive)onlineLocalHit(old,velocity);else hit(0,velocity);return}if(!onlineActive&&!tutorial&&mode!=='machine'&&phase==='flight'&&last===0&&P.canReceive(p,1,bounces,serving)){
  const serveReceive=cpuCanReturnServe();
- if((serveReceive||!serving&&cpuWait>=cpuReaction&&cpuSeen&&cpuReadyToSwing())&&contact(old,p,prevCpu,cpu.position,cpu.quaternion,1,false,previousCpuRotation)){hit(1,null);return}
+ if((serveReceive||cpuWait>=cpuReaction&&cpuSeen&&cpuReadyToSwing())&&contact(old,p,prevCpu,cpu.position,cpu.quaternion,1,false,previousCpuRotation)){hit(1,null);return}
  if(serveReceive&&clock-cpuServeLandedAt>.095&&p.y>=.025&&rescueCpuServe())return;
 }
 if(phase==='toss')return;
