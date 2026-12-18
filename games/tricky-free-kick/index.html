@@ -228,7 +228,7 @@ const keeperTorsoBase=keeper.torsoMeshes.map(m=>({m,position:m.position.clone(),
 const keeperPoseMeshes=keeper.g.children.filter(m=>m.isMesh);
 for(const l of keeper.limbs){l.glove.material.color.setHex(0xe9f0ec);l.glove.scale.set(.12,.16,.105);l.foot.material.color.setHex(0x263c4b)}
 
-let keeperDiveVertical=false,keeperTargetHeight=.5,keeperTravel=2,keeperBaseHip=.81,keeperOriginZ=.75,keeperPlant=null,keeperShuffle=0,keeperShufflePhase=0;
+let keeperDiveVertical=false,keeperDiveScoop=false,keeperDiveTotal=KEEPER_DIVE_DURATION,keeperPrediction=null,keeperRead=null,keeperAction=null,keeperHeld=null,keeperRecovery=null,keeperTargetHeight=.5,keeperTravel=2,keeperBaseHip=.81,keeperOriginZ=.75,keeperPlant=null,keeperShuffle=0,keeperShufflePhase=0;
 const keeperTorsoQ=new T.Quaternion(),keeperHeadQ=new T.Quaternion(),keeperWorldInverse=new T.Quaternion();
 const keeperAim=new T.Euler(0,0,0,'YXZ');
 function keySample(rows,u){
@@ -257,8 +257,24 @@ const KEEPER_JUMP_POSES=[
  [.80, .25,.32,.11, -.25,.32,.11, .34,1.19,.28, -.34,1.19,.28, .25,0,0],
  [1,   .25,.20,.07, -.25,.20,.07, .33,1.10,.28, -.33,1.10,.28, .15,0,0]
 ];
+const KEEPER_SCOOP_POSES=[
+ [0,   .25,.20,.07,-.25,.20,.07,.33,1.10,.28,-.33,1.10,.28,.15,0,0],
+ [.13, .29,.33,.08,-.29,.33,.08,.35,.99,.30,-.35,.99,.30,.29,0,0],
+ [.25, .28,.41,.09,-.28,.41,.09,.22,.86,.43,-.22,.86,.43,.42,0,0],
+ [.46, .28,.44,.10,-.28,.44,.10,.15,.81,.46,-.15,.81,.46,.45,0,0],
+ [.63, .27,.40,.10,-.27,.40,.10,.17,.91,.41,-.17,.91,.41,.35,0,0],
+ [.80, .26,.30,.09,-.26,.30,.09,.27,1.12,.30,-.27,1.12,.30,.22,0,0],
+ [1,   .25,.20,.07,-.25,.20,.07,.33,1.10,.28,-.33,1.10,.28,.15,0,0]
+];
+const KEEPER_GETUP_POSES=[
+ [0,   .32,.32,.36, -.10,.48,.29,.39,1.37,.37, -.21,1.19,.42, .23,.32,.14],
+ [.24, .28,.45,.35, -.11,.55,.28,.43,1.13,.32, -.36,1.06,.44, .35,.26,.10],
+ [.49, .23,.46,.37, -.22,.32,.14,.38,1.03,.34, -.30,1.10,.33, .39,.13,.06],
+ [.72, .24,.23,.16, -.25,.31,.13,.32,1.10,.29, -.32,1.09,.26, .23,.06,.02],
+ [1,   .25,.20,.07, -.25,.20,.07,.33,1.10,.28, -.33,1.10,.28, .15,0,0]
+];
 function poseKeeper(){
- const u=dive?clamp(diveAge/KEEPER_DIVE_DURATION,0,1):0,dir=dive||1,k=keySample(dive&&keeperDiveVertical?KEEPER_JUMP_POSES:KEEPER_POSES,u);
+ const u=dive?clamp(diveAge/keeperDiveTotal,0,1):0,dir=dive||1,k=keeperRecovery?keySample(KEEPER_GETUP_POSES,clamp(keeperRecovery.age/KEEPER_RECOVERY_TIME,0,1)):keySample(dive&&keeperDiveScoop?KEEPER_SCOOP_POSES:dive&&keeperDiveVertical?KEEPER_JUMP_POSES:KEEPER_POSES,u);
  // Chest twists independently of the hips and the head follows the reach.
  keeperTorsoQ.setFromEuler(keeperAim.set(k[12],k[13]*dir,k[14]*dir,'YXZ'));
  const pivot=V(0,KEEPER_HIP,0);
@@ -280,7 +296,7 @@ function poseKeeper(){
    if(!dive){
      const stride=Math.sin(keeperShufflePhase+(side===1?0:Math.PI));
      ankle.x+=keeperShuffle*.095*stride;ankle.y+=Math.abs(keeperShuffle)*.09*Math.max(0,stride);
-   }else if(keeperPlant&&u<.24){
+   }else if(!keeperRecovery&&keeperPlant&&u<.24){
      // Hold the supporting foot in world space during weight transfer. The leading
      // foot takes one short power step and the rear foot drives through its toes.
      const planted=keeperPlant[side===1?1:0].clone();
@@ -300,6 +316,24 @@ function poseKeeper(){
      wrist.z+=ext*(leading?.06:.02);wrist.y+=ext*(keeperTargetHeight-.5)*.12;
    }
    wrist=torsoPoint(wrist);
+   if(keeperAction?.kind==='catch'){
+     const a=keeperAction,centre=a.point.clone().lerp(torsoPoint(V(0,1.24,.27)),smooth01(a.age/.26));
+     if(a.release!==undefined)centre.lerp(torsoPoint(V(0,.93,.47)),smooth01(a.release/.22));
+     const grip=V(side*.139,0,-.025).applyQuaternion(keeperTorsoQ);wrist.copy(centre.add(grip));
+   }else if(keeperAction?.kind==='parry'&&(keeperAction.both||keeper.limbs[keeperAction.hand]===l)){
+     const a=keeperAction,fade=1-smooth01((a.age-.10)/.24),target=a.point.clone().add(V(side*.08,.04,.18*smooth01(a.age/.12)));
+     wrist.lerp(target,fade);
+   }else if(keeperRecovery){
+     // The free hand presses against the turf as the body rolls onto the knees.
+     const q=clamp(keeperRecovery.age/KEEPER_RECOVERY_TIME,0,1);
+     if(!leading&&q<.60){const world=V(root.x-dir*.28,.09,root.z+.31),local=world.sub(root).applyQuaternion(keeperWorldInverse);wrist.lerp(local,Math.sin(Math.PI*clamp(q/.60,0,1))*.90)}
+   }else if(keeperPrediction){
+     const pred=keeperPrediction,blend=smooth01((.64-pred.eta)/.39);
+     const axis=V(1,0,0).applyQuaternion(keeper.g.quaternion);axis.z=0;
+     if(pred.point.y<.38)axis.set(1,0,0);else if(axis.lengthSq()<.001)axis.set(1,0,0);else axis.normalize();
+     const target=pred.point.clone().addScaledVector(axis,side*.132);target.z-=.022;target.y=Math.max(.095,target.y);
+     wrist.lerp(target.sub(root).applyQuaternion(keeperWorldInverse),blend);
+   }
    const hand=keeperIK(shoulder,wrist,.30,.29,V(side*.85,-.60,.65).applyQuaternion(keeperTorsoQ));
    keeperSegment(l.upper,shoulder,hand.joint);keeperSegment(l.fore,hand.joint,hand.end);
    l.glove.position.copy(hand.end);
@@ -332,19 +366,22 @@ function keepKeeperAboveGround(settle=0){
  const correction=low<KEEPER_GROUND?KEEPER_GROUND-low:(KEEPER_GROUND-low)*clamp(settle,0,1);
  if(Math.abs(correction)>1e-7){keeper.g.position.y+=correction;keeper.g.updateMatrixWorld(true)}
 }
-function startKeeperDive(direction,x,y){
+function startKeeperDive(direction,x,y,eta=.48){
  dive=direction;diveAge=0;diveOrigin=keeper.g.position.x;
  keeperTargetHeight=clamp((y-.15)/2.1,0,1);
- keeperDiveVertical=Math.abs(x-diveOrigin)<.46&&y>1.78;
- keeperTravel=keeperDiveVertical?clamp(Math.abs(x-diveOrigin),.04,.36):clamp(Math.abs(x-diveOrigin)-.64,.24,2.85);
- keeperBaseHip=keeper.g.position.y+KEEPER_HIP;
- keeperOriginZ=keeper.g.position.z;
+ keeperDiveVertical=Math.abs(x-diveOrigin)<.58&&y>1.78;
+ keeperDiveScoop=Math.abs(x-diveOrigin)<.63&&y<.55;
+ // The hands reach their target at the predicted arrival time, not at a fixed
+ // time after takeoff. Wide attempts need extra travel, not an invisible wall.
+ keeperDiveTotal=clamp(eta/.56,.48,1.06);
+ const physicalReach=clamp((eta-.055)*5.15+.12,.38,2.55);
+ keeperTravel=keeperDiveVertical||keeperDiveScoop?clamp(Math.abs(x-diveOrigin),.04,.50):Math.min(clamp((Math.abs(x-diveOrigin)-.59)/.77,.32,3.10),physicalReach/.77);
+ keeperBaseHip=keeper.g.position.y+KEEPER_HIP;keeperOriginZ=keeper.g.position.z;
  keeper.g.updateMatrixWorld(true);keeperPlant=keeper.limbs.map(l=>l.ankle.clone().applyMatrix4(keeper.g.matrixWorld));
- // Store the actual first pose and then animate from it.
  animateKeeperDive();
 }
 function animateKeeperDive(){
- const u=clamp(diveAge/KEEPER_DIVE_DURATION,0,1),high=keeperTargetHeight;
+ const u=clamp(diveAge/keeperDiveTotal,0,1),high=keeperTargetHeight;
  let travel,hipY,roll,pitch,yaw;
  // Compress the knees over the planted feet, accelerate at takeoff, then decelerate
  // through side contact and a short grounded slide.
@@ -372,21 +409,80 @@ function animateKeeperDive(){
    else hipY=keeperBaseHip-.09*Math.sin(Math.PI*(u-.70)/.30);
    pitch*=.65;
  }
+ if(keeperDiveScoop){
+   roll*=.06;yaw*=.15;pitch=.12+.35*Math.sin(Math.PI*u);
+   hipY=keeperBaseHip-.43*Math.sin(Math.PI*u);travel=smooth01(u);
+ }
  const hipX=clamp(diveOrigin+dive*keeperTravel*travel,-4.05,4.05);
  keeper.g.rotation.set(pitch,yaw*dive,-dive*roll,'YXZ');
  const hip=V(hipX,hipY,keeperOriginZ+.08*Math.sin(Math.PI*u)+.10*smooth01((u-.7)/.3));
  keeper.g.position.copy(hip.sub(V(0,KEEPER_HIP,0).applyQuaternion(keeper.g.quaternion)));
- poseKeeper();keepKeeperAboveGround(smooth01((u-.72)/.28));
+ poseKeeper();keepKeeperAboveGround(smooth01((u-.72)/.28));updateKeeperHeldBall();
 }
+const KEEPER_RECOVERY_TIME=.74;
+function updateKeeperHeldBall(){
+ if(!keeperHeld||!keeperHeld.held)return;
+ keeper.g.updateMatrixWorld(true);const a=keeper.limbs[0].glove.getWorldPosition(V()),b=keeper.limbs[1].glove.getWorldPosition(V());
+ const p=keeperHeld.mesh.position;p.copy(a).lerp(b,.5).addScaledVector(V(0,0,1).applyQuaternion(keeper.g.quaternion),.032);p.y=Math.max(R,p.y);
+ keeperHeld.v.set(0,0,0);
+}
+function releaseKeeperBall(){
+ if(!keeperHeld)return;
+ updateKeeperHeldBall();
+ // Drop/push it from the actual gloves, not from an unrelated ground position.
+ const p=keeperHeld.mesh.position;p.z+=.10;p.y=Math.max(R,p.y);
+ const side=keeper.g.position.x>0?-1:1;
+ keeperHeld.held=false;keeperHeld.v.set(side*.48,-.55,1.15);keeperHeld=null;
+}
+function beginKeeperRecovery(){
+ keeper.g.updateMatrixWorld(true);
+ const hip=V(0,KEEPER_HIP,0).applyMatrix4(keeper.g.matrixWorld);
+ keeperRecovery={age:0,hip,quat:keeper.g.quaternion.clone(),endX:clamp(hip.x,-W+.2,W-.2)};
+}
+function animateKeeperRecovery(){
+ const r=keeperRecovery,u=clamp(r.age/KEEPER_RECOVERY_TIME,0,1),dir=dive||1;
+ // Side -> kneeling -> one knee/foot planted -> upright. A keeper holding the
+ // ball rises on their knees without letting go; otherwise one palm braces.
+ const lift=keySample([[0,r.hip.y],[.22,.36],[.49,.46],[.72,.64],[1,.81]],u)[0];
+ const roll=keySample([[0,1.64],[.22,1.15],[.49,.48],[.72,.18],[1,0]],u)[0];
+ const pitch=keySample([[0,.32],[.22,.44],[.49,.48],[.72,.28],[1,0]],u)[0];
+ const yaw=keySample([[0,.38],[.22,.25],[.49,.14],[.72,.07],[1,0]],u)[0];
+ const hip=V(r.hip.x+(r.endX-r.hip.x)*smooth01(u),lift,r.hip.z+(.75-r.hip.z)*smooth01(u));
+ const target=new T.Quaternion().setFromEuler(new T.Euler(pitch,yaw*dir,-roll*dir,'YXZ'));
+ keeper.g.quaternion.copy(r.quat).slerp(target,smooth01(u/.24));
+ keeper.g.position.copy(hip.sub(V(0,KEEPER_HIP,0).applyQuaternion(keeper.g.quaternion)));
+ poseKeeper();keepKeeperAboveGround(smooth01((u-.12)/.30));updateKeeperHeldBall();
+}
+function keeperBusy(){return !!dive||!!keeperRecovery||!!keeperHeld}
 function tickKeeperDive(dt){
- if(!dive||diveAge>=KEEPER_DIVE_DURATION)return;
- // Direct initialization also keeps the pose helper usable for isolated tests.
- if(diveAge===0&&!keeperPlant){diveOrigin=keeper.g.position.x;keeperBaseHip=keeper.g.position.y+KEEPER_HIP;keeperOriginZ=keeper.g.position.z}
- const old=diveAge;diveAge=Math.min(KEEPER_DIVE_DURATION,diveAge+dt);
- if(old===0||diveAge===KEEPER_DIVE_DURATION||Math.floor(old*60)!==Math.floor(diveAge*60))animateKeeperDive();
+ const action=keeperAction;if(action)action.age+=dt;
+ let posed=false;
+ if(keeperRecovery){
+   const r=keeperRecovery,old=r.age;r.age=Math.min(KEEPER_RECOVERY_TIME,r.age+dt);
+   if(r.age===KEEPER_RECOVERY_TIME||Math.floor(old*60)!==Math.floor(r.age*60)){animateKeeperRecovery();posed=true}
+   if(r.age>=KEEPER_RECOVERY_TIME){
+     const x=r.endX;keeperRecovery=null;dive=0;diveAge=0;setKeeperReady(x,true);updateKeeperHeldBall();
+   }
+ }else if(dive){
+   if(diveAge===0&&!keeperPlant){diveOrigin=keeper.g.position.x;keeperBaseHip=keeper.g.position.y+KEEPER_HIP;keeperOriginZ=keeper.g.position.z}
+   const old=diveAge;diveAge=Math.min(keeperDiveTotal,diveAge+dt);
+   if(old===0||diveAge===keeperDiveTotal||Math.floor(old*60)!==Math.floor(diveAge*60)){animateKeeperDive();posed=true}
+   if(diveAge>=keeperDiveTotal){
+     if(keeperDiveVertical||keeperDiveScoop){const x=clamp(keeper.g.position.x,-W+.2,W-.2);dive=0;diveAge=0;setKeeperReady(x,true);updateKeeperHeldBall()}
+     else beginKeeperRecovery();
+   }
+ }
+ if(action&&!posed&&(state==='result'||Math.floor(action.age*60)!==Math.floor((action.age-dt)*60))){poseKeeper();keepKeeperAboveGround();updateKeeperHeldBall()}
+ if(action?.kind==='catch'&&!dive&&!keeperRecovery&&keeperHeld&&action.age>=.72){
+   action.release=(action.release||0)+dt;
+   poseKeeper();keepKeeperAboveGround();updateKeeperHeldBall();
+   if(action.release>=.22){releaseKeeperBall();keeperAction=null;poseKeeper();keepKeeperAboveGround()}
+ }
+ if(action?.kind==='parry'&&action.age>.36)keeperAction=null;
 }
-function setKeeperReady(x){
- keeperShuffle=0;keeperShufflePhase=0;keeperPlant=null;keeperDiveVertical=false;keeperTargetHeight=.5;
+function setKeeperReady(x,preserveAction=false){
+ if(!preserveAction){releaseKeeperBall();keeperAction=null}
+ keeperShuffle=0;keeperShufflePhase=0;keeperPlant=null;keeperRecovery=null;keeperDiveVertical=false;keeperDiveScoop=false;keeperTargetHeight=.5;keeperDiveTotal=KEEPER_DIVE_DURATION;keeperPrediction=null;keeperRead=null;
  keeper.g.position.set(x,-.07,.75);keeper.g.rotation.set(0,0,0);
  poseKeeper();keepKeeperAboveGround();
 }
@@ -473,7 +569,34 @@ function personCollision(b,v,person,reason,isShot){
  return touched;
 }
 function collideFlags(b,v,isShot){if(b.z> -5||b.z< -16)return;for(const f of flags){const g=f.pivot;if(Math.abs(b.x-g.position.x-1.3)>3.3||Math.abs(b.z-g.position.z)>1.3||Math.abs(b.y-g.position.y-3.35)>1.4)continue;g.updateMatrixWorld(true);bodyA.set(0,0,0).applyMatrix4(g.matrixWorld);bodyB.set(0,4.5,0).applyMatrix4(g.matrixWorld);capsuleCollision(b,v,bodyA,bodyB,.045,.28,'設備',isShot);const pt=g.worldToLocal(bodyOffset.copy(b));const z=Math.sin(pt.x*2.5-performance.now()*.004+f.phase)*pt.x*.13;if(pt.x>0&&pt.x<2.6&&Math.abs(pt.y-3.35)<.86&&Math.abs(pt.z-z)<R){collisionNormal.set(0,0,Math.sign(pt.z-z)||1).transformDirection(g.matrixWorld);reflectBall(b,v,collisionNormal,R-Math.abs(pt.z-z),.08,'旗',isShot)}}}
-function collidePeople(b,v,isShot){collideFlags(b,v,isShot);for(const w of wall)personCollision(b,v,w.p,'ブロック',isShot);personCollision(b,v,keeper,'セーブ',isShot);personCollision(b,v,kicker,'ブロック',isShot)}
+// Saves are physical glove contacts. Two nearby hands can trap modest shots;
+// one hand, wet gloves or a high-speed impact is a deflection/punch.
+function tryKeeperGloves(b,v){
+ if(state!=='flight'||!keeper.g.visible||keeperAction||v.z>-.30||b.z<-R||Math.abs(b.x-keeper.g.position.x)>2.75||Math.abs(b.z-keeper.g.position.z)>1.3)return false;
+ keeper.g.updateMatrixWorld(true);
+ const gloves=keeper.limbs.map(l=>l.glove.getWorldPosition(V())),d=gloves.map(p=>p.distanceTo(b)),near=d[0]<=d[1]?0:1,far=1-near;
+ if(d[near]>R+.085)return false;
+ const speed=v.length(),centre=gloves[0].clone().lerp(gloves[1],.5),gap=gloves[0].distanceTo(gloves[1]);
+ const canCatch=d[far]<.282&&gap<.43&&centre.distanceTo(b)<.215&&speed<(weather.rain?24:29.5);
+ const local=keeper.g.worldToLocal(b.clone());
+ if(canCatch){
+   keeperAction={kind:'catch',age:0,point:local,hand:near};
+   vel.set(0,0,0);spin=0;hit='キャッチ';
+   finish(false,'キャッチ');keeperHeld=spent.at(-1);keeperHeld.held=true;
+   poseKeeper();keepKeeperAboveGround();updateKeeperHeldBall();
+ }else{
+   keeperAction={kind:'parry',age:0,point:local,hand:near,both:d[far]<.29};
+   // Deflect into the field and away from the nearest goal corner, with speed
+   // and height depending on the actual incoming shot, not an arbitrary stop.
+   const hand=gloves[near],normal=b.clone().sub(hand);if(normal.lengthSq()<.00001)normal.set(0,0,1);else normal.normalize();
+   b.copy(hand).addScaledVector(normal,R+.087);
+   const side=Math.abs(b.x)>.35?Math.sign(b.x):Math.sign(v.x||keeper.limbs[near].k);
+   v.set(side*clamp(speed*.28+Math.abs(v.x)*.18,2.0,11.0),clamp(Math.abs(v.y)*.25+speed*.12,1.0,5.8),clamp(speed*.39,3.0,13.5));spin*=.25;
+   keepBallAboveGround(b,v);hit=keeperAction.both?'パンチング':'片手セーブ';finish(false,hit);
+ }
+ return true;
+}
+function collidePeople(b,v,isShot){collideFlags(b,v,isShot);for(const w of wall)personCollision(b,v,w.p,'ブロック',isShot);if(isShot&&tryKeeperGloves(b,v))return;personCollision(b,v,keeper,'セーブ',isShot);personCollision(b,v,kicker,'ブロック',isShot)}
 function collideBallPair(b,v,p){
  collisionNormal.copy(b).sub(p.mesh.position);const ds=collisionNormal.lengthSq();if(ds>=4*R*R)return;
  const d=Math.sqrt(ds);if(d>.00001)collisionNormal.multiplyScalar(1/d);else collisionNormal.set(1,0,0);
@@ -501,18 +624,19 @@ function collideNet(b,v,previous,p){
 function keepBallAboveGround(b,v){
  if(b.y<R){b.y=R;if(v.y<0)v.y=v.y<-.80?-v.y*.24:0}
 }
-function clearSpent(){spent=[];spentShell.count=0}
+function clearSpent(){keeperHeld=null;spent=[];spentShell.count=0}
 function leaveBall(goal){const m=new T.Object3D();m.position.copy(ball.position);m.rotation.copy(ball.rotation);spent.push({mesh:m,v:vel.clone(),goal,old:V()});if(spent.length>80)spent.shift()}
 function updateSpentMeshes(){let count=0;for(const p of spent){if(replay&&p===replay.scored)continue;const m=p.mesh;m.updateMatrix();spentShell.setMatrixAt(count,m.matrix);count++}spentShell.count=count;spentShell.instanceMatrix.needsUpdate=true}
 function rollSpent(dt){
  const count=Math.max(1,Math.ceil(dt*160)),h=dt/count;
  for(let k=0;k<count;k++){
    for(let i=0;i<spent.length;i++){const p=spent[i],b=p.mesh.position,v=p.v;
+     if(p.held)continue;
      if(v.lengthSq()<.0025&&b.y<=R+.001){v.set(0,0,0);continue}
      p.old.copy(b);v.y-=9.81*h;b.addScaledVector(v,h);
      if(b.y<R){b.y=R;v.y=v.y<-.65?-v.y*.32:0;v.x*=Math.exp(-1.65*h);v.z*=Math.exp(-1.65*h)}
      collideStatic(b,v,false);collidePeople(b,v,false);collideNet(b,v,p.old,p);
-     for(let j=0;j<spent.length;j++)if(j!==i){const q=spent[j];if(Math.abs(q.mesh.position.x-b.x)<2*R&&Math.abs(q.mesh.position.z-b.z)<2*R)collideBallPair(b,v,q)}
+     for(let j=0;j<spent.length;j++)if(j!==i){const q=spent[j];if(!q.held&&Math.abs(q.mesh.position.x-b.x)<2*R&&Math.abs(q.mesh.position.z-b.z)<2*R)collideBallPair(b,v,q)}
      if(state==='ready'&&b.distanceToSquared(ball.position)<4*R*R)capsuleCollision(b,v,ball.position,ball.position,R,.45,'ボール',false);
      keepBallAboveGround(b,v);
      p.mesh.rotation.x+=v.z*h/R;p.mesh.rotation.z-=v.x*h/R;
@@ -553,7 +677,7 @@ $('clearMap').onclick=()=>{shots=[];renderMap();updateScoreboard()};
 function clearLine(l){if(l){scene.remove(l);l.geometry.dispose();l.material.dispose()}}
 function drawPath(points,color,opacity){const l=new T.Line(new T.BufferGeometry().setFromPoints(points),new T.LineBasicMaterial({color,transparent:true,opacity,depthWrite:false}));scene.add(l);return l}
 function setup(change=true){clearReplay();if(change){layout=mode==='practice'?practiceIndex:mode==='endless'?round:results.length;history=[];oldLines.forEach(clearLine);oldLines=[]}clearLine(trail);trail=null;clearLine(guide);guide=null;drag=null;state='ready';time=0;hit='';dive=0;diveAge=0;planeHit=null;postHit=null;shotNet.netTouched=false;shotNet.netDepth=0;activeCourse=pickCourse();weather=activeCourse[7]||{};const [name,sx,dist,n,offset,keeperStart,behavior]=activeCourse;start=V(sx,R,dist);$('courseInfo').textContent=name+' ｜ '+Math.hypot(sx,dist).toFixed(1)+'m ｜ 壁 '+n+'人'+(weather.wind?' ｜ 風 '+(weather.wind>0?'→':'←')+' '+Math.abs(weather.wind)+'m/s²':'')+(weather.rain?' ｜ 雨':'');ball.position.copy(start);for(const p of spent){const d=p.mesh.position.distanceTo(start);if(d<2*R+.015){const n=p.mesh.position.clone().sub(start);n.y=0;if(n.lengthSq()<.0001)n.set(1,0,0);n.normalize();p.mesh.position.copy(start).addScaledVector(n,2*R+.02)}}ball.rotation.set(0,0,0);ball.visible=true;kicker.g.position.copy(start).add(V(-.8,-R,1.1));kicker.g.rotation.y=Math.PI;frameCamera();wall=[];const center=start.x*(1-9/dist)+offset;for(let i=0;i<defenders.length;i++){const p=defenders[i];p.g.visible=i<n;if(i<n){let x=center+(i-(n-1)/2)*.5;let jump=behavior==='jump'||(behavior==='mixed'&&(layout+i)%3!==1);wall.push({p,x,z:dist-9,jump});p.g.position.set(x,0,dist-9);p.g.scale.y=jump?.93:1;p.g.rotation.y=0}}kx=keeperStart;setKeeperReady(kx);$('message').textContent='';$('message').classList.remove('goal');$('flash').classList.remove('win');hud();updateScoreboard();$('hint').textContent='ボールからスワイプ · 横に払うと低く、上に払うと浮く · 曲げると回転'}
-function finish(goal,reason){if(state!=='flight')return;if(goal)recordReplayFrame(time,ball,true);else{replayFrames=[];replaySampleAt=-Infinity}state='result';doneAt=performance.now();leaveBall(goal);if(goal)replayGoal={at:time,elapsed:0,ball:spent.at(-1)};ball.visible=false;$('message').textContent=goal?(postHit?'POST IN!!':'GOAL!!'):reason;if(goal){cheerUntil=performance.now()+2600;goalSound(!!postHit);if(mode!=='practice'){window.MiniQuality?.event('goal',1,{tier:postHit?3:2});if(postHit)window.MiniQuality?.event('postIn',1);if(Math.abs(spin)>.2)window.MiniQuality?.event('curve',1);}}if(goal){$('message').classList.add('goal');$('flash').classList.add('win')}if(mode==='endless'){if(goal){totalGoals++;round++;if(totalGoals>best){best=totalGoals;try{localStorage.setItem('tricky-free-kick-endless-best',String(best))}catch{}}}else lives--;hud()}else if(mode==='challenge'){results.push(goal);$('results').textContent=results.map(v=>v?'●':'×').join('');$('score').textContent=results.length+'/10  得点 '+results.filter(Boolean).length}else{shots.push({goal,reason,point:planeHit||postHit,contact:!planeHit&&!!postHit});renderMap();history.push([...trace,ball.position.clone()]);history=history.slice(-2);oldLines.forEach(clearLine);oldLines=history.map((p,i)=>drawPath(p,i===history.length-1?0xffdf65:0xffffff,.38))}updateScoreboard()}
+function finish(goal,reason){if(state!=='flight')return;if(goal)recordReplayFrame(time,ball,true);else{replayFrames=[];replaySampleAt=-Infinity}state='result';keeperPrediction=null;doneAt=performance.now();leaveBall(goal);if(goal)replayGoal={at:time,elapsed:0,ball:spent.at(-1)};ball.visible=false;$('message').textContent=goal?(postHit?'POST IN!!':'GOAL!!'):reason;if(goal){cheerUntil=performance.now()+2600;goalSound(!!postHit);if(mode!=='practice'){window.MiniQuality?.event('goal',1,{tier:postHit?3:2});if(postHit)window.MiniQuality?.event('postIn',1);if(Math.abs(spin)>.2)window.MiniQuality?.event('curve',1);}}if(goal){$('message').classList.add('goal');$('flash').classList.add('win')}if(mode==='endless'){if(goal){totalGoals++;round++;if(totalGoals>best){best=totalGoals;try{localStorage.setItem('tricky-free-kick-endless-best',String(best))}catch{}}}else lives--;hud()}else if(mode==='challenge'){results.push(goal);$('results').textContent=results.map(v=>v?'●':'×').join('');$('score').textContent=results.length+'/10  得点 '+results.filter(Boolean).length}else{shots.push({goal,reason,point:planeHit||postHit,contact:!planeHit&&!!postHit});renderMap();history.push([...trace,ball.position.clone()]);history=history.slice(-2);oldLines.forEach(clearLine);oldLines=history.map((p,i)=>drawPath(p,i===history.length-1?0xffdf65:0xffffff,.38))}updateScoreboard()}
 // Replay records only a short window of real game motion; no second physics simulation.
 const REPLAY_BEFORE=.46,REPLAY_AFTER=.42,REPLAY_RATE=.35,REPLAY_SAMPLE=1/50;
 let replayFrames=[],replaySampleAt=-Infinity,replayGoal=null,replay=null,shotInputLockUntil=0,replayTapAt=-Infinity,replayTapCount=0;
@@ -664,10 +788,11 @@ function clearReplay(){
  camera.fov=camera.aspect<1?66:52;camera.updateProjectionMatrix();
 }
 function lockShotInput(ms=650){shotInputLockUntil=Math.max(shotInputLockUntil,performance.now()+ms);cancelGesture()}
-function advanceAfterResult(){
+function advanceAfterResult(force=false){
  if(state!=='result'&&state!=='replay')return;
- if(state==='replay')lockShotInput(400);
+ const wasReplay=state==='replay';if(wasReplay)lockShotInput(400);
  clearReplay();frameCamera();state='result';
+ if(wasReplay&&!force&&keeperBusy()){$('message').textContent='GOAL!!';$('hint').textContent='キーパーが起き上がるまでお待ちください';return}
  if(mode==='challenge'&&results.length===10){state='end';$('message').textContent=results.filter(Boolean).length+'/10 GOALS';$('hint').textContent='やり直す を押して再挑戦'}
  else if(mode==='endless'&&lives===0){state='end';$('message').textContent='終了 • '+totalGoals+' GOALS';$('hint').textContent='やり直す を押して再挑戦'}
  else setup(mode!=='practice'||practiceIndex===-1);
@@ -682,7 +807,7 @@ function tickReplay(dt){
 }
 function skipReplay(e){
  e?.preventDefault();e?.stopPropagation();
- if(state==='replay'){lockShotInput(650);advanceAfterResult()}
+ if(state==='replay'){lockShotInput(650);advanceAfterResult(true)}
  else if(performance.now()<shotInputLockUntil)lockShotInput(450);
 }
 function tapReplay(e){
@@ -698,27 +823,37 @@ const previousShot=V(),shotNet={};
 function step(dt){
  time+=dt;const b=ball.position;
  for(const w of wall){let jump=w.jump?Math.max(0,Math.sin(clamp((time-.07)/.73,0,1)*Math.PI)*.55):0;w.p.g.position.y=jump;w.p.g.scale.y=1;w.p.g.position.x=w.x+(layout%3===2?Math.min(time,.3)*.4:0)}
- if(time>Math.max(.12,.19-(mode==='endless'?round*.004:0))&&!dive&&vel.z< -1&&Math.floor(time*30)!==Math.floor((time-dt)*30)){
+ if(time>Math.max(.095,.15-(mode==='endless'?round*.003:0))&&vel.z< -1&&Math.floor(time*40)!==Math.floor((time-dt)*40)){
    const p=b.clone(),v=vel.clone();let eta=0;
-   for(let i=0;i<120&&p.z>.75;i++){KickPhysics.advance(p,v,spin,1/60,weather);eta+=1/60}
-   if(p.z<=.75){
-     const dx=p.x-keeper.g.position.x,reachable=Math.abs(p.x)<W+.55&&p.y<H+.50;
-     const high=p.y>1.78,threshold=high?.30:.57;
-     // Diagonal power steps for close balls, committed low/high dives for wider shots.
-     const prepare=clamp(.54+Math.abs(dx)*.047+(high?.04:0),.55,.75);
-     if(reachable&&eta<prepare&&(Math.abs(dx)>threshold||high&&eta<.43))startKeeperDive(Math.sign(dx)||1,p.x,p.y);
-     else{
-       const delta=clamp(dx,-2.8/30,2.8/30);keeper.g.position.x=clamp(keeper.g.position.x+delta,-W+.20,W-.20);
-       keeperShuffle=clamp(delta*30/2.8,-1,1);keeperShufflePhase+=Math.abs(delta)*9;
-       keeper.g.position.y=-.07;poseKeeper();keepKeeperAboveGround();
+   // Estimate curve from observed change in direction. The keeper does not read
+   // the player's swipe/spin parameter as advance knowledge.
+   const heading=Math.atan2(vel.x,-vel.z);let guess=0;
+   if(keeperRead){const elapsed=Math.max(.005,time-keeperRead.time),turn=Math.atan2(Math.sin(heading-keeperRead.heading),Math.cos(heading-keeperRead.heading))/elapsed;
+     const observed=clamp(turn/Math.max(.25,Math.min(1,-vel.z/8)),-1.65,1.65);guess=keeperRead.guess*.65+observed*.35}
+   keeperRead={time,heading,guess};
+   const plane=1.04,old=V();
+   for(let i=0;i<180&&p.z>plane;i++){old.copy(p);KickPhysics.advance(p,v,guess,1/90,weather);eta+=1/90;if(p.z<=plane){const f=clamp((old.z-plane)/(old.z-p.z),0,1);p.copy(old.lerp(p,f));eta-=(1-f)/90;break}}
+   if(p.z<=plane+.001){
+     const reachable=Math.abs(p.x)<W+.42&&p.y<H+.40,dx=p.x-keeper.g.position.x;
+     if(reachable&&!keeperAction)keeperPrediction={point:p,eta};else keeperPrediction=null;
+     if(reachable&&!dive&&!keeperRecovery&&!keeperAction){
+       const high=p.y>1.78,low=p.y<.50,threshold=high||low?.38:.62;
+       const prepare=clamp(.43+Math.abs(dx)*.050+(high?.035:0),.43,.61);
+       if(eta<=prepare&&(Math.abs(dx)>threshold||(high||low)&&eta<.34))startKeeperDive(Math.sign(dx)||1,p.x,p.y,Math.max(.13,eta));
+       else{
+         const maxSpeed=4.10+(mode==='endless'?Math.min(1.15,round*.035):0),delta=clamp(dx,-maxSpeed/40,maxSpeed/40);
+         keeper.g.position.x=clamp(keeper.g.position.x+delta,-W+.18,W-.18);keeperShuffle=clamp(delta*40/maxSpeed,-1,1);keeperShufflePhase+=Math.abs(delta)*9;
+         keeper.g.position.y=-.07;poseKeeper();keepKeeperAboveGround();
+       }
      }
    }
  }
  tickKeeperDive(dt);
  previousShot.copy(b);KickPhysics.advance(b,vel,spin,dt,weather);
- collidePeople(b,vel,true);collideStatic(b,vel,true);
+ collidePeople(b,vel,true);if(state!=='flight')return;collideStatic(b,vel,true);
  for(const p of spent)if(Math.abs(p.mesh.position.x-b.x)<2*R&&Math.abs(p.mesh.position.z-b.z)<2*R){collideBallPair(b,vel,p);keepBallAboveGround(p.mesh.position,p.v)}
  keepBallAboveGround(b,vel);
+ if(hit==='セーブ'&&vel.z>.7&&b.z>0){finish(false,'セーブ');return}
  if(!planeHit&&previousShot.z>0&&b.z<=0){const t=previousShot.z/(previousShot.z-b.z);planeHit={x:previousShot.x+(b.x-previousShot.x)*t,y:previousShot.y+(b.y-previousShot.y)*t}}
  // A goal is scored only when the entire ball has crossed the line within the posts.
  if(previousShot.z>=-R&&b.z< -R){const t=(previousShot.z+R)/(previousShot.z-b.z),x=previousShot.x+(b.x-previousShot.x)*t,y=previousShot.y+(b.y-previousShot.y)*t;
@@ -820,13 +955,14 @@ function frame(now){
      acc=0;
      if(state==='result')tickKeeperDive(dt);
      if(state==='result'&&replayGoal){replayGoal.elapsed+=dt;const complete=replayGoal.elapsed>=REPLAY_AFTER;recordReplayFrame(replayGoal.at+replayGoal.elapsed,replayGoal.ball.mesh,complete);if(complete)beginReplay()}
-     else if(state==='result'&&now-doneAt>1250)advanceAfterResult();
+     else if(state==='result'&&now-doneAt>1250&&!keeperBusy())advanceAfterResult();
    }
  }
  updateSpentMeshes();renderer.render(scene,camera);
 }
 requestAnimationFrame(frame);
 </script></html>
+
 
 
 
