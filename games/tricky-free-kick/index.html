@@ -31,7 +31,7 @@ const fixedNet=[];function netLine(a,b){fixedNet.push(a,b)}
 for(let i=0;i<=30;i++){let x=-W+i*2*W/30;netLine(V(x,H,0),V(x,H,-NET_DEPTH))}
 for(let j=0;j<=8;j++){const z=-NET_DEPTH*j/8;netLine(V(-W,H,z),V(W,H,z));for(const x of [-W,W])netLine(V(x,0,z),V(x,H,z))}
 for(let j=0;j<=10;j++){let y=j*H/10;for(const x of [-W,W])netLine(V(x,y,0),V(x,y,-NET_DEPTH))}
-scene.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(fixedNet),new T.LineBasicMaterial({color:0xd9e3e7,transparent:true,opacity:.62})));
+scene.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(fixedNet),new T.LineBasicMaterial({color:0xd9e3e7,transparent:true,opacity:.62,depthWrite:false})));
 const stadium=new T.Group();scene.add(stadium);
 let seed=812;function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 let cheerUntil=0,netPulse=null,diveAge=0,diveOrigin=0;const crowdMeshes=[],batches={};
@@ -84,17 +84,38 @@ const boardCanvas=document.createElement('canvas');boardCanvas.width=768;boardCa
 const boardTex=new T.CanvasTexture(boardCanvas);boardTex.colorSpace=T.SRGBColorSpace;const board=new T.Mesh(new T.PlaneGeometry(13.5,3),new T.MeshBasicMaterial({map:boardTex,toneMapped:false}));board.position.set(0,9.35,-15.43);scene.add(board);
 function updateScoreboard(){bc.fillStyle='#071b30';bc.fillRect(0,0,768,180);bc.fillStyle='#2aa6b9';bc.fillRect(0,0,768,11);bc.textAlign='center';bc.fillStyle='#a9c5de';bc.font='bold 24px sans-serif';bc.fillText('FREE KICK ARENA',384,43);bc.fillStyle='#fff';bc.font='600 33px sans-serif';bc.fillText('GOALS',145,111);bc.fillText('SHOTS',623,111);bc.font='bold 76px sans-serif';const goals=mode==='practice'?shots.filter(s=>s.goal).length:mode==='endless'?totalGoals:results.filter(Boolean).length;const total=mode==='practice'?shots.length:mode==='endless'?totalGoals+3-lives:results.length;bc.fillText(String(goals).padStart(2,'0')+'  :  '+String(total).padStart(2,'0'),384,136);boardTex.needsUpdate=true}
 for(const x of [-34,34]){rod(V(x,0,0),V(x,1.55,0),.023,0xf5d54b,stadium);solidCylinder(x,0,.775,1.55,.023);const geo=new T.BufferGeometry().setFromPoints([V(x,1.55,0),V(x*.984,1.43,0),V(x,1.17,0)]);geo.computeVertexNormals();stadium.add(new T.Mesh(geo,new T.MeshBasicMaterial({color:0xecc74c,side:T.DoubleSide})))}
-// Two shared geometries keep the patterned balls cheap, even after dozens of shots.
-const ballShell=new T.SphereGeometry(R,20,14),ballWhite=new T.MeshStandardMaterial({color:0xffffff}),ballBlack=new T.MeshStandardMaterial({color:0x172532});
-const patchVertices=[],patchNormals=[];
-for(let i=0;i<12;i++){const a=i*2.399963,b=Math.acos(1-2*(i+.5)/12),n=V(Math.sin(b)*Math.cos(a),Math.cos(b),Math.sin(b)*Math.sin(a)),u=V(0,1,0).cross(n).normalize(),v=n.clone().cross(u);
- function patchPoint(j){const t=j*2*Math.PI/5;return n.clone().multiplyScalar(R+.0005).addScaledVector(u,Math.cos(t)*.038).addScaledVector(v,Math.sin(t)*.038).normalize().multiplyScalar(R+.0007)}
- for(let j=0;j<5;j++){for(const point of [n.clone().multiplyScalar(R+.0007),patchPoint(j),patchPoint(j+1)]){patchVertices.push(point.x,point.y,point.z);const normal=point.clone().normalize();patchNormals.push(normal.x,normal.y,normal.z)}}
+// One completely opaque sphere for every ball. The seams and pentagons are baked
+// into its texture instead of layering nearly coplanar polygons on the surface.
+function makeBallSkin(){
+ const g=new T.IcosahedronGeometry(1,0),pos=g.attributes.position,vertices=new Map(),faces=[];
+ for(let i=0;i<pos.count;i+=3){
+   const a=V().fromBufferAttribute(pos,i).normalize(),b=V().fromBufferAttribute(pos,i+1).normalize(),c=V().fromBufferAttribute(pos,i+2).normalize();
+   for(const n of [a,b,c])vertices.set([n.x,n.y,n.z].map(x=>Math.round(x*1e5)).join(','),n);
+   const normal=a.clone().add(b).add(c).normalize();faces.push({n:normal,s:normal.dot(a),pent:false});
+ }
+ g.dispose();
+ const pentSupport=(2+1/Math.sqrt(5))/3;
+ const planes=[...Array.from(vertices.values(),n=>({n,s:pentSupport,pent:true})),...faces].map(p=>({x:p.n.x/p.s,y:p.n.y/p.s,z:p.n.z/p.s,pent:p.pent}));
+ const width=512,height=256,data=new Uint8Array(width*height*4),darkBase=[26,33,40],lightBase=[245,245,239],darkEdge=[16,22,27],lightEdge=[116,121,120];
+ const phiCos=new Float32Array(width),phiSin=new Float32Array(width);
+ for(let x=0;x<width;x++){const phi=(x+.5)/width*Math.PI*2;phiCos[x]=-Math.cos(phi);phiSin[x]=Math.sin(phi)}
+ for(let y=0;y<height;y++){
+   const theta=(1-(y+.5)/height)*Math.PI,sy=Math.cos(theta),rad=Math.sin(theta);
+   for(let x=0;x<width;x++){
+     const sx=phiCos[x]*rad,sz=phiSin[x]*rad;
+     let best=-Infinity,second=-Infinity,pent=false;
+     for(const p of planes){const d=sx*p.x+sy*p.y+sz*p.z;if(d>best){second=best;best=d;pent=p.pent}else if(d>second)second=d}
+     const seam=1-clamp((best-second-.002)/.010,0,1),base=pent?darkBase:lightBase,edge=pent?darkEdge:lightEdge;
+     const k=4*(y*width+x);for(let c=0;c<3;c++)data[k+c]=Math.round(base[c]+(edge[c]-base[c])*seam);data[k+3]=255;
+   }
+ }
+ const tex=new T.DataTexture(data,width,height,T.RGBAFormat);tex.colorSpace=T.SRGBColorSpace;tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.wrapS=T.RepeatWrapping;tex.needsUpdate=true;
+ return tex;
 }
-const ballPatches=new T.BufferGeometry();ballPatches.setAttribute('position',new T.Float32BufferAttribute(patchVertices,3));ballPatches.setAttribute('normal',new T.Float32BufferAttribute(patchNormals,3));
-const ball=new T.Group();ball.add(new T.Mesh(ballShell,ballWhite),new T.Mesh(ballPatches,ballBlack));ball.position.set(0,R,20);scene.add(ball);
-const spentShell=new T.InstancedMesh(ballShell,ballWhite,80),spentPatches=new T.InstancedMesh(ballPatches,ballBlack,80);
-for(const m of [spentShell,spentPatches]){m.count=0;m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(m)}
+const ballShell=new T.SphereGeometry(R,28,20),ballWhite=new T.MeshStandardMaterial({color:0xffffff,map:makeBallSkin(),roughness:.72,metalness:0,transparent:false,opacity:1,depthWrite:true,depthTest:true});
+const ball=new T.Mesh(ballShell,ballWhite);ball.position.set(0,R,20);scene.add(ball);
+const spentShell=new T.InstancedMesh(ballShell,ballWhite,80);
+spentShell.count=0;spentShell.frustumCulled=false;spentShell.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(spentShell);
 // Supporter flags and banners replace dense spectator models.
 const flags=[];
 const flagColors=[0x174a9b,0xffffff,0x174a9b,0x11294f];
@@ -184,13 +205,71 @@ const shoulder=V(k*.23,1.36,0),elbow=V(k*.30,1.10,.035),hand=V(k*.25,.91,.13);ar
 return {g,body,arms,limbs}}
 
 const defenders=Array.from({length:9},()=>person(0xcf3549)),keeper=person(0xf7be37),kicker=person(0x2476d8);
-function poseKeeper(){const u=dive?clamp(diveAge/.58,0,1):0;for(const l of keeper.limbs){const k=l.k,x=k*.12;const hip=V(x,.88,0),knee=V(x+k*.06,.57,dive?(-.12+(k===dive?.28:0)*u):.17),ankle=V(x+k*.10,.13+(dive&&k!==dive?.24*u:0),dive?-.18*u:0),mid=knee.clone().lerp(ankle,.45);const shoulder=V(k*.23,1.36,0),elbow=V(k*(dive?.18:.38),dive?(k===dive?1.66:1.44):1.14,.12),hand=V(k*(dive?.12:.43),dive?(k===dive?1.98:1.66):1.29,.24);function seg(m,a,b){m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(V(0,1,0),b.clone().sub(a).normalize());m.scale.y=a.distanceTo(b)/m.geometry.parameters.height}seg(l.thigh,hip,knee);seg(l.shin,knee,mid);seg(l.sock,mid,ankle);l.foot.position.copy(ankle).add(V(0,-.045,.065));seg(l.upper,shoulder,elbow);seg(l.fore,elbow,hand);l.glove.position.copy(hand);}}
+const KEEPER_DIVE_DURATION=.58,KEEPER_HIP=.88,KEEPER_GROUND=.006;
+const smooth01=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+function poseKeeper(){
+ const u=dive?clamp(diveAge/KEEPER_DIVE_DURATION,0,1):0;
+ const reach=dive?smooth01(u/.34):0,land=dive?smooth01((u-.70)/.30):0;
+ for(const l of keeper.limbs){
+   const k=l.k,x=k*.12,leading=k===dive;
+   const hip=V(x,.88,0),knee=V(x+k*.06,.57+(leading?0:.06)*land,.17+reach*(-.29+(leading?.28*u:0))),
+         ankle=V(x+k*.10,.13+(dive&&!leading?.24*reach:0),-.18*reach),mid=knee.clone().lerp(ankle,.45);
+   const shoulder=V(k*.23,1.36,0),elbow=V(k*(.38-.20*reach),1.14+reach*(leading?.52:.30)-(!leading?.16*land:0),.12),
+         hand=V(k*(.43-.31*reach),1.29+reach*(leading?.69:.37)-(!leading?.22*land:0),.24);
+   function seg(m,a,b){m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(V(0,1,0),b.clone().sub(a).normalize());m.scale.y=a.distanceTo(b)/m.geometry.parameters.height}
+   seg(l.thigh,hip,knee);seg(l.shin,knee,mid);seg(l.sock,mid,ankle);l.foot.position.copy(ankle).add(V(0,-.045,.065));
+   seg(l.upper,shoulder,elbow);seg(l.fore,elbow,hand);l.glove.position.copy(hand);
+ }
+}
+// Analytic minimum height of every ellipsoid/cylinder in the posed body, including
+// the feet and gloves. It is much cheaper than testing every rendered vertex.
+function keeperLowestY(){
+ keeper.g.updateMatrixWorld(true);let lowest=Infinity;
+ for(const m of keeper.g.children){
+   if(!m.isMesh)continue;const e=m.matrixWorld.elements,p=m.geometry.parameters;
+   let y=e[13];
+   if(m.geometry.isSphereGeometry||m.geometry.type==='SphereGeometry')y-=p.radius*Math.hypot(e[1],e[5],e[9]);
+   else if(m.geometry.type==='CylinderGeometry'){
+     const radial=Math.hypot(e[1],e[9]),half=p.height*.5*e[5];
+     y+=Math.min(half-p.radiusTop*radial,-half-p.radiusBottom*radial);
+   }else{
+     if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();
+     const b=m.geometry.boundingBox;y+=Math.min(e[1]*b.min.x,e[1]*b.max.x)+Math.min(e[5]*b.min.y,e[5]*b.max.y)+Math.min(e[9]*b.min.z,e[9]*b.max.z);
+   }
+   lowest=Math.min(lowest,y);
+ }
+ return lowest;
+}
+function keepKeeperAboveGround(settle=0){
+ const low=keeperLowestY();if(!Number.isFinite(low))return;
+ const correction=low<KEEPER_GROUND?KEEPER_GROUND-low:(KEEPER_GROUND-low)*clamp(settle,0,1);
+ if(Math.abs(correction)>1e-7){keeper.g.position.y+=correction;keeper.g.updateMatrixWorld(true)}
+}
+function animateKeeperDive(){
+ const u=clamp(diveAge/KEEPER_DIVE_DURATION,0,1),turn=smooth01(u/.70),landing=smooth01((u-.69)/.31);
+ const angle=-dive*Math.PI*.48*turn,reach=2.35+(mode==='endless'?Math.min(.65,round*.025):0);
+ // Rotate about the hips, rather than the origin at the goalkeeper's feet.
+ // The centre of the body follows an arc and settles onto the turf on landing.
+ const hipX=clamp(diveOrigin+dive*reach*Math.sin(u*Math.PI/2),-3.7,3.7);
+ const hipY=KEEPER_HIP+.67*Math.sin(Math.PI*u)-.51*landing;
+ keeper.g.rotation.z=angle;
+ keeper.g.position.x=hipX+Math.sin(angle)*KEEPER_HIP;
+ keeper.g.position.y=hipY-Math.cos(angle)*KEEPER_HIP;
+ poseKeeper();keepKeeperAboveGround(landing);
+}
+function tickKeeperDive(dt){
+ if(!dive||diveAge>=KEEPER_DIVE_DURATION)return;
+ if(diveAge===0)diveOrigin=keeper.g.position.x;
+ const old=diveAge;diveAge=Math.min(KEEPER_DIVE_DURATION,diveAge+dt);
+ // Pose/collision transforms stay in sync at 60 Hz; also force exact start and landing.
+ if(old===0||diveAge===KEEPER_DIVE_DURATION||Math.floor(old*60)!==Math.floor(diveAge*60))animateKeeperDive();
+}
 let mode='challenge',results=[],history=[],trace=[],guide=null,trail=null,oldLines=[],state='ready',layout=0,wall=[],start=V(),vel=V(),spin=0,time=0,kx=0,dive=0,hit='',doneAt=0,drag=null,last=0;
 let shots=[],planeHit=null,postHit=null,spent=[],weather={};
 const netSimulation=KickPhysics.createNet(2*W,H),netNodes=netSimulation.nodes;
 const netPairs=[];for(let row=0;row<=10;row++)for(let col=0;col<=30;col++){let i=row*31+col;if(col<30)netPairs.push(i,i+1);if(row<10)netPairs.push(i,i+31);}
 const netPositions=new Float32Array(netPairs.length*3),netGeo=new T.BufferGeometry();netGeo.setAttribute('position',new T.BufferAttribute(netPositions,3));
-const netMesh=new T.LineSegments(netGeo,new T.LineBasicMaterial({color:0xd8edf2,transparent:true,opacity:.8}));netMesh.frustumCulled=false;scene.add(netMesh);
+const netMesh=new T.LineSegments(netGeo,new T.LineBasicMaterial({color:0xd8edf2,transparent:true,opacity:.8,depthWrite:false}));netMesh.frustumCulled=false;scene.add(netMesh);
 let audio;
 const netImpact=(x,y,speed)=>netSimulation.impact(x,y,speed);
 function updateNet(dt){netSimulation.step(dt);if(netPulse)netPulse.t+=dt;const p=netPulse;netPairs.forEach((id,i)=>{const n=netNodes[id],edge=Math.sin(Math.PI*clamp((n.x+W)/(2*W),0,1))*Math.sin(Math.PI*clamp(n.y/H,0,1));let wave=0,side=0,up=0;if(p&&p.t<3.8){const dist=Math.hypot(n.x-p.x,n.y-p.y),t=p.t-dist*.075;if(t>0){const envelope=Math.exp(-t*1.25)*Math.exp(-dist*.22),amp=p.amp||1.15;wave=-amp*envelope*(Math.sin(t*9)+.27*Math.sin(t*19))*Math.pow(Math.max(0,edge),.45);side=.19*envelope*Math.sin(t*11-dist)*edge;up=.16*envelope*Math.sin(t*13-dist)*edge}}netPositions[3*i]=n.x+side;netPositions[3*i+1]=n.y+up;netPositions[3*i+2]=-1.7+n.z+wave-.14*edge;});netGeo.attributes.position.needsUpdate=true;}
@@ -273,6 +352,7 @@ function collideBallPair(b,v,p){
  const depth=(2*R-d+.001)*.5;b.addScaledVector(collisionNormal,depth);p.mesh.position.addScaledVector(collisionNormal,-depth);
  const speed=(v.x-p.v.x)*collisionNormal.x+(v.y-p.v.y)*collisionNormal.y+(v.z-p.v.z)*collisionNormal.z;
  if(speed<0){const impulse=-speed*.81;v.addScaledVector(collisionNormal,impulse);p.v.addScaledVector(collisionNormal,-impulse)}
+ keepBallAboveGround(b,v);keepBallAboveGround(p.mesh.position,p.v);
 }
 function netStrike(b,speed){netPulse={x:clamp(b.x,-W,W),y:clamp(b.y,0,H),t:0,amp:clamp(speed*.05,.10,1.85)};netImpact(netPulse.x,netPulse.y,speed)}
 function collideNet(b,v,previous,p){
@@ -290,9 +370,12 @@ function collideNet(b,v,previous,p){
    if(b.z< -NET_DEPTH+R-(p.netDepth||.15)){b.z=-NET_DEPTH+R-(p.netDepth||.15);v.z=Math.abs(v.z)*.12;v.x*=.6;v.y*=.65}else v.z*=.955;
  }else if(!p.netTouched&&v.z>0&&previous.z< -NET_DEPTH-R&&b.z>=-NET_DEPTH-R){b.z=-NET_DEPTH-R;v.z*=-.19;netStrike(b,Math.abs(v.z))}
 }
-function clearSpent(){spent=[];spentShell.count=spentPatches.count=0}
+function keepBallAboveGround(b,v){
+ if(b.y<R){b.y=R;if(v.y<0)v.y=v.y<-.80?-v.y*.24:0}
+}
+function clearSpent(){spent=[];spentShell.count=0}
 function leaveBall(goal){const m=new T.Object3D();m.position.copy(ball.position);m.rotation.copy(ball.rotation);spent.push({mesh:m,v:vel.clone(),goal,old:V()});if(spent.length>80)spent.shift()}
-function updateSpentMeshes(){let count=0;for(const p of spent){if(replay&&p===replay.scored)continue;const m=p.mesh;m.updateMatrix();spentShell.setMatrixAt(count,m.matrix);spentPatches.setMatrixAt(count,m.matrix);count++}spentShell.count=spentPatches.count=count;spentShell.instanceMatrix.needsUpdate=spentPatches.instanceMatrix.needsUpdate=true}
+function updateSpentMeshes(){let count=0;for(const p of spent){if(replay&&p===replay.scored)continue;const m=p.mesh;m.updateMatrix();spentShell.setMatrixAt(count,m.matrix);count++}spentShell.count=count;spentShell.instanceMatrix.needsUpdate=true}
 function rollSpent(dt){
  const count=Math.max(1,Math.ceil(dt*160)),h=dt/count;
  for(let k=0;k<count;k++){
@@ -303,6 +386,7 @@ function rollSpent(dt){
      collideStatic(b,v,false);collidePeople(b,v,false);collideNet(b,v,p.old,p);
      for(let j=0;j<spent.length;j++)if(j!==i){const q=spent[j];if(Math.abs(q.mesh.position.x-b.x)<2*R&&Math.abs(q.mesh.position.z-b.z)<2*R)collideBallPair(b,v,q)}
      if(state==='ready'&&b.distanceToSquared(ball.position)<4*R*R)capsuleCollision(b,v,ball.position,ball.position,R,.45,'ボール',false);
+     keepBallAboveGround(b,v);
      p.mesh.rotation.x+=v.z*h/R;p.mesh.rotation.z-=v.x*h/R;
      // Only a world safety fallback, well beyond the visible stadium.
      if(!Number.isFinite(b.x+b.y+b.z)||Math.abs(b.x)>150||Math.abs(b.z)>160||b.y>100){v.set(0,0,0);b.set(clamp(b.x||0,-58,58),R,clamp(b.z||0,-27,90))}
@@ -339,8 +423,8 @@ $('shotLog').replaceChildren(...shots.map((s,i)=>{const d=document.createElement
 }
 $('clearMap').onclick=()=>{shots=[];renderMap();updateScoreboard()};
 function clearLine(l){if(l){scene.remove(l);l.geometry.dispose();l.material.dispose()}}
-function drawPath(points,color,opacity){const l=new T.Line(new T.BufferGeometry().setFromPoints(points),new T.LineBasicMaterial({color,transparent:true,opacity}));scene.add(l);return l}
-function setup(change=true){clearReplay();if(change){layout=mode==='practice'?practiceIndex:mode==='endless'?round:results.length;history=[];oldLines.forEach(clearLine);oldLines=[]}clearLine(trail);trail=null;clearLine(guide);guide=null;drag=null;state='ready';time=0;hit='';dive=0;diveAge=0;planeHit=null;postHit=null;shotNet.netTouched=false;shotNet.netDepth=0;activeCourse=pickCourse();weather=activeCourse[7]||{};const [name,sx,dist,n,offset,keeperStart,behavior]=activeCourse;start=V(sx,R,dist);$('courseInfo').textContent=name+' ｜ '+Math.hypot(sx,dist).toFixed(1)+'m ｜ 壁 '+n+'人'+(weather.wind?' ｜ 風 '+(weather.wind>0?'→':'←')+' '+Math.abs(weather.wind)+'m/s²':'')+(weather.rain?' ｜ 雨':'');ball.position.copy(start);for(const p of spent){const d=p.mesh.position.distanceTo(start);if(d<2*R+.015){const n=p.mesh.position.clone().sub(start);n.y=0;if(n.lengthSq()<.0001)n.set(1,0,0);n.normalize();p.mesh.position.copy(start).addScaledVector(n,2*R+.02)}}ball.rotation.set(0,0,0);ball.visible=true;kicker.g.position.copy(start).add(V(-.8,-R,1.1));kicker.g.rotation.y=Math.PI;frameCamera();wall=[];const center=start.x*(1-9/dist)+offset;for(let i=0;i<defenders.length;i++){const p=defenders[i];p.g.visible=i<n;if(i<n){let x=center+(i-(n-1)/2)*.5;let jump=behavior==='jump'||(behavior==='mixed'&&(layout+i)%3!==1);wall.push({p,x,z:dist-9,jump});p.g.position.set(x,0,dist-9);p.g.scale.y=jump?.93:1;p.g.rotation.y=0}}kx=keeperStart;keeper.g.position.set(kx,0,.75);keeper.g.rotation.z=0;poseKeeper();$('message').textContent='';$('message').classList.remove('goal');$('flash').classList.remove('win');hud();updateScoreboard();$('hint').textContent='ボールからスワイプ · 横に払うと低く、上に払うと浮く · 曲げると回転'}
+function drawPath(points,color,opacity){const l=new T.Line(new T.BufferGeometry().setFromPoints(points),new T.LineBasicMaterial({color,transparent:true,opacity,depthWrite:false}));scene.add(l);return l}
+function setup(change=true){clearReplay();if(change){layout=mode==='practice'?practiceIndex:mode==='endless'?round:results.length;history=[];oldLines.forEach(clearLine);oldLines=[]}clearLine(trail);trail=null;clearLine(guide);guide=null;drag=null;state='ready';time=0;hit='';dive=0;diveAge=0;planeHit=null;postHit=null;shotNet.netTouched=false;shotNet.netDepth=0;activeCourse=pickCourse();weather=activeCourse[7]||{};const [name,sx,dist,n,offset,keeperStart,behavior]=activeCourse;start=V(sx,R,dist);$('courseInfo').textContent=name+' ｜ '+Math.hypot(sx,dist).toFixed(1)+'m ｜ 壁 '+n+'人'+(weather.wind?' ｜ 風 '+(weather.wind>0?'→':'←')+' '+Math.abs(weather.wind)+'m/s²':'')+(weather.rain?' ｜ 雨':'');ball.position.copy(start);for(const p of spent){const d=p.mesh.position.distanceTo(start);if(d<2*R+.015){const n=p.mesh.position.clone().sub(start);n.y=0;if(n.lengthSq()<.0001)n.set(1,0,0);n.normalize();p.mesh.position.copy(start).addScaledVector(n,2*R+.02)}}ball.rotation.set(0,0,0);ball.visible=true;kicker.g.position.copy(start).add(V(-.8,-R,1.1));kicker.g.rotation.y=Math.PI;frameCamera();wall=[];const center=start.x*(1-9/dist)+offset;for(let i=0;i<defenders.length;i++){const p=defenders[i];p.g.visible=i<n;if(i<n){let x=center+(i-(n-1)/2)*.5;let jump=behavior==='jump'||(behavior==='mixed'&&(layout+i)%3!==1);wall.push({p,x,z:dist-9,jump});p.g.position.set(x,0,dist-9);p.g.scale.y=jump?.93:1;p.g.rotation.y=0}}kx=keeperStart;keeper.g.position.set(kx,0,.75);keeper.g.rotation.z=0;poseKeeper();keepKeeperAboveGround();$('message').textContent='';$('message').classList.remove('goal');$('flash').classList.remove('win');hud();updateScoreboard();$('hint').textContent='ボールからスワイプ · 横に払うと低く、上に払うと浮く · 曲げると回転'}
 function finish(goal,reason){if(state!=='flight')return;if(goal)recordReplayFrame(time,ball,true);else{replayFrames=[];replaySampleAt=-Infinity}state='result';doneAt=performance.now();leaveBall(goal);if(goal)replayGoal={at:time,elapsed:0,ball:spent.at(-1)};ball.visible=false;$('message').textContent=goal?(postHit?'POST IN!!':'GOAL!!'):reason;if(goal){cheerUntil=performance.now()+2600;goalSound(!!postHit);if(mode!=='practice'){window.MiniQuality?.event('goal',1,{tier:postHit?3:2});if(postHit)window.MiniQuality?.event('postIn',1);if(Math.abs(spin)>.2)window.MiniQuality?.event('curve',1);}}if(goal){$('message').classList.add('goal');$('flash').classList.add('win')}if(mode==='endless'){if(goal){totalGoals++;round++;if(totalGoals>best){best=totalGoals;try{localStorage.setItem('tricky-free-kick-endless-best',String(best))}catch{}}}else lives--;hud()}else if(mode==='challenge'){results.push(goal);$('results').textContent=results.map(v=>v?'●':'×').join('');$('score').textContent=results.length+'/10  得点 '+results.filter(Boolean).length}else{shots.push({goal,reason,point:planeHit||postHit,contact:!planeHit&&!!postHit});renderMap();history.push([...trace,ball.position.clone()]);history=history.slice(-2);oldLines.forEach(clearLine);oldLines=history.map((p,i)=>drawPath(p,i===history.length-1?0xffdf65:0xffffff,.38))}updateScoreboard()}
 // Replay records only a short window of real game motion; no second physics simulation.
 const REPLAY_BEFORE=.46,REPLAY_AFTER=.42,REPLAY_RATE=.35,REPLAY_SAMPLE=1/50;
@@ -373,14 +457,14 @@ function replayCamera(){
 }
 function applyReplayFrame(a,b,t){
  const lerp=(x,y)=>x+(y-x)*t,la=a.ball,lb=b.ball;
- ball.position.set(lerp(la[0],lb[0]),lerp(la[1],lb[1]),lerp(la[2],lb[2]));
+ ball.position.set(lerp(la[0],lb[0]),Math.max(R,lerp(la[1],lb[1])),lerp(la[2],lb[2]));
  ball.rotation.set(lerp(la[3],lb[3]),lerp(la[4],lb[4]),lerp(la[5],lb[5]));
  const ka=a.keeper,kb=b.keeper,g=keeper.g;
  g.position.set(lerp(ka[0],kb[0]),lerp(ka[1],kb[1]),lerp(ka[2],kb[2]));g.rotation.z=lerp(ka[3],kb[3]);
  // Use the same articulated keeper pose generator used during actual play.
  if(ka[4]===kb[4]){dive=ka[4];diveAge=lerp(ka[5],kb[5])}
  else{dive=t<1?ka[4]:kb[4];diveAge=t<1?ka[5]:kb[5]}
- poseKeeper();
+ poseKeeper();keepKeeperAboveGround();
  wall.forEach((w,i)=>{if(!a.wall[i]||!b.wall[i])return;const p=a.wall[i],q=b.wall[i];w.p.g.position.set(lerp(p[0],q[0]),lerp(p[1],q[1]),lerp(p[2],q[2]));w.p.g.scale.y=lerp(p[3],q[3])});
  for(let i=0;i<netPositions.length;i++)netPositions[i]=lerp(a.net[i],b.net[i]);
  netGeo.attributes.position.needsUpdate=true;
@@ -429,19 +513,18 @@ function step(dt){
  time+=dt;const b=ball.position;
  for(const w of wall){let jump=w.jump?Math.max(0,Math.sin(clamp((time-.07)/.73,0,1)*Math.PI)*.55):0;w.p.g.position.y=jump;w.p.g.scale.y=1;w.p.g.position.x=w.x+(layout%3===2?Math.min(time,.3)*.4:0)}
  if(time>Math.max(.12,.19-(mode==='endless'?round*.004:0))&&!dive&&vel.z< -1&&Math.floor(time*30)!==Math.floor((time-dt)*30)){const p=b.clone(),v=vel.clone();for(let i=0;i<120&&p.z>.75;i++)KickPhysics.advance(p,v,spin,1/60,weather);if(p.z<=.75&&Math.abs(p.x-keeper.g.position.x)>.24&&b.z/Math.max(1,-vel.z)<.85)dive=Math.sign(p.x-keeper.g.position.x);else if(p.z<=.75)keeper.g.position.x+=clamp(p.x-keeper.g.position.x,-2.8/30,2.8/30)}
- if(dive){if(diveAge===0)diveOrigin=keeper.g.position.x;diveAge+=dt;const u=clamp(diveAge/.58,0,1),angle=Math.PI*.49*Math.min(1,u*1.8);keeper.g.position.x=clamp(diveOrigin+dive*(2.35+(mode==='endless'?Math.min(.65,round*.025):0))*Math.sin(u*Math.PI/2),-3.7,3.7);keeper.g.position.y=Math.sin(Math.PI*u)*.64+.12*Math.sin(angle);keeper.g.rotation.z=-dive*angle}
- // Update the animated pose at most 60 times per second, rather than every physics substep.
- if(Math.floor(time*60)!==Math.floor((time-dt)*60))poseKeeper();
+ tickKeeperDive(dt);
  previousShot.copy(b);KickPhysics.advance(b,vel,spin,dt,weather);
  collidePeople(b,vel,true);collideStatic(b,vel,true);
- for(const p of spent)if(Math.abs(p.mesh.position.x-b.x)<2*R&&Math.abs(p.mesh.position.z-b.z)<2*R)collideBallPair(b,vel,p);
+ for(const p of spent)if(Math.abs(p.mesh.position.x-b.x)<2*R&&Math.abs(p.mesh.position.z-b.z)<2*R){collideBallPair(b,vel,p);keepBallAboveGround(p.mesh.position,p.v)}
+ keepBallAboveGround(b,vel);
  if(!planeHit&&previousShot.z>0&&b.z<=0){const t=previousShot.z/(previousShot.z-b.z);planeHit={x:previousShot.x+(b.x-previousShot.x)*t,y:previousShot.y+(b.y-previousShot.y)*t}}
  // A goal is scored only when the entire ball has crossed the line within the posts.
  if(previousShot.z>=-R&&b.z< -R){const t=(previousShot.z+R)/(previousShot.z-b.z),x=previousShot.x+(b.x-previousShot.x)*t,y=previousShot.y+(b.y-previousShot.y)*t;
    if(Math.abs(x)+R<W-P&&y-R>=-.001&&y+R<H-P){finish(true,'');return}
    finish(false,hit||'枠外');return
  }
- collideNet(b,vel,previousShot,shotNet);
+ collideNet(b,vel,previousShot,shotNet);keepBallAboveGround(b,vel);
  if(time>6||vel.length()<.7||b.z>start.z+4||Math.abs(b.x)>35){finish(false,hit||'枠外');return}
  ball.rotation.x+=vel.z*dt/R;ball.rotation.y+=spin*dt*8;recordReplayFrame(time,ball)
 }
@@ -534,7 +617,7 @@ function frame(now){
      trace.push(ball.position.clone());clearLine(trail);trail=drawPath(trace,0xffe48a,.65);
    }else{
      acc=0;
-     if(state==='result'&&dive&&diveAge<.58){diveAge=Math.min(.58,diveAge+dt);const u=diveAge/.58;keeper.g.position.y=Math.sin(Math.PI*u)*.64+.12;keeper.g.rotation.z=-dive*Math.PI*.49*Math.min(1,u*1.8);poseKeeper()}
+     if(state==='result')tickKeeperDive(dt);
      if(state==='result'&&replayGoal){replayGoal.elapsed+=dt;const complete=replayGoal.elapsed>=REPLAY_AFTER;recordReplayFrame(replayGoal.at+replayGoal.elapsed,replayGoal.ball.mesh,complete);if(complete)beginReplay()}
      else if(state==='result'&&now-doneAt>1250)advanceAfterResult();
    }
@@ -543,4 +626,5 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 </script></html>
+
 
