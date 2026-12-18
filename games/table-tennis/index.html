@@ -125,17 +125,76 @@
 #spaceAlert{position:absolute;left:12px;top:115px;z-index:2;max-width:min(180px,34vw);background:#141937e8;color:#ffe5a2;border:1px solid #bf9df5;border-radius:10px;padding:7px 9px;font-weight:800;font-size:clamp(11px,1.8vmin,15px);pointer-events:none}
 #spaceAlert small{font-weight:500;color:#e4e5ff;display:block;font-size:.86em;margin-top:3px}
 #spacePanel .spaceRecord{font-size:13px;color:#cbd6f5}
+
+/* Home artwork and mode marks do not change play, assets, or saved data. */
+#menu .menuCourtMark{display:none}
+#menu[data-view="home"]{
+  background:radial-gradient(ellipse at 84% 0%,#152d5b 0%,transparent 61%),
+    radial-gradient(ellipse at 0% 112%,#291847 0%,transparent 58%),#080e1b;
+}
+#menu[data-view="home"] .panel{
+  width:min(calc(100% - clamp(24px,6vw,84px)),1036px);
+  height:min(calc(100% - clamp(24px,6vmin,76px)),730px);
+  grid-template-rows:auto minmax(0,1fr);
+}
+#menu[data-view="home"] .menuHero{
+  justify-content:space-between;height:clamp(62px,15vmin,142px);
+  padding:0 0 5px;border-color:#76d9f34a;
+}
+#menu[data-view="home"] #menuHeading{
+  font-size:clamp(34px,7.2vmin,68px);font-weight:950;letter-spacing:.08em;
+  color:#f5fcff;text-shadow:0 2px #57c2df,0 6px 22px #22d0f24d;
+}
+#menu[data-view="home"] .menuCourtMark{display:block;width:52%;height:100%;min-width:0}
+#menu .menuCourtBall{filter:drop-shadow(0 0 9px #57ddffb3)}
+#menu[data-view="home"] #menuModes button{
+  background:radial-gradient(ellipse at 108% 115%,var(--tone) -12%,transparent 72%),#101b30;
+}
+#menuModes .modeMark{display:block;width:clamp(18px,4vmin,34px);height:auto;flex:none;color:var(--accent);margin-bottom:3px}
+#menu[data-view="home"] #menuModes button:focus-visible,#menu[data-view="home"] .menuActions button:focus-visible{
+  outline:2px solid #a9eeff;outline-offset:2px;
+}
+#menu[data-view="home"] .menuActions:has(#spaceOpen[hidden]){grid-template-columns:repeat(4,minmax(0,1fr))}
+#menu[data-view="home"] .menuActions button:not(#spaceOpen){background:#101d33!important;border-color:#324e69!important}
+@media(max-width:620px) and (orientation:portrait){
+  #menu[data-view="home"]{padding:calc(54px + env(safe-area-inset-top)) 0 calc(51px + env(safe-area-inset-bottom))}
+  #menu[data-view="home"] .panel{width:calc(100% - 20px);height:100%}
+  #menu[data-view="home"] .menuHero{height:clamp(60px,20vw,105px)}
+  #menu[data-view="home"] .menuActions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #menu[data-view="home"] .menuActions:has(#spaceOpen[hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+  #menu[data-view="home"] .menuActions button{min-height:44px}
+}
+@media(max-height:440px) and (orientation:landscape){
+  #menu[data-view="home"]{padding-bottom:calc(45px + env(safe-area-inset-bottom))}
+  #menu[data-view="home"] .panel{height:calc(100% - 12px)}
+  #menu[data-view="home"] .menuCourtMark{margin-right:114px;width:42%}
+  #menu[data-view="home"] .menuHero{height:47px}
+  #menu[data-view="home"] #menuHeading{font-size:31px}
+  #menuModes .modeMark{display:none}
+}
 </style><div id="court"></div><div id="pauseNotice" hidden role="status">⏸ 一時停止中</div><div id="tourBanner" hidden></div><div id="spaceAlert" hidden></div><div id="tutorialArrow" hidden>↑</div><section id="tutorialUI" hidden><div class="tip"><strong id="tutorialTitle">まずは1球！</strong><p id="tutorialText">ラケットを指で動かし、黄色い矢印の方向へ振ろう。</p><button id="tutorialLaunch" type="button">球を出す</button><button id="tutorialDone" hidden type="button">ゲームを始める</button><button id="tutorialSkip" type="button">スキップ</button></div></section><div id="hud"><button id="back">設定</button><div id="score"></div><div id="modeLabel"></div></div><div id="athleteNames" hidden></div><div id="msg"></div><div id="smashRank" hidden><small id="challengeBestLabel">自己ベスト</small><strong id="smashBest">—</strong><small id="challengeLast"></small><span id="smashRankSlot" data-mini-rank-slot=""></span></div><button id="feedPause" hidden aria-pressed="false">⏸ 球出し一時停止</button><aside id="shotLog" hidden><header>打球ログ <button id="logToggle" type="button" aria-expanded="true">−</button></header><div id="reviewHint" style="padding:5px 10px;font-size:10px;color:#c4d6e7">ログをタップ → 自動停止・3D再生</div><div id="weakInfo" hidden></div><button id="replayOpen" hidden>最新の球を3D再生</button><div id="shotLogList"></div></aside><div id="replayControls" hidden><strong>3Dリプレイ</strong><span id="replaySpin" style="color:#ffe36d;font-size:13px;font-weight:bold">回転：0 rpm</span><button id="replayPlay">▶ 再生</button><button id="replayRestart">⏮ 最初から</button><select id="replayRate" aria-label="再生速度"><option value=".025">0.025倍（1/40）</option><option value=".05">0.05倍（1/20）</option><option value=".1">0.1倍</option><option value=".25">0.25倍</option><option value=".5" selected>0.5倍</option><option value="1">等速</option></select><select id="replayCamera" aria-label="カメラ"><option value="normal">通常</option><option value="side">横・全身</option><option value="front">選手正面</option><option value="top">真上</option><option value="follow">ボール追跡</option></select><button id="replayClose">閉じる</button></div><div id="hint"></div><div id="result" hidden><div id="confetti" aria-hidden="true"></div><div id="resultTitle"></div><div id="resultDetail"></div><div id="careerResult" hidden></div><button id="resultHall" hidden>世界王者ランキング</button><button id="resultNext" hidden>次の試合へ</button><button id="resultBack" hidden>戻る</button></div><div id="menu" data-view="home">
  <div class="panel">
-  <header class="menuHero"><button type="button" id="menuBack" hidden aria-label="メニューに戻る">‹ メニュー</button><button type="button" id="onlineCancel" hidden aria-label="オンラインを閉じる">‹ メニュー</button><h1 id="menuHeading">卓球</h1></header>
+  <header class="menuHero"><button type="button" id="menuBack" hidden aria-label="メニューに戻る">‹ メニュー</button><button type="button" id="onlineCancel" hidden aria-label="オンラインを閉じる">‹ メニュー</button><h1 id="menuHeading">卓球</h1><svg class="menuCourtMark" viewBox="0 0 480 155" aria-hidden="true" focusable="false">
+ <defs>
+  <linearGradient id="ttMenuTablePaint" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#08748e"/><stop offset="1" stop-color="#302771"/></linearGradient>
+  <linearGradient id="ttMenuBallPath"><stop stop-color="#537cfa" stop-opacity=".12"/><stop offset=".57" stop-color="#bb70ff"/><stop offset="1" stop-color="#97f4ff"/></linearGradient>
+  <radialGradient id="ttMenuBallPaint" cx=".32" cy=".25"><stop stop-color="#fff"/><stop offset=".6" stop-color="#99f5ff"/><stop offset="1" stop-color="#2099ee"/></radialGradient>
+ </defs>
+ <path d="M75 142 149 80h201l102 62Z" fill="url(#ttMenuTablePaint)" stroke="#478eaf"/>
+ <path d="m235 142 11-62m-131 29h281M128 119V91h254v28m-254-23h254m-254 6h254m-254 6h254" fill="none" stroke="#7ce4f7" stroke-opacity=".68"/>
+ <path d="M128 91h254M128 119V91m254 28V91" fill="none" stroke="#85f4ff" stroke-width="2.5"/>
+ <ellipse cx="303" cy="120" rx="22" ry="2.5" fill="#eccaff" opacity=".7"/>
+ <path d="M39 107C120 24 209 24 303 118Q345 64 400 41" fill="none" stroke="url(#ttMenuBallPath)" stroke-width="4" stroke-linecap="round"/>
+ <circle cx="402" cy="39" r="16" fill="url(#ttMenuBallPaint)" class="menuCourtBall"/>
+</svg></header>
   <section id="menuHome">
    <div class="menuModes" id="menuModes">
-    <button type="button" data-mode="match"><span>CPU対戦</span><small>1人で試合</small></button>
-    <button type="button" id="onlineMatch" style="--accent:#ff8fa4;--tone:#783b59"><span>オンライン対戦</span><small>友達と対戦</small></button>
-    <button type="button" data-mode="worldTour"><span>ワールドカップ</span><small>世界の選手と対戦</small></button>
-    <button type="button" data-mode="rally"><span>ラリー練習</span><small>打ち合い</small></button>
-    <button type="button" data-mode="machine"><span>球出し練習</span><small>コース指定</small></button>
-    <button type="button" data-mode="serve"><span>サーブ練習</span><small>回転・コース</small></button>
+    <button type="button" data-mode="match"><svg class="modeMark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 22h8m-4-3v3M8 10h3m-1.5-1.5v3"/><circle cx="16" cy="11" r="1"/></svg><span>CPU対戦</span><small>1人で試合</small></button>
+    <button type="button" id="onlineMatch" style="--accent:#ff8fa4;--tone:#783b59"><svg class="modeMark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><span>オンライン対戦</span><small>友達と対戦</small></button>
+    <button type="button" data-mode="worldTour"><svg class="modeMark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 3h8v7a4 4 0 0 1-8 0V3Zm0 2H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 3v5m-5 2h10"/></svg><span>ワールドカップ</span><small>世界の選手と対戦</small></button>
+    <button type="button" data-mode="rally"><svg class="modeMark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 8h17m-5-5 5 5-5 5m6 3H4m5-5-5 5 5 5"/></svg><span>ラリー練習</span><small>打ち合い</small></button>
+    <button type="button" data-mode="machine"><svg class="modeMark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10" cy="14" r="7"/><circle cx="10" cy="14" r="3"/><path d="m10 14 10-10m-4 0h4v4"/></svg><span>球出し練習</span><small>コース指定</small></button>
+    <button type="button" data-mode="serve"><svg class="modeMark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 20 5-5m7-8c2 2 2 5-1 8s-5 2-7 0-2-5 1-8 5-2 7 0Z"/><circle cx="20" cy="4" r="2"/></svg><span>サーブ練習</span><small>回転・コース</small></button>
     <button type="button" data-mode="challenge"><span>記録チャレンジ</span><small>スマッシュ・ドライブ・回転</small></button>
    </div>
    <button id="resumeMatch" hidden type="button">続きから</button>
