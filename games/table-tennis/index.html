@@ -550,7 +550,7 @@ if(P.tableContact(old,p,v)){let side=p.z>0?0:1;let expected=serving&&bounces===0
 if(P.outOfBounds(p)){if(bounces>=(serving?2:1))finish(last,mode==='machine'&&last===0?'成功！':'返球ミス');else fault('アウト')}}
 
 // One-time World Cup restart. Keep the former namespace as an inactive backup.
-const CAREER_KEY='tt.career.v4.reset2',CAREER_DB='tt.career.backup.v1';
+const CAREER_KEY='tt.career.v4.reset3',CAREER_DB='tt.career.backup.v1';
 const careerTraining=!!window.GameTutorial?.training;
 function validatedCareer(raw){try{return raw?TableCareer.load(raw):null}catch{return null}}
 function readCareerLocal(){try{return validatedCareer(localStorage.getItem(CAREER_KEY))}catch{return null}}
