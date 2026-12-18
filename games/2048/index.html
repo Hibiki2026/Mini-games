@@ -349,9 +349,9 @@ body.game2048.dark{--bg:#111722;--panel:#1e2735;--text:#edf1f9;--muted:#aeb9cd;-
 .game2048 #battleNotice{font-size:12px;color:var(--danger);margin:7px 0}
 @media(max-width:740px){.game2048 .mini-game-layout,.game2048 .game2048-test-layout{grid-template-columns:minmax(0,1fr);gap:14px}.game2048 .mini-game-sidebar,.game2048 .game2048-test-side{position:static;max-height:none;overflow:visible}.game2048 .mini-side-tabs{position:static}.game2048 .battle-toolbar{grid-template-columns:repeat(3,minmax(0,1fr))}.game2048 .battle-toolbar select{grid-column:1/-1}}
 @media(max-width:380px){body.game2048{padding:10px 7px 20px}.game2048 .game2048-header{gap:6px}.game2048 .battle-player{border-radius:9px}.game2048 .battle-board{border-radius:7px}.game2048 .battle-keys{grid-template-columns:repeat(3,32px)}.game2048 .battle-keys button{height:34px;min-height:34px}.game2048 .mode-nav{margin-bottom:10px}}
-</style>
+</style><link rel="stylesheet" href="../puzzle-online.css?v=1">
 <script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=2"><script src="../rankings.js?v=lesson2" data-game="2048"></script></head>
-<body class="game2048" data-mini-layout="2048"><nav class="mode-nav" aria-label="ゲームモード"><button type="button" id="modeSolo" aria-pressed="true">通常</button><button type="button" id="modeBattle" aria-pressed="false">AI対戦</button></nav><div id="soloView"><div class="mini-game-layout"><div class="mini-game-main" id="miniGameMain">
+<body class="game2048" data-mini-layout="2048"><nav class="mode-nav" aria-label="ゲームモード"><button type="button" id="modeSolo" aria-pressed="true">通常</button><button type="button" id="modeBattle" aria-pressed="false">AI対戦</button><button type="button" id="modeOnline">オンライン対戦</button></nav><div id="soloView"><div class="mini-game-layout"><div class="mini-game-main" id="miniGameMain">
 <div class="container">
 <header class="game2048-header"><h1>2048</h1><div class="scores">
   <div class="score-box">
@@ -3670,6 +3670,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 document.addEventListener('keydown',e=>{
+  if(document.body.classList.contains('puzzle-race-active')||document.getElementById('netView')?.open)return;
   // Do not move tiles while someone is editing or copying an import code.
   if(e.target instanceof Element&&e.target.closest('input,textarea,select,button,[contenteditable]'))return;
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)){
@@ -4132,6 +4133,19 @@ function createBattleMatch(api){
   window.addEventListener('pagehide',()=>{if(visible)match.pause();});
 })();
 </script>
+<section class="puzzle-race" id="onlineRace" hidden aria-label="2048 オンライン対戦">
+  <header><span id="racePath"></span><strong id="raceTime"></strong><button id="raceLeave" type="button">対戦を閉じる</button></header>
+  <p id="raceStatus" role="status"></p>
+  <div class="puzzle-race-fields">
+    <section><h3>あなた <span id="raceMineScore">0</span></h3><div class="puzzle-race-board" id="raceMine" aria-label="あなたの盤面" tabindex="0"></div></section>
+    <section><h3><span id="raceOpponent">相手</span> <span id="raceOtherScore">0</span></h3><div class="puzzle-race-board" id="raceOther" aria-label="相手の盤面"></div></section>
+  </div>
+  <div class="puzzle-race-controls">
+    <button type="button" data-race-dir="left" aria-label="左">←</button><button type="button" data-race-dir="up" aria-label="上">↑</button><button type="button" data-race-dir="down" aria-label="下">↓</button><button type="button" data-race-dir="right" aria-label="右">→</button>
+  </div>
+  <p class="puzzle-race-note">スワイプまたは矢印キー。3分で合体スコアを競います。</p>
+</section>
+<script src="../puzzle-online.js?v=1"></script><script src="online.js?v=1"></script>
 </body>
 </html>
 

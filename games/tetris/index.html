@@ -80,7 +80,7 @@ body.battle-mode #mobileControls{grid-template-columns:repeat(5,minmax(0,1fr))}
 #game:focus-visible{outline:2px solid #c7bcff;outline-offset:-2px}
 body.battle-mode #overlay h2{font-size:clamp(15px,4vw,30px)}
 body.battle-mode #overlay button{font-size:clamp(11px,2.7vw,16px);padding:8px}
-</style>
+</style><link rel="stylesheet" href="../puzzle-online.css?v=1">
 <script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=2"><script src="../rankings.js?v=lesson2" data-game="tetris"></script></head>
 <body data-mini-layout="tetris"><div class="mini-game-layout"><div class="mini-game-main" id="miniGameMain">
 
@@ -107,6 +107,7 @@ body.battle-mode #overlay button{font-size:clamp(11px,2.7vw,16px);padding:8px}
    <button class="mode-button" onclick="startBattle()">🤖 AI対戦<small>相手より長く生き残ろう</small></button>
    <p id="battleLoadError" class="note" role="status" hidden>AIを読み込めなかったよ。ページを再読み込みしてね。</p>
   </div>
+  <button type="button" class="mode-button" id="openOnlineTetris">オンライン対戦<small>友達を招待して、おじゃま対戦</small></button>
   <p class="note">砂テトリスは同じ色の砂が左右の端をつなぐと消えるよ。</p>
  </div>
 </section>
@@ -115,7 +116,7 @@ body.battle-mode #overlay button{font-size:clamp(11px,2.7vw,16px);padding:8px}
  <div class="topbar">
   <button onclick="backToMenu()">← メニュー</button>
   <b id="modeName">テトリス</b>
-  <button onclick="restartGame()">やり直す</button>
+  <button data-solo-tetris onclick="restartGame()">やり直す</button>
  </div>
 
  <div class="stats">
@@ -138,14 +139,14 @@ body.battle-mode #overlay button{font-size:clamp(11px,2.7vw,16px);padding:8px}
  </div>
   </div>
   <div id="cpuColumn" class="board-column" hidden>
-   <div class="battle-label">AI · <b id="cpuLines">0</b> ライン · おじゃま <b id="cpuGarbage">0</b><br>次 <span id="cpuNext" class="battle-next"></span></div>
+   <div class="battle-label"><span id="onlineOpponent">AI</span> · <b id="cpuLines">0</b> ライン · おじゃま <b id="cpuGarbage">0</b><span data-solo-tetris><br>次 <span id="cpuNext" class="battle-next"></span></span></div>
    <div id="cpuWrap"><canvas id="cpuBoard" width="300" height="600" aria-label="AIの盤面"></canvas></div>
   </div>
  </div>
 
  <div class="controls">
-  <button onclick="togglePause()">⏯ 一時停止</button>
-  <button onclick="restartGame()">↻ リスタート</button>
+  <button data-solo-tetris onclick="togglePause()">⏯ 一時停止</button>
+  <button data-solo-tetris onclick="restartGame()">↻ リスタート</button>
  </div>
 
  <div id="mobileControls">
@@ -216,8 +217,10 @@ function setBattleView(on){
 }
 function focusBoard(){canvas.focus({preventScroll:true});}
 
+var onlineTetris=null;
 function startGame(m,level){
- battle=level&&Object.prototype.hasOwnProperty.call(BATTLE_LEVELS,level)?{level}:null;
+ document.getElementById("onlineOpponent").textContent="AI";
+ battle=onlineTetris?.active?{level:null}:level&&Object.prototype.hasOwnProperty.call(BATTLE_LEVELS,level)?{level}:null;
  setBattleView(!!battle);
  pointerStart=null;
  sandClock=0;
@@ -226,7 +229,7 @@ function startGame(m,level){
  document.getElementById('gameScreen').classList.add('active');
 
  document.getElementById('modeName').textContent=
-  battle?'🤖 AI対戦 · '+BATTLE_LEVELS[battle.level].name:
+  onlineTetris?.active?'オンライン対戦':battle?'🤖 AI対戦 · '+BATTLE_LEVELS[battle.level].name:
   m==='sand'?'🏖️ 砂テトリス':'🧱 テトリス';
 
  document.getElementById('help').textContent=
@@ -238,6 +241,7 @@ function startGame(m,level){
 }
 
 function backToMenu(){
+ if(onlineTetris?.active&&!onlineTetris.leave())return;
  running=false;
  battle=null;setBattleView(false);
  if(animationId)cancelAnimationFrame(animationId);
@@ -252,7 +256,8 @@ function restartGame(){
   battle={level:battle.level,cpuBoard:emptyBoard(),cpuLines:0,cpuPiece:null,timer:0,bag:[],cursor:[0,0],pending:[0,0]};
   battleStatus('2ライン以上を一度に消すと、相手におじゃま！');
   updateBattleStats();
-  showBattleNext(1);
+  if(onlineTetris?.active){document.getElementById("cpuNext").replaceChildren();globalThis.MiniRank?.clear();}
+  else showBattleNext(1);
  }
  sand.fill(0);
  particles=[];
@@ -335,7 +340,7 @@ function normalLock(){
 
  const count=clearNormalLines(board);
  if(count){
-  lines+=count;window.MiniQuality?.event('lines',count,{tier:count>=4?3:1});
+  lines+=count;if(!onlineTetris?.active)window.MiniQuality?.event('lines',count,{tier:count>=4?3:1});
   score+=[0,100,300,500,800][count]||count*250;
   normalInterval=Math.max(120,700-lines*13);
  }
@@ -385,7 +390,7 @@ function peekBattleShape(side,offset=0){
  while(battle.bag.length<=n){
   const bag=Array.from({length:SHAPES.length},(_,i)=>i);
   for(let i=bag.length-1;i>0;i--){
-   const j=Math.floor(Math.random()*(i+1));
+   const j=Math.floor((onlineTetris?.active?onlineTetris.random():Math.random())*(i+1));
    [bag[i],bag[j]]=[bag[j],bag[i]];
   }
   battle.bag.push(...bag);
@@ -420,7 +425,7 @@ function battleLines(target,count){
  const cancelled=Math.min(attack,battle.pending[side]);
  attack-=cancelled;
  battle.pending[side]-=cancelled;
- battle.pending[1-side]+=attack;
+ if(!onlineTetris?.active)battle.pending[1-side]+=attack;
  if(!count&&battle.pending[side]){
   const incoming=Math.min(8,battle.pending[side]);
   battle.pending[side]-=incoming;
@@ -435,6 +440,7 @@ function battleLines(target,count){
   }
  }
  updateBattleStats();
+ if(onlineTetris?.active)onlineTetris.publish(true,attack);
  return true;
 }
 function drawBattle(){
@@ -999,7 +1005,7 @@ function draw(){
 
 /* ゲーム進行 */
 
-function endGame(result='lose'){if(battle)window.MiniQuality?.finish(score,result==='win');
+function endGame(result='lose'){if(onlineTetris?.active){onlineTetris.out();return;}if(battle)window.MiniQuality?.finish(score,result==='win');
  if(gameOver)return;
  if(!battle)globalThis.MiniRank?.finish(score);
  if(battle)battleStatus(result==='win'?'勝ち！ AIが積み上がったよ。':'負け。もう一度挑戦しよう！');
@@ -1013,7 +1019,7 @@ function endGame(result='lose'){if(battle)window.MiniQuality?.finish(score,resul
 }
 
 function togglePause(){
- if(gameOver)return;
+ if(gameOver||onlineTetris?.active)return;
 
  paused=!paused;
  pointerStart=null;
@@ -1047,7 +1053,8 @@ function loop(time){
     if(!normalCollides(piece,0,1))piece.y++;
     else normalLock();
    }
-   if(battle&&!gameOver)stepBattle(delta*1000);
+   if(onlineTetris?.active)onlineTetris.publish();
+   else if(battle&&!gameOver)stepBattle(delta*1000);
   }else{
    updateSandDrag(delta);
    sandClock+=Math.max(0,delta);
@@ -1197,6 +1204,7 @@ globalThis.MiniTransfer={
   return {mode,score,lines,elapsed,normalTimer,board:mode==='normal'?board:null,piece:mode==='normal'?piece:null,sand:mode==='sand'?Array.from(sand):null,particles:mode==='sand'?particles:null};
  },
  import(d){
+  if(onlineTetris?.active)throw Error("オンライン対戦を終了してから読み込んでね。");
   const integer=(v,a,b)=>Number.isSafeInteger(v)&&v>=a&&v<=b;
   const finite=(v,a,b)=>typeof v==='number'&&Number.isFinite(v)&&v>=a&&v<=b;
   const color=v=>integer(v,0,7);
@@ -1220,6 +1228,7 @@ globalThis.MiniTransfer={
 draw();
 document.getElementById('best').textContent=best;
 </script>
+<script src="../puzzle-online.js?v=1"></script><script src="online.js?v=1"></script>
 </body>
 </html>
 
