@@ -1,1 +1,28 @@
-'use strict';const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict');(async()=>{const engine=process.env.TEST_WEBKIT?webkit:chromium,b=await engine.launch(engine===chromium?{executablePath:'/usr/bin/chromium',args:['--no-sandbox']}:{});try{const c=await b.newContext({viewport:{width:1024,height:768},hasTouch:true,ignoreHTTPSErrors:true});await c.addInitScript(()=>{try{localStorage.setItem('tutorial.hide.v2.2048','1')}catch{}});const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto('http://127.0.0.1:3000/games/2048/');await p.waitForFunction(()=>window.MiniQuality&&window.startAuto);await p.mouse.click(5,5);await p.evaluate(()=>{MiniQuality.start({restart:true});MiniQuality.event('merge',20);});await p.waitForTimeout(600);assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('mini-quality.v1.2048')).stats.merge),20);await p.evaluate(()=>startAuto());await p.waitForTimeout(650);const blocked=await p.evaluate(()=>({eligible:MiniQuality.eligible,save:JSON.parse(localStorage.getItem('mini-quality.v1.2048'))}));assert(!blocked.eligible);assert.equal(blocked.save.stats.merge,undefined);assert.equal(Object.keys(blocked.save.earned).length,0);await p.evaluate(()=>stopAuto('テスト停止'));await p.keyboard.press('ArrowLeft');assert.equal(await p.evaluate(()=>MiniQuality.eligible),false);await p.evaluate(()=>{MiniQuality.start({restart:true});MiniQuality.event('merge',5);MiniQuality.finish(100,true);MiniQuality.block();});await p.waitForTimeout(600);assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('mini-quality.v1.2048')).stats.merge),5);assert.deepEqual(errors,[]);console.log('PASS',engine.name(),'actual 2048 AI start rolls back current titles/progress, mixed play stays excluded, completed manual titles remain saved');await c.close();}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+'use strict';
+const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict');
+(async()=>{
+ const engine=process.env.TEST_WEBKIT?webkit:chromium;
+ const launch=engine===chromium?{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']}:{};
+ const browser=await engine.launch(launch);
+ try{
+  const context=await browser.newContext({viewport:{width:1024,height:768},hasTouch:true});
+  const pages=['2048','table-tennis','homerun-sign'];
+  const old='{"version":1,"stats":{"plays":22},"earned":{"plays:0":1},"favorite":"plays:0"}';
+  await context.addInitScript(({pages,old})=>{
+   for(const g of pages){localStorage.setItem('tutorial.hide.v2.'+g,'1');localStorage.setItem('mini-quality.v1.'+g,old);localStorage.setItem('mini-quality.v1.'+g+'.backup',old);}
+  },{pages,old});
+  for(const game of pages){
+   const p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+   await p.goto((process.env.TEST_BASE||'http://127.0.0.1:3000')+'/games/'+game+'/');
+   await p.waitForFunction(()=>window.MiniQuality&&document.querySelector('.mq-fx'));
+   await p.mouse.click(2,2);
+   await p.evaluate(()=>{MiniQuality.start({restart:true});MiniQuality.event('merge',20);MiniQuality.finish(100,true);MiniQuality.start({restart:true});MiniQuality.block();dispatchEvent(new Event('pagehide'));});
+   await p.keyboard.press('Alt+t');
+   await p.waitForTimeout(600);
+   assert.equal(await p.locator('#titlesOpen,.mq-badge,.mq-dialog,.mq-toast').count(),0,game);
+   const saved=await p.evaluate(g=>[localStorage.getItem('mini-quality.v1.'+g),localStorage.getItem('mini-quality.v1.'+g+'.backup'),MiniQuality.eligible],game);
+   assert.deepEqual(saved,[old,old,false],game);assert.deepEqual(errors,[],game);
+   await p.close();console.log('PASS',engine.name(),game,'no title UI or writes; shared effects layer remains');
+  }
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1});
