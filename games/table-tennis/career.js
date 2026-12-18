@@ -70,8 +70,8 @@ function profile(){
  const strength=clamp(.12+.62*playerProgress+.22*opponentProgress+.035*clamp((p.skill-38)/59,0,1)+e.tier*.012,.12,1);
  const level=strength<.39?0:strength<.72?1:2;
  return {id:p.id,name:p.name,opponent:p.name,city:p.country,style:styles[p.style],styleId:p.style,level,goal:e.tier>=2?3:e.tier===1?2:1,rank:opponentRank,playerRank,strength,
-  move:1,react:1,moveSpeed:5.0+7.2*strength,depthSpeed:6.1+9.0*strength,reactionDelay:.157-.090*strength,visionLag:.084-.050*strength,
-  visionError:.028-.021*strength,curveLimit:10+17*strength,curveWeight:.32+.49*strength,
+  move:1,react:1,moveSpeed:7.2+8.0*strength,depthSpeed:9.2+9.3*strength,reactionDelay:.108-.066*strength,visionLag:.052-.031*strength,
+  visionError:.022-.017*strength,curveLimit:13+23*strength,curveWeight:.48+.43*strength,
   attack:[.90,.20,.18,.65,.88,.55,.60][p.style],speed:4.9+7.1*strength,weak:p.weak,tech:p.tech};
 }
 return {get state(){return s},ranking,rank,points,choose,ensure,submit,profile,eligible,calendar,checkpoint(d){s.match=d?JSON.parse(JSON.stringify(d)):null;},snapshot:()=>load(s)};
@@ -106,25 +106,40 @@ function solveWorldServe(sx,sy,side=1){
  return best;
 }
 
+// Spin ramp separate from defensive rank. The initial 276th-ranked player
+// sees modest spin; top-ranked opponents can use genuinely heavy mixed spin.
+function spinProgress(strength){return Math.pow(Math.max(0,Math.min(1,(strength-.12)/.88)),1.30);}
+const spinKinds=['flat','top','back','side','topside','backside'];
+function spinKind(style,random=Math.random,serving=false){
+ const weights=serving?[.12,.19,.20,.19,.17,.13]:[.12,.26,.18,.15,.17,.12];
+ const bias=[1,2,0,3,1,5,4][style];
+ if(bias!==undefined)weights[bias]+=.23;
+ if(style===1)weights[5]+=.13;
+ if(style===3){weights[4]+=.16;weights[5]+=.13;}
+ let x=random()*weights.reduce((a,b)=>a+b,0);
+ for(let i=0;i<weights.length;i++){x-=weights[i];if(x<0)return spinKinds[i];}
+ return 'backside';
+}
+function spinVector(kind,strength,sign=1,variation=1,serving=false){
+ const g=spinProgress(strength),k=serving?1.12:1;
+ const values=kind==='flat'?[2+3*g,0]:kind==='top'?[13+137*g,0]:kind==='back'?[-(14+108*g),0]:kind==='side'?[0,17+139*g]:kind==='topside'?[11+107*g,12+101*g]:[-(12+99*g),12+84*g];
+ return [values[0]*k*variation,values[1]*k*variation*sign];
+}
 const worldServeCache=new Map();
 function worldServe(profile,random=Math.random){
- const s=profile.strength,style=profile.styleId,sign=random()<.5?-1:1,choice=random();
- // More spin with rank, with recognizable individual serve styles.
- let kind=choice<.33?'top':choice<.66?'side':'back';
- if(choice<.55)kind=style===1?'back':style===3?'side':style===0||style===4?'top':kind;
- const nominal=kind==='top'?[66+135*s,sign*(18+36*s)]:kind==='side'?[32+48*s,sign*(58+100*s)]:[-(58+80*s),sign*(24+20*s)];
- // If the desired spin needs an impossible launch, keep the strongest
- // physically legal variation instead of creating a net/out serve.
- const candidates=[nominal,[nominal[0],nominal[1]*.65],[nominal[0]*.85,nominal[1]*.65],[Math.hypot(...nominal),0],[55+100*s,0]];
+ const s=profile.strength,style=profile.styleId,sign=random()<.5?-1:1,kind=spinKind(style,random,true);
+ const nominal=spinVector(kind,s,sign,1,true);
+ // Reduce both components together so the selected rotation does not silently
+ // turn into a completely different serve if a heavy mixed serve is unsafe.
+ const candidates=[nominal,...[.85,.70,.55,.40,.25].map(f=>nominal.map(x=>x*f)),[0,0]];
  for(const raw of candidates){
   const sx=Math.round(raw[0]),sy=Math.round(raw[1]);
-  // The same fixed serve origin and mirrored side spin can share cached plans.
   const key=sx+':'+Math.abs(sy);let plan=worldServeCache.get(key);
-  if(plan===undefined){plan=solveWorldServe(sx,Math.abs(sy));worldServeCache.set(key,plan);if(worldServeCache.size>48)worldServeCache.delete(worldServeCache.keys().next().value);}
-  if(plan)return {u:[plan.u[0]*(sy<0?-1:1),plan.u[1],plan.u[2]],sx,sy};
+  if(plan===undefined){plan=solveWorldServe(sx,Math.abs(sy));worldServeCache.set(key,plan);if(worldServeCache.size>64)worldServeCache.delete(worldServeCache.keys().next().value);}
+  if(plan)return {u:[plan.u[0]*(sy<0?-1:1),plan.u[1],plan.u[2]],sx,sy,kind};
  }
  return null;
 }
 
-const api={create,load,fresh,styles,calendar,brain,worldServe};if(typeof module==='object'&&module.exports)module.exports=api;else root.TableCareer=Object.freeze(api);
+const api={create,load,fresh,styles,calendar,brain,worldServe,spinProgress,spinKind,spinVector};if(typeof module==='object'&&module.exports)module.exports=api;else root.TableCareer=Object.freeze(api);
 })(globalThis);
