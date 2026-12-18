@@ -111,7 +111,7 @@
   <section id="onlineView" hidden><div id="onlineCount" role="status">未接続</div><section id="onlineLobby" hidden aria-label="オンライン対戦ロビー"><form id="onlineNameForm"><label for="onlineNickname">ニックネーム</label><input id="onlineNickname" type="text" maxlength="16" autocomplete="nickname" placeholder="ニックネーム" required><button id="onlineJoin" type="submit">オンラインに接続</button></form><div id="onlineRoster" hidden><div class="lobbyHeading"><strong>対戦相手を選ぶ</strong><small id="onlineRosterCount"></small></div><div id="onlinePlayers"></div><div id="onlinePager" hidden><button type="button" id="onlinePrev" aria-label="前のページ">‹</button><span id="onlinePageNumber"></span><button type="button" id="onlineNext" aria-label="次のページ">›</button></div><div id="onlineInvite" hidden aria-live="polite"><strong id="onlineInviteText"></strong><div class="lobbyActions"><button type="button" id="onlineAccept" hidden>対戦する</button><button type="button" id="onlineDecline" hidden>断る</button><button type="button" id="onlineInviteCancel" hidden>招待を取り消す</button></div></div></div></section></section>
   <div id="onlineStatus" role="status" aria-live="polite"></div>
  </div>
-</div><dialog id="rulesDialog" aria-labelledby="rulesTitle"><h2 id="rulesTitle">卓球の遊び方</h2><div id="rulesQuick"><div><b>① ↔</b>ラケットを動かす</div><div><b>② ↗</b>振って打つ</div><div><b>③ ▶</b>ログで見直す</div></div><h3>操作・回転</h3><div class="ruleGrid"><div>↑ 前へ振る<br><b>上回転</b></div><div>↓ 手前へ引く<br><b>下回転</b></div><div>← → 横へ振る<br><b>横回転</b></div></div><p>速く振るほど強打。サーブは固定球を打つ。</p><h3>モード</h3><div class="ruleLines"><span>CPU対戦</span><span>11点先取・10対10から2点差</span><span>ワールドカップ</span><span>世界ランキング・自動保存</span><span>ラリー</span><span>CPUと打ち合う</span><span>球出し</span><span>コース・間隔・苦手克服</span><span>サーブ</span><span>繰り返し練習</span></div><h3>ログ・3Dリプレイ</h3><div class="ruleGrid"><div>ログをタップ<br><b>自動停止・再生</b></div><div>⏮ 最初から<br><b>ラリー全体</b></div><div>× 閉じる<br><b>プレイ再開</b></div></div><p>球種・速度・rpm・成否を確認。黄色い矢印＝回転方向。<br>再生速度：1〜1/40倍／視点切替あり。</p><p>スマッシュ練習：自己最高速度・ランキング。</p><label><input type="checkbox" id="rulesSkip">次から表示しない</label><button id="rulesClose" type="button">閉じる</button></dialog><script>(()=>{const d=document.getElementById("rulesDialog"),s=document.getElementById("rulesSkip");let skip=false;try{skip=localStorage.getItem("tt.rules.hide")==="1"}catch{}s.checked=skip;document.getElementById("rulesOpen").onclick=()=>d.showModal();document.getElementById("rulesClose").onclick=()=>{try{localStorage.setItem("tt.rules.hide",s.checked?"1":"0")}catch{}d.close()};d.addEventListener("cancel",e=>e.preventDefault());})();</script><script src="career.js?v=7"></script><script type="module">
+</div><dialog id="rulesDialog" aria-labelledby="rulesTitle"><h2 id="rulesTitle">卓球の遊び方</h2><div id="rulesQuick"><div><b>① ↔</b>ラケットを動かす</div><div><b>② ↗</b>振って打つ</div><div><b>③ ▶</b>ログで見直す</div></div><h3>操作・回転</h3><div class="ruleGrid"><div>↑ 前へ振る<br><b>上回転</b></div><div>↓ 手前へ引く<br><b>下回転</b></div><div>← → 横へ振る<br><b>横回転</b></div></div><p>速く振るほど強打。サーブは固定球を打つ。</p><h3>モード</h3><div class="ruleLines"><span>CPU対戦</span><span>11点先取・10対10から2点差</span><span>ワールドカップ</span><span>世界ランキング・自動保存</span><span>ラリー</span><span>CPUと打ち合う</span><span>球出し</span><span>コース・間隔・苦手克服</span><span>サーブ</span><span>繰り返し練習</span></div><h3>ログ・3Dリプレイ</h3><div class="ruleGrid"><div>ログをタップ<br><b>自動停止・再生</b></div><div>⏮ 最初から<br><b>ラリー全体</b></div><div>× 閉じる<br><b>プレイ再開</b></div></div><p>球種・速度・rpm・成否を確認。黄色い矢印＝回転方向。<br>再生速度：1〜1/40倍／視点切替あり。</p><p>スマッシュ練習：自己最高速度・ランキング。</p><label><input type="checkbox" id="rulesSkip">次から表示しない</label><button id="rulesClose" type="button">閉じる</button></dialog><script>(()=>{const d=document.getElementById("rulesDialog"),s=document.getElementById("rulesSkip");let skip=false;try{skip=localStorage.getItem("tt.rules.hide")==="1"}catch{}s.checked=skip;document.getElementById("rulesOpen").onclick=()=>d.showModal();document.getElementById("rulesClose").onclick=()=>{try{localStorage.setItem("tt.rules.hide",s.checked?"1":"0")}catch{}d.close()};d.addEventListener("cancel",e=>e.preventDefault());})();</script><script src="career.js?v=8"></script><script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import * as P from './physics.mjs?v=7';
 const $=id=>document.getElementById(id), court=$('court'), scene=new T.Scene();scene.background=new T.Color(0xc8d1da);scene.fog=new T.Fog(0xc8d1da,19,42);
@@ -424,17 +424,22 @@ let cpuPlan=null,cpuObservation=null,cpuSeen=null,cpuSamples=[],cpuSampleAt=-Inf
 const cpuVisionBias=new T.Vector3(),cpuReactiveTarget=new T.Vector3();
 function resetCpuObservation(){
  cpuPlanAt=-Infinity;cpuPlan=null;cpuObservation=null;cpuSeen=null;cpuSamples=[];cpuSampleAt=-Infinity;cpuWait=0;cpuLearnedBounce=-1;cpuReadyDepth=-1.52;
- const st=tourProfile();cpuReaction=clamp((worldTourActive?st.reactionDelay:[.17,.125,.09][difficulty]*(st?.react||1))*(.9+Math.random()*.2),worldTourActive?.035:.075,.28);
+ const st=tourProfile();cpuReaction=clamp((worldTourActive?st.reactionDelay:[.17,.125,.09][difficulty]*(st?.react||1))*(.9+Math.random()*.2),worldTourActive?.010:.075,.28);
  const e=worldTourActive?st.visionError:[.032,.020,.010][difficulty];cpuVisionBias.set((Math.random()*2-1)*e,(Math.random()*2-1)*e*.5,(Math.random()*2-1)*e*.6);
 }
 // Perception is a delayed snapshot of what has ALREADY happened.
 // No future extrapolation, spin, intent, predicted bounce, or learned lane
 // bias is ever allowed to set the CPU's receiving position.
 function observeCpuBall(){
- if(clock-cpuSampleAt<(worldTourActive?1/100:1/60))return;
- cpuSampleAt=clock;cpuSamples.push({t:clock,p:p.clone().add(cpuVisionBias),n:bounces,opponent:player.position.clone()});
- if(cpuSamples.length>36)cpuSamples.shift();
- const lag=worldTourActive?tourProfile().visionLag:[.090,.068,.050][difficulty];let i=cpuSamples.length-1;
+ const profile=worldTourActive?tourProfile():null;
+ const cadence=profile?1/profile.visionHz:1/60;
+ if(clock-cpuSampleAt+1e-9>=cadence){
+  cpuSampleAt=clock;cpuSamples.push({t:clock,p:p.clone().add(cpuVisionBias),n:bounces,opponent:player.position.clone()});
+  if(cpuSamples.length>36)cpuSamples.shift();
+ }
+ // Release already-recorded samples as soon as their actual visual delay
+ // has elapsed, not only when the next sample happens to be recorded.
+ const lag=profile?profile.visionLag:[.090,.068,.050][difficulty];let i=cpuSamples.length-1;
  while(i>=0&&cpuSamples[i].t>clock-lag)i--;
  if(i<0)return;
  const b=cpuSamples[i];if(cpuSeen&&b.t<=cpuSeen.t)return;
@@ -447,13 +452,12 @@ function observeCpuBall(){
   cpuReadyDepth=clamp(b.p.z-.32,-1.72,-.48);
  }
  let a=null;
- for(let j=i-1;j>=0;j--){const q=cpuSamples[j];if(q.n!==b.n)break;if(b.t-q.t>=(worldTourActive?.019:.028)){a=q;break;}}
+ for(let j=i-1;j>=0;j--){const q=cpuSamples[j];if(q.n!==b.n)break;if(b.t-q.t>=(profile ? .012+.007*(1-profile.strength) : .028)){a=q;break;}}
  // Track the newest position even while there are not yet two post-bounce
  // samples. Speed estimates are only used to select the type of return.
  if(!a)return;
  const dt=b.t-a.t,u=b.p.clone().sub(a.p).multiplyScalar(1/dt);
- const opponentVelocity=b.opponent.clone().sub(a.opponent).multiplyScalar(1/dt).clampLength(0,8);
- cpuObservation={p:b.p.clone(),u,n:b.n,t:b.t,opponent:b.opponent,opponentVelocity};
+ cpuObservation={p:b.p.clone(),u,n:b.n,t:b.t,opponent:b.opponent};
 }
 function cpuPressure(){const o=cpuObservation;if(!o)return .7;return clamp((o.u.length()-3)/10+Math.abs(o.u.x)/12,0,1);}
 function reactiveCpuAim(){
@@ -466,8 +470,9 @@ function reactiveCpuAim(){
  const o=cpuObservation,slowBall=landed&&o&&o.n===seen.n&&Math.abs(o.u.z)<=6.5;
  // For a short, slow ball, step toward its real observed position after
  // the visible bounce; don't wait behind the table until its second bounce.
- const z=slowBall?clamp(seen.p.z-.15,-CPU_Z_LIMIT,-.20):cpuReadyDepth;
- const y=landed?clamp(seen.p.y,Math.abs(z)>1.43?.09:.15,.72):.32;
+ const clearance=worldTourActive?.10+.055*(1-cpuStrength()):.15;
+ const z=slowBall?clamp(seen.p.z-clearance,-CPU_Z_LIMIT,-.20):cpuReadyDepth;
+ const y=landed?clamp(seen.p.y,Math.abs(z)>1.43?.06:.12,.72):.32;
  return cpuReactiveTarget.set(x,y,z);
 }
 function cpuReadyToSwing(){
@@ -529,7 +534,7 @@ function cpuReturnShot(){
  else{const time=Math.max(.45,(Math.abs(p.z)+shot.depth)/3);v.set((destination-p.x)/time,(.035-p.y+4.9*time*time)/time,(Math.abs(p.z)+shot.depth)/time);spin.set(0,0,0);}
  // Imperfect racket contact may produce a net ball or an out: lower levels
  // and difficult observed arrivals are more prone to these natural mistakes.
- const miss=worldTourActive?clamp((.009+.035*pressure+.026*edge)*(1.02-.84*strength)*(defensiveBlock?.48:1),.002,.075):clamp((.025+.12*pressure+.065*edge)*(1.30-.85*strength),.015,.29);
+ const miss=worldTourActive?clamp((.007+.027*pressure+.018*edge)*(1.0-.90*strength)*(defensiveBlock?.48:1),.001,.055):clamp((.025+.12*pressure+.065*edge)*(1.30-.85*strength),.015,.29);
  if(Math.random()<miss){
   if(Math.random()<.55)v.y-=.18+pressure*.45+edge*.13;
   else v.x+=(Math.random()<.5?-1:1)*(.27+pressure*.70+edge*.35);
