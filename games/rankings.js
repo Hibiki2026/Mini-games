@@ -24,7 +24,7 @@
       ["collapse-tower:"+id+":floor",label+"・最高階数"],
       ["collapse-tower:"+id+":score",label+"・最高スコア"]
     ]),
-    "table-tennis": [["table-tennis:smash","スマッシュ速度"],["table-tennis:drive","ドライブ速度"],["table-tennis:spin","最大回転数"]]
+    "table-tennis": [["table-tennis:smash","スマッシュ速度"],["table-tennis:drive","ドライブ速度"],["table-tennis:spin","最大回転数"],["table-tennis:champion","世界王者・最短到達"],["table-tennis:champion-defense","世界王者・連続防衛"]]
   };
   const boards = boardsByGame[game];
   if (!boards) return;
@@ -36,7 +36,8 @@
   const SCORE_KEY = "mini-games.manual-ranking.v1.";
   const fmt = new Intl.NumberFormat("ja-JP");
   const metric = game === "board-games" ? "倒したCPUのレベル" : game === "garden-gnome" ? "飛距離" : game === "table-tennis" ? "成功した打球の速度・回転数" : "スコア";
-  const formatScore = (score, board) => game === "board-games" ? "Lv. " + fmt.format(score) :
+  const careerBoard=board=>board==="table-tennis:champion"||board==="table-tennis:champion-defense";
+  const formatScore = (score, board) => board==="table-tennis:champion" ? fmt.format(1000000-score)+" 試合" : board==="table-tennis:champion-defense" ? fmt.format(score)+" 連続防衛" : game === "board-games" ? "Lv. " + fmt.format(score) :
     fmt.format(score) + (game === "garden-gnome" ? " m" : game === "table-tennis" ? (board==="table-tennis:spin"?" rpm":" km/h") : board?.endsWith(":floor") ? " 階" : "");
   let endpoint;
   const configured = globalThis.MINI_GAMES_RANKING_ENDPOINT;
@@ -44,7 +45,7 @@
 
   const extraEndpoint = globalThis.MINI_GAMES_TABLE_TENNIS_EXTRA_ENDPOINT;
   const sharedTT = typeof extraEndpoint==="string" && /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(extraEndpoint.trim()) ? extraEndpoint.trim() : undefined;
-  const endpointFor = board => game==="table-tennis" && (board==="table-tennis:drive"||board==="table-tennis:spin") ? sharedTT : endpoint;
+  const endpointFor = board => game==="table-tennis" && (board==="table-tennis:drive"||board==="table-tennis:spin"||careerBoard(board)) ? sharedTT : endpoint;
   const memory = new Map();
   function read(key) {
     try {
@@ -71,8 +72,16 @@
   }
   let round = null;
   let preferred = boards[0][0];
-  let reflect = () => {}, syncMode = () => {};
+  let reflect = () => {}, syncMode = () => {}, openRanking = () => {};
   globalThis.MiniRank = Object.freeze({
+    nickname(){return player;},
+    open(board){if(boardSet.has(board)){preferred=board;openRanking(board);}},
+    recordCareer(board,score){
+      if(game!=="table-tennis"||!careerBoard(board)||!validScore(score)||(board==="table-tennis:champion"&&score>=1000000))return;
+      if(score>(read(board)||0))write(board,score);
+      if(player)enqueue(board,score,player);
+      reflect();
+    },
     personalBest(board) { const score=read(board); return boardSet.has(board)&&validScore(score)?score:0; },
     ensureName(resume) {
       if (!autoGame) return true;
@@ -359,7 +368,7 @@
         nameInput.focus();
       };
       cancel.onclick=()=>nameDialog.close();
-      autoName.onclick=()=>requestName();
+      autoName.onclick=()=>requestName(()=>{if(careerBoard(mode.value))for(const [board] of boards)if(careerBoard(board)&&validScore(read(board)))enqueue(board,read(board),player);});
       nameForm.onsubmit=event=>{
         event.preventDefault();
         const name=cleanName(nameInput.value);
@@ -406,6 +415,11 @@
       record.textContent=validScore(score)?(localOnly(mode.value)?"手動の自己ベスト（端末内）：":"登録できる手動の自己ベスト：")+formatScore(score,board):
         (game==="board-games"?"手動でCPUに勝つと記録を登録できるよ。":"手動で1回遊び終えると記録を登録できるよ。");
       if(automatic)record.textContent=validScore(score)?"この端末の自己ベスト　"+formatScore(score,board):"";
+      if(careerBoard(board)){
+        heading.textContent="🏆 世界王者・殿堂";
+        guide.textContent=board==="table-tennis:champion"?"初めて世界1位になるまでの試合数（勝敗合計）が少ない順。":"王座防衛戦での最高連勝数が多い順。";
+        if(!validScore(score))record.textContent="王者になって記録を残そう。";
+      }else if(game==="table-tennis")heading.textContent="🏆 みんなのランキング";
       submit.disabled=busy||!endpoint||localOnly(mode.value)||!validScore(score);
       if(game==='suika'&&localOnly(mode.value)&&!validScore(score))record.textContent='手動で遊び終えると自己ベストを保存します。';
       if(suika)record.textContent=validScore(score)?"手動の自己ベスト（端末内） "+formatScore(score)+" 点":"";
@@ -437,7 +451,7 @@
         const reply=await jsonp({action:"list",board});
         if(turn!==reading)return;
         if(!Array.isArray(reply.entries))throw new Error();
-        const entries=reply.entries.slice(0,50).filter(x=>typeof x?.name==="string"&&validScore(x?.score)&&Number.isSafeInteger(x?.rank)&&x.rank>0);
+        const entries=reply.entries.slice(0,50).filter(x=>typeof x?.name==="string"&&validScore(x?.score)&&Number.isSafeInteger(x?.rank)&&x.rank>0&&(!careerBoard(board)||board!=="table-tennis:champion"||x.score<1000000));
         mainStatus.textContent=entries.length?"":"まだ登録された記録がないよ。";
         for(const entry of entries){
           const li=element("li");
@@ -538,6 +552,10 @@
         refresh(board) { if(rankingVisible() && mode.value===board)load(); }
       });
     }
+    openRanking=board=>{
+      if(busy)return;opener=document.activeElement;mode.value=board;sentStatus.textContent="";
+      renderRecord();if(side){showRanking();side.scrollIntoView({block:"nearest"});}else if(!d.open)d.showModal();load();
+    };
     const slots=document.querySelectorAll("[data-mini-rank-slot]");
     for(const slot of slots){
       if(side&&!slot.dataset.miniRankSlot){slot.hidden=true;continue;}
@@ -555,6 +573,7 @@
     }
     if (autoGame) {
       restoreQueue();
+      if(game==="table-tennis"&&player)for(const [board] of boards)if(careerBoard(board)&&validScore(read(board)))enqueue(board,read(board),player);
       flushQueue();
       window.addEventListener("online",flushQueue);
     }
@@ -675,3 +694,4 @@
 
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
 })();
+
