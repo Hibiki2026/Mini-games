@@ -50,7 +50,7 @@ export function playerShotDirection(dx,dy,forward){const topspin=dy>.12&&forward
 // Test the swept ball against the entire circular rubber face, on either side.
 // The small contact skin absorbs frame/input quantization without making the grip solid.
 export function contact(T,a,b,old,now,rotation,side=0,serve=false,previousRotation=rotation){
- const R=BLADE_RADIUS,H=BLADE_HALF_THICKNESS,B=BALL_RADIUS+.008,B2=B*B;
+ const R=BLADE_RADIUS,H=BLADE_HALF_THICKNESS,B=BALL_RADIUS+.010,B2=B*B;
  const extent=R+B+.001;
  if(Math.min(a.x,b.x)-Math.max(old.x,now.x)>extent||Math.min(old.x,now.x)-Math.max(a.x,b.x)>extent||
     Math.min(a.y,b.y)-Math.max(old.y,now.y)>extent||Math.min(old.y,now.y)-Math.max(a.y,b.y)>extent||
@@ -150,15 +150,15 @@ export function receiveHeight(target,p,v,incoming,bounces,serving,spin=null){
  if(!incoming||v.z<=.05||bounces<(serving?2:1)||p.z<=0)return {height:base,low:0};
  // Evaluate the predicted ball height at the paddle, not its earlier apex.
  const t=(target.z-.035-p.z)/v.z;
- if(t<-.035||t>.36)return {height:base,low:0};
+ if(t<-.040||t>.43)return {height:base,low:0};
  const time=Math.max(0,t),ax=(spin?.y||0)*v.z*.022,ay=-9.8-(spin?.x||0)*v.z*.022;
  const x=p.x+v.x*time+.5*ax*time*time,y=p.y+v.y*time+.5*ay*time*time;
  if(y<.025)return {height:base,low:0};
- const align=1-smooth01((Math.abs(x-target.x)-.14)/.28);
- const approach=(1-smooth01((t-.22)/.14))*smooth01((t+.035)/.035);
+ const align=1-smooth01((Math.abs(x-target.x)-.16)/.27);
+ const approach=(1-smooth01((t-.27)/.16))*smooth01((t+.040)/.040);
  const weight=align*approach;
  // A ball already within the .18 m blade radius does not need a lift.
- const up=clamp(y-base-.14,0,.24)*weight;
+ const up=clamp(y-base-.09,0,.27)*weight;
  const low=smooth01((base-.12-y)/.10)*weight;
  const down=Math.min(Math.max(0,base-.194),.12)*low;
  return {height:base+up-down,low};
@@ -170,7 +170,7 @@ export function humanPaddleStep(T,bat,target,p,v,phase,incoming,bounces,serving,
  const follow=1-Math.exp(-dt*130);
  bat.position.x=lerp(bat.position.x,target.x,follow);bat.position.z=lerp(bat.position.z,target.z,follow);
  if(phase==='toss')bat.position.y=lerp(bat.position.y,target.y,follow);
- else {const yDelta=(receive.height-bat.position.y)*(1-Math.exp(-dt*18));bat.position.y+=clamp(yDelta,-1.35*dt,1.35*dt);}
+ else {const yDelta=(receive.height-bat.position.y)*(1-Math.exp(-dt*24));bat.position.y+=clamp(yDelta,-2.2*dt,2.2*dt);}
  const low=receive.low;
  const yaw=clamp(recent?swing.x*.10:0,-.42,.42)*(1-low*.65),pitch=clamp(recent?swing.y*.07:0,-.28,.28)*(1-low*.85);
  bat.rotation.y+=(yaw-bat.rotation.y)*Math.min(1,dt*22);
@@ -209,4 +209,5 @@ export function traceFlight(T,origin){
  }
  return {samples,terminal:terminal||{time,winner:1-origin.last,reason:'アウト',letPoint:false}};
 }
+
 
