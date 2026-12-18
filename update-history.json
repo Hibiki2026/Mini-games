@@ -4,6 +4,22 @@
   "format": 4,
   "history": [
     {
+      "sha": "1ffc43676c40d702bee94f378972fbd716e9f126",
+      "date": "2026-12-18T19:01:16+09:00",
+      "detail": "卓球：軽微な修正。",
+      "fullDetail": "卓球：ゲーム内の動き・当たり判定に関する実装を更新。",
+      "game": "table-tennis",
+      "gameName": "卓球"
+    },
+    {
+      "sha": "1e25d9afd05cfdcd45e78daeacd5856da8ea6d0f",
+      "date": "2026-12-18T19:01:09+09:00",
+      "detail": "卓球：軽微な修正。",
+      "fullDetail": "卓球：ゲーム内の動き・当たり判定に関する実装を更新。",
+      "game": "table-tennis",
+      "gameName": "卓球"
+    },
+    {
       "sha": "6083b49ceac7a479789661400439e0385b19dbb7",
       "date": "2026-12-18T12:28:49+09:00",
       "detail": "ミニゲーム集の称号機能を廃止し、大会記録と演出は維持",
