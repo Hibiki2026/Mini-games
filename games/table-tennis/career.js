@@ -4,8 +4,12 @@ const countries=['日本','中国','韓国','台湾','ドイツ','スウェー�
 const first=['蒼','蓮','悠','凛','Alex','Chen','Kim','Lin','Erik','Noah','Ravi','Luca'],last=['Aoki','Sato','Lee','Wang','Lind','Martin','Silva','Singh','Ali','Meyer','Park','Lin'];
 const calendar=Array.from({length:13},(_,i)=>({id:i,week:1+i*4,name:i===12?'世界選手権':i%4===3?'国際オープン':i%4===2?'全国選手権':i%4===1?'国内オープン':'地方チャレンジ',tier:i===12?3:i%4===3?2:i%4===2?1:0,points:[120,300,800,1800][i===12?3:i%4===3?2:i%4===2?1:0]}));
 const jpSurnames=['佐藤','鈴木','高橋','田中','伊藤','渡辺','山本','中村','小林','加藤','吉田','山田','松本','井上','木村','林','清水','山口','森','池田','橋本','石川','前田','藤田'];const jpGiven=['悠真','蓮','颯太','大翔','湊','蒼空','樹','陽斗','陸','健太','直樹','拓海','海斗','翔太','亮','優斗','陽向','悠人','航','駿','大輝','瑛太','律','和真'];function roster(){return Array.from({length:300},(_,i)=>({id:i,name:i===0?'あなた':countries[i%12]==='日本'?jpSurnames[(i/12-1)%24]+' '+jpGiven[((i/12-1)*7)%24]:first[i%12]+' '+last[Math.floor(i/12)%12]+' '+i,country:i===0?'日本':countries[i%12],style:i%7,skill:i===0?48:38+(i*37%60),reaction:.10+(i*13%16)/100,weak:i%3-1,tech:i%4,rival:i===0?1:((i+16)%299)+1,elo:i===0?1000:950+(i*41%650),wins:0,losses:0,titles:0,results:[]}));}
-function fresh(){return {version:3,season:1,week:1,rng:39273,players:roster(),event:null,match:null,history:[],meetings:[],bestRank:300,champions:[]};}
-function load(raw){if(!raw)return fresh();const d=typeof raw==='string'?JSON.parse(raw):raw;if(d.version!==3||!Number.isSafeInteger(d.season)||d.season<1||!Number.isSafeInteger(d.week)||d.week<1||!Array.isArray(d.players)||d.players.length!==300||!Number.isSafeInteger(d.rng))throw Error('ツアー保存形式');for(let i=0;i<300;i++){const p=d.players[i];if(p.id!==i||!Number.isFinite(p.elo)||!Array.isArray(p.results)||p.results.length>100||p.results.some(x=>!Number.isFinite(x.points)||x.points<0||!Number.isSafeInteger(x.week)))throw Error('ランキング保存値');}if(!Array.isArray(d.history)||d.history.length>120||!Array.isArray(d.meetings)||d.meetings.length>200||!Array.isArray(d.champions)||d.champions.length>100)throw Error('ツアー履歴');if(d.event){const e=d.event;if(!['groups','knockout','repechage'].includes(e.phase)||!Number.isInteger(e.opponent)||e.opponent<1||e.opponent>299||!Array.isArray(e.groups)||e.groups.length!==4||e.groups.some(g=>!Array.isArray(g)||g.length!==4||g.some(id=>!Number.isInteger(id)||id<0||id>299))||!Array.isArray(e.bracket)||!Array.isArray(e.played))throw Error('大会保存値');}return JSON.parse(JSON.stringify(d));}
+const milestones=[[1,"世界王者"],[3,"王座挑戦者"],[10,"世界トップ10"],[50,"世界の強豪"],[100,"国際選手"],[200,"注目選手"],[300,"新人"]];
+const titleFor=rank=>milestones.find(([limit])=>rank<=limit)?.[1]||"新人";
+const nextMilestone=rank=>milestones.filter(([limit])=>limit<rank).at(-1)||null;
+const honorsDefault=()=>({firstMatches:0,firstSeason:0,firstWeek:0,bestDefense:0,defenseStreak:0,totalDefenses:0,reigns:0,legacyChampion:false});
+function fresh(){return {version:3,season:1,week:1,rng:39273,players:roster(),event:null,match:null,history:[],meetings:[],bestRank:276,champions:[],honors:honorsDefault()};}
+function load(raw){if(!raw)return fresh();const d=typeof raw==='string'?JSON.parse(raw):raw;if(d.version!==3||!Number.isSafeInteger(d.season)||d.season<1||!Number.isSafeInteger(d.week)||d.week<1||!Array.isArray(d.players)||d.players.length!==300||!Number.isSafeInteger(d.rng))throw Error('ツアー保存形式');for(let i=0;i<300;i++){const p=d.players[i];if(p.id!==i||!Number.isFinite(p.elo)||!Array.isArray(p.results)||p.results.length>100||p.results.some(x=>!Number.isFinite(x.points)||x.points<0||!Number.isSafeInteger(x.week)))throw Error('ランキング保存値');}if(!Array.isArray(d.history)||d.history.length>120||!Array.isArray(d.meetings)||d.meetings.length>200||!Array.isArray(d.champions)||d.champions.length>100)throw Error('ツアー履歴');if(d.event){const e=d.event;if(!['groups','knockout','repechage','title','defense'].includes(e.phase)||!Number.isInteger(e.opponent)||e.opponent<1||e.opponent>299||!Array.isArray(e.groups)||e.groups.length!==4||e.groups.some(g=>!Array.isArray(g)||g.length!==4||g.some(id=>!Number.isInteger(id)||id<0||id>299))||!Array.isArray(e.bracket)||!Array.isArray(e.played))throw Error('大会保存値');}const saved=JSON.parse(JSON.stringify(d));const h=honorsDefault();for(const key of Object.keys(h)){const n=saved.honors?.[key];if(key==='legacyChampion')h[key]=n===true||(!saved.honors&&saved.bestRank===1);else if(Number.isSafeInteger(n)&&n>=0)h[key]=n;}saved.honors=h;return saved;}
 function create(raw){let s=load(raw);
 const random=()=>{let x=s.rng|0;x^=x<<13;x^=x>>>17;x^=x<<5;s.rng=x>>>0;return s.rng/4294967296;};
 const points=p=>p.results.filter(x=>s.week-x.week<52).reduce((a,b)=>a+b.points,0);
@@ -22,24 +26,26 @@ function background(){
 }
 function advance(week){const old=Math.floor((s.week-1)/52);s.week=week;const season=Math.floor((week-1)/52);if(season>old){const champion=ranking()[0];s.champions.push({season:old+1,id:champion.id,name:champion.name});s.champions=s.champions.slice(-100);}s.season=season+1;}
 function nextEvent(){const pos=(s.week-1)%52;return calendar.find(e=>e.week>=pos+1)||calendar[0];}
-function eligible(e){return e.tier<2||rank()<=(e.tier===3?64:160)||s.players[0].titles>=(e.tier===3?5:2);}
-function choose(id){if(s.event)return s.event;let e=calendar.find(e=>e.id===id)||nextEvent();if(!eligible(e))return null;const cycle=Math.floor((s.week-1)/52),date=cycle*52+e.week;advance(date<s.week?date+52:date);
+function eligible(e){return e.tier<2||rank()<=(e.tier===3?10:100);}
+function choose(id){if(s.event)return s.event;const order=ranking(),currentRank=rank();if(currentRank<=3){const defense=currentRank===1,opponent=defense?order[1+Math.floor(random()*4)].id:order[0].id;s.event={id:-1,name:defense?'世界王座防衛戦':'世界王座挑戦戦',tier:3,points:1800,phase:defense?'defense':'title',groups:[[0,opponent,1,2],[1,2,3,4],[5,6,7,8],[9,10,11,12]],groupWins:{},played:[],round:0,wins:0,losses:0,bracket:[],opponent,rival:opponent};return s.event;}let e=calendar.find(e=>e.id===id)||nextEvent();if(!eligible(e))return null;const cycle=Math.floor((s.week-1)/52),date=cycle*52+e.week;advance(date<s.week?date+52:date);
  // Seed each new tournament near the player's current rank, with a stronger
  // field in higher-tier events. The saved field of an in-progress event is unchanged.
  const orderedOpponents=ranking().filter(p=>p.id!==0),poolSize=[58,54,44,36][e.tier];
  const center=rank()-[0,18,36,64][e.tier],start=Math.max(0,Math.min(orderedOpponents.length-poolSize,Math.round(center-1-poolSize/2)));
- const field=[0,...shuffle(orderedOpponents.slice(start,start+poolSize)).slice(0,15).map(p=>p.id)];
+ const rival=orderedOpponents[Math.max(0,currentRank-2)].id;const pool=currentRank<=10?orderedOpponents.slice(0,24):orderedOpponents.slice(start,start+poolSize);const field=[0,rival,...shuffle(pool.filter(p=>p.id!==rival)).slice(0,14).map(p=>p.id)];
  // Four seeded groups, and only results from actual played/simulated matches determine qualification.
  const positions=new Map(ranking().map((p,i)=>[p.id,i]));
  const ordered=field.slice().sort((a,b)=>positions.get(a)-positions.get(b));
  const groups=Array.from({length:4},()=>[]);ordered.forEach((id,i)=>{const row=Math.floor(i/4),g=row%2?3-i%4:i%4;groups[g].push(id);});
  const playerGroup=groups.findIndex(g=>g.includes(0));[groups[0],groups[playerGroup]]=[groups[playerGroup],groups[0]];
- s.event={id:e.id,name:e.name,tier:e.tier,points:e.points,phase:'groups',groups,groupWins:Object.fromEntries(field.map(id=>[id,0])),played:[],round:0,wins:0,losses:0,bracket:[],opponent:groups[0].find(id=>id!==0),seeded:rank()<=8};return s.event;
+ if(!groups[0].includes(rival)){const gi=groups.findIndex(g=>g.includes(rival)),ri=groups[gi].indexOf(rival),pi=groups[0].findIndex(id=>id!==0);[groups[gi][ri],groups[0][pi]]=[groups[0][pi],groups[gi][ri]];}
+ groups[0]=[0,rival,...groups[0].filter(id=>id!==0&&id!==rival)];
+ s.event={rival,id:e.id,name:e.name,tier:e.tier,points:e.points,phase:'groups',groups,groupWins:Object.fromEntries(field.map(id=>[id,0])),played:[],round:0,wins:0,losses:0,bracket:[],opponent:groups[0].find(id=>id!==0),seeded:rank()<=8};return s.event;
 }
 function close(won){const e=s.event;if(!e)return;const reward=won?e.points:Math.round(e.points*Math.min(.35,.06*e.wins));award(0,reward);if(won)s.players[0].titles++;
  s.history.push({season:s.season,week:s.week,event:e.name,won,wins:e.wins,losses:e.losses,points:reward});s.history=s.history.slice(-120);
  advance(s.week+4);background();
- s.bestRank=Math.min(s.bestRank,rank());s.event=null;s.match=null;
+ s.event=null;s.match=null;
 }
 function playoff(bracket){const e=s.event;e.phase='knockout';e.bracket=bracket;e.round=0;const at=bracket.indexOf(0);if(at<0){close(false);return;}if(at%2){[bracket[at],bracket[at-1]]=[bracket[at-1],bracket[at]];}e.opponent=bracket[bracket.indexOf(0)^1];}
 function qualify(){const e=s.event;
@@ -53,15 +59,26 @@ function qualify(){const e=s.event;
  if(place===0)playoff(bracket);else{e.phase='repechage';e.bracket=bracket;e.opponent=rival;}
 
 }
-function submit(won){const e=s.event;if(!e)return false;const opponent=e.opponent;result(0,opponent,won?0:opponent);e.wins+=won?1:0;e.losses+=won?0:1;
+function submit(won){const e=s.event;if(!e)return false;const oldRank=rank(),oldPhase=e.phase;const opponent=e.opponent;result(0,opponent,won?0:opponent);e.wins+=won?1:0;e.losses+=won?0:1;
  s.meetings.push({season:s.season,week:s.week,opponent,won});s.meetings=s.meetings.slice(-200);s.match=null;
- if(e.phase==='groups'){e.groupWins[won?0:opponent]++;e.played.push(opponent);const next=e.groups[0].find(id=>id!==0&&!e.played.includes(id));if(next!==undefined)e.opponent=next;else qualify();}
+ if(oldPhase==='title'||oldPhase==='defense'){close(won);const top=Math.max(...s.players.slice(1).map(p=>p.elo));if(won)s.players[0].elo=Math.max(s.players[0].elo,top+.1);else if(oldPhase==='defense')s.players[opponent].elo=Math.max(s.players[opponent].elo,top,s.players[0].elo)+.1;}
+ else if(e.phase==='groups'){e.groupWins[won?0:opponent]++;e.played.push(opponent);const next=e.groups[0].find(id=>id!==0&&!e.played.includes(id));if(next!==undefined)e.opponent=next;else qualify();}
  else if(e.phase==='repechage'){if(won)playoff(e.bracket);else close(false);}
  else if(!won)close(false);
  else {const winners=[];for(let i=0;i<e.bracket.length;i+=2){const a=e.bracket[i],b=e.bracket[i+1];winners.push(a===0||b===0?0:cpu(a,b));}if(winners.length===1)close(true);else {e.bracket=winners;e.round++;e.opponent=winners[winners.indexOf(0)^1];}}
+ const h=s.honors;let newRank=rank();
+ // Only the real title match awards a new world crown.
+ if(newRank===1&&oldRank!==1&&!(oldPhase==='title'&&won)){s.players[0].elo=Math.max(...s.players.slice(1).map(p=>p.elo))-.01;newRank=rank();}
+ if(newRank===1&&won&&(oldPhase==='title'||oldPhase==='defense')){
+  if(!h.firstMatches){h.firstMatches=s.players[0].wins+s.players[0].losses;h.firstSeason=s.season;h.firstWeek=s.week;}
+  if(oldPhase==='title'){h.reigns++;h.defenseStreak=0;}
+  else{h.totalDefenses++;h.defenseStreak++;h.bestDefense=Math.max(h.bestDefense,h.defenseStreak);}
+ }
+ if(newRank!==1)h.defenseStreak=0;
+ s.bestRank=Math.min(s.bestRank,newRank);
  return true;
 }
-function ensure(){if(!s.event){let e=nextEvent();if(!eligible(e))e=calendar.filter(eligible).sort((a,b)=>b.tier-a.tier)[0];choose(e.id);}return s.event;}
+function ensure(){if(!s.event){let e=nextEvent();if(!eligible(e)){const pos=(s.week-1)%52;e=calendar.find(c=>c.week>=pos+1&&eligible(c))||calendar.find(eligible);}choose(e.id);}return s.event;}
 function profile(){
  const e=ensure(),p=s.players[e.opponent],orders=ranking(),playerRank=orders.findIndex(q=>q.id===0)+1,opponentRank=orders.findIndex(q=>q.id===p.id)+1;
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n)),playerProgress=(300-playerRank)/299,opponentProgress=(300-opponentRank)/299;
@@ -141,5 +158,5 @@ function worldServe(profile,random=Math.random){
  return null;
 }
 
-const api={create,load,fresh,styles,calendar,brain,worldServe,spinProgress,spinKind,spinVector};if(typeof module==='object'&&module.exports)module.exports=api;else root.TableCareer=Object.freeze(api);
+const api={create,load,fresh,styles,calendar,milestones,titleFor,nextMilestone,brain,worldServe,spinProgress,spinKind,spinVector};if(typeof module==='object'&&module.exports)module.exports=api;else root.TableCareer=Object.freeze(api);
 })(globalThis);
