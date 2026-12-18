@@ -66,13 +66,16 @@ function submit(won){const e=s.event;if(!e)return false;const oldRank=rank(),old
  else if(e.phase==='repechage'){if(won)playoff(e.bracket);else close(false);}
  else if(!won)close(false);
  else {const winners=[];for(let i=0;i<e.bracket.length;i+=2){const a=e.bracket[i],b=e.bracket[i+1];winners.push(a===0||b===0?0:cpu(a,b));}if(winners.length===1)close(true);else {e.bracket=winners;e.round++;e.opponent=winners[winners.indexOf(0)^1];}}
+ // A reigning champion who wins must remain #1, even when a legacy
+ // tournament closes and the background simulation updates every CPU.
+ if(oldRank===1&&won){const top=Math.max(...s.players.slice(1).map(p=>p.elo));s.players[0].elo=Math.max(s.players[0].elo,top+.1);}
  const h=s.honors;let newRank=rank();
  // Only the real title match awards a new world crown.
  if(newRank===1&&oldRank!==1&&!(oldPhase==='title'&&won)){s.players[0].elo=Math.max(...s.players.slice(1).map(p=>p.elo))-.01;newRank=rank();}
- if(newRank===1&&won&&(oldPhase==='title'||oldPhase==='defense')){
+ if(newRank===1&&won&&(oldPhase==='title'||oldPhase==='defense'||oldRank===1)){
   if(!h.firstMatches){h.firstMatches=s.players[0].wins+s.players[0].losses;h.firstSeason=s.season;h.firstWeek=s.week;}
   if(oldPhase==='title'){h.reigns++;h.defenseStreak=0;}
-  else{h.totalDefenses++;h.defenseStreak++;h.bestDefense=Math.max(h.bestDefense,h.defenseStreak);}
+  else if(oldPhase==='defense'){h.totalDefenses++;h.defenseStreak++;h.bestDefense=Math.max(h.bestDefense,h.defenseStreak);}
  }
  if(newRank!==1)h.defenseStreak=0;
  s.bestRank=Math.min(s.bestRank,newRank);
