@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><script src="../../quality-ui.js?v=3" data-game="tricky-free-kick"></script><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>フリーキック</title><script src="../../tutorial-mode.js?v=3" data-game="tricky-free-kick"></script><script defer src="../../game-report.js?v=feedback2" data-source="mini" data-name="フリーキック"></script><script defer src="../../first-play.js?v=3" data-game="tricky-free-kick"></script><style>*{box-sizing:border-box}body{margin:0;background:#071b24;color:white;font:16px system-ui;overflow:hidden;user-select:none;-webkit-user-select:none}main{height:100dvh;display:flex;flex-direction:column}header{display:flex;align-items:center;gap:8px;padding:8px;flex-wrap:wrap}button{background:#193c49;color:white;border:1px solid #56818a;border-radius:9px;padding:9px;font:inherit}button.active{background:#087d64}#view{flex:1;min-height:0;position:relative;touch-action:none}canvas{display:block;width:100%;height:100%;touch-action:none}#message{position:absolute;top:12%;left:0;right:0;text-align:center;font-size:clamp(25px,6vw,65px);font-weight:900;text-shadow:0 3px 12px #000;pointer-events:none}footer{padding:8px;text-align:center;font-size:13px}#results{letter-spacing:5px;color:#f5dd78}#playarea{flex:1;display:flex;min-height:0;min-width:0}#view{min-width:0}#shotPanel{width:29%;min-width:150px;max-width:340px;background:#102c38;border-left:1px solid #42616b;padding:10px;overflow:auto}#shotPanel[hidden]{display:none}#shotPanel h2{font-size:16px;margin:0 0 5px}#shotMap{width:100%;height:auto;display:block;background:#0a202a;border-radius:8px}#shotStats,#shotLog{font-size:12px;color:#d0e0e5;line-height:1.6}#shotLog{max-height:30vh;overflow:auto}#clearMap{font-size:12px;padding:5px;margin:5px 0}@media(max-width:600px){#shotPanel{width:33%;min-width:110px;padding:5px}#shotPanel h2{font-size:12px}}header{background:linear-gradient(120deg,#112c45,#0b3d36);border-bottom:1px solid #5c897b;box-shadow:0 4px 20px #0006;z-index:2}button{font-weight:700}button.active{background:linear-gradient(135deg,#0cbb86,#08745e);border-color:#8cf5ce}#score{font-variant-numeric:tabular-nums;color:#fff0a6}#courseBar{display:flex;gap:8px;align-items:center;padding:6px 10px;background:#102a36;font-size:13px}#courseBar select{max-width:62%;background:#1a4050;color:white;padding:7px;border:1px solid #72969e;border-radius:6px}#courseBar select[hidden]{display:none}#message.goal{color:#fff5a3;font-style:italic;animation:goal .7s cubic-bezier(.2,.9,.3,1) both}@keyframes goal{0%{transform:scale(.4);opacity:0}55%{transform:scale(1.18);opacity:1}100%{transform:scale(1)}}#stadiumTag{position:absolute;top:8px;left:10px;background:#092333bb;padding:6px 10px;border-radius:5px;font-size:12px;pointer-events:none}#flash{position:absolute;inset:0;pointer-events:none;border:0 solid #ffdb65;opacity:0}#flash.win{animation:flash .7s ease-out}@keyframes flash{0%{border-width:15px;opacity:.9}100%{border-width:2px;opacity:0}}#replayControls{position:absolute;top:12px;right:12px;left:12px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none}#replayControls[hidden]{display:none}#replayLabel{display:flex;flex-direction:column;gap:5px;max-width:250px;background:#102331e8;color:white;border-left:4px solid #71e5c7;border-radius:5px;padding:9px 13px;font-weight:900;letter-spacing:.06em;box-shadow:0 3px 15px #0005}#replayLabel small{font-size:11px;color:#b9efdf;letter-spacing:.04em}#replayTrack{height:3px;background:#ffffff30;overflow:hidden;border-radius:2px}#replayProgress{display:block;height:100%;width:100%;background:#71e5c7;transform:scaleX(0);transform-origin:left center}#replaySkip{pointer-events:auto;min-height:46px;min-width:108px;padding:9px 13px;border:1px solid #b8e6e1;background:#112936ed;color:white;border-radius:8px;box-shadow:0 3px 15px #0005;touch-action:manipulation}#replaySkip:active{background:#197469} </style><main><header><button id="challenge" class="active">10本チャレンジ</button><button id="practice">練習</button><button id="endless">エンドレス</button><button id="reset">やり直す</button><strong id="score"></strong><span id="results"></span></header><div id="courseBar"><select id="courseSelect" hidden aria-label="練習コース"></select><span id="courseInfo"></span></div><div id="playarea"><div id="view"><div id="stadiumTag">FREE KICK • ARENA</div><div id="message"></div><div id="flash"></div><div id="replayControls" hidden><div id="replayLabel">REPLAY <small>スロー再生 ×0.35</small><div id="replayTrack"><span id="replayProgress"></span></div></div><button id="replaySkip" type="button">スキップ ▶▶</button></div></div><aside id="shotPanel" hidden><h2>シュート分布</h2><div id="shotStats"></div><svg id="shotMap" viewBox="0 0 300 200" aria-label="ゴールライン断面の通過位置"></svg><div style="font-size:11px;color:#b9d0d7">キッカー側から見たゴールライン断面<br>🟢 得点　🔴 枠外　○ ポスト接触<br>数字はシュート順</div><button id="clearMap">記録を消す</button><div id="shotLog"></div></aside></div><footer id="hint">ボールの近くからスワイプ · 線の方向と曲げ方でシュート</footer></main><script src="kick-physics.js?v=1"></script><script type="module">
+<!doctype html><html lang="ja"><meta charset="utf-8"><script src="../../quality-ui.js?v=3" data-game="tricky-free-kick"></script><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>フリーキック</title><script src="../../tutorial-mode.js?v=3" data-game="tricky-free-kick"></script><script defer src="../../game-report.js?v=feedback2" data-source="mini" data-name="フリーキック"></script><script defer src="../../first-play.js?v=3" data-game="tricky-free-kick"></script><style>*{box-sizing:border-box}body{margin:0;background:#071b24;color:white;font:16px system-ui;overflow:hidden;user-select:none;-webkit-user-select:none}main{height:100dvh;display:flex;flex-direction:column}header{display:flex;align-items:center;gap:8px;padding:8px;flex-wrap:wrap}button{background:#193c49;color:white;border:1px solid #56818a;border-radius:9px;padding:9px;font:inherit}button.active{background:#087d64}#view{flex:1;min-height:0;position:relative;touch-action:none}canvas{display:block;width:100%;height:100%;touch-action:none}#message{position:absolute;top:12%;left:0;right:0;text-align:center;font-size:clamp(25px,6vw,65px);font-weight:900;text-shadow:0 3px 12px #000;pointer-events:none}footer{padding:8px;text-align:center;font-size:13px}#results{letter-spacing:5px;color:#f5dd78}#playarea{flex:1;display:flex;min-height:0;min-width:0}#view{min-width:0}#shotPanel{width:29%;min-width:150px;max-width:340px;background:#102c38;border-left:1px solid #42616b;padding:10px;overflow:auto}#shotPanel[hidden]{display:none}#shotPanel h2{font-size:16px;margin:0 0 5px}#shotMap{width:100%;height:auto;display:block;background:#0a202a;border-radius:8px}#shotStats,#shotLog{font-size:12px;color:#d0e0e5;line-height:1.6}#shotLog{max-height:30vh;overflow:auto}#clearMap{font-size:12px;padding:5px;margin:5px 0}@media(max-width:600px){#shotPanel{width:33%;min-width:110px;padding:5px}#shotPanel h2{font-size:12px}}header{background:linear-gradient(120deg,#112c45,#0b3d36);border-bottom:1px solid #5c897b;box-shadow:0 4px 20px #0006;z-index:2}button{font-weight:700}button.active{background:linear-gradient(135deg,#0cbb86,#08745e);border-color:#8cf5ce}#score{font-variant-numeric:tabular-nums;color:#fff0a6}#courseBar{display:flex;gap:8px;align-items:center;padding:6px 10px;background:#102a36;font-size:13px}#courseBar select{max-width:62%;background:#1a4050;color:white;padding:7px;border:1px solid #72969e;border-radius:6px}#courseBar select[hidden]{display:none}#message.goal{color:#fff5a3;font-style:italic;animation:goal .7s cubic-bezier(.2,.9,.3,1) both}@keyframes goal{0%{transform:scale(.4);opacity:0}55%{transform:scale(1.18);opacity:1}100%{transform:scale(1)}}#stadiumTag{position:absolute;top:8px;left:10px;background:#092333bb;padding:6px 10px;border-radius:5px;font-size:12px;pointer-events:none}#flash{position:absolute;inset:0;pointer-events:none;border:0 solid #ffdb65;opacity:0}#flash.win{animation:flash .7s ease-out}@keyframes flash{0%{border-width:15px;opacity:.9}100%{border-width:2px;opacity:0}}#replayControls{position:absolute;top:12px;right:12px;left:12px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none}#replayControls[hidden]{display:none}#replayLabel{display:flex;flex-direction:column;gap:5px;max-width:250px;background:#102331e8;color:white;border-left:4px solid #71e5c7;border-radius:5px;padding:9px 13px;font-weight:900;letter-spacing:.06em;box-shadow:0 3px 15px #0005}#replayLabel small{font-size:11px;color:#b9efdf;letter-spacing:.04em}#replayTrack{height:3px;background:#ffffff30;overflow:hidden;border-radius:2px}#replayProgress{display:block;height:100%;width:100%;background:#71e5c7;transform:scaleX(0);transform-origin:left center}#replaySkip{pointer-events:auto;min-height:46px;min-width:108px;padding:9px 13px;border:1px solid #b8e6e1;background:#112936ed;color:white;border-radius:8px;box-shadow:0 3px 15px #0005;touch-action:manipulation}#replaySkip:active{background:#197469} </style><main><header><button id="challenge" class="active">10本チャレンジ</button><button id="practice">練習</button><button id="endless">エンドレス</button><button id="reset">やり直す</button><strong id="score"></strong><span id="results"></span></header><div id="courseBar"><select id="courseSelect" hidden aria-label="練習コース"></select><span id="courseInfo"></span></div><div id="playarea"><div id="view"><div id="stadiumTag">FREE KICK • ARENA</div><div id="message"></div><div id="flash"></div><div id="replayControls" hidden><div id="replayLabel">REPLAY <small id="replayAngleLabel">スロー再生 ×0.35</small><div id="replayTrack"><span id="replayProgress"></span></div></div><button id="replaySkip" type="button">スキップ ▶▶</button></div></div><aside id="shotPanel" hidden><h2>シュート分布</h2><div id="shotStats"></div><svg id="shotMap" viewBox="0 0 300 200" aria-label="ゴールライン断面の通過位置"></svg><div style="font-size:11px;color:#b9d0d7">キッカー側から見たゴールライン断面<br>🟢 得点　🔴 枠外　○ ポスト接触<br>数字はシュート順</div><button id="clearMap">記録を消す</button><div id="shotLog"></div></aside></div><footer id="hint">ボールの近くからスワイプ · 線の方向と曲げ方でシュート</footer></main><script src="kick-physics.js?v=1"></script><script type="module">
 import * as T from '../deep-clean/vendor/three.module.js';
 const $=id=>document.getElementById(id), view=$('view'), scene=new T.Scene();scene.background=new T.Color(0x9bc5df);scene.fog=new T.Fog(0x9bc5df,95,175);
 const camera=new T.PerspectiveCamera(48,1,.1,190),renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));view.prepend(renderer.domElement);const canvas=renderer.domElement;scene.add(new T.HemisphereLight(0xffffff,0x526c49,1.8));const sun=new T.DirectionalLight(0xffefcf,1.7);sun.position.set(-10,20,8);scene.add(sun);
@@ -195,31 +195,118 @@ function oval(x,y,z,w,h,d,col){const m=mesh(new T.SphereGeometry(.5,12,8),col,x,
 const body=mesh(new T.CylinderGeometry(.245,.185,.53,12),c,0,1.16,0,g);body.scale.z=.63;
 oval(0,1.39,0,.49,.19,.29,c);oval(0,.87,0,.39,.22,.27,dark);
 rod(V(0,1.39,0),V(0,1.53,0),.065,skin,g);
-oval(0,1.65,0,.24,.30,.25,skin);
+const headStart=g.children.length;oval(0,1.65,0,.24,.30,.25,skin);
 oval(0,1.74,-.025,.25,.17,.25,0x30251f);
 for(const x of [-.075,.075])oval(x,1.67,.115,.026,.018,.012,0x30251f);
 oval(0,1.62,.123,.04,.055,.035,skin);
-const arms=[],limbs=[];
+const torsoMeshes=g.children.slice(),headMeshes=g.children.slice(headStart),arms=[],limbs=[];
 for(const k of [-1,1]){const x=k*.12;const thigh=rod(V(x,.88,0),V(x,.59,0),.105,dark,g),shin=rod(V(x,.59,0),V(x,.39,0),.065,skin,g),sock=rod(V(x,.39,0),V(x,.12,0),.072,0xeeeeee,g),foot=oval(x,.075,.065,.16,.13,.31,dark);
 const shoulder=V(k*.23,1.36,0),elbow=V(k*.30,1.10,.035),hand=V(k*.25,.91,.13);arms.push(rod(shoulder,elbow,.075,c,g));const fore=rod(elbow,hand,.052,skin,g),glove=oval(hand.x,hand.y,hand.z,.10,.13,.09,skin);limbs.push({k,thigh,shin,sock,foot,upper:arms.at(-1),fore,glove});}
-return {g,body,arms,limbs}}
+return {g,body,arms,limbs,torsoMeshes,headMeshes}}
 
 const defenders=Array.from({length:9},()=>person(0xcf3549)),keeper=person(0xf7be37),kicker=person(0x2476d8);
-const KEEPER_DIVE_DURATION=.58,KEEPER_HIP=.88,KEEPER_GROUND=.006;
+const KEEPER_DIVE_DURATION=.83,KEEPER_HIP=.88,KEEPER_GROUND=.006;
 const smooth01=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+// Anatomical joints have fixed lengths. A two-bone IK solve bends knees and elbows
+// toward a pole vector without changing limb length to reach an animation target.
+function keeperIK(origin,target,l1,l2,pole){
+ const axis=target.clone().sub(origin);let d=axis.length();
+ if(d<1e-6)axis.set(0,-1,0);else axis.multiplyScalar(1/d);
+ d=clamp(d,Math.abs(l1-l2)+.005,l1+l2-.004);
+ const bend=pole.clone().addScaledVector(axis,-pole.dot(axis));
+ if(bend.lengthSq()<1e-7)bend.set(0,0,1).addScaledVector(axis,-axis.z);
+ if(bend.lengthSq()<1e-7)bend.set(1,0,0);bend.normalize();
+ const along=(l1*l1-l2*l2+d*d)/(2*d),height=Math.sqrt(Math.max(0,l1*l1-along*along));
+ return {joint:origin.clone().addScaledVector(axis,along).addScaledVector(bend,height),end:origin.clone().addScaledVector(axis,d)};
+}
+function keeperSegment(m,a,b){
+ m.position.copy(a).add(b).multiplyScalar(.5);
+ m.quaternion.setFromUnitVectors(V(0,1,0),b.clone().sub(a).normalize());
+ m.scale.y=a.distanceTo(b)/m.geometry.parameters.height;
+}
+const keeperTorsoBase=keeper.torsoMeshes.map(m=>({m,position:m.position.clone(),quaternion:m.quaternion.clone(),head:keeper.headMeshes.includes(m)}));
+const keeperPoseMeshes=keeper.g.children.filter(m=>m.isMesh);
+for(const l of keeper.limbs){l.glove.material.color.setHex(0xe9f0ec);l.glove.scale.set(.12,.16,.105);l.foot.material.color.setHex(0x263c4b)}
+
+let keeperDiveVertical=false,keeperTargetHeight=.5,keeperTravel=2,keeperBaseHip=.81,keeperOriginZ=.75,keeperPlant=null,keeperShuffle=0,keeperShufflePhase=0;
+const keeperTorsoQ=new T.Quaternion(),keeperHeadQ=new T.Quaternion(),keeperWorldInverse=new T.Quaternion();
+const keeperAim=new T.Euler(0,0,0,'YXZ');
+function keySample(rows,u){
+ let i=0;while(i<rows.length-2&&u>rows[i+1][0])i++;
+ const a=rows[i],b=rows[i+1],q=smooth01((u-a[0])/Math.max(.001,b[0]-a[0]));
+ return a.slice(1).map((x,j)=>x+(b[j+1]-x)*q);
+}
+// Targets are mirrored for left and right dives. Leading arm and leg are deliberately
+// asymmetrical to the trailing side: approach, load, drive, reach, impact and roll.
+const KEEPER_POSES=[
+ // age, lead ankle xyz, trail ankle xyz, lead wrist xyz, trail wrist xyz, chest bend, twist, side bend
+ [0,   .25,.20,.07, -.25,.20,.07, .33,1.10,.28, -.33,1.10,.28,  .15,0,0],
+ [.13, .38,.29,.12, -.26,.31,.06, .40,1.05,.23, -.29,1.03,.17,  .24,-.10,-.08],
+ [.25, .29,.24,.24, -.37,.14,-.12,.48,1.53,.23, -.39,1.28,.20, .05,-.15,-.12],
+ [.46, .17,.27,.10, -.27,.37,-.13,.19,1.96,.14, -.15,1.75,.28,-.08,.04,-.08],
+ [.63, .24,.22,.09, -.32,.40,.08,.13,1.95,.16, -.21,1.79,.25, .01,.11,.02],
+ [.80, .22,.30,.21, -.16,.45,.31,.33,1.61,.32, -.34,1.36,.34, .17,.23,.09],
+ [1,   .32,.32,.36, -.10,.48,.29,.39,1.37,.37, -.21,1.19,.42, .23,.32,.14]
+];
+const KEEPER_JUMP_POSES=[
+ [0,   .25,.20,.07, -.25,.20,.07, .33,1.10,.28, -.33,1.10,.28, .15,0,0],
+ [.13, .25,.32,.09, -.25,.32,.09, .37,1.00,.25, -.37,1.00,.25, .27,0,0],
+ [.25, .18,.14,.02, -.18,.14,.02, .31,1.64,.25, -.31,1.64,.25, .03,0,0],
+ [.46, .19,.19,.02, -.19,.19,.02, .16,1.95,.11, -.16,1.95,.11,-.08,0,0],
+ [.63, .22,.26,.10, -.22,.26,.10, .23,1.81,.23, -.23,1.81,.23, .04,0,0],
+ [.80, .25,.32,.11, -.25,.32,.11, .34,1.19,.28, -.34,1.19,.28, .25,0,0],
+ [1,   .25,.20,.07, -.25,.20,.07, .33,1.10,.28, -.33,1.10,.28, .15,0,0]
+];
 function poseKeeper(){
- const u=dive?clamp(diveAge/KEEPER_DIVE_DURATION,0,1):0;
- const reach=dive?smooth01(u/.34):0,land=dive?smooth01((u-.70)/.30):0;
- for(const l of keeper.limbs){
-   const k=l.k,x=k*.12,leading=k===dive;
-   const hip=V(x,.88,0),knee=V(x+k*.06,.57+(leading?0:.06)*land,.17+reach*(-.29+(leading?.28*u:0))),
-         ankle=V(x+k*.10,.13+(dive&&!leading?.24*reach:0),-.18*reach),mid=knee.clone().lerp(ankle,.45);
-   const shoulder=V(k*.23,1.36,0),elbow=V(k*(.38-.20*reach),1.14+reach*(leading?.52:.30)-(!leading?.16*land:0),.12),
-         hand=V(k*(.43-.31*reach),1.29+reach*(leading?.69:.37)-(!leading?.22*land:0),.24);
-   function seg(m,a,b){m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(V(0,1,0),b.clone().sub(a).normalize());m.scale.y=a.distanceTo(b)/m.geometry.parameters.height}
-   seg(l.thigh,hip,knee);seg(l.shin,knee,mid);seg(l.sock,mid,ankle);l.foot.position.copy(ankle).add(V(0,-.045,.065));
-   seg(l.upper,shoulder,elbow);seg(l.fore,elbow,hand);l.glove.position.copy(hand);
+ const u=dive?clamp(diveAge/KEEPER_DIVE_DURATION,0,1):0,dir=dive||1,k=keySample(dive&&keeperDiveVertical?KEEPER_JUMP_POSES:KEEPER_POSES,u);
+ // Chest twists independently of the hips and the head follows the reach.
+ keeperTorsoQ.setFromEuler(keeperAim.set(k[12],k[13]*dir,k[14]*dir,'YXZ'));
+ const pivot=V(0,KEEPER_HIP,0);
+ const torsoPoint=p=>p.sub(pivot).applyQuaternion(keeperTorsoQ).add(pivot);
+ const headPivot=V(0,1.53,0),headTurn=dive?(.20+.12*Math.sin(Math.PI*u))*dir*smooth01(u/.25):keeperShuffle*.08;
+ keeperHeadQ.setFromEuler(keeperAim.set(dive?-.12*smooth01((u-.55)/.45):-.04,headTurn,0,'YXZ'));
+ for(const part of keeperTorsoBase){
+   const local=part.position.clone();if(part.head)local.sub(headPivot).applyQuaternion(keeperHeadQ).add(headPivot);
+   part.m.position.copy(torsoPoint(local));part.m.quaternion.copy(keeperTorsoQ);
+   if(part.head)part.m.quaternion.multiply(keeperHeadQ);part.m.quaternion.multiply(part.quaternion);
  }
+ keeper.g.updateMatrixWorld(true);
+ keeperWorldInverse.copy(keeper.g.quaternion).invert();
+ const root=keeper.g.position;
+ for(const l of keeper.limbs){
+   const side=l.k,leading=side===dir,j=leading?0:3,arm=leading?6:9;
+   const hip=V(side*.13,KEEPER_HIP,0),shoulder=torsoPoint(V(side*.23,1.38,0));
+   let ankle=V(k[j]*dir,k[j+1],k[j+2]);
+   if(!dive){
+     const stride=Math.sin(keeperShufflePhase+(side===1?0:Math.PI));
+     ankle.x+=keeperShuffle*.095*stride;ankle.y+=Math.abs(keeperShuffle)*.09*Math.max(0,stride);
+   }else if(keeperPlant&&u<.24){
+     // Hold the supporting foot in world space during weight transfer. The leading
+     // foot takes one short power step and the rear foot drives through its toes.
+     const planted=keeperPlant[side===1?1:0].clone();
+     if(leading){planted.x+=dir*(keeperDiveVertical?.02:.18)*smooth01(u/.11);planted.y+=.065*Math.sin(Math.PI*clamp(u/.11,0,1))}
+     else planted.y+=.08*smooth01((u-.12)/.12);
+     const local=planted.sub(root).applyQuaternion(keeperWorldInverse);
+     ankle.lerp(local,1-smooth01((u-.16)/.08));
+   }
+   const leg=keeperIK(hip,ankle,.37,.39,V(side*.32,.02,1));
+   const knee=leg.joint,foot=leg.end,mid=knee.clone().lerp(foot,.45);
+   keeperSegment(l.thigh,hip,knee);keeperSegment(l.shin,knee,mid);keeperSegment(l.sock,mid,foot);
+   l.ankle=foot;l.foot.position.copy(foot).add(V(0,-.042,.065));
+   l.foot.rotation.set(dive?-.23*smooth01((u-.15)/.12)+(keeperDiveVertical?.23:.62)*smooth01((u-.62)/.28):0,side*.10,side*.035);
+   let wrist=V(k[arm]*dir,k[arm+1],k[arm+2]);
+   if(dive&&u>.24&&u<.73){
+     const ext=Math.sin(Math.PI*clamp((u-.24)/.49,0,1));
+     wrist.z+=ext*(leading?.06:.02);wrist.y+=ext*(keeperTargetHeight-.5)*.12;
+   }
+   wrist=torsoPoint(wrist);
+   const hand=keeperIK(shoulder,wrist,.30,.29,V(side*.85,-.60,.65).applyQuaternion(keeperTorsoQ));
+   keeperSegment(l.upper,shoulder,hand.joint);keeperSegment(l.fore,hand.joint,hand.end);
+   l.glove.position.copy(hand.end);
+   l.glove.quaternion.setFromUnitVectors(V(0,1,0),hand.end.clone().sub(hand.joint).normalize());
+ }
+ // Collision axes follow the same posed torso as the model.
+ keeper.collisionTorso=[torsoPoint(V(0,.92,0)),torsoPoint(V(0,1.40,0)),torsoPoint(V(-.18,1.38,0)),torsoPoint(V(.18,1.38,0)),torsoPoint(V(0,1.56,0)),torsoPoint(V(0,1.74,0))];
 }
 // Analytic minimum height of every ellipsoid/cylinder in the posed body, including
 // the feet and gloves. It is much cheaper than testing every rendered vertex.
@@ -245,24 +332,63 @@ function keepKeeperAboveGround(settle=0){
  const correction=low<KEEPER_GROUND?KEEPER_GROUND-low:(KEEPER_GROUND-low)*clamp(settle,0,1);
  if(Math.abs(correction)>1e-7){keeper.g.position.y+=correction;keeper.g.updateMatrixWorld(true)}
 }
+function startKeeperDive(direction,x,y){
+ dive=direction;diveAge=0;diveOrigin=keeper.g.position.x;
+ keeperTargetHeight=clamp((y-.15)/2.1,0,1);
+ keeperDiveVertical=Math.abs(x-diveOrigin)<.46&&y>1.78;
+ keeperTravel=keeperDiveVertical?clamp(Math.abs(x-diveOrigin),.04,.36):clamp(Math.abs(x-diveOrigin)-.64,.24,2.85);
+ keeperBaseHip=keeper.g.position.y+KEEPER_HIP;
+ keeperOriginZ=keeper.g.position.z;
+ keeper.g.updateMatrixWorld(true);keeperPlant=keeper.limbs.map(l=>l.ankle.clone().applyMatrix4(keeper.g.matrixWorld));
+ // Store the actual first pose and then animate from it.
+ animateKeeperDive();
+}
 function animateKeeperDive(){
- const u=clamp(diveAge/KEEPER_DIVE_DURATION,0,1),turn=smooth01(u/.70),landing=smooth01((u-.69)/.31);
- const angle=-dive*Math.PI*.48*turn,reach=2.35+(mode==='endless'?Math.min(.65,round*.025):0);
- // Rotate about the hips, rather than the origin at the goalkeeper's feet.
- // The centre of the body follows an arc and settles onto the turf on landing.
- const hipX=clamp(diveOrigin+dive*reach*Math.sin(u*Math.PI/2),-3.7,3.7);
- const hipY=KEEPER_HIP+.67*Math.sin(Math.PI*u)-.51*landing;
- keeper.g.rotation.z=angle;
- keeper.g.position.x=hipX+Math.sin(angle)*KEEPER_HIP;
- keeper.g.position.y=hipY-Math.cos(angle)*KEEPER_HIP;
- poseKeeper();keepKeeperAboveGround(landing);
+ const u=clamp(diveAge/KEEPER_DIVE_DURATION,0,1),high=keeperTargetHeight;
+ let travel,hipY,roll,pitch,yaw;
+ // Compress the knees over the planted feet, accelerate at takeoff, then decelerate
+ // through side contact and a short grounded slide.
+ if(u<.18){
+   const q=u/.18;travel=.065*q*q;hipY=keeperBaseHip-.15*Math.sin(Math.PI*q*.92);roll=.23*smooth01(q);pitch=.10*q;yaw=-.10*q;
+ }else if(u<.70){
+   const q=(u-.18)/.52;
+   travel=.065+.835*q; // mostly horizontal velocity while airborne
+   const rise=.23+.62*high,landingHeight=.34+.07*high;
+   hipY=(keeperBaseHip-.15*Math.sin(Math.PI*.92))*(1-q)+landingHeight*q+4*rise*q*(1-q);
+   const flightRoll=(1.43-.40*high);
+   roll=.23+(flightRoll-.23)*smooth01(q/.66)+(.1+.27*high)*smooth01((q-.68)/.32);
+   pitch=.10-.17*Math.sin(Math.PI*q);yaw=-.10+.22*q;
+ }else{
+   const q=(u-.70)/.30;
+   travel=.90+.10*(1-(1-q)*(1-q));hipY=(.34+.07*high)*(1-q)+.28*q;
+   roll=(1.53-.13*high)+( .11+.13*high)*smooth01(q);pitch=.10+.22*smooth01(q);yaw=.12+.26*smooth01(q);
+ }
+ // A high shot close to the centre is a two-footed vertical jump, not a
+ // sideways dive: raise both gloves, then absorb the landing with bent knees.
+ if(keeperDiveVertical){
+   roll*=.10;yaw*=.32;
+   if(u<.18)hipY=keeperBaseHip-.15*Math.sin(Math.PI*(u/.18)*.92);
+   else if(u<.70){const q=(u-.18)/.52;hipY=keeperBaseHip-.04+4*(.45+.24*high)*q*(1-q)}
+   else hipY=keeperBaseHip-.09*Math.sin(Math.PI*(u-.70)/.30);
+   pitch*=.65;
+ }
+ const hipX=clamp(diveOrigin+dive*keeperTravel*travel,-4.05,4.05);
+ keeper.g.rotation.set(pitch,yaw*dive,-dive*roll,'YXZ');
+ const hip=V(hipX,hipY,keeperOriginZ+.08*Math.sin(Math.PI*u)+.10*smooth01((u-.7)/.3));
+ keeper.g.position.copy(hip.sub(V(0,KEEPER_HIP,0).applyQuaternion(keeper.g.quaternion)));
+ poseKeeper();keepKeeperAboveGround(smooth01((u-.72)/.28));
 }
 function tickKeeperDive(dt){
  if(!dive||diveAge>=KEEPER_DIVE_DURATION)return;
- if(diveAge===0)diveOrigin=keeper.g.position.x;
+ // Direct initialization also keeps the pose helper usable for isolated tests.
+ if(diveAge===0&&!keeperPlant){diveOrigin=keeper.g.position.x;keeperBaseHip=keeper.g.position.y+KEEPER_HIP;keeperOriginZ=keeper.g.position.z}
  const old=diveAge;diveAge=Math.min(KEEPER_DIVE_DURATION,diveAge+dt);
- // Pose/collision transforms stay in sync at 60 Hz; also force exact start and landing.
  if(old===0||diveAge===KEEPER_DIVE_DURATION||Math.floor(old*60)!==Math.floor(diveAge*60))animateKeeperDive();
+}
+function setKeeperReady(x){
+ keeperShuffle=0;keeperShufflePhase=0;keeperPlant=null;keeperDiveVertical=false;keeperTargetHeight=.5;
+ keeper.g.position.set(x,-.07,.75);keeper.g.rotation.set(0,0,0);
+ poseKeeper();keepKeeperAboveGround();
 }
 let mode='challenge',results=[],history=[],trace=[],guide=null,trail=null,oldLines=[],state='ready',layout=0,wall=[],start=V(),vel=V(),spin=0,time=0,kx=0,dive=0,hit='',doneAt=0,drag=null,last=0;
 let shots=[],planeHit=null,postHit=null,spent=[],weather={};
@@ -337,7 +463,9 @@ function personCollision(b,v,person,reason,isShot){
  const g=person.g;if(!g.visible||Math.abs(b.x-g.position.x)>2.55||Math.abs(b.z-g.position.z)>1.05||b.y>g.position.y+2.2)return false;
  g.updateMatrixWorld(true);let touched=false;
  function localCapsule(ax,ay,az,bx,by,bz,r){bodyA.set(ax,ay,az).applyMatrix4(g.matrixWorld);bodyB.set(bx,by,bz).applyMatrix4(g.matrixWorld);if(capsuleCollision(b,v,bodyA,bodyB,r,.24,reason,isShot))touched=true}
- localCapsule(0,.87,0,0,1.4,0,.20);localCapsule(-.17,1.38,0,.17,1.38,0,.09);localCapsule(0,1.56,0,0,1.74,0,.12);
+ if(person===keeper&&keeper.collisionTorso){
+   for(const [a,c,r] of [[0,1,.20],[2,3,.09],[4,5,.12]]){bodyA.copy(keeper.collisionTorso[a]).applyMatrix4(g.matrixWorld);bodyB.copy(keeper.collisionTorso[c]).applyMatrix4(g.matrixWorld);if(capsuleCollision(b,v,bodyA,bodyB,r,.24,reason,isShot))touched=true}
+ }else{localCapsule(0,.87,0,0,1.4,0,.20);localCapsule(-.17,1.38,0,.17,1.38,0,.09);localCapsule(0,1.56,0,0,1.74,0,.12)}
  for(const l of person.limbs){
    for(const m of [l.thigh,l.shin,l.sock,l.upper,l.fore]){const geo=m.geometry.parameters,half=geo.height/2;bodyA.set(0,-half,0).applyMatrix4(m.matrixWorld);bodyB.set(0,half,0).applyMatrix4(m.matrixWorld);if(capsuleCollision(b,v,bodyA,bodyB,geo.radiusTop,.24,reason,isShot))touched=true}
    for(const m of [l.glove,l.foot]){bodyWorld.setFromMatrixPosition(m.matrixWorld);if(capsuleCollision(b,v,bodyWorld,bodyWorld,m===l.foot?.12:.075,.22,reason,isShot))touched=true}
@@ -424,16 +552,18 @@ $('shotLog').replaceChildren(...shots.map((s,i)=>{const d=document.createElement
 $('clearMap').onclick=()=>{shots=[];renderMap();updateScoreboard()};
 function clearLine(l){if(l){scene.remove(l);l.geometry.dispose();l.material.dispose()}}
 function drawPath(points,color,opacity){const l=new T.Line(new T.BufferGeometry().setFromPoints(points),new T.LineBasicMaterial({color,transparent:true,opacity,depthWrite:false}));scene.add(l);return l}
-function setup(change=true){clearReplay();if(change){layout=mode==='practice'?practiceIndex:mode==='endless'?round:results.length;history=[];oldLines.forEach(clearLine);oldLines=[]}clearLine(trail);trail=null;clearLine(guide);guide=null;drag=null;state='ready';time=0;hit='';dive=0;diveAge=0;planeHit=null;postHit=null;shotNet.netTouched=false;shotNet.netDepth=0;activeCourse=pickCourse();weather=activeCourse[7]||{};const [name,sx,dist,n,offset,keeperStart,behavior]=activeCourse;start=V(sx,R,dist);$('courseInfo').textContent=name+' ｜ '+Math.hypot(sx,dist).toFixed(1)+'m ｜ 壁 '+n+'人'+(weather.wind?' ｜ 風 '+(weather.wind>0?'→':'←')+' '+Math.abs(weather.wind)+'m/s²':'')+(weather.rain?' ｜ 雨':'');ball.position.copy(start);for(const p of spent){const d=p.mesh.position.distanceTo(start);if(d<2*R+.015){const n=p.mesh.position.clone().sub(start);n.y=0;if(n.lengthSq()<.0001)n.set(1,0,0);n.normalize();p.mesh.position.copy(start).addScaledVector(n,2*R+.02)}}ball.rotation.set(0,0,0);ball.visible=true;kicker.g.position.copy(start).add(V(-.8,-R,1.1));kicker.g.rotation.y=Math.PI;frameCamera();wall=[];const center=start.x*(1-9/dist)+offset;for(let i=0;i<defenders.length;i++){const p=defenders[i];p.g.visible=i<n;if(i<n){let x=center+(i-(n-1)/2)*.5;let jump=behavior==='jump'||(behavior==='mixed'&&(layout+i)%3!==1);wall.push({p,x,z:dist-9,jump});p.g.position.set(x,0,dist-9);p.g.scale.y=jump?.93:1;p.g.rotation.y=0}}kx=keeperStart;keeper.g.position.set(kx,0,.75);keeper.g.rotation.z=0;poseKeeper();keepKeeperAboveGround();$('message').textContent='';$('message').classList.remove('goal');$('flash').classList.remove('win');hud();updateScoreboard();$('hint').textContent='ボールからスワイプ · 横に払うと低く、上に払うと浮く · 曲げると回転'}
+function setup(change=true){clearReplay();if(change){layout=mode==='practice'?practiceIndex:mode==='endless'?round:results.length;history=[];oldLines.forEach(clearLine);oldLines=[]}clearLine(trail);trail=null;clearLine(guide);guide=null;drag=null;state='ready';time=0;hit='';dive=0;diveAge=0;planeHit=null;postHit=null;shotNet.netTouched=false;shotNet.netDepth=0;activeCourse=pickCourse();weather=activeCourse[7]||{};const [name,sx,dist,n,offset,keeperStart,behavior]=activeCourse;start=V(sx,R,dist);$('courseInfo').textContent=name+' ｜ '+Math.hypot(sx,dist).toFixed(1)+'m ｜ 壁 '+n+'人'+(weather.wind?' ｜ 風 '+(weather.wind>0?'→':'←')+' '+Math.abs(weather.wind)+'m/s²':'')+(weather.rain?' ｜ 雨':'');ball.position.copy(start);for(const p of spent){const d=p.mesh.position.distanceTo(start);if(d<2*R+.015){const n=p.mesh.position.clone().sub(start);n.y=0;if(n.lengthSq()<.0001)n.set(1,0,0);n.normalize();p.mesh.position.copy(start).addScaledVector(n,2*R+.02)}}ball.rotation.set(0,0,0);ball.visible=true;kicker.g.position.copy(start).add(V(-.8,-R,1.1));kicker.g.rotation.y=Math.PI;frameCamera();wall=[];const center=start.x*(1-9/dist)+offset;for(let i=0;i<defenders.length;i++){const p=defenders[i];p.g.visible=i<n;if(i<n){let x=center+(i-(n-1)/2)*.5;let jump=behavior==='jump'||(behavior==='mixed'&&(layout+i)%3!==1);wall.push({p,x,z:dist-9,jump});p.g.position.set(x,0,dist-9);p.g.scale.y=jump?.93:1;p.g.rotation.y=0}}kx=keeperStart;setKeeperReady(kx);$('message').textContent='';$('message').classList.remove('goal');$('flash').classList.remove('win');hud();updateScoreboard();$('hint').textContent='ボールからスワイプ · 横に払うと低く、上に払うと浮く · 曲げると回転'}
 function finish(goal,reason){if(state!=='flight')return;if(goal)recordReplayFrame(time,ball,true);else{replayFrames=[];replaySampleAt=-Infinity}state='result';doneAt=performance.now();leaveBall(goal);if(goal)replayGoal={at:time,elapsed:0,ball:spent.at(-1)};ball.visible=false;$('message').textContent=goal?(postHit?'POST IN!!':'GOAL!!'):reason;if(goal){cheerUntil=performance.now()+2600;goalSound(!!postHit);if(mode!=='practice'){window.MiniQuality?.event('goal',1,{tier:postHit?3:2});if(postHit)window.MiniQuality?.event('postIn',1);if(Math.abs(spin)>.2)window.MiniQuality?.event('curve',1);}}if(goal){$('message').classList.add('goal');$('flash').classList.add('win')}if(mode==='endless'){if(goal){totalGoals++;round++;if(totalGoals>best){best=totalGoals;try{localStorage.setItem('tricky-free-kick-endless-best',String(best))}catch{}}}else lives--;hud()}else if(mode==='challenge'){results.push(goal);$('results').textContent=results.map(v=>v?'●':'×').join('');$('score').textContent=results.length+'/10  得点 '+results.filter(Boolean).length}else{shots.push({goal,reason,point:planeHit||postHit,contact:!planeHit&&!!postHit});renderMap();history.push([...trace,ball.position.clone()]);history=history.slice(-2);oldLines.forEach(clearLine);oldLines=history.map((p,i)=>drawPath(p,i===history.length-1?0xffdf65:0xffffff,.38))}updateScoreboard()}
 // Replay records only a short window of real game motion; no second physics simulation.
 const REPLAY_BEFORE=.46,REPLAY_AFTER=.42,REPLAY_RATE=.35,REPLAY_SAMPLE=1/50;
-let replayFrames=[],replaySampleAt=-Infinity,replayGoal=null,replay=null;
+let replayFrames=[],replaySampleAt=-Infinity,replayGoal=null,replay=null,shotInputLockUntil=0,replayTapAt=-Infinity,replayTapCount=0;
 const replayUI=$('replayControls'),replayProgress=$('replayProgress'),replaySkip=$('replaySkip');
 function recordReplayFrame(at,object,force=false){
  if(!force&&at-replaySampleAt<REPLAY_SAMPLE-1e-6)return;
  const p=object.position,r=object.rotation,k=keeper.g;
- const snapshot={at,ball:[p.x,p.y,p.z,r.x,r.y,r.z],keeper:[k.position.x,k.position.y,k.position.z,k.rotation.z,dive,diveAge],
+ const pose=new Float32Array(keeperPoseMeshes.length*10);
+ keeperPoseMeshes.forEach((m,i)=>{const o=i*10;pose[o]=m.position.x;pose[o+1]=m.position.y;pose[o+2]=m.position.z;pose[o+3]=m.quaternion.x;pose[o+4]=m.quaternion.y;pose[o+5]=m.quaternion.z;pose[o+6]=m.quaternion.w;pose[o+7]=m.scale.x;pose[o+8]=m.scale.y;pose[o+9]=m.scale.z});
+ const snapshot={at,ball:[p.x,p.y,p.z,r.x,r.y,r.z],keeper:[k.position.x,k.position.y,k.position.z,k.rotation.z,dive,diveAge,k.quaternion.x,k.quaternion.y,k.quaternion.z,k.quaternion.w],pose,
    wall:wall.map(w=>{const g=w.p.g;return [g.position.x,g.position.y,g.position.z,g.scale.y]}),net:netPositions.slice()};
  if(replayFrames.length&&Math.abs(replayFrames.at(-1).at-at)<1e-6)replayFrames[replayFrames.length-1]=snapshot;
  else replayFrames.push(snapshot);
@@ -441,18 +571,57 @@ function recordReplayFrame(at,object,force=false){
  const cutoff=(replayGoal?replayGoal.at:at)-REPLAY_BEFORE;
  while(replayFrames.length>2&&replayFrames[1].at<cutoff)replayFrames.shift();
 }
+// One broadcast camera per replay, chosen from a shuffled set so consecutive
+// goals don't keep using the same angle. Retain the selection on screen resize.
+const REPLAY_VIEWS=[
+ {id:'front',label:'斜め正面'},{id:'side',label:'ゴール横'},
+ {id:'rear',label:'ネット裏'},{id:'rearDiagonal',label:'斜め後方'},
+ {id:'high',label:'高い位置'}
+];
+let cameraBag=[],lastReplayView='';
+function nextReplayView(){
+ if(!cameraBag.length){
+   cameraBag=REPLAY_VIEWS.slice();
+   for(let i=cameraBag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cameraBag[i],cameraBag[j]]=[cameraBag[j],cameraBag[i]]}
+   if(cameraBag[0].id===lastReplayView&&cameraBag.length>1)[cameraBag[0],cameraBag[1]]=[cameraBag[1],cameraBag[0]];
+ }
+ const angle=cameraBag.shift();lastReplayView=angle.id;return angle;
+}
 function replayCamera(){
  if(!replay)return;
- const first=replay.frames[0].ball,goal=replay.frames.find(f=>f.ball[2]<=-R)?.ball||replay.frames.at(-1).ball;
- const side=goal[0]>=0?-1:1,depth=clamp(first[2],0,20);
- const aim=V(clamp((first[0]+goal[0])*.23,-2,2),1.15,depth*.36);
- const points=[V(-W,0,0),V(W,0,0),V(-W,H,0),V(W,H,0),V(-W,0,-NET_DEPTH),V(W,H,-NET_DEPTH)];
- for(const f of replay.frames){points.push(V(f.ball[0],f.ball[1],f.ball[2]))}
- const offset=V(side*9,4.0,8.3+depth*.12);
- camera.fov=camera.aspect<1?64:46;camera.updateProjectionMatrix();
- for(let factor=1;factor<=3.8;factor+=.17){
-   camera.position.copy(aim).addScaledVector(offset,factor);camera.lookAt(aim);camera.updateMatrixWorld(true);
-   if(points.every(p=>{const q=project(p);return q.x>.07&&q.x<.93&&q.y>.14&&q.y<.89}))break;
+ const frames=replay.frames,first=frames[0].ball,goalFrame=frames.find(f=>f.ball[2]<=-R)||frames.at(-1),goal=goalFrame.ball;
+ const side=replay.side,depth=clamp(first[2],0,22),gx=clamp(goal[0],-W,W),viewId=replay.angle.id;
+ const portrait=camera.aspect<1;
+ const ballPoints=frames.map(f=>V(f.ball[0],Math.max(R,f.ball[1]),f.ball[2]));
+ const goalPoints=[V(-W,0,0),V(W,0,0),V(-W,H,0),V(W,H,0),V(-W,0,-NET_DEPTH),V(W,H,-NET_DEPTH)];
+ const inFrame=(points,margin=.055)=>points.every(p=>{const q=p.clone().project(camera);return q.z>-1&&q.z<1&&Math.abs(q.x)<1-2*margin&&q.y<.83&&q.y>-.88});
+ function place(position,aim,fov){camera.fov=fov;camera.updateProjectionMatrix();camera.position.copy(position);camera.lookAt(aim);camera.updateMatrixWorld(true)}
+ if(viewId==='rear'||viewId==='rearDiagonal'){
+   // Rear cameras are outside the back net, above the low advertising board and
+   // in front of the first spectator tier. Never zoom backwards through the stands.
+   const diagonal=viewId==='rearDiagonal',x=diagonal?gx*.32+side*7.1:clamp(gx*.68+side*1.25,-4.1,4.1);
+   const aim=V(gx*.76,clamp(goal[1]*.75+.28,.55,2.0),clamp(depth*.18,.65,3.6));
+   const important=[...ballPoints,V(gx,.14,0),V(gx,H,0),V(gx,.30,-NET_DEPTH)];
+   const startFov=portrait?76:58;
+   for(const y of [diagonal?3.8:3.2,4.4,5.8,7.2]){
+     const pos=V(x,y,diagonal?-4.85:-4.75);
+     for(let fov=startFov;fov<=108;fov+=5){place(pos,aim,fov);if(inFrame(important))return}
+   }
+   // Extremely unusual trajectories still get a safe rear angle, with a higher
+   // view that does not place the camera inside any solid stadium geometry.
+   place(V(x,8.2,-5.25),aim,portrait?108:94);
+   if(inFrame(important,.015))return;
+   replay.angle=REPLAY_VIEWS[0];$('replayAngleLabel').textContent=replay.angle.label+' · スロー ×0.35';
+ }
+ const aim=V(clamp((first[0]+gx)*.26,-2.5,2.5),1.15,depth*.34);
+ let offset,fov;
+ if(viewId==='side'){offset=V(side*10.6,2.2,3.9+depth*.14);fov=portrait?65:48}
+ else if(viewId==='high'){offset=V(side*5.2,9.4,7.2+depth*.14);fov=portrait?65:49}
+ else {offset=V(side*9,4.0,8.3+depth*.12);fov=portrait?64:46}
+ const points=[...goalPoints,...ballPoints];
+ for(let factor=1;factor<=3.8;factor+=.14){
+   place(aim.clone().addScaledVector(offset,factor),aim,fov);
+   if(inFrame(points))return;
  }
 }
 function applyReplayFrame(a,b,t){
@@ -460,11 +629,14 @@ function applyReplayFrame(a,b,t){
  ball.position.set(lerp(la[0],lb[0]),Math.max(R,lerp(la[1],lb[1])),lerp(la[2],lb[2]));
  ball.rotation.set(lerp(la[3],lb[3]),lerp(la[4],lb[4]),lerp(la[5],lb[5]));
  const ka=a.keeper,kb=b.keeper,g=keeper.g;
- g.position.set(lerp(ka[0],kb[0]),lerp(ka[1],kb[1]),lerp(ka[2],kb[2]));g.rotation.z=lerp(ka[3],kb[3]);
- // Use the same articulated keeper pose generator used during actual play.
- if(ka[4]===kb[4]){dive=ka[4];diveAge=lerp(ka[5],kb[5])}
- else{dive=t<1?ka[4]:kb[4];diveAge=t<1?ka[5]:kb[5]}
- poseKeeper();keepKeeperAboveGround();
+ g.position.set(lerp(ka[0],kb[0]),lerp(ka[1],kb[1]),lerp(ka[2],kb[2]));
+ const qa=new T.Quaternion(ka[6],ka[7],ka[8],ka[9]),qb=new T.Quaternion(kb[6],kb[7],kb[8],kb[9]);
+ g.quaternion.copy(qa).slerp(qb,t);
+ dive=t<1?ka[4]:kb[4];diveAge=lerp(ka[5],kb[5]);
+ // Replay saved joints and torso transforms, not a second AI or physics run.
+ if(a.pose&&b.pose){const pa=a.pose,pb=b.pose,q=new T.Quaternion();keeperPoseMeshes.forEach((m,i)=>{const o=i*10;m.position.set(lerp(pa[o],pb[o]),lerp(pa[o+1],pb[o+1]),lerp(pa[o+2],pb[o+2]));m.quaternion.set(pa[o+3],pa[o+4],pa[o+5],pa[o+6]).slerp(q.set(pb[o+3],pb[o+4],pb[o+5],pb[o+6]),t);m.scale.set(lerp(pa[o+7],pb[o+7]),lerp(pa[o+8],pb[o+8]),lerp(pa[o+9],pb[o+9]))})}
+ else poseKeeper();
+ keepKeeperAboveGround();
  wall.forEach((w,i)=>{if(!a.wall[i]||!b.wall[i])return;const p=a.wall[i],q=b.wall[i];w.p.g.position.set(lerp(p[0],q[0]),lerp(p[1],q[1]),lerp(p[2],q[2]));w.p.g.scale.y=lerp(p[3],q[3])});
  for(let i=0;i<netPositions.length;i++)netPositions[i]=lerp(a.net[i],b.net[i]);
  netGeo.attributes.position.needsUpdate=true;
@@ -472,11 +644,11 @@ function applyReplayFrame(a,b,t){
 function beginReplay(){
  if(!replayGoal||replayFrames.length<2){replayGoal=null;advanceAfterResult();return}
  const frames=replayFrames,first=frames[0],lastFrame=frames.at(-1);
- replay={frames,first:first.at,last:lastFrame.at,at:first.at,index:0,scored:replayGoal.ball,final:lastFrame,trailVisible:trail?.visible,oldVisible:oldLines.map(l=>l.visible)};
- replayGoal=null;state='replay';ball.visible=true;
+ replay={frames,first:first.at,last:lastFrame.at,at:first.at,index:0,angle:nextReplayView(),side:Math.random()<.5?-1:1,scored:replayGoal.ball,final:lastFrame,trailVisible:trail?.visible,oldVisible:oldLines.map(l=>l.visible)};
+ replayGoal=null;state='replay';ball.visible=true;replayTapAt=-Infinity;replayTapCount=0;
  if(trail)trail.visible=false;oldLines.forEach(l=>l.visible=false);
  $('message').textContent='';$('message').classList.remove('goal');$('flash').classList.remove('win');
- replayUI.hidden=false;replayProgress.style.transform='scaleX(0)';$('hint').textContent='ゴールシーンをスロー再生中';
+ replayUI.hidden=false;$('replayAngleLabel').textContent=replay.angle.label+' · スロー ×0.35';replayProgress.style.transform='scaleX(0)';$('hint').textContent='スロー再生中 · ボタンまたは画面を連打でスキップ';
  replayCamera();applyReplayFrame(first,first,0);
 }
 function clearReplay(){
@@ -491,8 +663,10 @@ function clearReplay(){
  replayUI.hidden=true;replayProgress.style.transform='scaleX(0)';
  camera.fov=camera.aspect<1?66:52;camera.updateProjectionMatrix();
 }
+function lockShotInput(ms=650){shotInputLockUntil=Math.max(shotInputLockUntil,performance.now()+ms);cancelGesture()}
 function advanceAfterResult(){
  if(state!=='result'&&state!=='replay')return;
+ if(state==='replay')lockShotInput(400);
  clearReplay();frameCamera();state='result';
  if(mode==='challenge'&&results.length===10){state='end';$('message').textContent=results.filter(Boolean).length+'/10 GOALS';$('hint').textContent='やり直す を押して再挑戦'}
  else if(mode==='endless'&&lives===0){state='end';$('message').textContent='終了 • '+totalGoals+' GOALS';$('hint').textContent='やり直す を押して再挑戦'}
@@ -506,13 +680,40 @@ function tickReplay(dt){
  applyReplayFrame(a,b,t);replayProgress.style.transform='scaleX('+clamp((r.at-r.first)/Math.max(.001,r.last-r.first),0,1)+')';
  if(r.at>=r.last)advanceAfterResult();
 }
-replaySkip.addEventListener('click',()=>{if(state==='replay')advanceAfterResult()});
+function skipReplay(e){
+ e?.preventDefault();e?.stopPropagation();
+ if(state==='replay'){lockShotInput(650);advanceAfterResult()}
+ else if(performance.now()<shotInputLockUntil)lockShotInput(450);
+}
+function tapReplay(e){
+ e.preventDefault();
+ if(e.isPrimary===false||e.button>0)return;
+ const now=performance.now();replayTapCount=now-replayTapAt<350?replayTapCount+1:1;replayTapAt=now;
+ if(replayTapCount>=2)skipReplay(e);
+}
+replaySkip.addEventListener('pointerdown',skipReplay);
+replaySkip.addEventListener('click',skipReplay);
 
 const previousShot=V(),shotNet={};
 function step(dt){
  time+=dt;const b=ball.position;
  for(const w of wall){let jump=w.jump?Math.max(0,Math.sin(clamp((time-.07)/.73,0,1)*Math.PI)*.55):0;w.p.g.position.y=jump;w.p.g.scale.y=1;w.p.g.position.x=w.x+(layout%3===2?Math.min(time,.3)*.4:0)}
- if(time>Math.max(.12,.19-(mode==='endless'?round*.004:0))&&!dive&&vel.z< -1&&Math.floor(time*30)!==Math.floor((time-dt)*30)){const p=b.clone(),v=vel.clone();for(let i=0;i<120&&p.z>.75;i++)KickPhysics.advance(p,v,spin,1/60,weather);if(p.z<=.75&&Math.abs(p.x-keeper.g.position.x)>.24&&b.z/Math.max(1,-vel.z)<.85)dive=Math.sign(p.x-keeper.g.position.x);else if(p.z<=.75)keeper.g.position.x+=clamp(p.x-keeper.g.position.x,-2.8/30,2.8/30)}
+ if(time>Math.max(.12,.19-(mode==='endless'?round*.004:0))&&!dive&&vel.z< -1&&Math.floor(time*30)!==Math.floor((time-dt)*30)){
+   const p=b.clone(),v=vel.clone();let eta=0;
+   for(let i=0;i<120&&p.z>.75;i++){KickPhysics.advance(p,v,spin,1/60,weather);eta+=1/60}
+   if(p.z<=.75){
+     const dx=p.x-keeper.g.position.x,reachable=Math.abs(p.x)<W+.55&&p.y<H+.50;
+     const high=p.y>1.78,threshold=high?.30:.57;
+     // Diagonal power steps for close balls, committed low/high dives for wider shots.
+     const prepare=clamp(.54+Math.abs(dx)*.047+(high?.04:0),.55,.75);
+     if(reachable&&eta<prepare&&(Math.abs(dx)>threshold||high&&eta<.43))startKeeperDive(Math.sign(dx)||1,p.x,p.y);
+     else{
+       const delta=clamp(dx,-2.8/30,2.8/30);keeper.g.position.x=clamp(keeper.g.position.x+delta,-W+.20,W-.20);
+       keeperShuffle=clamp(delta*30/2.8,-1,1);keeperShufflePhase+=Math.abs(delta)*9;
+       keeper.g.position.y=-.07;poseKeeper();keepKeeperAboveGround();
+     }
+   }
+ }
  tickKeeperDive(dt);
  previousShot.copy(b);KickPhysics.advance(b,vel,spin,dt,weather);
  collidePeople(b,vel,true);collideStatic(b,vel,true);
@@ -582,11 +783,11 @@ function fitShot(pts,speed,gesture){
 function local(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height,t:performance.now()}}
 function project(v){const q=v.clone().project(camera);return{x:(q.x+1)/2,y:(1-q.y)/2}}
 function screenPoint(p){const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(p.x*2-1,1-p.y*2),camera);return ray.ray.at(3,V())}
-canvas.addEventListener('pointerdown',e=>{if(state!=='ready'||drag)return;const p=local(e),q=project(ball.position);if(Math.hypot((p.x-q.x)*canvas.clientWidth,(p.y-q.y)*canvas.clientHeight)>Math.max(100,Math.min(canvas.clientWidth,canvas.clientHeight)*.24))return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{})}catch{}canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,points:[p],offset:{x:q.x-p.x,y:q.y-p.y}};e.preventDefault()});
-canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const p=local(e),a=drag.points.at(-1);if(Math.hypot(p.x-a.x,p.y-a.y)>.003)drag.points.push(p);clearLine(guide);guide=drawPath(drag.points.map(p=>screenPoint({x:p.x+drag.offset.x,y:p.y+drag.offset.y})),0xffed78,1);e.preventDefault()});
+canvas.addEventListener('pointerdown',e=>{if(state==='replay'){tapReplay(e);return}if(performance.now()<shotInputLockUntil){lockShotInput(450);e.preventDefault();return}if(state!=='ready'||drag)return;const p=local(e),q=project(ball.position);if(Math.hypot((p.x-q.x)*canvas.clientWidth,(p.y-q.y)*canvas.clientHeight)>Math.max(100,Math.min(canvas.clientWidth,canvas.clientHeight)*.24))return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{})}catch{}canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,points:[p],offset:{x:q.x-p.x,y:q.y-p.y}};e.preventDefault()});
+canvas.addEventListener('pointermove',e=>{if(performance.now()<shotInputLockUntil){if(drag)cancelGesture();return}if(!drag||drag.id!==e.pointerId)return;const p=local(e),a=drag.points.at(-1);if(Math.hypot(p.x-a.x,p.y-a.y)>.003)drag.points.push(p);clearLine(guide);guide=drawPath(drag.points.map(p=>screenPoint({x:p.x+drag.offset.x,y:p.y+drag.offset.y})),0xffed78,1);e.preventDefault()});
 function cancelGesture(){drag=null;clearLine(guide);guide=null;}
 canvas.addEventListener('pointercancel',cancelGesture);canvas.addEventListener('lostpointercapture',cancelGesture);addEventListener('blur',cancelGesture);
-canvas.addEventListener('pointerup',e=>{if(!drag||drag.id!==e.pointerId)return;const pts=drag.points;pts.push(local(e));drag=null;clearLine(guide);guide=null;const a=pts[0],b=pts.at(-1);let length=0;for(let i=1;i<pts.length;i++)length+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);if(state!=='ready'||length<.055||Math.hypot(b.x-a.x,b.y-a.y)<.045||a.y-b.y<.018)return;const c=initialTangent(pts);const gesture=gestureCurve(pts);const speed=clamp(17+length/Math.max(.09,(b.t-a.t)/1000)*11,18,37);const shot=fitShot(pts,speed,gesture);vel=shot.velocity;spin=shot.spin;trace=[ball.position.clone()];state='flight';time=0;replayFrames=[];replaySampleAt=-Infinity;recordReplayFrame(0,ball,true);window.FirstPlay?.hit(gesture.straight?'straight':'curve');last=performance.now();e.preventDefault()});
+canvas.addEventListener('pointerup',e=>{if(performance.now()<shotInputLockUntil){if(drag)cancelGesture();return}if(!drag||drag.id!==e.pointerId)return;const pts=drag.points;pts.push(local(e));drag=null;clearLine(guide);guide=null;const a=pts[0],b=pts.at(-1);let length=0;for(let i=1;i<pts.length;i++)length+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);if(state!=='ready'||length<.055||Math.hypot(b.x-a.x,b.y-a.y)<.045||a.y-b.y<.018)return;const c=initialTangent(pts);const gesture=gestureCurve(pts);const speed=clamp(17+length/Math.max(.09,(b.t-a.t)/1000)*11,18,37);const shot=fitShot(pts,speed,gesture);vel=shot.velocity;spin=shot.spin;trace=[ball.position.clone()];state='flight';time=0;replayFrames=[];replaySampleAt=-Infinity;recordReplayFrame(0,ball,true);window.FirstPlay?.hit(gesture.straight?'straight':'curve');last=performance.now();e.preventDefault()});
 function frameCamera(){
  const forward=V(-start.x,0,-start.z).normalize(),right=V(-forward.z,0,forward.x);
  const aim=start.clone().lerp(V(0,1.1,0),.43);aim.y+=.6;
@@ -626,5 +827,6 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 </script></html>
+
 
 
