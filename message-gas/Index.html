@@ -428,20 +428,128 @@ body.admin-mode{
 }
 @media(max-width:540px){#siteTabs:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#siteTabs button{font-size:14px;padding:12px 2px}.folder-symbol{zoom:.8}}
 
-/* Clear glass — standard visitor appearance, independent of administrator theme. */
-body:not(.admin-mode){background:radial-gradient(ellipse at 8% 5%,#c8e5ff 0,transparent 55%),radial-gradient(ellipse at 95% 35%,#d9d1f8 0,transparent 52%),radial-gradient(ellipse at 18% 95%,#c9eee8 0,transparent 52%),#edf2f8;color:#17243a}
-body:not(.admin-mode) :is(.panel,.ticket,dialog){background:rgba(255,255,255,.35);border:1px solid rgba(255,255,255,.85);border-radius:28px;box-shadow:inset 0 1px 1px #fff,inset 0 -1px 2px #8fa7c52b,0 12px 36px #344a7020}
-body:not(.admin-mode) :is(button,a.back,#reloadSite){background:linear-gradient(155deg,#ffffff85,#ffffff26);border:1px solid #ffffffd9;border-radius:999px;color:#23456e;box-shadow:inset 0 1px 1px #fff,inset 0 -2px 3px #8da6c52b,0 3px 10px #324f751c;min-height:44px}
-body:not(.admin-mode) :is(button.primary,#prepare){background:linear-gradient(155deg,#459aff,#1263d5);color:white;border-color:#a9d8ff;box-shadow:inset 0 1px 2px #ffffff9c,0 5px 14px #1769d333}
-body:not(.admin-mode) .segments{background:#ffffff30;border:1px solid #ffffffb0;border-radius:999px;box-shadow:inset 0 1px 4px #6e8cb522}
-body:not(.admin-mode) .segments:before{background:linear-gradient(150deg,#ffffffbd,#ffffff45);border:1px solid #fff;border-radius:999px;box-shadow:inset 0 1px 2px white,0 2px 9px #3a56742b}
-body:not(.admin-mode) #user nav .segments button{border:0;background:transparent;box-shadow:none}
-body:not(.admin-mode) :is(input:not([type=file]),textarea,select){background:#ffffff80;border:1px solid #ffffffc9;border-radius:16px;color:#17243a;box-shadow:inset 0 1px 4px #58789c18}
-body:not(.admin-mode) :is(input,textarea,select,button,a):focus-visible{outline:3px solid #176bd5;outline-offset:2px}
-body:not(.admin-mode) .reply{background:#ffffff70;border:1px solid #ffffffb0}
-body:not(.admin-mode) dialog::backdrop{background:#20334d40}
-@supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))){body:not(.admin-mode) :is(.panel,.ticket,dialog,.segments,#reloadSite,a.back){-webkit-backdrop-filter:blur(12px) saturate(145%);backdrop-filter:blur(12px) saturate(145%)}}
-@media(prefers-reduced-transparency:reduce){body:not(.admin-mode) :is(.panel,.ticket,dialog,.segments,button,a.back,#reloadSite,input,textarea,select){background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none}body:not(.admin-mode) button.primary{background:#1263d5;color:white}}
+/* Link Base clear material — standard visitor appearance.
+   Adapted from My-Links/display-mode.css and ui-visitor-glass-final.css.
+   Ocean wallpaper: My-Links/assets/liquid-glass-wallpaper.svg (1a2db28ae18a).
+   Intentionally unblurred: keep the wallpaper visible through thin tinted surfaces. */
+body:not(.admin-mode){
+ --lg-text:#eff8ff;--lg-secondary:#d2e8fb;--lg-muted:#c6daee;
+ --lg-border:#c5e5ff36;--lg-surface:rgba(7,29,65,.13);--lg-inset:rgba(6,21,51,.22);
+ --lg-edge:0 3px 12px #031b411c;--lg-accent:#9de5ff;
+ --lg-wallpaper:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201920%201200%22%20width%3D%221920%22%20height%3D%221200%22%3E%0A%3Cdefs%3E%0A%3ClinearGradient%20id%3D%22base%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%3Cstop%20stop-color%3D%22%23071b46%22%2F%3E%3Cstop%20offset%3D%22.48%22%20stop-color%3D%22%23194ea0%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23102d72%22%2F%3E%3C%2FlinearGradient%3E%0A%3ClinearGradient%20id%3D%22ribbon%22%20x1%3D%225%25%22%20y1%3D%2210%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%3Cstop%20stop-color%3D%22%23257fc6%22%2F%3E%3Cstop%20offset%3D%22.4%22%20stop-color%3D%22%231565b6%22%2F%3E%3Cstop%20offset%3D%22.7%22%20stop-color%3D%22%23244caf%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23142a69%22%2F%3E%3C%2FlinearGradient%3E%0A%3ClinearGradient%20id%3D%22wave%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%3Cstop%20stop-color%3D%22%230c4988%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23087d9d%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23123877%22%2F%3E%3C%2FlinearGradient%3E%0A%3ClinearGradient%20id%3D%22edge%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%3Cstop%20stop-color%3D%22%2392dcff%22%20stop-opacity%3D%22.58%22%2F%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%235bbdf5%22%20stop-opacity%3D%22.3%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2380caff%22%20stop-opacity%3D%22.15%22%2F%3E%3C%2FlinearGradient%3E%0A%3C%2Fdefs%3E%0A%3Cpath%20fill%3D%22url(%23base)%22%20d%3D%22M0%200h1920v1200H0z%22%2F%3E%0A%3Cpath%20fill%3D%22url(%23ribbon)%22%20d%3D%22M-220%201110C180%20720%20350%20110%20840%2078c370-40%20600%20212%201300-165v500c-730%2035-905-303-1275-120C570%20438%20600%201020-220%201360z%22%2F%3E%0A%3Cpath%20fill%3D%22none%22%20stroke%3D%22url(%23edge)%22%20stroke-width%3D%223%22%20d%3D%22M-220%201110C180%20720%20350%20110%20840%2078c370-40%20600%20212%201300-165%22%2F%3E%0A%3Cpath%20fill%3D%22%2312336f%22%20fill-opacity%3D%22.8%22%20d%3D%22M-80%201200C600%20930%20660%20410%201130%20318c315-61%20560%2088%20880-160v1100z%22%2F%3E%0A%3Cpath%20fill%3D%22url(%23wave)%22%20d%3D%22M-120%201360C560%201095%20682%20696%201150%20619c292-48%20524%2075%20950-210v900z%22%2F%3E%0A%3Cpath%20fill%3D%22none%22%20stroke%3D%22url(%23edge)%22%20stroke-width%3D%224%22%20d%3D%22M-120%201360C560%201095%20682%20696%201150%20619c292-48%20524%2075%20950-210%22%2F%3E%0A%3Cpath%20fill%3D%22none%22%20stroke%3D%22%2367caff%22%20stroke-opacity%3D%22.18%22%20stroke-width%3D%221.5%22%20d%3D%22M-90%201330C550%201070%20690%20680%201150%20590c300-55%20524%2075%20950-210%22%2F%3E%0A%3C%2Fsvg%3E");
+ --ink:var(--lg-text);--sub:var(--lg-secondary);--accent:var(--lg-accent);--line:var(--lg-border);
+ color:var(--lg-text);background:#0c2353;min-height:100vh;min-height:100dvh;isolation:isolate;color-scheme:dark;
+}
+body:not(.admin-mode)::before{
+ content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:linear-gradient(#07172980,#07172980),var(--lg-wallpaper) center/cover no-repeat #0c2353;
+}
+body:not(.admin-mode) main{max-width:850px;padding:clamp(16px,3vw,28px) clamp(12px,3.5vw,30px) 36px;min-width:0}
+body:not(.admin-mode) #heading{font-size:clamp(26px,4vw,38px);color:var(--lg-text);margin:20px 0 7px;letter-spacing:-.035em}
+body:not(.admin-mode) #intro{margin:0 0 15px;font-size:14px;line-height:1.75}
+body:not(.admin-mode) :is(small,.muted){color:var(--lg-secondary)}
+body:not(.admin-mode) .portal-tools{
+ background:var(--lg-surface);border:1px solid var(--lg-border);border-radius:22px;
+ box-shadow:var(--lg-edge);padding:8px 10px 8px 16px;gap:8px
+}
+body:not(.admin-mode) .portal-tools small{color:var(--lg-text);font-size:12px;max-width:none;letter-spacing:.04em}
+body:not(.admin-mode) .portal-tools small:before{background:radial-gradient(circle at 35% 36%,#e7f7ff 0 12%,transparent 14%),radial-gradient(circle at 65% 64%,#e7f7ff 0 12%,transparent 14%),linear-gradient(145deg,#62c7ec55,#1c4e8b55);border:1px solid var(--lg-border)}
+body:not(.admin-mode) :is(.panel,.ticket){
+ background:var(--lg-surface);border:1px solid var(--lg-border);border-radius:20px;box-shadow:var(--lg-edge);
+ -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+body:not(.admin-mode) #compose{padding:clamp(16px,3vw,26px)}
+body:not(.admin-mode) #compose label,body:not(.admin-mode) dialog label{color:var(--lg-secondary)}
+body:not(.admin-mode) :is(button,a.back),body:not(.admin-mode) #reloadSite{
+ color:var(--lg-text);background:var(--lg-surface);border:1px solid var(--lg-border);
+ box-shadow:none;border-radius:999px;min-height:44px;touch-action:manipulation;
+ -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+body:not(.admin-mode) button.primary{
+ color:var(--lg-text);background:#2678bc9e;border:1px solid #a8ddff70;font-weight:700;
+}
+body:not(.admin-mode) #prepare{min-height:50px}
+body:not(.admin-mode) #user nav{margin:20px 0 12px;gap:10px}
+body:not(.admin-mode) .segments{
+ background:var(--lg-inset);border:1px solid var(--lg-border);border-radius:999px;
+ box-shadow:none;padding:4px;
+}
+body:not(.admin-mode) .segments:before{
+ background:#b8daff26;border:1px solid #c5e5ff48;border-radius:999px;box-shadow:none;
+ transition:transform .32s cubic-bezier(.2,.9,.25,1);
+}
+body:not(.admin-mode) #user nav .segments button{
+ color:var(--lg-secondary);border:0;background:transparent;box-shadow:none;min-height:44px
+}
+body:not(.admin-mode) #user nav .segments button.active{color:var(--lg-text)}
+body:not(.admin-mode) #user nav .back{background:var(--lg-surface);border:1px solid var(--lg-border)}
+@supports not selector(:has(*)){body:not(.admin-mode) #user nav .segments button.active{background:#b8daff26}}
+body:not(.admin-mode) :is(input:not([type=file]),textarea,select){
+ background:var(--lg-inset);color:var(--lg-text);border:1px solid var(--lg-border);
+ border-radius:12px;box-shadow:none;min-height:46px;font-size:16px
+}
+body:not(.admin-mode) :is(input,textarea)::placeholder{color:var(--lg-muted);opacity:1}
+body:not(.admin-mode) select option{background:#173b70;color:var(--lg-text)}
+body:not(.admin-mode) input[type=file]{color:var(--lg-secondary)}
+body:not(.admin-mode) input[type=file]::file-selector-button{
+ color:var(--lg-text);background:var(--lg-surface);border:1px solid var(--lg-border);
+ border-radius:10px;min-height:44px;
+}
+body:not(.admin-mode) :is(input,textarea,select,button,a):focus-visible{
+ outline:2px solid var(--lg-accent);outline-offset:2px
+}
+body:not(.admin-mode) :is(input:not([type=file]),textarea,select):focus{background:var(--lg-inset);border-color:#a0cde8;box-shadow:none}
+body:not(.admin-mode) .ticket .reply{
+ background:#285b9655;border:1px solid var(--lg-border);border-radius:16px;color:var(--lg-text)
+}
+body:not(.admin-mode) .stamp{background:#21877355;color:#c1ffed;border:1px solid #a8eed655}
+body:not(.admin-mode) .ticket[data-edition="am"]{background:linear-gradient(135deg,#fffaf1,#ffe7ca)}
+body:not(.admin-mode) .ticket[data-edition="noon"]{background:linear-gradient(135deg,#fff,#e5f6ff)}
+body:not(.admin-mode) .ticket[data-edition="pm"]{background:linear-gradient(135deg,#fff6ed,#f5d5c9)}
+body:not(.admin-mode) .ticket:is([data-edition="am"],[data-edition="noon"],[data-edition="pm"]){
+ --lg-text:#24354a;--lg-secondary:#485e73;--lg-muted:#485e73;--lg-accent:#234c80;
+ --lg-border:#435e7733;--lg-surface:#ffffff66;--lg-inset:#fff9;color:var(--lg-text);color-scheme:light
+}
+body:not(.admin-mode) .ticket:is([data-edition="am"],[data-edition="noon"],[data-edition="pm"]) .reply{background:#ffffff77}
+body:not(.admin-mode) .ticket:is([data-edition="am"],[data-edition="noon"],[data-edition="pm"]) .stamp{background:#e1f3e9;color:#246747;border-color:#24674730}
+body:not(.admin-mode) .ticket[data-edition="night"]{background:linear-gradient(135deg,#222e4b,#39486b);color:var(--lg-text)}
+body:not(.admin-mode) .ticket[data-edition="night"] .reply{background:#485a80}
+body:not(.admin-mode) dialog{
+ background:rgba(7,28,61,.94);color:var(--lg-text);border:1px solid var(--lg-border);border-radius:24px;
+ box-shadow:0 16px 50px #020c204d;-webkit-backdrop-filter:none;backdrop-filter:none;
+ max-height:calc(100dvh - 24px);overflow:auto
+}
+body:not(.admin-mode) dialog::backdrop{background:#020c204d;-webkit-backdrop-filter:none;backdrop-filter:none}
+body:not(.admin-mode) #preview{background:var(--lg-inset);border:1px solid var(--lg-border)}
+body:not(.admin-mode) #status:not(:empty){background:var(--lg-surface);border:1px solid var(--lg-border);box-shadow:var(--lg-edge)}
+body:not(.admin-mode) #status.success{color:#c1ffed}
+body:not(.admin-mode) .error,body:not(.admin-mode) #status.error{color:#ffe1e8}
+body:not(.admin-mode) #status.error{background:#78385488;border-color:#ffafbf66}
+@media(hover:hover) and (pointer:fine){
+ body:not(.admin-mode) :is(button,a.back,#reloadSite):not(:disabled):hover{border-color:#c5e5ff80}
+}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.admin-mode) :is(button,a.back,#reloadSite){transition:scale .26s cubic-bezier(.2,.85,.28,1.25),background-color .15s,border-color .15s,opacity .15s}
+ body:not(.admin-mode) :is(button,a.back,#reloadSite):not(:disabled):active{scale:.965}
+ body:not(.admin-mode) dialog[open]{animation:sheetIn .28s cubic-bezier(.2,.8,.2,1)}
+}
+@media(max-width:520px){
+ body:not(.admin-mode) .portal-tools small{font-size:11px}
+ body:not(.admin-mode) #reloadSite{font-size:12px;padding:0 10px}
+ body:not(.admin-mode) #user nav .back{margin:0;flex:1 1 100%}
+ body:not(.admin-mode) dialog{padding:20px}
+}
+@media(prefers-reduced-transparency:reduce){
+ body:not(.admin-mode){--lg-surface:#173b70;--lg-inset:#102d55;--lg-border:#5f80a6}
+ body:not(.admin-mode)::before{background:#0c2353}
+ body:not(.admin-mode) button.primary{background:#246bb2}
+ body:not(.admin-mode) .segments:before{background:#355b8e}
+ body:not(.admin-mode) dialog{background:#102d55}
+ body:not(.admin-mode) .ticket .reply{background:#244c7c}
+ body:not(.admin-mode) .ticket:is([data-edition="am"],[data-edition="noon"],[data-edition="pm"]){--lg-inset:#fff;--lg-surface:#fff}
+ body:not(.admin-mode) .ticket:is([data-edition="am"],[data-edition="noon"],[data-edition="pm"]) .reply{background:#fff}
+ body:not(.admin-mode) #status.error{background:#783854}
+}
 </style></head><body><main>
 <div class="portal-tools"><small>LINK BASE</small><a href="<?= serviceUrl ?>" target="_top" id="reloadSite">↻ サイトを再読み込み</a></div><h1 id="heading">管理者にメッセージ</h1><p class="muted" id="intro">ご意見・不具合報告などを管理者へ直接届けます。他の利用者には公開されません。</p>
 <div id="status" role="status" aria-live="polite"></div>
