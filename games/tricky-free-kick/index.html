@@ -24,7 +24,7 @@ for(let side=0;side<3;side++){const rear=side===0,sign=side===1?-1:1;for(let row
  if(rear)inst('box',0,y-.28,edge,70,.55,1.0,0x45576a);else inst('box',edge,y-.28,12,1,.55,68,0x45576a);
  for(let j=0;j<90;j++){if(j%15===0)continue;const t=-34+j*.76,x=rear?t:edge,z=rear?edge:t+12;
  inst('box',x,y+.13,z,.49,.29,.48,palette[(j+row)%palette.length]);
- if(rnd()<.23){const c=palette[Math.floor(rnd()*palette.length)],skin=[0xe6b28b,0xb87951,0xf1c9a5,0x81533c][Math.floor(rnd()*4)],rot=rear?0:-sign*Math.PI/2;inst('fanBody',x,y+.52,z,.36,.46,.25,c,rot);inst('fanHead',x,y+.88,z,.23,.27,.23,skin,rot);inst('fanHair',x,y+.97,z,.24,.12,.24,0x30251f,rot);for(const k of [-1,1]){inst('fanArm',x+k*.23*Math.cos(rot),y+.53,z-k*.23*Math.sin(rot),.10,.38,.10,c,rot);inst('fanHand',x+k*.23*Math.cos(rot),y+.33,z-k*.23*Math.sin(rot),.11,.12,.11,skin,rot)}}
+ if(rnd()<.075){const c=palette[Math.floor(rnd()*palette.length)],skin=[0xe6b28b,0xb87951,0xf1c9a5,0x81533c][Math.floor(rnd()*4)],rot=rear?0:-sign*Math.PI/2;inst('fanBody',x,y+.52,z,.36,.46,.25,c,rot);inst('fanHead',x,y+.88,z,.23,.27,.23,skin,rot);inst('fanHair',x,y+.97,z,.24,.12,.24,0x30251f,rot);for(const k of [-1,1]){inst('fanArm',x+k*.23*Math.cos(rot),y+.53,z-k*.23*Math.sin(rot),.10,.38,.10,c,rot);inst('fanHand',x+k*.23*Math.cos(rot),y+.33,z-k*.23*Math.sin(rot),.11,.12,.11,skin,rot)}}
  }
  }
  const outer=rear?-16:sign*35;
@@ -38,6 +38,20 @@ for(const [kind,items] of Object.entries(batches)){const geo=/fanHead|fanHair|fa
 box(12,2.5,.45,0x10283e,0,8.1,-13,stadium);
 const boardCanvas=document.createElement('canvas');boardCanvas.width=512;boardCanvas.height=128;const bc=boardCanvas.getContext('2d');bc.fillStyle='#10283e';bc.fillRect(0,0,512,128);bc.fillStyle='#8ef4d0';bc.font='bold 48px sans-serif';bc.textAlign='center';bc.fillText('FREE KICK ARENA',256,77);const board=new T.Mesh(new T.PlaneGeometry(10.8,2),new T.MeshBasicMaterial({map:new T.CanvasTexture(boardCanvas)}));board.position.set(0,8.1,-12.72);scene.add(board);
 const ball=mesh(new T.SphereGeometry(R,24,16),0xffffff,0,R,20);for(let i=0;i<12;i++){const a=i*2.399963,b=Math.acos(1-2*(i+.5)/12);const patch=mesh(new T.CircleGeometry(.038,5),0x172532,0,0,0,ball);patch.position.set(Math.sin(b)*Math.cos(a),Math.cos(b),Math.sin(b)*Math.sin(a)).multiplyScalar(R+.001);patch.lookAt(patch.position.clone().multiplyScalar(2))}
+// Supporter flags and banners replace dense spectator models.
+const flags=[];
+const flagColors=[0x1769c2,0xf3ca49,0xe44355,0x26a997];
+for(let i=0;i<10;i++){
+ const rear=i<6,side=i%2?1:-1,x=rear?-25+i*10:side*27,z=rear?-8:3+Math.floor((i-6)/2)*13;
+ const pivot=new T.Group();pivot.position.set(x,2.8,z);pivot.rotation.y=rear?0:-side*Math.PI/2;stadium.add(pivot);
+ rod(V(0,0,0),V(0,4.5,0),.045,0xc5cbd2,pivot);
+ const geo=new T.PlaneGeometry(3.2,2,12,5);geo.translate(1.6,3.35,0);
+ const colors=[];const pos=geo.attributes.position;for(let k=0;k<pos.count;k++){const c=new T.Color(Math.abs(pos.getY(k)-3.35)<.32?0xffffff:flagColors[i%4]);colors.push(c.r,c.g,c.b)}geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ const cloth=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1}));cloth.frustumCulled=false;pivot.add(cloth);flags.push({pivot,pos,phase:i*1.7});
+}
+const bannerCanvas=document.createElement('canvas');bannerCanvas.width=512;bannerCanvas.height=96;const bannerCtx=bannerCanvas.getContext('2d');bannerCtx.fillStyle='#14365d';bannerCtx.fillRect(0,0,512,96);bannerCtx.fillStyle='#efca58';bannerCtx.fillRect(0,0,512,7);bannerCtx.fillRect(0,89,512,7);bannerCtx.fillStyle='#fff';bannerCtx.font='bold 43px sans-serif';bannerCtx.textAlign='center';bannerCtx.fillText('COME ON!  •  FOOTBALL',256,62);
+const bannerMat=new T.MeshBasicMaterial({map:new T.CanvasTexture(bannerCanvas),side:T.DoubleSide});for(const x of [-21,0,21]){const m=new T.Mesh(new T.PlaneGeometry(11,1.8),bannerMat);m.position.set(x,1.65,-4.4);stadium.add(m)}
+let flagTick=0;function updateFlags(now){if(now-flagTick<50)return;flagTick=now;const cheer=now<cheerUntil,t=now*.001;for(const f of flags){f.pivot.rotation.z=Math.sin(t*(cheer?5:1.5)+f.phase)*(cheer?.27:.07);for(let i=0;i<f.pos.count;i++){const x=f.pos.getX(i);f.pos.setZ(i,Math.sin(x*2.5-t*(cheer?9:4)+f.phase)*x*(cheer?.22:.13))}f.pos.needsUpdate=true}}
 const crowdDummy=new T.Object3D();let crowdTick=0,crowdWasCheering=false;
 function updateCrowd(now){const cheering=now<cheerUntil;if(!cheering&&!crowdWasCheering)return;if(cheering&&now-crowdTick<65)return;crowdTick=now;crowdWasCheering=cheering;for(const {kind,m,items} of crowdMeshes){items.forEach((p,i)=>{const bounce=cheering?Math.max(0,Math.sin(now*.012+p.x*.4+p.z*.3))*.23:0;const arm=kind==='fanArm',hand=kind==='fanHand';crowdDummy.position.set(p.x,p.y+bounce+(cheering?(arm?.29:hand?.67:0):0),p.z);crowdDummy.scale.set(p.w,p.h,p.d);crowdDummy.rotation.set(0,p.rot,cheering&&arm?Math.sin(now*.009+p.x)*.35:0);crowdDummy.updateMatrix();m.setMatrixAt(i,crowdDummy.matrix)});m.instanceMatrix.needsUpdate=true}}
 function person(c){
@@ -191,5 +205,5 @@ window.FirstPlay?.track(event=>{
   const from=project(ball.position),to=project(V(-1.8,1.5,0));
   return [from.x,from.y,to.x,to.y,event==='curve'?.24:0];
 });
-setup();let prev=performance.now(),acc=0;function frame(now){requestAnimationFrame(frame);let dt=Math.min(.04,(now-prev)/1000);prev=now;updateCrowd(now);updateNet(dt);rollSpent(dt);if(state==='flight'){acc+=dt;while(acc>=1/480&&state==='flight'){step(1/480);acc-=1/480}trace.push(ball.position.clone());clearLine(trail);trail=drawPath(trace,0xffe48a,.65)}else{acc=0;if(state==='result'&&now-doneAt>1250){if(mode==='challenge'&&results.length===10){state='end';$('message').textContent=results.filter(Boolean).length+'/10 GOALS';$('hint').textContent='やり直す を押して再挑戦'}else if(mode==='endless'&&lives===0){state='end';$('message').textContent='終了 • '+totalGoals+' GOALS';$('hint').textContent='やり直す を押して再挑戦'}else setup(mode!=='practice'||practiceIndex===-1)}}renderer.render(scene,camera)}requestAnimationFrame(frame);
+setup();let prev=performance.now(),acc=0;function frame(now){requestAnimationFrame(frame);let dt=Math.min(.04,(now-prev)/1000);prev=now;updateFlags(now);updateCrowd(now);updateNet(dt);rollSpent(dt);if(state==='flight'){acc+=dt;while(acc>=1/480&&state==='flight'){step(1/480);acc-=1/480}trace.push(ball.position.clone());clearLine(trail);trail=drawPath(trace,0xffe48a,.65)}else{acc=0;if(state==='result'&&now-doneAt>1250){if(mode==='challenge'&&results.length===10){state='end';$('message').textContent=results.filter(Boolean).length+'/10 GOALS';$('hint').textContent='やり直す を押して再挑戦'}else if(mode==='endless'&&lives===0){state='end';$('message').textContent='終了 • '+totalGoals+' GOALS';$('hint').textContent='やり直す を押して再挑戦'}else setup(mode!=='practice'||practiceIndex===-1)}}renderer.render(scene,camera)}requestAnimationFrame(frame);
 </script></html>
