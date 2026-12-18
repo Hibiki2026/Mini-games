@@ -26,7 +26,7 @@ cp -R games/{scrap-works,deep-clean,pitagora-factory,deep-1000,demolition-master
 # Instrument every published page, including the separately imported Gashan game.
 cp factory-collection/game-report.js "$dist/"
 node scripts/add-game-reports.cjs "$dist"
-cp quality-core.js quality-ui.js "$dist/"
+cp quality-ui.js "$dist/"
 node scripts/add-quality.cjs "$dist"
 # Supply the exact Three.js version SCRAP WORKS already uses via a local URL.
 base=https://raw.githubusercontent.com/mrdoob/three.js/r160
