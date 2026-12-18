@@ -6,6 +6,8 @@ import * as T from 'three';
 import * as P from '../games/table-tennis/physics.mjs';
 const origins=new Set(['https://mini-games-jhpr.onrender.com','https://hibiki2026.github.io','https://hibiki-table-tennis-online.onrender.com','null']);
 const clients=new Map();
+const puzzleGames=new Set(['2048','tetris']);
+const puzzleEvents=new Set(['ping','game_ready','start','move','finish','board','out','result']);
 const rooms=new Map(),codes=new Map(),httpSessions=new Map(),invites=new Map();
 const send=(ws,data)=>{if(ws.readyState===WebSocket.OPEN&&ws.bufferedAmount<65536)ws.send(JSON.stringify(data))};
 function presenceSnapshot(){const now=Date.now(),live=[...clients.values()].filter(p=>p.ws.readyState===WebSocket.OPEN&&(!(p.ws instanceof HttpPeer)||now-p.ws.lastSeen<=35000));return {type:'presence',online:new Set(live.map(p=>p.visitor||p.id)).size,waiting:live.filter(p=>p.waiting&&!p.room).length};}
@@ -27,7 +29,7 @@ const server=http.createServer(async(req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname.replace(/\/+$/,'')||'/';
  if(req.method==='OPTIONS'){res.statusCode=204;return res.end();}
  if(req.method==='GET'&&pathname==='/api/stream'){const token=new URL(req.url,'http://localhost').searchParams.get('token'),peer=httpSessions.get(token);if(!peer)return json(res,410,{ok:false,error:'expired'});if(peer.stream)peer.stream.end();res.setHeader('Content-Type','text/event-stream');res.setHeader('X-Accel-Buffering','no');res.setHeader('Cache-Control','no-cache, no-transform');res.flushHeaders();peer.stream=res;peer.lastSeen=Date.now();peer.writeStream(JSON.stringify({type:'stream_ready'}));if(peer.latestState)peer.writeStream(JSON.stringify(peer.latestState));res.on('close',()=>{if(peer.stream===res)peer.stream=null;});return;}
- if(req.method==='GET'&&['/','/health','/presence'].includes(pathname)){const {online,waiting}=presenceSnapshot();return json(res,200,{ok:true,protocol:2,lobby:1,signal:1,online,waiting});}
+ if(req.method==='GET'&&['/','/health','/presence'].includes(pathname)){const {online,waiting}=presenceSnapshot();return json(res,200,{ok:true,protocol:2,lobby:1,signal:1,puzzles:1,online,waiting});}
  if(req.method!=='POST'||!['/api/connect','/api/exchange','/api/signal','/api/close'].includes(pathname))return json(res,404,{ok:false,error:'not_found',path:pathname});
  try{const data=await body(req,pathname==='/api/signal'?24576:8192);
  if(pathname==='/api/connect'){
@@ -71,10 +73,11 @@ function closeInvite(inv,reason){
 }
 function cancelPlayerInvite(p,reason){if(p.invite)closeInvite(invites.get(p.invite),reason);}
 function lobbyMessage(p,m){
- if(m.type==='lobby_join'||m.type==='badminton_join'){
+ if(m.type==='lobby_join'||m.type==='badminton_join'||m.type==='puzzle_join'){
   if(p.room||p.invite)return;
+  if(m.type==='puzzle_join'&&!puzzleGames.has(m.game)){send(p.ws,{type:'lobby_error',message:'ゲームを確認してください。'});return;}
   const name=lobbyName(m.name);if(!name){send(p.ws,{type:'lobby_error',message:'ニックネームを入力してください。'});return;}
-  p.sport=m.type==='badminton_join'?'badminton':'table-tennis';
+  p.sport=m.type==='badminton_join'?'badminton':m.type==='puzzle_join'?m.game:'table-tennis';
   if(p.code){codes.delete(p.code);p.code=null;}p.waiting=false;p.lobby=true;p.name=name;p.lastLobby=null;
   send(p.ws,{type:'lobby_ready',name});status();return;
  }
@@ -97,27 +100,29 @@ function lobbyMessage(p,m){
 }
 function leave(p){cancelPlayerInvite(p,'相手がオンラインを退出しました。');p.lobby=false;p.lastLobby=null;if(p.code){codes.delete(p.code);p.code=null;}p.waiting=false;if(!p.room)return;const room=rooms.get(p.room);rooms.delete(p.room);p.room=null;if(room)for(const q of room.players)if(q!==p){q.room=null;send(q.ws,{type:'opponent_left'});}}
 function pair(a,b){if(a.code)codes.delete(a.code);if(b.code)codes.delete(b.code);a.code=b.code=null;const id=randomUUID();a.waiting=b.waiting=false;a.room=b.room=id;const badminton=a.lobby&&b.lobby&&a.sport==='badminton'&&b.sport==='badminton';
-rooms.set(id,{players:[a,b],game:badminton?null:game(),badminton});send(a.ws,{type:'matched',signal:1,room:id,side:0,opponent:b.name});send(b.ws,{type:'matched',signal:1,room:id,side:1,opponent:a.name});}
+const puzzle=a.lobby&&b.lobby&&a.sport===b.sport&&puzzleGames.has(a.sport);
+rooms.set(id,{players:[a,b],game:badminton||puzzle?null:game(),badminton,puzzle});send(a.ws,{type:'matched',signal:1,room:id,side:0,opponent:b.name});send(b.ws,{type:'matched',signal:1,room:id,side:1,opponent:a.name});}
 wss.on('connection',ws=>{console.log('WebSocket connected');connectPeer(ws);});
 function connectPeer(ws){const p={id:randomUUID(),ws,name:'ゲスト',visitor:null,waiting:false,room:null,lobby:false,invite:null,lastLobby:null,alive:true,window:Date.now(),messages:0};clients.set(ws,p);ws.on('pong',()=>p.alive=true);ws.on('error',()=>{});ws.on('close',()=>{leave(p);clients.delete(ws);status()});send(ws,{type:'hello',id:p.id,protocol:1});status();ws.on('message',raw=>{const now=Date.now();if(now-p.window>=1000){p.window=now;p.messages=0;}if(++p.messages>90){ws.close(1008,'rate');return;}let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return;
 if(m.type==='hello'){if(typeof m.visitor==='string'&&/^[a-zA-Z0-9_-]{8,80}$/.test(m.visitor))p.visitor=m.visitor;if(typeof m.name==='string')p.name=m.name.trim().slice(0,24)||'ゲスト';status();}
-else if(['badminton_join','lobby_join','lobby_invite','lobby_reply','lobby_cancel'].includes(m.type)){lobbyMessage(p,m);}
+else if(['badminton_join','puzzle_join','lobby_join','lobby_invite','lobby_reply','lobby_cancel'].includes(m.type)){lobbyMessage(p,m);}
 else if(m.type==='create_code'){if(p.room)return;leave(p);let code;do{code=String(randomInt(100000,1000000));}while(codes.has(code));p.code=code;codes.set(code,p);send(ws,{type:'room_code',code});status();}
 else if(m.type==='join_code'){if(p.room)return;const code=String(m.code||'');const host=codes.get(code);if(!host||host===p||host.room||host.ws.readyState!==WebSocket.OPEN){send(ws,{type:'room_error',message:'部屋が見つかりません。コードを確認してください。'});return;}leave(p);pair(host,p);status();}
 else if(m.type==='queue'){if(p.room)return;if(p.code||p.lobby)leave(p);p.waiting=true;const other=[...clients.values()].find(q=>q!==p&&q.waiting&&!q.room&&q.ws.readyState===WebSocket.OPEN);if(other)pair(other,p);else send(ws,{type:'queued'});status();}
 else if(m.type==='leave'){leave(p);status();}
 else if(p.room){const room=rooms.get(p.room);if(!room)return;const i=room.players.indexOf(p);if(i<0)return;
- if(room.badminton){
-  if(m.type==='badminton_path'&&!room.path){
+ if(room.badminton||room.puzzle){
+  const prefix=room.badminton?'badminton':'puzzle';
+  if(m.type===prefix+'_path'&&!room.path){
    const votes=room.votes??=[null,null];
    votes[i]=m.direct===true;
    if(votes.every(v=>v!==null)){
     room.path=votes.every(Boolean)?'direct':'relay';
-    for(const member of room.players)send(member.ws,{type:'badminton_path',path:room.path});
+    for(const member of room.players)send(member.ws,{type:prefix+'_path',path:room.path});
    }
-  }else if(room.path==='relay'&&m.type==='badminton_event'&&raw.length<1024&&
-     ['return','land','next','pause','ping'].includes(m.data?.type)){
-    send(room.players[1-i].ws,{type:'badminton_event',data:m.data});
+  }else if(room.path==='relay'&&m.type===prefix+'_event'&&raw.length<1024&&
+     (room.badminton?['return','land','next','pause','ping'].includes(m.data?.type):puzzleEvents.has(m.data?.type))){
+    send(room.players[1-i].ws,{type:prefix+'_event',data:m.data});
   }
   return;
  }
@@ -179,7 +184,7 @@ function acceptHit(g,i,m,now){
 const r3=n=>Math.round(n*1000)/1000;
 function snapshot(g){return {type:'state',physics:P.PHYSICS_VERSION,anchor:g.anchor,bats:g.bats.map(b=>({x:r3(b.position.x),y:r3(b.position.y),z:r3(b.position.z),q:b.quaternion.toArray().map(r3)})),score:g.score.slice(),done:g.done,winner:g.winner,message:g.message,pointId:g.pointId,motionId:g.motionId,shotId:g.shotId,phase:g.phase,server:g.server,end:g.end,stamp:Date.now()};}
 function broadcast(room){const state=snapshot(room.game);for(const p of room.players)send(p.ws,state);}
-setInterval(()=>{const now=Date.now();for(const room of rooms.values()){if(room.badminton)continue;const g=room.game;
+setInterval(()=>{const now=Date.now();for(const room of rooms.values()){if(room.badminton||room.puzzle)continue;const g=room.game;
  if(g.phase==='flight'&&g.trace){const t=g.trace.terminal;if(now-g.startedAt>t.time/.55*1000+2500)finish(g,t.winner,t.reason,t.letPoint,now);}
  else if(g.phase==='pause'&&now>=g.nextAt)resetPoint(g);
  broadcast(room);
@@ -209,4 +214,5 @@ server.listen(Number(process.env.PORT)||10000,'0.0.0.0',async()=>{
  console.log('ONLINE_SELF_TEST PASS: original local contact, instant shot anchor, mirrored side-spin parity, manual serve, HTTPS and referee');
  }catch(e){console.error('ONLINE_SELF_TEST FAIL:',e.message);}finally{for(const token of [a,b])if(token)await post('/api/close',{token}).catch(()=>{});}
 });
+
 
