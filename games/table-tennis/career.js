@@ -70,8 +70,8 @@ function profile(){
  const strength=clamp(.12+.62*playerProgress+.22*opponentProgress+.035*clamp((p.skill-38)/59,0,1)+e.tier*.012,.12,1);
  const level=strength<.39?0:strength<.72?1:2;
  return {id:p.id,name:p.name,opponent:p.name,city:p.country,style:styles[p.style],styleId:p.style,level,goal:e.tier>=2?3:e.tier===1?2:1,rank:opponentRank,playerRank,strength,
-  move:1,react:1,moveSpeed:7.2+8.0*strength,depthSpeed:9.2+9.3*strength,reactionDelay:.108-.066*strength,visionLag:.052-.031*strength,
-  visionError:.022-.017*strength,curveLimit:13+23*strength,curveWeight:.48+.43*strength,
+  move:1,react:1,moveSpeed:8.0+11.5*strength,depthSpeed:10.4+12.5*strength,reactionDelay:.090-.076*strength,visionLag:.040-.034*strength,
+  visionError:.019-.017*strength,visionHz:100+80*strength,
   attack:[.90,.20,.18,.65,.88,.55,.60][p.style],speed:4.9+7.1*strength,weak:p.weak,tech:p.tech};
 }
 return {get state(){return s},ranking,rank,points,choose,ensure,submit,profile,eligible,calendar,checkpoint(d){s.match=d?JSON.parse(JSON.stringify(d)):null;},snapshot:()=>load(s)};
