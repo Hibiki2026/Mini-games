@@ -24,7 +24,11 @@ function advance(week){const old=Math.floor((s.week-1)/52);s.week=week;const sea
 function nextEvent(){const pos=(s.week-1)%52;return calendar.find(e=>e.week>=pos+1)||calendar[0];}
 function eligible(e){return e.tier<2||rank()<=(e.tier===3?64:160)||s.players[0].titles>=(e.tier===3?5:2);}
 function choose(id){if(s.event)return s.event;let e=calendar.find(e=>e.id===id)||nextEvent();if(!eligible(e))return null;const cycle=Math.floor((s.week-1)/52),date=cycle*52+e.week;advance(date<s.week?date+52:date);
- const field=[0,...shuffle(ranking().filter(p=>p.id!==0).slice(0,Math.min(299,32+e.tier*64))).slice(0,15).map(p=>p.id)];
+ // Seed each new tournament near the player's current rank, with a stronger
+ // field in higher-tier events. The saved field of an in-progress event is unchanged.
+ const orderedOpponents=ranking().filter(p=>p.id!==0),poolSize=[58,54,44,36][e.tier];
+ const center=rank()-[0,18,36,64][e.tier],start=Math.max(0,Math.min(orderedOpponents.length-poolSize,Math.round(center-1-poolSize/2)));
+ const field=[0,...shuffle(orderedOpponents.slice(start,start+poolSize)).slice(0,15).map(p=>p.id)];
  // Four seeded groups, and only results from actual played/simulated matches determine qualification.
  const positions=new Map(ranking().map((p,i)=>[p.id,i]));
  const ordered=field.slice().sort((a,b)=>positions.get(a)-positions.get(b));
@@ -58,10 +62,69 @@ function submit(won){const e=s.event;if(!e)return false;const opponent=e.opponen
  return true;
 }
 function ensure(){if(!s.event){let e=nextEvent();if(!eligible(e))e=calendar.filter(eligible).sort((a,b)=>b.tier-a.tier)[0];choose(e.id);}return s.event;}
-function profile(){const e=ensure(),p=s.players[e.opponent],progress=Math.min(1,Math.max(0,(s.players[0].wins-5)/35)),level=Math.min(2,Math.floor((p.skill-35)/22+progress*1.5));return {id:p.id,name:p.name,opponent:p.name,city:p.country,style:styles[p.style],styleId:p.style,level,goal:e.tier>=2?3:e.tier===1?2:1,move:(.78+p.skill/190)*(1+progress*.38),react:p.reaction/[.23,.16,.10][level]*(1-progress*.38),attack:[.90,.20,.18,.65,.88,.55,.60][p.style],speed:Math.min(12,4+p.skill/35+(1-(rank()-1)/299)*4.4+e.tier*.45+progress*2.2),weak:p.weak,tech:p.tech};}
+function profile(){
+ const e=ensure(),p=s.players[e.opponent],orders=ranking(),playerRank=orders.findIndex(q=>q.id===0)+1,opponentRank=orders.findIndex(q=>q.id===p.id)+1;
+ const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n)),playerProgress=(300-playerRank)/299,opponentProgress=(300-opponentRank)/299;
+ // Continuous, rank-weighted progression; skill/style add modest differences
+ // without making early matches randomly jump to world-champion difficulty.
+ const strength=clamp(.12+.62*playerProgress+.22*opponentProgress+.035*clamp((p.skill-38)/59,0,1)+e.tier*.012,.12,1);
+ const level=strength<.39?0:strength<.72?1:2;
+ return {id:p.id,name:p.name,opponent:p.name,city:p.country,style:styles[p.style],styleId:p.style,level,goal:e.tier>=2?3:e.tier===1?2:1,rank:opponentRank,playerRank,strength,
+  move:1,react:1,moveSpeed:5.0+7.2*strength,depthSpeed:6.1+9.0*strength,reactionDelay:.157-.090*strength,visionLag:.084-.050*strength,
+  visionError:.028-.021*strength,curveLimit:10+17*strength,curveWeight:.32+.49*strength,
+  attack:[.90,.20,.18,.65,.88,.55,.60][p.style],speed:4.9+7.1*strength,weak:p.weak,tech:p.tech};
+}
 return {get state(){return s},ranking,rank,points,choose,ensure,submit,profile,eligible,calendar,checkpoint(d){s.match=d?JSON.parse(JSON.stringify(d)):null;},snapshot:()=>load(s)};
 }
 // This brain accepts delayed, post-impact observations only. No player input or hidden future path.
 function brain(profile){let seen=0,last=null,repeat=0;return {observe(observation){if(!observation||![observation.x,observation.vx,observation.spin].every(Number.isFinite))return;const lane=observation.x<-.23?-1:observation.x>.23?1:0;repeat=last===lane?Math.min(8,repeat+1):0;last=lane;seen++;},aimBias(){return seen>=3?last*.035*repeat:0;},accuracy(x,pressure){return .025+pressure*.22+(Math.abs(x-profile.weak*.45)<.25?.09:0)-Math.min(.04,repeat*.006);},get observations(){return seen;}};}
-const api={create,load,fresh,styles,calendar,brain};if(typeof module==='object'&&module.exports)module.exports=api;else root.TableCareer=Object.freeze(api);
+function solveWorldServe(sx,sy,side=1){
+ const dir=side===0?-1:1,dt=1/240,decay=Math.exp(-dt*.12),targetX=sy===0?0:Math.sign(sy)*.20;
+ let best=null;
+ const bias=-sy*dir*.022*1.08;
+ for(let speed=2.7;speed<=6.5;speed+=.20)for(let vy=-3.5;vy<=1.5;vy+=.20){
+  for(const offset of sy===0?[0]:[-.65,-.24,.17,.58]){
+   const vx=bias+offset;
+   let X=0,Y=.43,Z=-dir*1.48,U=vx,V=vy,W=dir*speed,A=sx,B=sy,n=0,first=0,netY=0,peak=.43;
+   for(let i=0;i<400;i++){
+    const oldY=Y,oldZ=Z,ax=B*W*.022,ay=-A*W*.022,az=(A*V-B*U)*.022;
+    U+=ax*dt;V+=(ay-9.8)*dt;W+=az*dt;X+=U*dt;Y+=V*dt;Z+=W*dt;A*=decay;B*=decay;peak=Math.max(peak,Y);
+    if(oldZ*Z<=0&&oldZ!==Z){netY=oldY+(Y-oldY)*oldZ/(oldZ-Z);if(netY<.225||netY>.80||Math.abs(X)>.78)break;}
+    if(oldY>=.035&&Y<.035){
+     if(Math.abs(X)>.69||Math.abs(Z)>1.29||Math.sign(Z)!==(n===0?-dir:dir))break;
+     n++;if(n===1)first=Z;
+     Y=.035;V=-V*.75;W+=Math.sign(W)*Math.max(-.65,Math.min(.65,A*Math.sign(W)*.022));U+=B*Math.sign(W)*.012;
+     if(n===2){const apex=.035+V*V/19.6;if(netY>=.225&&apex>=.12&&apex<=.63){
+      const cost=Math.abs(Math.abs(Z)-.72)*2+Math.abs(Math.abs(first)-.65)*.65+Math.abs(apex-.28)*2.0+Math.abs(X-targetX)*1.75+Math.abs(netY-.30)*3.6+Math.max(0,peak-.65)*2+Math.abs(speed-4)*.13;
+      if(!best||cost<best.cost)best={u:[vx,vy,dir*speed],cost,first,landing:Z,x:X,apex,netY,peak};
+     }break;}
+    }
+    if(Y<-.28||Math.abs(Z)>2.3||Math.abs(X)>1.35)break;
+   }
+  }
+ }
+ return best;
+}
+
+const worldServeCache=new Map();
+function worldServe(profile,random=Math.random){
+ const s=profile.strength,style=profile.styleId,sign=random()<.5?-1:1,choice=random();
+ // More spin with rank, with recognizable individual serve styles.
+ let kind=choice<.33?'top':choice<.66?'side':'back';
+ if(choice<.55)kind=style===1?'back':style===3?'side':style===0||style===4?'top':kind;
+ const nominal=kind==='top'?[66+135*s,sign*(18+36*s)]:kind==='side'?[32+48*s,sign*(58+100*s)]:[-(58+80*s),sign*(24+20*s)];
+ // If the desired spin needs an impossible launch, keep the strongest
+ // physically legal variation instead of creating a net/out serve.
+ const candidates=[nominal,[nominal[0],nominal[1]*.65],[nominal[0]*.85,nominal[1]*.65],[Math.hypot(...nominal),0],[55+100*s,0]];
+ for(const raw of candidates){
+  const sx=Math.round(raw[0]),sy=Math.round(raw[1]);
+  // The same fixed serve origin and mirrored side spin can share cached plans.
+  const key=sx+':'+Math.abs(sy);let plan=worldServeCache.get(key);
+  if(plan===undefined){plan=solveWorldServe(sx,Math.abs(sy));worldServeCache.set(key,plan);if(worldServeCache.size>48)worldServeCache.delete(worldServeCache.keys().next().value);}
+  if(plan)return {u:[plan.u[0]*(sy<0?-1:1),plan.u[1],plan.u[2]],sx,sy};
+ }
+ return null;
+}
+
+const api={create,load,fresh,styles,calendar,brain,worldServe};if(typeof module==='object'&&module.exports)module.exports=api;else root.TableCareer=Object.freeze(api);
 })(globalThis);
