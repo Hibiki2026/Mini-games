@@ -296,6 +296,7 @@ function poseKeeper(){
    if(!dive){
      const stride=Math.sin(keeperShufflePhase+(side===1?0:Math.PI));
      ankle.x+=keeperShuffle*.095*stride;ankle.y+=Math.abs(keeperShuffle)*.09*Math.max(0,stride);
+     if(keeperPrediction&&!keeperAction){const p=keeperPrediction;const crouch=smooth01((.58-p.eta)/.40)*clamp((.65-p.point.y)*.65,0,.36);ankle.y+=crouch;ankle.x+=side*crouch*.35;ankle.z+=crouch*.16;}
    }else if(!keeperRecovery&&keeperPlant&&u<.24){
      // Hold the supporting foot in world space during weight transfer. The leading
      // foot takes one short power step and the rear foot drives through its toes.
@@ -837,13 +838,21 @@ function step(dt){
      const reachable=Math.abs(p.x)<W+.42&&p.y<H+.40,dx=p.x-keeper.g.position.x;
      if(reachable&&!keeperAction)keeperPrediction={point:p,eta};else keeperPrediction=null;
      if(reachable&&!dive&&!keeperRecovery&&!keeperAction){
-       const high=p.y>1.78,low=p.y<.50,threshold=high||low?.38:.62;
-       const prepare=clamp(.43+Math.abs(dx)*.050+(high?.035:0),.43,.61);
-       if(eta<=prepare&&(Math.abs(dx)>threshold||(high||low)&&eta<.34))startKeeperDive(Math.sign(dx)||1,p.x,p.y,Math.max(.13,eta));
+       const high=p.y>1.91,low=p.y<.53,offset=Math.abs(dx);
+       const maxSpeed=4.65+(mode==='endless'?Math.min(1.15,round*.035):0);
+       // Prefer footwork and a standing catch; commit to a dive only when
+       // the remaining time is insufficient to get the body behind the ball.
+       const standingReach=low?.48:high?.40:.66;
+       const remaining=Math.max(0,eta-.13);
+       const needsDive=offset>standingReach+maxSpeed*remaining*.76;
+       const prepare=clamp(.34+offset*.055,.36,.57);
+       if(eta<=prepare&&offset>standingReach&&needsDive)startKeeperDive(Math.sign(dx)||1,p.x,p.y,Math.max(.13,eta));
+       else if(eta<.25&&p.y>2.02&&offset<.48)startKeeperDive(Math.sign(dx)||1,p.x,p.y,Math.max(.13,eta));
        else{
-         const maxSpeed=4.10+(mode==='endless'?Math.min(1.15,round*.035):0),delta=clamp(dx,-maxSpeed/40,maxSpeed/40);
+         const delta=clamp(dx,-maxSpeed/40,maxSpeed/40);
          keeper.g.position.x=clamp(keeper.g.position.x+delta,-W+.18,W-.18);keeperShuffle=clamp(delta*40/maxSpeed,-1,1);keeperShufflePhase+=Math.abs(delta)*9;
-         keeper.g.position.y=-.07;poseKeeper();keepKeeperAboveGround();
+         const crouch=low?smooth01((.58-eta)/.40)*clamp((.65-p.y)*.65,0,.36):0;
+         keeper.g.position.y=-.07-crouch;poseKeeper();keepKeeperAboveGround();
        }
      }
    }
