@@ -12,6 +12,13 @@ iframe{background:#0c2353}
 section{background:#173b70;border:1px solid #c5e5ff36;box-shadow:0 3px 12px #031b411c}
 p{color:#d2e8fb}.pill{background:#285b96;color:#eff8ff}.button,button{background:#2667a4;color:#eff8ff}
 a:focus-visible{outline:2px solid #9de5ff;outline-offset:2px}
+
+@media(prefers-reduced-motion:no-preference){
+ #direct,.button{transition:scale .36s cubic-bezier(.16,.9,.3,1.6);touch-action:manipulation}
+ #direct:active,.button:active{scale:.955 .86;transform:none;transition-duration:.11s}
+ body.visitor-spring-ready #direct,body.visitor-spring-ready .button{scale:1;transform:none;transition:none}
+ body.visitor-spring-ready #direct:active,body.visitor-spring-ready .button:active{scale:1;transform:none}
+}
 </style></head><body><header><strong>LINK BASE · メッセージ</strong><a id="direct" hidden>別画面で開く ↗</a></header>
 <main id="pending"><section><span class="pill">開設準備中</span><h1>管理者にメッセージ</h1><p>意見・不具合報告・新作ゲームのアイデアを、管理者へ直接届ける窓口です。メッセージは他の利用者に公開されません。</p><p>現在、送信と返信の保存先を接続中です。まだメッセージは送信できません。</p><a id="back" class="button" href="https://mini-games-jhpr.onrender.com/">元のサイトに戻る</a></section></main><iframe id="frame" title="管理者にメッセージ" hidden referrerpolicy="no-referrer"></iframe>
 <script src="./config.js"></script><script>
@@ -26,5 +33,81 @@ window.addEventListener("message",e=>{const d=e.data;if(!d||d.app!=="linkbase-me
  location.replace(next.href);
 }else if(e.source===child&&e.origin===childOrigin&&d.type==="save"&&typeof d.token==="string"&&/^[a-f0-9]{64}$/.test(d.token)){try{localStorage.setItem("lb-message-token-v1",d.token)}catch{}}else if(e.source===child&&e.origin===childOrigin&&d.type==="save-nickname"&&typeof d.nickname==="string"&&d.nickname.length<=40){try{localStorage.setItem("lb-message-nickname-v1",d.nickname)}catch{}}});
 frame.src=u.href;frame.hidden=false;document.getElementById("pending").hidden=true;
+})();
+</script><script>
+/* Link Base elastic feedback: a sampled damped spring, not just a CSS hover scale. */
+(function installVisitorSpring(){
+ if(typeof matchMedia!=='function'||typeof Element==='undefined'||!Element.prototype.animate||typeof CSS==='undefined'||!CSS.supports('scale','1 1'))return;
+ const body=document.body, motion=matchMedia('(prefers-reduced-motion: reduce)');
+ const selector='button,a[href],input[type=button],input[type=submit],[role=button]';
+ const effects=new Map();
+ let pressed=null,keyboard=null,enabled=false;
+ function target(event){
+  const el=event.target?.closest?.(selector);
+  return el&&!el.matches(':disabled,[aria-disabled="true"]')&&!el.closest('[hidden],[inert]')?el:null;
+ }
+ function stop(el){const a=effects.get(el);if(a){effects.delete(el);a.cancel();}}
+ function readScale(el){
+  const s=getComputedStyle(el).scale.split(' ').map(Number),x=Number.isFinite(s[0])?s[0]:1;
+  return [x,Number.isFinite(s[1])?s[1]:x];
+ }
+ function play(el,frames,options,hold=false){
+  stop(el);
+  const a=el.animate(frames,options);effects.set(el,a);
+  if(!hold)a.onfinish=()=>{if(effects.get(el)===a)stop(el);};
+ }
+ function press(el,event){
+  const r=el.getBoundingClientRect(),compact=r.width/Math.max(r.height,1)<1.65;
+  const x=compact?.89:.955,y=compact?.89:.86;
+  const current=readScale(el);
+  // Anchor at the touch point near the edge, so the target stays under the finger.
+  const ox=event&&r.width?Math.max(0,Math.min(100,(event.clientX-r.left)*100/r.width)):50;
+  const oy=event&&r.height?Math.max(0,Math.min(100,(event.clientY-r.top)*100/r.height)):50;
+  const origin=(ox<18||ox>82?ox:50)+'% '+(oy<18||oy>82?oy:50)+'%';
+  play(el,[{scale:current.join(' '),transformOrigin:origin},{scale:x+' '+y,transformOrigin:origin}],{duration:125,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'},true);
+  return {el,x,y,origin};
+ }
+ function release(item){
+  if(!item)return;
+  const {el,x,y,origin}=item;
+  if(!enabled||!el.isConnected){stop(el);return;}
+  const [sx,sy]=readScale(el);
+  const quick=Math.abs(1-sy)<Math.abs(1-y)*.7;
+  const startX=quick?x:sx,startY=quick?y:sy,lead=quick?.085:0;
+  const frames=Array.from({length:49},(_,i)=>{
+   const t=i/48,decay=Math.exp(-3.8*t),wave=Math.cos(2*Math.PI*2.2*t);
+   return {offset:lead+(1-lead)*t,scale:i===48?'1':(1+(startX-1)*decay*wave).toFixed(4)+' '+(1+(startY-1)*decay*wave).toFixed(4),transformOrigin:origin};
+  });
+  // Even a quick tap is briefly compressed before springing past its normal size.
+  if(quick)frames.unshift({offset:0,scale:sx+' '+sy,transformOrigin:origin});
+  play(el,frames,{duration:900,easing:'linear',fill:'none'});
+ }
+ function cancelAll(){pressed=null;keyboard=null;for(const el of effects.keys())stop(el);}
+ function down(e){
+  if(!enabled||e.isPrimary===false||e.button!==0)return;
+  const el=target(e);if(!el)return;
+  if(pressed)stop(pressed.el);
+  pressed={...press(el,e),id:e.pointerId,px:e.clientX,py:e.clientY,type:e.pointerType};
+ }
+ function move(e){if(pressed&&pressed.id===e.pointerId&&pressed.type!=='mouse'&&Math.hypot(e.clientX-pressed.px,e.clientY-pressed.py)>12){stop(pressed.el);pressed=null;}}
+ function up(e){if(pressed&&pressed.id===e.pointerId){const item=pressed;pressed=null;release(item);}}
+ function cancelPointer(e){if(pressed&&pressed.id===e.pointerId){stop(pressed.el);pressed=null;}}
+ function keyDown(e){
+  if(!enabled||e.repeat||![' ','Enter'].includes(e.key))return;
+  const el=target(e);if(!el)return;
+  if(keyboard)stop(keyboard.el);
+  keyboard=press(el,null);
+ }
+ function keyUp(e){if(keyboard&&[' ','Enter'].includes(e.key)){const item=keyboard;keyboard=null;release(item);}}
+ function sync(){
+  enabled=!motion.matches&&!body.classList.contains('admin-mode');
+  body.classList.toggle('visitor-spring-ready',enabled);
+  if(!enabled)cancelAll();
+ }
+ for(const [name,fn] of [['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',cancelPointer],['keydown',keyDown],['keyup',keyUp]])document.addEventListener(name,fn,{capture:true,passive:true});
+ if(motion.addEventListener)motion.addEventListener('change',sync);else motion.addListener?.(sync);
+ window.addEventListener('blur',cancelAll);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAll();});
+ sync();
 })();
 </script></body></html>
