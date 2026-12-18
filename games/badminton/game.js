@@ -338,6 +338,31 @@ function miss(msg){
   if(msg)notice(msg);
   later(.8,feed);
 }
+function showOnlineResult(winner){
+  const won=winner===0;
+  const accent=won?'#ffdd75':'#ff9e94';
+  const dialog=document.createElement('dialog');
+  dialog.className='competition';
+  dialog.id='onlineResult';
+  dialog.setAttribute('aria-labelledby','onlineOutcome');
+  dialog.style.cssText='text-align:center;border-color:'+accent+';padding:clamp(12px,3vh,26px);box-shadow:0 16px 64px #0009';
+  dialog.innerHTML=`
+    <div style="font-size:13px;color:#c4d7f2;letter-spacing:.13em">オンライン対戦 ／ 試合終了</div>
+    <h2 id="onlineOutcome" style="margin:1.5vh 0;color:${accent};font-size:clamp(26px,6vmin,40px)">${won?'あなたの勝利！':'あなたの敗北'}</h2>
+    <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:10px;background:#040d22aa;border-radius:12px;overflow-wrap:anywhere">
+      <strong>あなた</strong><span></span><strong dir="auto" data-rival></strong>
+      <b style="font-size:clamp(36px,9vmin,60px);color:#6beaff">${points[0]}</b>
+      <span>–</span><b style="font-size:clamp(36px,9vmin,60px);color:#ffac96">${points[1]}</b>
+    </div>
+    <button type="button" style="background:#165891;font-weight:bold;min-height:48px">メニューへ戻る</button>`;
+  dialog.querySelector('[data-rival]').textContent=badmintonNet.opponent;
+  document.body.append(dialog);
+  dialog.querySelector('button').onclick=()=>dialog.close();
+  dialog.onclose=()=>{dialog.remove();menu()};
+  notice();
+  wait=Infinity;
+  dialog.showModal();
+}
 function award(winner,reason,quiet=false){if(competitive()){form.point(winner,clock);if(winner===0)window.MiniQuality?.event('success',1,{tier:flight.type==='スマッシュ'?2:1});}if(!quiet)celebrate(winner);let guided=mode==='lesson';if(!guided)points[winner]++;status();
 if(quiet)$('score').querySelectorAll('b')[winner]?.classList.add('scored');
 else notice(winner?'相手の得点':'あなたの得点',reason);
@@ -349,6 +374,11 @@ const a=points[winner],b=points[1-winner];
 const won=mode!=='match'?a>=7:a>=21&&(a-b>=2||a>=30);
 if(won){
   games[winner]++;
+  if(mode==='online'){
+    $('pause').hidden=$('back').hidden=$('hint').hidden=true;
+    later(delay,()=>showOnlineResult(winner));
+    return;
+  }
   const end=mode!=='match'||games[winner]>=$('sets').selectedIndex+1;
   later(delay,()=>{
     notice(winner?'相手の勝利':'あなたの勝利',points.join(' – '));
