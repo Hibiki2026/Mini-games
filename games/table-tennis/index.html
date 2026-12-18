@@ -172,7 +172,17 @@
   #menu[data-view="home"] #menuHeading{font-size:31px}
   #menuModes .modeMark{display:none}
 }
-</style><div id="court"></div><div id="pauseNotice" hidden role="status">⏸ 一時停止中</div><div id="tourBanner" hidden></div><div id="spaceAlert" hidden></div><div id="tutorialArrow" hidden>↑</div><section id="tutorialUI" hidden><div class="tip"><strong id="tutorialTitle">まずは1球！</strong><p id="tutorialText">ラケットを指で動かし、黄色い矢印の方向へ振ろう。</p><button id="tutorialLaunch" type="button">球を出す</button><button id="tutorialDone" hidden type="button">ゲームを始める</button><button id="tutorialSkip" type="button">スキップ</button></div></section><div id="hud"><button id="back">設定</button><div id="score"></div><div id="modeLabel"></div></div><div id="athleteNames" hidden></div><div id="msg"></div><div id="smashRank" hidden><small id="challengeBestLabel">自己ベスト</small><strong id="smashBest">—</strong><small id="challengeLast"></small><span id="smashRankSlot" data-mini-rank-slot=""></span></div><button id="feedPause" hidden aria-pressed="false">⏸ 球出し一時停止</button><aside id="shotLog" hidden><header>打球ログ <button id="logToggle" type="button" aria-expanded="true">−</button></header><div id="reviewHint" style="padding:5px 10px;font-size:10px;color:#c4d6e7">ログをタップ → 自動停止・3D再生</div><div id="weakInfo" hidden></div><button id="replayOpen" hidden>最新の球を3D再生</button><div id="shotLogList"></div></aside><div id="replayControls" hidden><strong>3Dリプレイ</strong><span id="replaySpin" style="color:#ffe36d;font-size:13px;font-weight:bold">回転：0 rpm</span><button id="replayPlay">▶ 再生</button><button id="replayRestart">⏮ 最初から</button><select id="replayRate" aria-label="再生速度"><option value=".025">0.025倍（1/40）</option><option value=".05">0.05倍（1/20）</option><option value=".1">0.1倍</option><option value=".25">0.25倍</option><option value=".5" selected>0.5倍</option><option value="1">等速</option></select><select id="replayCamera" aria-label="カメラ"><option value="normal">通常</option><option value="side">横・全身</option><option value="front">選手正面</option><option value="top">真上</option><option value="follow">ボール追跡</option></select><button id="replayClose">閉じる</button></div><div id="hint"></div><div id="result" hidden><div id="confetti" aria-hidden="true"></div><div id="resultTitle"></div><div id="resultDetail"></div><div id="careerResult" hidden></div><button id="resultHall" hidden>世界王者ランキング</button><button id="resultNext" hidden>次の試合へ</button><button id="resultBack" hidden>戻る</button></div><div id="menu" data-view="home">
+
+#matchTools{display:flex;align-items:flex-start;gap:6px;flex:0 0 auto}
+#hitDisplay{pointer-events:auto;min-height:44px;width:auto;margin:0;padding:6px 10px;
+  background:#253e58;color:#fff;border:1px solid #7596af;border-radius:9px;font:700 13px/1.15 system-ui}
+#hitDisplay[aria-pressed="true"]{background:#123f44;border-color:#8cf3dd;color:#bafded}
+#hitDisplay[hidden]{display:none}
+@media(max-width:580px) and (orientation:portrait){
+  #shotLog.collapsed :is(#reviewHint,#replayOpen,#weakInfo){display:none}
+}
+@media(max-width:580px){#matchTools{gap:4px}#hitDisplay{padding-inline:7px;font-size:12px}}
+</style><div id="court"></div><div id="pauseNotice" hidden role="status">⏸ 一時停止中</div><div id="tourBanner" hidden></div><div id="spaceAlert" hidden></div><div id="tutorialArrow" hidden>↑</div><section id="tutorialUI" hidden><div class="tip"><strong id="tutorialTitle">まずは1球！</strong><p id="tutorialText">ラケットを指で動かし、黄色い矢印の方向へ振ろう。</p><button id="tutorialLaunch" type="button">球を出す</button><button id="tutorialDone" hidden type="button">ゲームを始める</button><button id="tutorialSkip" type="button">スキップ</button></div></section><div id="hud"><div id="matchTools"><button id="back">設定</button><button id="hitDisplay" type="button" aria-label="当たり判定を表示" aria-pressed="false" hidden>判定：OFF</button></div><div id="score"></div><div id="modeLabel"></div></div><div id="athleteNames" hidden></div><div id="msg"></div><div id="smashRank" hidden><small id="challengeBestLabel">自己ベスト</small><strong id="smashBest">—</strong><small id="challengeLast"></small><span id="smashRankSlot" data-mini-rank-slot=""></span></div><button id="feedPause" hidden aria-pressed="false">⏸ 球出し一時停止</button><aside id="shotLog" hidden><header>打球ログ <button id="logToggle" type="button" aria-expanded="true">−</button></header><div id="reviewHint" style="padding:5px 10px;font-size:10px;color:#c4d6e7">ログをタップ → 自動停止・3D再生</div><div id="weakInfo" hidden></div><button id="replayOpen" hidden>最新の球を3D再生</button><div id="shotLogList"></div></aside><div id="replayControls" hidden><strong>3Dリプレイ</strong><span id="replaySpin" style="color:#ffe36d;font-size:13px;font-weight:bold">回転：0 rpm</span><button id="replayPlay">▶ 再生</button><button id="replayRestart">⏮ 最初から</button><select id="replayRate" aria-label="再生速度"><option value=".025">0.025倍（1/40）</option><option value=".05">0.05倍（1/20）</option><option value=".1">0.1倍</option><option value=".25">0.25倍</option><option value=".5" selected>0.5倍</option><option value="1">等速</option></select><select id="replayCamera" aria-label="カメラ"><option value="normal">通常</option><option value="side">横・全身</option><option value="front">選手正面</option><option value="top">真上</option><option value="follow">ボール追跡</option></select><button id="replayClose">閉じる</button></div><div id="hint"></div><div id="result" hidden><div id="confetti" aria-hidden="true"></div><div id="resultTitle"></div><div id="resultDetail"></div><div id="careerResult" hidden></div><button id="resultHall" hidden>世界王者ランキング</button><button id="resultNext" hidden>次の試合へ</button><button id="resultBack" hidden>戻る</button></div><div id="menu" data-view="home">
  <div class="panel">
   <header class="menuHero"><button type="button" id="menuBack" hidden aria-label="メニューに戻る">‹ メニュー</button><button type="button" id="onlineCancel" hidden aria-label="オンラインを閉じる">‹ メニュー</button><h1 id="menuHeading">卓球</h1><svg class="menuCourtMark" viewBox="0 0 480 155" aria-hidden="true" focusable="false">
  <defs>
@@ -387,15 +397,17 @@ function resize(){
   const cy=T.MathUtils.lerp(2.35,2.65,portraitMix);
   const cz=T.MathUtils.lerp(5.25,3.85,portraitMix)+.45*wideMix;
   const tz=T.MathUtils.lerp(.95,1.05,portraitMix);
-  camera.position.set(0,cy,cz);camera.lookAt(0,.32,tz);camera.updateMatrixWorld(true);
+  // Aim lower in landscape to keep low returns and the near paddle in frame.
+  const aimY=T.MathUtils.lerp(.05,.32,portraitMix);
+  camera.position.set(0,cy,cz);camera.lookAt(0,aimY,tz);camera.updateMatrixWorld(true);
   // Derive vertical field of view from the desired near white-line width.
-  const angle=Math.atan2(cy-.32,cz-tz),depth=cy*Math.sin(angle)+(cz-1.37)*Math.cos(angle);
+  const angle=Math.atan2(cy-aimY,cz-tz),depth=cy*Math.sin(angle)+(cz-1.37)*Math.cos(angle);
   const widthGoal=.49+.02*portraitMix;
   let tangent=.7625/(depth*a*widthGoal);
   // Keep the far ball and the nearest paddle handle inside the frame.
   camera.fov=90;camera.updateProjectionMatrix();
   const probe=new T.Vector3();
-  for(const [y,z,limit] of [[.80,-1.52,.97],[.02,2.45,.96],[.53,2.45,.94],[0,-1.37,.94]]){
+  for(const [y,z,limit] of [[.80,-1.52,.95],[-.58,2.45,.96],[.53,2.45,.94],[0,-1.37,.94]]){
     tangent=Math.max(tangent,Math.abs(probe.set(0,y,z).project(camera).y)/limit);
   }
   // Fit the table rather than the maximum theoretical lateral reach; move() already clamps the blade to the visible width.
@@ -404,6 +416,57 @@ function resize(){
   camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
 }
 addEventListener('resize',resize);resize();
+const hitDisplay=$('hitDisplay');
+const HIT_DISPLAY_KEY='tt.visual.contact-guide.v1';
+let hitGuideEnabled=false, hitGuides=null;
+try{hitGuideEnabled=localStorage.getItem(HIT_DISPLAY_KEY)==='1';}catch{}
+function syncHitDisplay(){
+  hitDisplay.setAttribute('aria-pressed',String(hitGuideEnabled));
+  hitDisplay.textContent=hitGuideEnabled?'判定：ON':'判定：OFF';
+}
+hitDisplay.addEventListener('click',()=>{
+  hitGuideEnabled=!hitGuideEnabled;syncHitDisplay();
+  try{localStorage.setItem(HIT_DISPLAY_KEY,hitGuideEnabled?'1':'0');}catch{}
+});
+syncHitDisplay();
+function buildHitGuides(){
+  const group=new T.Group();group.name='collision-guides';scene.add(group);
+  function wire(vertices,color){
+    const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+    const o=new T.LineSegments(geom,new T.LineBasicMaterial({color,depthTest:false,depthWrite:false,transparent:true,opacity:.9}));
+    o.renderOrder=80;group.add(o);return o;
+  }
+  function polygon(verts,points){
+    for(let i=0;i<points.length;i++)verts.push(...points[i],...points[(i+1)%points.length]);
+  }
+  const paddle=[],N=48,R=P.BLADE_RADIUS,H=P.BLADE_HALF_THICKNESS;
+  const ring=(r,z)=>Array.from({length:N},(_,i)=>[r*Math.cos(i/N*Math.PI*2),r*Math.sin(i/N*Math.PI*2),z]);
+  // Draw the solid rubber faces. The real contact expands them by the
+  // separate ball radius and solver tolerance; the grip is not solid.
+  const front=ring(R,H),back=ring(R,-H);
+  polygon(paddle,front);polygon(paddle,back);
+  for(let i=0;i<N;i+=6)paddle.push(...front[i],...back[i]);
+  const sphere=[];
+  const b=ring(P.BALL_RADIUS,0);
+  polygon(sphere,b);polygon(sphere,b.map(([x,y])=>[x,0,y]));polygon(sphere,b.map(([x,y])=>[0,x,y]));
+  const rails=[], net=[];
+  polygon(rails,[[-.782,P.BALL_RADIUS,-1.39],[.782,P.BALL_RADIUS,-1.39],[.782,P.BALL_RADIUS,1.39],[-.782,P.BALL_RADIUS,1.39]]);
+  polygon(net,[[-.86,-.04,0],[.86,-.04,0],[.86,.187,0],[-.86,.187,0]]);
+  wire(rails,0x78f6ff);wire(net,0xffda70);
+  return {group, local:wire(paddle,0x6cf4a8), rival:wire(paddle,0xff8fa4), ball:wire(sphere,0xffed86)};
+}
+function updateHitGuides(ballPosition){
+  const playing=active&&!tutorial&&!replaying&&$('menu').hidden;
+  if(hitDisplay.hidden===playing)hitDisplay.hidden=!playing;
+  if(!hitGuideEnabled||!playing){if(hitGuides)hitGuides.group.visible=false;return;}
+  const g=hitGuides||(hitGuides=buildHitGuides());g.group.visible=true;
+  // These are scene siblings, not paddle children: keepPaddleAboveTable
+  // measures the paddle's real mesh bounds including its children.
+  for(const [wire,bat] of [[g.local,player],[g.rival,cpu]]){
+    wire.visible=bat.visible;wire.position.copy(bat.position);wire.quaternion.copy(bat.quaternion);
+  }
+  g.ball.visible=ball.visible;g.ball.position.copy(ballPosition);
+}
 function say(s,t=.8){$('msg').textContent=s;notice=t}function hud(){if(onlineActive){$('tourBanner').hidden=true;$('score').textContent=points.join(' : ');$('modeLabel').textContent='オンライン対戦';$('hint').textContent=phase==='toss'?'固定されたボールをラケットで打つ':phase==='idle'?'相手のサーブを待っています':'指・マウスで前後左右に移動';return}const banner=$('tourBanner');banner.hidden=!active||(!tournamentActive&&!worldTourActive);if(!banner.hidden){const st=tourProfile();banner.textContent=st.city+' ｜ '+st.opponent+'　連続 '+tourStreak+'点 ／ ラリー '+tourRally+'打';} $('score').textContent=mode==='match'?points[0]+' : '+points[1]:mode==='machine'?machineHits+' / '+feedCount:'練習';$('modeLabel').textContent=mode==='match'?(tournamentActive?'第'+(tournamentStage+1)+'戦 '+stages[tournamentStage].name+' ｜ '+stages[tournamentStage].opponent+'CPU ｜ 第'+(gameIndex+1)+'ゲーム ｜ ':'')+'ゲーム '+games[0]+' : '+games[1]:(challengeKind?CHALLENGES[challengeKind].label:({rally:'ラリー',serve:'サーブ',machine:'球出し'})[mode]);if(spaceActive)$('modeLabel').textContent='宇宙 '+spaceState.standing+'位 ｜ '+$('modeLabel').textContent;$('hint').textContent=phase==='ready'?'固定されたボールをラケットで打つ':phase==='toss'?'固定されたボールをラケットで打つ':'指・マウスで前後左右に移動'}
 // Lower the real blade, not an invisible hitbox, when a reachable low ball approaches.
 function lowReceiveStance(){if(phase!=='flight'||last!==1||v.z<=0||bounces<(serving?2:1)||p.z<=0)return 0;const t=clamp((target.z-.04-p.z)/Math.max(.1,v.z),0,.16);const y=p.y+v.y*t-4.9*t*t;const dx=Math.abs(p.x+v.x*t-target.x);return clamp((.26-y)/.16,0,1)*clamp(1-Math.max(0,dx-.18)/.32,0,1)*clamp(1-Math.max(0,Math.abs(p.z-target.z)-.22)/.55,0,1)}
@@ -471,7 +534,15 @@ function startTrail(side=0){endTrail();const same=shotTrails.filter(t=>t.side===
 function fadeTrails(now){for(let i=shotTrails.length-1;i>=0;i--){const t=shotTrails[i];if(t.ended===null)continue;const age=(now-t.ended)/1000;t.line.material.opacity=.66*Math.max(0,1-Math.max(0,age-.7)/4.3);if(age>=5){removeTrail(t);shotTrails.splice(i,1)}}}
 
 let shotNumber=0,loggedShot=null;
-function resetShotLog(){shotNumber=0;loggedShot=null;incomingShot=null;$('shotLogList').replaceChildren();$('shotLog').classList.remove('collapsed');$('logToggle').textContent='−';$('logToggle').setAttribute('aria-expanded','true')}
+function setShotLogCollapsed(collapsed){
+  $('shotLog').classList.toggle('collapsed',collapsed);
+  $('logToggle').textContent=collapsed?'+':'−';
+  $('logToggle').setAttribute('aria-expanded',String(!collapsed));
+}
+function resetShotLog(){
+  shotNumber=0;loggedShot=null;incomingShot=null;$('shotLogList').replaceChildren();
+  setShotLogCollapsed(!tutorial&&matchMedia('(max-width:580px) and (orientation:portrait)').matches);
+}
 function addShotLog(number,type,speed){const row=document.createElement('article'),title=document.createElement('strong'),detail=document.createElement('small');row.dataset.status='pending';if(tutorial)row.hidden=true;title.textContent=number+'球目　'+type;detail.textContent=speed===null?'返球できず':speed+' km/h　飛行中';row.append(title,detail);const list=$('shotLogList');list.prepend(row);while(list.children.length>300){if(reviewEntry&&reviewEntry.row===list.lastElementChild)clearReview();list.lastElementChild.remove();}loggedShot={row,title,detail,speed,number,trail:speed===null?null:liveTrail,rally:mode==='rally'?rallyRecord:null};bindLogTrail(loggedShot);return loggedShot}
 function bindLogTrail(entry){if(!entry.trail&&!entry.incoming?.trail&&!entry.rally?.length)return;const row=entry.row;row.tabIndex=0;row.setAttribute('role','button');row.setAttribute('aria-label',entry.number+'球目の3Dリプレイを再生');row.onclick=()=>showReview(entry);row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showReview(entry)}}}
 let incomingShot=null,chanceBall=false,smashReady=false;
@@ -482,7 +553,7 @@ function beginFeedLog(profile){const info=captureIncoming(profile);const entry=a
 function recordPlayerShot(serve,escape,velocity){const sx=spin.x*-1,sy=spin.y;let type=serve?'サーブ':smashReady?'スマッシュ':Math.abs(v.z)>8?'高速ドライブ':escape>.45?'逃げる横回転':Math.abs(sy)>Math.max(4,Math.abs(sx)*.85)?'横回転':sx>4?'上回転':sx< -4?'下回転':'フラット';if((type==='スマッシュ'||type==='高速ドライブ')&&sx>4)type+='・上回転';const speed=Math.round(v.length()*3.6);if(mode==='machine'&&loggedShot&&loggedShot.number===feedCount){loggedShot.title.textContent=feedCount+'球目　'+type;loggedShot.speed=speed;loggedShot.rpm=rotationRPM();loggedShot.stroke={smash:smashReady,forward:Math.max(0,-velocity.z),swing:Math.hypot(velocity.x,velocity.y,velocity.z),drive:!smashReady&&-v.z>=8&&-spin.x>=10};loggedShot.trail=liveTrail;loggedShot.detail.textContent=speed+' km/h・'+loggedShot.rpm+' rpm　飛行中';bindLogTrail(loggedShot)}else {const entry=addShotLog(++shotNumber,type,speed);entry.incoming=incomingShot;entry.rpm=rotationRPM();entry.detail.textContent=speed+' km/h・'+entry.rpm+' rpm　飛行中';bindLogTrail(entry)}}
 function settleShotLog(success,reason,landing=false){if(!loggedShot||loggedShot.row.dataset.status!=='pending')return;loggedShot.row.dataset.status=success?'ok':'miss';if(!success&&rankedChallengeMode()){challengeLast=0;showSmashBest();}learnWeakness(loggedShot,success,landing);let label=reason;if(landing){if(success&&last===0)recordChallenge();const x=p.x<-.23?'左':p.x>.23?'右':'中央';const z=Math.abs(p.z)<.52?'短い':Math.abs(p.z)>1?'深い':'中間';label=x+'・'+z+(tutorial?'　着台':'　成功')}loggedShot.detail.textContent=(loggedShot.speed===null?'':loggedShot.speed+' km/h・'+(loggedShot.rpm||0)+' rpm　')+label;if(!success&&loggedShot.incoming)loggedShot.detail.textContent+=' ｜ '+incomingLabel(loggedShot.incoming);}
 function finishShotLog(winner,reason){if(last===1&&winner===1){if(mode==='machine'&&loggedShot&&loggedShot.number===feedCount){loggedShot.title.textContent=feedCount+'球目　未返球'}else{addShotLog(mode==='machine'?feedCount:++shotNumber,'未返球',null);loggedShot.incoming=incomingShot;bindLogTrail(loggedShot)}settleShotLog(false,reason);return}if(mode==='machine'&&last===1&&loggedShot){settleShotLog(true,'相手の球がアウト');return}if(loggedShot&&loggedShot.row.dataset.status==='pending')settleShotLog(winner===0,reason)}
-$('logToggle').onclick=()=>{const collapsed=$('shotLog').classList.toggle('collapsed');$('logToggle').textContent=collapsed?'+':'−';$('logToggle').setAttribute('aria-expanded',String(!collapsed))};
+$('logToggle').onclick=()=>setShotLogCollapsed(!$('shotLog').classList.contains('collapsed'));
 function hit(side,velocity){if(spaceActive&&side===0)hideSpaceAttack();if(side===0&&!tutorial){window.MiniQuality?.event('rally',1);if(Math.abs(spin.x)+Math.abs(spin.y)>15)window.MiniQuality?.event('spin',1);}if(tournamentActive){tourRally++;tourLongest=Math.max(tourLongest,tourRally);}if(tutorial&&side===0){tutorialHit=true;tutorialTimer=0;$('tutorialTitle').textContent='打球を確認中';$('tutorialText').textContent='回転をチェック！';$('tutorialArrow').hidden=true;}if(phase==='toss'&&side!==0)return;let serve=phase==='toss';const smash=side===0&&!serve&&(chanceBall||(p.y>=.40&&Math.max(0,-velocity.z)>3.5));smashReady=smash;const rising=side===0&&!serve&&p.z<1.05&&v.y>0&&p.y<.27;if(!serve){const bat=side===0?player:cpu;P.pushOffPaddle(T,p,bat,side)}startTrail(side);last=side;bounces=0;netTouched=false;serving=serve;phase='flight';if(side===0){const shot=P.playerStroke(p,v,spin,velocity,serve,chanceBall),{dx,dy,dominantSide,escape}=shot;chanceBall=false;if(spaceActive&&!serve)SpaceTour.remember(spaceHistory,{sx:-spin.x,sy:spin.y,speed:v.length()});recordPlayerShot(serve,escape,velocity);if(tutorial){const x=-spin.x,y=spin.y;tutorialPassed=tutorialSteps[tutorialStage].test(x,y,escape,dx);const label=escape>.45?(dx>0?'右横回転（外に逃げる球）':'左横回転（外に逃げる球）'):Math.abs(y)>Math.max(4,Math.abs(x))?(y>0?'右横回転':'左横回転'):x>4?'上回転':x< -4?'下回転':'ほぼ無回転';const horizontal=escape>.45?Math.sign(dx):Math.abs(y)>5?Math.sign(y):0;const opposite=(tutorialStage===3&&horizontal===-1)||(tutorialStage===4&&horizontal===1);tutorialFeedback=opposite?'右左わかるかいw':label+'・'+rotationRPM()+' rpm';$('tutorialText').textContent=tutorialFeedback;}resetCpuObservation();if(!tutorial)say(!serve&&(smash||Math.abs(v.z)>8)?(smash?'スマッシュ！ ':'高速ドライブ！ ')+Math.round(Math.abs(v.z)*3.6)+' km/h':escape>.45?'外に逃げる横回転！':rising?'ライジング！':dominantSide?(dx>0?'右横回転':'左横回転'):dy>.12?'上回転':dy<-.12?'下回転':'フラット',.5);if(serve){target.y=.32;serveInputAnchor=null}inputSamples=[];hud();return}cpuReturnShot();captureIncoming(null,serve);
  if(!spaceAttack&&Math.abs(v.z)>8&&spin.x>20&&mode==='match')say('相手の高速ドライブ！ '+Math.round(Math.abs(v.z)*3.6)+' km/h',.65);
  inputSamples=[];hud();
@@ -1320,6 +1391,6 @@ if(active&&!replaying&&!feedPaused&&rawMs>4&&rawMs<150){
   const next=down?Math.max(onlineActive?.5:.65,renderRatio-(onlineActive?.12:.15)):up?Math.min(onlineActive?onlineRenderCeiling:maxRenderRatio,renderRatio+.075):renderRatio;
   if(Math.abs(next-renderRatio)>.025){renderRatio=next;renderer.setPixelRatio(renderRatio);renderAdaptAt=now;renderAverage=17.5;renderSamples=0;}
  }
-}if(tutorial&&tutorialRetryAt&&now>=tutorialRetryAt&&!feedPaused&&!replaying){tutorialRetryAt=0;$('tutorialLaunch').click()}if(onlineActive){onlineFrame(now,dt)}else if(active&&!replaying&&!feedPaused){if(tutorial&&tutorialHit){tutorialTimer+=dt;if(tutorialTimer>6)completeTutorialShot();}acc+=dt*P.timeScale(phase,mode==='match'&&last===1,v.z);while(acc>=1/240&&!feedPaused){const n=P.substepCount(v);for(let i=0;i<n;i++){step(1/(240*n));trailPoint()}acc-=1/240}if(notice>0&&(notice-=dt)<=0)$('msg').textContent=''}const visualBall=onlineActive&&!replaying?drawOnlineBall(dt):p;shadow.position.set(visualBall.x,.005,visualBall.z);shadow.visible=ball.visible&&Math.abs(visualBall.x)<.78&&Math.abs(visualBall.z)<1.39;shadow.scale.setScalar(1+visualBall.y*.4);guide.visible=active&&!onlineActive&&mode!=='match'&&phase==='flight'&&last===1&&bounces===0;if(guide.visible){let t=(v.y+Math.sqrt(Math.max(0,v.y*v.y+19.6*(p.y-.035))))/9.8;guide.position.set(p.x+v.x*t,.009,p.z+v.z*t);guide.rotation.x=-Math.PI/2;guide.visible=guide.position.z>0&&guide.position.z<1.37&&Math.abs(guide.position.x)<.76}fadeTrails(now);if(!active)crowdStart=-Infinity;if(!spaceActive)paintCrowd(now,!active||replaying);drawSpace(now);animateFeeder();drawLoose();updateReplay(dt);poseAthlete(hero,player.position,replaying);poseAthlete(rival,cpu.position,false);$("replayOpen").hidden=!active||tutorial||onlineActive&&!onlineState?.done;$("pauseNotice").hidden=!(active&&feedPaused&&!replaying&&phase!=="done");if(tutorial&&!tutorialHit&&!replaying){const q=player.position.clone().project(camera),rect=court.getBoundingClientRect();$("tutorialArrow").style.left=((q.x+1)*rect.width/2)+"px";$("tutorialArrow").style.top=((1-q.y)*rect.height/2-55)+"px";}if(active||replaying||now-lastPaint>=200){if(onlineActive&&!replaying){onlineBallSaved.copy(p);ball.position.copy(visualBall);try{renderer.render(scene,camera)}finally{ball.position.copy(onlineBallSaved)}}else renderer.render(scene,camera);lastPaint=now;}}requestAnimationFrame(frame);
+}if(tutorial&&tutorialRetryAt&&now>=tutorialRetryAt&&!feedPaused&&!replaying){tutorialRetryAt=0;$('tutorialLaunch').click()}if(onlineActive){onlineFrame(now,dt)}else if(active&&!replaying&&!feedPaused){if(tutorial&&tutorialHit){tutorialTimer+=dt;if(tutorialTimer>6)completeTutorialShot();}acc+=dt*P.timeScale(phase,mode==='match'&&last===1,v.z);while(acc>=1/240&&!feedPaused){const n=P.substepCount(v);for(let i=0;i<n;i++){step(1/(240*n));trailPoint()}acc-=1/240}if(notice>0&&(notice-=dt)<=0)$('msg').textContent=''}const visualBall=onlineActive&&!replaying?drawOnlineBall(dt):p;updateHitGuides(visualBall);shadow.position.set(visualBall.x,.005,visualBall.z);shadow.visible=ball.visible&&Math.abs(visualBall.x)<.78&&Math.abs(visualBall.z)<1.39;shadow.scale.setScalar(1+visualBall.y*.4);guide.visible=active&&!onlineActive&&mode!=='match'&&phase==='flight'&&last===1&&bounces===0;if(guide.visible){let t=(v.y+Math.sqrt(Math.max(0,v.y*v.y+19.6*(p.y-.035))))/9.8;guide.position.set(p.x+v.x*t,.009,p.z+v.z*t);guide.rotation.x=-Math.PI/2;guide.visible=guide.position.z>0&&guide.position.z<1.37&&Math.abs(guide.position.x)<.76}fadeTrails(now);if(!active)crowdStart=-Infinity;if(!spaceActive)paintCrowd(now,!active||replaying);drawSpace(now);animateFeeder();drawLoose();updateReplay(dt);poseAthlete(hero,player.position,replaying);poseAthlete(rival,cpu.position,false);$("replayOpen").hidden=!active||tutorial||onlineActive&&!onlineState?.done;$("pauseNotice").hidden=!(active&&feedPaused&&!replaying&&phase!=="done");if(tutorial&&!tutorialHit&&!replaying){const q=player.position.clone().project(camera),rect=court.getBoundingClientRect();$("tutorialArrow").style.left=((q.x+1)*rect.width/2)+"px";$("tutorialArrow").style.top=((1-q.y)*rect.height/2-55)+"px";}if(active||replaying||now-lastPaint>=200){if(onlineActive&&!replaying){onlineBallSaved.copy(p);ball.position.copy(visualBall);try{renderer.render(scene,camera)}finally{ball.position.copy(onlineBallSaved)}}else renderer.render(scene,camera);lastPaint=now;}}requestAnimationFrame(frame);
 restoreCareer();
 </script></html>
