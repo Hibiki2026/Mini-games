@@ -420,119 +420,65 @@ const paddleBounds=new T.Box3();function keepPaddleAboveTable(g){P.keepPaddleAbo
 const CPU_Z_LIMIT=3.15,CPU_MOVE=[3.8,5.6,7.8],CPU_DEPTH=[5.0,7.0,9.4];
 function cpuMoveSpeed(){const st=tourProfile();return worldTourActive?st.moveSpeed:CPU_MOVE[difficulty]*(st?.move||1)}
 function cpuDepthSpeed(){const st=tourProfile();return worldTourActive?st.depthSpeed:CPU_DEPTH[difficulty]*(st?.move||1)}
-let cpuPlan=null,cpuObservation=null,cpuSamples=[],cpuSampleAt=-Infinity,cpuReaction=.16,cpuPlanAt=-Infinity,cpuLearnedBounce=-1;
-const cpuVisionBias=new T.Vector3();
+let cpuPlan=null,cpuObservation=null,cpuSeen=null,cpuSamples=[],cpuSampleAt=-Infinity,cpuReaction=.16,cpuPlanAt=-Infinity,cpuLearnedBounce=-1,cpuReadyDepth=-1.52;
+const cpuVisionBias=new T.Vector3(),cpuReactiveTarget=new T.Vector3();
 function resetCpuObservation(){
- cpuPlanAt=-Infinity;cpuPlan=null;cpuObservation=null;cpuSamples=[];cpuSampleAt=-Infinity;cpuWait=0;cpuLearnedBounce=-1;
+ cpuPlanAt=-Infinity;cpuPlan=null;cpuObservation=null;cpuSeen=null;cpuSamples=[];cpuSampleAt=-Infinity;cpuWait=0;cpuLearnedBounce=-1;cpuReadyDepth=-1.52;
  const st=tourProfile();cpuReaction=clamp((worldTourActive?st.reactionDelay:[.17,.125,.09][difficulty]*(st?.react||1))*(.9+Math.random()*.2),worldTourActive?.035:.075,.28);
  const e=worldTourActive?st.visionError:[.032,.020,.010][difficulty];cpuVisionBias.set((Math.random()*2-1)*e,(Math.random()*2-1)*e*.5,(Math.random()*2-1)*e*.6);
 }
-// CPU is allowed only delayed visual positions and visible bounce events.
-// No access to v, spin, player gesture, intended course, or the future trajectory.
+// Perception is a delayed snapshot of what has ALREADY happened.
+// No future extrapolation, spin, intent, predicted bounce, or learned lane
+// bias is ever allowed to set the CPU's receiving position.
 function observeCpuBall(){
  if(clock-cpuSampleAt<(worldTourActive?1/100:1/60))return;
  cpuSampleAt=clock;cpuSamples.push({t:clock,p:p.clone().add(cpuVisionBias),n:bounces,opponent:player.position.clone()});
  if(cpuSamples.length>36)cpuSamples.shift();
- const lag=worldTourActive?tourProfile().visionLag:[.090,.068,.050][difficulty],samples=cpuSamples.filter(s=>s.t<=clock-lag);
- if(samples.length<2)return;
- const b=samples[samples.length-1];
- if(cpuObservation&&b.t<=cpuObservation.t)return;
+ const lag=worldTourActive?tourProfile().visionLag:[.090,.068,.050][difficulty];let i=cpuSamples.length-1;
+ while(i>=0&&cpuSamples[i].t>clock-lag)i--;
+ if(i<0)return;
+ const b=cpuSamples[i];if(cpuSeen&&b.t<=cpuSeen.t)return;
+ cpuSeen=b;
  const required=serving?2:1;
- // Learn only the lane of an already visible bounce. The two zero fields are
- // unused legacy arguments to career.brain.observe(), not hidden spin/speed.
- if(worldTourActive&&careerBrain&&b.n>=required&&b.n!==cpuLearnedBounce&&b.p.z<0){
-  cpuLearnedBounce=b.n;careerBrain.observe({x:b.p.x,vx:0,spin:0});
+ // Only after the bounce was SEEN, adjust the ready depth behind that
+ // real landing point. The lateral target stays at the last visible ball x.
+ if(b.n>=required&&b.n!==cpuLearnedBounce&&b.p.z<0){
+  cpuLearnedBounce=b.n;
+  cpuReadyDepth=clamp(b.p.z-.32,-1.72,-.48);
  }
  let a=null;
- for(let i=samples.length-2;i>=0;i--){const q=samples[i];if(q.n!==b.n)break;if(b.t-q.t>=(worldTourActive?.019:.028)){a=q;break}}
- if(!a){if(!worldTourActive&&cpuObservation&&cpuObservation.n!==b.n){cpuObservation=null;cpuPlan=null;}return;}
+ for(let j=i-1;j>=0;j--){const q=cpuSamples[j];if(q.n!==b.n)break;if(b.t-q.t>=(worldTourActive?.019:.028)){a=q;break;}}
+ // Track the newest position even while there are not yet two post-bounce
+ // samples. Speed estimates are only used to select the type of return.
+ if(!a)return;
  const dt=b.t-a.t,u=b.p.clone().sub(a.p).multiplyScalar(1/dt);
- // Secant velocity plus known gravity; curvature requires several measured
- // samples, and is deliberately uncertain even for the strongest CPU.
- u.y-=4.9*dt;
- const previous=cpuObservation,curve=new T.Vector3();
- let c=null;
- for(let i=samples.indexOf(a)-1;i>=0;i--){const q=samples[i];if(q.n!==a.n)break;if(a.t-q.t>=(worldTourActive?.030:.045)){c=q;break}}
- if(c){
-  const prior=a.p.clone().sub(c.p).multiplyScalar(1/(a.t-c.t));prior.y-=4.9*(a.t-c.t);
-  curve.copy(u).sub(prior).multiplyScalar(1/(b.t-a.t));curve.y+=9.8;
-  const st=tourProfile();curve.clampLength(0,worldTourActive?st.curveLimit:[8,13,20][difficulty]);curve.multiplyScalar(worldTourActive?st.curveWeight:[.22,.40,.62][difficulty]);
-  if(previous&&previous.n===b.n)curve.lerp(previous.curve,.55);
- }
  const opponentVelocity=b.opponent.clone().sub(a.opponent).multiplyScalar(1/dt).clampLength(0,8);
- cpuObservation={p:b.p.clone(),u,curve,n:b.n,t:b.t,opponent:b.opponent,opponentVelocity};
+ cpuObservation={p:b.p.clone(),u,n:b.n,t:b.t,opponent:b.opponent,opponentVelocity};
 }
-function cpuPressure(){const o=cpuObservation;if(!o)return .7;return clamp((o.u.length()-3)/10+o.curve.length()/24,0,1)}
-function predictCpuContact(){
- if(!cpuObservation)return null;
- if(worldTourActive)return predictRankedContact();
- const o=cpuObservation,q=o.p.clone(),u=o.u.clone(),curve=o.curve.clone();
- let n=o.n;const required=serving?2:1,dt=1/120,age=clock-o.t;
- for(let i=0;i<140;i++){
-  const oldY=q.y;u.addScaledVector(curve,dt);u.y-=9.8*dt;q.addScaledVector(u,dt);curve.multiplyScalar(.966);
-  if(oldY>=.035&&q.y<.035){
-   if(Math.abs(q.x)>.782||Math.abs(q.z)>1.39||n>=required)return null;
-   const expected=serving&&n===0?1:-1;if(Math.sign(q.z)!==expected)return null;
-   n++;q.y=.035;u.y=-u.y*TABLE_RESTITUTION;curve.multiplyScalar(.10);
-   // Unknown bounce spin is not predicted; new observations will correct it.
-  }
-  if(n>=required&&u.y<=.35&&q.z<-.13&&q.z>-CPU_Z_LIMIT&&q.y>.045&&q.y<.65){
-   const t=(i+1)*dt,aimZ=clamp(q.z-.035,-CPU_Z_LIMIT,-.13),aimY=clamp(q.y,q.z< -1.43?.07:.16,.72);
-   const reachTime=Math.hypot((q.x-cpu.position.x)/cpuMoveSpeed(),(aimY-cpu.position.y)/cpuMoveSpeed(),(aimZ-cpu.position.z)/cpuDepthSpeed());
-   if(t>age+.008&&reachTime<=Math.max(0,t-age-.008)+(worldTourActive?.050+.022*cpuStrength():.045))return {x:clamp(q.x,-2.35,2.35),y:aimY,z:aimZ};
-  }
-  if(q.y<-.25||q.z<-CPU_Z_LIMIT-.3)return null;
- }
- return null;
-}
-// Predict from delayed observations, including a possible future bounce.
- // Fast drives are defended with a short compact block instead of waiting until
- // their entire rising flight has passed the racket. Normal balls are still
- // played near / after the apex. Physical blade contact is required.
-function predictRankedContact(){
- const o=cpuObservation;if(!o)return null;
- const strength=cpuStrength(),q=o.p.clone(),u=o.u.clone(),curve=o.curve.clone();
- let n=o.n,required=serving?2:1,age=clock-o.t,dt=1/120,best=null,bestCost=Infinity;
- const fast=Math.abs(o.u.z)>6.5,limit=CPU_Z_LIMIT;
- for(let i=0;i<168;i++){
-  const oldY=q.y;u.addScaledVector(curve,dt);u.y-=9.8*dt;q.addScaledVector(u,dt);curve.multiplyScalar(.982);
-  if(oldY>=.035&&q.y<.035){
-   if(Math.abs(q.x)>.80||Math.abs(q.z)>1.40||n>=required||Math.sign(q.z)!==(serving&&n===0?1:-1))break;
-   n++;q.y=.035;u.y=-u.y*TABLE_RESTITUTION;curve.multiplyScalar(.18);
-  }
-  const t=(i+1)*dt,remaining=t-age;
-  if(n>=required&&remaining>-.018&&q.z<-.17&&q.z>-limit&&q.y>.045&&q.y<.74){
-   // Prefer near-apex/descending contact; a fast ball may be intercepted
-   // earlier if the CPU has seen enough of the approach.
-   const block=fast&&u.y>.35&&u.y<1.35+.95*strength;
-   if(u.y<=.35||block){
-    const aimZ=clamp(q.z-.027,-limit,-.17),aimY=clamp(q.y,Math.abs(q.z)>1.43?.07:.14,.76),aimX=clamp(q.x,-2.35,2.35);
-    const reach=Math.hypot((aimX-cpu.position.x)/cpuMoveSpeed(),(aimY-cpu.position.y)/cpuMoveSpeed(),(aimZ-cpu.position.z)/cpuDepthSpeed());
-    const tolerance=.035+.025*strength;
-    if(reach<=Math.max(0,remaining)+tolerance){
-     const cost=Math.max(0,remaining)*.80+reach*.33+(block?.04*(1-strength):0)+Math.max(0,.12-aimY)*.8;
-     if(cost<bestCost){bestCost=cost;best={x:aimX,y:aimY,z:aimZ,at:o.t+t,block,fast};}
-    }
-   }
-  }
-  if(q.y<-.25||q.z<-limit-.30)break;
- }
- return best;
+function cpuPressure(){const o=cpuObservation;if(!o)return .7;return clamp((o.u.length()-3)/10+Math.abs(o.u.x)/12,0,1);}
+function reactiveCpuAim(){
+ const seen=cpuSeen;
+ if(!seen)return cpuReactiveTarget.set(0,.32,-1.52);
+ // Watch the current approach from a fixed ready stance. Follow only
+ // the actually seen X coordinate, never v.x * time or a landing forecast.
+ const landed=seen.n>=(serving?2:1)&&seen.p.z<0;
+ const x=clamp(seen.p.x,-2.35,2.35);
+ const o=cpuObservation,slowBall=landed&&o&&o.n===seen.n&&Math.abs(o.u.z)<=6.5;
+ // For a short, slow ball, step toward its real observed position after
+ // the visible bounce; don't wait behind the table until its second bounce.
+ const z=slowBall?clamp(seen.p.z-.15,-CPU_Z_LIMIT,-.20):cpuReadyDepth;
+ const y=landed?clamp(seen.p.y,Math.abs(z)>1.43?.09:.15,.72):.32;
+ return cpuReactiveTarget.set(x,y,z);
 }
 function cpuReadyToSwing(){
- const o=cpuObservation;if(!o||clock-o.t>.23)return false;
- if(worldTourActive){
-  const needed=serving?2:1,fast=Math.abs(o.u.z)>6.5,estimated=o.u.y+(o.curve.y-9.8)*(clock-o.t);
-  // During the short gap just after a visible bounce, use the previously
-  // forecast intercept; actual canReceive + swept contact still gate the hit.
-  if(o.n<needed)return !!(fast&&cpuPlan&&clock>=cpuPlan.at-(.045+.02*cpuStrength()));
-  return estimated<.45||fast&&estimated<1.35+.95*cpuStrength()||!!(fast&&cpuPlan&&clock>=cpuPlan.at-.042);
- }
- if(o.n<(serving?2:1))return false;
- const age=clock-o.t,estimatedY=o.u.y+(o.curve.y-9.8)*age;
- // No privileged check of the true incoming velocity; wait for the observed
- // bounce/trajectory and normally strike after the apex.
- return estimatedY<.45;
+ const seen=cpuSeen,o=cpuObservation;if(!seen||clock-seen.t>.23||seen.p.z>=0)return false;
+ // A paddle can physically block a fast legal ball while waiting in place.
+ // For ordinary shots, wait until the bounced ball is actually observed
+ // near its apex; never use a forecast of the bounce/contact.
+ const fast=!!o&&Math.abs(o.u.z)>6.5;
+ if(fast)return true;
+ if(seen.n<(serving?2:1))return false;
+ return !!o&&o.n===seen.n&&o.u.y<.55;
 }
 function cpuReturnShot(){
  if(mode!=='match'&&launchPractice(practiceProfile($('feed').value,++feedCount)))return;
@@ -548,7 +494,7 @@ function cpuReturnShot(){
  }
  let destination=(Math.random()-.5)*(.55+strength*.60);
  if(o&&Math.random()<.24+strength*.66){
-  const opponent=o.opponent,motion=o.opponentVelocity,course=cpuOpenCourse(opponent.x,opponent.z,motion.x,motion.z);
+  const opponent=o.opponent,course=cpuOpenCourse(opponent.x,opponent.z,0,0);
   destination=course.x;if(!shot.drive&&Math.abs(shot.sy)<10)shot.depth=course.depth;
  }
  if(style===5&&!shot.drive&&o){shot.depth=o.opponent.z>1.6?.35:1.08;destination=-Math.sign(o.opponent.x||1)*.56;}
@@ -590,9 +536,9 @@ function cpuReturnShot(){
  }
 }
 const oldFlightPosition=new T.Vector3();
-function step(dt){clock+=dt;if(onlineActive&&(phase==='flight'||phase==='netfall'))onlineElapsed+=dt;if(looseBalls.length)updateLoose(dt);if(phase==='netfall'){const state={netRecovery,netRoll};const done=P.netFall(p,v,dt,state);netRecovery=state.netRecovery;netRoll=state.netRoll;if(done)fault('ネット');return;}if(!onlineActive||!onlinePaddleOnce){prevPlayer.copy(player.position);prevCpu.copy(cpu.position);previousPlayerRotation.copy(player.quaternion);previousCpuRotation.copy(cpu.quaternion);if(phase==='flight'||phase==='toss')swipe.copy(swingNow());P.humanPaddleStep(T,player,target,p,v,phase,last===1,bounces,serving,swipe,performance.now()-lastInputTime<150,onlineActive?dt/onlineStepScale:dt,paddleBounds,spin);pv.copy(player.position).sub(prevPlayer).divideScalar(onlineActive?dt/onlineStepScale:dt);}if(phase==='pause'){if(onlineActive)return;if(mode==='machine'&&feedPaused)return;delay-=dt;if(delay<=0)next();return}if(phase==='done'||phase==='idle'||phase==='ready')return;tossLock=Math.max(0,tossLock-dt);const old=oldFlightPosition.copy(p);if(!onlineActive){if(mode!=='machine'&&phase==='flight'&&last===0){cpuWait+=dt;observeCpuBall();if(cpuWait>=cpuReaction&&cpuObservation){if(clock-cpuPlanAt>=(worldTourActive?1/50:1/30)){cpuPlanAt=clock;const plan=predictCpuContact();if(plan||!worldTourActive||!cpuPlan||clock>cpuPlan.at+.07)cpuPlan=plan;}if(cpuPlan&&worldTourActive&&!cpuPlan.careerAdjusted){cpuPlan.careerAdjusted=true;cpuPlan.x=clamp(cpuPlan.x+careerBrain.aimBias()*.06,-2.35,2.35);}const o=cpuObservation,aim=cpuPlan?new T.Vector3(cpuPlan.x,cpuPlan.y,cpuPlan.z):new T.Vector3(clamp(o.p.x+o.u.x*(clock-o.t+.12),-2.35,2.35),clamp(o.p.y+o.u.y*(clock-o.t+.08)-4.9*(clock-o.t+.08)**2,.12,.65),clamp(o.p.z+Math.min(0,o.u.z)*(clock-o.t+.16)-.08,-CPU_Z_LIMIT,-.25));const delta=aim.sub(cpu.position);const travel=Math.hypot(delta.x/cpuMoveSpeed(),delta.y/cpuMoveSpeed(),delta.z/cpuDepthSpeed());if(travel>0)cpu.position.addScaledVector(delta,Math.min(1,dt/travel))}}else{cpuWait=0;cpuPlan=null;const delta=new T.Vector3(0,.32,-1.52).sub(cpu.position);if(delta.length()>0)cpu.position.addScaledVector(delta,Math.min(1,2*dt/delta.length()))}cpu.rotation.z+=(1.56*Math.max(frontStance(Math.abs(cpu.position.z)),clamp((.32-cpu.position.y)/.13,0,1))-cpu.rotation.z)*Math.min(1,dt*85);keepPaddleAboveTable(cpu);}
+function step(dt){clock+=dt;if(onlineActive&&(phase==='flight'||phase==='netfall'))onlineElapsed+=dt;if(looseBalls.length)updateLoose(dt);if(phase==='netfall'){const state={netRecovery,netRoll};const done=P.netFall(p,v,dt,state);netRecovery=state.netRecovery;netRoll=state.netRoll;if(done)fault('ネット');return;}if(!onlineActive||!onlinePaddleOnce){prevPlayer.copy(player.position);prevCpu.copy(cpu.position);previousPlayerRotation.copy(player.quaternion);previousCpuRotation.copy(cpu.quaternion);if(phase==='flight'||phase==='toss')swipe.copy(swingNow());P.humanPaddleStep(T,player,target,p,v,phase,last===1,bounces,serving,swipe,performance.now()-lastInputTime<150,onlineActive?dt/onlineStepScale:dt,paddleBounds,spin);pv.copy(player.position).sub(prevPlayer).divideScalar(onlineActive?dt/onlineStepScale:dt);}if(phase==='pause'){if(onlineActive)return;if(mode==='machine'&&feedPaused)return;delay-=dt;if(delay<=0)next();return}if(phase==='done'||phase==='idle'||phase==='ready')return;tossLock=Math.max(0,tossLock-dt);const old=oldFlightPosition.copy(p);if(!onlineActive){if(mode!=='machine'&&phase==='flight'&&last===0){cpuWait+=dt;observeCpuBall();if(cpuWait>=cpuReaction&&cpuSeen){const aim=reactiveCpuAim(),delta=aim.sub(cpu.position);const travel=Math.hypot(delta.x/cpuMoveSpeed(),delta.y/cpuMoveSpeed(),delta.z/cpuDepthSpeed());if(travel>0)cpu.position.addScaledVector(delta,Math.min(1,dt/travel))}}else{cpuWait=0;cpuPlan=null;const delta=new T.Vector3(0,.32,-1.52).sub(cpu.position);if(delta.length()>0)cpu.position.addScaledVector(delta,Math.min(1,2*dt/delta.length()))}cpu.rotation.z+=(1.56*Math.max(frontStance(Math.abs(cpu.position.z)),clamp((.32-cpu.position.y)/.13,0,1))-cpu.rotation.z)*Math.min(1,dt*85);keepPaddleAboveTable(cpu);}
 if(phase!=='toss')P.advanceFlight(p,v,spin,dt);
-if((!onlineActive||onlineBlockedShot!==onlineShot)&&((phase==='toss'&&tossLock===0&&serveSwing&&held)||(phase==='flight'&&last===1&&P.canReceive(p,0,bounces,serving)))&&contact(old,p,prevPlayer,player.position,player.quaternion,0,phase==='toss',previousPlayerRotation)){const velocity=swingNow();if(onlineActive)onlineLocalHit(old,velocity);else hit(0,velocity);return}if(!onlineActive&&!tutorial&&mode!=='machine'&&phase==='flight'&&last===0&&cpuWait>=cpuReaction&&cpuObservation&&P.canReceive(p,1,bounces,serving)&&cpuReadyToSwing()&&contact(old,p,prevCpu,cpu.position,cpu.quaternion,1,false,previousCpuRotation)){hit(1,null);return}
+if((!onlineActive||onlineBlockedShot!==onlineShot)&&((phase==='toss'&&tossLock===0&&serveSwing&&held)||(phase==='flight'&&last===1&&P.canReceive(p,0,bounces,serving)))&&contact(old,p,prevPlayer,player.position,player.quaternion,0,phase==='toss',previousPlayerRotation)){const velocity=swingNow();if(onlineActive)onlineLocalHit(old,velocity);else hit(0,velocity);return}if(!onlineActive&&!tutorial&&mode!=='machine'&&phase==='flight'&&last===0&&cpuWait>=cpuReaction&&cpuSeen&&P.canReceive(p,1,bounces,serving)&&cpuReadyToSwing()&&contact(old,p,prevCpu,cpu.position,cpu.quaternion,1,false,previousCpuRotation)){hit(1,null);return}
 if(phase==='toss')return;
 if(phase==='flight'){const impact=P.netImpact(old,p,v,spin);if(impact){netTouched=true;if(impact==='in')say(serving?'ネット接触':'ネットイン！',.65);else{phase='netfall';netRecovery=0;netRoll=0;return}}}
 if(P.tableContact(old,p,v)){let side=p.z>0?0:1;let expected=serving&&bounces===0?last:1-last;if(bounces>=(serving?2:1)){if(!onlineActive||last===1)retainBall(true);else p.y=.035;if(mode==='machine'&&last===0){finish(0,'成功！');return}finish(last,'2バウンド');return}if(side!==expected){fault(netTouched?'ネット':'アウト');return}bounces++;p.y=.035;if(last===1&&side===0&&incomingShot){incomingShot.course=(p.x<-.23?'左':p.x>.23?'右':'中央')+'・'+(p.z<.52?'短い':p.z>1?'深い':'中間')}trailPoint(true);if(last===0&&side===1){settleShotLog(true,'成功',true);}if(mode==='machine'&&last===0){machineHits++;hud();if(!tutorial){cheerCrowd(0);say('成功！',.6);window.MiniQuality?.event('success',1,{tier:smashReady?2:1});if(smashReady)window.MiniQuality?.event('smash',1);}}P.bounceVelocity(v,spin);if(serving&&bounces===2&&netTouched){finish(0,'レット・やり直し',true);return}}
