@@ -4,6 +4,21 @@
   "format": 4,
   "history": [
     {
+      "sha": "96bcc1a33541a333d4faed71d6cb8348288d4db5",
+      "date": "2026-12-18T21:44:44+09:00",
+      "detail": "ミニゲーム集：軽微な修正。",
+      "game": null,
+      "gameName": null
+    },
+    {
+      "sha": "d0dce2be445f3f40ff53840d203964d0555c1d08",
+      "date": "2026-12-18T21:44:24+09:00",
+      "detail": "フリーキック：軽微な修正。",
+      "fullDetail": "フリーキック：画面表示・演出に関する実装を更新。",
+      "game": "tricky-free-kick",
+      "gameName": "フリーキック"
+    },
+    {
       "sha": "5a0af06dcaeba904c2f53c46ef8550b62747a444",
       "date": "2026-12-18T21:37:00+09:00",
       "detail": "フリーキック：軽微な修正。",
