@@ -558,7 +558,7 @@ $('logToggle').onclick=()=>setShotLogCollapsed(!$('shotLog').classList.contains(
 function hit(side,velocity){if(spaceActive&&side===0)hideSpaceAttack();if(side===0&&!tutorial){window.MiniQuality?.event('rally',1);if(Math.abs(spin.x)+Math.abs(spin.y)>15)window.MiniQuality?.event('spin',1);}if(tournamentActive){tourRally++;tourLongest=Math.max(tourLongest,tourRally);}if(tutorial&&side===0){tutorialHit=true;tutorialTimer=0;$('tutorialTitle').textContent='打球を確認中';$('tutorialText').textContent='回転をチェック！';$('tutorialArrow').hidden=true;}if(phase==='toss'&&side!==0)return;let serve=phase==='toss';
 const incoming=side===1?{serve:serving,speed:v.length(),sideSpeed:Math.abs(v.x),spin:spin.length(),height:p.y,x:p.x,z:p.z}:null;
 const smash=side===0&&!serve&&(chanceBall||(p.y>=.40&&Math.max(0,-velocity.z)>3.5));smashReady=smash;const rising=side===0&&!serve&&p.z<1.05&&v.y>0&&p.y<.27;if(!serve){const bat=side===0?player:cpu;P.pushOffPaddle(T,p,bat,side)}startTrail(side);last=side;bounces=0;netTouched=false;serving=serve;phase='flight';if(side===0){const shot=P.playerStroke(p,v,spin,velocity,serve,chanceBall),{dx,dy,dominantSide,escape}=shot;chanceBall=false;if(spaceActive&&!serve)SpaceTour.remember(spaceHistory,{sx:-spin.x,sy:spin.y,speed:v.length()});recordPlayerShot(serve,escape,velocity);if(tutorial){const x=-spin.x,y=spin.y;tutorialPassed=tutorialSteps[tutorialStage].test(x,y,escape,dx);const label=escape>.45?(dx>0?'右横回転（外に逃げる球）':'左横回転（外に逃げる球）'):Math.abs(y)>Math.max(4,Math.abs(x))?(y>0?'右横回転':'左横回転'):x>4?'上回転':x< -4?'下回転':'ほぼ無回転';const horizontal=escape>.45?Math.sign(dx):Math.abs(y)>5?Math.sign(y):0;const opposite=(tutorialStage===3&&horizontal===-1)||(tutorialStage===4&&horizontal===1);tutorialFeedback=opposite?'右左わかるかいw':label+'・'+rotationRPM()+' rpm';$('tutorialText').textContent=tutorialFeedback;}resetCpuObservation();if(!tutorial)say(!serve&&(smash||Math.abs(v.z)>8)?(smash?'スマッシュ！ ':'高速ドライブ！ ')+Math.round(Math.abs(v.z)*3.6)+' km/h':escape>.45?'外に逃げる横回転！':rising?'ライジング！':dominantSide?(dx>0?'右横回転':'左横回転'):dy>.12?'上回転':dy<-.12?'下回転':'フラット',.5);if(serve){target.y=.32;serveInputAnchor=null}inputSamples=[];hud();return}cpuReturnShot(incoming);captureIncoming(null,serve);
- if(!spaceAttack&&Math.abs(v.z)>8&&spin.x>20&&(mode==='match'||mode==='rally'||mode==='serve'))say('相手の高速ドライブ！ '+Math.round(Math.abs(v.z)*3.6)+' km/h',.65);
+ if(!(incoming?.height>=.40&&Math.abs(v.z)>8)&&!spaceAttack&&Math.abs(v.z)>8&&spin.x>20&&(mode==='match'||mode==='rally'||mode==='serve'))say('相手の高速ドライブ！ '+Math.round(Math.abs(v.z)*3.6)+' km/h',.65);
  inputSamples=[];hud();
 }
 
@@ -697,14 +697,15 @@ function rescueCpuServe(){
  hit(1,null);return true;
 }
 function cpuOpportunityDrive(incoming,strength){
- if(!incoming||incoming.speed>5.8||incoming.sideSpeed>2.0||incoming.spin>72||
-    incoming.height<.24||Math.abs(incoming.x)>.88||incoming.z>-.20||incoming.z< -1.85)return false;
+ if(!incoming||incoming.height<.23||Math.abs(incoming.x)>1.02||incoming.z>-.16||incoming.z< -2.25)return false;
+ const high=incoming.height>=.40,attackable=high?incoming.speed<13&&incoming.spin<155:incoming.speed<7.5&&incoming.sideSpeed<3.0&&incoming.spin<100;
+ if(!attackable)return false;
  const lane=(cpuObservation?.opponent.x||player.position.x)>0?-1:1;
- const speed=10.4+strength*4.9;
- const top=72+strength*61;
- for(const [x,depth,wanted,sx] of [[lane*.46,1.14,speed,top],[lane*.25,1.18,Math.max(9.3,speed*.88),top],[0,1.15,8.85,78]]){
+ const speed=high?15.5+strength*8.5:11.8+strength*6.2;
+ const top=high?48+strength*42:85+strength*65;
+ for(const [x,depth,wanted,sx] of [[lane*.58,1.18,speed,top],[lane*.36,1.20,speed*.90,top],[lane*.22,1.16,speed*.78,top+25],[0,1.15,9.4,90]]){
   const q=solveReturn(p.x,p.y,p.z,sx,0,1,x,depth,wanted);
-  if(q&&q.u[2]>8.05){v.set(...q.u);spin.set(sx,0,0);chanceBall=false;return true;}
+  if(q&&q.u[2]>8.05){v.set(...q.u);spin.set(sx,0,0);chanceBall=false;if(high)say('相手のスマッシュ！ '+Math.round(v.length()*3.6)+' km/h',.8);return true;}
  }
  return false;
 }
@@ -720,7 +721,7 @@ function cpuReturnShot(incoming){
  const strength=cpuStrength();
  const neutralRally=mode==='rally'&&$('feed').value==='random';
  const practiceServe=mode==='serve'&&incoming?.serve;
- if((practiceServe||!incoming?.serve&&(mode==='match'||neutralRally))&&cpuOpportunityDrive(incoming,strength))return;
+ if((practiceServe||mode==='match'||neutralRally)&&cpuOpportunityDrive(incoming,strength))return;
  if(practiceServe&&cpuSafeServeReturn(strength))return;
  if(spaceActive){hideSpaceAttack();if((spaceSequence<2||Math.random()<.74)&&launchSpaceReturn())return;}
  if(mode!=='match'&&launchPractice(practiceProfile($('feed').value,++feedCount)))return;
