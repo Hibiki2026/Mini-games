@@ -50,21 +50,21 @@ export function playerShotDirection(dx,dy,forward){const topspin=dy>.12&&forward
 // Test the swept ball against the entire circular rubber face, on either side.
 // The small contact skin absorbs frame/input quantization without making the grip solid.
 export function contact(T,a,b,old,now,rotation,side=0,serve=false,previousRotation=rotation){
- const R=BLADE_RADIUS,H=BLADE_HALF_THICKNESS,B=BALL_RADIUS+.008,B2=B*B;
- const extent=R+B+.001;
+ const R=BLADE_RADIUS,H=BLADE_HALF_THICKNESS,B=BALL_RADIUS+.010,B2=B*B;
+ const extent=Math.hypot(R,R,H)+B+.001;
  if(Math.min(a.x,b.x)-Math.max(old.x,now.x)>extent||Math.min(old.x,now.x)-Math.max(a.x,b.x)>extent||
     Math.min(a.y,b.y)-Math.max(old.y,now.y)>extent||Math.min(old.y,now.y)-Math.max(a.y,b.y)>extent||
     Math.min(a.z,b.z)-Math.max(old.z,now.z)>extent||Math.min(old.z,now.z)-Math.max(a.z,b.z)>extent)return false;
  const rel0=a.clone().sub(old),rel1=b.clone().sub(now),q=new T.Vector3(),rot=new T.Quaternion();
- // Exact distance from a point to a finite solid disk, independent of handle/roll.
+ // Distance to the rectangular paddle face, excluding the handle.
  function distance(t){
   rot.copy(previousRotation).slerp(rotation,t).invert();
   q.copy(rel0).lerp(rel1,t).applyQuaternion(rot);
-  const radial=Math.max(0,Math.hypot(q.x,q.y)-R),axial=Math.max(0,Math.abs(q.z)-H);
-  return radial*radial+axial*axial;
+  const dx=Math.max(0,Math.abs(q.x)-R),dy=Math.max(0,Math.abs(q.y)-R),axial=Math.max(0,Math.abs(q.z)-H);
+  return dx*dx+dy*dy+axial*axial;
  }
  if(distance(0)<=B2||distance(1)<=B2)return true;
- const travel=rel0.distanceTo(rel1)+previousRotation.angleTo(rotation)*Math.hypot(R,H);
+ const travel=rel0.distanceTo(rel1)+previousRotation.angleTo(rotation)*Math.hypot(R,R,H);
  if(travel<1e-8)return false;
  // Sweep the whole interval, not just the final paddle position. A Lipschitz
  // bound discards intervals that cannot touch, including fast edge grazes.
