@@ -48,6 +48,23 @@ async function readMessageScript(payload){
  if(!response.ok)throw Error("Apps Script unavailable");
  return response.json();
 }
+const siteControlCache=new Map(),siteControlPending=new Map(),controlSites=new Set(["mini","workshop","unity","library"]);
+async function getSiteControl(site){
+ const old=siteControlCache.get(site);if(old&&Date.now()-old.at<12000)return old.data;
+ if(siteControlPending.has(site))return siteControlPending.get(site);
+ const task=(async()=>{try{
+  const result=await readMessageScript({action:"public-site-control",site});
+  if(result.ok!==true||result.site!==site||typeof result.paused!=="boolean"||typeof result.onlinePaused!=="boolean"||typeof result.message!=="string")throw Error("Invalid control data");
+  const data={site,paused:result.paused,onlinePaused:result.onlinePaused,message:result.message};siteControlCache.set(site,{at:Date.now(),data});return data;
+ }catch(e){if(old)return old.data;throw e;}finally{siteControlPending.delete(site)}})();
+ siteControlPending.set(site,task);return task;
+}
+async function publicSiteControl(req,res,url){
+ const site=url.searchParams.get("site");let status=200,data;
+ if(req.method!=="GET"||!controlSites.has(site)){status=400;data={error:"invalid request"}}
+ else try{data=await getSiteControl(site)}catch{status=503;data={error:"status unavailable"}}
+ res.writeHead(status,{"Content-Type":"application/json; charset=utf-8","Access-Control-Allow-Origin":"*","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"});res.end(JSON.stringify(data));
+}
 let appsScriptAnnouncementsReady=false;
 async function loadPublicAnnouncements(site){
  const result=await readMessageScript({action:"public-announcements",site});
@@ -79,6 +96,7 @@ async function announcementAdmin(req){
 }
 const announcements=createAnnouncements({admin:announcementAdmin,read,adminOrigin:origin,announcementOrigin,store:announcementStore,loadPublicAnnouncements});
 http.createServer(async(req,res)=>{try{const url=new URL(req.url,"http://localhost"),p=url.pathname,m=req.method;
+if(p==="/site-status")return await publicSiteControl(req,res,url);
 if(p==="/admin/announcements/login"){
  if(req.headers.origin!==announcementOrigin)return reply(req,res,403,{error:"許可されていない接続元です"});
  if(m==="OPTIONS")return reply(req,res,200,{},announcementOrigin);
