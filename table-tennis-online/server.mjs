@@ -29,11 +29,12 @@ const server=http.createServer(async(req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname.replace(/\/+$/,'')||'/';
  if(req.method==='OPTIONS'){res.statusCode=204;return res.end();}
  if(req.method==='GET'&&pathname==='/api/stream'){const token=new URL(req.url,'http://localhost').searchParams.get('token'),peer=httpSessions.get(token);if(!peer)return json(res,410,{ok:false,error:'expired'});if(peer.stream)peer.stream.end();res.setHeader('Content-Type','text/event-stream');res.setHeader('X-Accel-Buffering','no');res.setHeader('Cache-Control','no-cache, no-transform');res.flushHeaders();peer.stream=res;peer.lastSeen=Date.now();peer.writeStream(JSON.stringify({type:'stream_ready'}));if(peer.latestState)peer.writeStream(JSON.stringify(peer.latestState));res.on('close',()=>{if(peer.stream===res)peer.stream=null;});return;}
- if(req.method==='GET'&&pathname==='/api/table-tennis/waiting'){return json(res,200,{players:[...clients.values()].filter(p=>p.lobby&&p.sport==='table-tennis'&&!p.room&&!p.invite&&p.ws.readyState===WebSocket.OPEN&&(!(p.ws instanceof HttpPeer)||Date.now()-p.ws.lastSeen<=35000)).slice(0,30).map(p=>({id:p.id,name:p.name}))});}
+ if(req.method==='GET'&&pathname==='/api/table-tennis/waiting'){if(maintenancePaused)return json(res,200,{players:[]});return json(res,200,{players:[...clients.values()].filter(p=>p.lobby&&p.sport==='table-tennis'&&!p.room&&!p.invite&&p.ws.readyState===WebSocket.OPEN&&(!(p.ws instanceof HttpPeer)||Date.now()-p.ws.lastSeen<=35000)).slice(0,30).map(p=>({id:p.id,name:p.name}))});}
  if(req.method==='GET'&&['/','/health','/presence'].includes(pathname)){const {online,waiting}=presenceSnapshot();return json(res,200,{ok:true,protocol:2,lobby:1,signal:1,puzzles:1,online,waiting});}
  if(req.method!=='POST'||!['/api/connect','/api/exchange','/api/signal','/api/close'].includes(pathname))return json(res,404,{ok:false,error:'not_found',path:pathname});
  try{const data=await body(req,pathname==='/api/signal'?24576:8192);
  if(pathname==='/api/connect'){
+  if(maintenancePaused)return json(res,503,{ok:false,error:'maintenance'});
   if(clients.size>=500)return json(res,503,{ok:false,error:'full'});
   const peer=new HttpPeer();httpSessions.set(peer.token,peer);connectPeer(peer);console.log('HTTP fallback connected');return json(res,200,{ok:true,token:peer.token,events:peer.drain()});
  }
@@ -73,6 +74,26 @@ function closeInvite(inv,reason){
  for(const p of [inv.from,inv.to]){if(p.invite===inv.id)p.invite=null;send(p.ws,{type:'invite_closed',id:inv.id,message:reason});}
 }
 function cancelPlayerInvite(p,reason){if(p.invite)closeInvite(invites.get(p.invite),reason);}
+// Only reject new matchmaking; do not close active rooms or their transports.
+let maintenancePaused=false,maintenanceChecking=false;
+async function refreshMaintenance(){
+ if(maintenanceChecking)return;maintenanceChecking=true;
+ try{
+  const response=await fetch('https://link-library-admin.onrender.com/site-status?site=mini',{signal:AbortSignal.timeout(10000)});
+  if(!response.ok)return;const status=await response.json();
+  if(status.site!=='mini'||typeof status.paused!=='boolean'||typeof status.onlinePaused!=='boolean')return;
+  const paused=status.paused||status.onlinePaused;
+  if(paused&&!maintenancePaused){
+   maintenancePaused=true;
+   for(const p of clients.values())if(!p.room){leave(p);send(p.ws,{type:'lobby_error',message:'オンライン対戦は一時停止中です。'});}
+   publishLobby();
+  }else maintenancePaused=paused;
+ }catch{}finally{maintenanceChecking=false}
+}
+setInterval(refreshMaintenance,15000).unref();
+refreshMaintenance();
+const newMatchTypes=new Set(['badminton_join','puzzle_join','lobby_join','lobby_invite','lobby_reply','create_code','join_code','queue']);
+
 function lobbyMessage(p,m){
  if(m.type==='lobby_join'||m.type==='badminton_join'||m.type==='puzzle_join'){
   if(p.room||p.invite)return;
@@ -100,11 +121,12 @@ function lobbyMessage(p,m){
  }
 }
 function leave(p){cancelPlayerInvite(p,'相手がオンラインを退出しました。');p.lobby=false;p.lastLobby=null;if(p.code){codes.delete(p.code);p.code=null;}p.waiting=false;if(!p.room)return;const room=rooms.get(p.room);rooms.delete(p.room);p.room=null;if(room)for(const q of room.players)if(q!==p){q.room=null;send(q.ws,{type:'opponent_left'});}}
-function pair(a,b){if(a.code)codes.delete(a.code);if(b.code)codes.delete(b.code);a.code=b.code=null;const id=randomUUID();a.waiting=b.waiting=false;a.room=b.room=id;const badminton=a.lobby&&b.lobby&&a.sport==='badminton'&&b.sport==='badminton';
+function pair(a,b){if(maintenancePaused){leave(a);leave(b);for(const p of [a,b])send(p.ws,{type:'lobby_error',message:'オンライン対戦は一時停止中です。'});return;}if(a.code)codes.delete(a.code);if(b.code)codes.delete(b.code);a.code=b.code=null;const id=randomUUID();a.waiting=b.waiting=false;a.room=b.room=id;const badminton=a.lobby&&b.lobby&&a.sport==='badminton'&&b.sport==='badminton';
 const puzzle=a.lobby&&b.lobby&&a.sport===b.sport&&puzzleGames.has(a.sport);
 rooms.set(id,{players:[a,b],game:badminton||puzzle?null:game(),badminton,puzzle});send(a.ws,{type:'matched',signal:1,room:id,side:0,opponent:b.name});send(b.ws,{type:'matched',signal:1,room:id,side:1,opponent:a.name});}
 wss.on('connection',ws=>{console.log('WebSocket connected');connectPeer(ws);});
 function connectPeer(ws){const p={id:randomUUID(),ws,name:'ゲスト',visitor:null,waiting:false,room:null,lobby:false,invite:null,lastLobby:null,alive:true,window:Date.now(),messages:0};clients.set(ws,p);ws.on('pong',()=>p.alive=true);ws.on('error',()=>{});ws.on('close',()=>{leave(p);clients.delete(ws);status()});send(ws,{type:'hello',id:p.id,protocol:1});status();ws.on('message',raw=>{const now=Date.now();if(now-p.window>=1000){p.window=now;p.messages=0;}if(++p.messages>90){ws.close(1008,'rate');return;}let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return;
+if(maintenancePaused&&!p.room&&newMatchTypes.has(m.type)){send(ws,{type:['create_code','join_code'].includes(m.type)?'room_error':'lobby_error',message:'オンライン対戦は一時停止中です。'});return;}
 if(m.type==='hello'){if(typeof m.visitor==='string'&&/^[a-zA-Z0-9_-]{8,80}$/.test(m.visitor))p.visitor=m.visitor;if(typeof m.name==='string')p.name=m.name.trim().slice(0,24)||'ゲスト';status();}
 else if(['badminton_join','puzzle_join','lobby_join','lobby_invite','lobby_reply','lobby_cancel'].includes(m.type)){lobbyMessage(p,m);}
 else if(m.type==='create_code'){if(p.room)return;leave(p);let code;do{code=String(randomInt(100000,1000000));}while(codes.has(code));p.code=code;codes.set(code,p);send(ws,{type:'room_code',code});status();}
