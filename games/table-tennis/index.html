@@ -542,7 +542,7 @@ function setShotLogCollapsed(collapsed){
 }
 function resetShotLog(){
   shotNumber=0;loggedShot=null;incomingShot=null;$('shotLogList').replaceChildren();
-  setShotLogCollapsed(!tutorial&&matchMedia('(max-width:580px) and (orientation:portrait)').matches);
+  setShotLogCollapsed(!tutorial&&(['match','worldTour','tournament','space','online'].includes($('mode').value)||onlineActive||matchMedia('(max-width:580px) and (orientation:portrait)').matches));
 }
 function addShotLog(number,type,speed){const row=document.createElement('article'),title=document.createElement('strong'),detail=document.createElement('small');row.dataset.status='pending';if(tutorial)row.hidden=true;title.textContent=number+'球目　'+type;detail.textContent=speed===null?'返球できず':speed+' km/h　飛行中';row.append(title,detail);const list=$('shotLogList');list.prepend(row);while(list.children.length>300){if(reviewEntry&&reviewEntry.row===list.lastElementChild)clearReview();list.lastElementChild.remove();}loggedShot={row,title,detail,speed,number,trail:speed===null?null:liveTrail,rally:mode==='rally'?rallyRecord:null};bindLogTrail(loggedShot);return loggedShot}
 function bindLogTrail(entry){if(!entry.trail&&!entry.incoming?.trail&&!entry.rally?.length)return;const row=entry.row;row.tabIndex=0;row.setAttribute('role','button');row.setAttribute('aria-label',entry.number+'球目の3Dリプレイを再生');row.onclick=()=>showReview(entry);row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showReview(entry)}}}
