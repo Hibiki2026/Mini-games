@@ -6,307 +6,287 @@
     {
       "sha": "f32f97f580eddb269a08a8e77e54aec0b63cbb33",
       "date": "2026-12-19T21:12:17+09:00",
-      "detail": "フリーキック：軽微な修正。",
-      "fullDetail": "フリーキック：ゲーム内の動き・当たり判定、画面表示・演出に関する実装を更新。",
+      "detail": "フリーキック：難易度変更で壊れた設備が元に戻るのを防ぎ、シュートが届く照明と、客席に飛んだ球を追うカメラを追加。",
       "game": "tricky-free-kick",
       "gameName": "フリーキック"
     },
     {
       "sha": "a5546a9e261db20ee92cf45750b526e4fd180d3a",
       "date": "2026-12-19T21:08:27+09:00",
-      "detail": "卓球：軽微な修正。",
-      "fullDetail": "卓球：AI・CPUに関する実装を更新。",
+      "detail": "卓球：CPUが外側の球を返すとき、丸いラケット面に実際に届いたかを判定し、届いていないように見える返球を減らした。",
       "game": "table-tennis",
       "gameName": "卓球"
     },
     {
       "sha": "10d82dff60c4bfa32c27efa42470b61997683cd4",
       "date": "2026-12-19T21:02:03+09:00",
-      "detail": "フリーキック：軽微な修正。",
-      "fullDetail": "フリーキック：ゲーム本体の実装を更新。",
+      "detail": "フリーキック：長く遊ぶと会場が徐々に夜になり、夜の照明が壊れたときは修理車が来るまで暗くなるようにした。",
       "game": "tricky-free-kick",
       "gameName": "フリーキック"
     },
     {
       "sha": "c7347f0499a430af458ebab6c4125a2902616713",
       "date": "2026-12-19T21:01:50+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "Hibブロスタ：ステージに合わせて草むら・壁・障害物の形や描き込みを変え、同じ見た目が並ばないようにした。",
+      "game": "hib-brawl",
+      "gameName": "Hibブロスタ"
     },
     {
       "sha": "14094bcc70bb8f35545dd2249d643cdce59b7c49",
       "date": "2026-12-19T20:58:17+09:00",
-      "detail": "卓球：軽微な修正。",
-      "fullDetail": "卓球：AI・CPU、ゲーム内の動き・当たり判定に関する実装を更新。",
+      "detail": "卓球：横へ逃げる球をCPUがすぐに打たず、台の外へ出ていくのが見えてから追いかけて返すようにした。",
       "game": "table-tennis",
       "gameName": "卓球"
     },
     {
       "sha": "dc954fd960dd069f7d2b5d90414ad7b35548eb9d",
       "date": "2026-12-19T20:58:10+09:00",
-      "detail": "フリーキック：軽微な修正。",
-      "fullDetail": "フリーキック：ゲーム内の動き・当たり判定に関する実装を更新。",
+      "detail": "フリーキック：照明ごとにボールの衝突を判定。壊れた照明はちらつきや消灯が起こり、修理で復旧する。",
       "game": "tricky-free-kick",
       "gameName": "フリーキック"
     },
     {
       "sha": "8bb32775c53775ab41af6f576555f1b63ccf2b44",
       "date": "2026-12-19T20:53:54+09:00",
-      "detail": "フリーキック：軽微な修正。",
-      "fullDetail": "フリーキック：ゲーム内の動き・当たり判定に関する実装を更新。",
+      "detail": "フリーキック：ゴールネットの角を球がすり抜けるのを修正。会場スクリーンや広告パネルに当たるとヒビが入るようにした。",
       "game": "tricky-free-kick",
       "gameName": "フリーキック"
     },
     {
       "sha": "711383fe6039d9e125e7d7df58fc82cc1bcc72b6",
       "date": "2026-12-19T20:44:58+09:00",
-      "detail": "フリーキック：軽微な修正。",
-      "fullDetail": "フリーキック：開始・やり直しの操作に関する実装を更新。",
+      "detail": "フリーキック：会場スクリーンのリプレイ描画を画面に合わせて高精細にし、スコア表示もくっきりさせた。",
       "game": "tricky-free-kick",
       "gameName": "フリーキック"
     },
     {
       "sha": "b8a5af9d86bddacb973feefe058bd6b6047a514d",
       "date": "2026-12-19T20:42:44+09:00",
-      "detail": "フリーキック：軽微な修正。",
-      "fullDetail": "フリーキック：入力操作に関する実装を更新。",
+      "detail": "フリーキック：スワイプの蹴りやすさと球速を調整し、蹴る動きを追加。観客はまとめて描画して負荷を抑えた。",
       "game": "tricky-free-kick",
       "gameName": "フリーキック"
     },
     {
       "sha": "e2e381bb26dfc3f4ff6cfd33ee1bd4c06ecc954c",
       "date": "2026-12-19T20:38:06+09:00",
-      "detail": "卓球：軽微な修正。",
-      "fullDetail": "卓球：AI・CPUに関する実装を更新。",
+      "detail": "卓球：CPUが普通の球を何でも返しすぎないよう範囲を調整し、台から外へ逃げた球は追いかけるようにした。",
       "game": "table-tennis",
       "gameName": "卓球"
     },
     {
       "sha": "e7991f5afb8fde067445ed86599cb288246797bf",
       "date": "2026-12-19T20:37:20+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "Hibブロスタ：サッカーのCPUがボールを奪いに行き、空いているゴールコースへ蹴り、味方のボール運びも助けるようにした。",
+      "game": "hib-brawl",
+      "gameName": "Hibブロスタ"
     },
     {
       "sha": "d846d5891dbf2625be1251b36ff574657fac5c40",
       "date": "2026-12-19T20:36:28+09:00",
-      "detail": "2048：オフラインでも最新のゲーム集から開けるように修正",
-      "game": null,
-      "gameName": null
+      "detail": "2048：オフライン準備後に最新のミニゲーム集から開けない問題を修正。補助画像の読み込みが遅いときも準備が止まらない。",
+      "game": "2048",
+      "gameName": "2048"
     },
     {
       "sha": "5dd822a741f79f84665fc923a2fb11db0dcf4108",
       "date": "2026-12-19T20:35:48+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "Hibブロスタ：サッカーでゴール直前のボールをスローで追いかけ、ゴールが決まる瞬間を見せる演出を追加。",
+      "game": "hib-brawl",
+      "gameName": "Hibブロスタ"
     },
     {
       "sha": "174dbec44c12fccb5a677f97db7ca0618a472568",
       "date": "2026-12-19T20:33:23+09:00",
-      "detail": "フリーキック：軽微な修正。",
-      "fullDetail": "フリーキック：画面表示・演出、開始・やり直しの操作に関する実装を更新。",
+      "detail": "フリーキック：観客の動きの描画を軽くし、演出用の形状を使い回してゴール・リプレイ開始時の一瞬の引っかかりを減らした。",
       "game": "tricky-free-kick",
       "gameName": "フリーキック"
     },
     {
       "sha": "1b54a110bbc9c0818687259190187d40118e003d",
       "date": "2026-12-19T20:29:48+09:00",
-      "detail": "フリーキック：軽微な修正。",
-      "fullDetail": "フリーキック：画面表示・演出に関する実装を更新。",
+      "detail": "フリーキック：ゴール後にカメラが悔しがるキーパーを通って会場スクリーンへ向き、そこでリプレイを流すようにした。",
       "game": "tricky-free-kick",
       "gameName": "フリーキック"
     },
     {
       "sha": "6efee40cfa6e85f32d09421905dd1cc645fdb457",
       "date": "2026-12-19T20:28:03+09:00",
-      "detail": "卓球：軽微な修正。",
-      "fullDetail": "卓球：AI・CPUに関する実装を更新。",
+      "detail": "卓球：CPUもたまにネットやアウトを出すように調整。一時停止の中央に再開を置き、メニューとプロフィールへの操作を整理した。",
       "game": "table-tennis",
       "gameName": "卓球"
     },
     {
       "sha": "51fa1acea4551550ea71673ae9435be37233383b",
       "date": "2026-12-19T20:25:55+09:00",
-      "detail": "フリーキック：軽微な修正。",
-      "fullDetail": "フリーキック：ゲーム本体の実装を更新。",
+      "detail": "フリーキック：キーパーの難易度を選べるようにし、飛び込みで届く範囲と失点後のリアクションを増やした。",
       "game": "tricky-free-kick",
       "gameName": "フリーキック"
     },
     {
       "sha": "40d34cc4d7f8c5ad5caacfd08ab068729dd7f02d",
       "date": "2026-12-19T20:25:41+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "Hibブロスタ：会場ごとに床・草・壁やクリスタルの出現台を作り込み、背景を再利用して繰り返しの描画を減らした。",
+      "game": "hib-brawl",
+      "gameName": "Hibブロスタ"
     },
     {
       "sha": "8b886266238c4611c3b1c8b27d034430dbad9d21",
       "date": "2026-12-19T20:24:19+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "Hibブロスタ：ミニゲーム集のフォルダ選択の下に、参考スクリーンショット付きの大きなおすすめ枠を追加した。",
+      "game": "hib-brawl",
+      "gameName": "Hibブロスタ"
     },
     {
       "sha": "fce262820e8ec1d7aa27858615fcbf583e0fc864",
       "date": "2026-12-19T20:23:28+09:00",
-      "detail": "フリーキック：軽微な修正。",
-      "fullDetail": "フリーキック：ゲーム本体の実装を更新。",
+      "detail": "フリーキック：正面の球を無理に飛び込まず立ったまま止め、ボールが来る前に飛び込む挙動も抑えた。",
       "game": "tricky-free-kick",
       "gameName": "フリーキック"
     },
     {
       "sha": "8f457e0066c1a94445983fc3a44ad155c04ebadb",
       "date": "2026-12-19T20:20:46+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "Hibブロスタ：対戦モードの呼び方とノックアウトの毒エリアの扱いを見直し、ルールを把握しやすくした。",
+      "game": "hib-brawl",
+      "gameName": "Hibブロスタ"
     },
     {
       "sha": "64d51090d4b8005502c1e77ba9883718fe943e03",
       "date": "2026-12-19T20:20:23+09:00",
-      "detail": "卓球：軽微な修正。",
-      "fullDetail": "卓球：ゲーム本体の実装を更新。",
+      "detail": "卓球：プレイヤーカードを追加し、実際のプレイで計測した成績をブラウザ内に保存して見られるようにした。",
       "game": "table-tennis",
       "gameName": "卓球"
     },
     {
       "sha": "d028fa48af9864b3090d0f2aea441cb28fd6b153",
       "date": "2026-12-19T20:19:21+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "Hibブロスタ：日替わりイベントと報酬を追加し、クリスタル争奪の出現タイミングと試合中の案内を調整した。",
+      "game": "hib-brawl",
+      "gameName": "Hibブロスタ"
     },
     {
       "sha": "0d5e92492c7c0d83f1b308b09cd9586be3749f2d",
       "date": "2026-12-19T20:17:55+09:00",
-      "detail": "フリーキック：軽微な修正。",
-      "fullDetail": "フリーキック：ゲーム本体の実装を更新。",
+      "detail": "フリーキック：キーパーが低い球を足元で止める動きと、ゴールされたときの悔しがる動きを改善した。",
       "game": "tricky-free-kick",
       "gameName": "フリーキック"
     },
     {
       "sha": "576326b79dc1de897c2563577cd4b5c7aa53e311",
       "date": "2026-12-19T20:16:56+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "Hibブロスタ：クリスタルを持ったCPUが危険な中央から下がり、味方が持ち手を守る位置に動くようにした。",
+      "game": "hib-brawl",
+      "gameName": "Hibブロスタ"
     },
     {
       "sha": "ef9da30612c5b76429b55c2736e01a0dae732d9a",
       "date": "2026-12-19T20:16:38+09:00",
-      "detail": "Hibブロスタにクリスタル争奪のサムネと実プレイの起動演出を追加",
-      "game": null,
-      "gameName": null
+      "detail": "Hibブロスタ：クリスタル争奪のサムネイルと、実際のサッカー対戦でドリブルから先制ゴールまでを見せる起動演出を追加。",
+      "game": "hib-brawl",
+      "gameName": "Hibブロスタ"
     },
     {
       "sha": "3d69d66a3945decf82e0a28e781e3e787bb535e4",
       "date": "2026-12-19T20:13:28+09:00",
-      "detail": "卓球：軽微な修正。",
-      "fullDetail": "卓球：AI・CPUに関する実装を更新。",
+      "detail": "卓球：得点・失点の表示を強調し、順位の上下を動きで見せるようにした。大会序盤のCPUは厳しいコースを控える。",
       "game": "table-tennis",
       "gameName": "卓球"
     },
     {
       "sha": "f6450f0c06626fba800ccff45d0292b2292d4b84",
       "date": "2026-12-19T20:09:07+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "Hibブロスタ：ランク全22段階でCPUの行動の強さを調整し、ランクが上がるごとに段階的に手ごわくなるようにした。",
+      "game": "hib-brawl",
+      "gameName": "Hibブロスタ"
     },
     {
       "sha": "1ca121dbaee845b22a9fcb6573131a9e466bb68e",
       "date": "2026-12-19T20:07:44+09:00",
-      "detail": "卓球：軽微な修正。",
-      "fullDetail": "卓球：ゲーム本体の実装を更新。",
+      "detail": "卓球：順位が上がったか下がったかを目立たせ、ラリー中の球速が他の数字と見分けやすいようにした。",
       "game": "table-tennis",
       "gameName": "卓球"
     },
     {
       "sha": "fcbab57edb5e0ad264af9416e217a09ff332584b",
       "date": "2026-12-19T20:06:04+09:00",
-      "detail": "卓球：軽微な修正。",
-      "fullDetail": "卓球：ゲーム本体の実装を更新。",
+      "detail": "卓球：得点・失点の違いを目立たせ、途中保存から再開しても前と同じ会場の配色を使うようにした。",
       "game": "table-tennis",
       "gameName": "卓球"
     },
     {
       "sha": "3d70396f8e5c1d0d2c0033aa2af24ca1d03145ab",
       "date": "2026-12-19T20:04:49+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "Hibブロスタ：CPUと遊べるランク戦を追加。22段階のランクがあり、上位では先に2勝した側が勝つシリーズになる。",
+      "game": "hib-brawl",
+      "gameName": "Hibブロスタ"
     },
     {
       "sha": "cc86cbe678ef9406cdc40a9f8f9525eb1511e783",
       "date": "2026-12-19T20:03:02+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "Hibブロスタ：キャラのレア度を見直して序盤のCPUを弱め、対戦前に両チームのメンバーを紹介する演出を追加。",
+      "game": "hib-brawl",
+      "gameName": "Hibブロスタ"
     },
     {
       "sha": "364c6d53bb40bc2b634962964ab3f440ab50240a",
       "date": "2026-12-19T20:00:24+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "Hibブロスタ：ロビーで対戦モードの内容を見分けやすくし、キャラクターの影や立体感を調整した。",
+      "game": "hib-brawl",
+      "gameName": "Hibブロスタ"
     },
     {
       "sha": "90702079e8ff3f89ac7ffec9f86daa72010ad785",
       "date": "2026-12-19T19:59:14+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "Hibブロスタ：基本操作の練習では初期キャラのシェリーを使う。通常対戦で選んだキャラは変更しない。",
+      "game": "hib-brawl",
+      "gameName": "Hibブロスタ"
     },
     {
       "sha": "1e34521f4f10449e59d0ed2b28b758c8e1b43632",
       "date": "2026-12-19T19:56:47+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "Hibブロスタ：111人のキャラに名前と技の個性を持たせ、射程や広がり方などでキャラクターの違いが出るようにした。",
+      "game": "hib-brawl",
+      "gameName": "Hibブロスタ"
     },
     {
       "sha": "8eeb09ea7eda7cfbb040754cad541e8a756f241f",
       "date": "2026-12-19T19:52:40+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "Hibブロスタ：練習の相手を弱くし、右下で重なっていた技や攻撃の操作ボタンを分けた。",
+      "game": "hib-brawl",
+      "gameName": "Hibブロスタ"
     },
     {
       "sha": "a4d74887d8919dc55d854d68fd470e1f369956b8",
       "date": "2026-12-19T19:50:43+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "Hibブロスタ：109人のキャラに個別の見た目を用意。未解放は鍵を大きくし、まだ遠いキャラの姿は隠した。",
+      "game": "hib-brawl",
+      "gameName": "Hibブロスタ"
     },
     {
       "sha": "c0a81411be9c5bc70330fee933070f270c71d8de",
       "date": "2026-12-19T19:48:31+09:00",
-      "detail": "卓球：軽微な修正。",
-      "fullDetail": "卓球：AI・CPUに関する実装を更新。",
+      "detail": "卓球：トロフィーの表示を小さくし、オンラインの待機相手を表示。CPUは同じ攻め方に偏る相手への返球を変える。",
       "game": "table-tennis",
       "gameName": "卓球"
     },
     {
       "sha": "bbd53362824ae387be18c000145d1f7a3eb01276",
       "date": "2026-12-19T19:45:05+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "Hibブロスタ：ミニゲーム集のゲーム選択に追加し、アクションや新しいゲームの一覧から開けるようにした。",
+      "game": "hib-brawl",
+      "gameName": "Hibブロスタ"
     },
     {
       "sha": "8fb5cb32a1b8645d67885649ca0d400566fdef25",
       "date": "2026-12-19T19:44:59+09:00",
-      "detail": "ミニゲーム集：軽微な修正。",
-      "game": null,
-      "gameName": null
+      "detail": "Hibブロスタ：新作を追加し、同じミニゲーム集で獲得した卓球のトロフィーをキャラ解放に使えるようにした。",
+      "game": "hib-brawl",
+      "gameName": "Hibブロスタ"
     },
     {
       "sha": "dea77e8019b51c55b0bbbea7f249f3f9d5982bbc",
       "date": "2026-12-19T19:21:43+09:00",
-      "detail": "卓球：ラケットの判定ガイドを実際の四角に合わせる",
+      "detail": "卓球：「判定」をオンにしたときのラケットの枠を、実際に当たる四角と同じ形にした。打球判定そのものは変更していない。",
       "game": "table-tennis",
       "gameName": "卓球"
     },
