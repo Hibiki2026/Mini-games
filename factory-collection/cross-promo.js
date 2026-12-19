@@ -30,7 +30,8 @@
     [87.2999, "Tetris", "4列を一気に消す！"],
     [93.8999, "Block Blast", "縦と横をまとめて消す！"],
     [98.9, "8 BALL / ビリヤード", "狙いを決めて黒い8番をポケットへ"],
-    [103.1, "逆を突け！バドミントン", "高く浮いた球をスマッシュで決める", "badmintonArt"]
+    [103.1, "逆を突け！バドミントン", "高く浮いた球をスマッシュで決める", "badmintonArt"],
+    [Infinity, "Hibブロスタ", "仲間とボールを奪って、ゴールを決めろ！", "hibArt"]
   ];
   const rows = Math.ceil(chapters.filter(item => !item[3]).length / 4);
   const workshop = config.target === 'workshop';
@@ -40,6 +41,9 @@
   let wantsPlayback = !reducedMotion.matches;
   let chapter = -1;
   let initialized = false;
+  // Immutable main reel stays cached; the new chapter is a small second segment.
+  let hibActive = false;
+  let hibAvailable = !!config.hibVideo;
 
   const aside = document.createElement('aside');
   aside.className = workshop ? 'xpromo xpromo--workshop' : 'xpromo';
@@ -63,11 +67,21 @@
   const art = aside.querySelector('.xp-art');
   const name = aside.querySelector('.xp-title');
   const caption = aside.querySelector('.xp-caption');
-  const video = aside.querySelector('video');
+  const mainVideo = aside.querySelector('video');
+  const hibVideo = hibAvailable ? mainVideo.cloneNode(false) : null;
+  let video = mainVideo;
   const toggle = aside.querySelector('button');
-  video.muted = true;
-  video.disablePictureInPicture = true;
-  video.disableRemotePlayback = true;
+  for (const segment of [mainVideo, hibVideo].filter(Boolean)) {
+    segment.muted = true;
+    segment.disablePictureInPicture = true;
+    segment.disableRemotePlayback = true;
+    segment.loop = !hibAvailable;
+  }
+  if (hibVideo) {
+    hibVideo.style.display = 'none';
+    hibVideo.poster = config.hibArt;
+    mainVideo.after(hibVideo);
+  }
   lobby.append(aside);
   lobby.classList.add('has-xpromo');
 
@@ -113,6 +127,7 @@
   function showChapter() {
     let index = 0;
     while (index + 1 < chapters.length && chapters[index + 1][0] <= video.currentTime) index++;
+    if (hibActive) index = chapters.length - 1;
     if (index === chapter) return;
     chapter = index;
     name.textContent = chapters[index][1];
@@ -151,7 +166,7 @@
       showChapter();
     }
     if (!wantsPlayback) { video.pause(); return; }
-    if (!video.hasAttribute('src')) video.src = config.video;
+    if (!video.hasAttribute('src')) video.src = hibActive ? config.hibVideo : config.video;
     if (video.paused && !video.error) video.play().catch(updateButton);
   }
 
@@ -160,8 +175,39 @@
     if (video.error) video.load();
     sync();
   });
-  for (const event of ['play', 'pause', 'error']) video.addEventListener(event, updateButton);
-  for (const event of ['timeupdate', 'seeked']) video.addEventListener(event, showChapter);
+  function selectSegment(hib) {
+    video.pause();
+    video.style.display = 'none';
+    hibActive = hib;
+    video = hib ? hibVideo : mainVideo;
+    video.style.display = '';
+    if (video.hasAttribute('src') && video.readyState > 0) video.currentTime = 0;
+    showChapter();
+    updateButton();
+    sync();
+  }
+
+  for (const segment of [mainVideo, hibVideo].filter(Boolean)) {
+    segment.addEventListener('ended', () => {
+      if (segment === video && hibAvailable) selectSegment(!hibActive);
+    });
+    segment.addEventListener('error', () => {
+      if (segment === hibVideo && segment === video) {
+        // A failure in the bonus chapter must not disable the original loop.
+        hibAvailable = false;
+        mainVideo.loop = true;
+        selectSegment(false);
+      }
+    });
+    for (const event of ['play', 'pause', 'error']) segment.addEventListener(event, () => {
+      if (segment === video) updateButton();
+    });
+  }
+  for (const segment of [mainVideo, hibVideo].filter(Boolean)) {
+    for (const event of ['timeupdate', 'seeked']) segment.addEventListener(event, () => {
+      if (segment === video) showChapter();
+    });
+  }
   const observer = new MutationObserver(sync);
   for (const host of [lobby, player]) observer.observe(host, { attributes: true, attributeFilter: ['hidden', 'inert'] });
   function motionChanged() {
