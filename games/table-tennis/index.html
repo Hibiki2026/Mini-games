@@ -442,11 +442,12 @@ function buildHitGuides(){
   }
   const paddle=[],N=48,R=P.BLADE_RADIUS,H=P.BLADE_HALF_THICKNESS;
   const ring=(r,z)=>Array.from({length:N},(_,i)=>[r*Math.cos(i/N*Math.PI*2),r*Math.sin(i/N*Math.PI*2),z]);
-  // Draw the solid rubber faces. The real contact expands them by the
-  // separate ball radius and solver tolerance; the grip is not solid.
-  const front=ring(R,H),back=ring(R,-H);
+  // Draw the physical rectangular blade; the rounded artwork is unchanged.
+  // The separate ball radius and solver tolerance are not part of this wire.
+  const face=z=>[[-R,-R,z],[R,-R,z],[R,R,z],[-R,R,z]];
+  const front=face(H),back=face(-H);
   polygon(paddle,front);polygon(paddle,back);
-  for(let i=0;i<N;i+=6)paddle.push(...front[i],...back[i]);
+  for(let i=0;i<front.length;i++)paddle.push(...front[i],...back[i]);
   const sphere=[];
   const b=ring(P.BALL_RADIUS,0);
   polygon(sphere,b);polygon(sphere,b.map(([x,y])=>[x,0,y]));polygon(sphere,b.map(([x,y])=>[0,x,y]));
