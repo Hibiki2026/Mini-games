@@ -560,7 +560,7 @@ function finishShotLog(winner,reason){if(last===1&&winner===1){if(mode==='machin
 $('logToggle').onclick=()=>setShotLogCollapsed(!$('shotLog').classList.contains('collapsed'));
 function hit(side,velocity){if(spaceActive&&side===0)hideSpaceAttack();if(side===0&&!tutorial){window.MiniQuality?.event('rally',1);if(Math.abs(spin.x)+Math.abs(spin.y)>15)window.MiniQuality?.event('spin',1);}if(tournamentActive){tourRally++;tourLongest=Math.max(tourLongest,tourRally);}if(tutorial&&side===0){tutorialHit=true;tutorialTimer=0;$('tutorialTitle').textContent='打球を確認中';$('tutorialText').textContent='回転をチェック！';$('tutorialArrow').hidden=true;}if(phase==='toss'&&side!==0)return;let serve=phase==='toss';
 const incoming=side===1?{serve:serving,speed:v.length(),sideSpeed:Math.abs(v.x),spin:spin.length(),height:p.y,x:p.x,z:p.z}:null;
-const smash=side===0&&!serve&&(chanceBall||(p.y>=.40&&Math.max(0,-velocity.z)>3.5));smashReady=smash;const rising=side===0&&!serve&&p.z<1.05&&v.y>0&&p.y<.27;if(!serve){const bat=side===0?player:cpu;P.pushOffPaddle(T,p,bat,side)}startTrail(side);last=side;bounces=0;netTouched=false;serving=serve;phase='flight';if(side===0){const shot=P.playerStroke(p,v,spin,velocity,serve,chanceBall),{dx,dy,dominantSide,escape}=shot;chanceBall=false;if(spaceActive&&!serve)SpaceTour.remember(spaceHistory,{sx:-spin.x,sy:spin.y,speed:v.length()});recordPlayerShot(serve,escape,velocity);if(tutorial){const x=-spin.x,y=spin.y;tutorialPassed=tutorialSteps[tutorialStage].test(x,y,escape,dx);const label=escape>.45?(dx>0?'右横回転（外に逃げる球）':'左横回転（外に逃げる球）'):Math.abs(y)>Math.max(4,Math.abs(x))?(y>0?'右横回転':'左横回転'):x>4?'上回転':x< -4?'下回転':'ほぼ無回転';const horizontal=escape>.45?Math.sign(dx):Math.abs(y)>5?Math.sign(y):0;const opposite=(tutorialStage===3&&horizontal===-1)||(tutorialStage===4&&horizontal===1);tutorialFeedback=opposite?'右左わかるかいw':label+'・'+rotationRPM()+' rpm';$('tutorialText').textContent=tutorialFeedback;}resetCpuObservation();if(!tutorial)say(!serve&&(smash||Math.abs(v.z)>8)?(smash?'スマッシュ！ ':'高速ドライブ！ ')+Math.round(Math.abs(v.z)*3.6)+' km/h':escape>.45?'外に逃げる横回転！':rising?'ライジング！':dominantSide?(dx>0?'右横回転':'左横回転'):dy>.12?'上回転':dy<-.12?'下回転':'フラット',.5);if(serve){target.y=.32;serveInputAnchor=null}inputSamples=[];hud();return}cpuReturnShot(incoming);captureIncoming(null,serve);
+const smash=side===0&&!serve&&(chanceBall||(p.y>=.40&&Math.max(0,-velocity.z)>3.5));smashReady=smash;const rising=side===0&&!serve&&p.z<1.05&&v.y>0&&p.y<.27;if(!serve&&side===0)P.pushOffPaddle(T,p,player,side);startTrail(side);last=side;bounces=0;netTouched=false;serving=serve;phase='flight';if(side===0){const shot=P.playerStroke(p,v,spin,velocity,serve,chanceBall),{dx,dy,dominantSide,escape}=shot;chanceBall=false;if(spaceActive&&!serve)SpaceTour.remember(spaceHistory,{sx:-spin.x,sy:spin.y,speed:v.length()});recordPlayerShot(serve,escape,velocity);if(tutorial){const x=-spin.x,y=spin.y;tutorialPassed=tutorialSteps[tutorialStage].test(x,y,escape,dx);const label=escape>.45?(dx>0?'右横回転（外に逃げる球）':'左横回転（外に逃げる球）'):Math.abs(y)>Math.max(4,Math.abs(x))?(y>0?'右横回転':'左横回転'):x>4?'上回転':x< -4?'下回転':'ほぼ無回転';const horizontal=escape>.45?Math.sign(dx):Math.abs(y)>5?Math.sign(y):0;const opposite=(tutorialStage===3&&horizontal===-1)||(tutorialStage===4&&horizontal===1);tutorialFeedback=opposite?'右左わかるかいw':label+'・'+rotationRPM()+' rpm';$('tutorialText').textContent=tutorialFeedback;}resetCpuObservation();if(!tutorial)say(!serve&&(smash||Math.abs(v.z)>8)?(smash?'スマッシュ！ ':'高速ドライブ！ ')+Math.round(Math.abs(v.z)*3.6)+' km/h':escape>.45?'外に逃げる横回転！':rising?'ライジング！':dominantSide?(dx>0?'右横回転':'左横回転'):dy>.12?'上回転':dy<-.12?'下回転':'フラット',.5);if(serve){target.y=.32;serveInputAnchor=null}inputSamples=[];hud();return}cpuReturnShot(incoming);captureIncoming(null,serve);
  if(!(incoming?.height>=.40&&Math.abs(v.z)>8)&&!spaceAttack&&Math.abs(v.z)>8&&spin.x>20&&(mode==='match'||mode==='rally'||mode==='serve'))say('相手の高速ドライブ！ '+Math.round(Math.abs(v.z)*3.6)+' km/h',.65);
  inputSamples=[];hud();
 }
@@ -608,14 +608,42 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseCour
 // without accepting a ball already behind the paddle.
 const previousPlayerRotation=new T.Quaternion(),previousCpuRotation=new T.Quaternion();
 function contact(a,b,old,now,rotation,side=0,serve=false,previousRotation=rotation){return P.contact(T,a,b,old,now,rotation,side,serve,previousRotation)}
+// CPU-only sphere versus actual circular rubber cylinder, not its square bounds.
+// Return the first proven contact along this physics substep (null means miss).
+function cpuBladeContactTime(a,b,old,now,rotation,previousRotation=rotation){
+ const R=P.BLADE_RADIUS,H=P.BLADE_HALF_THICKNESS,B=P.BALL_RADIUS;
+ const radius=Math.hypot(R,H),extent=radius+B;
+ if(Math.min(a.x,b.x)-Math.max(old.x,now.x)>extent||Math.min(old.x,now.x)-Math.max(a.x,b.x)>extent||
+    Math.min(a.y,b.y)-Math.max(old.y,now.y)>extent||Math.min(old.y,now.y)-Math.max(a.y,b.y)>extent||
+    Math.min(a.z,b.z)-Math.max(old.z,now.z)>extent||Math.min(old.z,now.z)-Math.max(a.z,b.z)>extent)return null;
+ const rel0=a.clone().sub(old),rel1=b.clone().sub(now),q=new T.Vector3(),rot=new T.Quaternion();
+ const distance=t=>{
+  rot.copy(previousRotation).slerp(rotation,t).invert();
+  q.copy(rel0).lerp(rel1,t).applyQuaternion(rot);
+  return Math.hypot(Math.max(0,Math.hypot(q.x,q.y)-R),Math.max(0,Math.abs(q.z)-H));
+ };
+ const d0=distance(0);if(d0<=B)return 0;
+ const d1=distance(1),travel=rel0.distanceTo(rel1)+previousRotation.angleTo(rotation)*radius;
+ if(travel<1e-8)return null;
+ function sweep(lo,hi,dl,dh,depth){
+  if(dl<=B)return lo;
+  const span=travel*(hi-lo);
+  if(Math.min(dl,dh)-span*.5>B)return null;
+  const mid=(lo+hi)*.5,dm=distance(mid);
+  if(depth>=12||span<.0002)return dm<=B?mid:dh<=B?hi:null;
+  return sweep(lo,mid,dl,dm,depth+1)??sweep(mid,hi,dm,dh,depth+1);
+ }
+ return sweep(0,1,d0,d1,0);
+}
+let cpuContactFrame=false;
 const paddleBounds=new T.Box3();function keepPaddleAboveTable(g){P.keepPaddleAboveTable(g,paddleBounds)}
 const CPU_Z_LIMIT=3.15,CPU_MOVE=[4.5,6.4,8.7],CPU_DEPTH=[5.9,8.0,10.5];
 function cpuMoveSpeed(){const st=tourProfile();return rankCpu()?st.moveSpeed:CPU_MOVE[difficulty]*(st?.move||1)}
 function cpuDepthSpeed(){const st=tourProfile();return rankCpu()?st.depthSpeed:CPU_DEPTH[difficulty]*(st?.move||1)}
-let cpuPlan=null,cpuObservation=null,cpuSeen=null,cpuSamples=[],cpuSampleAt=-Infinity,cpuReaction=.16,cpuPlanAt=-Infinity,cpuLearnedBounce=-1,cpuReadyDepth=-1.52,cpuServeLandedAt=-Infinity;
+let cpuPlan=null,cpuObservation=null,cpuSeen=null,cpuSamples=[],cpuSampleAt=-Infinity,cpuReaction=.16,cpuPlanAt=-Infinity,cpuLearnedBounce=-1,cpuReadyDepth=-1.52;
 const cpuVisionBias=new T.Vector3(),cpuReactiveTarget=new T.Vector3();
 function resetCpuObservation(){
- cpuPlanAt=-Infinity;cpuPlan=null;cpuObservation=null;cpuSeen=null;cpuSamples=[];cpuSampleAt=-Infinity;cpuWait=0;cpuLearnedBounce=-1;cpuReadyDepth=-1.52;cpuServeLandedAt=-Infinity;
+ cpuPlanAt=-Infinity;cpuPlan=null;cpuObservation=null;cpuSeen=null;cpuSamples=[];cpuSampleAt=-Infinity;cpuWait=0;cpuLearnedBounce=-1;cpuReadyDepth=-1.52;
  const st=tourProfile();cpuReaction=clamp((rankCpu()?st.reactionDelay:[.145,.105,.078][difficulty]*(st?.react||1))*(.9+Math.random()*.2),rankCpu()?.010:.060,.28);
  const e=rankCpu()?st.visionError:[.032,.020,.010][difficulty];cpuVisionBias.set((Math.random()*2-1)*e,(Math.random()*2-1)*e*.5,(Math.random()*2-1)*e*.6);
 }
@@ -687,19 +715,6 @@ function cpuCanReturnServe(){
 function cpuServeAim(){
  const z=clamp(p.z-.075,-CPU_Z_LIMIT,-.075);
  return cpuReactiveTarget.set(clamp(p.x,-2.35,2.35),clamp(p.y,.12,.72),z);
-}
-function rescueCpuServe(){
- if(!cpuCanReturnServe())return false;
- // The assisted receive still uses contact against the physical rubber face.
- // Turn the handle sideways for a low pickup without intersecting the table.
- const oldPosition=cpu.position.clone(),oldRotation=cpu.quaternion.clone();
- cpu.position.set(p.x,Math.max(p.y,.075),p.z-.034);
- cpu.rotation.set(0,0,p.y<.26?1.48:0);
- keepPaddleAboveTable(cpu);
- if(!contact(p,p,cpu.position,cpu.position,cpu.quaternion,1)){
-  cpu.position.copy(oldPosition);cpu.quaternion.copy(oldRotation);cpu.updateMatrixWorld(true);return false;
- }
- hit(1,null);return true;
 }
 function cpuCourseLimit(strength){if(spaceActive)return .68;if(worldTourActive){const rank=career.rank();return .22+.46*clamp((220-rank)/170,0,1);}return .25+.43*strength;}
 function cpuOpportunityDrive(incoming,strength){
@@ -796,12 +811,25 @@ function step(dt){clock+=dt;if(onlineActive&&(phase==='flight'||phase==='netfall
 if(phase!=='toss'){const special=spaceActive&&last===1&&spaceAttack?.flight?SpaceTour.step(spaceAttack,p,v,dt):null;if(special&&!special.handled)spin.multiplyScalar(.10);if(!special?.handled)P.advanceFlight(p,v,spin,dt);if(special?.jump){old.copy(p);trailPoint(true);}}
 if((!onlineActive||onlineBlockedShot!==onlineShot)&&((phase==='toss'&&tossLock===0&&serveSwing&&held)||(phase==='flight'&&last===1&&P.canReceive(p,0,bounces,serving)))&&contact(old,p,prevPlayer,player.position,player.quaternion,0,phase==='toss',previousPlayerRotation)){const velocity=swingNow();if(onlineActive)onlineLocalHit(old,velocity);else hit(0,velocity);return}if(!onlineActive&&!tutorial&&mode!=='machine'&&phase==='flight'&&last===0&&P.canReceive(p,1,bounces,serving)){
  const serveReceive=cpuCanReturnServe();
- if((serveReceive||cpuWait>=cpuReaction&&cpuSeen&&cpuReadyToSwing())&&contact(old,p,prevCpu,cpu.position,cpu.quaternion,1,false,previousCpuRotation)){hit(1,null);return}
- if(serveReceive&&clock-cpuServeLandedAt>.095&&p.y>=.025&&rescueCpuServe())return;
+ if(serveReceive||cpuWait>=cpuReaction&&cpuSeen&&cpuReadyToSwing()){
+  const t=cpuBladeContactTime(old,p,prevCpu,cpu.position,cpu.quaternion,previousCpuRotation);
+  if(t!==null){
+   // The return starts at the same ball and racket pose that actually touched.
+   p.lerp(old,1-t);
+   cpu.position.lerp(prevCpu,1-t);
+   cpu.quaternion.slerp(previousCpuRotation,1-t);
+   cpu.updateMatrixWorld(true);
+   const outside=Math.abs(p.x)>.7625;
+   hit(1,null);
+   // Draw the genuine wide contact before another substep separates the ball.
+   if(outside)cpuContactFrame=true;
+   return;
+  }
+ }
 }
 if(phase==='toss')return;
 if(phase==='flight'){const impact=P.netImpact(old,p,v,spin);if(impact){netTouched=true;if(impact==='in')say(serving?'ネット接触':'ネットイン！',.65);else{phase='netfall';netRecovery=0;netRoll=0;return}}}
-if(P.tableContact(old,p,v)){let side=p.z>0?0:1;let expected=serving&&bounces===0?last:1-last;if(bounces>=(serving?2:1)){if(cpuCanReturnServe()){p.y=P.BALL_RADIUS;if(rescueCpuServe())return;}if(!onlineActive||last===1)retainBall(true);else p.y=.035;if(mode==='machine'&&last===0){finish(0,'成功！');return}finish(last,'2バウンド');return}if(side!==expected){fault(netTouched?'ネット':'アウト');return}bounces++;p.y=.035;if(last===1&&side===0&&incomingShot){incomingShot.course=(p.x<-.23?'左':p.x>.23?'右':'中央')+'・'+(p.z<.52?'短い':p.z>1?'深い':'中間')}trailPoint(true);if(last===0&&side===1){settleShotLog(true,'成功',true);}if(mode==='machine'&&last===0){machineHits++;hud();if(!tutorial){cheerCrowd(0);say('成功！',.6);window.MiniQuality?.event('success',1,{tier:smashReady?2:1});if(smashReady)window.MiniQuality?.event('smash',1);}}P.bounceVelocity(v,spin);if(spaceActive&&spaceAttack&&!spaceAttack.expired&&last===1&&side===0&&bounces>=(serving?2:1)&&!(serving&&netTouched)){if(SpaceTour.bounce(spaceAttack,p,v,spin,spaceState)){warnSpace(spaceAttack);if(incomingShot){incomingShot.rpm=rotationRPM();incomingShot.speed=Math.round(v.length()*3.6);}}}if(serving&&bounces===2&&netTouched){finish(0,'レット・やり直し',true);return}if(cpuCanReturnServe())cpuServeLandedAt=clock;}
+if(P.tableContact(old,p,v)){let side=p.z>0?0:1;let expected=serving&&bounces===0?last:1-last;if(bounces>=(serving?2:1)){if(!onlineActive||last===1)retainBall(true);else p.y=.035;if(mode==='machine'&&last===0){finish(0,'成功！');return}finish(last,'2バウンド');return}if(side!==expected){fault(netTouched?'ネット':'アウト');return}bounces++;p.y=.035;if(last===1&&side===0&&incomingShot){incomingShot.course=(p.x<-.23?'左':p.x>.23?'右':'中央')+'・'+(p.z<.52?'短い':p.z>1?'深い':'中間')}trailPoint(true);if(last===0&&side===1){settleShotLog(true,'成功',true);}if(mode==='machine'&&last===0){machineHits++;hud();if(!tutorial){cheerCrowd(0);say('成功！',.6);window.MiniQuality?.event('success',1,{tier:smashReady?2:1});if(smashReady)window.MiniQuality?.event('smash',1);}}P.bounceVelocity(v,spin);if(spaceActive&&spaceAttack&&!spaceAttack.expired&&last===1&&side===0&&bounces>=(serving?2:1)&&!(serving&&netTouched)){if(SpaceTour.bounce(spaceAttack,p,v,spin,spaceState)){warnSpace(spaceAttack);if(incomingShot){incomingShot.rpm=rotationRPM();incomingShot.speed=Math.round(v.length()*3.6);}}}if(serving&&bounces===2&&netTouched){finish(0,'レット・やり直し',true);return}}
 if(P.outOfBounds(p)){if(bounces>=(serving?2:1))finish(last,mode==='machine'&&last===0?'成功！':'返球ミス');else fault('アウト')}}
 
 // One-time World Cup restart. Keep the former namespace as an inactive backup.
@@ -1478,6 +1506,6 @@ if(active&&!replaying&&!feedPaused&&rawMs>4&&rawMs<150){
   const next=down?Math.max(onlineActive?.5:.65,renderRatio-(onlineActive?.12:.15)):up?Math.min(onlineActive?onlineRenderCeiling:maxRenderRatio,renderRatio+.075):renderRatio;
   if(Math.abs(next-renderRatio)>.025){renderRatio=next;renderer.setPixelRatio(renderRatio);renderAdaptAt=now;renderAverage=17.5;renderSamples=0;}
  }
-}if(tutorial&&tutorialRetryAt&&now>=tutorialRetryAt&&!feedPaused&&!replaying){tutorialRetryAt=0;$('tutorialLaunch').click()}if(onlineActive){onlineFrame(now,dt)}else if(active&&!replaying&&!feedPaused){if(tutorial&&tutorialHit){tutorialTimer+=dt;if(tutorialTimer>6)completeTutorialShot();}acc+=dt*(mode==='match'&&last===1&&phase==='flight'&&!chanceBall&&!tutorial?(Math.abs(v.z)>6.5?.72:.80):P.timeScale(phase,mode==='match'&&last===1,v.z));while(acc>=1/240&&!feedPaused){const n=P.substepCount(v);for(let i=0;i<n;i++){step(1/(240*n));trailPoint()}acc-=1/240}if(notice>0&&(notice-=dt)<=0)$('msg').textContent=''}const visualBall=onlineActive&&!replaying?drawOnlineBall(dt):p;updateHitGuides(visualBall);shadow.position.set(visualBall.x,.005,visualBall.z);shadow.visible=ball.visible&&Math.abs(visualBall.x)<.78&&Math.abs(visualBall.z)<1.39;shadow.scale.setScalar(1+visualBall.y*.4);guide.visible=active&&!onlineActive&&mode!=='match'&&phase==='flight'&&last===1&&bounces===0;if(guide.visible){let t=(v.y+Math.sqrt(Math.max(0,v.y*v.y+19.6*(p.y-.035))))/9.8;guide.position.set(p.x+v.x*t,.009,p.z+v.z*t);guide.rotation.x=-Math.PI/2;guide.visible=guide.position.z>0&&guide.position.z<1.37&&Math.abs(guide.position.x)<.76}fadeTrails(now);if(!active)crowdStart=-Infinity;if(!spaceActive)paintCrowd(now,!active||replaying);drawSpace(now);animateFeeder();drawLoose();updateReplay(dt);poseAthlete(hero,player.position,replaying);poseAthlete(rival,cpu.position,false);$("replayOpen").hidden=!active||tutorial||onlineActive&&!onlineState?.done;$("pauseNotice").hidden=!(active&&feedPaused&&!replaying&&phase!=="done");if(tutorial&&!tutorialHit&&!replaying){const q=player.position.clone().project(camera),rect=court.getBoundingClientRect();$("tutorialArrow").style.left=((q.x+1)*rect.width/2)+"px";$("tutorialArrow").style.top=((1-q.y)*rect.height/2-55)+"px";}if(active||replaying||now-lastPaint>=200){if(onlineActive&&!replaying){onlineBallSaved.copy(p);ball.position.copy(visualBall);try{renderer.render(scene,camera)}finally{ball.position.copy(onlineBallSaved)}}else renderer.render(scene,camera);lastPaint=now;}}requestAnimationFrame(frame);
+}if(tutorial&&tutorialRetryAt&&now>=tutorialRetryAt&&!feedPaused&&!replaying){tutorialRetryAt=0;$('tutorialLaunch').click()}if(onlineActive){onlineFrame(now,dt)}else if(active&&!replaying&&!feedPaused){if(tutorial&&tutorialHit){tutorialTimer+=dt;if(tutorialTimer>6)completeTutorialShot();}acc+=dt*(mode==='match'&&last===1&&phase==='flight'&&!chanceBall&&!tutorial?(Math.abs(v.z)>6.5?.72:.80):P.timeScale(phase,mode==='match'&&last===1,v.z));while(acc>=1/240&&!feedPaused){const n=P.substepCount(v);for(let i=0;i<n;i++){step(1/(240*n));trailPoint();if(cpuContactFrame)break;}if(cpuContactFrame){cpuContactFrame=false;acc=0;break;}acc-=1/240}if(notice>0&&(notice-=dt)<=0)$('msg').textContent=''}const visualBall=onlineActive&&!replaying?drawOnlineBall(dt):p;updateHitGuides(visualBall);shadow.position.set(visualBall.x,.005,visualBall.z);shadow.visible=ball.visible&&Math.abs(visualBall.x)<.78&&Math.abs(visualBall.z)<1.39;shadow.scale.setScalar(1+visualBall.y*.4);guide.visible=active&&!onlineActive&&mode!=='match'&&phase==='flight'&&last===1&&bounces===0;if(guide.visible){let t=(v.y+Math.sqrt(Math.max(0,v.y*v.y+19.6*(p.y-.035))))/9.8;guide.position.set(p.x+v.x*t,.009,p.z+v.z*t);guide.rotation.x=-Math.PI/2;guide.visible=guide.position.z>0&&guide.position.z<1.37&&Math.abs(guide.position.x)<.76}fadeTrails(now);if(!active)crowdStart=-Infinity;if(!spaceActive)paintCrowd(now,!active||replaying);drawSpace(now);animateFeeder();drawLoose();updateReplay(dt);poseAthlete(hero,player.position,replaying);poseAthlete(rival,cpu.position,false);$("replayOpen").hidden=!active||tutorial||onlineActive&&!onlineState?.done;$("pauseNotice").hidden=!(active&&feedPaused&&!replaying&&phase!=="done");if(tutorial&&!tutorialHit&&!replaying){const q=player.position.clone().project(camera),rect=court.getBoundingClientRect();$("tutorialArrow").style.left=((q.x+1)*rect.width/2)+"px";$("tutorialArrow").style.top=((1-q.y)*rect.height/2-55)+"px";}if(active||replaying||now-lastPaint>=200){if(onlineActive&&!replaying){onlineBallSaved.copy(p);ball.position.copy(visualBall);try{renderer.render(scene,camera)}finally{ball.position.copy(onlineBallSaved)}}else renderer.render(scene,camera);lastPaint=now;}}requestAnimationFrame(frame);
 restoreCareer();
 </script></html>
