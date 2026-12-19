@@ -228,7 +228,7 @@ const keeperTorsoBase=keeper.torsoMeshes.map(m=>({m,position:m.position.clone(),
 const keeperPoseMeshes=keeper.g.children.filter(m=>m.isMesh);
 for(const l of keeper.limbs){l.glove.material.color.setHex(0xe9f0ec);l.glove.scale.set(.12,.16,.105);l.foot.material.color.setHex(0x263c4b)}
 
-let keeperDiveVertical=false,keeperDiveScoop=false,keeperDiveTotal=KEEPER_DIVE_DURATION,keeperPrediction=null,keeperRead=null,keeperAction=null,keeperHeld=null,keeperRecovery=null,keeperTargetHeight=.5,keeperTravel=2,keeperBaseHip=.81,keeperOriginZ=.75,keeperPlant=null,keeperShuffle=0,keeperShufflePhase=0;
+let keeperDiveVertical=false,keeperDiveScoop=false,keeperDiveTotal=KEEPER_DIVE_DURATION,keeperPrediction=null,keeperRead=null,keeperAction=null,keeperHeld=null,keeperRecovery=null,keeperTargetHeight=.5,keeperTravel=2,keeperBaseHip=.81,keeperOriginZ=.75,keeperPlant=null,keeperShuffle=0,keeperShufflePhase=0,keeperRegret=null,keeperLow=0;
 const keeperTorsoQ=new T.Quaternion(),keeperHeadQ=new T.Quaternion(),keeperWorldInverse=new T.Quaternion();
 const keeperAim=new T.Euler(0,0,0,'YXZ');
 function keySample(rows,u){
@@ -275,12 +275,14 @@ const KEEPER_GETUP_POSES=[
 ];
 function poseKeeper(){
  const u=dive?clamp(diveAge/keeperDiveTotal,0,1):0,dir=dive||1,k=keeperRecovery?keySample(KEEPER_GETUP_POSES,clamp(keeperRecovery.age/KEEPER_RECOVERY_TIME,0,1)):keySample(dive&&keeperDiveScoop?KEEPER_SCOOP_POSES:dive&&keeperDiveVertical?KEEPER_JUMP_POSES:KEEPER_POSES,u);
+ const regret=keeperRegret&&!dive&&!keeperRecovery?smooth01(keeperRegret.age/.22)*(1-smooth01((keeperRegret.age-.78)/.32)):0;
+ const low=!dive&&!keeperRecovery?keeperLow:0;
  // Chest twists independently of the hips and the head follows the reach.
- keeperTorsoQ.setFromEuler(keeperAim.set(k[12],k[13]*dir,k[14]*dir,'YXZ'));
+ keeperTorsoQ.setFromEuler(keeperAim.set(k[12]+low*.44+regret*.19,k[13]*dir,k[14]*dir,'YXZ'));
  const pivot=V(0,KEEPER_HIP,0);
  const torsoPoint=p=>p.sub(pivot).applyQuaternion(keeperTorsoQ).add(pivot);
  const headPivot=V(0,1.53,0),headTurn=dive?(.20+.12*Math.sin(Math.PI*u))*dir*smooth01(u/.25):keeperShuffle*.08;
- keeperHeadQ.setFromEuler(keeperAim.set(dive?-.12*smooth01((u-.55)/.45):-.04,headTurn,0,'YXZ'));
+ keeperHeadQ.setFromEuler(keeperAim.set(dive?-.12*smooth01((u-.55)/.45):-.04+regret*.43,headTurn,regret*.08,'YXZ'));
  for(const part of keeperTorsoBase){
    const local=part.position.clone();if(part.head)local.sub(headPivot).applyQuaternion(keeperHeadQ).add(headPivot);
    part.m.position.copy(torsoPoint(local));part.m.quaternion.copy(keeperTorsoQ);
@@ -296,7 +298,7 @@ function poseKeeper(){
    if(!dive){
      const stride=Math.sin(keeperShufflePhase+(side===1?0:Math.PI));
      ankle.x+=keeperShuffle*.095*stride;ankle.y+=Math.abs(keeperShuffle)*.09*Math.max(0,stride);
-     if(keeperPrediction&&!keeperAction){const p=keeperPrediction;const crouch=smooth01((.58-p.eta)/.40)*clamp((.65-p.point.y)*.65,0,.36);ankle.y+=crouch;ankle.x+=side*crouch*.35;ankle.z+=crouch*.16;}
+     if(low>0){ankle.y+=low*.46;ankle.x-=side*low*.105;ankle.z+=low*.13;}
    }else if(!keeperRecovery&&keeperPlant&&u<.24){
      // Hold the supporting foot in world space during weight transfer. The leading
      // foot takes one short power step and the rear foot drives through its toes.
@@ -306,7 +308,7 @@ function poseKeeper(){
      const local=planted.sub(root).applyQuaternion(keeperWorldInverse);
      ankle.lerp(local,1-smooth01((u-.16)/.08));
    }
-   const leg=keeperIK(hip,ankle,.37,.39,V(side*.32,.02,1));
+   const leg=keeperIK(hip,ankle,.37,.39,V(side*(.32-low*.57),.02,1));
    const knee=leg.joint,foot=leg.end,mid=knee.clone().lerp(foot,.45);
    keeperSegment(l.thigh,hip,knee);keeperSegment(l.shin,knee,mid);keeperSegment(l.sock,mid,foot);
    l.ankle=foot;l.foot.position.copy(foot).add(V(0,-.042,.065));
@@ -328,8 +330,11 @@ function poseKeeper(){
      // The free hand presses against the turf as the body rolls onto the knees.
      const q=clamp(keeperRecovery.age/KEEPER_RECOVERY_TIME,0,1);
      if(!leading&&q<.60){const world=V(root.x-dir*.28,.09,root.z+.31),local=world.sub(root).applyQuaternion(keeperWorldInverse);wrist.lerp(local,Math.sin(Math.PI*clamp(q/.60,0,1))*.90)}
+   }else if(regret>0){
+     const target=keeperRegret.variant===0?V(side*.15,1.70,.05):V(side*.23,.99,.04);
+     wrist.lerp(torsoPoint(target),regret);
    }else if(keeperPrediction){
-     const pred=keeperPrediction,blend=smooth01((.64-pred.eta)/.39);
+     const pred=keeperPrediction,blend=smooth01((.78-pred.eta)/.49);
      const axis=V(1,0,0).applyQuaternion(keeper.g.quaternion);axis.z=0;
      if(pred.point.y<.38)axis.set(1,0,0);else if(axis.lengthSq()<.001)axis.set(1,0,0);else axis.normalize();
      const target=pred.point.clone().addScaledVector(axis,side*.132);target.z-=.022;target.y=Math.max(.095,target.y);
@@ -377,7 +382,7 @@ function startKeeperDive(direction,x,y,eta=.48){
  keeperDiveTotal=clamp(eta/.56,.48,1.06);
  const physicalReach=clamp((eta-.055)*5.15+.12,.38,2.55);
  keeperTravel=keeperDiveVertical||keeperDiveScoop?clamp(Math.abs(x-diveOrigin),.04,.50):Math.min(clamp((Math.abs(x-diveOrigin)-.59)/.77,.32,3.10),physicalReach/.77);
- keeperBaseHip=keeper.g.position.y+KEEPER_HIP;keeperOriginZ=keeper.g.position.z;
+ keeperBaseHip=keeper.g.position.y+KEEPER_HIP;keeperOriginZ=keeper.g.position.z;keeperLow=0;
  keeper.g.updateMatrixWorld(true);keeperPlant=keeper.limbs.map(l=>l.ankle.clone().applyMatrix4(keeper.g.matrixWorld));
  animateKeeperDive();
 }
@@ -454,10 +459,14 @@ function animateKeeperRecovery(){
  keeper.g.position.copy(hip.sub(V(0,KEEPER_HIP,0).applyQuaternion(keeper.g.quaternion)));
  poseKeeper();keepKeeperAboveGround(smooth01((u-.12)/.30));updateKeeperHeldBall();
 }
-function keeperBusy(){return !!dive||!!keeperRecovery||!!keeperHeld}
+function keeperBusy(){return !!dive||!!keeperRecovery||!!keeperHeld||!!keeperRegret}
 function tickKeeperDive(dt){
  const action=keeperAction;if(action)action.age+=dt;
  let posed=false;
+ if(action&&!dive&&!keeperRecovery&&keeperLow>0&&action.age>.19){
+   keeperLow=Math.max(0,keeperLow-dt*2.4);
+   keeper.g.position.y=-.07-keeperLow*.46;
+ }
  if(keeperRecovery){
    const r=keeperRecovery,old=r.age;r.age=Math.min(KEEPER_RECOVERY_TIME,r.age+dt);
    if(r.age===KEEPER_RECOVERY_TIME||Math.floor(old*60)!==Math.floor(r.age*60)){animateKeeperRecovery();posed=true}
@@ -480,9 +489,14 @@ function tickKeeperDive(dt){
    if(action.release>=.22){releaseKeeperBall();keeperAction=null;poseKeeper();keepKeeperAboveGround()}
  }
  if(action?.kind==='parry'&&action.age>.36)keeperAction=null;
+ if(keeperRegret&&!dive&&!keeperRecovery&&!keeperHeld){
+   keeperRegret.age+=dt;keeperLow=Math.max(0,keeperLow-dt*3);
+   keeper.g.position.y=-.07-keeperLow*.46;poseKeeper();keepKeeperAboveGround();
+   if(keeperRegret.age>=1.12){keeperRegret=null;poseKeeper();keepKeeperAboveGround()}
+ }
 }
 function setKeeperReady(x,preserveAction=false){
- if(!preserveAction){releaseKeeperBall();keeperAction=null}
+ if(!preserveAction){releaseKeeperBall();keeperAction=null;keeperRegret=null}keeperLow=0;
  keeperShuffle=0;keeperShufflePhase=0;keeperPlant=null;keeperRecovery=null;keeperDiveVertical=false;keeperDiveScoop=false;keeperTargetHeight=.5;keeperDiveTotal=KEEPER_DIVE_DURATION;keeperPrediction=null;keeperRead=null;
  keeper.g.position.set(x,-.07,.75);keeper.g.rotation.set(0,0,0);
  poseKeeper();keepKeeperAboveGround();
@@ -557,7 +571,7 @@ function collideStatic(b,v,isShot){
 // Actual body parts, including the goalkeeper's articulated limbs, not an invisible vertical wall.
 const bodyA=V(),bodyB=V(),bodyWorld=V(),bodyOffset=V();
 function personCollision(b,v,person,reason,isShot){
- const g=person.g;if(!g.visible||Math.abs(b.x-g.position.x)>2.55||Math.abs(b.z-g.position.z)>1.05||b.y>g.position.y+2.2)return false;
+ const g=person.g;if(!g.visible||Math.abs(b.x-g.position.x)>2.55||Math.abs(b.z-g.position.z)>1.05||b.y>g.position.y+(person===keeper?2.9:2.2))return false;
  g.updateMatrixWorld(true);let touched=false;
  function localCapsule(ax,ay,az,bx,by,bz,r){bodyA.set(ax,ay,az).applyMatrix4(g.matrixWorld);bodyB.set(bx,by,bz).applyMatrix4(g.matrixWorld);if(capsuleCollision(b,v,bodyA,bodyB,r,.24,reason,isShot))touched=true}
  if(person===keeper&&keeper.collisionTorso){
@@ -678,7 +692,7 @@ $('clearMap').onclick=()=>{shots=[];renderMap();updateScoreboard()};
 function clearLine(l){if(l){scene.remove(l);l.geometry.dispose();l.material.dispose()}}
 function drawPath(points,color,opacity){const l=new T.Line(new T.BufferGeometry().setFromPoints(points),new T.LineBasicMaterial({color,transparent:true,opacity,depthWrite:false}));scene.add(l);return l}
 function setup(change=true){clearReplay();if(change){layout=mode==='practice'?practiceIndex:mode==='endless'?round:results.length;history=[];oldLines.forEach(clearLine);oldLines=[]}clearLine(trail);trail=null;clearLine(guide);guide=null;drag=null;state='ready';time=0;hit='';dive=0;diveAge=0;planeHit=null;postHit=null;shotNet.netTouched=false;shotNet.netDepth=0;activeCourse=pickCourse();weather=activeCourse[7]||{};const [name,sx,dist,n,offset,keeperStart,behavior]=activeCourse;start=V(sx,R,dist);$('courseInfo').textContent=name+' ｜ '+Math.hypot(sx,dist).toFixed(1)+'m ｜ 壁 '+n+'人'+(weather.wind?' ｜ 風 '+(weather.wind>0?'→':'←')+' '+Math.abs(weather.wind)+'m/s²':'')+(weather.rain?' ｜ 雨':'');ball.position.copy(start);for(const p of spent){const d=p.mesh.position.distanceTo(start);if(d<2*R+.015){const n=p.mesh.position.clone().sub(start);n.y=0;if(n.lengthSq()<.0001)n.set(1,0,0);n.normalize();p.mesh.position.copy(start).addScaledVector(n,2*R+.02)}}ball.rotation.set(0,0,0);ball.visible=true;kicker.g.position.copy(start).add(V(-.8,-R,1.1));kicker.g.rotation.y=Math.PI;frameCamera();wall=[];const center=start.x*(1-9/dist)+offset;for(let i=0;i<defenders.length;i++){const p=defenders[i];p.g.visible=i<n;if(i<n){let x=center+(i-(n-1)/2)*.5;let jump=behavior==='jump'||(behavior==='mixed'&&(layout+i)%3!==1);wall.push({p,x,z:dist-9,jump});p.g.position.set(x,0,dist-9);p.g.scale.y=jump?.93:1;p.g.rotation.y=0}}kx=keeperStart;setKeeperReady(kx);$('message').textContent='';$('message').classList.remove('goal');$('flash').classList.remove('win');hud();updateScoreboard();$('hint').textContent='ボールからスワイプ · 横に払うと低く、上に払うと浮く · 曲げると回転'}
-function finish(goal,reason){if(state!=='flight')return;if(goal)recordReplayFrame(time,ball,true);else{replayFrames=[];replaySampleAt=-Infinity}state='result';keeperPrediction=null;doneAt=performance.now();leaveBall(goal);if(goal)replayGoal={at:time,elapsed:0,ball:spent.at(-1)};ball.visible=false;$('message').textContent=goal?(postHit?'POST IN!!':'GOAL!!'):reason;if(goal){cheerUntil=performance.now()+2600;goalSound(!!postHit);if(mode!=='practice'){window.MiniQuality?.event('goal',1,{tier:postHit?3:2});if(postHit)window.MiniQuality?.event('postIn',1);if(Math.abs(spin)>.2)window.MiniQuality?.event('curve',1);}}if(goal){$('message').classList.add('goal');$('flash').classList.add('win')}if(mode==='endless'){if(goal){totalGoals++;round++;if(totalGoals>best){best=totalGoals;try{localStorage.setItem('tricky-free-kick-endless-best',String(best))}catch{}}}else lives--;hud()}else if(mode==='challenge'){results.push(goal);$('results').textContent=results.map(v=>v?'●':'×').join('');$('score').textContent=results.length+'/10  得点 '+results.filter(Boolean).length}else{shots.push({goal,reason,point:planeHit||postHit,contact:!planeHit&&!!postHit});renderMap();history.push([...trace,ball.position.clone()]);history=history.slice(-2);oldLines.forEach(clearLine);oldLines=history.map((p,i)=>drawPath(p,i===history.length-1?0xffdf65:0xffffff,.38))}updateScoreboard()}
+function finish(goal,reason){if(state!=='flight')return;if(goal)recordReplayFrame(time,ball,true);else{replayFrames=[];replaySampleAt=-Infinity}state='result';keeperPrediction=null;if(goal)keeperRegret={age:0,variant:Math.random()<.65?0:1};doneAt=performance.now();leaveBall(goal);if(goal)replayGoal={at:time,elapsed:0,ball:spent.at(-1)};ball.visible=false;$('message').textContent=goal?(postHit?'POST IN!!':'GOAL!!'):reason;if(goal){cheerUntil=performance.now()+2600;goalSound(!!postHit);if(mode!=='practice'){window.MiniQuality?.event('goal',1,{tier:postHit?3:2});if(postHit)window.MiniQuality?.event('postIn',1);if(Math.abs(spin)>.2)window.MiniQuality?.event('curve',1);}}if(goal){$('message').classList.add('goal');$('flash').classList.add('win')}if(mode==='endless'){if(goal){totalGoals++;round++;if(totalGoals>best){best=totalGoals;try{localStorage.setItem('tricky-free-kick-endless-best',String(best))}catch{}}}else lives--;hud()}else if(mode==='challenge'){results.push(goal);$('results').textContent=results.map(v=>v?'●':'×').join('');$('score').textContent=results.length+'/10  得点 '+results.filter(Boolean).length}else{shots.push({goal,reason,point:planeHit||postHit,contact:!planeHit&&!!postHit});renderMap();history.push([...trace,ball.position.clone()]);history=history.slice(-2);oldLines.forEach(clearLine);oldLines=history.map((p,i)=>drawPath(p,i===history.length-1?0xffdf65:0xffffff,.38))}updateScoreboard()}
 // Replay records only a short window of real game motion; no second physics simulation.
 const REPLAY_BEFORE=.46,REPLAY_AFTER=.42,REPLAY_RATE=.35,REPLAY_SAMPLE=1/50;
 let replayFrames=[],replaySampleAt=-Infinity,replayGoal=null,replay=null,shotInputLockUntil=0,replayTapAt=-Infinity,replayTapCount=0;
@@ -824,7 +838,7 @@ const previousShot=V(),shotNet={};
 function step(dt){
  time+=dt;const b=ball.position;
  for(const w of wall){let jump=w.jump?Math.max(0,Math.sin(clamp((time-.07)/.73,0,1)*Math.PI)*.55):0;w.p.g.position.y=jump;w.p.g.scale.y=1;w.p.g.position.x=w.x+(layout%3===2?Math.min(time,.3)*.4:0)}
- if(time>Math.max(.095,.15-(mode==='endless'?round*.003:0))&&vel.z< -1&&Math.floor(time*40)!==Math.floor((time-dt)*40)){
+ if(time>Math.max(.075,.105-(mode==='endless'?round*.002:0))&&vel.z< -1&&Math.floor(time*40)!==Math.floor((time-dt)*40)){
    const p=b.clone(),v=vel.clone();let eta=0;
    // Estimate curve from observed change in direction. The keeper does not read
    // the player's swipe/spin parameter as advance knowledge.
@@ -839,20 +853,23 @@ function step(dt){
      if(reachable&&!keeperAction)keeperPrediction={point:p,eta};else keeperPrediction=null;
      if(reachable&&!dive&&!keeperRecovery&&!keeperAction){
        const high=p.y>1.91,low=p.y<.53,offset=Math.abs(dx);
-       const maxSpeed=4.65+(mode==='endless'?Math.min(1.15,round*.035):0);
+       const maxSpeed=5.65+(mode==='endless'?Math.min(1.05,round*.035):0);
        // Prefer footwork and a standing catch; commit to a dive only when
        // the remaining time is insufficient to get the body behind the ball.
-       const standingReach=low?.48:high?.40:.66;
-       const remaining=Math.max(0,eta-.13);
+       const standingReach=low?.35:high?.37:.58;
+       const remaining=Math.max(0,eta-.20);
        const needsDive=offset>standingReach+maxSpeed*remaining*.76;
-       const prepare=clamp(.34+offset*.055,.36,.57);
+       const prepare=clamp(.43+offset*.06,.43,.64);
        if(eta<=prepare&&offset>standingReach&&needsDive)startKeeperDive(Math.sign(dx)||1,p.x,p.y,Math.max(.13,eta));
-       else if(eta<.25&&p.y>2.02&&offset<.48)startKeeperDive(Math.sign(dx)||1,p.x,p.y,Math.max(.13,eta));
+       else if(eta<.32&&p.y>1.94&&offset<.48)startKeeperDive(Math.sign(dx)||1,p.x,p.y,Math.max(.13,eta));
        else{
          const delta=clamp(dx,-maxSpeed/40,maxSpeed/40);
          keeper.g.position.x=clamp(keeper.g.position.x+delta,-W+.18,W-.18);keeperShuffle=clamp(delta*40/maxSpeed,-1,1);keeperShufflePhase+=Math.abs(delta)*9;
-         const crouch=low?smooth01((.58-eta)/.40)*clamp((.65-p.y)*.65,0,.36):0;
-         keeper.g.position.y=-.07-crouch;poseKeeper();keepKeeperAboveGround();
+         // Narrow the stance and drop the hips for a ground-level block;
+         // thighs close the central gap and both hands scoop in front of the shins.
+         const need=smooth01((.73-p.y)/.60)*smooth01((.68-eta)/.40);
+         keeperLow+=clamp(need-keeperLow,-.125,.125);
+         keeper.g.position.y=-.07-keeperLow*.46;poseKeeper();keepKeeperAboveGround();
        }
      }
    }
@@ -971,6 +988,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 </script></html>
+
 
 
 
