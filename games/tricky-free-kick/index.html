@@ -228,7 +228,7 @@ const keeperTorsoBase=keeper.torsoMeshes.map(m=>({m,position:m.position.clone(),
 const keeperPoseMeshes=keeper.g.children.filter(m=>m.isMesh);
 for(const l of keeper.limbs){l.glove.material.color.setHex(0xe9f0ec);l.glove.scale.set(.12,.16,.105);l.foot.material.color.setHex(0x263c4b)}
 
-let keeperDiveVertical=false,keeperDiveScoop=false,keeperDiveTotal=KEEPER_DIVE_DURATION,keeperPrediction=null,keeperRead=null,keeperAction=null,keeperHeld=null,keeperRecovery=null,keeperTargetHeight=.5,keeperTravel=2,keeperBaseHip=.81,keeperOriginZ=.75,keeperPlant=null,keeperShuffle=0,keeperShufflePhase=0,keeperRegret=null,keeperLow=0;
+let keeperDiveVertical=false,keeperDiveScoop=false,keeperDiveTotal=KEEPER_DIVE_DURATION,keeperPrediction=null,keeperRead=null,keeperAction=null,keeperHeld=null,keeperRecovery=null,keeperTargetHeight=.5,keeperTravel=2,keeperBaseHip=.81,keeperOriginZ=.75,keeperPlant=null,keeperShuffle=0,keeperShufflePhase=0,keeperRegret=null,keeperLow=0,keeperRise=0;
 const keeperTorsoQ=new T.Quaternion(),keeperHeadQ=new T.Quaternion(),keeperWorldInverse=new T.Quaternion();
 const keeperAim=new T.Euler(0,0,0,'YXZ');
 function keySample(rows,u){
@@ -277,8 +277,9 @@ function poseKeeper(){
  const u=dive?clamp(diveAge/keeperDiveTotal,0,1):0,dir=dive||1,k=keeperRecovery?keySample(KEEPER_GETUP_POSES,clamp(keeperRecovery.age/KEEPER_RECOVERY_TIME,0,1)):keySample(dive&&keeperDiveScoop?KEEPER_SCOOP_POSES:dive&&keeperDiveVertical?KEEPER_JUMP_POSES:KEEPER_POSES,u);
  const regret=keeperRegret&&!dive&&!keeperRecovery?smooth01(keeperRegret.age/.22)*(1-smooth01((keeperRegret.age-.78)/.32)):0;
  const low=!dive&&!keeperRecovery?keeperLow:0;
+ const reach=!dive&&!keeperRecovery?keeperRise:0;
  // Chest twists independently of the hips and the head follows the reach.
- keeperTorsoQ.setFromEuler(keeperAim.set(k[12]+low*.44+regret*.19,k[13]*dir,k[14]*dir,'YXZ'));
+ keeperTorsoQ.setFromEuler(keeperAim.set(k[12]+low*.44+regret*.19-reach*.23,k[13]*dir,k[14]*dir,'YXZ'));
  const pivot=V(0,KEEPER_HIP,0);
  const torsoPoint=p=>p.sub(pivot).applyQuaternion(keeperTorsoQ).add(pivot);
  const headPivot=V(0,1.53,0),headTurn=dive?(.20+.12*Math.sin(Math.PI*u))*dir*smooth01(u/.25):keeperShuffle*.08;
@@ -297,7 +298,7 @@ function poseKeeper(){
    let ankle=V(k[j]*dir,k[j+1],k[j+2]);
    if(!dive){
      const stride=Math.sin(keeperShufflePhase+(side===1?0:Math.PI));
-     ankle.x+=keeperShuffle*.095*stride;ankle.y+=Math.abs(keeperShuffle)*.09*Math.max(0,stride);
+     ankle.x+=keeperShuffle*.095*stride;ankle.y+=Math.abs(keeperShuffle)*.09*Math.max(0,stride)-reach*.10;
      if(low>0){ankle.y+=low*.46;ankle.x-=side*low*.105;ankle.z+=low*.13;}
    }else if(!keeperRecovery&&keeperPlant&&u<.24){
      // Hold the supporting foot in world space during weight transfer. The leading
@@ -312,7 +313,7 @@ function poseKeeper(){
    const knee=leg.joint,foot=leg.end,mid=knee.clone().lerp(foot,.45);
    keeperSegment(l.thigh,hip,knee);keeperSegment(l.shin,knee,mid);keeperSegment(l.sock,mid,foot);
    l.ankle=foot;l.foot.position.copy(foot).add(V(0,-.042,.065));
-   l.foot.rotation.set(dive?-.23*smooth01((u-.15)/.12)+(keeperDiveVertical?.23:.62)*smooth01((u-.62)/.28):0,side*.10,side*.035);
+   l.foot.rotation.set(dive?-.23*smooth01((u-.15)/.12)+(keeperDiveVertical?.23:.62)*smooth01((u-.62)/.28):reach*.58,side*.10,side*.035);
    let wrist=V(k[arm]*dir,k[arm+1],k[arm+2]);
    if(dive&&u>.24&&u<.73){
      const ext=Math.sin(Math.PI*clamp((u-.24)/.49,0,1));
@@ -337,7 +338,7 @@ function poseKeeper(){
      const pred=keeperPrediction,blend=smooth01((.78-pred.eta)/.49);
      const axis=V(1,0,0).applyQuaternion(keeper.g.quaternion);axis.z=0;
      if(pred.point.y<.38)axis.set(1,0,0);else if(axis.lengthSq()<.001)axis.set(1,0,0);else axis.normalize();
-     const target=pred.point.clone().addScaledVector(axis,side*.132);target.z-=.022;target.y=Math.max(.095,target.y);
+     const target=pred.point.clone().addScaledVector(axis,side*(.132-.035*reach));target.z-=.022;target.y=Math.max(.095,target.y);
      wrist.lerp(target.sub(root).applyQuaternion(keeperWorldInverse),blend);
    }
    const hand=keeperIK(shoulder,wrist,.30,.29,V(side*.85,-.60,.65).applyQuaternion(keeperTorsoQ));
@@ -375,14 +376,14 @@ function keepKeeperAboveGround(settle=0){
 function startKeeperDive(direction,x,y,eta=.48){
  dive=direction;diveAge=0;diveOrigin=keeper.g.position.x;
  keeperTargetHeight=clamp((y-.15)/2.1,0,1);
- keeperDiveVertical=Math.abs(x-diveOrigin)<.58&&y>1.78;
+ keeperDiveVertical=Math.abs(x-diveOrigin)<1.05&&y>2.12;
  keeperDiveScoop=Math.abs(x-diveOrigin)<.63&&y<.55;
  // The hands reach their target at the predicted arrival time, not at a fixed
  // time after takeoff. Wide attempts need extra travel, not an invisible wall.
  keeperDiveTotal=clamp(eta/.56,.48,1.06);
  const physicalReach=clamp((eta-.055)*5.15+.12,.38,2.55);
- keeperTravel=keeperDiveVertical||keeperDiveScoop?clamp(Math.abs(x-diveOrigin),.04,.50):Math.min(clamp((Math.abs(x-diveOrigin)-.59)/.77,.32,3.10),physicalReach/.77);
- keeperBaseHip=keeper.g.position.y+KEEPER_HIP;keeperOriginZ=keeper.g.position.z;keeperLow=0;
+ keeperTravel=keeperDiveVertical||keeperDiveScoop?clamp(Math.abs(x-diveOrigin),.04,.65):Math.min(clamp((Math.abs(x-diveOrigin)-.59)/.77,.32,3.10),physicalReach/.77);
+ keeperBaseHip=keeper.g.position.y+KEEPER_HIP;keeperOriginZ=keeper.g.position.z;keeperLow=0;keeperRise=0;
  keeper.g.updateMatrixWorld(true);keeperPlant=keeper.limbs.map(l=>l.ankle.clone().applyMatrix4(keeper.g.matrixWorld));
  animateKeeperDive();
 }
@@ -463,9 +464,10 @@ function keeperBusy(){return !!dive||!!keeperRecovery||!!keeperHeld||!!keeperReg
 function tickKeeperDive(dt){
  const action=keeperAction;if(action)action.age+=dt;
  let posed=false;
- if(action&&!dive&&!keeperRecovery&&keeperLow>0&&action.age>.19){
-   keeperLow=Math.max(0,keeperLow-dt*2.4);
-   keeper.g.position.y=-.07-keeperLow*.46;
+ if(action&&!dive&&!keeperRecovery&&(keeperLow>0||keeperRise>0)){
+   if(action.age>.19)keeperLow=Math.max(0,keeperLow-dt*2.4);
+   if(action.age>.08)keeperRise=Math.max(0,keeperRise-dt*4);
+   keeper.g.position.y=-.07-keeperLow*.46+.105*keeperRise;
  }
  if(keeperRecovery){
    const r=keeperRecovery,old=r.age;r.age=Math.min(KEEPER_RECOVERY_TIME,r.age+dt);
@@ -490,13 +492,13 @@ function tickKeeperDive(dt){
  }
  if(action?.kind==='parry'&&action.age>.36)keeperAction=null;
  if(keeperRegret&&!dive&&!keeperRecovery&&!keeperHeld){
-   keeperRegret.age+=dt;keeperLow=Math.max(0,keeperLow-dt*3);
-   keeper.g.position.y=-.07-keeperLow*.46;poseKeeper();keepKeeperAboveGround();
+   keeperRegret.age+=dt;keeperLow=Math.max(0,keeperLow-dt*3);keeperRise=Math.max(0,keeperRise-dt*4);
+   keeper.g.position.y=-.07-keeperLow*.46+.105*keeperRise;poseKeeper();keepKeeperAboveGround();
    if(keeperRegret.age>=1.12){keeperRegret=null;poseKeeper();keepKeeperAboveGround()}
  }
 }
 function setKeeperReady(x,preserveAction=false){
- if(!preserveAction){releaseKeeperBall();keeperAction=null;keeperRegret=null}keeperLow=0;
+ if(!preserveAction){releaseKeeperBall();keeperAction=null;keeperRegret=null}keeperLow=0;keeperRise=0;
  keeperShuffle=0;keeperShufflePhase=0;keeperPlant=null;keeperRecovery=null;keeperDiveVertical=false;keeperDiveScoop=false;keeperTargetHeight=.5;keeperDiveTotal=KEEPER_DIVE_DURATION;keeperPrediction=null;keeperRead=null;
  keeper.g.position.set(x,-.07,.75);keeper.g.rotation.set(0,0,0);
  poseKeeper();keepKeeperAboveGround();
@@ -852,16 +854,18 @@ function step(dt){
      const reachable=Math.abs(p.x)<W+.42&&p.y<H+.40,dx=p.x-keeper.g.position.x;
      if(reachable&&!keeperAction)keeperPrediction={point:p,eta};else keeperPrediction=null;
      if(reachable&&!dive&&!keeperRecovery&&!keeperAction){
-       const high=p.y>1.91,low=p.y<.53,offset=Math.abs(dx);
+       const high=p.y>2.04,low=p.y<.53,offset=Math.abs(dx);
        const maxSpeed=5.65+(mode==='endless'?Math.min(1.05,round*.035):0);
-       // Prefer footwork and a standing catch; commit to a dive only when
-       // the remaining time is insufficient to get the body behind the ball.
-       const standingReach=low?.35:high?.37:.58;
-       const remaining=Math.max(0,eta-.20);
-       const needsDive=offset>standingReach+maxSpeed*remaining*.76;
-       const prepare=clamp(.43+offset*.06,.43,.64);
-       if(eta<=prepare&&offset>standingReach&&needsDive)startKeeperDive(Math.sign(dx)||1,p.x,p.y,Math.max(.13,eta));
-       else if(eta<.32&&p.y>1.94&&offset<.48)startKeeperDive(Math.sign(dx)||1,p.x,p.y,Math.max(.13,eta));
+       // A planted reach or a few quick side steps are preferable to diving.
+       // Compare the horizontal distance remaining AT arrival, including the
+       // keeper's actual reach. Reserve vertical jumps for balls above reach.
+       const standingReach=low?.43:high?.43:.72;
+       const remaining=Math.max(0,eta-.045);
+       const walkable=maxSpeed*remaining;
+       const needsDive=offset>standingReach+walkable;
+       const prepare=clamp(.43+offset*.055,.43,.64);
+       if(eta>=.15&&eta<.30&&p.y>2.12&&offset<1.05)startKeeperDive(Math.sign(dx)||1,p.x,p.y,eta);
+       else if(eta>=.17&&eta<=prepare&&offset>.86&&needsDive)startKeeperDive(Math.sign(dx)||1,p.x,p.y,eta);
        else{
          const delta=clamp(dx,-maxSpeed/40,maxSpeed/40);
          keeper.g.position.x=clamp(keeper.g.position.x+delta,-W+.18,W-.18);keeperShuffle=clamp(delta*40/maxSpeed,-1,1);keeperShufflePhase+=Math.abs(delta)*9;
@@ -869,7 +873,8 @@ function step(dt){
          // thighs close the central gap and both hands scoop in front of the shins.
          const need=smooth01((.73-p.y)/.60)*smooth01((.68-eta)/.40);
          keeperLow+=clamp(need-keeperLow,-.125,.125);
-         keeper.g.position.y=-.07-keeperLow*.46;poseKeeper();keepKeeperAboveGround();
+         keeperRise=smooth01((p.y-1.52)/.55)*smooth01((.5-eta)/.32);
+         keeper.g.position.y=-.07-keeperLow*.46+.105*keeperRise;poseKeeper();keepKeeperAboveGround();
        }
      }
    }
@@ -988,6 +993,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 </script></html>
+
 
 
 
