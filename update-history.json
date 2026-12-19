@@ -4,6 +4,14 @@
   "format": 4,
   "history": [
     {
+      "sha": "f32f97f580eddb269a08a8e77e54aec0b63cbb33",
+      "date": "2026-12-19T21:12:17+09:00",
+      "detail": "フリーキック：軽微な修正。",
+      "fullDetail": "フリーキック：ゲーム内の動き・当たり判定、画面表示・演出に関する実装を更新。",
+      "game": "tricky-free-kick",
+      "gameName": "フリーキック"
+    },
+    {
       "sha": "a5546a9e261db20ee92cf45750b526e4fd180d3a",
       "date": "2026-12-19T21:08:27+09:00",
       "detail": "卓球：軽微な修正。",
