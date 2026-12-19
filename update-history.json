@@ -4,6 +4,22 @@
   "format": 4,
   "history": [
     {
+      "sha": "632568b856ce3a1f9266f5173cb608814fcce9bf",
+      "date": "2026-12-19T21:18:46+09:00",
+      "detail": "フリーキック：軽微な修正。",
+      "fullDetail": "フリーキック：ゲーム本体の実装を更新。",
+      "game": "tricky-free-kick",
+      "gameName": "フリーキック"
+    },
+    {
+      "sha": "ae5e6ba03e9795efda681cb6d5df68510e1f3494",
+      "date": "2026-12-19T21:18:19+09:00",
+      "detail": "卓球：軽微な修正。",
+      "fullDetail": "卓球：AI・CPUに関する実装を更新。",
+      "game": "table-tennis",
+      "gameName": "卓球"
+    },
+    {
       "sha": "f32f97f580eddb269a08a8e77e54aec0b63cbb33",
       "date": "2026-12-19T21:12:17+09:00",
       "detail": "フリーキック：難易度変更で壊れた設備が元に戻るのを防ぎ、シュートが届く照明と、客席に飛んだ球を追うカメラを追加。",
