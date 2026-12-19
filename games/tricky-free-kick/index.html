@@ -176,7 +176,49 @@ for(const x of [-8.6,8.6]){
  structure(2.15,.83,.40,0x293e51,x,5.35,-5.65);
  for(let i=-1;i<=1;i++)inst('lamp',x+i*.64,5.35,-5.38,.58,.64,.18,0xfff4d3);
 }
-for(const [key,items] of Object.entries(batches)){const kind=key.split(':')[0],geo=kind==='fan'?spectatorGeometry():new T.BoxGeometry(1,1,1);const mat=kind==='lamp'?new T.MeshBasicMaterial({color:0xffffff}):new T.MeshStandardMaterial({color:0xffffff,roughness:.86});const m=new T.InstancedMesh(geo,mat,items.length),dummy=new T.Object3D();items.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.scale.set(p.w,p.h,p.d);dummy.rotation.y=p.rot;dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);m.setColorAt(i,new T.Color(p.color));if(kind==='lamp'||kind==='fan'){p.mesh=m;p.index=i}});m.computeBoundingSphere();stadium.add(m);if(kind==='fan'){animateCrowdMaterial(mat);if(m.boundingSphere)m.boundingSphere.radius+=1;crowdMeshes.push({kind,m,items})}}
+const lampNightUniform={value:0};
+const lampLensCanvas=document.createElement('canvas');lampLensCanvas.width=512;lampLensCanvas.height=320;
+const lensCtx=lampLensCanvas.getContext('2d');
+lensCtx.fillStyle='#25303a';lensCtx.fillRect(0,0,512,320);
+const metal=lensCtx.createLinearGradient(0,0,0,256);metal.addColorStop(0,'#a3adba');metal.addColorStop(.1,'#424b56');metal.addColorStop(.8,'#2b333c');metal.addColorStop(1,'#7e8a94');
+lensCtx.fillStyle=metal;lensCtx.fillRect(0,0,512,256);lensCtx.fillStyle='#17212b';lensCtx.fillRect(12,12,488,232);
+for(let row=0;row<3;row++)for(let col=0;col<7;col++){
+ const x=47+col*70,y=49+row*78,r=24;
+ const g=lensCtx.createRadialGradient(x-5,y-6,1,x,y,r);
+ g.addColorStop(0,'#fffef2');g.addColorStop(.34,'#f2eac8');g.addColorStop(.65,'#a9bccc');g.addColorStop(.85,'#5d747f');g.addColorStop(1,'#19252d');
+ lensCtx.beginPath();lensCtx.arc(x,y,r,0,Math.PI*2);lensCtx.fillStyle=g;lensCtx.fill();
+ lensCtx.beginPath();lensCtx.arc(x,y,10,0,Math.PI*2);lensCtx.fillStyle='#fffce5';lensCtx.fill();
+}
+for(const x of [6,506])for(const y of [7,249]){lensCtx.fillStyle='#bac1c7';lensCtx.beginPath();lensCtx.arc(x,y,3,0,Math.PI*2);lensCtx.fill()}
+for(let x=0;x<512;x+=28){lensCtx.fillStyle='#151c24';lensCtx.fillRect(x,260,10,60);lensCtx.fillStyle='#606a73';lensCtx.fillRect(x+10,260,4,60)}
+const lampLensTex=new T.CanvasTexture(lampLensCanvas);lampLensTex.colorSpace=T.SRGBColorSpace;lampLensTex.anisotropy=Math.min(4,renderer.capabilities?.getMaxAnisotropy?.()||1);
+function fixtureGeometry(section){
+ const geo=new T.BoxGeometry(1,1,1),uv=geo.attributes.uv;
+ const front=section==='1'?0:section==='2'?1:section==='3'?5:4;
+ // A single material/mesh: front has the lens array, other five faces use the cooling housing strip.
+ for(let f=0;f<6;f++)for(let j=0;j<4;j++){const i=f*4+j,y=uv.getY(i);uv.setY(i,f===front?.20+y*.80:.015+y*.17)}
+ return geo;
+}
+function fixtureMaterial(){
+ const mat=new T.MeshBasicMaterial({color:0xffffff,map:lampLensTex,toneMapped:false});
+ mat.onBeforeCompile=shader=>{
+   shader.uniforms.uLampNight=lampNightUniform;
+   shader.fragmentShader='uniform float uLampNight;\n'+shader.fragmentShader;
+   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      float lensPower=0.58+0.42*uLampNight;
+      diffuseColor.rgb*=lensPower;`);
+ };
+ mat.customProgramCacheKey=()=> 'fixtureLEDv1';return mat;
+}
+for(const [key,items] of Object.entries(batches)){const kind=key.split(':')[0],geo=kind==='fan'?spectatorGeometry():kind==='lamp'?fixtureGeometry(key.split(':')[1]):new T.BoxGeometry(1,1,1);const mat=kind==='lamp'?fixtureMaterial():new T.MeshStandardMaterial({color:0xffffff,roughness:.86});const m=new T.InstancedMesh(geo,mat,items.length),dummy=new T.Object3D();items.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.scale.set(p.w,p.h,p.d);dummy.rotation.y=p.rot;dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);m.setColorAt(i,new T.Color(p.color));if(kind==='lamp'||kind==='fan'){p.mesh=m;p.index=i}});m.computeBoundingSphere();stadium.add(m);if(kind==='fan'){animateCrowdMaterial(mat);if(m.boundingSphere)m.boundingSphere.radius+=1;crowdMeshes.push({kind,m,items})}}
+const glowCanvas=document.createElement('canvas');glowCanvas.width=glowCanvas.height=128;const glowCtx=glowCanvas.getContext('2d');
+const glowG=glowCtx.createRadialGradient(64,64,2,64,64,64);glowG.addColorStop(0,'rgba(255,249,218,.82)');glowG.addColorStop(.18,'rgba(255,244,209,.45)');glowG.addColorStop(.50,'rgba(210,230,255,.12)');glowG.addColorStop(1,'rgba(210,230,255,0)');glowCtx.fillStyle=glowG;glowCtx.fillRect(0,0,128,128);
+const glowTex=new T.CanvasTexture(glowCanvas);
+const lampGlows=[];
+for(const x of [-31,-8.6,8.6,31]){
+ const short=Math.abs(x)<10,mat=new T.SpriteMaterial({map:glowTex,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending});
+ const glow=new T.Sprite(mat);glow.position.set(x,short?5.35:12.72,short?-5.26:-8.53);glow.scale.set(short?3.5:6.6,short?2.1:3.2,1);glow.visible=false;scene.add(glow);lampGlows.push({glow,group:lampTargets.filter(p=>Math.abs(p.x-x)<(short?1:2.4)&&Math.abs(p.y-(short?5.35:12.72))<.9)});
+}
 const repairRig=new T.Group();repairRig.visible=false;scene.add(repairRig);
 const repairTruck=new T.Group();repairRig.add(repairTruck);
 box(1.8,.49,3.0,0xf1ba38,0,.53,0,repairTruck);
@@ -243,6 +285,11 @@ function updateEnvironment(dt,force=false){
  sun.intensity=1.7*(1-nightFactor)+.035*nightFactor;skyLight.intensity=1.8*(1-nightFactor)+.16*nightFactor;
  const loss=[0,0];for(const p of damagedLamps){const i=p.x<0?0:1;loss[i]+=p.damage>=1?.48:.20*p.damage}
  floodlights.forEach((l,i)=>{l.intensity=nightFactor*650*Math.max(.12,1-loss[i])});
+ lampNightUniform.value=nightFactor;
+ for(const {glow,group} of lampGlows){
+   const alive=group.length?group.reduce((n,p)=>n+Math.max(0,1-(p.damage||0)),0)/group.length:1;
+   glow.material.opacity=nightFactor*.65*alive;glow.visible=glow.material.opacity>.015;
+ }
 }
 function updateStadiumTag(){
  const phase=sessionSeconds<DAY_END?'昼':sessionSeconds<NIGHT_START?'夕方':'夜';
@@ -1010,39 +1057,127 @@ function keepBallAboveGround(b,v){
 }
 let pendingFan=null,fanFocus=null;
 const fanPose=new T.Object3D(),fanViewCamera=new T.PerspectiveCamera(45,1,.1,190);
+function makeDetailedFan(){
+ const root=new T.Group();root.visible=false;scene.add(root);
+ const torso=new T.Group();root.add(torso);torso.position.set(0,.38,0);
+ const head=new T.Group();torso.add(head);head.position.set(0,.51,.014);
+ const skin=new T.MeshStandardMaterial({color:0xc99476,roughness:.84}),shirt=new T.MeshStandardMaterial({color:0x294b91,roughness:.92}),hair=new T.MeshStandardMaterial({color:0x33251c,roughness:1}),pants=new T.MeshStandardMaterial({color:0x26303d,roughness:.94});
+ const eyeWhite=new T.MeshStandardMaterial({color:0xf0e7dd,roughness:.7}),dark=new T.MeshStandardMaterial({color:0x37251f,roughness:.9}),lip=new T.MeshStandardMaterial({color:0x8b4940,roughness:.85});
+ const sphere=new T.SphereGeometry(.5,18,12),cylinder=new T.CylinderGeometry(1,1,1,12);
+ function ell(parent,mat,x,y,z,w,h,d){const m=new T.Mesh(sphere,mat);m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m}
+ function seg(parent,mat,a,b,r){const m=new T.Mesh(cylinder,mat);parent.add(m);drawSegment(m,a,b,r);return m}
+ function drawSegment(m,a,b,r){m.position.copy(a).lerp(b,.5);const d=b.clone().sub(a);m.quaternion.setFromUnitVectors(V(0,1,0),d.clone().normalize());m.scale.set(r,d.length(),r)}
+ // Seated spectator, sculpted shirt, collar, trousers and shoes.
+ ell(root,pants,0,.30,.01,.36,.20,.29);
+ for(const side of [-1,1]){
+   seg(root,pants,V(side*.10,.34,.01),V(side*.13,.28,.31),.090);
+   seg(root,pants,V(side*.13,.28,.31),V(side*.14,.065,.34),.068);
+   ell(root,dark,side*.14,.035,.40,.15,.075,.24);
+   ell(root,eyeWhite,side*.14,.018,.40,.16,.035,.25);
+ }
+ ell(torso,shirt,0,.19,0,.39,.43,.24);ell(torso,shirt,0,.33,0,.44,.16,.25);
+ ell(torso,dark,0,.37,.008,.19,.06,.145);
+ ell(torso,skin,0,.39,0,.12,.15,.13);
+ // Separate jaw, forehead, nose, ears, hair, eyebrows, eyelids and lips.
+ ell(head,skin,0,.005,0,.23,.28,.23);
+ ell(head,skin,0,-.078,.018,.18,.14,.19);
+ ell(head,hair,0,.093,-.029,.245,.14,.226);
+ ell(head,hair,0,.042,-.081,.242,.20,.10);
+ for(const side of [-1,1]){
+   ell(head,skin,side*.116,-.006,-.004,.046,.079,.047);
+   ell(head,lip,side*.126,-.006,.009,.014,.045,.022);
+   ell(head,hair,side*.105,.052,-.04,.033,.11,.115);
+ }
+ ell(head,skin,0,-.021,.114,.039,.070,.056);
+ ell(head,skin,0,-.050,.136,.054,.028,.038);
+ const eyes=[],brows=[],lids=[];
+ for(const side of [-1,1]){
+   const eye=ell(head,eyeWhite,side*.054,.022,.105,.056,.022,.023);
+   const iris=ell(head,dark,side*.053,.021,.118,.021,.020,.012);
+   const lid=ell(head,dark,side*.054,.027,.122,.054,.005,.005);
+   const brow=ell(head,hair,side*.054,.052,.107,.059,.010,.013);
+   eyes.push({eye,iris,side});lids.push(lid);brows.push({brow,side});
+ }
+ const mouth=ell(head,dark,0,-.083,.104,.055,.019,.014);
+ const lowerLip=ell(head,lip,0,-.097,.109,.059,.012,.010);
+ const arms=[];
+ for(const side of [-1,1]){
+   const shoulder=ell(torso,shirt,side*.204,.29,0,.135,.16,.15);
+   const upper=seg(torso,shirt,V(side*.18,.30,0),V(side*.25,.12,.04),.064);
+   const fore=seg(torso,skin,V(side*.25,.12,.04),V(side*.24,-.02,.14),.046);
+   const hand=new T.Group();torso.add(hand);ell(hand,skin,0,0,0,.085,.106,.043);
+   for(let i=0;i<4;i++)ell(hand,skin,-.027+i*.018,-.062,.003,.017,.047-i*.004,.019);
+   ell(hand,skin,side*.043,-.003,.009,.035,.056,.027);
+   arms.push({side,upper,fore,hand});
+ }
+ return {root,torso,head,skin,shirt,hair,eyes,brows,lids,mouth,lowerLip,arms,drawSegment};
+}
+const detailedFan=makeDetailedFan();
+function showDetailedFan(event){
+ const f=event.fan;detailedFan.root.position.set(f.x,f.y,f.z);detailedFan.root.rotation.set(0,f.rot,0);
+ detailedFan.shirt.color.setHex(f.color);
+ const tones=[0xe0af89,0xb87951,0xe8b797,0x89543e];detailedFan.skin.color.setHex(tones[Math.abs(Math.round(f.x*17+f.z*13))%tones.length]);
+ detailedFan.root.visible=true;
+ const local=event.point.clone().sub(detailedFan.root.position).applyAxisAngle(V(0,1,0),-f.rot);
+ return {zone:local.y>.77?'head':local.y>.43?'body':'leg',side:local.x<0?-1:1};
+}
+function animateDetailedFan(f){
+ const m=detailedFan,age=f.age,pain=smooth01(age/.17)*(1-.22*smooth01((age-1.4)/.85)),rub=Math.sin(age*10)*.012*pain;
+ const headHit=f.zone==='head',legHit=f.zone==='leg';
+ m.torso.rotation.set((legHit?.41:.22)*pain,0,-f.side*.15*pain);
+ m.head.rotation.set((headHit?.17:.28)*pain,-f.side*.13*pain,f.side*.19*pain);
+ for(const {eye,iris,side} of m.eyes){eye.scale.y=.022*(1-.88*pain);iris.scale.y=.020*(1-.92*pain)}
+ for(const {brow,side} of m.brows){brow.rotation.z=-side*.43*pain;brow.position.y=.052-.012*pain}
+ m.mouth.scale.set(.055-.013*pain,.019+.020*pain,.014);m.lowerLip.position.y=-.097-.009*pain;
+ for(const l of m.arms){
+   const k=l.side,shoulder=V(k*.18,.30,0);let target;
+   if(headHit)target=V(k*.105,.51+(k===f.side?.04:0)+rub,.14);
+   else if(legHit)target=V(k*.13,-.095+rub,.24);
+   else target=V(f.side*.07+k*.065,.15+rub,.14);
+   const initial=V(k*.24,-.02,.14);initial.lerp(target,pain);
+   const arm=keeperIK(shoulder,initial,.22,.21,V(k*.70,-.48,.55));
+   m.drawSegment(l.upper,shoulder,arm.joint,.062);
+   m.drawSegment(l.fore,arm.joint,arm.end,.046);
+   l.hand.position.copy(arm.end);l.hand.rotation.set(-.45*pain,0,k*.45*pain);
+ }
+}
+
 function queueFanHit(fan,b,isShot,p){
  if(p){p.inStands=true;if(p.fanHit)return;p.fanHit=true}
  if(p&&p!==spent.at(-1))return;
  if(fanFocus||pendingFan||state==='replay'||(p&&(state==='flight'||state==='kick')))return;
  pendingFan={fan,point:b.clone(),live:isShot};
 }
-function setFanPose(fan,duck){
- if(!fan.mesh)return;fanPose.position.set(fan.x,fan.y,fan.z);fanPose.rotation.set(duck*.10,fan.rot,duck*.09);fanPose.scale.set(1,1-duck*.17,1);fanPose.updateMatrix();fan.mesh.setMatrixAt(fan.index,fanPose.matrix);fan.mesh.instanceMatrix.needsUpdate=true;
+function setFanPose(fan,hidden){
+ if(!fan.mesh)return;fanPose.position.set(fan.x,hidden?fan.y-90:fan.y,fan.z);
+ fanPose.rotation.set(0,fan.rot,0);fanPose.scale.set(1,1,1);fanPose.updateMatrix();
+ fan.mesh.setMatrixAt(fan.index,fanPose.matrix);fan.mesh.instanceMatrix.needsUpdate=true;
 }
 function startFanFocus(){
  if(!pendingFan||fanFocus||state==='replay'||state==='flight'||state==='kick'||drag||replayGoal)return;
  const event=pendingFan;pendingFan=null;
- const fan=event.fan,aim=V(fan.x,fan.y+.66,fan.z);
+ const fan=event.fan,aim=V(fan.x,fan.y+.68,fan.z);
  const forward=V(Math.sin(fan.rot),0,Math.cos(fan.rot));
- const position=aim.clone().addScaledVector(forward,5.4).add(V(.2,1.35,0));
+ const position=aim.clone().addScaledVector(forward,3.15).add(V(.24,.68,0));
  fanViewCamera.position.copy(position);fanViewCamera.lookAt(aim);
- fanFocus={fan,age:0,from:camera.position.clone(),fromQ:camera.quaternion.clone(),fov:camera.fov,to:position,toQ:fanViewCamera.quaternion.clone()};
+ const reaction=showDetailedFan(event);setFanPose(fan,true);
+ fanFocus={fan,...reaction,age:0,from:camera.position.clone(),fromQ:camera.quaternion.clone(),fov:camera.fov,to:position,toQ:fanViewCamera.quaternion.clone()};animateDetailedFan(fanFocus);
  cancelGesture();replayUI.hidden=false;$('replayAngleLabel').textContent='観客席 · ボール接触';replayProgress.style.transform='scaleX(0)';$('hint').textContent='観客席にボールが飛びました';
 }
 function endFanFocus(){
  if(!fanFocus)return;
- const f=fanFocus;setFanPose(f.fan,0);camera.position.copy(f.from);camera.quaternion.copy(f.fromQ);camera.fov=f.fov;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+ const f=fanFocus;setFanPose(f.fan,false);detailedFan.root.visible=false;camera.position.copy(f.from);camera.quaternion.copy(f.fromQ);camera.fov=f.fov;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
  fanFocus=null;replayUI.hidden=true;replayProgress.style.transform='scaleX(0)';lockShotInput(350);
  if(state==='ready')$('hint').textContent='ボールからスワイプ';
 }
 function tickFanFocus(dt){
  if(!fanFocus)return;
  const f=fanFocus;f.age+=dt;
- const t=f.age<.55?smooth01(f.age/.55):f.age>1.65?1-smooth01((f.age-1.65)/.5):1;
- camera.position.copy(f.from).lerp(f.to,t);camera.quaternion.copy(f.fromQ).slerp(f.toQ,t);camera.fov=f.fov+(42-f.fov)*t;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
- setFanPose(f.fan,smooth01(f.age/.28)*(1-smooth01((f.age-1.12)/.55)));
- replayProgress.style.transform='scaleX('+clamp(f.age/2.15,0,1)+')';
- if(f.age>=2.15)endFanFocus();
+ const t=f.age<.55?smooth01(f.age/.55):f.age>2.10?1-smooth01((f.age-2.10)/.5):1;
+ camera.position.copy(f.from).lerp(f.to,t);camera.quaternion.copy(f.fromQ).slerp(f.toQ,t);camera.fov=f.fov+((camera.aspect<1?47:35)-f.fov)*t;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+ animateDetailedFan(f);
+ replayProgress.style.transform='scaleX('+clamp(f.age/2.60,0,1)+')';
+ if(f.age>=2.60)endFanFocus();
 }
 function clearSpent(){keeperHeld=null;spent=[];spentShell.count=0;pendingFan=null}
 function leaveBall(goal){const m=new T.Object3D();m.position.copy(ball.position);m.rotation.copy(ball.rotation);spent.push({mesh:m,v:vel.clone(),goal,netInside:goal,inStands:!!pendingFan?.live,fanHit:!!pendingFan?.live,old:V()});if(spent.length>160){const i=spent.findIndex(p=>!p.inStands&&!p.held);spent.splice(i<0?0:i,1)}}
@@ -1571,6 +1706,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 </script></html>
+
 
 
 
