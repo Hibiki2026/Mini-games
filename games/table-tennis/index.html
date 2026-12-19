@@ -357,6 +357,22 @@ for(let i=0;i<24;i++){const angle=i*2.39996,rad=.17*Math.sqrt((i%12)/12);feederP
 const lamp=feederPart(new T.SphereGeometry(.022,12,8),0x59f0bc,.105,.16,.086);
 function animateFeeder(){if(!feeder.visible)return;const firing=phase==='flight'&&last===1&&p.z< -1.1;lamp.material.emissive.setHex(firing?0x39ffa9:0x06382a);if(firing)head.rotation.y=Math.atan2(v.x,Math.max(.1,v.z));}
 const ball=new T.Mesh(new T.SphereGeometry(P.BALL_RADIUS,24,16),new T.MeshStandardMaterial({color:0xffffff,emissive:0x333333,roughness:.45}));scene.add(ball);ball.scale.setScalar(1);const shadow=new T.Mesh(new T.CircleGeometry(.055,32),new T.MeshBasicMaterial({color:0x091c29,transparent:true,opacity:.75}));shadow.rotation.x=-Math.PI/2;scene.add(shadow);const guide=new T.Mesh(new T.RingGeometry(.07,.078,40),new T.MeshBasicMaterial({color:0x5fffc7,side:T.DoubleSide}));scene.add(guide);
+const hiddenBallCue=new T.Mesh(ball.geometry,new T.MeshBasicMaterial({color:0xf6f6e9,transparent:true,opacity:.82,depthTest:false,depthWrite:false}));
+hiddenBallCue.renderOrder=12;hiddenBallCue.visible=false;scene.add(hiddenBallCue);
+function showOccludedRallyBall(){
+ hiddenBallCue.visible=false;
+ if(!active||onlineActive||replaying||!ball.visible||phase!=='flight'||mode==='machine'||p.z>=0||p.y>=.035)return;
+ const dy=camera.position.y-p.y;if(dy<=0)return;
+ // If the sightline to a low ball crosses the solid tabletop, mark the real
+ // position rather than letting the ball disappear behind the table.
+ const t=(0-p.y)/dy;
+ if(t>0&&t<1){
+  const x=T.MathUtils.lerp(p.x,camera.position.x,t),z=T.MathUtils.lerp(p.z,camera.position.z,t);
+  if(Math.abs(x)<.7625+P.BALL_RADIUS&&Math.abs(z)<1.37+P.BALL_RADIUS){
+   hiddenBallCue.position.copy(p);hiddenBallCue.visible=true;
+  }
+ }
+}
 let p=ball.position,v=new T.Vector3(),spin=new T.Vector3(),pv=new T.Vector3(),target=player.position.clone(),prevPlayer=player.position.clone(),prevCpu=cpu.position.clone(),mode='match',challengeKind=null,challengeLast=null,difficulty=1,goal=1,points=[0,0],games=[0,0],gameIndex=0,server=0,last=1,bounces=0,serving=false,netTouched=false,active=false,phase='idle',delay=0,clock=0,notice=0,held=false,feedCount=0,cpuWait=0;
 
 let feedPaused=false,rallyRecord=[],tutorial=false,tutorialHit=false,tutorialTimer=0,tutorialStage=0,tutorialRetryAt=0,tutorialPassed=false,tutorialFeedback='';const tutorialSteps=[{name:'基本の返球',arrow:'↑',tip:'中央に合わせてボールを打とう',test:(x,y)=>true},{name:'上回転',arrow:'↑',tip:'当たる瞬間に前へスワイプ！',test:(x,y)=>x>4&&Math.abs(y)<x*1.25},{name:'下回転',arrow:'↓',tip:'当たる瞬間に手前へ引こう！',test:(x,y)=>x< -4&&Math.abs(y)<-x*1.25},{name:'右横回転',arrow:'→',tip:'当たる瞬間に右へ払おう！',test:(x,y,escape,dx)=>escape>.45?dx>0: y>5},{name:'左横回転',arrow:'←',tip:'当たる瞬間に左へ払おう！',test:(x,y,escape,dx)=>escape>.45?dx<0: y< -5}];
@@ -386,13 +402,48 @@ function updateLoose(dt){for(const b of looseBalls){if(b.rest)continue;const q=b
 function drawLoose(){if(!looseBalls.length&&!looseMesh.count)return;looseMesh.count=looseBalls.length;for(let i=0;i<looseBalls.length;i++){looseTransform.position.copy(looseBalls[i].q);looseTransform.updateMatrix();looseMesh.setMatrixAt(i,looseTransform.matrix)}looseMesh.instanceMatrix.needsUpdate=true;}
 const clamp=T.MathUtils.clamp;
 const {TABLE_RESTITUTION,PLAYER_NEAR_NET,frontStance,bladeHeight,solveServe,solveReturn,wideBrush,playerShotDirection}=P;
+let rallyBaseFov=43,rallyFollowWide=false;
+const rallyFrameProbe=new T.Vector3();
+function rallyFitTangent(camera,point,radius,margin){
+ const local=rallyFrameProbe.copy(point).applyMatrix4(camera.matrixWorldInverse);
+ const depth=Math.max(camera.near+.01,-local.z-radius);
+ return Math.max((Math.abs(local.x)+radius)/(depth*camera.aspect*margin),(Math.abs(local.y)+radius)/(depth*margin));
+}
+function updateRallyCamera(dt){
+ if(replaying)return;
+ if(onlineActive){rallyFollowWide=false;if(camera.fov!==rallyBaseFov){camera.fov=rallyBaseFov;camera.updateProjectionMatrix();}return;}
+ const base=Math.tan(rallyBaseFov*Math.PI/360);
+ let target=base,required=base;
+ const trackable=active&&ball.visible&&phase==='flight'&&mode!=='machine';
+ if(!trackable)rallyFollowWide=false;
+ const tracking=trackable&&(last===0||p.z<0||rallyFollowWide);
+ if(tracking){
+  // Begin widening before the real ball reaches the edge. Keep CPU and ball
+  // visible at the actual contact; do not alter any collision or motion.
+  const ballTarget=rallyFitTangent(camera,p,P.BALL_RADIUS,.76);
+  target=Math.max(target,ballTarget);
+  if((last===0||p.z<0)&&(ballTarget>base*1.02||Math.abs(p.x)>.84))rallyFollowWide=true;
+  if(last===1&&p.z>=0&&ballTarget<=base)rallyFollowWide=false;
+  required=Math.max(required,rallyFitTangent(camera,p,P.BALL_RADIUS,.95));
+  if(last===0||Math.abs(p.x)>.82&&p.distanceTo(cpu.position)<.85){
+   target=Math.max(target,rallyFitTangent(camera,cpu.position,.25,.80));
+   required=Math.max(required,rallyFitTangent(camera,cpu.position,.25,.96));
+  }
+ }
+ const current=Math.tan(camera.fov*Math.PI/360);
+ const blend=1-Math.exp(-dt*(target>current?12:20));
+ const tangent=tracking?Math.max(required,T.MathUtils.lerp(current,target,blend)):
+   !active||phase==='toss'||phase==='ready'?base:T.MathUtils.lerp(current,base,blend);
+ const fov=2*Math.atan(tangent)*180/Math.PI;
+ if(Math.abs(fov-camera.fov)>.005){camera.fov=fov;camera.updateProjectionMatrix();}
+}
 function resize(){
   const w=Math.max(1,court.clientWidth),h=Math.max(1,court.clientHeight),a=w/h;
   onlineRenderCeiling=Math.min(1,maxRenderRatio,Math.max(.55,Math.sqrt(720000/(w*h))));
   if(onlineRenderMode&&renderRatio>onlineRenderCeiling){renderRatio=onlineRenderCeiling;renderer.setPixelRatio(renderRatio);}
   renderer.setSize(w,h,false);camera.aspect=a;
   // Portrait uses more depth on screen. Landscape uses a low, tighter view.
-  // Keep the camera fixed for the entire rally; recompute only on resize.
+  // Keep the base camera pose fixed, widening the view only when a real ball would leave it.
   const portraitMix=clamp((1.318-a)/(.798),0,1);
   const wideMix=clamp((a-1.318)/.415,0,1);
   const cy=T.MathUtils.lerp(2.35,2.65,portraitMix);
@@ -413,7 +464,7 @@ function resize(){
   }
   // Fit the table rather than the maximum theoretical lateral reach; move() already clamps the blade to the visible width.
   for(const z of [-1.37,1.37]){tangent=Math.max(tangent,Math.abs(probe.set(.80,0,z).project(camera).x)/.96);}
-  camera.fov=2*Math.atan(tangent)*180/Math.PI;
+  camera.fov=rallyBaseFov=2*Math.atan(tangent)*180/Math.PI;
   camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
 }
 addEventListener('resize',resize);resize();
@@ -652,14 +703,15 @@ function resetCpuObservation(){
 // bias is ever allowed to set the CPU's receiving position.
 function observeCpuBall(){
  const profile=rankCpu()?tourProfile():null;
- const cadence=cpuWideSide?Math.min(profile?1/profile.visionHz:1/60,1/108):profile?1/profile.visionHz:1/60;
+ const landed=bounces>=(serving?2:1)&&p.z<0;
+ const cadence=Math.min(profile?1/profile.visionHz:1/60,cpuWideSide?1/108:landed?1/144:1/90);
  if(clock-cpuSampleAt+1e-9>=cadence){
   cpuSampleAt=clock;cpuSamples.push({t:clock,p:p.clone().add(cpuVisionBias),n:bounces,opponent:player.position.clone()});
   if(cpuSamples.length>36)cpuSamples.shift();
  }
  // Release already-recorded samples as soon as their actual visual delay
  // has elapsed, not only when the next sample happens to be recorded.
- const lag=Math.min(profile?profile.visionLag:[.077,.057,.042][difficulty],cpuWideSide?.014:.035);let i=cpuSamples.length-1;
+ const lag=Math.min(profile?profile.visionLag:[.077,.057,.042][difficulty],cpuWideSide?.014:landed?[.012,.009,.006][difficulty]:.026);let i=cpuSamples.length-1;
  while(i>=0&&cpuSamples[i].t>clock-lag)i--;
  if(i<0)return;
  const b=cpuSamples[i];if(cpuSeen&&b.t<=cpuSeen.t)return;
@@ -669,7 +721,7 @@ function observeCpuBall(){
  // real landing point. The lateral target stays at the last visible ball x.
  if(b.n>=required&&b.n!==cpuLearnedBounce&&b.p.z<0){
   cpuLearnedBounce=b.n;
-  cpuReadyDepth=clamp(b.p.z-.32,-1.72,-.48);
+  cpuReadyDepth=clamp(b.p.z-.42,-1.88,-.58);
  }
  let a=null;
  for(let j=i-1;j>=0;j--){const q=cpuSamples[j];if(q.n!==b.n)break;if(b.t-q.t>=(profile ? .012+.007*(1-profile.strength) : .028)){a=q;break;}}
@@ -683,7 +735,7 @@ function observeCpuBall(){
  // A reversal before it escapes releases the waiting gate, not the chase itself.
  if(b.n>=required&&b.p.z<0&&mode!=='machine'){
   const o=cpuObservation?.n===b.n?cpuObservation:null, x=b.p.x;
-  if(!cpuWideSide&&(Math.abs(x)>.82||(o&&Math.abs(x)>.32&&Math.abs(o.u.x)>1.5&&x*o.u.x>0)))cpuWideSide=Math.sign(x);
+  if(!cpuWideSide&&(Math.abs(x)>.82||(o&&Math.abs(x)>.40&&Math.abs(o.u.x)>1.45&&Math.abs(o.u.x)>Math.abs(o.u.z)*.55&&x*o.u.x>0)))cpuWideSide=Math.sign(x);
   if(cpuWideSide&&(x*cpuWideSide>=CPU_WIDE_RELEASE||
      (x*cpuWideSide>=1.04&&b.p.y<.18&&o&&o.u.y<-.45)||
      (o&&x*cpuWideSide<.82&&o.u.x*cpuWideSide<-.55)))cpuWideReleased=true;
@@ -700,12 +752,14 @@ function reactiveCpuAim(){
  const wide=landed&&cpuWideEscape(),pursuing=wide&&cpuWideReleased,waitingWide=wide&&!pursuing;
  const x=waitingWide?clamp(seen.p.x,-.77,.77):clamp(seen.p.x,pursuing?-CPU_WIDE_X_LIMIT:-2.35,pursuing?CPU_WIDE_X_LIMIT:2.35);
  const o=cpuObservation,slowBall=landed&&(!o||o.n!==seen.n||Math.abs(o.u.z)<=6.5);
- // Follow the real observed position with a fixed behind-ball stance.
- // Outside the tabletop, a low pickup is possible all the way down to the floor.
- const clearance=wide?.038:slowBall?.012:.10;
- const z=wide||slowBall?clamp(seen.p.z-clearance,pursuing?-CPU_WIDE_Z_LIMIT:-CPU_Z_LIMIT,wide?-.075:-.20):cpuReadyDepth;
+ // Follow the already observed ball with a fixed behind-ball stance.
+ // Quick balls meet a stable receiving face; if they have actually passed it,
+ // recover by tracking the newly seen depth instead of standing still.
+ const passedReady=landed&&!slowBall&&seen.p.z<cpuReadyDepth-.12;
+ const clearance=wide?.038:slowBall?.043:.065;
+ const z=wide||slowBall||passedReady?clamp(seen.p.z-clearance,pursuing?-CPU_WIDE_Z_LIMIT:-CPU_Z_LIMIT,wide?-.075:-.14):cpuReadyDepth;
  const outside=Math.abs(x)>.98||Math.abs(z)>1.58;
- const y=landed?clamp(seen.p.y,pursuing&&outside?-.55:wide||Math.abs(z)>1.43?.06:.12,pursuing?.95:.72):.32;
+ const y=seen.p.z<0?clamp(seen.p.y,pursuing&&outside?-.55:wide||Math.abs(z)>1.43?.06:.12,pursuing?.95:.72):.32;
  return cpuReactiveTarget.set(x,y,z);
 }
 function cpuReadyToSwing(){
@@ -735,9 +789,10 @@ function moveCpuRacket(dt){
  const wide=cpuWideEscape(),chase=wide&&cpuWideReleased;
  // Move briskly before the side exit and sprint after it; no teleport or forecast.
  const move=cpuMoveSpeed(),depth=cpuDepthSpeed();
- const sx=chase?Math.min(25,Math.max(move*1.85,[11,14,17][difficulty])):wide?Math.max(move*1.35,7):serveReceive?18:move*(easyReceive?1.35:.95);
- const sy=chase?Math.min(22,Math.max(move*1.65,9)):wide?Math.max(move*1.35,7):serveReceive?12:move*(easyReceive?1.35:.95);
- const sz=chase?Math.min(27,Math.max(depth*1.65,[12,15,18][difficulty])):wide?Math.max(depth*1.35,8):serveReceive?20:depth*(easyReceive?1.55:.95);
+ const normalLanded=cpuSeen&&cpuSeen.n>=(serving?2:1)&&cpuSeen.p.z<0;
+ const sx=chase?Math.min(25,Math.max(move*1.85,[11,14,17][difficulty])):wide?Math.max(move*1.35,7):serveReceive?18:move*(normalLanded?(easyReceive?1.65:1.45):1.15);
+ const sy=chase?Math.min(22,Math.max(move*1.65,9)):wide?Math.max(move*1.35,7):serveReceive?12:move*(normalLanded?1.65:1.15);
+ const sz=chase?Math.min(27,Math.max(depth*1.65,[12,15,18][difficulty])):wide?Math.max(depth*1.35,8):serveReceive?20:depth*(normalLanded?(easyReceive?1.75:1.35):1.15);
  const travel=Math.hypot(delta.x/sx,delta.y/sy,delta.z/sz);
  if(travel>0)cpu.position.addScaledVector(delta,Math.min(1,dt/travel));
 }
@@ -838,18 +893,22 @@ function cpuReturnShot(incoming){
    if(result){spin.set(shot.sx*scale,shot.sy*scale,0);break;}
   }
  }
+ if(!result){
+  const safe=solveReturn(p.x,p.y,p.z,0,0,1,0,.95,4.4);
+  if(safe){result=safe;spin.set(0,0,0);}
+ }
  if(result)v.set(...result.u);
  else{const time=Math.max(.45,(Math.abs(p.z)+shot.depth)/3);v.set((destination-p.x)/time,(.035-p.y+4.9*time*time)/time,(Math.abs(p.z)+shot.depth)/time);spin.set(0,0,0);}
  // Imperfect racket contact may produce a net ball or an out: lower levels
  // and difficult observed arrivals are more prone to these natural mistakes.
- const miss=rankCpu()?clamp((.007+.027*pressure+.018*edge)*(1.0-.90*strength)*(defensiveBlock?.48:1),.001,.055):clamp((.025+.12*pressure+.065*edge)*(1.30-.85*strength),.015,.29);
+ const miss=rankCpu()?clamp((.005+.023*pressure+.014*edge)*(1.0-.90*strength)*(defensiveBlock?.48:1),.001,.045):clamp((.014+.095*pressure+.05*edge)*(1.30-.85*strength),.009,.23);
  if(!practiceServe&&Math.random()<miss){
   if(Math.random()<.55)v.y-=.18+pressure*.45+edge*.13;
   else v.x+=(Math.random()<.5?-1:1)*(.27+pressure*.70+edge*.35);
  }
 }
 const oldFlightPosition=new T.Vector3();
-function step(dt){clock+=dt;if(onlineActive&&(phase==='flight'||phase==='netfall'))onlineElapsed+=dt;if(looseBalls.length)updateLoose(dt);if(phase==='netfall'){const state={netRecovery,netRoll};const done=P.netFall(p,v,dt,state);netRecovery=state.netRecovery;netRoll=state.netRoll;if(done)fault('ネット');return;}if(!onlineActive||!onlinePaddleOnce){prevPlayer.copy(player.position);prevCpu.copy(cpu.position);previousPlayerRotation.copy(player.quaternion);previousCpuRotation.copy(cpu.quaternion);if(phase==='flight'||phase==='toss')swipe.copy(swingNow());P.humanPaddleStep(T,player,target,p,v,phase,last===1,bounces,serving,swipe,performance.now()-lastInputTime<150,onlineActive?dt/onlineStepScale:dt,paddleBounds,spaceActive&&spaceAttack?.flight?null:spin);pv.copy(player.position).sub(prevPlayer).divideScalar(onlineActive?dt/onlineStepScale:dt);}if(phase==='pause'){if(onlineActive)return;if(mode==='machine'&&feedPaused)return;delay-=dt;if(delay<=0)next();return}if(phase==='done'||phase==='idle'||phase==='ready')return;tossLock=Math.max(0,tossLock-dt);const old=oldFlightPosition.copy(p);if(!onlineActive){if(mode!=='machine'&&phase==='flight'&&last===0){cpuWait+=dt;observeCpuBall();if(cpuCanReturnServe()||cpuWait>=cpuReaction&&cpuSeen)moveCpuRacket(dt)}else{cpuWait=0;cpuPlan=null;const delta=new T.Vector3(0,.32,-1.52).sub(cpu.position);if(delta.length()>0)cpu.position.addScaledVector(delta,Math.min(1,2*dt/delta.length()))}cpu.rotation.z+=(1.56*Math.max(frontStance(Math.abs(cpu.position.z)),clamp((.32-cpu.position.y)/.13,0,1))-cpu.rotation.z)*Math.min(1,dt*85);keepPaddleAboveTable(cpu);}
+function step(dt){clock+=dt;if(onlineActive&&(phase==='flight'||phase==='netfall'))onlineElapsed+=dt;if(looseBalls.length)updateLoose(dt);if(phase==='netfall'){const state={netRecovery,netRoll};const done=P.netFall(p,v,dt,state);netRecovery=state.netRecovery;netRoll=state.netRoll;if(done)fault('ネット');return;}if(!onlineActive||!onlinePaddleOnce){prevPlayer.copy(player.position);prevCpu.copy(cpu.position);previousPlayerRotation.copy(player.quaternion);previousCpuRotation.copy(cpu.quaternion);if(phase==='flight'||phase==='toss')swipe.copy(swingNow());P.humanPaddleStep(T,player,target,p,v,phase,last===1,bounces,serving,swipe,performance.now()-lastInputTime<150,onlineActive?dt/onlineStepScale:dt,paddleBounds,spaceActive&&spaceAttack?.flight?null:spin);pv.copy(player.position).sub(prevPlayer).divideScalar(onlineActive?dt/onlineStepScale:dt);}if(phase==='pause'){if(onlineActive)return;if(mode==='machine'&&feedPaused)return;delay-=dt;if(delay<=0)next();return}if(phase==='done'||phase==='idle'||phase==='ready')return;tossLock=Math.max(0,tossLock-dt);const old=oldFlightPosition.copy(p);if(!onlineActive){if(mode!=='machine'&&phase==='flight'&&last===0){cpuWait+=dt;observeCpuBall();if(cpuCanReturnServe()||cpuWait>=cpuReaction&&cpuSeen)moveCpuRacket(dt)}else{cpuWait=0;cpuPlan=null;const delta=new T.Vector3(0,.32,-1.52).sub(cpu.position);if(delta.length()>0)cpu.position.addScaledVector(delta,Math.min(1,clamp(cpuMoveSpeed()*.85,4.0,12)*dt/delta.length()))}cpu.rotation.z+=(1.56*Math.max(frontStance(Math.abs(cpu.position.z)),clamp((.32-cpu.position.y)/.13,0,1))-cpu.rotation.z)*Math.min(1,dt*85);keepPaddleAboveTable(cpu);}
 if(phase!=='toss'){const special=spaceActive&&last===1&&spaceAttack?.flight?SpaceTour.step(spaceAttack,p,v,dt):null;if(special&&!special.handled)spin.multiplyScalar(.10);if(!special?.handled)P.advanceFlight(p,v,spin,dt);if(special?.jump){old.copy(p);trailPoint(true);}}
 if((!onlineActive||onlineBlockedShot!==onlineShot)&&((phase==='toss'&&tossLock===0&&serveSwing&&held)||(phase==='flight'&&last===1&&P.canReceive(p,0,bounces,serving)))&&contact(old,p,prevPlayer,player.position,player.quaternion,0,phase==='toss',previousPlayerRotation)){const velocity=swingNow();if(onlineActive)onlineLocalHit(old,velocity);else hit(0,velocity);return}if(!onlineActive&&!tutorial&&mode!=='machine'&&phase==='flight'&&last===0&&P.canReceive(p,1,bounces,serving)){
  const serveReceive=cpuCanReturnServe();
@@ -1004,8 +1063,8 @@ let replaying=false,replayElapsed=0,replayPaths=[],replayCameraBackup=null;
 const replayBall=new T.Mesh(new T.SphereGeometry(.035,16,12),new T.MeshStandardMaterial({color:0xffffff,emissive:0x777777}));replayBall.visible=false;scene.add(replayBall);const spinMarkCanvas=document.createElement('canvas');spinMarkCanvas.width=512;spinMarkCanvas.height=256;const sm=spinMarkCanvas.getContext('2d');sm.fillStyle='#ffffff';sm.fillRect(0,0,512,256);sm.fillStyle='#173e88';for(let i=0;i<4;i++){sm.fillRect(i*128+8,0,22,256);sm.beginPath();sm.ellipse(i*128+74,128,19,34,0,0,Math.PI*2);sm.fill()}sm.fillStyle='#ef6531';sm.fillRect(0,115,512,19);const spinMarkTexture=new T.CanvasTexture(spinMarkCanvas);spinMarkTexture.colorSpace=T.SRGBColorSpace;replayBall.material.map=spinMarkTexture;replayBall.material.emissive.setHex(0x222222);const replaySpinRotation=new T.Quaternion();let replaySpinPhase=0;
 const replaySpinGroup=new T.Group();scene.add(replaySpinGroup);replaySpinGroup.visible=false;const replaySpinAxis=new T.Vector3(),replaySpinUp=new T.Vector3(0,1,0);const replaySpinRotor=new T.Group();replaySpinGroup.add(replaySpinRotor);const replaySpinRadius=.125;const replaySpinArc=new T.Mesh(new T.TorusGeometry(replaySpinRadius,.004,8,48,Math.PI*.64),new T.MeshBasicMaterial({color:0xffd83e,depthTest:false,depthWrite:false}));replaySpinArc.rotation.x=-Math.PI/2;replaySpinArc.renderOrder=30;replaySpinRotor.add(replaySpinArc);const replaySpinTip=new T.Mesh(new T.ConeGeometry(.016,.038,12),new T.MeshBasicMaterial({color:0xffd83e,depthTest:false,depthWrite:false}));const replaySpinEnd=Math.PI*.64;replaySpinTip.position.set(Math.cos(replaySpinEnd)*replaySpinRadius,0,-Math.sin(replaySpinEnd)*replaySpinRadius);replaySpinTip.quaternion.setFromUnitVectors(replaySpinUp,new T.Vector3(-Math.sin(replaySpinEnd),0,-Math.cos(replaySpinEnd)));replaySpinTip.renderOrder=31;replaySpinRotor.add(replaySpinTip);for(let i=1;i<3;i++){const segment=new T.Group();segment.rotation.y=i*Math.PI*2/3;segment.add(replaySpinArc.clone(),replaySpinTip.clone());replaySpinRotor.add(segment);}
 function updateReplaySpin(t,j,k,f,dt){const s=t.spinSamples;replaySpinAxis.set(T.MathUtils.lerp(s[j],s[k],f),T.MathUtils.lerp(s[j+1],s[k+1],f),T.MathUtils.lerp(s[j+2],s[k+2],f));const magnitude=replaySpinAxis.length(),rpm=Math.round(magnitude*60/(2*Math.PI));replaySpinGroup.visible=rpm>=5;replaySpinGroup.position.copy(replayBall.position);if(magnitude>1e-6){replaySpinAxis.normalize();replaySpinGroup.quaternion.setFromUnitVectors(replaySpinUp,replaySpinAxis);const elapsed=dt*Number($('replayRate').value);const angle=magnitude*elapsed;replaySpinRotation.setFromAxisAngle(replaySpinAxis,angle);replayBall.quaternion.premultiply(replaySpinRotation);replaySpinPhase=(replaySpinPhase+Math.min(magnitude*.38,15)*elapsed)%(Math.PI*2);replaySpinRotor.rotation.y=replaySpinPhase;}$('replaySpin').textContent='回転：'+rpm+' rpm'+(rpm<5?'（ほぼ無回転）':'');}
-function stopReplay(){if(!replaying)return;replaying=false;replayBall.visible=false;replaySpinGroup.visible=false;if(replayCameraBackup){camera.position.copy(replayCameraBackup.pos);camera.quaternion.copy(replayCameraBackup.rot);camera.updateMatrixWorld(true);player.position.copy(replayCameraBackup.bat);cpu.position.copy(replayCameraBackup.cpu);ball.visible=replayCameraBackup.visible;replayCameraBackup=null}$("replayPlay").textContent="▶ 再生"}
-function beginReplay(){if(!reviewEntry||!feedPaused)return;if(replaying){stopReplay();return}replayPaths=pathsForEntry(reviewEntry);if(!replayPaths.length)return;replayElapsed=0;replaySpinPhase=0;replayBall.quaternion.identity();replayCameraBackup={pos:camera.position.clone(),rot:camera.quaternion.clone(),bat:player.position.clone(),cpu:cpu.position.clone(),visible:ball.visible};replaying=true;replayBall.visible=true;ball.visible=false;$("replayPlay").textContent="■ 停止"}
+function stopReplay(){if(!replaying)return;replaying=false;replayBall.visible=false;replaySpinGroup.visible=false;if(replayCameraBackup){camera.position.copy(replayCameraBackup.pos);camera.quaternion.copy(replayCameraBackup.rot);camera.fov=replayCameraBackup.fov;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);player.position.copy(replayCameraBackup.bat);cpu.position.copy(replayCameraBackup.cpu);ball.visible=replayCameraBackup.visible;replayCameraBackup=null}$("replayPlay").textContent="▶ 再生"}
+function beginReplay(){if(!reviewEntry||!feedPaused)return;if(replaying){stopReplay();return}replayPaths=pathsForEntry(reviewEntry);if(!replayPaths.length)return;replayElapsed=0;replaySpinPhase=0;replayBall.quaternion.identity();replayCameraBackup={pos:camera.position.clone(),rot:camera.quaternion.clone(),fov:camera.fov,bat:player.position.clone(),cpu:cpu.position.clone(),visible:ball.visible};replaying=true;replayBall.visible=true;ball.visible=false;$("replayPlay").textContent="■ 停止"}
 function updateReplay(dt){if(!replaying)return;replayElapsed+=dt*Number($("replayRate").value);let time=replayElapsed,t=null;for(const path of replayPaths){const duration=Math.max(.02,path.times[path.count-1]);if(time<=duration){t=path;break}time-=duration}if(!t){replayElapsed=0;t=replayPaths[0];time=0}let i=0;while(i+1<t.count-1&&t.times[i+1]<time)i++;const a=t.attr.array,j=i*3,k=(i+1)*3,f=Math.max(0,Math.min(1,(time-t.times[i])/Math.max(.0001,t.times[i+1]-t.times[i])));replayBall.position.set(a[j]+(a[k]-a[j])*f,a[j+1]+(a[k+1]-a[j+1])*f,a[j+2]+(a[k+2]-a[j+2])*f);updateReplaySpin(t,j,k,f,dt);const q=replayBall.position,view=$("replayCamera").value;const b=t.batSamples;replayBatPos.set(b[j]+(b[k]-b[j])*f,b[j+1]+(b[k+1]-b[j+1])*f,b[j+2]+(b[k+2]-b[j+2])*f);player.position.copy(replayBatPos);const cb=t.cpuSamples;cpu.position.set(T.MathUtils.lerp(cb[j],cb[k],f),T.MathUtils.lerp(cb[j+1],cb[k+1],f),T.MathUtils.lerp(cb[j+2],cb[k+2],f));if(view==="front"){camera.position.set(2.6,1.65,.3);camera.lookAt(replayBatPos.x,.25,replayBatPos.z+.45)}else if(view==="top"){camera.position.set(0,6.5,.001);camera.lookAt(0,0,0)}else if(view==="side"){camera.position.set(4.8,1.65,0);camera.lookAt(0,.25,0)}else if(view==="follow"){camera.position.set(q.x+1.2,q.y+.8,q.z+1.6);camera.lookAt(q)}else{camera.position.copy(replayCameraBackup.pos);camera.quaternion.copy(replayCameraBackup.rot)}camera.updateMatrixWorld(true)}
 $("replayOpen").onclick=()=>{const rows=[...$("shotLogList").querySelectorAll("article")];for(const row of rows){if(row.onclick){row.click();break}}};$("replayPlay").onclick=beginReplay;$("replayRestart").onclick=()=>{if(replaying){replayElapsed=0;replaySpinPhase=0;replayBall.quaternion.identity()}else beginReplay()};$("replayClose").onclick=()=>{const wasPaused=pausedBeforeReview??feedPaused;clearReview();feedPaused=wasPaused||(tutorial&&phase==="done");syncFeedPause();if(tutorial)$("feedPause").hidden=true;};
 addEventListener('pagehide',saveCurrentMatch);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveCurrentMatch()});
@@ -1548,6 +1607,6 @@ if(active&&!replaying&&!feedPaused&&rawMs>4&&rawMs<150){
   const next=down?Math.max(onlineActive?.5:.65,renderRatio-(onlineActive?.12:.15)):up?Math.min(onlineActive?onlineRenderCeiling:maxRenderRatio,renderRatio+.075):renderRatio;
   if(Math.abs(next-renderRatio)>.025){renderRatio=next;renderer.setPixelRatio(renderRatio);renderAdaptAt=now;renderAverage=17.5;renderSamples=0;}
  }
-}if(tutorial&&tutorialRetryAt&&now>=tutorialRetryAt&&!feedPaused&&!replaying){tutorialRetryAt=0;$('tutorialLaunch').click()}if(onlineActive){onlineFrame(now,dt)}else if(active&&!replaying&&!feedPaused){if(tutorial&&tutorialHit){tutorialTimer+=dt;if(tutorialTimer>6)completeTutorialShot();}acc+=dt*(mode==='match'&&last===1&&phase==='flight'&&!chanceBall&&!tutorial?(Math.abs(v.z)>6.5?.72:.80):P.timeScale(phase,mode==='match'&&last===1,v.z));while(acc>=1/240&&!feedPaused){const n=P.substepCount(v);for(let i=0;i<n;i++){step(1/(240*n));trailPoint();if(cpuContactFrame)break;}if(cpuContactFrame){cpuContactFrame=false;acc=0;break;}acc-=1/240}if(notice>0&&(notice-=dt)<=0)$('msg').textContent=''}const visualBall=onlineActive&&!replaying?drawOnlineBall(dt):p;updateHitGuides(visualBall);shadow.position.set(visualBall.x,.005,visualBall.z);shadow.visible=ball.visible&&Math.abs(visualBall.x)<.78&&Math.abs(visualBall.z)<1.39;shadow.scale.setScalar(1+visualBall.y*.4);guide.visible=active&&!onlineActive&&mode!=='match'&&phase==='flight'&&last===1&&bounces===0;if(guide.visible){let t=(v.y+Math.sqrt(Math.max(0,v.y*v.y+19.6*(p.y-.035))))/9.8;guide.position.set(p.x+v.x*t,.009,p.z+v.z*t);guide.rotation.x=-Math.PI/2;guide.visible=guide.position.z>0&&guide.position.z<1.37&&Math.abs(guide.position.x)<.76}fadeTrails(now);if(!active)crowdStart=-Infinity;if(!spaceActive)paintCrowd(now,!active||replaying);drawSpace(now);animateFeeder();drawLoose();updateReplay(dt);poseAthlete(hero,player.position,replaying);poseAthlete(rival,cpu.position,false);$("replayOpen").hidden=!active||tutorial||onlineActive&&!onlineState?.done;$("pauseNotice").hidden=!(active&&feedPaused&&!replaying&&phase!=="done");if(tutorial&&!tutorialHit&&!replaying){const q=player.position.clone().project(camera),rect=court.getBoundingClientRect();$("tutorialArrow").style.left=((q.x+1)*rect.width/2)+"px";$("tutorialArrow").style.top=((1-q.y)*rect.height/2-55)+"px";}if(active||replaying||now-lastPaint>=200){if(onlineActive&&!replaying){onlineBallSaved.copy(p);ball.position.copy(visualBall);try{renderer.render(scene,camera)}finally{ball.position.copy(onlineBallSaved)}}else renderer.render(scene,camera);lastPaint=now;}}requestAnimationFrame(frame);
+}if(tutorial&&tutorialRetryAt&&now>=tutorialRetryAt&&!feedPaused&&!replaying){tutorialRetryAt=0;$('tutorialLaunch').click()}if(onlineActive){onlineFrame(now,dt)}else if(active&&!replaying&&!feedPaused){if(tutorial&&tutorialHit){tutorialTimer+=dt;if(tutorialTimer>6)completeTutorialShot();}acc+=dt*(mode==='match'&&last===1&&phase==='flight'&&!chanceBall&&!tutorial?(Math.abs(v.z)>6.5?.72:.80):P.timeScale(phase,mode==='match'&&last===1,v.z));while(acc>=1/240&&!feedPaused){const n=P.substepCount(v);for(let i=0;i<n;i++){step(1/(240*n));trailPoint();if(cpuContactFrame)break;}if(cpuContactFrame){cpuContactFrame=false;acc=0;break;}acc-=1/240}if(notice>0&&(notice-=dt)<=0)$('msg').textContent=''}const visualBall=onlineActive&&!replaying?drawOnlineBall(dt):p;updateRallyCamera(dt);showOccludedRallyBall();updateHitGuides(visualBall);shadow.position.set(visualBall.x,.005,visualBall.z);shadow.visible=ball.visible&&Math.abs(visualBall.x)<.78&&Math.abs(visualBall.z)<1.39;shadow.scale.setScalar(1+visualBall.y*.4);guide.visible=active&&!onlineActive&&mode!=='match'&&phase==='flight'&&last===1&&bounces===0;if(guide.visible){let t=(v.y+Math.sqrt(Math.max(0,v.y*v.y+19.6*(p.y-.035))))/9.8;guide.position.set(p.x+v.x*t,.009,p.z+v.z*t);guide.rotation.x=-Math.PI/2;guide.visible=guide.position.z>0&&guide.position.z<1.37&&Math.abs(guide.position.x)<.76}fadeTrails(now);if(!active)crowdStart=-Infinity;if(!spaceActive)paintCrowd(now,!active||replaying);drawSpace(now);animateFeeder();drawLoose();updateReplay(dt);poseAthlete(hero,player.position,replaying);poseAthlete(rival,cpu.position,false);$("replayOpen").hidden=!active||tutorial||onlineActive&&!onlineState?.done;$("pauseNotice").hidden=!(active&&feedPaused&&!replaying&&phase!=="done");if(tutorial&&!tutorialHit&&!replaying){const q=player.position.clone().project(camera),rect=court.getBoundingClientRect();$("tutorialArrow").style.left=((q.x+1)*rect.width/2)+"px";$("tutorialArrow").style.top=((1-q.y)*rect.height/2-55)+"px";}if(active||replaying||now-lastPaint>=200){if(onlineActive&&!replaying){onlineBallSaved.copy(p);ball.position.copy(visualBall);try{renderer.render(scene,camera)}finally{ball.position.copy(onlineBallSaved)}}else renderer.render(scene,camera);lastPaint=now;}}requestAnimationFrame(frame);
 restoreCareer();
 </script></html>
