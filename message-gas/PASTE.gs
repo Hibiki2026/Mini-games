@@ -256,6 +256,10 @@ function doPost(e) {
     const body = e && e.postData && e.postData.contents;
     if (typeof body === 'string' && body.length <= 512) request = JSON.parse(body);
   } catch (_) {}
+  if (request && request.action === 'public-site-control') {
+    try { return ContentService.createTextOutput(JSON.stringify({ok:true,...siteControlState_(request.site)})).setMimeType(ContentService.MimeType.JSON); }
+    catch (_) { return ContentService.createTextOutput(JSON.stringify({ok:false})).setMimeType(ContentService.MimeType.JSON); }
+  }
   if (request && request.action === 'public-announcements') {
     return ContentService.createTextOutput(JSON.stringify(announcementFeed_(request.site)))
       .setMimeType(ContentService.MimeType.JSON);
@@ -278,4 +282,29 @@ function doPost(e) {
   }
   return ContentService.createTextOutput(JSON.stringify({ ok }))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+// Site status is independent from messages, directory and announcements.
+const CONTROL_SITES_ = {mini:['ミニゲーム集',true],workshop:['工場ゲーム集',false],unity:['ゲームハブ',false],library:['エロハブ',false]};
+function siteControlState_(site){
+ if(!Object.prototype.hasOwnProperty.call(CONTROL_SITES_,site))throw Error('対象サイトを確認してください。');
+ const raw=P_.getProperty('siteControl.v1.'+site);
+ return raw?JSON.parse(raw):{site,paused:false,onlinePaused:false,message:'',revision:0};
+}
+function siteControlList(t){
+ admin_(t);return Object.keys(CONTROL_SITES_).map(site=>({...siteControlState_(site),name:CONTROL_SITES_[site][0],onlineSupported:CONTROL_SITES_[site][1]}));
+}
+function siteControlChange(t,site,revision,action,message){
+ admin_(t);
+ return lock_(()=>{
+  admin_(t);const s=siteControlState_(site);
+  if(s.revision!==revision)throw Error('別の操作で更新されました。再読み込みしてください。');
+  if(typeof message!=='string'||message.length>1000)throw Error('表示文は1000文字以内にしてください。');
+  if(action==='pause'){s.paused=true;s.message=message.trim();}
+  else if(action==='resume'){s.paused=false;}
+  else if(action==='online-stop'&&CONTROL_SITES_[site][1])s.onlinePaused=true;
+  else if(action==='online-resume'&&CONTROL_SITES_[site][1])s.onlinePaused=false;
+  else throw Error('操作を確認してください。');
+  s.revision++;P_.setProperty('siteControl.v1.'+site,JSON.stringify(s));return {...s,name:CONTROL_SITES_[site][0],onlineSupported:CONTROL_SITES_[site][1]};
+ });
 }

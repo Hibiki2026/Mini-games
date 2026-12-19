@@ -576,6 +576,10 @@ body:not(.admin-mode) #status.error{background:#78385488;border-color:#ffafbf66}
 #notice-confirm section{padding:12px 16px;background:#edf2f8;border-radius:14px}
 #notice-status:empty,#notice-confirm-error:empty{display:none}
 @media(max-width:600px){#menuHome .home-hero #logout{position:static;margin-top:16px;align-self:flex-start}#menuHome .home-actions button{font-size:14px;padding:10px 14px}}
+#menuHome #control-open{background:#122840e8;border:1px solid #ddc58e91;color:#fff1cc;border-radius:30px;padding:11px 20px;font-weight:700}
+#control-dialog,#control-confirm{width:min(620px,calc(100% - 28px));max-height:calc(100dvh - 40px);overflow:auto}
+#control-dialog .dialog-head{display:flex;justify-content:space-between;align-items:center}
+.control-row{border-top:1px solid #dce4ee;padding:12px 0}.control-row h3{margin:0}.control-row p{margin:5px 0}.control-running{color:#187043}.control-stopped{color:#a74814}.control-preview-text{background:#edf2f8;padding:12px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}
 </style></head><body><main>
 <div class="portal-tools"><small>LINK BASE</small><a href="<?= serviceUrl ?>" target="_top" id="reloadSite">↻ サイトを再読み込み</a></div><h1 id="heading">管理者にメッセージ</h1><p class="muted" id="intro">ご意見・不具合報告などを管理者へ直接届けます。他の利用者には公開されません。</p>
 <div id="status" role="status" aria-live="polite"></div>
@@ -615,9 +619,20 @@ body:not(.admin-mode) #status.error{background:#78385488;border-color:#ffafbf66}
   <p id="notice-confirm-error" role="alert" class="danger"></p>
   <div class="foot"><button type="button" id="notice-back">戻る</button><button class="primary" type="button" id="notice-publish">公開する</button></div>
 </dialog>
+<dialog id="control-dialog" aria-labelledby="control-heading">
+ <div class="dialog-head"><h2 id="control-heading">サイト運用管理</h2><button id="control-close" type="button" aria-label="閉じる">×</button></div>
+ <p>一時停止中は利用者に設定した文章を表示します。オンライン停止は新規対戦のみを停止します。</p>
+ <p id="control-status" role="status"></p><div id="control-sites"></div>
+ <button id="control-refresh" type="button">状況を更新</button>
+</dialog>
+<dialog id="control-confirm" aria-labelledby="control-confirm-title">
+ <h2 id="control-confirm-title"></h2><p id="control-confirm-text"></p>
+ <div id="control-preview" hidden><label for="control-message">停止中の表示文</label><textarea id="control-message" maxlength="1000" rows="4"></textarea><p class="control-preview-text" id="control-message-preview"></p></div>
+ <div class="actions"><button id="control-back" type="button">キャンセル</button><button id="control-execute" type="button" class="primary">確定</button></div><p id="control-error" role="alert"></p>
+</dialog>
 <div id="dashboard" hidden>
 <section id="menuHome">
-<div class="home-hero"><div class="mail-overview"><h2>未読メッセージ</h2><div class="mail-number"><strong id="homeUnread" aria-live="polite">—</strong>件</div><div class="home-actions"><button id="goMail">受信箱を開く　›</button><button id="notice-open" type="button">お知らせ配信　›</button></div></div><button id="logout">ログアウト</button></div>
+<div class="home-hero"><div class="mail-overview"><h2>未読メッセージ</h2><div class="mail-number"><strong id="homeUnread" aria-live="polite">—</strong>件</div><div class="home-actions"><button id="goMail">受信箱を開く　›</button><button id="notice-open" type="button">お知らせ配信　›</button><button id="control-open" type="button">サイト運用管理　›</button></div></div><button id="logout">ログアウト</button></div>
 <div class="site-head"><h2>マイサイト</h2><div class="site-tools"><button id="siteEdit" aria-pressed="false">編集</button><button class="primary" id="siteAdd">＋ サイトを追加</button></div><input type="search" id="siteSearch" aria-label="サイトを検索" placeholder="サイト名で検索"></div>
 <div class="site-tabs" id="siteTabs" hidden aria-label="サイトの種類"></div>
 <div class="site-cards" id="siteCards"></div>
@@ -2252,7 +2267,7 @@ async function loadDirectory(){
  try{const data=await rpc('adminSites',adminToken);if(version!==directoryVersion)return;directory=data;$('siteAdd').disabled=$('siteEdit').disabled=false;drawDirectory()}
  catch(e){if(version!==directoryVersion)return;$('siteCards').replaceChildren(btn('サイトを再取得',loadDirectory));adminError(e)}
 }
-function resetAdmin(){announcementTools?.clear();siteGroup='メイン';editingUrl='';savingSite(false);$('siteEditor').close();$('siteForm').reset();siteEditing=false;$('siteEdit').textContent='編集';$('siteEdit').setAttribute('aria-pressed','false');directoryVersion++;directory=[];$('siteQR').close();$('qrImage').removeAttribute('src');$('qrUrl').removeAttribute('href');$('qrUrl').textContent='';$('qrName').textContent='';$('siteCards').replaceChildren();$('siteTabs').replaceChildren();$('siteSearch').value='';$('homeUnread').textContent='—';$('heading').textContent='管理者メニュー';resetSwipe();pendingHides.clear();hideRevision++;adminEpoch++;detailSeq++;adminToken='';adminItems=[];activeId='';replyDrafts.clear();adminListVersion='';adminMutation=false;detailLoading=false;loading=false;$('adminList').replaceChildren();$('detail').replaceChildren();$('inboxGrid').classList.remove('detail-open');$('dashboard').hidden=true;$('loginForm').hidden=false;$('loginButton').disabled=false;$('adminRefresh').disabled=false;$('unreadCount').textContent='—';}
+function resetAdmin(){announcementTools?.clear();clearSiteControl();siteGroup='メイン';editingUrl='';savingSite(false);$('siteEditor').close();$('siteForm').reset();siteEditing=false;$('siteEdit').textContent='編集';$('siteEdit').setAttribute('aria-pressed','false');directoryVersion++;directory=[];$('siteQR').close();$('qrImage').removeAttribute('src');$('qrUrl').removeAttribute('href');$('qrUrl').textContent='';$('qrName').textContent='';$('siteCards').replaceChildren();$('siteTabs').replaceChildren();$('siteSearch').value='';$('homeUnread').textContent='—';$('heading').textContent='管理者メニュー';resetSwipe();pendingHides.clear();hideRevision++;adminEpoch++;detailSeq++;adminToken='';adminItems=[];activeId='';replyDrafts.clear();adminListVersion='';adminMutation=false;detailLoading=false;loading=false;$('adminList').replaceChildren();$('detail').replaceChildren();$('inboxGrid').classList.remove('detail-open');$('dashboard').hidden=true;$('loginForm').hidden=false;$('loginButton').disabled=false;$('adminRefresh').disabled=false;$('unreadCount').textContent='—';}
 $('loginForm').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;$('loginButton').disabled=true;try{adminToken=await rpc('login',$('password').value);adminEpoch++;$('password').value='';$('loginForm').hidden=true;$('dashboard').hidden=false;siteGroup='メイン';showMenu(true);loadDirectory();adminListVersion='';$('editionFilter').value='all';clearDetail();status('');await refreshAdmin();}catch(e){adminError(e)}finally{busy=false;$('loginButton').disabled=false}};
 $('logout').onclick=async()=>{const t=adminToken;resetAdmin();status('ログアウトしました');try{await rpc('logout',t)}catch{}};
 $('adminRefresh').onclick=()=>refreshAdmin(true);
@@ -2544,6 +2559,48 @@ $('notice-open').onclick=()=>{
  });
  announcementTools.open();
 };
+
+let controlSession=null;
+function clearSiteControl(){
+ controlSession=null;$('control-confirm').close();$('control-dialog').close();$('control-sites').replaceChildren();$('control-message').value='';$('control-error').textContent='';
+}
+function controlNode(s){
+ const row=document.createElement('article');row.className='control-row';
+ const heading=document.createElement('h3');heading.textContent=s.name;row.append(heading);
+ const state=document.createElement('p');state.textContent=s.paused?'一時停止中':s.onlinePaused?'オンライン停止中':'稼働中';state.className=s.paused||s.onlinePaused?'control-stopped':'control-running';row.append(state);
+ const actions=document.createElement('div');actions.className='actions';
+ const add=(label,action)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>confirmControl(s,action);actions.append(b)};
+ add(s.paused?'再開':'一時停止',s.paused?'resume':'pause');
+ if(s.paused)add('表示文を編集','pause');
+ if(s.onlineSupported)add(s.onlinePaused?'オンライン再開':'オンライン停止',s.onlinePaused?'online-resume':'online-stop');
+ row.append(actions);return row;
+}
+async function loadSiteControl(){
+ const t=adminToken;if(!t)return;const version={t};controlSession=version;
+ $('control-status').textContent='読み込み中…';$('control-sites').replaceChildren();
+ try{const items=await rpc('siteControlList',t);if(controlSession!==version||adminToken!==t)return;$('control-sites').replaceChildren(...items.map(controlNode));$('control-status').textContent='';}
+ catch(e){if(controlSession===version)$('control-status').textContent='運用状況を取得できません。GASの最新版と通信状態を確認してください。';}
+}
+function confirmControl(s,action){
+ if(!adminToken)return;const t=adminToken;
+ const labels={pause:s.paused?'停止中の表示文を変更':'サイトを一時停止',resume:'サイトを再開','online-stop':'オンライン対戦を停止','online-resume':'オンライン対戦を再開'};
+ const label=labels[action];$('control-confirm-title').textContent=label+'しますか？';
+ $('control-confirm-text').textContent=s.name+'：'+(action==='online-stop'?'新規対戦を受け付けず、対戦中の人は終了まで続けられます。':action==='pause'?'停止画面が利用者に表示されます。':action==='resume'?'通常の画面に戻ります。':'新規対戦の受付を再開します。');
+ $('control-preview').hidden=action!=='pause';$('control-message').value=s.message||'再開までしばらくお待ちください。';
+ $('control-message-preview').textContent=$('control-message').value;$('control-error').textContent='';
+ $('control-execute').textContent=label;$('control-execute').disabled=false;$('control-back').disabled=false;
+ $('control-execute').onclick=async()=>{if(adminToken!==t)return;const b=$('control-execute');b.disabled=$('control-back').disabled=true;try{
+  await rpc('siteControlChange',t,s.site,s.revision,action,$('control-message').value);
+  if(adminToken!==t)return;$('control-confirm').close();await loadSiteControl();
+ }catch(e){if(adminToken===t)$('control-error').textContent=e.message;}finally{b.disabled=$('control-back').disabled=false;}};
+ $('control-confirm').showModal();
+}
+$('control-open').onclick=()=>{if(adminToken){$('control-dialog').showModal();loadSiteControl()}};
+$('control-close').onclick=()=>$('control-dialog').close();
+$('control-refresh').onclick=loadSiteControl;
+$('control-back').onclick=()=>$('control-confirm').close();
+$('control-message').oninput=()=>$('control-message-preview').textContent=$('control-message').value;
+$('control-confirm').addEventListener('cancel',e=>{if($('control-execute').disabled)e.preventDefault()});
 
 const reloadLink=$('reloadSite'),serviceHref=reloadLink.href;
 reloadLink.addEventListener('click',e=>{

@@ -1,0 +1,17 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const code=fs.readFileSync(path.join(__dirname,'../Code.gs'),'utf8'),props=new Map([['DB','existing']]);
+const c=vm.createContext({PropertiesService:{getScriptProperties:()=>({getProperty:k=>props.get(k),setProperty:(k,v)=>props.set(k,v)})},ContentService:{MimeType:{JSON:'json'},createTextOutput:v=>({setMimeType:()=>JSON.parse(v)})}});
+vm.runInContext(code,c);const run=s=>vm.runInContext(s,c);run('admin_=t=>{if(t!=="admin")throw Error("auth")};lock_=f=>f()');
+assert.equal(run('siteControlList("admin").length'),4);assert.throws(()=>run('siteControlList("bad")'),/auth/);
+assert.equal(run('siteControlChange("admin","mini",0,"pause","点検中").paused'),true);
+assert.equal(run('siteControlState_("mini").message'),'点検中');assert.equal(run('siteControlState_("workshop").paused'),false);
+assert.throws(()=>run('siteControlChange("admin","mini",0,"resume","")'),/更新/);
+assert.equal(run('siteControlChange("admin","mini",1,"online-stop","").onlinePaused'),true);
+assert.equal(run('siteControlChange("admin","mini",2,"resume","").paused'),false);
+assert.equal(run('siteControlState_("mini").onlinePaused'),true);
+assert.equal(run('siteControlChange("admin","mini",3,"online-resume","").onlinePaused'),false);
+assert.throws(()=>run('siteControlChange("admin","workshop",0,"online-stop","")'),/操作/);
+assert.equal(run('doPost({postData:{contents:JSON.stringify({action:"public-site-control",site:"mini"})}}).site'),'mini');
+assert.equal(run('doPost({postData:{contents:JSON.stringify({action:"public-site-control",site:"unknown"})}}).ok'),false);
+assert.equal(props.get('DB'),'existing');
+console.log('Site control auth, per-site state, confirmation revision, restart and independent online toggle passed');
