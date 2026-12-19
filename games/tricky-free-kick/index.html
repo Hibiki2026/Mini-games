@@ -8,7 +8,7 @@ function box(w,h,d,c,x,y,z,p){return mesh(new T.BoxGeometry(w,h,d),c,x,y,z,p)}
 function rod(a,b,r,c,p=scene){const m=mesh(new T.CylinderGeometry(r,r,a.distanceTo(b),10),c,0,0,0,p);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(V(0,1,0),b.clone().sub(a).normalize());return m}
 // Stadium collisions are registered once, in 5 m spatial cells. Decorative marks are not solid.
 const staticGrid=new Map(),CELL=5;
-function registerSolid(s){for(let x=Math.floor((s.x-s.w/2-R)/CELL);x<=Math.floor((s.x+s.w/2+R)/CELL);x++)for(let z=Math.floor((s.z-s.d/2-R)/CELL);z<=Math.floor((s.z+s.d/2+R)/CELL);z++){const key=x+','+z; if(!staticGrid.has(key))staticGrid.set(key,[]);staticGrid.get(key).push(s)}return s}
+function registerSolid(s){for(let x=Math.floor((s.x-s.w/2-R)/CELL);x<=Math.floor((s.x+s.w/2+R)/CELL);x++)for(let z=Math.floor((s.z-s.d/2-R)/CELL);z<=Math.floor((s.z+s.d/2+R)/CELL);z++){const key=x+','+z; if(!staticGrid.has(key))staticGrid.set(key,[]);if(s.lamp)staticGrid.get(key).unshift(s);else staticGrid.get(key).push(s)}return s}
 function solidBox(w,h,d,x,y,z,bounce=.35,reason='設備'){return registerSolid({type:'box',x,y,z,w,h,d,bounce,reason})}
 function solidCylinder(x,z,y,h,r,bounce=.4){return registerSolid({type:'cylinder',x,y,z,w:r*2,h,d:r*2,r,bounce,reason:'設備'})}
 // Full-size half pitch, realistic field markings and run-off space.
@@ -79,7 +79,47 @@ function animateCrowdMaterial(mat){
 }
 let seed=812;function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 let cheerUntil=0,netPulse=null,diveAge=0,diveOrigin=0;const crowdMeshes=[],batches={};
-let batchSection="general";function inst(kind,x,y,z,w,h,d,color,rot=0){(batches[kind+":"+batchSection]??=[]).push({x,y,z,w,h,d,color,rot});if(kind==="lamp")solidBox(w,h,d,x,y,z,.28)}
+const damagedLamps=new Set(),lampFlashColor=new T.Color(0xffd37b),lampOffColor=new T.Color(0x18232c),lampDimColor=new T.Color(0x807b64);
+const lampCrackMat=new T.LineBasicMaterial({color:0x080c13,transparent:true,opacity:.9,depthWrite:false});
+let batchSection="general";
+function inst(kind,x,y,z,w,h,d,color,rot=0){
+ const p={x,y,z,w,h,d,color,rot};(batches[kind+":"+batchSection]??=[]).push(p);
+ if(kind==="lamp")registerSolid({type:'box',x,y,z,w,h,d,bounce:.28,reason:'照明',lamp:p});
+}
+function setLampColor(p,color){if(!p.mesh)return;p.mesh.setColorAt(p.index,color);p.mesh.instanceColor.needsUpdate=true}
+function crackLamp(p,b,n,impact){
+ if(impact<2.5||!p.mesh)return;
+ p.damage=Math.min(3,(p.damage||0)+clamp(impact/10,.32,1.6));
+ p.flicker=.32;p.flashPhase=-1;damagedLamps.add(p);
+ if(!p.crack){
+   // Crack geometry is created only for a struck lens; light arrays remain instanced.
+   const narrowZ=p.d<=p.w,horizontal=narrowZ?p.w:p.d;
+   const sign=narrowZ?(Math.abs(n.z)>.35?Math.sign(n.z):p.z<31?1:-1):(Math.abs(n.x)>.35?Math.sign(n.x):p.x<0?1:-1);
+   const u=clamp(narrowZ?b.x-p.x:b.z-p.z,-horizontal*.44,horizontal*.44);
+   const v=clamp(b.y-p.y,-p.h*.42,p.h*.42);
+   const points=[],to=(a,c)=>narrowZ?V(p.x+a,p.y+c,p.z+sign*(p.d/2+.008)):V(p.x+sign*(p.w/2+.008),p.y+c,p.z+a);
+   for(let j=0;j<7;j++){
+     const a=j*Math.PI*2/7+.17,ex=clamp(u+Math.cos(a)*horizontal*.42,-horizontal*.49,horizontal*.49),ey=clamp(v+Math.sin(a)*p.h*.46,-p.h*.49,p.h*.49);
+     const mx=u+(ex-u)*.5+Math.sin(a)*horizontal*.035,my=v+(ey-v)*.48;
+     points.push(to(u,v),to(mx,my),to(mx,my),to(ex,ey));
+   }
+   p.crack=new T.LineSegments(new T.BufferGeometry().setFromPoints(points),lampCrackMat);stadium.add(p.crack);
+ }
+ setLampColor(p,lampFlashColor);
+}
+function updateLampDamage(dt){
+ for(const p of damagedLamps){
+   if(p.flicker<=0)continue;
+   p.flicker=Math.max(0,p.flicker-dt);
+   const phase=p.flicker>0?Math.floor(p.flicker*24)%2:2;
+   if(phase===p.flashPhase)continue;p.flashPhase=phase;
+   setLampColor(p,phase===1?lampFlashColor:phase===0?lampOffColor:p.damage>=1?lampOffColor:lampDimColor);
+ }
+}
+function resetLampDamage(){
+ for(const p of damagedLamps){setLampColor(p,new T.Color(p.color));p.damage=0;p.flicker=0;if(p.crack){stadium.remove(p.crack);p.crack.geometry.dispose();p.crack=null}}
+ damagedLamps.clear();
+}
 function structure(w,h,d,c,x,y,z,bounce=.28){inst('box',x,y,z,w,h,d,c);solidBox(w,h,d,x,y,z,bounce)}
 const palette=[0x244a8d,0x274e89,0x315e9d,0xdee6ed,0x345d95,0x244d8c];
 const fanPalette=[0x244a8d,0xe9edf5,0xd23d4e,0x37a5aa,0xf5bd4c,0x192d45];
@@ -120,7 +160,7 @@ batchSection="general";
 structure(125,4,.55,0x2c4051,0,2,-28);structure(125,4,.55,0x2c4051,0,2,91);
 structure(.55,4,120,0x2c4051,-59,2,31);structure(.55,4,120,0x2c4051,59,2,31);
 for(const x of [-31,31]){const z=-9;structure(.42,12,.42,0x788d9e,x,6,z);structure(4.5,1.5,.5,0x293e51,x,12.7,z);for(let i=0;i<6;i++)for(let j=0;j<2;j++)inst('lamp',x-1.85+i*.73,12.39+j*.65,z+.3,.59,.48,.15,0xfff4d3)}
-for(const [key,items] of Object.entries(batches)){const kind=key.split(':')[0],geo=kind==='fan'?spectatorGeometry():new T.BoxGeometry(1,1,1);const mat=kind==='lamp'?new T.MeshBasicMaterial({color:0xffffff}):new T.MeshStandardMaterial({color:0xffffff,roughness:.86});const m=new T.InstancedMesh(geo,mat,items.length),dummy=new T.Object3D();items.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.scale.set(p.w,p.h,p.d);dummy.rotation.y=p.rot;dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);m.setColorAt(i,new T.Color(p.color))});m.computeBoundingSphere();stadium.add(m);if(kind==='fan'){animateCrowdMaterial(mat);if(m.boundingSphere)m.boundingSphere.radius+=1;crowdMeshes.push({kind,m,items})}}
+for(const [key,items] of Object.entries(batches)){const kind=key.split(':')[0],geo=kind==='fan'?spectatorGeometry():new T.BoxGeometry(1,1,1);const mat=kind==='lamp'?new T.MeshBasicMaterial({color:0xffffff}):new T.MeshStandardMaterial({color:0xffffff,roughness:.86});const m=new T.InstancedMesh(geo,mat,items.length),dummy=new T.Object3D();items.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.scale.set(p.w,p.h,p.d);dummy.rotation.y=p.rot;dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);m.setColorAt(i,new T.Color(p.color));if(kind==='lamp'){p.mesh=m;p.index=i}});m.computeBoundingSphere();stadium.add(m);if(kind==='fan'){animateCrowdMaterial(mat);if(m.boundingSphere)m.boundingSphere.radius+=1;crowdMeshes.push({kind,m,items})}}
 function stadiumCabinet(w,h,d,c,x,y,z,screen=false){const solid=solidBox(w,h,d,x,y,z);if(screen)solid.screen=true;return box(w,h,d,c,x,y,z,stadium)}
 stadiumCabinet(14.2,8.0,.6,0x13283a,0,9.35,-10.95,true);
 for(const x of [-6.7,6.7])stadiumCabinet(.34,5.4,.40,0x526675,x,2.7,-10.95);
@@ -181,6 +221,7 @@ function addScreenCrack(target,u,v,speed){
  return true;
 }
 function resetScreenDamage(){
+ resetLampDamage();
  if(boardDamage.damage){const d=boardDamage.damage;d.ctx.clearRect(0,0,d.canvas.width,d.canvas.height);d.count=0;d.overlay.visible=false;d.tex.needsUpdate=true}
  for(const p of adPanels){if(p.damage){p.damage=null;p.shown=null}}
 }
@@ -736,6 +777,7 @@ function boxCollision(b,v,s,isShot){
    else{collisionNormal.set(0,0,Math.sign(dz)||1);depth=R+az}
  }
  const impact=-v.dot(collisionNormal);
+ if(s.lamp&&impact>=2.5)crackLamp(s.lamp,b,collisionNormal,impact);
  if(s.screen&&collisionNormal.z>.75&&impact>=2.5&&Math.abs(dx)<BOARD_W/2+R&&Math.abs(dy)<BOARD_H/2+R){
    addScreenCrack(boardDamage,.5+dx/BOARD_W,.5-dy/BOARD_H,impact);
  }
@@ -1343,7 +1385,7 @@ window.FirstPlay?.track(event=>{
 setup();let prev=performance.now(),acc=0;
 function frame(now){
  requestAnimationFrame(frame);const dt=clamp((now-prev)/1000,0,.04);prev=now;
- updateAds(now);updateFlags(now);updateCrowd(now);const wasWindup=state==='kick';if(state!=='replay')tickKick(dt);
+ updateAds(now);updateFlags(now);updateCrowd(now);updateLampDamage(dt);const wasWindup=state==='kick';if(state!=='replay')tickKick(dt);
  if(state==='replay'){acc=0;updateNet(dt);rollSpent(dt);tickReplay(dt)}
  else{
    updateNet(dt);rollSpent(dt);
@@ -1362,6 +1404,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 </script></html>
+
 
 
 
