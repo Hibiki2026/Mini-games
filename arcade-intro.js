@@ -6,6 +6,7 @@ scenes.set('rope-rush',{tag:'SWING / RELEASE',color:'#66fff2',x:0,y:0,scale:1.05
 const imageUrl=id=>id==='rope-rush'?'assets/arcade-covers/rope-rush.webp':'assets/entrance-art/'+(scenes.has(id)?id:'default')+'.webp?v='+(id==='homerun-sign'?'2':'1');
 let prepared=null;
 function preloadEntrance(id){
+  if(id==='hib-brawl')return null;
   if(prepared?.id===id)return prepared.img;
   const img=new Image();
   img.decoding='async';
@@ -30,7 +31,80 @@ function playBowlingEntrance(stage,name){
   frame=requestAnimationFrame(tick);timer=setTimeout(stop,1100);return stop;
 }
 
+function playHibBrawlEntrance(stage,name){
+  const layer=document.createElement('div'),video=document.createElement('video');
+  if(!video.canPlayType('video/mp4'))return ()=>{};
+  layer.dataset.gameId='hib-brawl';
+  layer.setAttribute('aria-hidden','true');
+  layer.style.cssText='position:absolute;inset:0;z-index:1;display:grid;place-items:center;overflow:hidden;contain:layout paint;opacity:0;pointer-events:none;background:radial-gradient(ellipse at 51% 42%,#5836a8,#171034 77%)';
+  video.setAttribute('playsinline','');video.setAttribute('webkit-playsinline','');
+  video.muted=video.defaultMuted=true;video.playsInline=true;video.disablePictureInPicture=true;video.preload='auto';
+  video.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none';
+  const shade=document.createElement('div');
+  shade.style.cssText='position:absolute;inset:0;background:linear-gradient(0deg,#170b33f5,transparent 41%),linear-gradient(90deg,#170b3399,transparent 36%);pointer-events:none';
+  const title=document.createElement('div');
+  title.style.cssText='position:absolute;left:max(6%,env(safe-area-inset-left));bottom:max(6%,env(safe-area-inset-bottom));color:#fff;text-shadow:0 3px #201449,0 6px 20px #160d30;font:900 clamp(27px,6vmin,70px)/1.08 system-ui';
+  const tag=document.createElement('small');
+  tag.style.cssText='display:table;padding:.3em .65em;margin-bottom:.5em;border-radius:.4em;background:#5733be;color:#fff3ba;letter-spacing:.1em;font:800 clamp(11px,2.15vmin,20px)/1.2 system-ui';
+  tag.textContent='サッカーバトル';
+  title.append(tag,document.createTextNode(name||'Hibブロスタ'));
+  const goal=document.createElement('strong');
+  goal.style.cssText='opacity:0;transform:rotate(-8deg) scale(.82);color:#fff08c;text-shadow:0 .07em #452074,0 .12em #291853,0 .15em .42em #2d165eaa;font:1000 italic clamp(37px,10vmin,110px)/1 system-ui;pointer-events:none';
+  goal.textContent='ゴール！';
+  if(stage.clientWidth<stage.clientHeight*.83){
+    video.style.transform='translateY(-7%) scale(1.19)';
+    title.style.left='0';title.style.right='0';title.style.bottom='max(15%,env(safe-area-inset-bottom))';title.style.textAlign='center';
+    tag.style.marginInline='auto';
+    goal.style.translate='0 -10%';
+  }
+  layer.append(video,shade,title,goal);
+  let stopped=false,started=false,popped=false,fading=false,watchdog=0,frame=0;
+  function stop(){
+    if(stopped)return;
+    stopped=true;clearTimeout(watchdog);
+    if(frame&&typeof video.cancelVideoFrameCallback==='function')video.cancelVideoFrameCallback(frame);
+    stage.removeEventListener('pointerdown',skipPending);
+    video.pause();video.removeAttribute('src');video.load();layer.remove();
+  }
+  function skipPending(){if(!started)stop();}
+  function cue(t){
+    if(stopped||!started)return;
+    if(!popped&&t>=.56){
+      popped=true;goal.style.opacity='1';goal.style.transform='rotate(-8deg)';
+      goal.animate?.([{opacity:0,transform:'rotate(-12deg) scale(.65)'},{opacity:1,transform:'rotate(-8deg) scale(1.12)',offset:.45},{opacity:1,transform:'rotate(-8deg) scale(1)'}],{duration:285,easing:'cubic-bezier(.12,.78,.27,1)'});
+      tag.textContent='先制ゴール';
+      tag.style.background='#f7d85b';tag.style.color='#2c1e51';
+    }
+    if(!fading&&t>=1.17){
+      fading=true;layer.style.transition='opacity 180ms ease-out';layer.style.opacity='0';
+    }
+  }
+  function nextFrame(_,meta){
+    cue(meta.mediaTime);
+    if(!stopped)frame=video.requestVideoFrameCallback(nextFrame);
+  }
+  video.addEventListener('playing',()=>{
+    if(stopped||document.hidden||stage.closest('[hidden]'))return stop();
+    started=true;clearTimeout(watchdog);watchdog=setTimeout(stop,1640);
+    layer.className='arcade-entrance arcade-brawl-entrance';
+    layer.style.pointerEvents='auto';layer.style.touchAction='manipulation';layer.style.opacity='1';
+    if(typeof video.requestVideoFrameCallback==='function')frame=video.requestVideoFrameCallback(nextFrame);
+    else video.addEventListener('timeupdate',()=>cue(video.currentTime));
+  },{once:true});
+  video.addEventListener('ended',stop,{once:true});
+  video.addEventListener('error',stop,{once:true});
+  layer.addEventListener('click',stop,{once:true});
+  stage.addEventListener('pointerdown',skipPending);
+  stage.append(layer);
+  // Never shield gameplay if the clip is unsupported, blocked or slow to arrive.
+  watchdog=setTimeout(stop,480);
+  video.src='assets/entrance-art/hib-brawl-goal.mp4?v=1';
+  try{video.play()?.catch(stop);}catch(error){stop();}
+  return stop;
+}
+
 function playEntrance(id,stage,name,gentle=false){
+  if(id==='hib-brawl')return gentle?()=>{}:playHibBrawlEntrance(stage,name);
   if(id==='pin-bowling'&&!gentle)return playBowlingEntrance(stage,name);
   const scene=scenes.get(id)||fallback;
   const layer=document.createElement('div');

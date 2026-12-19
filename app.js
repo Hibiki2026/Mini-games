@@ -1,7 +1,7 @@
 'use strict';
 // 新作はカード定義に addedAt（公開日時・タイムゾーン付き）を入れると7日間「新しいゲーム」に出る。
 const games=[
-{id:'hib-brawl',addedAt:'2026-12-19T19:39:00+09:00',name:'Hibブロスタ',category:'action',color:'#7045ee',src:'games/hib-brawl/index.html',description:'109体・7モードのCPU対戦。卓球と共通のトロフィーでキャラを解放！'},
+{id:'hib-brawl',addedAt:'2026-12-19T19:39:00+09:00',name:'Hibブロスタ',category:'action',color:'#7045ee',src:'games/hib-brawl/index.html',coverRevision:'?v=hibBrawl1',description:'109体・7モードのCPU対戦。卓球と共通のトロフィーでキャラを解放！'},
 {id:'badminton',addedAt:'2026-12-12T01:00:00+09:00',name:'逆を突け！バドミントン',category:'sports',color:'#b2ea6155',thumbnail:'games/badminton/cover.svg',src:'games/badminton/index.html',description:'奥へクリア、手前にドロップ。指1本で相手の逆を突く3Dシングルス。'},
 {id:'eight-ball',addedAt:'2026-12-11T22:15:00+09:00',name:'8 BALL / ビリヤード',category:'sports',color:'#21876b55',thumbnail:'assets/thumbnails/eight-ball.svg',src:'games/eight-ball/index.html?v=cueTouch1',description:'指でキューを引いて狙う8ボール。CPU対戦・2人対戦・練習。'},
 {id:'rope-rush',addedAt:'2026-12-11T16:31:00+09:00',name:'ROPE RUSH / スイングフック',category:'action',color:'#63eac855',thumbnail:'assets/thumbnails/rope-rush.svg',src:'games/rope-rush/index.html?v=1',description:'指1本でロープをつないで飛ぶ！ AI試走済みの無限自動生成ステージ・対戦・爆速。'},
