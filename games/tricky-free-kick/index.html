@@ -318,15 +318,15 @@ replayScreen.texture.magFilter=T.LinearFilter;
 replayScreen.texture.anisotropy=Math.min(4,renderer.capabilities?.getMaxAnisotropy?.()||1);
 boardTex.anisotropy=replayScreen.texture.anisotropy;
 const BOARD_W=13.5,BOARD_H=7.59375,boardDamage={width:1536,height:864,damage:null};
+const boardFace={center:board.position,normal:V(0,0,1),right:V(1,0,0),up:V(0,1,0),w:BOARD_W,h:BOARD_H,target:boardDamage};
 function addScreenCrack(target,u,v,speed){
- if(speed<2.5)return false;
+ if(speed<.15)return false;
  let damage=target.damage;
  if(!damage){
    const canvas=document.createElement('canvas');canvas.width=target.width;canvas.height=target.height;
    damage=target.damage={canvas,ctx:canvas.getContext('2d'),count:0};
  }
- if(damage.count>=8)return false;
- const ctx=damage.ctx,w=damage.canvas.width,h=damage.canvas.height,x=clamp(u,.015,.985)*w,y=clamp(v,.015,.985)*h;
+ const ctx=damage.ctx,w=damage.canvas.width,h=damage.canvas.height,x=clamp(u,.002,.998)*w,y=clamp(v,.002,.998)*h;
  const severity=clamp(speed/30,.14,1),radius=Math.min(w,h)*(.09+.24*severity);
  let seed=((x*53+y*71+speed*101+damage.count*3907)|0)>>>0;
  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
@@ -436,7 +436,10 @@ function addAd(x,z,rot){
  m.rotation.x=-adAngle;m.position.set(0,AD_HEIGHT/2+.024*Math.sin(adAngle),(AD_FRONT+AD_TOP)/2+.024*Math.cos(adAngle));unit.add(m);
  const horizontal=Math.abs(Math.cos(rot))>.5;
  registerSolid({type:'ad',x,y:AD_HEIGHT/2,z,w:horizontal?AD_W:.98,h:AD_HEIGHT,d:horizontal?.98:AD_W,rot,cos:Math.cos(rot),sin:Math.sin(rot),bounce:.4,reason:'広告板',panel:adPanels.length});
- adPanels.push({ctx,tex,width:AD_PIX,height:AD_H,damage:null,brand:(adPanels.length%3),shown:null,active:false,passed:-1});
+ const panel={ctx,tex,width:AD_PIX,height:AD_H,damage:null,brand:(adPanels.length%3),shown:null,active:false,passed:-1};
+ const sn=Math.sin(rot),cs=Math.cos(rot),sa=Math.sin(adAngle),ca=Math.cos(adAngle);
+ panel.face={center:V(x+sn*m.position.z,m.position.y,z+cs*m.position.z),normal:V(sn*ca,sa,cs*ca),right:V(cs,0,-sn),up:V(-sn*sa,ca,-cs*sa),w:AD_W-.095,h:adSlope-.055,target:panel};
+ adPanels.push(panel);
 }
 // Ordered in a single U-shaped row, including the two corner transitions.
 for(let i=13;i>=0;i--)addAd(-34.56,-3.85+AD_W/2+i*AD_W,Math.PI/2);
@@ -904,7 +907,46 @@ function capsuleCollision(b,v,a,c,r,bounce,reason,isShot){
  const d=Math.sqrt(d2);if(d>1e-7)collisionNormal.multiplyScalar(1/d);else {collisionNormal.copy(v).negate();if(collisionNormal.lengthSq()<1e-9)collisionNormal.set(0,0,1);else collisionNormal.normalize()}
  return reflectBall(b,v,collisionNormal,limit-d,bounce,reason,isShot);
 }
-function boxCollision(b,v,s,isShot,spentBall=null){
+// Continuous sphere contact with the actual rectangular display, including its edge and corners.
+const faceDelta=V(),faceOld=V(),faceNormal=V();
+function displayCollision(b,v,face,previous,isShot,reason,bounce){
+ const n=face.normal,u=face.right,w=face.up,hw=face.w/2,hh=face.h/2;
+ faceDelta.copy(b).sub(face.center);
+ const x=faceDelta.dot(u),y=faceDelta.dot(w),z=faceDelta.dot(n);
+ faceOld.copy(previous||b).sub(face.center);
+ const ax=faceOld.dot(u),ay=faceOld.dot(w),az=faceOld.dot(n);
+ if(Math.min(x,ax)>hw+R||Math.max(x,ax)<-hw-R||Math.min(y,ay)>hh+R||Math.max(y,ay)<-hh-R||Math.min(z,az)>R+.002||Math.max(z,az)<-.002)return false;
+ const dx=x-ax,dy=y-ay,dz=z-az;
+ // Restrict to the front side of the screen. A backside hit only hits the housing.
+ let lo=0,hi=1;
+ if(dz<0&&z<0)hi=Math.min(hi,az/-dz);
+ if(dz>0&&az<0)lo=Math.max(lo,-az/dz);
+ if(hi<lo)return false;
+ const dist=t=>{const qx=ax+dx*t,qy=ay+dy*t,qz=az+dz*t;return (qx-clamp(qx,-hw,hw))**2+(qy-clamp(qy,-hh,hh))**2+qz*qz};
+ const rr=(R+.001)**2;
+ let t=lo;
+ if(dist(lo)>rr){
+   // Fast path for an interior hit, otherwise minimize the convex squared distance to the finite rectangle.
+   const planeT=dz<0?clamp((R-az)/dz,lo,hi):hi;
+   if(dist(planeT)<=rr)t=planeT;
+   else{
+     let a=lo,c=hi;
+     for(let i=0;i<18;i++){const l=(2*a+c)/3,r=(a+2*c)/3;if(dist(l)<dist(r))c=r;else a=l}
+     t=(a+c)/2;if(dist(hi)<dist(t))t=hi;
+     if(dist(t)>rr)return false;
+   }
+   let a=lo,c=t;for(let i=0;i<15;i++){const m=(a+c)/2;if(dist(m)<=rr)c=m;else a=m}t=c;
+ }
+ const qx=ax+dx*t,qy=ay+dy*t,qz=az+dz*t,cx=clamp(qx,-hw,hw),cy=clamp(qy,-hh,hh);
+ faceNormal.copy(n).multiplyScalar(Math.max(0,qz)).addScaledVector(u,qx-cx).addScaledVector(w,qy-cy);
+ const d=faceNormal.length();if(d>1e-7)faceNormal.multiplyScalar(1/d);else faceNormal.copy(n);
+ const impact=-v.dot(faceNormal);if(impact<.15)return false;
+ addScreenCrack(face.target,.5+cx/face.w,.5-cy/face.h,impact);
+ b.copy(face.center).addScaledVector(u,cx).addScaledVector(w,cy).addScaledVector(faceNormal,R);
+ reflectBall(b,v,faceNormal,.002,bounce,reason,isShot);return true;
+}
+function boxCollision(b,v,s,isShot,spentBall=null,previous=null){
+ if(s.screen&&displayCollision(b,v,boardFace,previous,isShot,s.reason,s.bounce))return;
  const dx=b.x-s.x,dy=b.y-s.y,dz=b.z-s.z,hw=s.w/2,hh=s.h/2,hd=s.d/2;
  if(Math.abs(dx)>hw+R||Math.abs(dy)>hh+R||Math.abs(dz)>hd+R)return;
  collisionNormal.set(dx-clamp(dx,-hw,hw),dy-clamp(dy,-hh,hh),dz-clamp(dz,-hd,hd));
@@ -919,14 +961,12 @@ function boxCollision(b,v,s,isShot,spentBall=null){
  const impact=-v.dot(collisionNormal);
  if(s.lamp&&impact>=2.5)crackLamp(s.lamp,b,collisionNormal,impact);
  if(s.fan&&impact>.7)queueFanHit(s.fan,b,isShot,spentBall);
- if(s.screen&&collisionNormal.z>.75&&impact>=2.5&&Math.abs(dx)<BOARD_W/2+R&&Math.abs(dy)<BOARD_H/2+R){
-   addScreenCrack(boardDamage,.5+dx/BOARD_W,.5-dy/BOARD_H,impact);
- }
  reflectBall(b,v,collisionNormal,depth,s.bounce,s.reason,isShot);
 }
 // Exact convex cabinet cross section; the inclined front absorbs and lifts a ball on impact.
 const adCorners=[[AD_REAR,0],[AD_FRONT,0],[AD_TOP,AD_HEIGHT],[AD_REAR,AD_HEIGHT]];
-function adCollision(b,v,s,isShot){
+function adCollision(b,v,s,isShot,previous=null){
+ if(adPanels[s.panel]&&displayCollision(b,v,adPanels[s.panel].face,previous,isShot,s.reason,s.bounce))return;
  const dx=b.x-s.x,dz=b.z-s.z,px=dx*s.cos-dz*s.sin,pz=dx*s.sin+dz*s.cos,py=b.y,hw=(AD_W-.028)/2;
  if(Math.abs(px)>hw+R||py>AD_HEIGHT+R||pz<AD_REAR-R||pz>AD_FRONT+R)return;
  let inside=true,min2=Infinity,qz=0,qy=0,edgeNZ=0,edgeNY=0;
@@ -939,20 +979,22 @@ function adCollision(b,v,s,isShot){
  if(inside&&side<=0){if(-side<d){localNormal.set(Math.sign(px)||1,0,0);min2=R-side}else{localNormal.set(0,edgeNY,edgeNZ);min2=R+d}}
  else{const cx=clamp(px,-hw,hw);localNormal.set(px-cx,inside?0:py-qy,inside?0:pz-qz);const n=localNormal.length();if(n>=R||n<1e-8)return;localNormal.multiplyScalar(1/n);min2=R-n}
  collisionNormal.set(localNormal.x*s.cos+localNormal.z*s.sin,localNormal.y,-localNormal.x*s.sin+localNormal.z*s.cos);
- const impact=-v.dot(collisionNormal);
- const frontDot=localNormal.y*Math.sin(adAngle)+localNormal.z*Math.cos(adAngle);
- if(frontDot>.78&&impact>=2.5&&Math.abs(px)<(AD_W-.095)/2+R&&adPanels[s.panel]){
-   const screenY=(py-AD_HEIGHT/2)*Math.cos(adAngle)-(pz-(AD_FRONT+AD_TOP)/2)*Math.sin(adAngle);
-   if(Math.abs(screenY)<(adSlope-.055)/2+R)addScreenCrack(adPanels[s.panel],.5+px/(AD_W-.095),.5-screenY/(adSlope-.055),impact);
- }
  reflectBall(b,v,collisionNormal,min2,s.bounce,s.reason,isShot);
 }
 const cylA=V(),cylB=V();
-function collideStatic(b,v,isShot,netBall=false,spentBall=null){
+function collideStatic(b,v,isShot,netBall=false,spentBall=null,previous=null){
  if(repairRig.visible){boxCollision(b,v,truckCollider,isShot);if(repairBoom.visible)capsuleCollision(b,v,boomA,boomB,.10,.24,'修理車',isShot)}
- const list=staticGrid.get(Math.floor(b.x/CELL)+','+Math.floor(b.z/CELL));
- if(list)for(const s of list){if(b.y>s.y+s.h/2+R||b.y<s.y-s.h/2-R)continue;
-   if(s.type==='ad')adCollision(b,v,s,isShot);else if(s.type==='cylinder'){cylA.set(s.x,s.y-s.h/2,s.z);cylB.set(s.x,s.y+s.h/2,s.z);capsuleCollision(b,v,cylA,cylB,s.r,s.bounce,s.reason,isShot)}else boxCollision(b,v,s,isShot,spentBall);
+ const key=Math.floor(b.x/CELL)+','+Math.floor(b.z/CELL),list=staticGrid.get(key);
+ const oldKey=previous?Math.floor(previous.x/CELL)+','+Math.floor(previous.z/CELL):key;
+ const oldList=oldKey!==key?staticGrid.get(oldKey):null;
+ // Prioritize exposed LCD glass over the surrounding cabinets and stand geometry.
+ if(displayCollision(b,v,boardFace,previous,isShot,'大型スクリーン',.35))return;
+ if(oldList)for(const s of oldList){if(s.type==='ad'&&!list?.includes(s)&&displayCollision(b,v,adPanels[s.panel].face,previous,isShot,s.reason,s.bounce))return}
+ if(list){
+   for(const s of list)if(s.type==='ad'&&displayCollision(b,v,adPanels[s.panel].face,previous,isShot,s.reason,s.bounce))return;
+   for(const s of list){if(b.y>s.y+s.h/2+R||b.y<s.y-s.h/2-R)continue;
+     if(s.type==='ad')adCollision(b,v,s,isShot);else if(s.type==='cylinder'){cylA.set(s.x,s.y-s.h/2,s.z);cylB.set(s.x,s.y+s.h/2,s.z);capsuleCollision(b,v,cylA,cylB,s.r,s.bounce,s.reason,isShot)}else boxCollision(b,v,s,isShot,spentBall);
+   }
  }
  if(Math.abs(b.x)<W+.6&&b.z>-NET_DEPTH-.5&&b.z<.6)for(const bar of goalBars)capsuleCollision(b,v,bar.a,bar.b,bar.r,netBall&&(bar.a.z<-.1||bar.b.z<-.1)?.025:.72,'ポスト',isShot);
 }
@@ -1062,7 +1104,7 @@ function makeDetailedFan(){
  const torso=new T.Group();root.add(torso);torso.position.set(0,.38,0);
  const head=new T.Group();torso.add(head);head.position.set(0,.51,.014);
  const skin=new T.MeshStandardMaterial({color:0xc99476,roughness:.84}),shirt=new T.MeshStandardMaterial({color:0x294b91,roughness:.92}),hair=new T.MeshStandardMaterial({color:0x33251c,roughness:1}),pants=new T.MeshStandardMaterial({color:0x26303d,roughness:.94});
- const eyeWhite=new T.MeshStandardMaterial({color:0xf0e7dd,roughness:.7}),dark=new T.MeshStandardMaterial({color:0x37251f,roughness:.9}),lip=new T.MeshStandardMaterial({color:0x8b4940,roughness:.85});
+ const eyeWhite=new T.MeshStandardMaterial({color:0xf0e7dd,roughness:.7}),dark=new T.MeshStandardMaterial({color:0x37251f,roughness:.9}),lip=new T.MeshStandardMaterial({color:0xa86d5d,roughness:.85});
  const sphere=new T.SphereGeometry(.5,18,12),cylinder=new T.CylinderGeometry(1,1,1,12);
  function ell(parent,mat,x,y,z,w,h,d){const m=new T.Mesh(sphere,mat);m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m}
  function seg(parent,mat,a,b,r){const m=new T.Mesh(cylinder,mat);parent.add(m);drawSegment(m,a,b,r);return m}
@@ -1078,28 +1120,35 @@ function makeDetailedFan(){
  ell(torso,shirt,0,.19,0,.39,.43,.24);ell(torso,shirt,0,.33,0,.44,.16,.25);
  ell(torso,dark,0,.37,.008,.19,.06,.145);
  ell(torso,skin,0,.39,0,.12,.15,.13);
- // Separate jaw, forehead, nose, ears, hair, eyebrows, eyelids and lips.
- ell(head,skin,0,.005,0,.23,.28,.23);
- ell(head,skin,0,-.078,.018,.18,.14,.19);
- ell(head,hair,0,.093,-.029,.245,.14,.226);
- ell(head,hair,0,.042,-.081,.242,.20,.10);
- for(const side of [-1,1]){
-   ell(head,skin,side*.116,-.006,-.004,.046,.079,.047);
-   ell(head,lip,side*.126,-.006,.009,.014,.045,.022);
-   ell(head,hair,side*.105,.052,-.04,.033,.11,.115);
+ // One continuous sculpted head, with a tapered jaw and subtle features.
+ const headGeo=new T.SphereGeometry(1,32,24),hp=headGeo.attributes.position;
+ for(let i=0;i<hp.count;i++){
+   const x=hp.getX(i),y=hp.getY(i),z=hp.getZ(i),jaw=1-.17*smooth01((-y-.15)/.8);
+   hp.setXYZ(i,x*.108*jaw,y*.139+.003,z*.104+(z>0?.008*Math.exp(-(((y+.12)/.57)**2))*z:0));
  }
- ell(head,skin,0,-.021,.114,.039,.070,.056);
- ell(head,skin,0,-.050,.136,.054,.028,.038);
+ headGeo.computeVertexNormals();head.add(new T.Mesh(headGeo,skin));
+ const hairGeo=new T.SphereGeometry(1,30,18,0,2*Math.PI,0,Math.PI*.53);
+ const cap=new T.Mesh(hairGeo,hair);cap.scale.set(.111,.145,.108);cap.position.set(0,.013,-.013);head.add(cap);
+ // Short swept hair, not a separate helmet.
+ for(let i=0;i<5;i++){const tuft=ell(head,hair,-.072+i*.031,.105+i*.004,.048,.074,.066,.12);tuft.rotation.z=-.35;tuft.rotation.x=-.23}
+ for(const side of [-1,1]){
+   ell(head,skin,side*.105,-.013,-.013,.028,.059,.035);
+   ell(head,skin,side*.111,-.013,-.005,.022,.035,.025);
+   ell(head,hair,side*.101,.045,-.029,.025,.076,.092);
+ }
+ const nose=ell(head,skin,0,-.015,.106,.027,.055,.029);nose.rotation.x=-.07;
+ ell(head,skin,0,-.036,.118,.035,.021,.023);
  const eyes=[],brows=[],lids=[];
  for(const side of [-1,1]){
-   const eye=ell(head,eyeWhite,side*.054,.022,.105,.056,.022,.023);
-   const iris=ell(head,dark,side*.053,.021,.118,.021,.020,.012);
-   const lid=ell(head,dark,side*.054,.027,.122,.054,.005,.005);
-   const brow=ell(head,hair,side*.054,.052,.107,.059,.010,.013);
+   const eye=ell(head,eyeWhite,side*.045,.024,.098,.043,.015,.013);
+   const iris=ell(head,dark,side*.044,.024,.105,.015,.014,.006);
+
+   const lid=ell(head,dark,side*.045,.030,.104,.041,.003,.004);
+   const brow=ell(head,hair,side*.046,.047,.098,.047,.007,.008);brow.rotation.z=side*.07;
    eyes.push({eye,iris,side});lids.push(lid);brows.push({brow,side});
  }
- const mouth=ell(head,dark,0,-.083,.104,.055,.019,.014);
- const lowerLip=ell(head,lip,0,-.097,.109,.059,.012,.010);
+ const mouth=ell(head,dark,0,-.074,.093,.044,.007,.007);
+ const lowerLip=ell(head,lip,0,-.080,.093,.044,.007,.006);
  const arms=[];
  for(const side of [-1,1]){
    const shoulder=ell(torso,shirt,side*.204,.29,0,.135,.16,.15);
@@ -1126,9 +1175,9 @@ function animateDetailedFan(f){
  const headHit=f.zone==='head',legHit=f.zone==='leg';
  m.torso.rotation.set((legHit?.41:.22)*pain,0,-f.side*.15*pain);
  m.head.rotation.set((headHit?.17:.28)*pain,-f.side*.13*pain,f.side*.19*pain);
- for(const {eye,iris,side} of m.eyes){eye.scale.y=.022*(1-.88*pain);iris.scale.y=.020*(1-.92*pain)}
- for(const {brow,side} of m.brows){brow.rotation.z=-side*.43*pain;brow.position.y=.052-.012*pain}
- m.mouth.scale.set(.055-.013*pain,.019+.020*pain,.014);m.lowerLip.position.y=-.097-.009*pain;
+ for(const {eye,iris,side} of m.eyes){eye.scale.y=.015*(1-.84*pain);iris.scale.y=.014*(1-.85*pain)}
+ for(const {brow,side} of m.brows){brow.rotation.z=side*.07-side*.27*pain;brow.position.y=.047-.007*pain}
+ m.mouth.scale.set(.044-.008*pain,.007+.020*pain,.007);m.lowerLip.position.y=-.080-.009*pain;
  for(const l of m.arms){
    const k=l.side,shoulder=V(k*.18,.30,0);let target;
    if(headHit)target=V(k*.105,.51+(k===f.side?.04:0)+rub,.14);
@@ -1202,7 +1251,7 @@ function rollSpent(dt){
      if(v.lengthSq()<.0025&&b.y<=R+.001){v.set(0,0,0);continue}
      p.old.copy(b);v.y-=9.81*h;b.addScaledVector(v,h);
      if(b.y<R){b.y=R;v.y=v.y<-.65?-v.y*.32:0;v.x*=Math.exp(-1.65*h);v.z*=Math.exp(-1.65*h)}
-     collideStatic(b,v,false,p.goal&&p.netInside,p);collidePeople(b,v,false);collideNet(b,v,p.old,p);
+     collideStatic(b,v,false,p.goal&&p.netInside,p,p.old);collidePeople(b,v,false);collideNet(b,v,p.old,p);
      for(let j=0;j<spent.length;j++)if(j!==i){const q=spent[j];if(!q.held&&Math.abs(q.mesh.position.x-b.x)<2*R&&Math.abs(q.mesh.position.z-b.z)<2*R)collideBallPair(b,v,q)}
      if(state==='ready'&&b.distanceToSquared(ball.position)<4*R*R)capsuleCollision(b,v,ball.position,ball.position,R,.45,'ボール',false);
      keepBallAboveGround(b,v);
@@ -1532,7 +1581,7 @@ function step(dt){
  }
  tickKeeperDive(dt);
  previousShot.copy(b);KickPhysics.advance(b,vel,spin,dt,weather);
- collidePeople(b,vel,true);if(state!=='flight')return;collideStatic(b,vel,true);if(pendingFan?.live){finish(false,'観客席');return}
+ collidePeople(b,vel,true);if(state!=='flight')return;collideStatic(b,vel,true,false,null,previousShot);if(pendingFan?.live){finish(false,'観客席');return}
  for(const p of spent)if(Math.abs(p.mesh.position.x-b.x)<2*R&&Math.abs(p.mesh.position.z-b.z)<2*R){collideBallPair(b,vel,p);keepBallAboveGround(p.mesh.position,p.v)}
  keepBallAboveGround(b,vel);
  if(hit==='セーブ'&&vel.z>.7&&b.z>0){finish(false,'セーブ');return}
