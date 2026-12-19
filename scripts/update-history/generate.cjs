@@ -16,7 +16,7 @@ const names = new Map(Object.entries({
   'block-nuki-volley':'ブロック抜きバレー',
   'tricky-free-kick':'フリーキック','homerun-sign':'3D野球',
   'pin-bowling':'ピンで決めろ！ボウリング','smart-ball':'十球スマートボール',
-  'table-tennis':'卓球','crane-game':'クレーンハブ',
+  'table-tennis':'卓球','hib-brawl':'Hibブロスタ','crane-game':'クレーンハブ',
   'coaster-workshop':'ジェットコースター工房','aqua-park':'巨大ウォータースライダー建設',
   'eight-ball':'8 BALL / ビリヤード','badminton':'逆を突け！バドミントン','board-games':'将棋・オセロ・チェス',
   'collapse-tower':'崩壊寸前タワー','sway-fruit':'横揺れフルーツ','block-blast':'ブロックブラスト',
@@ -118,7 +118,7 @@ const history = records.split('\x1e').filter(record=>record.trim()).map(record=>
   let detail = notes[sha] || notes[sha.slice(0,7)] || [custom, original].map(s=>s.trim()).find(japaneseNote) || '';
   if (original === 'ゲーム集にアップデート履歴を追加') detail = 'ホームに「アップデート履歴」を追加。バージョンと更新日時が見られるようになった。';
   // Reviewed exceptions: these shared files only add or change one game's feature.
-  const reviewedGame = {'f4d87c8':'suika','f117e1e':'homerun-sign','f6a4d12':'pin-bowling','21cc42c':'table-tennis','28be3ec':'pacman','9832a82':'eight-ball','ac5520c':'eight-ball','df9d92e':'table-tennis','27d8066':'table-tennis','812431d':'table-tennis'};
+  const reviewedGame = {'d846d58':'2048','8b88626':'hib-brawl','ef9da30':'hib-brawl','bbd5336':'hib-brawl','f4d87c8':'suika','f117e1e':'homerun-sign','f6a4d12':'pin-bowling','21cc42c':'table-tennis','28be3ec':'pacman','9832a82':'eight-ball','ac5520c':'eight-ball','df9d92e':'table-tennis','27d8066':'table-tennis','812431d':'table-tennis'};
   const game = reviewedGame[sha.slice(0,7)] || gameFor(changes, detail);
   if (!detail) detail = localizedFallback(changes,game);
   const fullDetail = expandedFallback(changes,original,game,detail);
