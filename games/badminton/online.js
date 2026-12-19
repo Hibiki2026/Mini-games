@@ -34,6 +34,7 @@ const badmintonNet=(()=>{
     if(!dialog.open)dialog.showModal();
   }
   $('netOpen').onclick=()=>{
+    if(window.SiteMaintenance?.onlinePaused)return;
     resetLobby();
     try{$('nickname').value=localStorage.getItem('badminton.nickname')||''}catch{}
     dialog.showModal();

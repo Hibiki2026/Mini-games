@@ -1,6 +1,8 @@
 // Shared by the collection toolbar and the stand-alone games.
 (() => {
   'use strict';
+  if(!window.SiteMaintenance&&!document.querySelector('script[data-site="mini"]')){const gate=document.createElement('script');gate.src='https://linkbase-admin-message.onrender.com/maintenance.js?v=1';gate.dataset.site='mini';document.head.append(gate);}
+
   if(window.GameTutorial?.training)return;
   const {source, name, hub} = document.currentScript.dataset;
   const root = document.documentElement;

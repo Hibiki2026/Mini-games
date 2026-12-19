@@ -41,6 +41,7 @@ window.openPuzzleOnline = function(game, callbacks) {
     else {resetLobby(message);if(!dialog.open)dialog.showModal();}
   }
   function open(){
+    if(window.SiteMaintenance?.onlinePaused)return;
     if(dialog.open)return;
     close();
     resetLobby();

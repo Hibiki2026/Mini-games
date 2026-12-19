@@ -1458,11 +1458,12 @@ function renderLobby(){
  $('onlineAccept').disabled=$('onlineDecline').disabled=$('onlineInviteCancel').disabled=lobbyPending;
 }
 function openOnlineLobby(){
+ if(window.SiteMaintenance?.onlinePaused)return;
  if(active)return;showMenuView('online');$('onlineLobby').hidden=false;$('onlineCount').textContent=onlineWaiting?$('onlineCount').textContent:'未接続';
  if(!onlineWaiting){$('onlineNickname').value=onlineNickname;renderLobby();}
 }
 let quickInvite=null;
-async function refreshWaitingNotices(){const box=$('waitingNotices');if(active||onlineWaiting||document.hidden||$('menuHome').hidden){box.hidden=true;return;}try{const res=await fetch('https://hibiki-table-tennis-online.onrender.com/api/table-tennis/waiting',{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!res.ok)throw Error();const data=await res.json();if(active||onlineWaiting||document.hidden||$('menuHome').hidden)return;const buttons=(data.players||[]).slice(0,5).map(u=>{const b=document.createElement('button');b.type='button';b.style.cssText='font-size:13px;padding:7px;background:#17634f';b.textContent=u.name+' が待っています';b.onclick=()=>{quickInvite=u.id;openOnlineLobby();if(onlineNickname)submitOnlineLobby({preventDefault(){}});};return b;});box.replaceChildren(...buttons);box.hidden=!buttons.length;}catch{box.hidden=true;}}
+async function refreshWaitingNotices(){const box=$('waitingNotices');if(window.SiteMaintenance?.onlinePaused||active||onlineWaiting||document.hidden||$('menuHome').hidden){box.hidden=true;return;}try{const res=await fetch('https://hibiki-table-tennis-online.onrender.com/api/table-tennis/waiting',{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!res.ok)throw Error();const data=await res.json();if(active||onlineWaiting||document.hidden||$('menuHome').hidden)return;const buttons=(data.players||[]).slice(0,5).map(u=>{const b=document.createElement('button');b.type='button';b.style.cssText='font-size:13px;padding:7px;background:#17634f';b.textContent=u.name+' が待っています';b.onclick=()=>{quickInvite=u.id;openOnlineLobby();if(onlineNickname)submitOnlineLobby({preventDefault(){}});};return b;});box.replaceChildren(...buttons);box.hidden=!buttons.length;}catch{box.hidden=true;}}
 function submitOnlineLobby(e){
  e.preventDefault();if(active||onlineWaiting)return;
  const name=$('onlineNickname').value.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,'').trim();if(!name){onlineLabel('ニックネームを入力してください');$('onlineNickname').focus();return;}
