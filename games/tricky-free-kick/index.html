@@ -1,7 +1,7 @@
 <!doctype html><html lang="ja"><meta charset="utf-8"><script src="../../quality-ui.js?v=3" data-game="tricky-free-kick"></script><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>フリーキック</title><script src="../../tutorial-mode.js?v=3" data-game="tricky-free-kick"></script><script defer src="../../game-report.js?v=feedback2" data-source="mini" data-name="フリーキック"></script><script defer src="../../first-play.js?v=3" data-game="tricky-free-kick"></script><style>*{box-sizing:border-box}body{margin:0;background:#071b24;color:white;font:16px system-ui;overflow:hidden;user-select:none;-webkit-user-select:none}main{height:100dvh;display:flex;flex-direction:column}header{display:flex;align-items:center;gap:8px;padding:8px;flex-wrap:wrap}button{background:#193c49;color:white;border:1px solid #56818a;border-radius:9px;padding:9px;font:inherit}button.active{background:#087d64}#view{flex:1;min-height:0;position:relative;touch-action:none}canvas{display:block;width:100%;height:100%;touch-action:none}#message{position:absolute;top:12%;left:0;right:0;text-align:center;font-size:clamp(25px,6vw,65px);font-weight:900;text-shadow:0 3px 12px #000;pointer-events:none}footer{padding:8px;text-align:center;font-size:13px}#results{letter-spacing:5px;color:#f5dd78}#playarea{flex:1;display:flex;min-height:0;min-width:0}#view{min-width:0}#shotPanel{width:29%;min-width:150px;max-width:340px;background:#102c38;border-left:1px solid #42616b;padding:10px;overflow:auto}#shotPanel[hidden]{display:none}#shotPanel h2{font-size:16px;margin:0 0 5px}#shotMap{width:100%;height:auto;display:block;background:#0a202a;border-radius:8px}#shotStats,#shotLog{font-size:12px;color:#d0e0e5;line-height:1.6}#shotLog{max-height:30vh;overflow:auto}#clearMap{font-size:12px;padding:5px;margin:5px 0}@media(max-width:600px){#shotPanel{width:33%;min-width:110px;padding:5px}#shotPanel h2{font-size:12px}}header{background:linear-gradient(120deg,#112c45,#0b3d36);border-bottom:1px solid #5c897b;box-shadow:0 4px 20px #0006;z-index:2}button{font-weight:700}button.active{background:linear-gradient(135deg,#0cbb86,#08745e);border-color:#8cf5ce}#score{font-variant-numeric:tabular-nums;color:#fff0a6}#courseBar{display:flex;gap:8px;align-items:center;padding:6px 10px;background:#102a36;font-size:13px}#courseBar select{max-width:62%;background:#1a4050;color:white;padding:7px;border:1px solid #72969e;border-radius:6px}#courseBar select[hidden]{display:none}#keeperLevelWrap{display:flex;gap:5px;align-items:center;margin-left:auto;white-space:nowrap}#keeperLevelWrap select{max-width:none;min-height:35px;font:inherit;font-weight:700}#courseBar{flex-wrap:wrap}#courseInfo{flex:1;min-width:120px}@media(max-width:600px){#keeperLevelWrap{margin-left:0}#courseBar{gap:5px}}#message.goal{color:#fff5a3;font-style:italic;animation:goal .7s cubic-bezier(.2,.9,.3,1) both}@keyframes goal{0%{transform:scale(.4);opacity:0}55%{transform:scale(1.18);opacity:1}100%{transform:scale(1)}}#stadiumTag{position:absolute;top:8px;left:10px;background:#092333bb;padding:6px 10px;border-radius:5px;font-size:12px;pointer-events:none}#flash{position:absolute;inset:0;pointer-events:none;border:0 solid #ffdb65;opacity:0}#flash.win{animation:flash .7s ease-out}@keyframes flash{0%{border-width:15px;opacity:.9}100%{border-width:2px;opacity:0}}#replayControls{position:absolute;top:12px;right:12px;left:12px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none}#replayControls[hidden]{display:none}#replayLabel{display:flex;flex-direction:column;gap:5px;max-width:250px;background:#102331e8;color:white;border-left:4px solid #71e5c7;border-radius:5px;padding:9px 13px;font-weight:900;letter-spacing:.06em;box-shadow:0 3px 15px #0005}#replayLabel small{font-size:11px;color:#b9efdf;letter-spacing:.04em}#replayTrack{height:3px;background:#ffffff30;overflow:hidden;border-radius:2px}#replayProgress{display:block;height:100%;width:100%;background:#71e5c7;transform:scaleX(0);transform-origin:left center}#replaySkip{pointer-events:auto;min-height:46px;min-width:108px;padding:9px 13px;border:1px solid #b8e6e1;background:#112936ed;color:white;border-radius:8px;box-shadow:0 3px 15px #0005;touch-action:manipulation}#replaySkip:active{background:#197469} </style><main><header><button id="challenge" class="active">10本チャレンジ</button><button id="practice">練習</button><button id="endless">エンドレス</button><button id="reset">やり直す</button><strong id="score"></strong><span id="results"></span></header><div id="courseBar"><select id="courseSelect" hidden aria-label="練習コース"></select><span id="courseInfo"></span><label id="keeperLevelWrap" for="keeperLevel">GKの強さ<select id="keeperLevel"><option value="easy">初級</option><option value="normal" selected>普通</option><option value="hard">上級</option><option value="expert">プロ級</option></select></label></div><div id="playarea"><div id="view"><div id="stadiumTag">FREE KICK • ARENA</div><div id="message"></div><div id="flash"></div><div id="replayControls" hidden><div id="replayLabel">REPLAY <small id="replayAngleLabel">スロー再生 ×0.35</small><div id="replayTrack"><span id="replayProgress"></span></div></div><button id="replaySkip" type="button">スキップ ▶▶</button></div></div><aside id="shotPanel" hidden><h2>シュート分布</h2><div id="shotStats"></div><svg id="shotMap" viewBox="0 0 300 200" aria-label="ゴールライン断面の通過位置"></svg><div style="font-size:11px;color:#b9d0d7">キッカー側から見たゴールライン断面<br>🟢 得点　🔴 枠外　○ ポスト接触<br>数字はシュート順</div><button id="clearMap">記録を消す</button><div id="shotLog"></div></aside></div><footer id="hint">ボールの近くからスワイプ · 線の方向と曲げ方でシュート</footer></main><script src="kick-physics.js?v=1"></script><script type="module">
 import * as T from '../deep-clean/vendor/three.module.js';
 const $=id=>document.getElementById(id), view=$('view'), scene=new T.Scene();scene.background=new T.Color(0x9bc5df);scene.fog=new T.Fog(0x9bc5df,95,175);
-const camera=new T.PerspectiveCamera(48,1,.1,190),renderer=new T.WebGLRenderer({antialias:true});camera.layers.enable(1);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.prepend(renderer.domElement);const canvas=renderer.domElement;scene.add(new T.HemisphereLight(0xffffff,0x526c49,1.8));const sun=new T.DirectionalLight(0xffefcf,1.7);sun.position.set(-10,20,8);scene.add(sun);
+const camera=new T.PerspectiveCamera(48,1,.1,190),renderer=new T.WebGLRenderer({antialias:true});camera.layers.enable(1);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.prepend(renderer.domElement);const canvas=renderer.domElement;const skyLight=new T.HemisphereLight(0xffffff,0x526c49,1.8);scene.add(skyLight);const sun=new T.DirectionalLight(0xffefcf,1.7);sun.position.set(-10,20,8);scene.add(sun);
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z), clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function mesh(g,c,x,y,z,parent=scene){const m=new T.Mesh(g,new T.MeshStandardMaterial({color:c}));m.position.set(x,y,z);parent.add(m);return m}
 function box(w,h,d,c,x,y,z,p){return mesh(new T.BoxGeometry(w,h,d),c,x,y,z,p)}
@@ -79,6 +79,13 @@ function animateCrowdMaterial(mat){
 }
 let seed=812;function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 let cheerUntil=0,netPulse=null,diveAge=0,diveOrigin=0;const crowdMeshes=[],batches={};
+const DAY_END=90,NIGHT_START=180;
+let sessionSeconds=0,nightFactor=0,environmentTick=0,lightingDirty=true,repairTask=null,lastStadiumTag='';
+const daySky=new T.Color(0x9bc5df),duskSky=new T.Color(0xe18b68),nightSky=new T.Color(0x09152d);
+const daySun=new T.Color(0xffefcf),duskSun=new T.Color(0xffac76),nightSun=new T.Color(0x9bb6ff);
+const floodlights=[-1,1].map(side=>{
+ const l=new T.PointLight(0xdbe9ff,0,63,2);l.position.set(side*15,14,8);scene.add(l);return l;
+});
 const damagedLamps=new Set(),lampFlashColor=new T.Color(0xffd37b),lampOffColor=new T.Color(0x18232c),lampDimColor=new T.Color(0x807b64);
 const lampCrackMat=new T.LineBasicMaterial({color:0x080c13,transparent:true,opacity:.9,depthWrite:false});
 let batchSection="general";
@@ -90,7 +97,7 @@ function setLampColor(p,color){if(!p.mesh)return;p.mesh.setColorAt(p.index,color
 function crackLamp(p,b,n,impact){
  if(impact<2.5||!p.mesh)return;
  p.damage=Math.min(3,(p.damage||0)+clamp(impact/10,.32,1.6));
- p.flicker=.32;p.flashPhase=-1;damagedLamps.add(p);
+ p.flicker=.32;p.flashPhase=-1;damagedLamps.add(p);lightingDirty=true;
  if(!p.crack){
    // Crack geometry is created only for a struck lens; light arrays remain instanced.
    const narrowZ=p.d<=p.w,horizontal=narrowZ?p.w:p.d;
@@ -116,10 +123,12 @@ function updateLampDamage(dt){
    setLampColor(p,phase===1?lampFlashColor:phase===0?lampOffColor:p.damage>=1?lampOffColor:lampDimColor);
  }
 }
-function resetLampDamage(){
- for(const p of damagedLamps){setLampColor(p,new T.Color(p.color));p.damage=0;p.flicker=0;if(p.crack){stadium.remove(p.crack);p.crack.geometry.dispose();p.crack=null}}
- damagedLamps.clear();
+function repairLamp(p){
+ if(!p)return;setLampColor(p,new T.Color(p.color));p.damage=0;p.flicker=0;
+ if(p.crack){stadium.remove(p.crack);p.crack.geometry.dispose();p.crack=null}
+ damagedLamps.delete(p);lightingDirty=true;
 }
+function resetLampDamage(){for(const p of [...damagedLamps])repairLamp(p);damagedLamps.clear();}
 function structure(w,h,d,c,x,y,z,bounce=.28){inst('box',x,y,z,w,h,d,c);solidBox(w,h,d,x,y,z,bounce)}
 const palette=[0x244a8d,0x274e89,0x315e9d,0xdee6ed,0x345d95,0x244d8c];
 const fanPalette=[0x244a8d,0xe9edf5,0xd23d4e,0x37a5aa,0xf5bd4c,0x192d45];
@@ -161,6 +170,82 @@ structure(125,4,.55,0x2c4051,0,2,-28);structure(125,4,.55,0x2c4051,0,2,91);
 structure(.55,4,120,0x2c4051,-59,2,31);structure(.55,4,120,0x2c4051,59,2,31);
 for(const x of [-31,31]){const z=-9;structure(.42,12,.42,0x788d9e,x,6,z);structure(4.5,1.5,.5,0x293e51,x,12.7,z);for(let i=0;i<6;i++)for(let j=0;j<2;j++)inst('lamp',x-1.85+i*.73,12.39+j*.65,z+.3,.59,.48,.15,0xfff4d3)}
 for(const [key,items] of Object.entries(batches)){const kind=key.split(':')[0],geo=kind==='fan'?spectatorGeometry():new T.BoxGeometry(1,1,1);const mat=kind==='lamp'?new T.MeshBasicMaterial({color:0xffffff}):new T.MeshStandardMaterial({color:0xffffff,roughness:.86});const m=new T.InstancedMesh(geo,mat,items.length),dummy=new T.Object3D();items.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.scale.set(p.w,p.h,p.d);dummy.rotation.y=p.rot;dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);m.setColorAt(i,new T.Color(p.color));if(kind==='lamp'){p.mesh=m;p.index=i}});m.computeBoundingSphere();stadium.add(m);if(kind==='fan'){animateCrowdMaterial(mat);if(m.boundingSphere)m.boundingSphere.radius+=1;crowdMeshes.push({kind,m,items})}}
+const repairRig=new T.Group();repairRig.visible=false;scene.add(repairRig);
+const repairTruck=new T.Group();repairRig.add(repairTruck);
+box(1.8,.49,3.0,0xf1ba38,0,.53,0,repairTruck);
+box(1.65,1.0,1.15,0xf1ba38,0,1.08,.75,repairTruck);
+box(1.42,.48,.04,0x385769,0,1.22,1.34,repairTruck);
+box(1.32,.14,1.45,0x485a62,0,.84,-.66,repairTruck);
+for(const x of [-.91,.91])for(const z of [-.99,.99]){
+ const wheel=mesh(new T.CylinderGeometry(.34,.34,.22,10),0x19222a,x,.34,z,repairTruck);wheel.rotation.z=Math.PI/2;
+}
+const beacon=mesh(new T.SphereGeometry(.13,8,6),0xffa52a,0,1.7,.7,repairTruck);
+const repairBoom=mesh(new T.CylinderGeometry(.09,.12,1,8),0xe3a627,0,0,0,repairRig);
+const repairBasket=new T.Group();repairRig.add(repairBasket);
+box(.72,.13,.65,0x8b98a0,0,0,0,repairBasket);
+for(const x of [-.31,.31])box(.045,.45,.63,0xe9b833,x,.23,0,repairBasket);
+box(.66,.045,.045,0xe9b833,0,.43,.29,repairBasket);
+box(.28,.44,.19,0xf4a436,0,.38,0,repairBasket);
+mesh(new T.SphereGeometry(.11,8,6),0xc18c6a,0,.67,0,repairBasket);
+mesh(new T.SphereGeometry(.13,8,6),0xf7dc56,0,.75,0,repairBasket).scale.y=.55;
+const boomA=V(),boomB=V(),truckCollider={type:'box',x:0,y:.72,z:0,w:1.95,h:1.45,d:3.2,bounce:.22,reason:'修理車'};
+function rigAt(pos,yaw,extension,target){
+ repairTruck.position.copy(pos);repairTruck.rotation.y=yaw;
+ boomA.copy(pos).add(V(0,.94,0));boomB.copy(boomA).lerp(target,extension);
+ repairBoom.position.copy(boomA).lerp(boomB,.5);const d=boomB.clone().sub(boomA);
+ repairBoom.quaternion.setFromUnitVectors(V(0,1,0),d.lengthSq()>1e-8?d.clone().normalize():V(0,1,0));repairBoom.scale.y=Math.max(.02,d.length());
+ repairBasket.position.copy(boomB);repairBasket.visible=extension>.06;repairBoom.visible=extension>.03;
+ truckCollider.x=pos.x;truckCollider.y=pos.y+.72;truckCollider.z=pos.z;
+ const c=Math.abs(Math.cos(yaw)),si=Math.abs(Math.sin(yaw));truckCollider.w=1.95*c+3.2*si;truckCollider.d=3.2*c+1.95*si;
+}
+function startRepairTask(p){
+ const side=p.x<0?-1:1;
+ let destination,entrance;
+ if(p.z< -6){destination=V(clamp(p.x,-33,33),0,-5.55);entrance=V(side*34.5,0,-5.55)}
+ else if(Math.abs(p.x)>35){destination=V(side*35.8,0,clamp(p.z,0,64));entrance=V(side*35.8,0,clamp(destination.z+10,4,66))}
+ else if(p.z>65){destination=V(clamp(p.x,-33,33),0,66.2);entrance=V(side*34.5,0,66.2)}
+ else{destination=V(clamp(p.x,-34.2,34.2),0,clamp(p.z,-5.8,65.1));entrance=V(side*34.7,0,clamp(destination.z+10,4,65.8))}
+ repairTask={lamp:p,age:0,entrance,destination,target:V(p.x,p.y-.28,p.z),fixed:false};
+ repairRig.visible=false;
+}
+function updateRepair(dt){
+ if(!repairTask&&nightFactor>.60&&damagedLamps.size)startRepairTask(damagedLamps.values().next().value);
+ if(!repairTask)return;
+ const r=repairTask;r.age+=dt;
+ if(r.age<12)return;
+ repairRig.visible=true;
+ const travel=clamp((r.age-12)/4.2,0,1),lift=clamp((r.age-16.2)/2.4,0,1);
+ const leave=smooth01(clamp((r.age-22.2)/4.2,0,1));
+ const pos=r.entrance.clone().lerp(r.destination,smooth01(travel)).lerp(r.entrance,leave);
+ const heading=r.destination.clone().sub(r.entrance);if(leave>0)heading.negate();
+ const extension=smooth01(lift)*(1-smooth01(clamp((r.age-20.6)/1.6,0,1)));
+ rigAt(pos,Math.atan2(heading.x,heading.z),extension,r.target);
+ beacon.material.color.setHex(Math.floor(r.age*6)%2?0xffdf73:0x9b5015);
+ if(r.age>=20.6&&!r.fixed){repairLamp(r.lamp);r.fixed=true}
+ if(r.age>=26.4){repairRig.visible=false;repairTask=null}
+}
+function updateEnvironment(dt,force=false){
+ if(!force&&(mode==='endless'||mode==='practice')&&state!=='end'&&!document.hidden)sessionSeconds+=dt;
+ environmentTick+=dt;if(!force&&!lightingDirty&&environmentTick<.15)return;
+ environmentTick=0;lightingDirty=false;
+ const t=clamp((sessionSeconds-DAY_END)/(NIGHT_START-DAY_END),0,1);
+ nightFactor=smooth01(t);
+ const sky=t<.5?daySky.clone().lerp(duskSky,smooth01(t*2)):duskSky.clone().lerp(nightSky,smooth01((t-.5)*2));
+ scene.background.copy(sky);scene.fog.color.copy(sky);scene.fog.far=175-65*nightFactor;
+ sun.color.copy(t<.5?daySun.clone().lerp(duskSun,t*2):duskSun.clone().lerp(nightSun,(t-.5)*2));
+ sun.intensity=1.7*(1-nightFactor)+.035*nightFactor;skyLight.intensity=1.8*(1-nightFactor)+.16*nightFactor;
+ const loss=[0,0];for(const p of damagedLamps){const i=p.x<0?0:1;loss[i]+=p.damage>=1?.48:.20*p.damage}
+ floodlights.forEach((l,i)=>{l.intensity=nightFactor*650*Math.max(.12,1-loss[i])});
+}
+function updateStadiumTag(){
+ const phase=sessionSeconds<DAY_END?'昼':sessionSeconds<NIGHT_START?'夕方':'夜';
+ let label='FREE KICK • '+phase;
+ if(nightFactor>.60&&repairTask){const a=repairTask.age;if(a<12)label+=' ｜ 修理車 到着まで '+Math.ceil(12-a)+'秒';else if(!repairTask.fixed)label+=' ｜ 照明を修理中';else label+=' ｜ 照明復旧'}
+ if(lastStadiumTag!==label){lastStadiumTag=label;$('stadiumTag').textContent=label}
+}
+function resetEnvironment(){
+ sessionSeconds=0;nightFactor=0;repairTask=null;repairRig.visible=false;lightingDirty=true;updateEnvironment(0,true);lastStadiumTag='';updateStadiumTag();
+}
 function stadiumCabinet(w,h,d,c,x,y,z,screen=false){const solid=solidBox(w,h,d,x,y,z);if(screen)solid.screen=true;return box(w,h,d,c,x,y,z,stadium)}
 stadiumCabinet(14.2,8.0,.6,0x13283a,0,9.35,-10.95,true);
 for(const x of [-6.7,6.7])stadiumCabinet(.34,5.4,.40,0x526675,x,2.7,-10.95);
@@ -808,6 +893,7 @@ function adCollision(b,v,s,isShot){
 }
 const cylA=V(),cylB=V();
 function collideStatic(b,v,isShot,netBall=false){
+ if(repairRig.visible){boxCollision(b,v,truckCollider,isShot);if(repairBoom.visible)capsuleCollision(b,v,boomA,boomB,.10,.24,'修理車',isShot)}
  const list=staticGrid.get(Math.floor(b.x/CELL)+','+Math.floor(b.z/CELL));
  if(list)for(const s of list){if(b.y>s.y+s.h/2+R||b.y<s.y-s.h/2-R)continue;
    if(s.type==='ad')adCollision(b,v,s,isShot);else if(s.type==='cylinder'){cylA.set(s.x,s.y-s.h/2,s.z);cylB.set(s.x,s.y+s.h/2,s.z);capsuleCollision(b,v,cylA,cylB,s.r,s.bounce,s.reason,isShot)}else boxCollision(b,v,s,isShot);
@@ -1368,7 +1454,7 @@ function frameCamera(){
  }
 }
 function resize(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;replayWidthWanted=chooseReplayWidth(w,h,devicePixelRatio);renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1?66:52;camera.updateProjectionMatrix();if(state==='replay')screenCameraPose(replay.phase==='pan'?replay.pan/SCREEN_PAN:1);else frameCamera()}new ResizeObserver(resize).observe(view);resize();
-function reset(m){clearReplay();resetScreenDamage();window.MiniQuality?.start({restart:true,tutorial:m==='practice'});clearSpent();mode=m;if(m==='practice'){practiceIndex=-1;$('courseSelect').value='-1';lastRandom=null}shots=[];round=0;lives=3;totalGoals=0;$('shotPanel').hidden=m!=='practice';$('courseSelect').hidden=m!=='practice';renderMap();results=[];layout=0;setup(true);for(const id of ['challenge','practice','endless'])$(id).classList.toggle('active',m===id)}
+function reset(m){clearReplay();resetScreenDamage();resetEnvironment();window.MiniQuality?.start({restart:true,tutorial:m==='practice'});clearSpent();mode=m;if(m==='practice'){practiceIndex=-1;$('courseSelect').value='-1';lastRandom=null}shots=[];round=0;lives=3;totalGoals=0;$('shotPanel').hidden=m!=='practice';$('courseSelect').hidden=m!=='practice';renderMap();results=[];layout=0;setup(true);for(const id of ['challenge','practice','endless'])$(id).classList.toggle('active',m===id)}
 $('keeperLevel').onchange=()=>{
  const next=$('keeperLevel').value;if(!Object.hasOwn(GK_LEVELS,next)||next===keeperLevel)return;
  if(mode!=='practice'&&(state==='kick'||state==='flight'||state==='replay'||state==='result'||results.length||totalGoals||lives!==3)&&typeof window.confirm==='function'&&!window.confirm('キーパーの強さを変更して最初から始めますか？')){$('keeperLevel').value=keeperLevel;return}
@@ -1385,7 +1471,7 @@ window.FirstPlay?.track(event=>{
 setup();let prev=performance.now(),acc=0;
 function frame(now){
  requestAnimationFrame(frame);const dt=clamp((now-prev)/1000,0,.04);prev=now;
- updateAds(now);updateFlags(now);updateCrowd(now);updateLampDamage(dt);const wasWindup=state==='kick';if(state!=='replay')tickKick(dt);
+ updateAds(now);updateFlags(now);updateCrowd(now);updateLampDamage(dt);updateEnvironment(dt);updateRepair(dt);updateStadiumTag();const wasWindup=state==='kick';if(state!=='replay')tickKick(dt);
  if(state==='replay'){acc=0;updateNet(dt);rollSpent(dt);tickReplay(dt)}
  else{
    updateNet(dt);rollSpent(dt);
@@ -1404,6 +1490,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 </script></html>
+
 
 
 
