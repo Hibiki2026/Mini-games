@@ -124,13 +124,20 @@ for(const [key,items] of Object.entries(batches)){const kind=key.split(':')[0],g
 function stadiumCabinet(w,h,d,c,x,y,z){solidBox(w,h,d,x,y,z);return box(w,h,d,c,x,y,z,stadium)}
 stadiumCabinet(14.2,8.0,.6,0x13283a,0,9.35,-10.95);
 for(const x of [-6.7,6.7])stadiumCabinet(.34,5.4,.40,0x526675,x,2.7,-10.95);
-const boardCanvas=document.createElement('canvas');boardCanvas.width=768;boardCanvas.height=432;const bc=boardCanvas.getContext('2d');
+const boardCanvas=document.createElement('canvas');boardCanvas.width=1536;boardCanvas.height=864;const bc=boardCanvas.getContext('2d');bc.setTransform(2,0,0,2,0,0);
 const boardTex=new T.CanvasTexture(boardCanvas);boardTex.colorSpace=T.SRGBColorSpace;const board=new T.Mesh(new T.PlaneGeometry(13.5,7.59375),new T.MeshBasicMaterial({map:boardTex,toneMapped:false}));board.position.set(0,9.35,-10.63);scene.add(board);
 const replayFeedCamera=new T.PerspectiveCamera(49,16/9,.1,190),screenPanCamera=new T.PerspectiveCamera(48,1,.1,190);
-const replayScreen=new T.WebGLRenderTarget(480,270,{depthBuffer:true,stencilBuffer:false});
+function chooseReplayWidth(w,h,dpr){
+ const pixels=Math.min(w,h*16/9)*Math.min(dpr||1,1.5)*.80;
+ return pixels>960?1152:pixels>768?960:768;
+}
+let replayWidthWanted=chooseReplayWidth(view.clientWidth,view.clientHeight,devicePixelRatio);
+const replayScreen=new T.WebGLRenderTarget(replayWidthWanted,replayWidthWanted*9/16,{depthBuffer:true,stencilBuffer:false});
 replayScreen.texture.generateMipmaps=false;
 replayScreen.texture.minFilter=T.LinearFilter;
 replayScreen.texture.magFilter=T.LinearFilter;
+replayScreen.texture.anisotropy=Math.min(4,renderer.capabilities?.getMaxAnisotropy?.()||1);
+boardTex.anisotropy=replayScreen.texture.anisotropy;
 function updateScoreboard(){
  bc.fillStyle='#071b30';bc.fillRect(0,0,768,432);bc.fillStyle='#2aa6b9';bc.fillRect(0,0,768,13);bc.textAlign='center';
  bc.fillStyle='#a9c5de';bc.font='bold 31px sans-serif';bc.fillText('FREE KICK ARENA',384,62);
@@ -950,7 +957,15 @@ function applyReplayFrame(a,b,t){
 }
 const SCREEN_PAN=.82,REACTION_MIN=.95,FEED_INTERVAL=1/20;
 let replayTargetReady=false;
-function prepareReplayTarget(){if(replayTargetReady)return;replayTargetReady=true;try{if(renderer.initRenderTarget)renderer.initRenderTarget(replayScreen);else{renderer.setRenderTarget(replayScreen);renderer.setRenderTarget(null)}}catch{}}
+function prepareReplayTarget(){
+ // Resize only while waiting for a shot, never when the goal or replay begins.
+ if(replayTargetReady&&replayScreen.width===replayWidthWanted)return;
+ try{
+   if(replayScreen.width!==replayWidthWanted)replayScreen.setSize(replayWidthWanted,replayWidthWanted*9/16);
+   if(renderer.initRenderTarget)renderer.initRenderTarget(replayScreen);else{renderer.setRenderTarget(replayScreen);renderer.setRenderTarget(null)}
+   replayTargetReady=true;
+ }catch{replayTargetReady=false}
+}
 function screenCameraPose(progress){
  if(!replay)return;
  const r=replay,q=smooth01(progress);
@@ -966,7 +981,7 @@ function keeperFeedCamera(){
  const hip=V(0,KEEPER_HIP,0).applyMatrix4(keeper.g.matrixWorld);
  const aim=V(hip.x,clamp(hip.y+.20,.46,1.10),hip.z);
  replayFeedCamera.position.set(hip.x+replay.side*1.8,1.95,hip.z+4.4);
- replayFeedCamera.fov=39;replayFeedCamera.updateProjectionMatrix();replayFeedCamera.lookAt(aim);replayFeedCamera.updateMatrixWorld(true);
+ replayFeedCamera.fov=32;replayFeedCamera.updateProjectionMatrix();replayFeedCamera.lookAt(aim);replayFeedCamera.updateMatrixWorld(true);
 }
 function renderScreen(a,b,t,closeUp=false){
  // The physical video board is never rendered into itself. Reuse the existing
@@ -1225,7 +1240,7 @@ function frameCamera(){
  if(points.every(p=>p.x>.09&&p.x<.91&&p.y>.08&&p.y<.88))break;
  }
 }
-function resize(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1?66:52;camera.updateProjectionMatrix();if(state==='replay')screenCameraPose(replay.phase==='pan'?replay.pan/SCREEN_PAN:1);else frameCamera()}new ResizeObserver(resize).observe(view);resize();
+function resize(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;replayWidthWanted=chooseReplayWidth(w,h,devicePixelRatio);renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1?66:52;camera.updateProjectionMatrix();if(state==='replay')screenCameraPose(replay.phase==='pan'?replay.pan/SCREEN_PAN:1);else frameCamera()}new ResizeObserver(resize).observe(view);resize();
 function reset(m){clearReplay();window.MiniQuality?.start({restart:true,tutorial:m==='practice'});clearSpent();mode=m;if(m==='practice'){practiceIndex=-1;$('courseSelect').value='-1';lastRandom=null}shots=[];round=0;lives=3;totalGoals=0;$('shotPanel').hidden=m!=='practice';$('courseSelect').hidden=m!=='practice';renderMap();results=[];layout=0;setup(true);for(const id of ['challenge','practice','endless'])$(id).classList.toggle('active',m===id)}
 $('keeperLevel').onchange=()=>{
  const next=$('keeperLevel').value;if(!Object.hasOwn(GK_LEVELS,next)||next===keeperLevel)return;
@@ -1258,10 +1273,11 @@ function frame(now){
    }
  }
  updateSpentMeshes();renderer.render(scene,camera);
- if(state==='ready'&&!replayTargetReady)prepareReplayTarget();
+ if(state==='ready'&&(!replayTargetReady||replayScreen.width!==replayWidthWanted))prepareReplayTarget();
 }
 requestAnimationFrame(frame);
 </script></html>
+
 
 
 
