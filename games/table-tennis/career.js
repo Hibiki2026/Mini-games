@@ -90,15 +90,15 @@ function profile(){
  const strength=clamp(.12+.62*playerProgress+.22*opponentProgress+.035*clamp((p.skill-38)/59,0,1)+e.tier*.012,.12,1);
  const level=strength<.39?0:strength<.72?1:2;
  return {id:p.id,name:p.name,opponent:p.name,city:p.country,style:styles[p.style],styleId:p.style,level,goal:e.tier>=2?3:e.tier===1?2:1,rank:opponentRank,playerRank,strength,
-  move:1,react:1,moveSpeed:8.0+11.5*strength,depthSpeed:10.4+12.5*strength,reactionDelay:.090-.076*strength,visionLag:.040-.034*strength,
+  move:1,react:1,moveSpeed:9.4+10.9*strength,depthSpeed:11.9+11.5*strength,reactionDelay:.075-.061*strength,visionLag:.034-.028*strength,
   visionError:.019-.017*strength,visionHz:100+80*strength,
-  attack:[.90,.20,.18,.65,.88,.55,.60][p.style],speed:4.9+7.1*strength,weak:p.weak,tech:p.tech};
+  attack:[.90,.20,.18,.65,.88,.55,.60][p.style],speed:6.1+7.1*strength,weak:p.weak,tech:p.tech};
 }
 return {get state(){return s},ranking,rank,points,choose,ensure,submit,profile,eligible,calendar,checkpoint(d){s.match=d?JSON.parse(JSON.stringify(d)):null;},snapshot:()=>load(s)};
 }
 // This brain accepts delayed, post-impact observations only. No player input or hidden future path.
 function brain(profile){let seen=0,last=null,repeat=0;return {observe(observation){if(!observation||![observation.x,observation.vx,observation.spin].every(Number.isFinite))return;const lane=observation.x<-.23?-1:observation.x>.23?1:0;repeat=last===lane?Math.min(8,repeat+1):0;last=lane;seen++;},aimBias(){return seen>=3?last*.035*repeat:0;},accuracy(x,pressure){return .025+pressure*.22+(Math.abs(x-profile.weak*.45)<.25?.09:0)-Math.min(.04,repeat*.006);},get observations(){return seen;}};}
-function solveWorldServe(sx,sy,side=1){
+function solveWorldServe(sx,sy,pace=0,side=1){
  const dir=side===0?-1:1,dt=1/240,decay=Math.exp(-dt*.12),targetX=sy===0?0:Math.sign(sy)*.20;
  let best=null;
  const bias=-sy*dir*.022*1.08;
@@ -115,7 +115,7 @@ function solveWorldServe(sx,sy,side=1){
      n++;if(n===1)first=Z;
      Y=.035;V=-V*.75;W+=Math.sign(W)*Math.max(-.65,Math.min(.65,A*Math.sign(W)*.022));U+=B*Math.sign(W)*.012;
      if(n===2){const apex=.035+V*V/19.6;if(netY>=.225&&apex>=.12&&apex<=.63){
-      const cost=Math.abs(Math.abs(Z)-.72)*2+Math.abs(Math.abs(first)-.65)*.65+Math.abs(apex-.28)*2.0+Math.abs(X-targetX)*1.75+Math.abs(netY-.30)*3.6+Math.max(0,peak-.65)*2+Math.abs(speed-4)*.13;
+      const cost=Math.abs(Math.abs(Z)-(.85+.12*pace))*2+Math.abs(Math.abs(first)-.65)*.65+Math.abs(apex-.28)*2.0+Math.abs(X-targetX)*1.75+Math.abs(netY-.30)*3.6+Math.max(0,peak-.65)*2+Math.abs(speed-(5.1+1.15*pace))*.60;
       if(!best||cost<best.cost)best={u:[vx,vy,dir*speed],cost,first,landing:Z,x:X,apex,netY,peak};
      }break;}
     }
@@ -154,8 +154,8 @@ function worldServe(profile,random=Math.random){
  const candidates=[nominal,...[.85,.70,.55,.40,.25].map(f=>nominal.map(x=>x*f)),[0,0]];
  for(const raw of candidates){
   const sx=Math.round(raw[0]),sy=Math.round(raw[1]);
-  const key=sx+':'+Math.abs(sy);let plan=worldServeCache.get(key);
-  if(plan===undefined){plan=solveWorldServe(sx,Math.abs(sy));worldServeCache.set(key,plan);if(worldServeCache.size>64)worldServeCache.delete(worldServeCache.keys().next().value);}
+  const pace=Math.round(s*4)/4,key=sx+':'+Math.abs(sy)+':'+pace;let plan=worldServeCache.get(key);
+  if(plan===undefined){plan=solveWorldServe(sx,Math.abs(sy),pace);worldServeCache.set(key,plan);if(worldServeCache.size>64)worldServeCache.delete(worldServeCache.keys().next().value);}
   if(plan)return {u:[plan.u[0]*(sy<0?-1:1),plan.u[1],plan.u[2]],sx,sy,kind};
  }
  return null;
