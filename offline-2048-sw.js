@@ -2,8 +2,8 @@
 // Cache only public static files. Saved games remain in browser storage.
 const ROOT=self.registration.scope;
 const PREFIX='mini-games-2048:'+ROOT+':';
-const CACHE=PREFIX+'offline-v23';
-const required=['index.html','app.js?v=launch3','app.js?v=volleyCopy1','app.js?v=garden1','style.css?v=feedback2','style.css?v=siteRefresh1','site-refresh.js?v=1','game-report.js?v=feedback2','game-report.js?v=lesson2','tutorial-mode.js?v=3','first-play.js?v=3','games/2048/index.html','games/game-sidebar.css?v=2','games/rankings.js?v=lesson2','games/ranking-config.js?v=1','manifest.webmanifest'];
+const CACHE=PREFIX+'offline-v24';
+const required=['index.html','app.js?v=launch3','app.js?v=volleyCopy1','app.js?v=garden1','app.js?v=hibBrawl1','style.css?v=feedback2','style.css?v=siteRefresh1','site-refresh.js?v=1','game-report.js?v=feedback2','game-report.js?v=lesson2','tutorial-mode.js?v=3','first-play.js?v=3','games/2048/index.html','games/game-sidebar.css?v=2','games/rankings.js?v=lesson2','games/ranking-config.js?v=1','manifest.webmanifest'];
 const optional=[
   'games/puzzle-online.css?v=1','games/puzzle-online.js?v=1','games/2048/online.js?v=1',
   ...['badminton','block-blast','rope-rush','chess','2048','smart-ball','pin-bowling'].map(id=>'assets/arcade-covers/'+id+'.webp'),
@@ -31,7 +31,13 @@ self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE);
     await cache.addAll(required.map(path=>new Request(absolute(path),{cache:'reload',credentials:'same-origin'})));
-    await Promise.allSettled(optional.map(path=>cache.add(new Request(absolute(path),{cache:'reload',credentials:'same-origin'}))));
+    const controller=new AbortController();
+    const deadline=setTimeout(()=>controller.abort(),3000);
+    try{
+      await Promise.allSettled(optional.map(path=>cache.add(new Request(absolute(path),{
+        cache:'reload',credentials:'same-origin',signal:controller.signal
+      }))));
+    }finally{clearTimeout(deadline);}
     await self.skipWaiting();
   })());
 });
