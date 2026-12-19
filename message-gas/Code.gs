@@ -150,3 +150,132 @@ function adminChangeSite(t,action,url,name,group,image){
   return siteDirectory_();
  });
 }
+
+// Restore the original announcement store and public feed.
+const NOTICE_SHEET_ = 'SiteAnnouncements_v1';
+const NOTICE_HEADER_ = 'LINK BASE announcement records v1';
+const NOTICE_SITES_ = ['mini', 'workshop', 'unity', 'library'];
+const NOTICE_ID_ = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+function noticeSheet_(create) {
+  need_();
+  const book = SpreadsheetApp.openById(P_.getProperty('DB'));
+  let sheet = book.getSheetByName(NOTICE_SHEET_);
+  if (!sheet && create) sheet = book.insertSheet(NOTICE_SHEET_);
+  if (!sheet) return null;
+  // A write that created the sheet can be retried if writing its header failed.
+  if (create && sheet.getLastRow() === 0) sheet.getRange(1, 1).setValue(NOTICE_HEADER_);
+  if (sheet.getLastRow() && sheet.getRange(1, 1).getValue() !== NOTICE_HEADER_) {
+    throw Error('お知らせの保存形式が違います。');
+  }
+  return sheet;
+}
+
+function noticeRows_(sheet) {
+  const count = sheet ? sheet.getLastRow() - 1 : 0;
+  if (count <= 0) return [];
+  return sheet.getRange(2, 1, count, 1).getValues().flatMap(([value], offset) =>
+    value ? [{ row: offset + 2, item: JSON.parse(value) }] : []);
+}
+
+function sortedNotices_(rows) {
+  return rows.slice().reverse().map(entry => entry.item)
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+}
+
+function announcementList(token) {
+  admin_(token);
+  return { items: sortedNotices_(noticeRows_(noticeSheet_(false))) };
+}
+
+function announcementChange(token, input) {
+  admin_(token);
+  if (!input || typeof input.id !== 'string' || !NOTICE_ID_.test(input.id) ||
+      typeof input.requestId !== 'string' || !NOTICE_ID_.test(input.requestId) ||
+      !['publish', 'edit', 'withdraw'].includes(input.action)) throw Error('操作を確認してください。');
+  const { action, id, requestId, revision } = input;
+  let fields;
+  if (action !== 'withdraw') {
+    const { title = '', body, targets } = input;
+    if (typeof title !== 'string' || title.length > 100 ||
+        typeof body !== 'string' || !body.trim() || body.length > 3000 ||
+        !Array.isArray(targets) || !targets.length || targets.length > NOTICE_SITES_.length ||
+        targets.some(site => !NOTICE_SITES_.includes(site)) || new Set(targets).size !== targets.length) {
+      throw Error('本文と配信先を確認してください。');
+    }
+    fields = { title: title.trim(), body: body.trim(), targets };
+  }
+  return lock_(() => {
+    admin_(token);
+    let sheet = noticeSheet_(false);
+    const entry = noticeRows_(sheet).find(entry => entry.item.id === id);
+    const current = entry && entry.item;
+    if (current && (current.requestId === requestId || action === 'publish')) return { item: current };
+    const now = new Date().toISOString();
+    let item;
+    if (action === 'publish') {
+      item = { id, requestId, ...fields, status: 'published', publishedAt: now, revision: 1 };
+    } else {
+      if (!current || current.status !== 'published' || current.revision !== revision) {
+        throw Error('別の操作で変更されています。履歴を更新して確認してください。');
+      }
+      item = {
+        ...current, ...fields, requestId, revision: revision + 1,
+        ...(action === 'withdraw' ? { status: 'withdrawn', withdrawnAt: now } : { updatedAt: now }),
+      };
+    }
+    if (!sheet || sheet.getLastRow() === 0) sheet = noticeSheet_(true);
+    const encoded = JSON.stringify(item);
+    // The JSON object begins with "{", so spreadsheet formulas remain plain data.
+    if (entry) sheet.getRange(entry.row, 1).setValue(encoded);
+    else sheet.appendRow([encoded]);
+    SpreadsheetApp.flush();
+    return { item };
+  });
+}
+
+function announcementFeed_(site) {
+  if (!NOTICE_SITES_.includes(site)) return { ok: false };
+  const items = sortedNotices_(noticeRows_(noticeSheet_(false)))
+    .filter(item => item.status === 'published' && item.targets.includes(site))
+    .map(({ id, title, body, publishedAt }) => ({ id, title, body, publishedAt }));
+  return { ok: true, site, items };
+}
+
+// Grants stay in the Apps Script cache and do not contain the administrator password.
+function issueAnnouncementGrant(token) {
+  admin_(token);
+  const grant = random_();
+  CacheService.getScriptCache().put('ann:' + hash_(grant), hash_(token), 60);
+  return grant;
+}
+
+function doPost(e) {
+  let request;
+  try {
+    const body = e && e.postData && e.postData.contents;
+    if (typeof body === 'string' && body.length <= 512) request = JSON.parse(body);
+  } catch (_) {}
+  if (request && request.action === 'public-announcements') {
+    return ContentService.createTextOutput(JSON.stringify(announcementFeed_(request.site)))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  let ok = false;
+  if (request && request.action === 'redeem-announcement-grant' &&
+      typeof request.grant === 'string' && /^[a-f0-9]{64}$/.test(request.grant)) {
+    try {
+      ok = lock_(() => {
+        const cache = CacheService.getScriptCache();
+        const key = 'ann:' + hash_(request.grant);
+        const owner = cache.get(key);
+        if (!owner) return false;
+        cache.remove(key);
+        const epoch = P_.getProperty('ADMIN_EPOCH');
+        return Boolean(epoch && P_.getProperty('ADMIN_PASSWORD') === null &&
+          secureEq_(cache.get('a:' + owner), epoch));
+      });
+    } catch (_) {}
+  }
+  return ContentService.createTextOutput(JSON.stringify({ ok }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
