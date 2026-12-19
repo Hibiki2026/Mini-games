@@ -6,6 +6,14 @@ export const TABLE_RESTITUTION=.75, PLAYER_NEAR_NET=.13;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>(1-t)*a+t*b;
 export function frontStance(z){return clamp((1.20-z)/.90,0,1)}
 export function bladeHeight(z){return .32-.12*frontStance(z)}
+// Preserve the ordinary depth gesture; the remaining bottom strip controls
+// height, once the rear limit is reached. Values are table-relative metres.
+export const PLAYER_LOWEST=-.46;
+export function paddlePointerHeight(depth,rawY,rearY){
+ const fraction=clamp((rearY-rawY)/Math.max(.035,rearY+.94),0,1);
+ return lerp(bladeHeight(depth),PLAYER_LOWEST,fraction);
+}
+
 export function solveServe(x,y,z,sx,sy,side){
  const dir=side===0?-1:1,dt=1/240,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));let best=null;
  for(let speed=2.6;speed<=5.4;speed+=.12)for(let vy=-3.4;vy<=1.3;vy+=.12){
@@ -21,6 +29,9 @@ export function solveServe(x,y,z,sx,sy,side){
 }
 export function solveReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance=false){
  const dt=1/(240*Math.max(1,Math.min(8,Math.ceil(wantedSpeed/6)))),decay=Math.exp(-dt*.12);
+ // A low ball behind or beside the table can legitimately be lifted back
+ // above it. Never validate a trajectory that cuts through the table edge.
+ const lowOrigin=y<.035&&(Math.abs(x)>.782||Math.abs(z)>1.39);
  function advance(q,u,n,gravity,record=false){
   let A=sx,B=sy,net=NaN,peak=q[1];
   for(let i=0;i<n;i++){
@@ -28,17 +39,17 @@ export function solveReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance=false
    u[0]+=B*uz*.022*dt;u[1]+=(-A*uz*.022-gravity)*dt;u[2]+=(A*uy-B*ux)*.022*dt;
    q[0]+=u[0]*dt;q[1]+=u[1]*dt;q[2]+=u[2]*dt;
    A*=decay;B*=decay;
-   if(record){peak=Math.max(peak,q[1]);if(oldZ*q[2]<=0&&oldZ!==q[2])net=oldY+(q[1]-oldY)*oldZ/(oldZ-q[2]);if(i<n-1&&q[1]<.035)return null;}
+   if(record){peak=Math.max(peak,q[1]);if(oldZ*q[2]<=0&&oldZ!==q[2])net=oldY+(q[1]-oldY)*oldZ/(oldZ-q[2]);if(i<n-1&&q[1]<.035&&(!lowOrigin||(Math.abs(q[0])<=.782&&Math.abs(q[2])<=1.39)||q[1]<-.70))return null;}
   }return {q,u,net,peak};
  }
  function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
  function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}
  let best=null;
- const factor=1/(240*dt),ideal=(Math.abs(z)+depth)/(Math.max(.65,wantedSpeed)*dt);const candidates=new Set();for(let n=18;n<=264;n+=3)candidates.add(Math.round(n*factor));if(wantedSpeed>10){for(let k=-12;k<=40;k++)candidates.add(Math.max(1,Math.round(ideal+k*Math.max(1,ideal*.025))));for(let n=6;n<18;n++)candidates.add(Math.round(n*factor))}const response=new Map();{let prev=0;const g=[x,y,z],gu=[0,0,0],cols=[[0,0,0],[0,0,0],[0,0,0]],us=[[1,0,0],[0,1,0],[0,0,1]];let A=sx,B=sy;for(const n of [...candidates].sort((a,b)=>a-b)){for(;prev<n;prev++){for(let j=-1;j<3;j++){const q=j<0?g:cols[j],u=j<0?gu:us[j],ux=u[0],uy=u[1],uz=u[2];u[0]+=B*uz*.022*dt;u[1]+=(-A*uz*.022-(j<0?9.8:0))*dt;u[2]+=(A*uy-B*ux)*.022*dt;q[0]+=u[0]*dt;q[1]+=u[1]*dt;q[2]+=u[2]*dt;}A*=decay;B*=decay;}response.set(n,{g:g.slice(),cols:cols.map(q=>q.slice())});}}for(const n of candidates){
+ const factor=1/(240*dt),ideal=(Math.abs(z)+depth)/(Math.max(.65,wantedSpeed)*dt);const candidates=new Set();for(let n=18;n<=(lowOrigin?312:264);n+=3)candidates.add(Math.round(n*factor));if(wantedSpeed>10){for(let k=-12;k<=40;k++)candidates.add(Math.max(1,Math.round(ideal+k*Math.max(1,ideal*.025))));for(let n=6;n<18;n++)candidates.add(Math.round(n*factor))}const response=new Map();{let prev=0;const g=[x,y,z],gu=[0,0,0],cols=[[0,0,0],[0,0,0],[0,0,0]],us=[[1,0,0],[0,1,0],[0,0,1]];let A=sx,B=sy;for(const n of [...candidates].sort((a,b)=>a-b)){for(;prev<n;prev++){for(let j=-1;j<3;j++){const q=j<0?g:cols[j],u=j<0?gu:us[j],ux=u[0],uy=u[1],uz=u[2];u[0]+=B*uz*.022*dt;u[1]+=(-A*uz*.022-(j<0?9.8:0))*dt;u[2]+=(A*uy-B*ux)*.022*dt;q[0]+=u[0]*dt;q[1]+=u[1]*dt;q[2]+=u[2]*dt;}A*=decay;B*=decay;}response.set(n,{g:g.slice(),cols:cols.map(q=>q.slice())});}}for(const n of candidates){
   const {g,cols}=response.get(n);
   const rhs=[destX-g[0],.035-g[1],dir*depth-g[2]],det=dot(cols[0],cross(cols[1],cols[2]));if(Math.abs(det)<1e-8)continue;
   const u=[dot(rhs,cross(cols[1],cols[2]))/det,dot(cols[0],cross(rhs,cols[2]))/det,dot(cols[0],cross(cols[1],rhs))/det];
-  if(u[2]*dir<.65||Math.abs(u[0])>Math.max(5,wantedSpeed*.8)||u[1]>4.8)continue;
+  if(u[2]*dir<.65||Math.abs(u[0])>Math.max(5,wantedSpeed*.8)||u[1]>(lowOrigin?6.5:4.8))continue;
   const trial=advance([x,y,z],u.slice(),n,9.8,true);if(!trial||!Number.isFinite(trial.net)||trial.net<.245||trial.u[1]>=0)continue;
   const apex=.035+Math.pow(trial.u[1]*.75,2)/19.6;
   if(chance&&(apex<.43||apex>.66))continue;const cost=Math.abs(Math.abs(u[2])-wantedSpeed)*.65+Math.abs(trial.net-.31)*2+(chance?Math.abs(apex-.53)*12:Math.max(0,apex-.48)*5+Math.max(0,trial.peak-.65)*4);
@@ -117,7 +128,12 @@ export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false){
  let result=solveReturn(p.x,p.y,p.z,spin.x,spin.y,dir,destination,depth,speed);
  if(!smash&&forward>3&&escape<.25&&(!result||Math.abs(result.u[2])<speed*.85)){const stronger=dir*Math.max(Math.abs(spin.x),speed*9);const q=solveReturn(p.x,p.y,p.z,stronger,spin.y,dir,destination,depth,speed);if(q&&(!result||Math.abs(q.u[2]-dir*speed)<Math.abs(result.u[2]-dir*speed))){spin.x=stronger;result=q}}
  if(!result){for(const scale of [.7,.4,0]){result=solveReturn(p.x,p.y,p.z,spin.x*scale,spin.y*scale,dir,destination,Math.min(depth,.85),speed);if(result){spin.multiplyScalar(scale);break}}}
- if(result)v.set(...result.u);else{const t=Math.max(.45,(Math.abs(p.z)+depth)/3);v.set((destination-p.x)/t,(.035-p.y+4.9*t*t)/t,dir*(Math.abs(p.z)+depth)/t)}
+ if(result)v.set(...result.u);else if(p.y<.035&&(Math.abs(p.x)>.782||Math.abs(p.z)>1.39)){
+  const lift=solveReturn(p.x,p.y,p.z,0,0,dir,clamp(destination,-.45,.45),.77,3.0);
+  spin.set(0,0,0);
+  if(lift)v.set(...lift.u);
+  else v.set(0,1.0,.8); // An impossible low recovery misses, not through the tabletop.
+ }else{const t=Math.max(.45,(Math.abs(p.z)+depth)/3);v.set((destination-p.x)/t,(.035-p.y+4.9*t*t)/t,dir*(Math.abs(p.z)+depth)/t)}
  }
  return {dx,dy,dominantSide,escape,smash};
 }
@@ -146,31 +162,38 @@ export function keepPaddleAboveTable(g,bounds){if(Math.abs(g.position.x)>1.12||M
 // The pointer determines the base height; receiving assistance is independent.
 const smooth01=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 export function receiveHeight(target,p,v,incoming,bounces,serving,spin=null){
- const base=bladeHeight(target.z);
- if(!incoming||v.z<=.05||bounces<(serving?2:1)||p.z<=0)return {height:base,low:0};
- // Evaluate the predicted ball height at the paddle, not its earlier apex.
+ const normal=bladeHeight(target.z),base=clamp(Number.isFinite(target.y)?target.y:normal,PLAYER_LOWEST,normal);
+ // The lowest position is available outside the table, never through the
+ // tabletop. Manual height can be requested at the rear; the mesh guard below
+ // handles overlap with the actual table continuously.
+ const outside=target.z>1.58||Math.abs(target.x)>1.00;
+ const minHeight=outside?PLAYER_LOWEST:Math.min(normal,.194);
+ const manual=base<normal-.015;
+ const manualLow=smooth01((normal-base)/.31);
+ if(manual)return {height:Math.max(base,minHeight),low:manualLow};
+ if(!incoming||v.z<=.05||bounces<(serving?2:1)||p.z<=0)return {height:normal,low:0};
  const t=(target.z-.035-p.z)/v.z;
- if(t<-.040||t>.43)return {height:base,low:0};
+ if(t<-.040||t>.43)return {height:normal,low:0};
  const time=Math.max(0,t),ax=(spin?.y||0)*v.z*.022,ay=-9.8-(spin?.x||0)*v.z*.022;
  const x=p.x+v.x*time+.5*ax*time*time,y=p.y+v.y*time+.5*ay*time*time;
- if(y<.025)return {height:base,low:0};
+ if(y<(outside?-.62:.015))return {height:normal,low:0};
  const align=1-smooth01((Math.abs(x-target.x)-.16)/.27);
  const approach=(1-smooth01((t-.27)/.16))*smooth01((t+.040)/.040);
  const weight=align*approach;
- // A ball already within the .18 m blade radius does not need a lift.
- const up=clamp(y-base-.09,0,.27)*weight;
- const low=smooth01((base-.12-y)/.10)*weight;
- const down=Math.min(Math.max(0,base-.194),.12)*low;
- return {height:base+up-down,low};
+ const up=clamp(y-normal-.09,0,.27)*weight;
+ const low=smooth01((normal-.12-y)/.10)*weight;
+ // At the edge, follow an already legal low ball below table level.
+ const down=outside?clamp(normal-y-.045,0,normal-PLAYER_LOWEST)*weight:Math.min(Math.max(0,normal-.194),.12)*low;
+ return {height:clamp(normal+up-down,minHeight,normal+.27),low};
 }
 export function humanPaddleStep(T,bat,target,p,v,phase,incoming,bounces,serving,swing,recent,dt,bounds,spin=null){
  const flight=phase==='flight';
- if(flight){target.z=clamp(target.z,PLAYER_NEAR_NET,2.45);target.y=bladeHeight(target.z);}
+ if(flight){target.z=clamp(target.z,PLAYER_NEAR_NET,2.45);target.y=clamp(Number.isFinite(target.y)?target.y:bladeHeight(target.z),PLAYER_LOWEST,bladeHeight(target.z));}
  const receive=flight?receiveHeight(target,p,v,incoming,bounces,serving,spin):{height:target.y,low:0};
  const follow=1-Math.exp(-dt*130);
  bat.position.x=lerp(bat.position.x,target.x,follow);bat.position.z=lerp(bat.position.z,target.z,follow);
  if(phase==='toss')bat.position.y=lerp(bat.position.y,target.y,follow);
- else {const yDelta=(receive.height-bat.position.y)*(1-Math.exp(-dt*24));bat.position.y+=clamp(yDelta,-2.2*dt,2.2*dt);}
+ else {const yDelta=(receive.height-bat.position.y)*(1-Math.exp(-dt*24));const speed=receive.height<.12||bat.position.y<.12?4.0:2.2;bat.position.y+=clamp(yDelta,-speed*dt,speed*dt);}
  const low=receive.low;
  const yaw=clamp(recent?swing.x*.10:0,-.42,.42)*(1-low*.65),pitch=clamp(recent?swing.y*.07:0,-.28,.28)*(1-low*.85);
  bat.rotation.y+=(yaw-bat.rotation.y)*Math.min(1,dt*22);
