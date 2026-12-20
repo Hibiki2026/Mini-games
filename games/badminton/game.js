@@ -236,6 +236,13 @@ function chaseShuttle(old,dt){
   const skill=opponents[difficulty];
   anticipation+=dt;
   if(anticipation<=skill.delay)return;
+  if(competitive()&&readsOut(old,dt,skill)){
+    if(Math.abs(cpu.x-ball.x)<.56){
+      const away=cpu.x===ball.x?1:Math.sign(cpu.x-ball.x);
+      move(cpu,clamp(ball.x+away*.66,-2.75,2.75),cpu.z,skill.pace,dt);
+    }
+    return;
+  }
   // On fast drives, meet the shuttle at the current depth instead of chasing past it.
   const vz=(ball.z-old.z)/Math.max(.001,dt);
   const intercept=(cpu.z-ball.z)/vz;
@@ -245,7 +252,7 @@ function chaseShuttle(old,dt){
   move(cpu,clamp(ball.x+(ball.x-old.x)*look,-2.8,2.8),
     clamp(ball.z+(ball.z-old.z)*look,-6.55,-.4),skill.pace,dt);
   if(!competitive()||ball.z>=-.25||ball.y<=.35||ball.y>=2.65||
-     Math.hypot(cpu.x-ball.x,cpu.z-ball.z)>.95)return;
+     !canReach(cpu,ball,1.02))return;
   deep=.72*deep+.28*Math.abs(ball.z)/6.7;
   const attack=ball.y>2.15&&Math.random()<skill.smash;
   const aimAway=Math.random()<skill.accuracy;
@@ -253,7 +260,8 @@ function chaseShuttle(old,dt){
   const type=attack?'スマッシュ':clear?'クリア':'ドロップ';
   const x=aimAway?(p.x>0?-1:1)*rand(1.4,2.44):rand(-2.9,2.9);
   const z=attack?rand(3.1,5.5):clear?rand(4.9,aimAway?6.4:7.1):rand(.94,1.95);
-  shot(type,x,z,1);
+  const spread=.19+.49*(1-skill.accuracy)+.18*Math.hypot(cpu.x-ball.x,cpu.z-ball.z);
+  shot(type,clamp(x+rand(-spread,spread),-3.5,3.5),z+rand(-spread,spread),1);
 }
 
 function status(){
@@ -301,7 +309,7 @@ function freePractice(){
 }
 function smashPractice(){return mode==='practice'&&desired()==='スマッシュ'}
 function smashPracticeCue(){return smashPractice()&&ready&&ball.y>=2.15}
-function launch(from,x,z,T,side,type){gesture=null;ball={...from};flight={from:{...from},x,z,T,side,type};elapsed=0;trail=[];phase='fly';ready=false;anticipation=0}
+function launch(from,x,z,T,side,type){ball={...from};flight={from:{...from},x,z,T,side,type};elapsed=0;trail=[];phase='fly';ready=false;anticipation=0}
 function position(t){let f=flight,k=(1-Math.exp(-1.45*t))/(1-Math.exp(-1.45*f.T));return {x:f.from.x+(f.x-f.from.x)*k,z:f.from.z+(f.z-f.from.z)*k,y:f.from.y*(1-t/f.T)+5*t*(f.T-t)}}
 function feed(){
   retrieval=null;
@@ -391,24 +399,94 @@ if(won){
 }else later(delay,mode==='online'?badmintonNet.next:feed);
 }
 // Resolve a fault once, after the cork reaches the floor and tips over.
-function hitNet(previous){
-  const t=-previous.z/(ball.z-previous.z);
-  ball.x=previous.x+(ball.x-previous.x)*t;
-  ball.y=previous.y+(ball.y-previous.y)*t;
-  ball.z=0;
-  flight.net=true;
-  flight.hitHeight=ball.y;
-  elapsed=0;
-  phase='drop';
-  ready=false;
-  gesture=null;
+const outside=(x,z)=>Math.abs(x)>2.615||Math.abs(z)>6.725;
+// Estimate remaining airtime and horizontal travel from two observed samples.
+function readsOut(old,dt,skill){
+  if(dt<=0)return false;
+  const vy=(ball.y-old.y)/dt-5*dt;
+  const remaining=(vy+Math.sqrt(vy*vy+20*ball.y))/10;
+  const ratio=-Math.expm1(-1.45*remaining)/Math.expm1(1.45*dt);
+  const margin=(flight.judgment??=rand(-1,1))*(.035+.23*(1-skill.accuracy))*(1+remaining);
+  return Math.abs(ball.x+(ball.x-old.x)*ratio)>2.615+margin||
+    Math.abs(ball.z+(ball.z-old.z)*ratio)>6.725+margin;
+}
+// A lunge and shoulder rotation bring the racket face to the cork in 3D.
+function racketFace(a,b,r){
+  // Clamp the racket centre to the reach of the extended arm. Test the
+  // remaining offset against the oval strings and the cork radius.
+  const x=clamp(b.x,a.x-.16,a.x+.16),y=clamp(b.y,1.04,1.82);
+  const dx=b.x-x,dy=b.y-y,dz=b.z-a.z;
+  const f=Math.min(1,(r-.09)/(Math.hypot(dx,dy,dz)||1));
+  return {x:x+f*dx,y:y+f*dy,z:a.z+f*dz};
+}
+function canReach(a,b,r){
+  if(b.y<=.24||b.y>=2.85)return false;
+  const face=racketFace(a,b,r);
+  return Math.hypot((face.x-b.x)/.154,(face.y-b.y)/.196,(face.z-b.z)/.056)<=1;
+}
+// Sweep the cork through each solid, retaining the earliest contact.
+function obstacle(old){
+  let first=Infinity,kind;
+  function box(name,x,y,z,w,h,d){
+    let lo=0,hi=1;
+    function axis(a,b,c,r){
+      r+=.026;
+      if(a===b)return Math.abs(a-c)<=r;
+      const m=(c-a)/(b-a),span=r/Math.abs(b-a);
+      lo=Math.max(lo,m-span);hi=Math.min(hi,m+span);
+      return lo<=hi;
+    }
+    if(axis(old.x,ball.x,x,w)&&axis(old.y,ball.y,y,h)&&axis(old.z,ball.z,z,d)&&lo<first){
+      first=lo;kind=name;
+    }
+  }
+  box('net',0,1.16,0,2.9,.36,.012);
+  for(const sign of [-1,1]){
+    box('post',sign*2.9,.785,0,.053,.785,.053);
+    box('base',sign*2.9,.04,0,.19,.04,.15);
+    box('rail',sign*4.6,.36,0,.05,.36,7.4);
+    box('stands',sign*5.5,1.5,0,.48,1.5,8);
+    if(competitive()){
+      box('staff',3.67,.72,sign*3.25,.2,.72,.16);
+      box('basket',4.1,.27,sign*3.25+.38,.24,.27,.22);
+    }
+  }
+  box('wall',0,1.7,-9.55,5,1.7,.08);
+  if(competitive()){
+    box('chair',-3.64,.85,0,.4,.85,.33);
+    box('umpire',-3.64,2.1,0,.24,.49,.21);
+  }
+  if(mode==='practice'&&!flight.side){
+    box('feeder',0,1.6,-7.08,.45,.22,.23);
+    box('tube',0,2.2,-7.08,.13,.4,.13);
+    box('tripod',0,.93,-7.08,.06,.48,.06);
+    for(let j=0;j<5;j++)for(const d of [-1,0,1])
+      box('leg',d*.09*j,.54-j*.12,-7.08,.07,.08,.05);
+  }
+  const a=flight.side?p:cpu;
+  if((flight.side||competitive())&&(mode!=='online'||flight.side)&&mode!=='lesson'){
+    box('body',a.x,1.11,a.z,.195,.34,.125);
+    box('body',a.x,1.62,a.z,.145,.175,.135);
+    for(const d of [-1,1]){
+      box('body',a.x+d*.16,.56,a.z,.087,.22,.088);
+      box('body',a.x+d*.225,.19,a.z,.069,.19,.092);
+      box('body',a.x+d*.27,1.24,a.z,.07,.12,.093);
+    }
+  }
+  if(!kind)return false;
+  for(const key of ['x','y','z'])ball[key]=old[key]+(ball[key]-old[key])*first;
+  flight.collision=kind;
+  flight.net=kind!=='body';
+  flight.hitHeight=ball.y;flight.impactZ=ball.z;
+  elapsed=0;phase='drop';ready=false;
+  return true;
 }
 function touchFloor(){
   phase='settle';
   ready=false;
-  gesture=null;
   elapsed=0;
   ball.y=0;
+  if(!flight.crossed)flight.net=true;
   flight.ground={x:ball.x,z:ball.z};
   flight.tilt=(ball.x<0?-1:1)*rand(1.1,1.55);
 }
@@ -416,7 +494,7 @@ function settle(dt){
   elapsed+=dt;
   const dir=flight.side?-1:1;
   if(phase==='drop'){
-    ball.z=dir*.32*(1-Math.exp(-5*elapsed));
+    ball.z=flight.impactZ+dir*.26*(1-Math.exp(-5*elapsed));
     ball.y=flight.hitHeight-4.9*elapsed*elapsed;
     if(ball.y<=0)touchFloor();
     return;
@@ -437,7 +515,7 @@ function settle(dt){
 function landing(){
   if(mode==='online'){badmintonNet.landed();return}
   const {x,z}=flight.ground;
-  const fault=flight.net||Math.abs(x)>2.615||Math.abs(z)>6.725;
+  const fault=flight.collision!=='body'&&(flight.net||outside(x,z));
   if(mode==='practice'){
     later(Number($('interval').value),feed);
     return;
@@ -450,7 +528,7 @@ function landing(){
   const winner=fault?1-flight.side:flight.side;
   award(winner,flight.side?'あなたが拾えず':'相手が拾えず',fault);
 }
-function shot(type,x,z,side){(side?cpu:p).contact={...ball};let T=type==='スマッシュ'?.48:type==='クリア'?1.85:1.20;// A smash from the back line must travel farther to reach the same target.
+function shot(type,x,z,side){const hitter=side?cpu:p;hitter.contact=racketFace(hitter,ball,side?1.02:1.36);let T=type==='スマッシュ'?.48:type==='クリア'?1.85:1.20;// A smash from the back line must travel farther to reach the same target.
 if(type==='スマッシュ'&&mode==='practice')T+=Math.max(0,ball.z-3.6)*.077;
 if(type==='スマッシュ'&&competitive()){if(side===0)window.MiniQuality?.event('smash',1);form.skill(side,clock);T/=form.power(side,clock);status();}let from={...ball};if(type==='ドロップ'&&from.y<1.2)T+=.32;if(side&&competitive()&&mode!=='online')T*=opponents[difficulty].tempo;
 launch(from,x,z,T,side,type);
@@ -458,8 +536,17 @@ if(mode==='online'&&!side)badmintonNet.hit();
 tone(type==='スマッシュ');if(side)enemySwing=.28;else swing=.28}
 const unit=()=>Math.min(innerWidth,innerHeight,820);
 function strike(dx,dy,ms){
-if((mode==='online'&&badmintonNet.paused)||pauseDialog.open||practiceDialog.open||phase!=='fly'||flight.side!==1)return;let guided=mode==='lesson'||mode==='practice';if(!ready){if(guided)miss(ball.z<1||ball.y>3?'早かった':'届かない');else $('hint').textContent='届かない';return}
-let u=unit(),down=dy>u*.045,high=ball.y>=1.85,smash=down&&high&&dy/ms>.10;let type=smash?'スマッシュ':-dy>u*.155?'クリア':'ドロップ';if(guided&&((!freePractice()&&desired()!==type)||Math.hypot(dx,dy)<u*.028||(!down&&dy>=0))){miss(down&&!high?'球が低い':desired()==='スマッシュ'?'鋭く振り下ろす':desired()==='クリア'?'短すぎた':'短く払う');return}
+if((mode==='online'&&badmintonNet.paused)||pauseDialog.open||practiceDialog.open||
+  mode==='intro'||mode==='menu'||$('onlineResult')||Math.hypot(dx,dy)<6)return;
+const guided=mode==='lesson'||mode==='practice';
+if(phase!=='fly'||flight.side!==1||!ready||!canReach(p,ball,1.36)){
+  p.contact={miss:true,dir:dx<0?-1:1,y:dy>0?2.1:1.05};
+  swing=.28;
+  if(mode==='online')badmintonNet.whiff?.(p.contact);
+  if(mode==='lesson'&&phase==='fly'&&flight.side===1)miss(ball.z<1||ball.y>3?'早かった':'届かない');
+  return;
+}
+let u=unit(),down=dy>u*.045,high=ball.y>=1.85,smash=down&&high&&dy/ms>.10;let type=smash?'スマッシュ':-dy>u*.155?'クリア':'ドロップ';if(guided&&((!freePractice()&&desired()!==type)||Math.hypot(dx,dy)<u*.028||(!down&&dy>=0))){p.contact={miss:true,dir:dx<0?-1:1,y:down?2.1:1};swing=.28;miss(down&&!high?'球が低い':desired()==='スマッシュ'?'鋭く振り下ろす':desired()==='クリア'?'短すぎた':'短く払う');return}
 let x=clamp(dx/u*8,-3.5,3.5),z=smash?-3.8:type==='クリア'?-4.4-Math.max(0,-dy/u)*5:-.72-Math.max(0,-dy/u)*4;
 // Limit overshoot beyond the baseline to the run-off area, before projection.
 if(z < -6.7)z=-6.7-2.1*Math.tanh((-z-6.7)/2.1);
@@ -475,21 +562,20 @@ function update(dt){clock+=dt;swing=Math.max(0,swing-dt);enemySwing=Math.max(0,e
 if(phase==='drop'||phase==='settle'){settle(dt);return}
 if(phase==='wait'){wait-=dt;if(wait<=0)after();return}if(phase!=='fly')return;
 let old=ball;let slow=(mode==='lesson'&&ready) ? .035 : smashPracticeCue() ? .12 : freePractice()&&ready&&ball.y>=1.85 ? .32 : 1;elapsed+=dt*slow*(flight.rate||1);ball=position(Math.min(elapsed,flight.T));trail.push({...ball});if(trail.length>7)trail.shift();
+if(obstacle(old))return;
+// Crossing beneath the mesh is also a fault.
 if(old.z*ball.z<=0&&old.z!==ball.z){
-  const height=old.y+(ball.y-old.y)*(-old.z/(ball.z-old.z));
-  if(height<1.52&&Math.abs(old.x+(ball.x-old.x)*(-old.z/(ball.z-old.z)))<=2.9){
-    hitNet(old);
-    return;
-  }
+  flight.crossed=true;
+  if(old.y+(ball.y-old.y)*(-old.z/(ball.z-old.z))<.8){flight.net=true;flight.impactZ=0;flight.hitHeight=ball.y;phase='drop';elapsed=0;ready=false;return}
 }
 let incoming=flight.side===1;
-if(incoming){move(p,clamp(flight.x,-2.8,2.8),clamp(flight.z-.25,.35,6.5),flight.footSpeed||4.4,dt);if((competitive()&&mode!=='online')||(mode==='lesson'&&step!==2))move(cpu,mode==='lesson'&&step===1?1.25:Math.sin(clock)*.4,-2.5-deep*2.8,1.2,dt)}
+if(incoming){move(p,clamp(flight.x+(flight.x>0?-.49:.49),-2.8,2.8),clamp(flight.z-.25,.35,6.5),flight.footSpeed||4.4,dt);if((competitive()&&mode!=='online')||(mode==='lesson'&&step!==2))move(cpu,mode==='lesson'&&step===1?1.25:Math.sin(clock)*.4,-2.5-deep*2.8,1.2,dt)}
 else if(mode==='online'){
-  move(cpu,clamp(flight.x,-2.8,2.8),clamp(flight.z+.25,-6.5,-.35),4.4,dt);
+  move(cpu,clamp(flight.x+(flight.x>0?-.49:.49),-2.8,2.8),clamp(flight.z+.25,-6.5,-.35),4.4,dt);
 }else if(mode!=='practice'){
   chaseShuttle(old,dt);
 }
-ready=incoming&&ball.y>.28&&ball.y<2.85&&Math.hypot(p.x-ball.x,p.z-ball.z)<1.3&&ball.z>.1;
+ready=incoming&&ball.z>.1&&canReach(p,ball,1.36);
 if(elapsed>=flight.T)touchFloor();
 }
 let W,H,S;
@@ -908,7 +994,12 @@ function player(a,near){
   const progress=1-sw/.28;
   const low=pose&&a.contact.y<1.35;
   let tip=body(side*.62,1.62+.05*Math.sin(clock*3));
-  if(pose){
+  if(pose&&a.contact.miss){
+    const t=progress*progress*(3-2*progress),d=a.contact.dir;
+    const atSwing=f=>body(side*d*(.88-1.59*f),low?1.25-.57*Math.sin(f*Math.PI*1.45):2.24-1.48*f);
+    tip=atSwing(t);
+    for(let j=1;j<=5&&t>j*.045;j++)line(atSwing(t-j*.045),atSwing(t-(j-1)*.045),'#c2efff64',k*.03);
+  }else if(pose){
     const origin=proj(a.contact.x,a.contact.y,a.contact.z);
     const follow=body(-side*.55,low?1.98:.76);
     const t=Math.sin(progress*Math.PI/2);
