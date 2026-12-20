@@ -4,6 +4,22 @@
   "format": 4,
   "history": [
     {
+      "sha": "46d5ddb30e6ffcf1c04dff8ed8fbc3df842a7301",
+      "date": "2026-12-20T22:37:15+09:00",
+      "detail": "卓球：軽微な修正。",
+      "fullDetail": "卓球：入力操作、ゲーム内の動き・当たり判定に関する実装を更新。",
+      "game": "table-tennis",
+      "gameName": "卓球"
+    },
+    {
+      "sha": "7769a2737581af31d4d592131fc93f1b2a6d41d2",
+      "date": "2026-12-20T22:36:58+09:00",
+      "detail": "3D野球：軽微な修正。",
+      "fullDetail": "3D野球：入力操作に関する実装を更新。",
+      "game": "homerun-sign",
+      "gameName": "3D野球"
+    },
+    {
       "sha": "bd8ee16cd958f89bf5454406873a52edff243315",
       "date": "2026-12-20T22:27:54+09:00",
       "detail": "フリーキック：軽微な修正。",
