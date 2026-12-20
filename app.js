@@ -69,7 +69,7 @@ function recordGameOpen(id){
     .catch(()=>{}); // 記録先が使えなくてもプレイは続ける。
 }
 
-let current=null,returnFocus=null,stopEntrance=null;
+let current=null,returnFocus=null,stopEntrance=null,returningToLobby=false;
 const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 
 function cancelEntrance(){
@@ -245,12 +245,37 @@ function route(){
   recordGameOpen(game.id);
   launchEntrance(game,stage);
 }
+// Return via a real document reload, not by only hiding the game iframe.
 $('back').onclick=()=>{
+  if(returningToLobby||!current)return;
+  returningToLobby=true;
   const key=history.state?.folder;
-  // Some games have their own frame navigation. Close them in a single tap.
   const target=folders.has(key)?'#folder/'+key:'';
-  history.replaceState(null,'',location.pathname+location.search+target);
-  route();
+  const scroll=target?Math.max(0,Number(history.state?.scroll)||0):0;
+  const next=new URL(location.href);
+  next.hash=target;
+  // The existing service worker recognizes this one-use cache buster and
+  // revalidates the lobby online, falling back to its offline cache if needed.
+  next.searchParams.set('_site_refresh',String(Date.now()));
+  cancelEntrance();
+  document.documentElement.classList.add('collection-loading');
+  $('back').disabled=true;
+  let replaced=false,navigated=false;
+  try{history.replaceState({collectionReturn:true,scroll},'',next.href);replaced=true;}catch{}
+  const navigate=()=>{
+    if(navigated)return;
+    navigated=true;
+    clearTimeout(fallback);
+    if(replaced)location.reload();
+    else location.replace(next.href);
+  };
+  // Paint the loading screen before starting the navigation. The fallback
+  // still navigates on devices that suppress animation frames.
+  const fallback=setTimeout(navigate,220);
+  const afterExit=()=>requestAnimationFrame(()=>requestAnimationFrame(navigate));
+  if(document.fullscreenElement&&document.exitFullscreen){
+    try{Promise.resolve(document.exitFullscreen()).catch(()=>{}).then(afterExit);}catch{afterExit();}
+  }else afterExit();
 };
 $('reload').onclick=()=>{if(confirm('ゲームを再起動しますか？未保存の進行は失われます。')){cancelEntrance();const frame=Array.from($('stage').querySelectorAll('iframe')).find(f=>!f.hidden&&f.dataset.gameId===current?.id);if(frame)frame.src=frame.src}};$('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('player').requestFullscreen)await $('player').requestFullscreen();else $('fullscreen').textContent='このブラウザでは非対応'}catch{$('fullscreen').textContent='全画面にできません'}};addEventListener('hashchange',route);
 // Only route outer-frame arrow keys while Tetris is the active game.
@@ -263,6 +288,14 @@ addEventListener('pagehide',cancelEntrance);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelEntrance();});
 reduceMotion.addEventListener?.('change',()=>{if(reduceMotion.matches)cancelEntrance();});
 route();
+if(!current&&history.state?.collectionReturn){
+  const scroll=Math.max(0,Number(history.state.scroll)||0);
+  try{history.replaceState(null,'',location.href);}catch{}
+  requestAnimationFrame(()=>window.scrollTo(0,scroll));
+}
+// The new document has built the lobby; remove its loading screen without
+// waiting for optional thumbnails, counters or other background requests.
+document.documentElement.classList.remove('collection-loading');
 if(!current)refreshCounts();
 try{
   if(sessionStorage.getItem('2048_autoplay_active_v1')==='1'&&current?.id!=='2048'&&
