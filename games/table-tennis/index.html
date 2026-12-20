@@ -366,7 +366,7 @@ for(const x of [-3.5,3.5])for(const z of [-3.95,-2.15,-.35,1.45,3.25])entries.pu
 
 const mesh=new T.InstancedMesh(geometry,material,entries.length),o=new T.Object3D(),c=new T.Color();entries.forEach((e,i)=>{o.scale.set(e[0],e[1],e[2]);o.position.set(e[3],e[4],e[5]);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);mesh.setColorAt(i,c.setHex(e[6]));});mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;earthTrim.add(mesh);
 })();
-const earthBoardCanvas=document.createElement('canvas');earthBoardCanvas.width=1024;earthBoardCanvas.height=128;const earthBoardCtx=earthBoardCanvas.getContext('2d'),earthBoardTex=new T.CanvasTexture(earthBoardCanvas);earthBoardTex.colorSpace=T.SRGBColorSpace;const earthBoardMat=new T.MeshBasicMaterial({map:earthBoardTex,side:T.DoubleSide});const courtBoard=new T.Mesh(new T.PlaneGeometry(5.5,.41),earthBoardMat);courtBoard.position.set(0,-.40,-4.90);earthTrim.add(courtBoard);for(const sign of [-1,1]){const board=new T.Mesh(new T.PlaneGeometry(5.4,.40),earthBoardMat);board.rotation.y=sign*Math.PI/2;board.position.set(sign*3.60,-.40,0);earthTrim.add(board);}
+const earthBoardCanvas=document.createElement('canvas');earthBoardCanvas.width=1024;earthBoardCanvas.height=128;const earthBoardCtx=earthBoardCanvas.getContext('2d'),earthBoardTex=new T.CanvasTexture(earthBoardCanvas);earthBoardTex.colorSpace=T.SRGBColorSpace;const earthBoardMat=new T.MeshBasicMaterial({map:earthBoardTex,side:T.DoubleSide});const courtBoard=new T.Mesh(new T.PlaneGeometry(5.5,.41),earthBoardMat);courtBoard.position.set(0,-.40,-4.90);earthTrim.add(courtBoard);for(const sign of [-1,1]){const board=new T.Mesh(new T.PlaneGeometry(5.4,.40),earthBoardMat);board.rotation.y=-sign*Math.PI/2;board.position.set(sign*3.60,-.40,0);earthTrim.add(board);}
 function drawEarthBoards(rank=300){
  if(!earthBoardCtx)return;
  const g=earthBoardCtx,theme=rank===1?'#37296a':rank<=50?'#124754':'#122d48',accent=rank===1?'#e1bf6b':'#73c9e7';
@@ -400,7 +400,7 @@ function drawArenaScore(){
  g.fillStyle='#61cce8';g.fillRect(12,12,290,7);g.fillStyle='#de9caf';g.fillRect(466,12,290,7);
  g.textAlign='center';g.textBaseline='middle';
  if(match){
-  g.font='bold 25px system-ui';g.fillStyle='#c3e9f3';g.fillText('あなた',88,43);g.fillStyle='#e8ced4';g.fillText(onlineActive?'対戦相手':'CPU',680,43);
+  g.font='bold 25px system-ui';g.fillStyle='#c3e9f3';g.fillText('YOU',88,43);g.fillStyle='#e8ced4';g.fillText(onlineActive?'OPPONENT':'CPU',680,43,145);
   g.font='bold 84px ui-monospace,monospace';g.fillStyle='#f4f8fb';g.fillText(String(points[0]),162,98,250);g.fillText(String(points[1]),606,98,250);
   g.font='bold 22px system-ui';g.fillStyle='#b4cbdc';g.fillText('GAME',384,40);g.font='bold 47px system-ui';g.fillText(String(game),384,88);g.font='bold 20px system-ui';g.fillText(games.join(' - '),384,135);
  }else{
