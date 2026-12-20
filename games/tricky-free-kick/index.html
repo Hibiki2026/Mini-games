@@ -1458,9 +1458,9 @@ function recordReplayFrame(at,object,force=false){
 // One broadcast camera per replay, chosen from a shuffled set so consecutive
 // goals don't keep using the same angle. Retain the selection on screen resize.
 const REPLAY_VIEWS=[
- {id:'front',label:'斜め正面'},{id:'side',label:'ゴール横'},
- {id:'rear',label:'ネット裏'},{id:'rearDiagonal',label:'斜め後方'},
- {id:'high',label:'高い位置'}
+ {id:'front',label:'ピッチサイド'},{id:'side',label:'ゴールライン横'},
+ {id:'rear',label:'ネット裏・クレーン'},{id:'rearDiagonal',label:'ゴール斜め後方'},
+ {id:'high',label:'空撮カメラ'},{id:'low',label:'ゴール前・低位置'}
 ];
 let cameraBag=[],lastReplayView='';
 function nextReplayView(){
@@ -1471,56 +1471,82 @@ function nextReplayView(){
  }
  const angle=cameraBag.shift();lastReplayView=angle.id;return angle;
 }
+// Prepare the light-weight rail once. The same recorded clip supplies both
+// the framing data and the ball/keeper transforms; no extra physics or view.
+function prepareBroadcastRail(r){
+ const frames=r.frames,contact=frames.find(f=>f.ball[2]<=-R)||frames.at(-1);
+ const center=V(...contact.ball.slice(0,3)),nearGoal=frames.some(f=>Math.abs(f.ball[0])<W+2.2&&f.ball[1]<H+2&&f.ball[2]<4&&f.ball[2]>-3);
+ const wide=!r.goal&&!nearGoal;
+ const side=r.side,gx=clamp(center.x,-W,W),depth=clamp(frames[0].ball[2],0,16);
+ const id=r.angle.id;
+ let from,to;
+ if(wide){
+   const bounds=new T.Box3().setFromPoints(frames.map(f=>V(...f.ball.slice(0,3)))),mid=bounds.getCenter(V());
+   const span=Math.max(5,bounds.getSize(V()).length());
+   const inward=mid.x>18?-1:mid.x<-18?1:side;
+   from=mid.clone().add(V(inward*(span*.42+5),Math.max(4,span*.45),span*.5+7));
+   to=from.clone().add(V(-inward*2.2,1,-1.8));
+   r.angle={id:'tracking',label:'ボール追跡カメラ'};
+ }else if(id==='rear'){
+   from=V(gx*.30+side*1.9,4.6,-3.45);to=V(gx*.55-side*.8,4.15,-3.38);
+ }else if(id==='rearDiagonal'){
+   from=V(side*6.8,3.8,-3.25);to=V(side*5.4+gx*.18,4.3,-2.85);
+ }else if(id==='side'){
+   from=V(side*(9.7+depth*.18),2.9,2.8+depth*.17);to=V(side*8.2,3.4,1.45);
+ }else if(id==='high'){
+   from=V(side*6.4,10.2,6.4+depth*.22);to=V(side*3.9,8.2,4.5);
+ }else if(id==='low'){
+   from=V(side*6.4,2.55,5.1+depth*.20);to=V(side*5.8,2.9,3.7);
+ }else{
+   from=V(side*8.5,4.1,7.6+depth*.23);to=V(side*6.7,3.8,5.3);
+ }
+ r.rail={from,to,wide,center,nearGoal};
+}
+const broadcastAim=V(),broadcastPos=V(),broadcastBall=V(),broadcastKeeper=V(),broadcastDelta=V();
 function replayCamera(){
- if(!replay)return;
- const camera=replayFeedCamera;
- const frames=replay.frames,first=frames[0].ball,goalFrame=frames.find(f=>f.ball[2]<=-R)||frames.at(-1),goal=goalFrame.ball;
- const side=replay.side,depth=clamp(first[2],0,22),gx=clamp(goal[0],-W,W),viewId=replay.angle.id;
- const portrait=camera.aspect<1;
- const ballPoints=frames.map(f=>V(f.ball[0],Math.max(R,f.ball[1]),f.ball[2]));
- const goalPoints=[V(-W,0,0),V(W,0,0),V(-W,H,0),V(W,H,0),V(-W,0,-NET_DEPTH),V(W,H,-NET_DEPTH)];
- const inFrame=(points,margin=.055)=>points.every(p=>{const q=p.clone().project(camera);return q.z>-1&&q.z<1&&Math.abs(q.x)<1-2*margin&&q.y<.83&&q.y>-.88});
- function place(position,aim,fov){camera.fov=fov;camera.updateProjectionMatrix();camera.position.copy(position);camera.lookAt(aim);camera.updateMatrixWorld(true)}
- if(!replay.goal&&ballPoints.some(p=>Math.abs(p.x)>W+1.8||p.y>H+1.8||p.z>13||p.z<-3)){
-   // Wider misses and deflections use a shot-centred view, with every recorded
-   // ball position inside the replay frustum rather than cropping to goalposts.
-   const bounds=new T.Box3().setFromPoints(ballPoints),aim=bounds.getCenter(V()),size=bounds.getSize(V());
-   const offset=V(side*7,viewId==='high'?9:5.5,8).normalize();
-   const span=Math.max(4,size.length());
-   for(let factor=1;factor<=4.2;factor+=.18){
-     const pos=aim.clone().addScaledVector(offset,Math.max(7,span*.9)*factor);
-     pos.x=clamp(pos.x,-34,34);pos.z=clamp(pos.z,-4,65);pos.y=Math.max(3,pos.y);
-     place(pos,aim,portrait?70:54);if(inFrame(ballPoints,.035))return;
-   }
-   place(aim.clone().add(V(0,Math.max(10,span),Math.max(12,span))),aim,80);return;
+ if(!replay)return;const r=replay,camera=replayFeedCamera;
+ if(!r.rail)prepareBroadcastRail(r);
+ const rail=r.rail,frames=r.frames,duration=Math.max(.001,r.last-r.first),progress=clamp((r.at-r.first)/duration,0,1);
+ const idx=clamp(r.index||0,0,frames.length-1),a=frames[idx],b=frames[Math.min(idx+1,frames.length-1)];
+ const t=clamp((r.at-a.at)/Math.max(1e-6,b.at-a.at),0,1);
+ broadcastBall.set(a.ball[0],a.ball[1],a.ball[2]).lerp(broadcastDelta.set(b.ball[0],b.ball[1],b.ball[2]),t);
+ broadcastKeeper.set(a.keeper[0],a.keeper[1]+1.0,a.keeper[2]).lerp(broadcastDelta.set(b.keeper[0],b.keeper[1]+1.0,b.keeper[2]),t);
+ broadcastPos.copy(rail.from).lerp(rail.to,smooth01(progress));
+ // On extreme misses, keep the active ball central. Otherwise the save or
+ // goalmouth is the second subject, so the keeper's full movement is visible.
+ const localAction=!rail.wide&&Math.abs(broadcastBall.x)<W+4&&broadcastBall.z>-4&&broadcastBall.z<13;
+ const points=[broadcastBall.clone()];
+ const lookAhead=Math.min(frames.length-1,idx+5);
+ for(const i of [Math.max(0,idx-4),lookAhead])points.push(V(...frames[i].ball.slice(0,3)));
+ if(localAction){
+   points.push(broadcastKeeper.clone().add(V(0,1.05,0)),broadcastKeeper.clone().add(V(0,-.95,0)));
+   const nearX=clamp(broadcastBall.x,-W,W);
+   // Goal line and the nearest posts/crossbar give a clear spatial reference.
+   points.push(V(nearX,.04,0),V(nearX,H,0));
+   const reveal=smooth01(clamp((8-broadcastBall.z)/4,0,1)),left=nearX+(-W-nearX)*reveal,right=nearX+(W-nearX)*reveal;points.push(V(left,.15,0),V(right,.15,0),V(left,H,0),V(right,H,0));
  }
- if(viewId==='rear'||viewId==='rearDiagonal'){
-   // Rear cameras are outside the back net, above the low advertising board and
-   // in front of the first spectator tier. Never zoom backwards through the stands.
-   const diagonal=viewId==='rearDiagonal',x=diagonal?gx*.32+side*7.1:clamp(gx*.68+side*1.25,-4.1,4.1);
-   const aim=V(gx*.76,clamp(goal[1]*.75+.28,.55,2.0),clamp(depth*.18,.65,3.6));
-   const important=[...ballPoints,V(gx,.14,0),V(gx,H,0),V(gx,.30,-NET_DEPTH)];
-   const startFov=portrait?76:58;
-   for(const y of [diagonal?3.8:3.2,4.4,5.8,7.2]){
-     const pos=V(x,y,diagonal?-4.85:-4.75);
-     for(let fov=startFov;fov<=108;fov+=5){place(pos,aim,fov);if(inFrame(important))return}
-   }
-   // Extremely unusual trajectories still get a safe rear angle, with a higher
-   // view that does not place the camera inside any solid stadium geometry.
-   place(V(x,8.2,-5.25),aim,portrait?108:94);
-   if(inFrame(important,.015))return;
-   replay.angle=REPLAY_VIEWS[0];
+ const bounds=new T.Box3().setFromPoints(points);
+ bounds.getCenter(broadcastAim);broadcastAim.lerp(broadcastBall,rail.wide?.38:.18);
+ broadcastPos.x=clamp(broadcastPos.x,-34,34);broadcastPos.z=clamp(broadcastPos.z,-4.0,64.5);broadcastPos.y=Math.max(2.55,broadcastPos.y);
+ camera.position.copy(broadcastPos);camera.lookAt(broadcastAim);camera.updateMatrixWorld(true);
+ // Fit the framing in camera space, including a comfort margin and the radius
+ // of the ball. This changes only the lens, never the physics.
+ let tan=.23,behind=false;
+ for(const p of points){broadcastDelta.copy(p).applyMatrix4(camera.matrixWorldInverse);const z=-broadcastDelta.z;
+   if(z<.45){behind=true;break}
+   tan=Math.max(tan,(Math.abs(broadcastDelta.y)+.18)/(z*.77),(Math.abs(broadcastDelta.x)+.18)/(z*camera.aspect*.80));
  }
- const aim=V(clamp((first[0]+gx)*.26,-2.5,2.5),1.15,depth*.34);
- let offset,fov;
- if(viewId==='side'){offset=V(side*10.6,2.2,3.9+depth*.14);fov=portrait?65:48}
- else if(viewId==='high'){offset=V(side*5.2,9.4,7.2+depth*.14);fov=portrait?65:49}
- else {offset=V(side*9,4.0,8.3+depth*.12);fov=portrait?64:46}
- const points=[...goalPoints,...ballPoints];
- for(let factor=1;factor<=3.8;factor+=.14){
-   place(aim.clone().addScaledVector(offset,factor),aim,fov);
-   if(inFrame(points))return;
+ if(behind||tan>1.55){
+   // Safe elevated wide view when a very fast deflection approaches the rail.
+   const span=Math.max(8,bounds.getSize(V()).length()*1.55);
+   camera.position.copy(broadcastAim).add(V(r.side*span*.5,span*.65,span*.95));camera.lookAt(broadcastAim);camera.updateMatrixWorld(true);
+   tan=.34;
+   for(const p of points){broadcastDelta.copy(p).applyMatrix4(camera.matrixWorldInverse);const z=Math.max(.45,-broadcastDelta.z);tan=Math.max(tan,(Math.abs(broadcastDelta.y)+.18)/(z*.77),(Math.abs(broadcastDelta.x)+.18)/(z*camera.aspect*.80))}
  }
+ const required=clamp(2*Math.atan(tan)*180/Math.PI,27,100);
+ // Smooth zoom-in; widen immediately if necessary so the ball never clips.
+ camera.fov=r.lens===undefined?required:Math.max(required,r.lens+(required-r.lens)*.16);
+ r.lens=camera.fov;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
 }
 function applyReplayFrame(a,b,t){
  const lerp=(x,y)=>x+(y-x)*t,la=a.ball,lb=b.ball;
@@ -1553,19 +1579,19 @@ function prepareReplayTarget(){
 function screenCameraPose(progress){
  if(!replay)return;
  const r=replay,q=smooth01(progress);
- const pos=V(0,5.9,7.4),aim=board.position.clone();
+ const pos=V(0,9.15,7.6),aim=board.position.clone();
  const distance=pos.distanceTo(aim),height=Math.max(7.59375,13.5/Math.max(.25,camera.aspect));
- const fov=clamp(2*Math.atan(height/(2*distance*.80))*180/Math.PI,25,95);
+ const fov=clamp(2*Math.atan(height/(2*distance*.89))*180/Math.PI,25,95);
  const target=screenPanCamera;target.position.copy(pos);target.lookAt(aim);
- camera.position.copy(r.cameraStart.position).lerp(pos,q);
+ camera.position.copy(r.cameraStart.position).lerp(pos,q);camera.position.y+=Math.sin(Math.PI*q)*.65;
  camera.quaternion.copy(r.cameraStart.quaternion).slerp(target.quaternion,q);
  camera.fov=r.cameraStart.fov+(fov-r.cameraStart.fov)*q;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
 }
 function keeperFeedCamera(){
  const hip=V(0,KEEPER_HIP,0).applyMatrix4(keeper.g.matrixWorld);
  const aim=V(hip.x,clamp(hip.y+.20,.46,1.10),hip.z);
- replayFeedCamera.position.set(hip.x+replay.side*1.8,1.95,hip.z+4.4);
- replayFeedCamera.fov=32;replayFeedCamera.updateProjectionMatrix();replayFeedCamera.lookAt(aim);replayFeedCamera.updateMatrixWorld(true);
+ replayFeedCamera.position.set(hip.x+replay.side*2.2,2.2,hip.z+4.8);
+ replayFeedCamera.fov=36;replayFeedCamera.updateProjectionMatrix();replayFeedCamera.lookAt(aim);replayFeedCamera.updateMatrixWorld(true);
 }
 function renderScreen(a,b,t,closeUp=false){
  // The physical video board is never rendered into itself. Reuse the existing
@@ -1574,7 +1600,7 @@ function renderScreen(a,b,t,closeUp=false){
  const visible=ball.visible,spentVisible=spentShell.visible,boardVisible=board.visible;
  const live=a?captureReplayFrame(0,ball):null;
  if(a){applyReplayFrame(a,b,t);ball.visible=!closeUp;spentShell.visible=false}
- if(closeUp)keeperFeedCamera();else if(!r.slowCameraReady){replayCamera();r.slowCameraReady=true}
+ if(closeUp)keeperFeedCamera();else replayCamera();
  board.visible=false;
  try{
    renderer.setRenderTarget(replayScreen);renderer.render(scene,replayFeedCamera);
@@ -1594,7 +1620,7 @@ function beginReplay(){
  if(trail)trail.visible=false;oldLines.forEach(l=>l.visible=false);
  $('message').textContent='';$('message').classList.remove('goal');$('flash').classList.remove('win');
  replayUI.hidden=false;$('replayAngleLabel').textContent='スタジアムビジョン · '+replay.reason;replayProgress.style.transform='scaleX(0)';$('hint').textContent='会場スクリーンでリプレイ · ボタンまたは連打でスキップ';
- replay.feedTime=FEED_INTERVAL;screenCameraPose(0);
+ prepareBroadcastRail(replay);replay.feedTime=FEED_INTERVAL;screenCameraPose(0);
 }
 function clearReplay(){
  if(replay){
