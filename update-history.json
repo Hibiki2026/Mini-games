@@ -4,6 +4,22 @@
   "format": 4,
   "history": [
     {
+      "sha": "a75109d86faf5c0addcbb30b293dd0bb6f5ecf6e",
+      "date": "2026-12-20T21:45:03+09:00",
+      "detail": "3D野球：軽微な修正。",
+      "fullDetail": "3D野球：ゲーム内の動き・当たり判定に関する実装を更新。",
+      "game": "homerun-sign",
+      "gameName": "3D野球"
+    },
+    {
+      "sha": "de35d62418a6bdd382f0fead5a16e9b2c05770b1",
+      "date": "2026-12-20T21:44:43+09:00",
+      "detail": "逆を突け！バドミントン：軽微な修正。",
+      "fullDetail": "逆を突け！バドミントン：AI・CPUに関する実装を更新。",
+      "game": "badminton",
+      "gameName": "逆を突け！バドミントン"
+    },
+    {
       "sha": "3308883506dda21f83f91143472b6866a242d679",
       "date": "2026-12-20T21:34:35+09:00",
       "detail": "3D野球：軽微な修正。",
