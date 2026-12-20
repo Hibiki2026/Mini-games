@@ -415,11 +415,23 @@ const opponents=[
   {delay:.17,pace:4.2,look:.28,smash:.44,accuracy:.83,tempo:.94},
   {delay:.11,pace:4.95,look:.34,smash:.62,accuracy:.94,tempo:.88}
 ];
+// Remember only shots seen from the court. A change of pace opens the back court.
+let pressure=0,guardX=0;
 function chaseShuttle(old,dt){
   const skill=opponents[difficulty];
   const style=mode==='cup'?playerStyle:'';
   anticipation+=dt;
-  if(anticipation<=skill.delay)return;
+  if(anticipation<=skill.delay*(1-pressure*.35))return;
+  if(competitive()&&!flight.observed&&dt>0){
+    flight.observed=true;
+    const vy=(ball.y-old.y)/dt-5*dt;
+    const vz=(ball.z-old.z)/dt;
+    flight.driven=vy<-.9&&vz< -4;
+    if(flight.driven){
+      pressure=Math.min(1,pressure+.38);
+      guardX=clamp(ball.x+(ball.x-old.x)*.09/dt,-2.25,2.25);
+    }else pressure*=.28;
+  }
   if(competitive()&&(flight.leave||readsOut(old,dt,skill))){
     const {x,z}=flight.estimate;
     const sign=x>=0?1:-1;
@@ -432,12 +444,19 @@ function chaseShuttle(old,dt){
   const intercept=(cpu.z-ball.z)/vz;
   const lead=difficulty>=1&&vz< -7&&intercept>=0
     ?Math.min(skill.look,intercept):skill.look;
-  const look=lead/Math.max(.001,dt);
+  const look=(flight.driven?Math.min(.23,Math.max(0,intercept)):lead)/Math.max(.001,dt);
   move(cpu,clamp(ball.x+(ball.x-old.x)*look,-2.8,2.8),
     clamp(ball.z+(ball.z-old.z)*look,-6.55,-.4),skill.pace*(style==='守備型'?1.08:1),dt);
   if(!competitive()||ball.z>=-.25||ball.y<=.35||ball.y>=2.65||
      !canReach(cpu,ball,1.02))return;
   deep=.72*deep+.28*Math.abs(ball.z)/6.7;
+  // Cushion a fast descending shot instead of always lifting it back.
+  if(flight.driven&&ball.y<1.85&&ball.z<-.85&&
+      Math.random()<.13+.28*skill.accuracy+.62*pressure){
+    const lane=(p.x>0?-1:1)*rand(.28,.85+skill.accuracy);
+    shot('ドロップ',lane,rand(1.48,2.18),1,true);
+    return;
+  }
   const attack=ball.y>2.15&&Math.random()<skill.smash+(style==='速攻型'?.12:0);
   if(attack&&(difficulty<=2||spaceMode()&&planet===0)){
     // Early opponents smash close to the receiver, with a wider angle later.
@@ -480,7 +499,7 @@ function menu(){
   if(mode==='online')badmintonNet.close();
   retrieval=null;burst=null;mode='menu';phase='';gesture=null;ball=null;notice();$('hint').hidden=true;$('panel').hidden=false;$('back').hidden=true;status()}
 function finishLesson(){wait=Infinity;if(window.GameTutorial?.training){step===lessons.length?window.GameTutorial.finish():window.GameTutorial.leave();return}try{localStorage.setItem(key,'1')}catch{}menu()}
-function start(m){if(m==='space'&&!unlocked())return;window.MiniQuality?.start({restart:true,tutorial:m==='lesson'||m==='practice'});form.reset();mode=m;step=0;points=[0,0];games=[0,0];deep=.5;feedIndex=0;marks=[];arena=null;cpu.x=p.x=0;cpu.z=-3.5;p.z=3.6;difficulty=$('level').selectedIndex;
+function start(m){pressure=guardX=0;if(m==='space'&&!unlocked())return;window.MiniQuality?.start({restart:true,tutorial:m==='lesson'||m==='practice'});form.reset();mode=m;step=0;points=[0,0];games=[0,0];deep=.5;feedIndex=0;marks=[];arena=null;cpu.x=p.x=0;cpu.z=-3.5;p.z=3.6;difficulty=$('level').selectedIndex;
 if(m==='space'){
   const o=orbit();planet=o.stage===8?o.defenses%8:o.stage;spaceTurn=0;
   difficulty=o.stage===8?4:Math.min(4,2+Math.floor(planet/3));
@@ -530,8 +549,22 @@ function position(t){
   let x=f.from.x+(f.x-f.from.x)*k;
   if(power===2||power===7)x+=(f.x>0?-1:1)*1.25*Math.sin(Math.PI*u);
   if(power===4)x+=.69*Math.sin(2*Math.PI*u);
+  if(f.block){
+    // Meet the tape just above net height, then fall quickly on the far side.
+    const v=u<f.cross?1-u/f.cross:(u-f.cross)/(1-f.cross);
+    const y=f.peak+(u<f.cross?f.from.y-f.peak:-f.peak)*v*v;
+    return {x,z:f.from.z+(f.z-f.from.z)*k,y};
+  }
   const lift=power===0?6.6:power===5?5.2+2.2*u:5;
   return {x,z:f.from.z+(f.z-f.from.z)*k,y:f.from.y*(1-u)+lift*t*(f.T-t)};
+}
+// Match the net-crossing time to the same horizontal drag used by position().
+function keepLow(){
+  const {from,z,T}=flight;
+  flight.block=true;
+  flight.cross=-Math.log(1+from.z/(z-from.z)*(1-Math.exp(-1.45*T)))/(1.45*T);
+  flight.peak=rand(1.61,1.74);
+  $('hint').textContent='低い球は上へ';
 }
 function feed(){
   p.takeoff=cpu.takeoff=undefined;
@@ -568,6 +601,13 @@ function feed(){
     return;
   }
   $('hint').textContent='光の輪でスワイプ';
+  cpu.x=guardX*pressure*.52;cpu.z=-3.5+pressure*.8;
+  if(pressure>.54&&Math.random()<Math.min(.93,.38+.46*pressure+.035*difficulty)){
+    launch({x:cpu.x,z:cpu.z,y:1.12},rand(-1.35,1.35),rand(2.2,2.9),1.32,1,'feed');
+    keepLow();
+    pressure*=.96;
+    return;
+  }
   launch({x:cpu.x,z:cpu.z,y:1.6},rand(-1.6,1.6),rand(2.8,5),1.65,1,'feed');
 }
 function move(person,x,z,speed,dt){let dx=x-person.x,dz=z-person.z,r=Math.hypot(dx,dz),f=Math.min(1,speed*dt/(r||1));person.x+=dx*f;person.z+=dz*f}
@@ -778,11 +818,14 @@ function landing(){
   const winner=fault?1-flight.side:flight.side;
   award(winner,flight.side?'あなたが拾えず':'相手が拾えず',fault);
 }
-function shot(type,x,z,side){const hitter=side?cpu:p;hitter.contact=racketFace(hitter,ball,side?1.02:1.36);let T=type==='スマッシュ'?(ball.y>=jumpHeight?.45:.51):type==='クリア'?1.85:1.20;// A smash from the back line must travel farther to reach the same target.
+function shot(type,x,z,side,block=false){const hitter=side?cpu:p;hitter.contact=racketFace(hitter,ball,side?1.02:1.36);let T=type==='スマッシュ'?(ball.y>=jumpHeight?.45:.51):type==='クリア'?1.85:1.20;// A smash from the back line must travel farther to reach the same target.
 if(type==='スマッシュ'&&(mode==='practice'||ball.y>=jumpHeight))T+=Math.max(0,Math.abs(ball.z)-3.6)*.077;
 if(type==='スマッシュ'&&competitive()){if(side===0)window.MiniQuality?.event('smash',1);form.skill(side,clock);T/=form.power(side,clock);status();}let from={...ball};if(type==='ドロップ'&&from.y<1.2)T+=.32;if(side&&competitive()&&mode!=='online')T*=opponents[difficulty].tempo;
+if(block)T=clamp(1.05+.065*Math.abs(from.z),1.1,1.36);
 launch(from,x,z,T,side,type);
-if(spaceMode()&&side&&spaceTurn++%2===0){
+if(block){
+  keepLow();
+}else if(spaceMode()&&side&&spaceTurn++%2===0){
   flight.power=planet;
   $('hint').textContent='✦ '+planets[planet][2];
 }
@@ -808,6 +851,14 @@ if(phase!=='fly'||flight.side!==1||!ready||!canReach(p,ball,1.36)){
   return;
 }
 let u=unit(),down=dy>u*.045,high=ball.y>=smashHeight,smash=down&&high&&dy/ms>.10;let type=smash?'スマッシュ':-dy>u*.155?'クリア':'ドロップ';if(mode==='lesson'&&lessons[step].jump&&smash&&ball.y<jumpHeight)return miss('もう少し早く');
+// A downward cut below the contact band must not become a perfect drop.
+if(dy>0&&!smash){
+  p.contact={miss:true,dir:dx<0?-1:1,y:2.1};swing=.28;
+  const hint=high?'鋭く下へ':'低い球は上へ';
+  if(mode==='online')badmintonNet.whiff?.(p.contact);
+  if(mode==='lesson')miss(hint);else $('hint').textContent=hint;
+  return;
+}
 if(guided&&((!freePractice()&&desired()!==type)||Math.hypot(dx,dy)<u*.028||(!down&&dy>=0))){p.contact={miss:true,dir:dx<0?-1:1,y:down?2.1:1};swing=.28;miss(down&&!high?'球が低い':desired()==='スマッシュ'?'鋭く振り下ろす':desired()==='クリア'?'短すぎた':'短く払う');return}
 let x=clamp(dx/u*8,-3.5,3.5),z=smash?-3.8:type==='クリア'?-4.4-Math.max(0,-dy/u)*5:-.72-Math.max(0,-dy/u)*4;
 // Limit overshoot beyond the baseline to the run-off area, before projection.
@@ -844,7 +895,8 @@ if(old.z*ball.z<=0&&old.z!==ball.z){
   if(old.y+(ball.y-old.y)*(-old.z/(ball.z-old.z))<.8){flight.net=true;flight.impactZ=0;flight.hitHeight=ball.y;phase='drop';elapsed=0;ready=false;return}
 }
 let incoming=flight.side===1;
-if(incoming){move(p,clamp(flight.x+(flight.x>0?-.49:.49),-2.8,2.8),clamp(flight.z-.25,.35,6.5),flight.footSpeed||(defendSmash()?6.25:4.4),dt);if((competitive()&&mode!=='online')||(mode==='lesson'&&step!==2))move(cpu,mode==='lesson'&&step===1?1.25:Math.sin(clock)*.4,-2.5-deep*2.8,1.2,dt)}
+if(incoming){move(p,clamp(flight.x+(flight.x>0?-.49:.49),-2.8,2.8),clamp(flight.z-.25,.35,6.5),flight.footSpeed||(defendSmash()?6.25:4.4),dt);if((competitive()&&mode!=='online')||(mode==='lesson'&&step!==2))move(cpu,mode==='lesson'&&step===1?1.25:Math.sin(clock)*.4*(1-pressure)+guardX*pressure*.74,
+    (-2.5-deep*2.8)*(1-pressure)-2.53*pressure,1.2+pressure*.9,dt)}
 else if(mode==='online'){
   move(cpu,clamp(flight.x+(flight.x>0?-.49:.49),-2.8,2.8),clamp(flight.z+.25,-6.5,-.35),4.4,dt);
 }else if(mode!=='practice'){
