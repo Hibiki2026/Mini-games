@@ -274,6 +274,13 @@ const badmintonNet=(()=>{
       return;
     }
     if(m.point!==s.point)return;
+    if(m.type==='whiff'){
+      if(!s.finished&&m.shot===s.shot){
+        cpu.contact={miss:true,dir:m.left?-1:1,y:m.low?1.05:2.1};
+        enemySwing=.28;
+      }
+      return;
+    }
     if(m.type==='next'){s.otherReady=true;advance(s);return}
     if(s.finished||flight.side!==0||m.shot!==s.shot)return;
     if(m.type==='return'){
@@ -289,6 +296,7 @@ const badmintonNet=(()=>{
       $('hint').textContent='光の輪でスワイプ';
     }else if(m.type==='land'){
       s.confirmed=true;
+      if(typeof m.fault==='boolean')flight.remoteFault=m.fault;
       if(phase==='confirm')resolvePoint(s);
     }
   }
@@ -309,14 +317,17 @@ const badmintonNet=(()=>{
   // The receiver owns the contact decision. A late return supersedes a predicted landing.
   function landed(){
     const s=session;
-    if(flight.side===1)send(s,{type:'land',point:s.point,shot:s.shot});
+    if(flight.side===1)send(s,{type:'land',point:s.point,shot:s.shot,fault:shotFault()});
     else if(!s.confirmed){phase='confirm';return}
     resolvePoint(s);
   }
+  function shotFault(){
+    const {x,z}=flight.ground;
+    return flight.collision!=='body'&&!!(flight.net||Math.abs(x)>2.615||Math.abs(z)>6.725);
+  }
   function resolvePoint(s){
     s.finished=true;
-    const {x,z}=flight.ground;
-    const fault=flight.net||Math.abs(x)>2.615||Math.abs(z)>6.725;
+    const fault=flight.remoteFault??shotFault();
     const winner=fault?1-flight.side:flight.side;
     s.server=winner===0?s.match.side:1-s.match.side;
     award(winner,flight.side?'あなたが拾えず':'相手が拾えず',fault);
@@ -333,7 +344,13 @@ const badmintonNet=(()=>{
     if(!s.localReady||!s.otherReady)return;
     s.point++;feed();
   }
-  return {close,serve,hit,landed,next,
+  function whiff(contact){
+    const s=session;
+    if(!s?.ready||s.finished||s.done||performance.now()<(s.nextSwing||0))return;
+    s.nextSwing=performance.now()+240;
+    send(s,{type:'whiff',point:s.point,shot:s.shot,left:contact.dir<0,low:contact.y<1.35});
+  }
+  return {close,serve,hit,landed,next,whiff,
     pause:value=>{if(session?.ready&&!session.done)send(session,{type:'pause',value})},
     get paused(){return !!session?.remotePause},
     get opponent(){return session?.match?.opponent||'相手'}
