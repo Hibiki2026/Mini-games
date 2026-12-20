@@ -499,6 +499,9 @@ function buildHitGuides(){
   const front=face(H),back=face(-H);
   polygon(paddle,front);polygon(paddle,back);
   for(let i=0;i<front.length;i++)paddle.push(...front[i],...back[i]);
+  const roundPaddle=[],roundFront=ring(R,H),roundBack=ring(R,-H);
+  polygon(roundPaddle,roundFront);polygon(roundPaddle,roundBack);
+  for(let i=0;i<N;i+=6)roundPaddle.push(...roundFront[i],...roundBack[i]);
   const sphere=[];
   const b=ring(P.BALL_RADIUS,0);
   polygon(sphere,b);polygon(sphere,b.map(([x,y])=>[x,0,y]));polygon(sphere,b.map(([x,y])=>[0,x,y]));
@@ -506,7 +509,7 @@ function buildHitGuides(){
   polygon(rails,[[-.782,P.BALL_RADIUS,-1.39],[.782,P.BALL_RADIUS,-1.39],[.782,P.BALL_RADIUS,1.39],[-.782,P.BALL_RADIUS,1.39]]);
   polygon(net,[[-.86,-.04,0],[.86,-.04,0],[.86,.187,0],[-.86,.187,0]]);
   wire(rails,0x78f6ff);wire(net,0xffda70);
-  return {group, local:wire(paddle,0x6cf4a8), rival:wire(paddle,0xff8fa4), ball:wire(sphere,0xffed86)};
+  return {group, local:wire(paddle,0x6cf4a8), rival:wire(roundPaddle,0xff8fa4), remote:wire(paddle,0xff8fa4), ball:wire(sphere,0xffed86)};
 }
 function updateHitGuides(ballPosition){
   const playing=active&&!tutorial&&!replaying&&$('menu').hidden;
@@ -515,8 +518,8 @@ function updateHitGuides(ballPosition){
   const g=hitGuides||(hitGuides=buildHitGuides());g.group.visible=true;
   // These are scene siblings, not paddle children: keepPaddleAboveTable
   // measures the paddle's real mesh bounds including its children.
-  for(const [wire,bat] of [[g.local,player],[g.rival,cpu]]){
-    wire.visible=bat.visible;wire.position.copy(bat.position);wire.quaternion.copy(bat.quaternion);
+  for(const [wire,bat,enabled] of [[g.local,player,true],[g.rival,cpu,!onlineActive],[g.remote,cpu,onlineActive]]){
+    wire.visible=enabled&&bat.visible;wire.position.copy(bat.position);wire.quaternion.copy(bat.quaternion);
   }
   g.ball.visible=ball.visible;g.ball.position.copy(ballPosition);
 }
