@@ -534,7 +534,7 @@ function practiceReturn(profile){if(profile.escape){const sign=Math.sign(profile
 }
 function wantsChanceBall(kind,index){return kind==='smash'||(!kind&&index%6===0)}
 function clearPointBalls(){if(mode!=='machine'){looseBalls.length=0;looseMesh.count=0;}ball.visible=true;}
-function next(){if(spaceActive)hideSpaceAttack();clearPointBalls();tourRally=0;incomingShot=null;chanceBall=false;smashReady=false;endTrail();rallyRecord=[];clearResult();netRecovery=0;netRoll=0;serveSwing=false;serveInputAnchor=null;cpuPlan=null;inputSamples=[];swipe.set(0,0,0);if(!active)return;ball.visible=true;cpu.visible=mode!=='machine';feeder.visible=mode==='machine';phase='flight';spin.set(0,0,0);netTouched=false;bounces=0;cpuWait=0;serving=mode==='match'||mode==='serve';if(mode==='match'){let total=points[0]+points[1];server=(gameIndex+(points[0]>=10&&points[1]>=10?total-20:Math.floor(total/2)))%2}else server=mode==='serve'?0:1;last=server;if(serving&&server===0){phase='toss';tossLock=0;tossReleased=true;p.set(0,.40,1.24);v.set(0,0,0);player.position.set(-.24,.40,1.29);player.rotation.set(0,0,0);keepPaddleAboveTable(player);target.copy(player.position);hud();return}if(serving){p.set(0,.43,-1.48);const st=tourProfile(),sign=Math.random()<.5?-1:1;const rankedServe=worldTourActive?TableCareer.worldServe?.(st):null;if(rankedServe){spin.set(rankedServe.sx,rankedServe.sy,0);v.set(...rankedServe.u);}else serveVelocity(1,new T.Vector3(st?.styleId===1||tournamentActive&&tournamentStage===1?-15-cpuStrength()*12:cpuStrength()*20,sign*cpuStrength()*45,0));if(spaceActive)armSpace();startTrail(1);captureIncoming(null,true)}else{p.set(0,.34,-1.45);const profile=practiceProfile(challengeKind?'center':$('feed').value,++feedCount);if(mode==='machine'){if(!challengeKind&&$('feed').value==='adaptive')renderWeakness();if(profile.mean)p.y=.44;if(!profile.escape&&wantsChanceBall(challengeKind,feedCount)&&chanceReturn(profile.x*.5,.70)){profile.depth=.70;profile.x*=.5}else practiceReturn(profile);startTrail(1);beginFeedLog(profile)}else if(!launchPractice(profile)){p.set(0,.34,-1.45);spin.set(0,0,0);const t=.65;v.set(0,(.035-p.y+4.9*t*t)/t,(.75-p.z)/t)}if(mode!=='machine'){startTrail(1);captureIncoming(profile)}pointerActive=true}hud()}
+function next(){if(spaceActive)hideSpaceAttack();clearPointBalls();tourRally=0;incomingShot=null;chanceBall=false;smashReady=false;endTrail();rallyRecord=[];clearResult();netRecovery=0;netRoll=0;serveSwing=false;serveInputAnchor=null;cpuPlan=null;cpuWideSide=0;cpuWideReleased=false;cpuWideReturning=false;inputSamples=[];swipe.set(0,0,0);if(!active)return;ball.visible=true;cpu.visible=mode!=='machine';feeder.visible=mode==='machine';phase='flight';spin.set(0,0,0);netTouched=false;bounces=0;cpuWait=0;serving=mode==='match'||mode==='serve';if(mode==='match'){let total=points[0]+points[1];server=(gameIndex+(points[0]>=10&&points[1]>=10?total-20:Math.floor(total/2)))%2}else server=mode==='serve'?0:1;last=server;if(serving&&server===0){phase='toss';tossLock=0;tossReleased=true;p.set(0,.40,1.24);v.set(0,0,0);player.position.set(-.24,.40,1.29);player.rotation.set(0,0,0);keepPaddleAboveTable(player);target.copy(player.position);hud();return}if(serving){p.set(0,.43,-1.48);const st=tourProfile(),sign=Math.random()<.5?-1:1;const rankedServe=worldTourActive?TableCareer.worldServe?.(st):null;if(rankedServe){spin.set(rankedServe.sx,rankedServe.sy,0);v.set(...rankedServe.u);}else serveVelocity(1,new T.Vector3(st?.styleId===1||tournamentActive&&tournamentStage===1?-15-cpuStrength()*12:cpuStrength()*20,sign*cpuStrength()*45,0));if(spaceActive)armSpace();startTrail(1);captureIncoming(null,true)}else{p.set(0,.34,-1.45);const profile=practiceProfile(challengeKind?'center':$('feed').value,++feedCount);if(mode==='machine'){if(!challengeKind&&$('feed').value==='adaptive')renderWeakness();if(profile.mean)p.y=.44;if(!profile.escape&&wantsChanceBall(challengeKind,feedCount)&&chanceReturn(profile.x*.5,.70)){profile.depth=.70;profile.x*=.5}else practiceReturn(profile);startTrail(1);beginFeedLog(profile)}else if(!launchPractice(profile)){p.set(0,.34,-1.45);spin.set(0,0,0);const t=.65;v.set(0,(.035-p.y+4.9*t*t)/t,(.75-p.z)/t)}if(mode!=='machine'){startTrail(1);captureIncoming(profile)}pointerActive=true}hud()}
 let pointFlashTimer;function flashPoint(win){const el=$('pointFlash');clearTimeout(pointFlashTimer);el.hidden=false;el.textContent=win?'得点！ ＋1':'失点！ 相手＋1';el.style.fontSize='clamp(32px,7vw,64px)';el.style.border='3px solid '+(win?'#8dffca':'#ff9ca8');el.style.boxShadow='0 0 40px '+(win?'#35e89a88':'#ff405888');el.style.top='38%';el.style.background=win?'#087c70e8':'#b52e42e8';el.style.color='#fff';el.getAnimations?.().forEach(a=>a.cancel());el.animate?.([{opacity:0,transform:'translateX(-50%) scale(.8)'},{opacity:1,transform:'translateX(-50%) scale(1.08)',offset:.18},{opacity:1,transform:'translateX(-50%) scale(1)',offset:.75},{opacity:0,transform:'translateX(-50%) scale(1)'}],{duration:1050});$('score').animate?.([{color:win?'#65ffc3':'#ff8290',transform:'scale(1.15)'},{color:'#fff',transform:'scale(1)'}],{duration:650});pointFlashTimer=setTimeout(()=>el.hidden=true,1050);}
 function finish(winner,reason,letPoint=false){if(onlineActive){onlineFinish(winner,reason,letPoint);return}if(tutorial){if(tutorialHit&&tutorialPassed&&winner===0){finishShotLog(winner,reason);completeTutorialShot();return}retryTutorialBall();return}if(phase==='pause'||phase==='done')return;if(spaceActive)hideSpaceAttack();finishShotLog(winner,reason);endTrail();if(mode==='machine')retainBall();phase='pause';delay=mode==='machine'?(challengeKind ? .8 : Number($('machineInterval').value))*.72*(!challengeKind&&$('feed').value==='mean'?.35+Math.random()*.35:1):mode==='match'?1.05:$('feed').value==='fastRandom'?.18:.36;say(reason,delay);if(letPoint)return;if(mode!=='match'){if(mode!=='machine'&&winner===0)cheerCrowd(0);return}points[winner]++;flashPoint(winner===0);cheerCrowd(winner);if(tournamentActive){tourStreak=winner===0?tourStreak+1:0;tourBestStreak=Math.max(tourBestStreak,tourStreak);if(points[winner]>=10&&points[winner]>points[1-winner])say(winner===0?'マッチポイントへのチャンス！':'CPUがゲームポイント',.8);else if(tourStreak>=3)say(tourStreak+'連続得点！',.8);else if(tourRally>=8)say(tourRally+'打のロングラリー！',.8);}if(points[winner]>=11&&points[winner]-points[1-winner]>=2){games[winner]++;const final=games[winner]>=goal;$('result').dataset.win=String(winner===0);$('resultTitle').textContent=final?(winner===0?'勝利！':'敗北'):(winner===0?'ゲーム獲得！':'CPUが獲得');$('resultDetail').textContent='ポイント '+points.join(' : ')+'　｜　ゲーム '+games.join(' : ');$('result').hidden=false;if(final){phase='done';if(!worldTourActive&&!spaceActive&&!tournamentActive)saveLocal(MATCH_SAVE,null);saveLocal(LAST_MATCH,null);$('resultBack').hidden=false;if(spaceActive)finishSpace(winner);else if(worldTourActive)finishCareer(winner);else if(tournamentActive)finishTournament(winner);window.MiniQuality?.finish(points[0],winner===0);if(winner===0){awardTrophy();celebrate();}say('',0);hud();$('hint').textContent='';return}gameIndex++;points=[0,0];delay=1.8;say('',0)}saveCurrentMatch();hud()}
 function fault(reason){finish(1-last,reason)}
@@ -688,13 +688,13 @@ function cpuBladeContactTime(a,b,old,now,rotation,previousRotation=rotation){
 }
 let cpuContactFrame=false;
 const paddleBounds=new T.Box3();function keepPaddleAboveTable(g){P.keepPaddleAboveTable(g,paddleBounds)}
-const CPU_Z_LIMIT=3.15,CPU_WIDE_X_LIMIT=3.27,CPU_WIDE_Z_LIMIT=4.57,CPU_WIDE_RELEASE=1.34,CPU_MOVE=[4.5,6.4,8.7],CPU_DEPTH=[5.9,8.0,10.5];
+const CPU_Z_LIMIT=3.15,CPU_WIDE_Z_LIMIT=4.57,CPU_WIDE_RELEASE=1.34,CPU_MOVE=[4.5,6.4,8.7],CPU_DEPTH=[5.9,8.0,10.5];
 function cpuMoveSpeed(){const st=tourProfile();return rankCpu()?st.moveSpeed:CPU_MOVE[difficulty]*(st?.move||1)}
 function cpuDepthSpeed(){const st=tourProfile();return rankCpu()?st.depthSpeed:CPU_DEPTH[difficulty]*(st?.move||1)}
-let cpuPlan=null,cpuObservation=null,cpuSeen=null,cpuSamples=[],cpuSampleAt=-Infinity,cpuReaction=.16,cpuPlanAt=-Infinity,cpuLearnedBounce=-1,cpuReadyDepth=-1.52,cpuWideSide=0,cpuWideReleased=false;
+let cpuPlan=null,cpuObservation=null,cpuSeen=null,cpuSamples=[],cpuSampleAt=-Infinity,cpuReaction=.16,cpuPlanAt=-Infinity,cpuLearnedBounce=-1,cpuReadyDepth=-1.52,cpuWideSide=0,cpuWideReleased=false,cpuWideReturning=false;
 const cpuVisionBias=new T.Vector3(),cpuReactiveTarget=new T.Vector3();
 function resetCpuObservation(){
- cpuPlanAt=-Infinity;cpuPlan=null;cpuObservation=null;cpuSeen=null;cpuSamples=[];cpuSampleAt=-Infinity;cpuWait=0;cpuLearnedBounce=-1;cpuReadyDepth=-1.52;cpuWideSide=0;cpuWideReleased=false;
+ cpuPlanAt=-Infinity;cpuPlan=null;cpuObservation=null;cpuSeen=null;cpuSamples=[];cpuSampleAt=-Infinity;cpuWait=0;cpuLearnedBounce=-1;cpuReadyDepth=-1.52;cpuWideSide=0;cpuWideReleased=false;cpuWideReturning=false;
  const st=tourProfile();cpuReaction=clamp((rankCpu()?st.reactionDelay:[.145,.105,.078][difficulty]*(st?.react||1))*(.9+Math.random()*.2),rankCpu()?.010:.060,.28);
  const e=rankCpu()?st.visionError:[.032,.020,.010][difficulty];cpuVisionBias.set((Math.random()*2-1)*e,(Math.random()*2-1)*e*.5,(Math.random()*2-1)*e*.6);
 }
@@ -749,8 +749,10 @@ function reactiveCpuAim(){
  // Watch the current approach from a fixed ready stance. Follow only
  // the actually seen X coordinate, never v.x * time or a landing forecast.
  const landed=seen.n>=(serving?2:1)&&seen.p.z<0;
- const wide=landed&&cpuWideEscape(),pursuing=wide&&cpuWideReleased,waitingWide=wide&&!pursuing;
- const x=waitingWide?clamp(seen.p.x,-.77,.77):clamp(seen.p.x,pursuing?-CPU_WIDE_X_LIMIT:-2.35,pursuing?CPU_WIDE_X_LIMIT:2.35);
+ const wide=landed&&cpuWideEscape(),pursuing=wide&&cpuWideReleased;
+ // No lateral rail or waiting-position clamp: follow the real observed x.
+ // The wide-shot timing gate still controls when the physical racket can hit.
+ const x=seen.p.x;
  const o=cpuObservation,slowBall=landed&&(!o||o.n!==seen.n||Math.abs(o.u.z)<=6.5);
  // Follow the already observed ball with a fixed behind-ball stance.
  // Quick balls meet a stable receiving face; if they have actually passed it,
@@ -781,7 +783,7 @@ function cpuCanReturnServe(){
 function cpuServeAim(){
  if(cpuWideEscape())return reactiveCpuAim();
  const z=clamp(p.z-.075,-CPU_Z_LIMIT,-.075);
- return cpuReactiveTarget.set(clamp(p.x,-2.35,2.35),clamp(p.y,.12,.72),z);
+ return cpuReactiveTarget.set(p.x,clamp(p.y,.12,.72),z);
 }
 function moveCpuRacket(dt){
  const serveReceive=cpuCanReturnServe(),aim=serveReceive?cpuServeAim():reactiveCpuAim(),delta=aim.sub(cpu.position);
@@ -797,10 +799,16 @@ function moveCpuRacket(dt){
  if(travel>0)cpu.position.addScaledVector(delta,Math.min(1,dt/travel));
 }
 function cpuFlightOutOfBounds(){
- // Only a legally bounced CPU-bound wide ball gets the extra playable area.
- // Stop at the hall barriers or floor, not the ordinary rally's smaller bounds.
- if(!onlineActive&&mode!=='machine'&&last===0&&bounces>=(serving?2:1)&&p.z<0&&(cpuWideEscape()||Math.abs(p.x)>.82)){
-  return p.y<-.75||Math.abs(p.x)>3.49||Math.abs(p.z)>4.65;
+ // A legal CPU-bound ball is not dead merely because it went far sideways.
+ // Keep the floor, depth and bounce rules; never extend human/online movement.
+ if(!onlineActive&&mode!=='machine'){
+  if(last===0&&bounces>=(serving?2:1)&&p.z<0){
+   const wide=cpuWideEscape()||Math.abs(p.x)>.82;
+   return p.y<-.75||Math.abs(p.z)>(wide?4.65:3.8);
+  }
+  // A real outside contact can start a return from beyond the old lateral limit.
+  // Let that physical trajectory reach the table instead of calling it out mid-air.
+  if(last===1&&cpuWideReturning&&!serving&&bounces===0)return p.y<-.75||Math.abs(p.z)>4.65;
  }
  return P.outOfBounds(p);
 }
@@ -921,6 +929,7 @@ if((!onlineActive||onlineBlockedShot!==onlineShot)&&((phase==='toss'&&tossLock==
    cpu.quaternion.slerp(previousCpuRotation,1-t);
    cpu.updateMatrixWorld(true);
    const outside=Math.abs(p.x)>.7625;
+   cpuWideReturning=outside;
    hit(1,null);
    // Draw the genuine wide contact before another substep separates the ball.
    if(outside)cpuContactFrame=true;
