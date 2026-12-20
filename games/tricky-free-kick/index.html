@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><script src="../../quality-ui.js?v=3" data-game="tricky-free-kick"></script><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>フリーキック</title><script src="../../tutorial-mode.js?v=3" data-game="tricky-free-kick"></script><script defer src="../../game-report.js?v=feedback2" data-source="mini" data-name="フリーキック"></script><script defer src="../../first-play.js?v=3" data-game="tricky-free-kick"></script><style>*{box-sizing:border-box}body{margin:0;background:#071b24;color:white;font:16px system-ui;overflow:hidden;user-select:none;-webkit-user-select:none}main{height:100dvh;display:flex;flex-direction:column}header{display:flex;align-items:center;gap:8px;padding:8px;flex-wrap:wrap}button{background:#193c49;color:white;border:1px solid #56818a;border-radius:9px;padding:9px;font:inherit}button.active{background:#087d64}#view{flex:1;min-height:0;position:relative;touch-action:none}canvas{display:block;width:100%;height:100%;touch-action:none}#message{position:absolute;top:12%;left:0;right:0;text-align:center;font-size:clamp(25px,6vw,65px);font-weight:900;text-shadow:0 3px 12px #000;pointer-events:none}footer{padding:8px;text-align:center;font-size:13px}#results{letter-spacing:5px;color:#f5dd78}#playarea{flex:1;display:flex;min-height:0;min-width:0}#view{min-width:0}#shotPanel{width:29%;min-width:150px;max-width:340px;background:#102c38;border-left:1px solid #42616b;padding:10px;overflow:auto}#shotPanel[hidden]{display:none}#shotPanel h2{font-size:16px;margin:0 0 5px}#shotMap{width:100%;height:auto;display:block;background:#0a202a;border-radius:8px}#shotStats,#shotLog{font-size:12px;color:#d0e0e5;line-height:1.6}#shotLog{max-height:30vh;overflow:auto}#clearMap{font-size:12px;padding:5px;margin:5px 0}@media(max-width:600px){#shotPanel{width:33%;min-width:110px;padding:5px}#shotPanel h2{font-size:12px}}header{background:linear-gradient(120deg,#112c45,#0b3d36);border-bottom:1px solid #5c897b;box-shadow:0 4px 20px #0006;z-index:2}button{font-weight:700}button.active{background:linear-gradient(135deg,#0cbb86,#08745e);border-color:#8cf5ce}#score{font-variant-numeric:tabular-nums;color:#fff0a6}#courseBar{display:flex;gap:8px;align-items:center;padding:6px 10px;background:#102a36;font-size:13px}#courseBar select{max-width:62%;background:#1a4050;color:white;padding:7px;border:1px solid #72969e;border-radius:6px}#courseBar select[hidden]{display:none}#keeperLevelWrap{display:flex;gap:5px;align-items:center;margin-left:auto;white-space:nowrap}#keeperLevelWrap select{max-width:none;min-height:35px;font:inherit;font-weight:700}#courseBar{flex-wrap:wrap}#courseInfo{flex:1;min-width:120px}@media(max-width:600px){#keeperLevelWrap{margin-left:0}#courseBar{gap:5px}}#message.goal{color:#fff5a3;font-style:italic;animation:goal .7s cubic-bezier(.2,.9,.3,1) both}@keyframes goal{0%{transform:scale(.4);opacity:0}55%{transform:scale(1.18);opacity:1}100%{transform:scale(1)}}#stadiumTag{position:absolute;top:8px;left:10px;background:#092333bb;padding:6px 10px;border-radius:5px;font-size:12px;pointer-events:none}#flash{position:absolute;inset:0;pointer-events:none;border:0 solid #ffdb65;opacity:0}#flash.win{animation:flash .7s ease-out}@keyframes flash{0%{border-width:15px;opacity:.9}100%{border-width:2px;opacity:0}}#replayControls{position:absolute;top:12px;right:12px;left:12px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none}#replayControls[hidden]{display:none}#replayLabel{display:flex;flex-direction:column;gap:5px;max-width:250px;background:#102331e8;color:white;border-left:4px solid #71e5c7;border-radius:5px;padding:9px 13px;font-weight:900;letter-spacing:.06em;box-shadow:0 3px 15px #0005}#replayLabel small{font-size:11px;color:#b9efdf;letter-spacing:.04em}#replayTrack{height:3px;background:#ffffff30;overflow:hidden;border-radius:2px}#replayProgress{display:block;height:100%;width:100%;background:#71e5c7;transform:scaleX(0);transform-origin:left center}#replaySkip{pointer-events:auto;min-height:46px;min-width:108px;padding:9px 13px;border:1px solid #b8e6e1;background:#112936ed;color:white;border-radius:8px;box-shadow:0 3px 15px #0005;touch-action:manipulation}#replaySkip:active{background:#197469} </style><main><header><button id="challenge" class="active">10本チャレンジ</button><button id="practice">練習</button><button id="endless">エンドレス</button><button id="reset">やり直す</button><strong id="score"></strong><span id="results"></span></header><div id="courseBar"><select id="courseSelect" hidden aria-label="練習コース"></select><span id="courseInfo"></span><label id="keeperLevelWrap" for="keeperLevel">GKの強さ<select id="keeperLevel"><option value="easy">初級</option><option value="normal" selected>普通</option><option value="hard">上級</option><option value="expert">プロ級</option></select></label></div><div id="playarea"><div id="view"><div id="stadiumTag">FREE KICK • ARENA</div><div id="message"></div><div id="flash"></div><div id="replayControls" hidden><div id="replayLabel">REPLAY <small id="replayAngleLabel">スロー再生 ×0.35</small><div id="replayTrack"><span id="replayProgress"></span></div></div><button id="replaySkip" type="button">スキップ ▶▶</button></div></div><aside id="shotPanel" hidden><h2>シュート分布</h2><div id="shotStats"></div><svg id="shotMap" viewBox="0 0 300 200" aria-label="ゴールライン断面の通過位置"></svg><div style="font-size:11px;color:#b9d0d7">キッカー側から見たゴールライン断面<br>🟢 得点　🔴 枠外　○ ポスト接触<br>数字はシュート順</div><button id="clearMap">記録を消す</button><div id="shotLog"></div></aside></div><footer id="hint">ボールの近くからスワイプ · 線の方向と曲げ方でシュート</footer></main><script src="kick-physics.js?v=1"></script><script type="module">
+<!doctype html><html lang="ja"><meta charset="utf-8"><script src="../../quality-ui.js?v=3" data-game="tricky-free-kick"></script><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>フリーキック</title><script src="../../tutorial-mode.js?v=3" data-game="tricky-free-kick"></script><script defer src="../../game-report.js?v=feedback2" data-source="mini" data-name="フリーキック"></script><script defer src="../../first-play.js?v=3" data-game="tricky-free-kick"></script><style>*{box-sizing:border-box}body{margin:0;background:#071b24;color:white;font:16px system-ui;overflow:hidden;user-select:none;-webkit-user-select:none}main{height:100dvh;display:flex;flex-direction:column}header{display:flex;align-items:center;gap:8px;padding:8px;flex-wrap:wrap}button{background:#193c49;color:white;border:1px solid #56818a;border-radius:9px;padding:9px;font:inherit}button.active{background:#087d64}#callRepair:not(:disabled){background:#aa6a18;border-color:#f4ca80}#callRepair:disabled{opacity:.55}#callRepair[hidden]{display:none}#view{flex:1;min-height:0;position:relative;touch-action:none}canvas{display:block;width:100%;height:100%;touch-action:none}#message{position:absolute;top:12%;left:0;right:0;text-align:center;font-size:clamp(25px,6vw,65px);font-weight:900;text-shadow:0 3px 12px #000;pointer-events:none}footer{padding:8px;text-align:center;font-size:13px}#results{letter-spacing:5px;color:#f5dd78}#playarea{flex:1;display:flex;min-height:0;min-width:0}#view{min-width:0}#shotPanel{width:29%;min-width:150px;max-width:340px;background:#102c38;border-left:1px solid #42616b;padding:10px;overflow:auto}#shotPanel[hidden]{display:none}#shotPanel h2{font-size:16px;margin:0 0 5px}#shotMap{width:100%;height:auto;display:block;background:#0a202a;border-radius:8px}#shotStats,#shotLog{font-size:12px;color:#d0e0e5;line-height:1.6}#shotLog{max-height:30vh;overflow:auto}#clearMap{font-size:12px;padding:5px;margin:5px 0}@media(max-width:600px){#shotPanel{width:33%;min-width:110px;padding:5px}#shotPanel h2{font-size:12px}}header{background:linear-gradient(120deg,#112c45,#0b3d36);border-bottom:1px solid #5c897b;box-shadow:0 4px 20px #0006;z-index:2}button{font-weight:700}button.active{background:linear-gradient(135deg,#0cbb86,#08745e);border-color:#8cf5ce}#score{font-variant-numeric:tabular-nums;color:#fff0a6}#courseBar{display:flex;gap:8px;align-items:center;padding:6px 10px;background:#102a36;font-size:13px}#courseBar select{max-width:62%;background:#1a4050;color:white;padding:7px;border:1px solid #72969e;border-radius:6px}#courseBar select[hidden]{display:none}#keeperLevelWrap{display:flex;gap:5px;align-items:center;margin-left:auto;white-space:nowrap}#keeperLevelWrap select{max-width:none;min-height:35px;font:inherit;font-weight:700}#courseBar{flex-wrap:wrap}#courseInfo{flex:1;min-width:120px}@media(max-width:600px){#keeperLevelWrap{margin-left:0}#courseBar{gap:5px}}#message.goal{color:#fff5a3;font-style:italic;animation:goal .7s cubic-bezier(.2,.9,.3,1) both}@keyframes goal{0%{transform:scale(.4);opacity:0}55%{transform:scale(1.18);opacity:1}100%{transform:scale(1)}}#stadiumTag{position:absolute;top:8px;left:10px;background:#092333bb;padding:6px 10px;border-radius:5px;font-size:12px;pointer-events:none}#flash{position:absolute;inset:0;pointer-events:none;border:0 solid #ffdb65;opacity:0}#flash.win{animation:flash .7s ease-out}@keyframes flash{0%{border-width:15px;opacity:.9}100%{border-width:2px;opacity:0}}#replayControls{position:absolute;top:12px;right:12px;left:12px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none}#replayControls[hidden]{display:none}#replayLabel{display:flex;flex-direction:column;gap:5px;max-width:250px;background:#102331e8;color:white;border-left:4px solid #71e5c7;border-radius:5px;padding:9px 13px;font-weight:900;letter-spacing:.06em;box-shadow:0 3px 15px #0005}#replayLabel small{font-size:11px;color:#b9efdf;letter-spacing:.04em}#replayTrack{height:3px;background:#ffffff30;overflow:hidden;border-radius:2px}#replayProgress{display:block;height:100%;width:100%;background:#71e5c7;transform:scaleX(0);transform-origin:left center}#replaySkip{pointer-events:auto;min-height:46px;min-width:108px;padding:9px 13px;border:1px solid #b8e6e1;background:#112936ed;color:white;border-radius:8px;box-shadow:0 3px 15px #0005;touch-action:manipulation}#replaySkip:active{background:#197469} </style><main><header><button id="challenge" class="active">10本チャレンジ</button><button id="practice">練習</button><button id="endless">エンドレス</button><button id="reset">やり直す</button><button id="callRepair" hidden disabled>修理業者を呼ぶ</button><strong id="score"></strong><span id="results"></span></header><div id="courseBar"><select id="courseSelect" hidden aria-label="練習コース"></select><span id="courseInfo"></span><label id="keeperLevelWrap" for="keeperLevel">GKの強さ<select id="keeperLevel"><option value="easy">初級</option><option value="normal" selected>普通</option><option value="hard">上級</option><option value="expert">プロ級</option></select></label></div><div id="playarea"><div id="view"><div id="stadiumTag">FREE KICK • ARENA</div><div id="message"></div><div id="flash"></div><div id="replayControls" hidden><div id="replayLabel">REPLAY <small id="replayAngleLabel">スロー再生 ×0.35</small><div id="replayTrack"><span id="replayProgress"></span></div></div><button id="replaySkip" type="button">スキップ ▶▶</button></div></div><aside id="shotPanel" hidden><h2>シュート分布</h2><div id="shotStats"></div><svg id="shotMap" viewBox="0 0 300 200" aria-label="ゴールライン断面の通過位置"></svg><div style="font-size:11px;color:#b9d0d7">キッカー側から見たゴールライン断面<br>🟢 得点　🔴 枠外　○ ポスト接触<br>数字はシュート順</div><button id="clearMap">記録を消す</button><div id="shotLog"></div></aside></div><footer id="hint">ボールの近くからスワイプ · 線の方向と曲げ方でシュート</footer></main><script src="kick-physics.js?v=1"></script><script type="module">
 import * as T from '../deep-clean/vendor/three.module.js';
 const $=id=>document.getElementById(id), view=$('view'), scene=new T.Scene();scene.background=new T.Color(0x9bc5df);scene.fog=new T.Fog(0x9bc5df,95,175);
 const camera=new T.PerspectiveCamera(48,1,.1,190),renderer=new T.WebGLRenderer({antialias:true});camera.layers.enable(1);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.prepend(renderer.domElement);const canvas=renderer.domElement;const skyLight=new T.HemisphereLight(0xffffff,0x526c49,1.8);scene.add(skyLight);const sun=new T.DirectionalLight(0xffefcf,1.7);sun.position.set(-10,20,8);scene.add(sun);
@@ -80,7 +80,7 @@ function animateCrowdMaterial(mat){
 let seed=812;function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 let cheerUntil=0,netPulse=null,diveAge=0,diveOrigin=0;const crowdMeshes=[],batches={};
 const DAY_END=90,NIGHT_START=180;
-let sessionSeconds=0,nightFactor=0,environmentTick=0,lightingDirty=true,repairTask=null,lastStadiumTag='';
+let sessionSeconds=0,nightFactor=0,environmentTick=0,lightingDirty=true,repairTask=null,lastStadiumTag='',repairDispatch=false,repairNotice=0;
 const daySky=new T.Color(0x9bc5df),duskSky=new T.Color(0xe18b68),nightSky=new T.Color(0x09152d);
 const daySun=new T.Color(0xffefcf),duskSun=new T.Color(0xffac76),nightSun=new T.Color(0x9bb6ff);
 const floodlights=[-1,1].map(side=>{
@@ -97,6 +97,9 @@ function inst(kind,x,y,z,w,h,d,color,rot=0){
 function setLampColor(p,color){if(!p.mesh)return;p.mesh.setColorAt(p.index,color);p.mesh.instanceColor.needsUpdate=true}
 function crackLamp(p,b,n,impact){
  if(impact<2.5||!p.mesh)return;
+ markEquipmentImpact(b,V(p.x,p.y,p.z),'照明');
+ if(!damageEnabled())return;
+ if(repairTask?.item===p)abortRepair();
  p.damage=Math.min(3,(p.damage||0)+clamp(impact/10,.32,1.6));
  p.flicker=.32;p.flashPhase=-1;damagedLamps.add(p);lightingDirty=true;
  if(!p.crack){
@@ -247,31 +250,65 @@ function rigAt(pos,yaw,extension,target){
  truckCollider.x=pos.x;truckCollider.y=pos.y+.72;truckCollider.z=pos.z;
  const c=Math.abs(Math.cos(yaw)),si=Math.abs(Math.sin(yaw));truckCollider.w=1.95*c+3.2*si;truckCollider.d=3.2*c+1.95*si;
 }
-function startRepairTask(p){
+function damageEnabled(){return mode==='practice'||mode==='endless'}
+function nextBrokenItem(){
+ if(damagedLamps.size)return {kind:'lamp',item:damagedLamps.values().next().value};
+ if(boardDamage.damage?.count)return {kind:'board',item:boardDamage};
+ const panel=adPanels.find(p=>p.damage?.count);return panel?{kind:'ad',item:panel}:null;
+}
+function repairOne(r){
+ if(r.kind==='lamp'){repairLamp(r.item);return}
+ if(r.kind==='board'){
+   const d=r.item.damage;if(d){d.ctx.clearRect(0,0,d.canvas.width,d.canvas.height);d.count=0;d.overlay.visible=false;d.tex.needsUpdate=true}
+ }else{r.item.damage=null;r.item.shown=null}
+}
+function callRepair(){
+ if(!damageEnabled()||repairTask||repairDispatch)return;
+ const job=nextBrokenItem();if(!job)return;
+ repairDispatch=true;repairNotice=0;startRepairTask(job.item,job.kind);updateStadiumTag();
+}
+function abortRepair(){
+ const r=repairTask;if(!r||r.aborted||r.fixed||!repairRig.visible)return;
+ r.aborted=true;r.abortAge=0;r.abortFrom=repairTruck.position.clone();r.abortExtension=repairBoom.visible?clamp(boomA.distanceTo(boomB)/Math.max(.01,boomA.distanceTo(r.target)),0,1):0;
+ repairDispatch=false;repairNotice=6;
+}
+function startRepairTask(item,kind='lamp'){
+ const p=kind==='lamp'?item:kind==='board'?boardFace.center:item.face.center;
  const side=p.x<0?-1:1;
  let destination,entrance;
  if(p.z< -6){destination=V(clamp(p.x,-33,33),0,-5.55);entrance=V(side*34.5,0,-5.55)}
  else if(Math.abs(p.x)>35){destination=V(side*35.8,0,clamp(p.z,0,64));entrance=V(side*35.8,0,clamp(destination.z+10,4,66))}
  else if(p.z>65){destination=V(clamp(p.x,-33,33),0,66.2);entrance=V(side*34.5,0,66.2)}
  else{destination=V(clamp(p.x,-34.2,34.2),0,clamp(p.z,-5.8,65.1));entrance=V(side*34.7,0,clamp(destination.z+10,4,65.8))}
- repairTask={lamp:p,age:0,entrance,destination,target:V(p.x,p.y-.28,p.z),fixed:false};
+ repairTask={kind,item,lamp:kind==='lamp'?item:null,age:0,entrance,destination,target:V(p.x,p.y-.28,p.z),fixed:false,aborted:false};
  repairRig.visible=false;
 }
 function updateRepair(dt){
- if(!repairTask&&nightFactor>.60&&damagedLamps.size)startRepairTask(damagedLamps.values().next().value);
+ repairNotice=Math.max(0,repairNotice-dt);
+ if(!damageEnabled()){repairTask=null;repairDispatch=false;repairRig.visible=false;return}
+ if(!repairTask&&repairDispatch){
+   const job=nextBrokenItem();if(job)startRepairTask(job.item,job.kind);else repairDispatch=false;
+ }
  if(!repairTask)return;
  const r=repairTask;r.age+=dt;
- if(r.age<12)return;
+ if(r.aborted){
+   r.abortAge+=dt;const retract=smooth01(clamp(r.abortAge/.85,0,1)),leave=smooth01(clamp((r.abortAge-.85)/3.2,0,1));
+   const pos=r.abortFrom.clone().lerp(r.entrance,leave),heading=r.entrance.clone().sub(r.abortFrom);
+   rigAt(pos,Math.atan2(heading.x,heading.z),r.abortExtension*(1-retract),r.target);
+   if(r.abortAge>=4.05){repairRig.visible=false;repairTask=null}
+   return;
+ }
+ if(r.age<3)return;
  repairRig.visible=true;
- const travel=clamp((r.age-12)/4.2,0,1),lift=clamp((r.age-16.2)/2.4,0,1);
- const leave=smooth01(clamp((r.age-22.2)/4.2,0,1));
+ const travel=clamp((r.age-3)/4.2,0,1),lift=clamp((r.age-7.2)/2.4,0,1);
+ const leave=smooth01(clamp((r.age-13.2)/4.2,0,1));
  const pos=r.entrance.clone().lerp(r.destination,smooth01(travel)).lerp(r.entrance,leave);
  const heading=r.destination.clone().sub(r.entrance);if(leave>0)heading.negate();
- const extension=smooth01(lift)*(1-smooth01(clamp((r.age-20.6)/1.6,0,1)));
+ const extension=smooth01(lift)*(1-smooth01(clamp((r.age-11.6)/1.6,0,1)));
  rigAt(pos,Math.atan2(heading.x,heading.z),extension,r.target);
  beacon.material.color.setHex(Math.floor(r.age*6)%2?0xffdf73:0x9b5015);
- if(r.age>=20.6&&!r.fixed){repairLamp(r.lamp);r.fixed=true}
- if(r.age>=26.4){repairRig.visible=false;repairTask=null}
+ if(r.age>=11.6&&!r.fixed){repairOne(r);r.fixed=true}
+ if(r.age>=17.4){repairRig.visible=false;repairTask=null;if(!nextBrokenItem())repairDispatch=false}
 }
 function updateEnvironment(dt,force=false){
  if(!force&&(mode==='endless'||mode==='practice')&&state!=='end'&&!document.hidden)sessionSeconds+=dt;
@@ -294,11 +331,19 @@ function updateEnvironment(dt,force=false){
 function updateStadiumTag(){
  const phase=sessionSeconds<DAY_END?'昼':sessionSeconds<NIGHT_START?'夕方':'夜';
  let label='FREE KICK • '+phase;
- if(nightFactor>.60&&repairTask){const a=repairTask.age;if(a<12)label+=' ｜ 修理車 到着まで '+Math.ceil(12-a)+'秒';else if(!repairTask.fixed)label+=' ｜ 照明を修理中';else label+=' ｜ 照明復旧'}
+ const enabled=damageEnabled(),button=$('callRepair');
+ button.hidden=!enabled;
+ if(enabled){
+   const busy=!!repairTask||repairDispatch;
+   button.disabled=busy||!nextBrokenItem();
+   const buttonText=busy?'修理業者 作業中':'修理業者を呼ぶ';if(button.textContent!==buttonText)button.textContent=buttonText;
+ }
+ if(repairTask){const r=repairTask,a=r.age;if(r.aborted)label+=' ｜ 修理中断・撤収中';else if(a<3)label+=' ｜ 修理車 到着まで '+Math.ceil(3-a)+'秒';else if(!r.fixed)label+=' ｜ '+(r.kind==='lamp'?'照明':r.kind==='board'?'大型スクリーン':'広告液晶')+'を修理中';else label+=' ｜ 修理完了'}
+ else if(repairNotice>0)label+=' ｜ 作業中断・再依頼できます';
  if(lastStadiumTag!==label){lastStadiumTag=label;$('stadiumTag').textContent=label}
 }
 function resetEnvironment(){
- sessionSeconds=0;nightFactor=0;repairTask=null;repairRig.visible=false;lightingDirty=true;updateEnvironment(0,true);lastStadiumTag='';updateStadiumTag();
+ sessionSeconds=0;nightFactor=0;repairTask=null;repairDispatch=false;repairNotice=0;repairRig.visible=false;lightingDirty=true;updateEnvironment(0,true);lastStadiumTag='';updateStadiumTag();
 }
 function stadiumCabinet(w,h,d,c,x,y,z,screen=false){const solid=solidBox(w,h,d,x,y,z);if(screen)solid.screen=true;return box(w,h,d,c,x,y,z,stadium)}
 stadiumCabinet(14.2,8.0,.6,0x13283a,0,9.35,-10.95,true);
@@ -320,7 +365,8 @@ boardTex.anisotropy=replayScreen.texture.anisotropy;
 const BOARD_W=13.5,BOARD_H=7.59375,boardDamage={width:1536,height:864,damage:null};
 const boardFace={center:board.position,normal:V(0,0,1),right:V(1,0,0),up:V(0,1,0),w:BOARD_W,h:BOARD_H,target:boardDamage};
 function addScreenCrack(target,u,v,speed){
- if(speed<.15)return false;
+ if(speed<.15||!damageEnabled())return false;
+ if(repairTask?.item===target)abortRepair();
  let damage=target.damage;
  if(!damage){
    const canvas=document.createElement('canvas');canvas.width=target.width;canvas.height=target.height;
@@ -544,6 +590,7 @@ let keeperDiveVertical=false,keeperDiveScoop=false,keeperDiveTotal=KEEPER_DIVE_D
 const keeperTorsoQ=new T.Quaternion(),keeperHeadQ=new T.Quaternion(),keeperWorldInverse=new T.Quaternion();
 const keeperAim=new T.Euler(0,0,0,'YXZ');
 let kickMotion=null;
+let equipmentFollow=null,equipmentProbe=0,equipmentBall=null;
 const kickerRest=kicker.g.children.map(m=>({m,p:m.position.clone(),q:m.quaternion.clone(),s:m.scale.clone()}));
 function resetKickerPose(){for(const r of kickerRest){r.m.position.copy(r.p);r.m.quaternion.copy(r.q);r.m.scale.copy(r.s)} }
 const KICK_CONTACT=.19,KICK_END=.53;
@@ -570,6 +617,7 @@ function beginKick(shot,gesture){
  pendingFan=null;
  const forward=V(shot.velocity.x,0,shot.velocity.z).normalize();
  kickMotion={age:0,forward,right:V(forward.z,0,-forward.x),shot,gesture};
+ equipmentProbe=0;equipmentBall=null;
  state='kick';poseKicker(0);$('hint').textContent='シュート！';
 }
 function tickKick(dt){
@@ -577,6 +625,7 @@ function tickKick(dt){
  const m=kickMotion;m.age=Math.min(KICK_END,m.age+dt);poseKicker(m.age);
  if(state==='kick'&&m.age>=KICK_CONTACT){
    vel=m.shot.velocity;spin=m.shot.spin;trace=[ball.position.clone()];state='flight';time=0;replayFrames=[];replaySampleAt=-Infinity;recordReplayFrame(0,ball,true);
+   if(mode==='practice')probeEquipmentFlight(ball.position,vel,spin,false);
    window.FirstPlay?.hit(m.gesture.straight?'straight':'curve');last=performance.now();
  }
  if(m.age>=KICK_END)kickMotion=null;
@@ -942,6 +991,7 @@ function displayCollision(b,v,face,previous,isShot,reason,bounce){
  const d=faceNormal.length();if(d>1e-7)faceNormal.multiplyScalar(1/d);else faceNormal.copy(n);
  const impact=-v.dot(faceNormal);if(impact<.15)return false;
  addScreenCrack(face.target,.5+cx/face.w,.5-cy/face.h,impact);
+ if(face===boardFace)markEquipmentImpact(b,face.center.clone().addScaledVector(u,cx).addScaledVector(w,cy),'大型スクリーン');
  b.copy(face.center).addScaledVector(u,cx).addScaledVector(w,cy).addScaledVector(faceNormal,R);
  reflectBall(b,v,faceNormal,.002,bounce,reason,isShot);return true;
 }
@@ -961,7 +1011,7 @@ function boxCollision(b,v,s,isShot,spentBall=null,previous=null){
  const impact=-v.dot(collisionNormal);
  if(s.lamp&&impact>=2.5)crackLamp(s.lamp,b,collisionNormal,impact);
  if(s.fan&&impact>.7)queueFanHit(s.fan,b,isShot,spentBall);
- reflectBall(b,v,collisionNormal,depth,s.bounce,s.reason,isShot);
+ return reflectBall(b,v,collisionNormal,depth,s.bounce,s.reason,isShot);
 }
 // Exact convex cabinet cross section; the inclined front absorbs and lifts a ball on impact.
 const adCorners=[[AD_REAR,0],[AD_FRONT,0],[AD_TOP,AD_HEIGHT],[AD_REAR,AD_HEIGHT]];
@@ -983,7 +1033,12 @@ function adCollision(b,v,s,isShot,previous=null){
 }
 const cylA=V(),cylB=V();
 function collideStatic(b,v,isShot,netBall=false,spentBall=null,previous=null){
- if(repairRig.visible){boxCollision(b,v,truckCollider,isShot);if(repairBoom.visible)capsuleCollision(b,v,boomA,boomB,.10,.24,'修理車',isShot)}
+ if(repairRig.visible){
+   let touched=boxCollision(b,v,truckCollider,isShot);
+   if(repairBoom.visible&&capsuleCollision(b,v,boomA,boomB,.10,.24,'修理車',isShot))touched=true;
+   if(repairBasket.visible&&capsuleCollision(b,v,boomB,boomB,.48,.24,'修理車',isShot))touched=true;
+   if(touched)abortRepair();
+ }
  const key=Math.floor(b.x/CELL)+','+Math.floor(b.z/CELL),list=staticGrid.get(key);
  const oldKey=previous?Math.floor(previous.x/CELL)+','+Math.floor(previous.z/CELL):key;
  const oldList=oldKey!==key?staticGrid.get(oldKey):null;
@@ -1203,6 +1258,7 @@ function setFanPose(fan,hidden){
  fan.mesh.setMatrixAt(fan.index,fanPose.matrix);fan.mesh.instanceMatrix.needsUpdate=true;
 }
 function startFanFocus(){
+ if(pendingFan&&equipmentFollow)clearEquipmentFollow(true);
  if(!pendingFan||fanFocus||state==='replay'||state==='flight'||state==='kick'||drag||replayGoal)return;
  const event=pendingFan;pendingFan=null;
  const fan=event.fan,aim=V(fan.x,fan.y+.68,fan.z);
@@ -1309,8 +1365,8 @@ function appendShotTrail(){
  if(end!==prev){attr.needsUpdate=true;trail.geometry.setDrawRange(0,end)}
 }
 function drawPath(points,color,opacity){const l=new T.Line(new T.BufferGeometry().setFromPoints(points),new T.LineBasicMaterial({color,transparent:true,opacity,depthWrite:false}));scene.add(l);return l}
-function setup(change=true){clearReplay();kickMotion=null;if(change){layout=mode==='practice'?practiceIndex:mode==='endless'?round:results.length;history=[];oldLines.forEach(clearLine);oldLines=[]}clearLine(trail);trail=null;clearLine(guide);guide=null;drag=null;state='ready';time=0;hit='';dive=0;diveAge=0;planeHit=null;postHit=null;shotNet.netTouched=false;shotNet.netDepth=0;activeCourse=pickCourse();weather=activeCourse[7]||{};const [name,sx,dist,n,offset,keeperStart,behavior]=activeCourse;start=V(sx,R,dist);$('courseInfo').textContent=name+' ｜ '+Math.hypot(sx,dist).toFixed(1)+'m ｜ 壁 '+n+'人'+(weather.wind?' ｜ 風 '+(weather.wind>0?'→':'←')+' '+Math.abs(weather.wind)+'m/s²':'')+(weather.rain?' ｜ 雨':'');ball.position.copy(start);for(const p of spent){const d=p.mesh.position.distanceTo(start);if(d<2*R+.015){const n=p.mesh.position.clone().sub(start);n.y=0;if(n.lengthSq()<.0001)n.set(1,0,0);n.normalize();p.mesh.position.copy(start).addScaledVector(n,2*R+.02)}}ball.rotation.set(0,0,0);ball.visible=true;kicker.g.position.copy(start).add(V(-.8,-R,1.1));kicker.g.rotation.y=Math.PI;resetKickerPose();frameCamera();wall=[];const center=start.x*(1-9/dist)+offset;for(let i=0;i<defenders.length;i++){const p=defenders[i];p.g.visible=i<n;if(i<n){let x=center+(i-(n-1)/2)*.5;let jump=behavior==='jump'||(behavior==='mixed'&&(layout+i)%3!==1);wall.push({p,x,z:dist-9,jump});p.g.position.set(x,0,dist-9);p.g.scale.y=jump?.93:1;p.g.rotation.y=0}}kx=keeperStart;setKeeperReady(kx);$('message').textContent='';$('message').classList.remove('goal');$('flash').classList.remove('win');hud();updateScoreboard();$('hint').textContent='ボールからスワイプ · 横に払うと低く、上に払うと浮く · 曲げると回転'}
-function finish(goal,reason){if(state!=='flight')return;if(goal)recordReplayFrame(time,ball,true);else{replayFrames=[];replaySampleAt=-Infinity}state='result';keeperPrediction=null;if(goal)keeperRegret=nextKeeperRegret();doneAt=performance.now();leaveBall(goal);if(goal)replayGoal={at:time,elapsed:0,ball:spent.at(-1)};ball.visible=false;$('message').textContent=goal?(postHit?'POST IN!!':'GOAL!!'):reason;if(goal){cheerUntil=performance.now()+2600;goalSound(!!postHit);if(mode!=='practice'){window.MiniQuality?.event('goal',1,{tier:postHit?3:2});if(postHit)window.MiniQuality?.event('postIn',1);if(Math.abs(spin)>.2)window.MiniQuality?.event('curve',1);}}if(goal){$('message').classList.add('goal');$('flash').classList.add('win')}if(mode==='endless'){if(goal){totalGoals++;round++;if(totalGoals>best){best=totalGoals;try{localStorage.setItem(bestKey(),String(best))}catch{}}}else lives--;hud()}else if(mode==='challenge'){results.push(goal);$('results').textContent=results.map(v=>v?'●':'×').join('');$('score').textContent=results.length+'/10  得点 '+results.filter(Boolean).length}else{shots.push({goal,reason,point:planeHit||postHit,contact:!planeHit&&!!postHit});renderMap();history.push([...trace,ball.position.clone()]);history=history.slice(-2);oldLines.forEach(clearLine);oldLines=history.map((p,i)=>drawPath(p,i===history.length-1?0xffdf65:0xffffff,.38))}updateScoreboard()}
+function setup(change=true){endFanFocus();clearEquipmentFollow();equipmentBall=null;equipmentProbe=0;clearReplay();kickMotion=null;if(change){layout=mode==='practice'?practiceIndex:mode==='endless'?round:results.length;history=[];oldLines.forEach(clearLine);oldLines=[]}clearLine(trail);trail=null;clearLine(guide);guide=null;drag=null;state='ready';time=0;hit='';dive=0;diveAge=0;planeHit=null;postHit=null;shotNet.netTouched=false;shotNet.netDepth=0;activeCourse=pickCourse();weather=activeCourse[7]||{};const [name,sx,dist,n,offset,keeperStart,behavior]=activeCourse;start=V(sx,R,dist);$('courseInfo').textContent=name+' ｜ '+Math.hypot(sx,dist).toFixed(1)+'m ｜ 壁 '+n+'人'+(weather.wind?' ｜ 風 '+(weather.wind>0?'→':'←')+' '+Math.abs(weather.wind)+'m/s²':'')+(weather.rain?' ｜ 雨':'');ball.position.copy(start);for(const p of spent){const d=p.mesh.position.distanceTo(start);if(d<2*R+.015){const n=p.mesh.position.clone().sub(start);n.y=0;if(n.lengthSq()<.0001)n.set(1,0,0);n.normalize();p.mesh.position.copy(start).addScaledVector(n,2*R+.02)}}ball.rotation.set(0,0,0);ball.visible=true;kicker.g.position.copy(start).add(V(-.8,-R,1.1));kicker.g.rotation.y=Math.PI;resetKickerPose();frameCamera();wall=[];const center=start.x*(1-9/dist)+offset;for(let i=0;i<defenders.length;i++){const p=defenders[i];p.g.visible=i<n;if(i<n){let x=center+(i-(n-1)/2)*.5;let jump=behavior==='jump'||(behavior==='mixed'&&(layout+i)%3!==1);wall.push({p,x,z:dist-9,jump});p.g.position.set(x,0,dist-9);p.g.scale.y=jump?.93:1;p.g.rotation.y=0}}kx=keeperStart;setKeeperReady(kx);$('message').textContent='';$('message').classList.remove('goal');$('flash').classList.remove('win');hud();updateScoreboard();$('hint').textContent='ボールからスワイプ · 横に払うと低く、上に払うと浮く · 曲げると回転'}
+function finish(goal,reason){if(state!=='flight')return;if(goal)recordReplayFrame(time,ball,true);else{replayFrames=[];replaySampleAt=-Infinity}state='result';keeperPrediction=null;if(goal)keeperRegret=nextKeeperRegret();doneAt=performance.now();leaveBall(goal);if(!goal&&mode==='practice')equipmentBall=spent.at(-1);if(goal){clearEquipmentFollow(true);equipmentBall=null}if(goal)replayGoal={at:time,elapsed:0,ball:spent.at(-1)};ball.visible=false;$('message').textContent=goal?(postHit?'POST IN!!':'GOAL!!'):reason;if(goal){cheerUntil=performance.now()+2600;goalSound(!!postHit);if(mode!=='practice'){window.MiniQuality?.event('goal',1,{tier:postHit?3:2});if(postHit)window.MiniQuality?.event('postIn',1);if(Math.abs(spin)>.2)window.MiniQuality?.event('curve',1);}}if(goal){$('message').classList.add('goal');$('flash').classList.add('win')}if(mode==='endless'){if(goal){totalGoals++;round++;if(totalGoals>best){best=totalGoals;try{localStorage.setItem(bestKey(),String(best))}catch{}}}else lives--;hud()}else if(mode==='challenge'){results.push(goal);$('results').textContent=results.map(v=>v?'●':'×').join('');$('score').textContent=results.length+'/10  得点 '+results.filter(Boolean).length}else{shots.push({goal,reason,point:planeHit||postHit,contact:!planeHit&&!!postHit});renderMap();history.push([...trace,ball.position.clone()]);history=history.slice(-2);oldLines.forEach(clearLine);oldLines=history.map((p,i)=>drawPath(p,i===history.length-1?0xffdf65:0xffffff,.38))}updateScoreboard()}
 // Replay records only a short window of real game motion; no second physics simulation.
 const REPLAY_BEFORE=.46,REPLAY_AFTER=.42,REPLAY_RATE=.35,REPLAY_SAMPLE=1/50;
 let replayFrames=[],replaySampleAt=-Infinity,replayGoal=null,replay=null,shotInputLockUntil=0,replayTapAt=-Infinity,replayTapCount=0;
@@ -1708,6 +1764,99 @@ canvas.addEventListener('pointermove',e=>{if(performance.now()<shotInputLockUnti
 function cancelGesture(){drag=null;clearLine(guide);guide=null;}
 canvas.addEventListener('pointercancel',cancelGesture);canvas.addEventListener('lostpointercapture',cancelGesture);addEventListener('blur',cancelGesture);
 canvas.addEventListener('pointerup',e=>{if(performance.now()<shotInputLockUntil){if(drag)cancelGesture();return}if(!drag||drag.id!==e.pointerId)return;const pts=drag.points;pts.push(local(e));drag=null;clearLine(guide);guide=null;const a=pts[0],b=pts.at(-1);let length=0;for(let i=1;i<pts.length;i++)length+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);if(state!=='ready'||length<.027||Math.hypot(b.x-a.x,b.y-a.y)<.023||a.y-b.y<.009)return;const gesture=gestureCurve(pts);const skill=gkSkill(),speed=clamp(skill.shotBase+length/Math.max(.065,(b.t-a.t)/1000)*17,skill.shotBase,skill.shotMax);const shot=fitShot(pts,speed,gesture);beginKick(shot,gesture);e.preventDefault()});
+// In practice, predict only clearly incoming equipment shots. No extra render pass,
+// no changes to the ball's velocity, and normal shots keep the original camera.
+function predictedEquipment(p0,v0,rate,spentPhase){
+ const p=p0.clone(),v=v0.clone(),old=V(),dt=1/90;
+ if(v.lengthSq()<16||v.z>1)return null;
+ for(let i=0;i<270;i++){
+   old.copy(p);
+   if(!spentPhase&&p.z>=-R)KickPhysics.advance(p,v,rate,dt,weather);
+   else{v.y-=9.81*dt;p.addScaledVector(v,dt);if(p.y<R){p.y=R;v.y=v.y<-.65?-v.y*.32:0;v.x*=Math.exp(-1.65*dt);v.z*=Math.exp(-1.65*dt)}}
+   if(!spentPhase&&old.z>=-R&&p.z< -R){
+     const f=(old.z+R)/(old.z-p.z),x=old.x+(p.x-old.x)*f,y=old.y+(p.y-old.y)*f;
+     if(Math.abs(x)<W+R&&y<H+R)return null; // normal goal / near-post shot
+   }
+   if(old.z>=board.position.z+R&&p.z<=board.position.z+R){
+     const f=(old.z-board.position.z-R)/(old.z-p.z),x=old.x+(p.x-old.x)*f,y=old.y+(p.y-old.y)*f;
+     if(Math.abs(x-board.position.x)<=BOARD_W/2+.35&&Math.abs(y-board.position.y)<=BOARD_H/2+.35)
+       return {point:V(clamp(x,-BOARD_W/2,BOARD_W/2),clamp(y,board.position.y-BOARD_H/2,board.position.y+BOARD_H/2),board.position.z),label:'大型スクリーン',eta:(i+f)*dt};
+   }
+   const list=staticGrid.get(Math.floor(p.x/CELL)+','+Math.floor(p.z/CELL));
+   if(list)for(const q of list){
+     if(!q.lamp)continue;
+     if(Math.abs(p.x-q.x)<=q.w/2+R+.20&&Math.abs(p.y-q.y)<=q.h/2+R+.20&&Math.abs(p.z-q.z)<=q.d/2+R+.20)
+       return {point:V(q.x,q.y,q.z),label:'照明',eta:(i+1)*dt};
+   }
+   if(p.z<-22||Math.abs(p.x)>46||p.y>35||v.lengthSq()<4)break;
+ }
+ return null;
+}
+const followPose=new T.PerspectiveCamera(),followAim=V(),followPos=V();
+function startEquipmentFollow(target){
+ if(mode!=='practice'||equipmentFollow||fanFocus||replayGoal||state==='replay')return;
+ equipmentFollow={target,age:0,impact:null,impactAge:0,returning:0,returnAge:0,
+   basePos:camera.position.clone(),baseQ:camera.quaternion.clone(),baseFov:camera.fov};
+}
+function probeEquipmentFlight(p,v,rate,spentPhase){
+ if(mode!=='practice'||equipmentFollow||fanFocus||pendingFan||replayGoal)return;
+ const target=predictedEquipment(p,v,rate,spentPhase);
+ if(target)startEquipmentFollow(target);
+}
+function markEquipmentImpact(b,point,label){
+ if(mode!=='practice'||fanFocus||pendingFan||replayGoal||state==='replay')return;
+ // Ignore old balls still rolling in the arena.
+ if(!(state==='flight'&&b===ball.position)&&!(state==='result'&&equipmentBall&&b===equipmentBall.mesh.position))return;
+ if(!equipmentFollow)startEquipmentFollow({point:point.clone(),label,eta:0});
+ const f=equipmentFollow;if(f&&!f.impact&&!f.returning){f.impact=point.clone();f.target.label=label;f.impactAge=0}
+}
+function clearEquipmentFollow(restore=false){
+ if(equipmentFollow&&restore){
+   camera.position.copy(equipmentFollow.basePos);camera.quaternion.copy(equipmentFollow.baseQ);
+   camera.fov=camera.aspect<1?66:52;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+ }
+ equipmentFollow=null;
+}
+function tickEquipmentFollow(dt){
+ if(mode!=='practice'||state==='ready'||state==='kick'||state==='replay')return;
+ const active=state==='flight'?ball.position:equipmentBall?.mesh.position;
+ const v=state==='flight'?vel:equipmentBall?.v;
+ if(!active||!v)return;
+ if(!equipmentFollow){
+   equipmentProbe-=dt;
+   if(equipmentProbe<=0&&v.lengthSq()>36&&(state==='flight'||performance.now()-doneAt<2600)){
+     equipmentProbe=.18;probeEquipmentFlight(active,v,state==='flight'?spin:0,state==='result');
+   }
+ }
+ const f=equipmentFollow;if(!f)return;
+ f.age+=dt;
+ if(f.impact)f.impactAge+=dt;
+ if(!f.returning&&(f.impactAge>=.95||f.age>4.4||(!f.impact&&f.age>.45&&(v.lengthSq()<3||(active.z<-20&&v.z<0))))){
+   f.returning=1;f.returnPos=camera.position.clone();f.returnQ=camera.quaternion.clone();f.returnFov=camera.fov;
+ }
+ if(f.returning){
+   f.returnAge+=dt;const t=smooth01(f.returnAge/.36);
+   camera.position.copy(f.returnPos).lerp(f.basePos,t);camera.quaternion.copy(f.returnQ).slerp(f.baseQ,t);
+   camera.fov=f.returnFov+((camera.aspect<1?66:52)-f.returnFov)*t;
+   if(t>=1){clearEquipmentFollow(true);equipmentProbe=999}
+ }else{
+   const p=f.impact||active,target=f.impact||f.target.point;
+   // The camera stays on the field side of the screen and lamp racks,
+   // rather than following the ball inside a cabinet or through a crowd.
+   const distance=p.distanceTo(target),offset=f.impact?8:clamp(8+distance*.20,8,15);
+   followPos.set(clamp(p.x+(p.x>0?-2.5:2.5),-30,30),Math.max(2.5,p.y+2.1),Math.max(-3.1,p.z+offset));
+   followAim.copy(p);
+   if(!f.impact)followAim.addScaledVector(v,.035).lerp(target,clamp(.14-distance*.004,.025,.14));
+   const blend=1-Math.exp(-dt*9);
+   camera.position.lerp(followPos,blend);
+   // Directly frame the live ball with a small lead, using a short transition only.
+   followPose.position.copy(camera.position);followPose.lookAt(followAim);
+   camera.quaternion.slerp(followPose.quaternion,1-Math.exp(-dt*19));
+   const desiredFov=camera.aspect<1?61:46;
+   camera.fov+=(desiredFov-camera.fov)*blend;
+ }
+ camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+}
 function frameCamera(){
  const forward=V(-start.x,0,-start.z).normalize(),right=V(-forward.z,0,forward.x);
  const aim=start.clone().lerp(V(0,1.1,0),.43);aim.y+=.6;
@@ -1718,8 +1867,8 @@ function frameCamera(){
  if(points.every(p=>p.x>.09&&p.x<.91&&p.y>.08&&p.y<.88))break;
  }
 }
-function resize(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;replayWidthWanted=chooseReplayWidth(w,h,devicePixelRatio);renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1?66:52;camera.updateProjectionMatrix();if(state==='replay')screenCameraPose(replay.phase==='pan'?replay.pan/SCREEN_PAN:1);else if(!fanFocus)frameCamera()}new ResizeObserver(resize).observe(view);resize();
-function reset(m,keepArena=false){endFanFocus();pendingFan=null;clearReplay();if(!keepArena){resetScreenDamage();resetEnvironment();clearSpent()}window.MiniQuality?.start({restart:true,tutorial:m==='practice'});mode=m;if(m==='practice'&&!keepArena){practiceIndex=-1;$('courseSelect').value='-1';lastRandom=null}shots=[];round=0;lives=3;totalGoals=0;$('shotPanel').hidden=m!=='practice';$('courseSelect').hidden=m!=='practice';renderMap();results=[];layout=0;setup(true);for(const id of ['challenge','practice','endless'])$(id).classList.toggle('active',m===id)}
+function resize(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;replayWidthWanted=chooseReplayWidth(w,h,devicePixelRatio);renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1?66:52;camera.updateProjectionMatrix();if(state==='replay')screenCameraPose(replay.phase==='pan'?replay.pan/SCREEN_PAN:1);else if(!fanFocus&&!equipmentFollow)frameCamera()}new ResizeObserver(resize).observe(view);resize();
+function reset(m,keepArena=false){clearEquipmentFollow();equipmentBall=null;endFanFocus();pendingFan=null;clearReplay();if(!keepArena){resetScreenDamage();resetEnvironment();clearSpent()}window.MiniQuality?.start({restart:true,tutorial:m==='practice'});mode=m;if(m==='practice'&&!keepArena){practiceIndex=-1;$('courseSelect').value='-1';lastRandom=null}shots=[];round=0;lives=3;totalGoals=0;$('shotPanel').hidden=m!=='practice';$('courseSelect').hidden=m!=='practice';renderMap();results=[];layout=0;setup(true);updateStadiumTag();for(const id of ['challenge','practice','endless'])$(id).classList.toggle('active',m===id)}
 $('keeperLevel').onchange=()=>{
  const next=$('keeperLevel').value;if(!Object.hasOwn(GK_LEVELS,next)||next===keeperLevel)return;
  if(mode!=='practice'&&(state==='kick'||state==='flight'||state==='replay'||state==='result'||results.length||totalGoals||lives!==3)&&typeof window.confirm==='function'&&!window.confirm('キーパーの強さを変更して最初から始めますか？')){$('keeperLevel').value=keeperLevel;return}
@@ -1727,6 +1876,7 @@ $('keeperLevel').onchange=()=>{
  best=0;try{best=Number(localStorage.getItem(bestKey())||0)}catch{}
  reset(mode,true);
 };
+$('callRepair').onclick=callRepair;
 $('challenge').onclick=()=>reset('challenge');$('practice').onclick=()=>{reset('practice');window.FirstPlay?.hit('practice');};$('reset').onclick=()=>reset(mode);$('endless').onclick=()=>reset('endless');
 window.FirstPlay?.track(event=>{
   if(state!=='ready'||!['straight','curve'].includes(event))return;
@@ -1747,9 +1897,10 @@ function frame(now){
      acc=0;
      if(state==='result')tickKeeperDive(dt);
      if(state==='result'&&replayGoal){replayGoal.elapsed+=dt;const complete=replayGoal.elapsed>=REPLAY_AFTER;recordReplayFrame(replayGoal.at+replayGoal.elapsed,replayGoal.ball.mesh,complete);if(complete)beginReplay()}
-     else if(state==='result'&&!fanFocus&&!pendingFan&&now-doneAt>1250&&!keeperBusy()&&(!spent.at(-1)||spent.at(-1).goal||spent.at(-1).v.length()<6||now-doneAt>3000||spent.at(-1).mesh.position.z>2))advanceAfterResult();
+     else if(state==='result'&&!fanFocus&&!pendingFan&&!equipmentFollow&&now-doneAt>1250&&!keeperBusy()&&(!spent.at(-1)||spent.at(-1).goal||spent.at(-1).v.length()<6||now-doneAt>3000||spent.at(-1).mesh.position.z>2))advanceAfterResult();
    }
  }
+ if(state!=='replay'&&!fanFocus)tickEquipmentFollow(dt);
  updateSpentMeshes();renderer.render(scene,camera);
  if(state==='ready'&&(!replayTargetReady||replayScreen.width!==replayWidthWanted))prepareReplayTarget();
 }
