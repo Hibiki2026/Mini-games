@@ -1,5 +1,5 @@
 // Shared by the normal browser game and the authoritative online server.
-export const PHYSICS_VERSION=7;
+export const PHYSICS_VERSION=8;
 // Rendered dimensions in metres; shared by both clients and the referee.
 export const BLADE_RADIUS=.18,BLADE_HALF_THICKNESS=.011,BALL_RADIUS=.035;
 export const TABLE_RESTITUTION=.75, PLAYER_NEAR_NET=.13;
@@ -22,7 +22,7 @@ export function solveServe(x,y,z,sx,sy,side,wantedSpeed=null){
  const oldY=Y,oldZ=Z;const fx=B*W*.022,fy=-A*W*.022,fz=(A*V-B*U)*.022;
  U+=fx*dt;V+=(fy-9.8)*dt;W+=fz*dt;X+=U*dt;Y+=V*dt;Z+=W*dt;A*=Math.exp(-dt*.12);B*=Math.exp(-dt*.12);
  if(oldZ*Z<=0&&oldZ!==Z){netY=oldY+(Y-oldY)*oldZ/(oldZ-Z);if(netY<.225)break}
- if(oldY>=.035&&Y<.035){if(Math.abs(X)>.68||Math.abs(Z)>1.30||Math.sign(Z)!==(n===0?-dir:dir))break;n++;if(n===1)first=Z;else landing=Z;Y=.035;V=-V*.75;W+=Math.sign(W)*clamp(A*Math.sign(W)*.022,-.65,.65);U+=B*Math.sign(W)*.012;if(n===2){apex=.035+V*V/19.6;const target=side===1?.70:.58;if(netY>.225&&apex>=.17&&apex<=.55){const cost=Math.abs(Math.abs(landing)-target)*2+Math.abs(Math.abs(first)-.62)*.6+Math.abs(apex-.29)*3+Math.abs(X)*.8+(wantedSpeed===null?Math.abs(speed-3.5)*.12:Math.abs(speed-wantedSpeed)*3.2);if(!best||cost<best.cost)best={speed,vy,cost,landing,apex,netY}}break}}
+ if(oldY>=.035&&Y<.035){if(Math.abs(X)>.68||Math.abs(Z)>1.30||Math.sign(Z)!==(n===0?-dir:dir))break;n++;if(n===1)first=Z;else landing=Z;Y=.035;V=-V*.75;W+=Math.sign(W)*clamp(A*Math.sign(W)*.022,-.65,.65);U+=B*Math.sign(W)*.012;if(n===2){apex=.035+V*V/19.6;const target=side===1?.70:.58;if(netY>.225&&apex>=.17&&apex<=.55){const cost=Math.abs(Math.abs(landing)-target)*2+Math.abs(Math.abs(first)-.62)*.6+Math.abs(apex-.29)*3+Math.abs(X)*.8+(wantedSpeed===null?Math.abs(speed-3.5)*.12:(Math.abs(Math.hypot(speed,vy)-wantedSpeed)*4+Math.abs(speed-wantedSpeed*.80)*1.2));if(!best||cost<best.cost)best={speed,vy,cost,landing,apex,netY}}break}}
  if(Y<-.3||Math.abs(Z)>2.3)break;
  }
  }return best;
@@ -106,15 +106,21 @@ export function serveShot(p,v,spin,side,desiredSpin=null,wantedSpeed=null){
 export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false){
  const dir=-1,forward=clamp(-velocity.z,0,22),sideSpeed=clamp(Math.abs(velocity.x),0,22),back=clamp(velocity.z,0,22);
  const smash=!serve&&(chanceBall?p.y>=.30&&forward>=1.8:p.y>=.40&&forward>3.5);
- const dx=clamp(velocity.x,-4,4),dy=clamp(velocity.y,-4,4),effort=clamp((forward+sideSpeed*.12)/4,0,1);
- const base=Math.max(2.35,Math.hypot(clamp((Math.abs(p.z)+.30)/.64,1.5,4.2),1.35));
+ const dx=clamp(velocity.x,-4,4),dy=clamp(velocity.y,-4,4),effort=clamp((forward+sideSpeed*.12)/5,0,1);
+ const base=Math.max(1.9,Math.hypot(clamp((Math.abs(p.z)+.18)/.72,1.2,3.8),1.05));
  const escape=!serve?wideBrush(velocity.x,velocity.z):0,direction=playerShotDirection(velocity.x,dy,forward);
  if(escape>.08)direction.topspin=false;
  let destination=direction.destination;
  const brush=!serve&&!direction.topspin?clamp((sideSpeed-.12)/.95,0,1)*clamp(1-Math.abs(velocity.z)*.7/(sideSpeed+.25),0,1):0;
  // Forward, side and backward swings each contribute continuously. Side
  // brushes put proportionally more energy into spin, not the forward speed.
- let speed=clamp(base+forward*2.05*(1-.25*brush-.10*escape)+sideSpeed*.72/(1+sideSpeed/12)+back*.43/(1+back/12),base,48);
+ // A deliberately wider dynamic range: a gentle stroke adds very little
+ // energy, while a fast stroke accelerates sharply, then approaches a cap.
+ const heightPower=.72+.28*smooth01((p.y-.10)/.22);
+ const drive=50*(1-Math.exp(-Math.pow(forward/9.5,1.8)))*heightPower;
+ const sideDrive=8.0*(1-Math.exp(-Math.pow(sideSpeed/9,1.65)));
+ const cutDrive=4.8*(1-Math.exp(-Math.pow(back/8,1.55)));
+ let speed=clamp(base+drive*(1-.25*brush-.10*escape)+sideDrive+cutDrive,base,54);
  if(escape>0)destination=lerp(destination,Math.sign(velocity.x)*.69,escape);
  const dominantSide=!direction.topspin&&Math.abs(dx)>Math.abs(dy)*.85&&Math.abs(dx)>.08,top=dominantSide?dy*.18:dy,lateral=direction.topspin?0:dominantSide?dx:dx*.45;
  spin.set(clamp(top*27,-45,45)*dir,clamp(lateral*38,-70,70),0);
@@ -122,13 +128,13 @@ export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false){
  if(escape>0){spin.x*=1-escape*.85;spin.y=lerp(spin.y,-Math.sign(velocity.x)*(78+Math.max(0,sideSpeed-2)*2.2),escape)}
  if(serve){
   spin.multiplyScalar(.55);
-  const serveSpeed=clamp(2.7+forward*.50+sideSpeed*.20+back*.16,2.7,9.4);
+  const servePower=forward+sideSpeed*.35+back*.28;const serveSpeed=clamp(3.15+3.8*(1-Math.exp(-Math.pow(servePower/3.8,1.65))),3.15,6.95);
   serveShot(p,v,spin,0,spin.clone(),serveSpeed);
  }else{
-  let depth=clamp(lerp(lerp(.30,1.04,effort),.28,brush),.28,1.12);
+  let depth=clamp(lerp(lerp(.18,1.04,effort),.24,brush),.18,1.12);
   if(escape>0)depth=lerp(depth,.64,escape);
   // Backspin slows the ball slightly; no fixed target speed overrides the gesture.
-  if(top<-.12&&escape<.25){speed-=forward*2.05*.14*clamp(-top/2,0,1);depth=Math.max(.32,depth-.18*clamp(-top/2,0,1))}
+  if(top<-.12&&escape<.25){speed-=drive*.14*clamp(-top/2,0,1);depth=Math.max(.32,depth-.18*clamp(-top/2,0,1))}
   if(top>.12&&escape<.25)speed+=.25*clamp(top/2,0,1);
   if(speed>8&&forward>4&&escape<.25){depth=Math.max(depth,1.17);spin.x=dir*Math.max(Math.abs(spin.x),45+forward*8);}
   const solve=(sx,sy,d=depth)=>solveReturn(p.x,p.y,p.z,sx,sy,dir,destination,d,speed,false,true);
