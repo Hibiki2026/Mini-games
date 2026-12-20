@@ -226,9 +226,9 @@ $('cupPlay').onclick=()=>{
   cup.started=true;saveCup();start('cup');
 };
 const opponents=[
-  {delay:.46,pace:2.1,look:.07,smash:.04,accuracy:.32,tempo:1.13},
-  {delay:.34,pace:2.85,look:.13,smash:.13,accuracy:.48,tempo:1.06},
-  {delay:.24,pace:3.6,look:.22,smash:.28,accuracy:.67,tempo:1},
+  {delay:.34,pace:2.95,look:.14,smash:.11,accuracy:.48,tempo:1.07},
+  {delay:.28,pace:3.27,look:.2,smash:.22,accuracy:.63,tempo:1.01},
+  {delay:.215,pace:3.85,look:.24,smash:.33,accuracy:.73,tempo:.98},
   {delay:.17,pace:4.2,look:.28,smash:.44,accuracy:.83,tempo:.94},
   {delay:.11,pace:4.95,look:.34,smash:.62,accuracy:.94,tempo:.88}
 ];
@@ -246,7 +246,7 @@ function chaseShuttle(old,dt){
   // On fast drives, meet the shuttle at the current depth instead of chasing past it.
   const vz=(ball.z-old.z)/Math.max(.001,dt);
   const intercept=(cpu.z-ball.z)/vz;
-  const lead=difficulty>=2&&vz< -7&&intercept>=0
+  const lead=difficulty>=1&&vz< -7&&intercept>=0
     ?Math.min(skill.look,intercept):skill.look;
   const look=lead/Math.max(.001,dt);
   move(cpu,clamp(ball.x+(ball.x-old.x)*look,-2.8,2.8),
