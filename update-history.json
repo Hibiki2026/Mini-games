@@ -4,6 +4,22 @@
   "format": 4,
   "history": [
     {
+      "sha": "0a4025da85095a0e8e60475fd43aebe94d3fbf19",
+      "date": "2026-12-20T21:47:10+09:00",
+      "detail": "逆を突け！バドミントン：軽微な修正。",
+      "fullDetail": "逆を突け！バドミントン：ゲーム内の動き・当たり判定に関する実装を更新。",
+      "game": "badminton",
+      "gameName": "逆を突け！バドミントン"
+    },
+    {
+      "sha": "25e3e725656552366972679f7d915516845bed82",
+      "date": "2026-12-20T21:47:07+09:00",
+      "detail": "卓球：軽微な修正。",
+      "fullDetail": "卓球：ゲーム本体の実装を更新。",
+      "game": "table-tennis",
+      "gameName": "卓球"
+    },
+    {
       "sha": "a75109d86faf5c0addcbb30b293dd0bb6f5ecf6e",
       "date": "2026-12-20T21:45:03+09:00",
       "detail": "3D野球：軽微な修正。",
