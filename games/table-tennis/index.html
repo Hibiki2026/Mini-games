@@ -107,6 +107,45 @@
 #result[data-career="true"] #resultBack{margin-top:5px;padding:8px 16px;font-size:16px}
 #result[data-career="true"] #resultNext{margin-top:5px;padding:8px 16px}
 #result[data-champion="true"] #resultTitle{color:#ffdf88;text-shadow:0 0 28px #e3bc6066}
+/* World / space standings share the same layout as the badminton tour. */
+.ttRankCard{width:100%;min-width:0;box-sizing:border-box;padding:clamp(9px,1.7vmin,14px);border:1px solid #446886;border-radius:14px;background:linear-gradient(120deg,#113e63,#141933);color:#edf8ff;text-align:left;text-shadow:none;font-weight:600;display:grid;gap:5px}
+.ttRankCard.spaceRankCard{background:linear-gradient(120deg,#30245e,#151a38);border-color:#7469a8}
+.ttRankCard .rankSeason,.ttRankCard .rankStats{font-size:clamp(11px,1.85vmin,13px);line-height:1.35;color:#cfdfeb;overflow-wrap:anywhere}
+.ttRankCard .rankHeadline{color:#ffdf82;font-size:clamp(22px,4.6vmin,30px);line-height:1.25;font-weight:900;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;flex-wrap:wrap;column-gap:8px}
+.ttRankCard .rankHeadline small{font-size:clamp(12px,2.3vmin,15px);color:#ffe6aa}
+.ttRankCard details{margin-top:3px;min-width:0;touch-action:pan-y}
+.ttRankCard summary{padding:7px 2px;color:#8de7ff;cursor:pointer;font-size:clamp(13px,2.4vmin,16px);line-height:1.25;touch-action:manipulation}
+.ttRankCard .ttRankList{position:relative;list-style:none;padding:0;margin:0;max-height:29vh;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scroll-behavior:auto;overflow-anchor:none;isolation:isolate;border-radius:7px;background:#091b2d66;--rank-motion:0}
+.ttRankList li{position:relative;display:grid;grid-template-columns:52px minmax(0,1fr) 54px;align-items:center;gap:5px;min-height:36px;padding:7px 7px;border-bottom:1px solid #ffffff1a;font:600 clamp(11px,2vmin,14px)/1.25 system-ui;white-space:nowrap;font-variant-numeric:tabular-nums;transform:translateY(calc(var(--rank-offset,0px)*var(--rank-motion,0)))}
+.ttRankList li>span:nth-child(2){min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ttRankList li>span:last-child{text-align:right;color:#b8d5e8}
+.ttRankList li.opponent{color:#ffd481}
+.ttRankList li.self{background:#106c72;color:#fff;font-weight:900;border:1px solid #69dcd3;box-shadow:inset 0 0 0 1px #ffffff12}
+.ttRankList li.self>span:last-child{color:#d8fff5}
+.ttRankList li.self.moving{z-index:2}
+.ttRankList li.self.up{background:#087550;border-color:#82ffce}
+.ttRankList li.self.down{background:#943d45;border-color:#ffabb2}
+.ttRankList[data-space="true"] li{grid-template-columns:56px minmax(0,1fr)}
+.ttRankList[data-space="true"] li>span:last-child{text-align:left;color:inherit}
+.ttRankCard .ttRankChange{font-size:clamp(13px,2.5vmin,17px);font-weight:900;margin:2px 0 0;line-height:1.3;color:#d9e8f3}
+.ttRankCard .ttRankChange.up{color:#92ffda}.ttRankCard .ttRankChange.down{color:#ffb5a2}
+#menu #careerPanel .ttRankCard{padding:8px 10px}
+#menu #settingsFields:has(#careerPanel:not([hidden])){overflow-y:auto;overscroll-behavior:contain;align-content:safe center;touch-action:pan-y}
+#careerResult{width:min(92vw,490px);max-width:none;pointer-events:auto;margin:3px 0;gap:4px}
+#result[data-career="true"]:not([hidden]){display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding:clamp(7px,2vmin,18px) 8px;overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;gap:3px}
+#result[data-career="true"] #resultTitle{font-size:clamp(25px,6vmin,45px);line-height:1.1}
+#result[data-career="true"] #resultDetail{margin:2px 0;font-size:clamp(12px,2.5vmin,19px)}
+#result[data-career="true"] #resultNext,#result[data-career="true"] #resultBack,#result[data-career="true"] #resultHall{flex:none;margin:2px 0;padding:7px 12px;min-height:35px}
+#result[data-career="true"] .ttRankList{max-height:min(29vh,224px)}
+#result[data-career="true"] .ttRankCard{flex:none}
+#result[data-career="true"] #careerResult{flex:none}
+#careerRankOverlay{position:fixed;inset:0;z-index:9999;background:#101b29;color:white;display:flex;flex-direction:column;padding:clamp(8px,2.5vmin,18px);gap:9px;overflow:hidden;pointer-events:auto}
+#careerRankOverlay .ttRankCard{width:min(100%,760px);margin:0 auto;flex:1;min-height:0;display:flex;flex-direction:column}
+#careerRankOverlay details{display:flex;flex:1;min-height:0;flex-direction:column}
+#careerRankOverlay .ttRankList{max-height:calc(100vh - 245px);max-height:calc(100dvh - 245px);flex:1;min-height:0}
+#careerRankOverlay .ttRankActions{width:min(100%,760px);margin:0 auto;display:flex;gap:8px;flex:none}
+#careerRankOverlay .ttRankActions button{margin:0}
+@media(max-height:480px){#result[data-career="true"]:not([hidden]){gap:1px;padding:5px 8px}#result[data-career="true"] .ttRankCard summary{padding:4px 2px}#result[data-career="true"] #resultNext,#result[data-career="true"] #resultBack,#result[data-career="true"] #resultHall{margin:1px 0}#result[data-career="true"] .ttRankList{max-height:26vh}#result[data-career="true"] .ttRankCard{padding:7px;gap:3px}#result[data-career="true"] .rankHeadline{font-size:20px}#result[data-career="true"] .ttRankList li{min-height:31px;padding:5px}#careerResult .trophy{font-size:25px}}
 #resultHall{pointer-events:auto;position:relative;z-index:2;width:min(260px,75vw);justify-self:center;background:#785824;border-color:#e4b957;margin:4px 0;padding:8px 16px}
 
 #menu #spacePanel{grid-column:1/-1;display:grid;gap:8px;padding:clamp(12px,2vmin,24px);border:1px solid #7e6fc1;border-radius:16px;background:linear-gradient(135deg,#231d4b,#142b46);min-width:0}
@@ -1416,14 +1455,122 @@ function warnSpace(a){const el=$('spaceAlert');el.replaceChildren(careerElement(
 function armSpace(){if(!spaceActive)return null;spaceAttack=SpaceTour.arm(spaceState,spaceSequence++,spaceHistory);warnSpace(spaceAttack);return spaceAttack;}
 function launchSpaceReturn(){const a=armSpace();if(!a)return false;const copy=a.copy,kind=a.power;const sx=kind==='spin'?65:copy?copy.sx*.65:0,sy=kind==='spin'?a.sign*80:copy?copy.sy*.55:0,depth=.60+Math.random()*.17,dest=kind==='warp'?-a.sign*.14:(Math.random()-.5)*.64,speed=copy?Math.min(6.4,copy.speed):4.0+spaceState.cleared*.19;for(const k of [1,.45,0]){const sol=solveReturn(p.x,p.y,p.z,sx*k,sy*k,1,dest,depth,speed);if(sol){spin.set(sx*k,sy*k,0);v.set(...sol.u);return true;}}hideSpaceAttack();return false;}
 function spacePanel(){const el=$('spacePanel'),unlocked=spaceUnlocked();$('spaceOpen').hidden=!unlocked;el.hidden=$('mode').value!=='space';if(el.hidden)return;const b=SpaceTour.boss(spaceState);const rank=careerElement('strong','宇宙 '+spaceState.standing+'位 ｜ '+SpaceTour.label(spaceState),'spaceRank'),h=careerElement('h2',b.name),stage=careerElement('p',b.planet+' ｜ '+(spaceState.cleared<8?(spaceState.cleared+1)+' / 8 戦':spaceState.standing===1?SpaceTour.league(spaceState)+'・防衛戦 '+(spaceState.seasonWins+1)+'/4':'王座奪還戦')),power=careerElement('p','必殺技：'+b.title,'spacePower'),tip=careerElement('p',b.tip,'spaceTip');const steps=careerElement('div',undefined,'spaceSteps');for(let i=0;i<8;i++){const n=careerElement('i');n.className=i<spaceState.cleared?'won':i===spaceState.cleared?'current':'';steps.append(n);}const record=careerElement('p','勝利 '+spaceState.wins+' ｜ 敗北 '+spaceState.losses+' ｜ 最高連勝 '+spaceState.bestStreak+(spaceState.cleared===8?' ｜ 防衛 '+spaceState.defenses+'回':''),'spaceRecord'),button=careerElement('button','宇宙ランキング');button.type='button';button.onclick=openSpaceRanks;el.replaceChildren(rank,h,stage,power,tip,steps,record,button);}
-function openSpaceRanks(){const overlay=careerElement('div');overlay.id='careerRankOverlay';overlay.style.cssText='position:fixed;inset:0;z-index:9999;background:#151b3c;display:flex;flex-direction:column;padding:16px;gap:8px;color:white';const close=careerElement('button','閉じる');close.onclick=()=>overlay.remove();const list=careerElement('ol',undefined,'careerRankList');list.style.cssText='max-height:none;flex:1;min-height:0;overflow:auto;touch-action:pan-y';let self=null;for(const r of SpaceTour.standings(spaceState)){const row=careerElement('li',r.rank+'位　'+r.name,r.self?'self':'');if(r.self)self=row;list.append(row);}overlay.append(close,careerElement('strong','宇宙 '+spaceState.standing+'位 ｜ '+SpaceTour.label(spaceState)),list);document.body.append(overlay);requestAnimationFrame(()=>self?.scrollIntoView({block:'center'}));}
-function finishSpace(winner){hideSpaceAttack();const a=SpaceTour.submit(spaceState,winner===0);saveSpace();const box=$('careerResult');$('result').dataset.career='true';box.hidden=false;box.replaceChildren(careerElement('div',a.old+'位 → '+a.rank+'位','rankShift'),rankChange(a.old,a.rank));animateRankShift(box.firstElementChild,a.old,a.rank);if(a.champion){$('resultTitle').textContent='宇宙王者！！';$('result').dataset.champion='true';box.append(careerElement('div','🌌🏆','trophy'),careerElement('strong','全宇宙制覇！ 次は王座防衛戦'));}else if(a.defended){$('resultTitle').textContent='銀河王座防衛！';box.append(careerElement('strong',a.newDimension?'新次元解放！ '+SpaceTour.league(spaceState):'防衛 '+spaceState.defenses+'回'));}else if(winner===0){$('resultTitle').textContent='宇宙人撃破！';box.append(careerElement('strong',SpaceTour.label(spaceState)));}else if(a.old===1)$('resultTitle').textContent='宇宙王座陥落';else box.append(careerElement('strong','作戦を変えてもう一度！'));$('resultNext').hidden=false;$('resultNext').textContent=winner===0?(spaceState.standing===1?'王座防衛へ':'次の惑星へ'):'再挑戦';$('resultNext').onclick=()=>{resumeRequested=true;$('start').click();};}
-function careerPanel(){let box=$('careerPanel');if(!box){box=document.createElement('section');box.id='careerPanel';$('tourRoad').after(box);}box.hidden=$('mode').value!=='worldTour';if(box.hidden)return;if(careerRestoring){box.textContent='読み込み中…';return;}const e=career.ensure(),op=career.state.players[e.opponent],r=career.rank(),next=TableCareer.nextMilestone(r),h=career.state.honors;saveCareer();const top=careerElement('div',undefined,'careerTop');top.append(careerElement('strong','世界 '+r+'位 ｜ '+TableCareer.titleFor(r),'careerTitle'),careerElement('small',next?'次の目標 '+next[0]+'位':'王座防衛 '+h.defenseStreak+'連続'));const progress=careerElement('progress');progress.max=275;progress.value=Math.max(0,276-r);progress.setAttribute('aria-label','世界1位への進捗');const label=careerElement('h2',careerMatchName(e));const opRank=career.ranking().findIndex(q=>q.id===op.id)+1;const info=careerElement('p',(e.rival===op.id&&r>3?'ライバル：':'対戦相手：')+op.name+'（世界'+opRank+'位）');const actions=careerElement('div',undefined,'careerActions');const ranks=careerElement('button','世界ランキング','rankButton'),hall=careerElement('button','🏆 王者の殿堂','rankButton hallButton');ranks.type=hall.type='button';ranks.onclick=openCareerRanks;hall.onclick=()=>openHall(true);actions.append(ranks,hall);box.replaceChildren(top,progress,label,info,actions);}
+function worldRankingData(opponentId=null){
+ const st=career.state,me=st.players[0],rank=career.rank();
+ return {space:false,rank,title:TableCareer.titleFor(rank),season:'シーズン '+st.season+'　世界ランキング ／ '+st.players.length+'人',
+ stats:'最高 '+st.bestRank+'位　'+me.wins+'勝 '+me.losses+'敗　🏆 '+me.titles+'回　レート '+Math.round(me.elo),
+ rows:career.ranking().map(q=>({name:q.name+' ／ '+q.country,rating:Math.round(q.elo),self:q.id===0,opponent:q.id===opponentId}))};
+}
+function spaceRankingData(){
+ const st=spaceState,rank=st.standing,rows=SpaceTour.standings(st);
+ return {space:true,rank,title:SpaceTour.label(st),season:'宇宙ランキング ／ '+rows.length+'人',
+ stats:st.wins+'勝 '+st.losses+'敗　最高連勝 '+st.bestStreak+'　防衛 '+st.defenses+'回',
+ rows:rows.map(q=>({name:q.name,self:!!q.self}))};
+}
+function rankListCenter(list,rank){
+ const row=list.children[rank-1];if(!row)return 0;
+ return clamp(row.offsetTop-(list.clientHeight-row.offsetHeight)/2,0,Math.max(0,list.scrollHeight-list.clientHeight));
+}
+// Match badminton: first pan to the previous rank, then move the player's row
+// through the actual list. All final rank labels are taken from the saved ranking.
+function animateRankList(list,details,from,to){
+ const me=list.children[to-1],first=list.children[from-1];if(!me||!first)return;
+ const number=me.firstElementChild,start=rankListCenter(list,from),end=rankListCenter(list,to),
+ base=list.scrollTop,offset=first.offsetTop-me.offsetTop,affected=[],changed=from!==to;
+ me.classList.toggle('up',to<from);me.classList.toggle('down',to>from);
+ const clear=()=>{list.style.removeProperty('--rank-motion');for(const row of affected)row.style.removeProperty('--rank-offset');me.style.removeProperty('--rank-offset');me.classList.remove('moving');number.textContent=to+'位';};
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(reduced){list.scrollTop=end;clear();return;}
+ me.classList.add('moving');me.style.setProperty('--rank-offset',offset+'px');
+ for(let i=Math.min(from,to);i<=Math.max(from,to);i++){
+  if(i===to)continue;const row=list.children[i-1];if(!row)continue;
+  // Every intervening row moves in the opposite direction, one row slot.
+  const neighbor=list.children[i-1+Math.sign(to-from)];
+  row.style.setProperty('--rank-offset',(neighbor?neighbor.offsetTop-row.offsetTop:Math.sign(to-from)*me.offsetHeight)+'px');affected.push(row);
+ }
+ list.style.setProperty('--rank-motion','1');number.textContent=from+'位';
+ const started=performance.now(),serial=careerAnimSerial;
+ let interrupted=false;const interrupt=()=>{interrupted=true;};
+ list.addEventListener('pointerdown',interrupt,{once:true,passive:true});list.addEventListener('wheel',interrupt,{once:true,passive:true});list.addEventListener('keydown',interrupt,{once:true});
+ const cleanListeners=()=>{list.removeEventListener('pointerdown',interrupt);list.removeEventListener('wheel',interrupt);list.removeEventListener('keydown',interrupt);};
+ const ease=x=>x*x*(3-2*x);
+ function frame(now){
+  if(!list.isConnected||serial!==careerAnimSerial){clear();cleanListeners();return;}
+  if(interrupted||!details.open){clear();cleanListeners();return;}
+  const ms=now-started,pan=ease(clamp(ms/480,0,1)),t=ease(clamp((ms-660)/900,0,1));
+  if(ms<660)list.scrollTop=base+(start-base)*pan;else list.scrollTop=start+(end-start)*t;
+  list.style.setProperty('--rank-motion',String(1-t));number.textContent=Math.round(from+(to-from)*t)+'位';
+  if(t<1){requestAnimationFrame(frame);return;}
+  clear();cleanListeners();list.scrollTop=rankListCenter(list,to);
+  if(changed)me.animate?.([{boxShadow:'inset 0 0 0 2px #ffe794'},{boxShadow:'inset 0 0 0 1px #ffffff12'}],{duration:800});
+ }
+ requestAnimationFrame(frame);
+}
+function createRankingCard(data,{expanded=false,from=null,change=null,summaryOnly=false}={}){
+ const card=careerElement('section',undefined,'ttRankCard'+(data.space?' spaceRankCard':''));
+ card.append(careerElement('small',data.season,'rankSeason'));
+ const headline=careerElement('div',undefined,'rankHeadline');
+ headline.append(careerElement('span',(data.space?'宇宙 ':'世界 ')+data.rank+'位'),careerElement('small',data.title));
+ card.append(headline,careerElement('small',data.stats,'rankStats'));
+ if(summaryOnly)return card;
+ if(change!=null){const d=from-data.rank,el=careerElement('div',change,'ttRankChange'+(d>0?' up':d<0?' down':''));card.append(el);}
+ const details=careerElement('details'),summary=careerElement('summary','全選手の順位を見る'),list=careerElement('ol',undefined,'ttRankList');
+ list.tabIndex=0;list.setAttribute('aria-label',data.space?'宇宙ランキング':'世界ランキング');list.dataset.space=String(data.space);details.append(summary,list);card.append(details);
+ let built=false,played=false,pending=false,shown=false;
+ function show(){
+  if(!details.open){shown=false;return;}
+  if(shown||pending||!card.isConnected)return;shown=true;
+  if(!built){const frag=document.createDocumentFragment();for(const [i,q] of data.rows.entries()){
+   const row=careerElement('li',undefined,(q.self?'self':q.opponent?'opponent':''));
+   row.append(careerElement('span',(i+1)+'位'),careerElement('span',q.name));
+   if(!data.space)row.append(careerElement('span',String(q.rating)));
+   if(q.self)row.setAttribute('aria-current','true');frag.append(row);
+  }list.append(frag);built=true;}
+  pending=true;requestAnimationFrame(()=>{pending=false;if(!card.isConnected||!details.open)return;
+   if(!played&&Number.isInteger(from)&&from>=1&&from<=data.rows.length){played=true;animateRankList(list,details,from,data.rank);}
+   else list.scrollTop=rankListCenter(list,data.rank);
+  });
+ }
+ details.addEventListener('toggle',show);
+ if(expanded){details.open=true;requestAnimationFrame(show);}
+ return card;
+}
+function openRankingOverlay(data,hallEnabled=false){
+ if($('careerRankOverlay'))return;
+ const overlay=careerElement('section');overlay.id='careerRankOverlay';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label',data.space?'宇宙ランキング':'世界ランキング');
+ const actions=careerElement('div',undefined,'ttRankActions'),close=careerElement('button','閉じる');
+ close.type='button';close.onclick=()=>{careerRankRequested=false;overlay.remove();};actions.append(close);
+ if(hallEnabled){const hall=careerElement('button','🏆 王者の殿堂');hall.type='button';hall.onclick=()=>{overlay.remove();openHall(true);};actions.append(hall);}
+ overlay.append(actions,createRankingCard(data,{expanded:true}));document.body.append(overlay);close.focus({preventScroll:true});
+ overlay.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();close.click();}});
+}
+function openSpaceRanks(){openRankingOverlay(spaceRankingData());}
+function finishSpace(winner){hideSpaceAttack();const a=SpaceTour.submit(spaceState,winner===0);saveSpace();const box=$('careerResult');$('result').dataset.career='true';box.hidden=false;box.replaceChildren(createRankingCard(spaceRankingData(),{expanded:true,from:a.old,change:a.old+'位 → '+a.rank+'位　'+(a.old>a.rank?'▲ '+(a.old-a.rank)+' UP':a.old<a.rank?'▼ '+(a.rank-a.old)+' DOWN':'順位キープ')}));if(a.champion){$('resultTitle').textContent='宇宙王者！！';$('result').dataset.champion='true';box.append(careerElement('div','🌌🏆','trophy'),careerElement('strong','全宇宙制覇！ 次は王座防衛戦'));}else if(a.defended){$('resultTitle').textContent='銀河王座防衛！';box.append(careerElement('strong',a.newDimension?'新次元解放！ '+SpaceTour.league(spaceState):'防衛 '+spaceState.defenses+'回'));}else if(winner===0){$('resultTitle').textContent='宇宙人撃破！';box.append(careerElement('strong',SpaceTour.label(spaceState)));}else if(a.old===1)$('resultTitle').textContent='宇宙王座陥落';else box.append(careerElement('strong','作戦を変えてもう一度！'));$('resultNext').hidden=false;$('resultNext').textContent=winner===0?(spaceState.standing===1?'王座防衛へ':'次の惑星へ'):'再挑戦';$('resultNext').onclick=()=>{resumeRequested=true;$('start').click();};}
+function careerPanel(){
+ let box=$('careerPanel');if(!box){box=document.createElement('section');box.id='careerPanel';$('tourRoad').after(box);}
+ box.hidden=$('mode').value!=='worldTour';if(box.hidden)return;
+ if(careerRestoring){box.textContent='読み込み中…';return;}
+ const e=career.ensure(),op=career.state.players[e.opponent],r=career.rank(),next=TableCareer.nextMilestone(r),h=career.state.honors;saveCareer();
+ const summary=createRankingCard(worldRankingData(op.id),{summaryOnly:true});
+ const top=careerElement('div',undefined,'careerTop');top.append(careerElement('small',next?'次の目標 '+next[0]+'位':'王座防衛 '+h.defenseStreak+'連続'));
+ const progress=careerElement('progress');progress.max=275;progress.value=Math.max(0,276-r);progress.setAttribute('aria-label','世界1位への進捗');
+ const label=careerElement('h2',careerMatchName(e)),opRank=career.ranking().findIndex(q=>q.id===op.id)+1,
+ info=careerElement('p',(e.rival===op.id&&r>3?'ライバル：':'対戦相手：')+op.name+'（世界'+opRank+'位）');
+ const actions=careerElement('div',undefined,'careerActions'),ranks=careerElement('button','全選手の順位を見る','rankButton'),hall=careerElement('button','🏆 王者の殿堂','rankButton hallButton');
+ ranks.type=hall.type='button';ranks.onclick=openCareerRanks;hall.onclick=()=>openHall(true);actions.append(ranks,hall);
+ box.replaceChildren(summary,top,progress,label,info,actions);
+}
 function careerMatchName(e){return e.phase==='title'||e.phase==='defense'?e.name:e.name+'・'+(e.phase==='groups'?'予選リーグ 第'+(e.played.length+1)+'戦':e.phase==='repechage'?'敗者復活戦':e.bracket.length===8?'準々決勝':e.bracket.length===4?'準決勝':'決勝');}
-function openCareerRanks(){if(careerRestoring){careerRankRequested=true;return;}if($('careerRankOverlay'))return;const overlay=document.createElement('div');overlay.id='careerRankOverlay';overlay.style.cssText='position:fixed;inset:0;z-index:9999;background:#101b29;display:flex;flex-direction:column;padding:16px;gap:8px;color:white';const buttons=careerElement('div');buttons.style.cssText='display:flex;gap:8px';const close=careerElement('button','閉じる'),hall=careerElement('button','🏆 王者の殿堂');close.type=hall.type='button';close.onclick=()=>{careerRankRequested=false;overlay.remove();};hall.onclick=()=>{overlay.remove();openHall(true);};buttons.append(close,hall);const current=careerElement('strong','世界 '+career.rank()+'位 ｜ '+TableCareer.titleFor(career.rank()));const list=document.createElement('ol');list.className='careerRankList';list.style.cssText='max-height:none;flex:1;min-height:0;overflow:auto;touch-action:pan-y';let self;for(const [i,q] of career.ranking().entries()){const li=document.createElement('li');li.textContent=(i+1)+'位　'+q.name+'（'+q.country+'）　R '+Math.round(q.elo);if(q.id===0){li.className='self';self=li;}list.append(li);}overlay.append(buttons,current,list);document.body.append(overlay);requestAnimationFrame(()=>{if(self)list.scrollTop=self.offsetTop-list.offsetTop-list.clientHeight/2;});}
-function animateRankShift(el,oldRank,rank){const start=performance.now(),d=oldRank-rank;el.style.color=d>0?'#65ffc3':d<0?'#ff8999':'#fff';el.animate?.([{transform:'translateY('+(d>0?24:-24)+'px)',opacity:.4},{transform:'translateY(0)',opacity:1}],{duration:1300,easing:'ease-out'});function tick(t){if(!el.isConnected)return;const f=matchMedia('(prefers-reduced-motion: reduce)').matches?1:clamp((t-start)/1300,0,1);el.textContent=oldRank+'位 → '+Math.round(oldRank+(rank-oldRank)*(1-(1-f)**2))+'位';if(f<1)requestAnimationFrame(tick);}requestAnimationFrame(tick);}
-function rankChange(oldRank,rank){const d=oldRank-rank,el=careerElement('div',d>0?'▲ '+d+'位 UP':d<0?'▼ '+(-d)+'位 DOWN':'順位キープ');el.style.cssText='font-size:clamp(22px,5vw,38px);font-weight:900;color:'+(d>0?'#65ffc3':d<0?'#ff8999':'#e1e7ef');return el;}
-function finishCareer(winner){const oldRank=career.rank(),oldRating=career.state.players[0].elo,oldPhase=career.state.event?.phase;career.submit(winner===0);saveCareer();publishChampionRecord();const e=career.state.event,rank=career.rank(),h=career.state.honors,delta=Math.round(career.state.players[0].elo-oldRating);$('resultDetail').textContent+=' ｜ レート '+(delta>0?'+':'')+delta;const box=$('careerResult');$('result').dataset.career='true';box.hidden=false;box.replaceChildren();const wonCrown=winner===0&&rank===1&&oldPhase==='title',defended=winner===0&&rank===1&&oldRank===1;if(wonCrown||defended){$('result').dataset.champion='true';$('resultTitle').textContent=wonCrown?'世界王者！':'王座防衛成功！';box.append(careerElement('div','🏆','trophy'),careerElement('strong',wonCrown?'世界1位・殿堂入り':h.defenseStreak+'連続防衛'));cheerCrowd(0);updateCareerArena(true);if(wonCrown){box.append(careerElement('strong','🪐 宇宙大会への招待状が届いた！'));window.MiniQuality?.event('champion',1,{tier:3});}}else if(oldPhase==='defense'&&winner!==0)$('resultTitle').textContent='王座陥落';const shift=careerElement('div',oldRank+'位 → '+oldRank+'位','rankShift');box.append(shift,rankChange(oldRank,rank));shift.style.fontSize='clamp(28px,6vw,48px)';shift.animate?.([{transform:'translateY('+(rank<oldRank?24:-24)+'px)',opacity:.4},{transform:'translateY(0)',opacity:1}],{duration:1300,easing:'ease-out'});shift.style.color=rank<oldRank?'#65ffc3':rank>oldRank?'#ff8999':'#fff';if(TableCareer.titleFor(rank)!==TableCareer.titleFor(oldRank)&&rank<oldRank&&!wonCrown)box.append(careerElement('strong','昇格！ '+TableCareer.titleFor(rank)));const orders=career.ranking(),rankList=careerElement('div');rankList.style.cssText='display:grid;gap:2px';for(let i=Math.max(0,Math.min(rank-2,297));i<Math.min(300,Math.max(rank+1,3));i++){const q=orders[i];rankList.append(careerElement('div',(i+1)+'位　'+q.name,'rankLine'+(q.id===0?' self':'')));}box.append(rankList);const serial=++careerAnimSerial;const start=performance.now();function step(t){if(serial!==careerAnimSerial)return;const f=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?1:Math.min(1,(t-start)/1300);shift.textContent=oldRank+'位 → '+Math.round(oldRank+(rank-oldRank)*(1-(1-f)**3))+'位';if(f<1)requestAnimationFrame(step);}requestAnimationFrame(step);$('resultHall').hidden=!h.firstMatches&&!h.bestDefense;$('resultHall').onclick=()=>openHall(true);$('resultNext').hidden=false;$('resultNext').textContent=wonCrown?'宇宙大会へ':rank===1&&!e?'王座防衛へ':rank<=3&&!e?'王座に挑戦':e?'次の対戦へ':'次の大会へ';$('resultNext').onclick=()=>{if(wonCrown){returnToMenu();spaceEnter();return;}if(e||rank<=3){resumeRequested=true;$('start').click()}else returnToMenu()};}
+function openCareerRanks(){
+ if(careerRestoring){careerRankRequested=true;return;}
+ openRankingOverlay(worldRankingData(career.state.event?.opponent??null),true);
+}
+function finishCareer(winner){const oldRank=career.rank(),oldRating=career.state.players[0].elo,oldPhase=career.state.event?.phase,playedOpponent=career.state.event?.opponent;career.submit(winner===0);saveCareer();publishChampionRecord();const e=career.state.event,rank=career.rank(),h=career.state.honors,delta=Math.round(career.state.players[0].elo-oldRating);$('resultDetail').textContent+=' ｜ レート '+(delta>0?'+':'')+delta;const box=$('careerResult');$('result').dataset.career='true';box.hidden=false;box.replaceChildren();const wonCrown=winner===0&&rank===1&&oldPhase==='title',defended=winner===0&&rank===1&&oldRank===1;if(wonCrown||defended){$('result').dataset.champion='true';$('resultTitle').textContent=wonCrown?'世界王者！':'王座防衛成功！';box.append(careerElement('div','🏆','trophy'),careerElement('strong',wonCrown?'世界1位・殿堂入り':h.defenseStreak+'連続防衛'));cheerCrowd(0);updateCareerArena(true);if(wonCrown){box.append(careerElement('strong','🪐 宇宙大会への招待状が届いた！'));window.MiniQuality?.event('champion',1,{tier:3});}}else if(oldPhase==='defense'&&winner!==0)$('resultTitle').textContent='王座陥落';const shift=oldRank-rank;
+ const movement=shift>0?'▲ '+shift+'位 UP':shift<0?'▼ '+(-shift)+'位 DOWN':'順位キープ';
+ const card=createRankingCard(worldRankingData(playedOpponent??null),{expanded:true,from:oldRank,change:oldRank+'位 → '+rank+'位　'+movement});
+ box.append(card);
+ if(TableCareer.titleFor(rank)!==TableCareer.titleFor(oldRank)&&rank<oldRank&&!wonCrown)box.append(careerElement('strong','昇格！ '+TableCareer.titleFor(rank)));
+ $('resultHall').hidden=!h.firstMatches&&!h.bestDefense;$('resultHall').onclick=()=>openHall(true);$('resultNext').hidden=false;$('resultNext').textContent=wonCrown?'宇宙大会へ':rank===1&&!e?'王座防衛へ':rank<=3&&!e?'王座に挑戦':e?'次の対戦へ':'次の大会へ';$('resultNext').onclick=()=>{if(wonCrown){returnToMenu();spaceEnter();return;}if(e||rank<=3){resumeRequested=true;$('start').click()}else returnToMenu()};}
 const stages=[{name:"地区予選",opponent:"安定型",city:"大阪",level:0,goal:1,speed:4.4,move:.92,react:1.12,attack:.30,style:"中央を狙う安定派",color:0x4c9ac6},{name:"都道府県大会",opponent:"鉄壁の守備",city:"東京",level:1,goal:1,speed:5.2,move:1.2,react:1.05,attack:.18,style:"粘り強いカットと深い返球",color:0x55b7a4},{name:"全国大会",opponent:"回転の魔術師",city:"名古屋",level:1,goal:2,speed:6.2,move:1.05,react:.95,attack:.65,style:"強い横回転と下回転",color:0xa378d6},{name:"国際大会",opponent:"電光石火",city:"シンガポール",level:2,goal:2,speed:7.1,move:1.12,react:.90,attack:.90,style:"速攻と左右の打ち分け",color:0xe98548},{name:"世界選手権",opponent:"世界王者",city:"パリ",level:2,goal:3,speed:8.0,move:1.24,react:.85,attack:.78,style:"回転・速攻・守備を使い分ける",color:0xf2c65d}];let tourStreak=0,tourRally=0,tourLongest=0,tourBestStreak=0;let cachedTourProfile=null;function tourProfile(){return spaceActive?spaceProfile:worldTourActive?(cachedTourProfile||(cachedTourProfile=career.profile())):tournamentActive?stages[tournamentStage]:null}
 function readLocal(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
 function saveLocal(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
