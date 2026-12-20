@@ -4,10 +4,10 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),rand=(a,b)=>a+Math.random()*(b-a)
 const jumpHeight=2.38,smashHeight=1.85;
 const key='badminton.lesson.v1';
 const lessons=[
-  {type:'ドロップ',swipe:-.095,hint:'今まで通り、短く上へ払う'},
+  {type:'ドロップ',swipe:-.095,hint:'タップか短い上払いで手前へ'},
   {type:'クリア',swipe:-.23,hint:'長く上へ払って奥へ'},
   {type:'ドロップ',swipe:-.095,hint:'空いた手前へ短く'},
-  {type:'ドロップ',swipe:-.095,hint:'右へ狙い、離さず短く上へ',course:true},
+  {type:'ドロップ',swipe:-.095,hint:'右斜め上へ短く、または右→上',course:true},
   {type:'スマッシュ',swipe:.15,hint:'通常スマッシュ｜青い輪まで待って下へ'},
   {type:'スマッシュ',swipe:.15,hint:'ジャンプ｜金の二重丸で早めに下へ',jump:true},
   {type:'クリア',swipe:-.23,hint:'水色の輪に合わせて長く上へ。少し早めでもOK',receive:true}
@@ -835,14 +835,20 @@ if(flight.jump){if(side)enemySwing=0;else swing=0}
 else {tone(type==='スマッシュ');if(side)enemySwing=.28;else swing=.28}
 }
 const unit=()=>Math.min(innerWidth,innerHeight,820);
+const clearDistance=()=>Math.min(94,unit()*.138);
+const cutDistance=()=>unit()*.039;
+function swipeType(dy,ms){
+  if(dy>cutDistance())return ball.y>=smashHeight&&dy/ms>.065?'スマッシュ':null;
+  return -dy>clearDistance()?'クリア':'ドロップ';
+}
 function strike(dx,dy,ms,buffered=false,lane=null){
 if((mode==='online'&&badmintonNet.paused)||pauseDialog.open||practiceDialog.open||
   mode==='intro'||mode==='menu'||$('onlineResult')||Math.hypot(dx,dy)<6)return;
 const guided=mode==='lesson'||mode==='practice';
 if(mode==='lesson'&&phase==='leap'&&flight.side===1)return miss('早かった');
 if(phase!=='fly'||flight.side!==1||!ready||!canReach(p,ball,1.36)){
-  if(!buffered&&defendSmash()&&ball.z>-.95){
-    flight.buffer={dx,dy,ms,lane,until:clock+.18};
+  if(!buffered&&phase==='fly'&&flight.side===1&&ball.z>(defendSmash()?-2.1:-.35)){
+    flight.buffer={dx,dy,ms,lane,until:clock+(defendSmash()?.34:.27)};
     return;
   }
   p.contact={miss:true,dir:dx<0?-1:1,y:dy>0?2.1:1.05};
@@ -851,21 +857,21 @@ if(phase!=='fly'||flight.side!==1||!ready||!canReach(p,ball,1.36)){
   if(mode==='lesson'&&phase==='fly'&&flight.side===1)miss(ball.z<1||ball.y>3?'早かった':'届かない');
   return;
 }
-let u=unit(),down=dy>u*.045,high=ball.y>=smashHeight,smash=down&&high&&dy/ms>.10;let type=smash?'スマッシュ':-dy>u*.155?'クリア':'ドロップ';if(mode==='lesson'&&lessons[step].jump&&smash&&ball.y<jumpHeight)return miss('もう少し早く');
+const u=unit(),down=dy>cutDistance(),high=ball.y>=smashHeight,type=swipeType(dy,ms),smash=type==='スマッシュ';
+if(mode==='lesson'&&lessons[step].jump&&smash&&ball.y<jumpHeight)return miss('もう少し早く');
 // A downward cut below the contact band must not become a perfect drop.
-if(dy>0&&!smash){
+if(down&&!smash){
   p.contact={miss:true,dir:dx<0?-1:1,y:2.1};swing=.28;
   const hint=high?'鋭く下へ':'低い球は上へ';
   if(mode==='online')badmintonNet.whiff?.(p.contact);
   if(mode==='lesson')miss(hint);else $('hint').textContent=hint;
   return;
 }
-if(guided&&((!freePractice()&&desired()!==type)||Math.hypot(dx,dy)<u*.028||(!down&&dy>=0))){p.contact={miss:true,dir:dx<0?-1:1,y:down?2.1:1};swing=.28;miss(down&&!high?'球が低い':desired()==='スマッシュ'?'鋭く振り下ろす':desired()==='クリア'?'短すぎた':'短く払う');return}
+if(guided&&!freePractice()&&desired()!==type){p.contact={miss:true,dir:dx<0?-1:1,y:down?2.1:1};swing=.28;miss(down&&!high?'球が低い':desired()==='スマッシュ'?'鋭く振り下ろす':desired()==='クリア'?'短すぎた':'短く払う');return}
 let x=clamp(dx/u*8,-3.5,3.5),z=shotDepth(dy);
 if(mode==='lesson'&&lessons[step].course){
-  if(lane===null)return miss('先に右へ、離さず上へ');
-  if(lane<1.05)return miss('もう少し右へ');
-  if(lane>2.65)return miss('右に行きすぎ');
+  if((lane??x)<.68)return miss('もう少し右へ');
+  if((lane??x)>3.1)return miss('右に行きすぎ');
 }
 if(lane!==null){
   const spread=aimSpread(lane);
@@ -883,12 +889,12 @@ function trackCourse(g,x,y,now){
   if(g.locked||g.direct)return;
   const u=unit(),dx=x-g.x,dy=y-g.y;
   if(!g.aiming){
-    if(Math.abs(dy)>u*.025&&Math.abs(dy)>.32*Math.abs(dx)){g.direct=true;return}
-    if(Math.abs(dx)<u*.04||Math.abs(dy)>.28*Math.abs(dx))return;
+    if(Math.abs(dy)>u*.025&&Math.abs(dy)>.52*Math.abs(dx)){g.direct=true;return}
+    if(Math.abs(dx)<u*.04||Math.abs(dy)>.50*Math.abs(dx))return;
     g.aiming=true;
   }else{
     const turn=Math.abs(y-g.ay);
-    if(turn>u*.017&&turn>Math.abs(x-g.ax)*.62){
+    if(turn>u*.012&&turn>Math.abs(x-g.ax)*.62){
       g.locked=true;
       g.strokeTime=Math.max(g.at,now-85);
       return;
@@ -905,8 +911,8 @@ function aimSpread(x){
 }
 function shotDepth(dy){
   const length=Math.max(0,-dy/unit());
-  if(dy>unit()*.045)return -3.8;
-  const z=length>.155?-4.4-length*5:-.72-length*4;
+  if(dy>cutDistance())return -3.8;
+  const z=-dy>clearDistance()?-4.4-Math.max(.155,length)*5:-.72-length*4;
   return z< -6.7?-6.7-2.1*Math.tanh((-z-6.7)/2.1):z;
 }
 function showCourse(){
@@ -919,7 +925,7 @@ function showCourse(){
   if(!g)return;
   const x=g.aiming?courseX(g):clamp((g.cx-g.x)/unit()*8,-3.5,3.5);
   const dy=g.cy-(g.aiming?g.ay:g.y);
-  const z=Math.abs(dy)<unit()*.017?(lesson?-1.15:-3.8):shotDepth(dy);
+  const z=lesson?-1.15:shotDepth(dy);
   const [cx,cy]=proj(x,0,z),r=10+(aimSpread(x)+.065)*S/(18-z);
   const color=outside(x,z)?'#ff8070':g.locked?'#ffdf67':'#77fff1';
   ctx.save();
@@ -928,7 +934,11 @@ function showCourse(){
   oval(cx,cy,r,r*.48,color,true);
   line([cx-r-4,cy],[cx+r+4,cy],color,1.5);
   line([cx,cy-r*.63],[cx,cy+r*.63],color,1.5);
-  oval(cx,cy,3,3,'#fff');ctx.restore();
+  oval(cx,cy,3,3,'#fff');
+  const label=swipeType(dy,Math.max(1,performance.now()-(g.strokeTime??g.t)))??(ball.y<smashHeight?'上へ':'速く下へ');
+  ctx.font='bold 14px sans-serif';ctx.textAlign='center';
+  ctx.lineWidth=4;ctx.strokeStyle='#08233b';ctx.strokeText(label,cx,cy-18);
+  ctx.fillStyle=color;ctx.fillText(label,cx,cy-18);ctx.restore();
 }
 function courseGuide(){
   const u=unit(),x=W*.51,y=H*.68,end=x+u*.20,top=y-u*.095;
@@ -958,7 +968,9 @@ canvas.onpointerup=e=>{
   gesture=null;
   const now=performance.now();
   trackCourse(g,e.clientX,e.clientY,now);
-  if(g.locked){
+  if(Math.hypot(e.clientX-g.x,e.clientY-g.y)<Math.max(12,unit()*.024)&&now-g.t<310){
+    strike(0,-unit()*.065,now-g.t);
+  }else if(g.locked){
     strike(e.clientX-g.ax,e.clientY-g.ay,Math.max(1,now-g.strokeTime),false,courseX(g));
   }else{
     strike(e.clientX-g.x,e.clientY-g.y,Math.max(1,now-g.t));
@@ -979,9 +991,10 @@ if(phase==='leap'){
 }
 if(phase==='drop'||phase==='settle'){settle(dt);return}
 if(phase==='wait'){wait-=dt;if(wait<=0)after();return}if(phase!=='fly')return;
-let old=ball;let slow=(mode==='lesson'&&ready) ? (lessons[step].course?.021:.035) : smashPracticeCue() ? .12 : freePractice()&&ready&&ball.y>=smashHeight ? .32 : 1;if(flight.power===6&&elapsed/flight.T>.4&&elapsed/flight.T<.52)slow=.32;if(defendSmash()&&ball.z>0&&Math.hypot(ball.x-p.x,ball.z-p.z)<2.1)slow*=.58;
+let old=ball;let slow=(mode==='lesson'&&ready) ? (lessons[step].course?.021:.035) : smashPracticeCue() ? .12 : freePractice()&&ready&&ball.y>=smashHeight ? .32 : 1;if(flight.power===6&&elapsed/flight.T>.4&&elapsed/flight.T<.52)slow=.32;if(defendSmash()&&ball.z>0&&Math.hypot(ball.x-p.x,ball.z-p.z)<2.1)slow*=.43;
 // Give the two height bands enough time to read on a touch screen.
-if(competitive()&&ready&&!defendSmash()&&ball.y>=smashHeight&&slow===1)slow=ball.y>=jumpHeight?.44:.62;
+if(competitive()&&ready&&!defendSmash()&&ball.y>=smashHeight&&slow===1)slow=ball.y>=jumpHeight?.35:.47;
+if(competitive()&&ready&&slow===1)slow=.68;
 elapsed+=dt*slow*(flight.rate||1);ball=position(Math.min(elapsed,flight.T));trail.push({...ball});if(trail.length>7)trail.shift();
 if(obstacle(old))return;
 // Crossing beneath the mesh is also a fault.
@@ -1004,12 +1017,12 @@ if(mode==='lesson'&&incoming){
   if(drill.jump&&elapsed>flight.T/2&&ball.y<jumpHeight)return miss('もう少し早く');
   if(drill.receive&&ready)$('hint').textContent='長く上へ払う';
 }
-if(defendSmash()&&flight.buffer){
+if(incoming&&flight.buffer){
   const {dx,dy,ms,lane,until}=flight.buffer;
-  if(clock>=until){missedBuffer()}else if(ready){
+  if(clock>=until){missedBuffer();if(phase!=='fly')return}else if(ready){
     flight.buffer=null;
     strike(dx,dy,ms,true,lane);
-    if(!flight.side)return;
+    if(phase!=='fly'||!flight.side)return;
   }
 }
 if(elapsed>=flight.T)touchFloor();
