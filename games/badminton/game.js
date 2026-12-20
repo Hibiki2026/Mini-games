@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id), canvas=$('court'),ctx=canvas.getContext
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),rand=(a,b)=>a+Math.random()*(b-a);
 const labels=['ドロップ','クリア','ドロップ','スマッシュ'],key='badminton.lesson.v1';
 let mode='intro',phase='',step=0,points=[0,0],games=[0,0],difficulty=1,ball,flight,elapsed=0,clock=0,wait=0,after,gesture,deep=.5,aim,trail=[],audio,marks=[],introTime=0;
-const form=GameForm.create(),competitive=()=>['quick','match','cup','online'].includes(mode);
+const form=GameForm.create(),competitive=()=>['quick','match','cup','space','online'].includes(mode);
 const p={x:0,z:3.6},cpu={x:0,z:-3.5};let swing=0,enemySwing=0,ready=false,anticipation=0,underhand=false;
 function tone(smash){if(!audio)return;let o=audio.createOscillator(),g=audio.createGain();o.type=smash?'sawtooth':'triangle';o.frequency.setValueAtTime(smash?610:400,audio.currentTime);o.frequency.exponentialRampToValueAtTime(80,audio.currentTime+.085);g.gain.setValueAtTime(.11,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.09);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.1)}
 function notice(main='',sub=''){$('result').style.color=main.startsWith('あなた')?'#ffdf7a':main.startsWith('相手')?'#ff9a81':'white';$('result').textContent=main;if(sub){let s=document.createElement('small');s.textContent=sub;$('result').append(s)}}
@@ -142,8 +142,117 @@ const cupLabel=document.createElement('span');
 cupLabel.textContent='ワールドカップ';
 cupLabel.append(cupNote);
 $('cupOpen').replaceChildren(cupLabel);
+const planets=[
+ ['月面','ルナ','低重力クリア','高く浮いた羽が落ちてから打とう','#83e5ff'],
+ ['火星','イグニス','流星ダッシュ','途中から加速。早めに構えよう','#ff9667'],
+ ['金星','ヴェール','陽炎カーブ','横に膨らんで戻る軌道を見よう','#ffd678'],
+ ['海王星','ミスト','分身シャトル','半透明の羽は幻。白い羽を追おう','#739dff'],
+ ['土星','リング','輪っか軌道','左右に揺れながら落ちてくる','#ffc888'],
+ ['木星','タイタン','重力落下','急降下する前の高い打点を狙おう','#ff817c'],
+ ['天王星','フロスト','時間凍結','一瞬だけ減速。光の輪を待とう','#59ffdc'],
+ ['銀河核','ノヴァ','超新星','カーブと加速が同時に来る','#e4a1ff']
+];
+let planet=0,spaceTurn=0;
+const spaceMode=()=>mode==='space';
+const spaceButton=document.createElement('button');
+spaceButton.id='spaceOpen';spaceButton.textContent='🪐 宇宙大会';
+spaceButton.style.background='linear-gradient(115deg,#492580,#254a97)';
+$('cupOpen').after(spaceButton);
+const rankBox=document.createElement('div');
+$('cupTitle').before(rankBox);
+const titleEl=$('cupView').querySelector('h2');
+function records(){
+  return cup.career??={rating:1000,wins:cup.history.filter(r=>r.score[0]===7).length,
+    titles:cup.ended&&cup.score[0]===7?1:0,change:0};
+}
+function standings(){
+  return countries.map((name,i)=>({name,rating:i?1250-i*16:records().rating}))
+    .sort((a,b)=>b.rating-a.rating);
+}
+function rank(){return 1+standings().findIndex(a=>a.name==='日本')}
+function showRank(){
+  const r=records();
+  rankBox.innerHTML='<details style="padding:10px;background:#040e25aa;border-radius:12px;color:#ffdf88"><summary style="cursor:pointer">世界 '+rank()+'位　🏆 '+r.titles+'回　通算 '+r.wins+'勝</summary><ol style="max-height:25vh;overflow:auto;padding-left:40px"></ol></details>';
+  for(const team of standings()){
+    const li=document.createElement('li');
+    li.textContent=team.name+'　'+team.rating;
+    li.style.cssText='padding:4px;color:'+(team.name==='日本'?'#ffdf88':'#bcdefa');
+    rankBox.querySelector('ol').append(li);
+  }
+  if(r.change){
+    const delta=document.createElement('small');
+    delta.textContent='世界 '+r.before+'位 → '+rank()+'位　レート '+r.rating+'（'+(r.change>0?'+':'')+r.change+'）';
+    delta.style.color=r.change>0?'#74ffcf':'#ffac9c';
+    rankBox.append(delta);
+  }
+}
+function orbit(){
+  return cup.orbit??={stage:0,score:[0,0],titles:0,defenses:0};
+}
+function spacePoint(winner){
+  const o=orbit();o.score=points.slice();
+  if(points[winner]===7){
+    const defense=o.stage===8;
+    o.last=(winner?'敗北':'勝利')+'　'+planets[planet][1]+' 戦　'+points.join(' – ');
+    if(!winner){
+      if(defense)o.defenses++;
+      else if(++o.stage===8)o.titles++;
+    }else if(defense){o.stage=7;o.defenses=0}
+    o.score=[0,0];
+  }
+  saveCup();
+}
+function showSpace(){
+  const o=orbit(),stage=o.stage===8?o.defenses%8:o.stage;
+  const [place,name,power,tip,color]=planets[stage];
+  $('cupView').dataset.tour='space';
+  titleEl.textContent='🪐 宇宙大会';
+  rankBox.textContent='宇宙 '+[512,256,128,64,32,16,8,2,1][o.stage]+'位　'+(o.stage===8?'王座防衛 '+o.defenses+'回':'第 '+(stage+1)+' / 8 戦');
+  $('cupTitle').textContent=o.last||'7点先取 ／ 負けても同じ相手に再挑戦';
+  $('cupPath').replaceChildren();
+  const card=document.createElement('section');
+  card.style.cssText='display:block;width:100%;padding:18px;border-radius:15px;background:radial-gradient(circle at 95% 0%,'+color+'55,transparent 58%),#0d1030;border:1px solid '+color;
+  card.innerHTML='<small>'+place+'</small><h2 style="color:'+color+'">'+name+'</h2><strong>'+power+'</strong><p>'+tip+'</p>';
+  const track=document.createElement('footer');
+  track.style.cssText='display:flex;gap:5px';
+  planets.forEach((v,i)=>{
+    const dot=document.createElement('b');
+    dot.style.cssText='flex:1;border-radius:6px;height:7px;background:'+(i<o.stage?v[4]:i===stage?'white':'#414567');
+    track.append(dot);
+  });
+  card.append(track);$('cupPath').append(card);
+  if($('cupStorage'))$('cupStorage').hidden=true;
+  $('cupPlay').textContent=o.score.some(Boolean)?'続きから　'+o.score.join(' – '):o.stage===8?'王座を守る':'対戦する';
+  if(cupSaveFailed)$('cupTitle').textContent='このブラウザに保存できません';
+  $('cupView').showModal();
+}
+spaceButton.onclick=()=>{refreshCupLabel();cup??=newCup();showSpace()};
+function spaceSky(random){
+  const color=planets[planet][4];
+  ctx.fillStyle=gradient(0,H,'#020419','#161033','#06091e');ctx.fillRect(0,0,W,H);
+  glow(W*.23,H*.34,W*.56,color+'42');
+  glow(W*.94,H*.4,W*.5,'#a442f644');
+  for(let i=0;i<480;i++){
+    const x=random()*W,y=random()*H;
+    oval(x,y,random()*1.2+.2,1,i%3?'#cddfff88':'white');
+    if(i%25===0)glow(x,y,9,color);
+  }
+  const r=Math.min(W,H)*.112;
+  ctx.save();ctx.translate(W*.77,H*.137);ctx.rotate(-.28);
+  glow(0,0,r*1.6,color+'aa');
+  const g=ctx.createRadialGradient(-r*.52,-r*.52,0,0,0,r);
+  g.addColorStop(0,'#fff');g.addColorStop(.38,color);g.addColorStop(1,'#100d32');
+  oval(0,0,r,r,g);
+  for(let i=0;i<4;i++){
+    ctx.beginPath();ctx.ellipse(0,0,r*(1.45+i*.08),r*.24,0,-.88,Math.PI+.88);
+    ctx.strokeStyle=i%2?color+'70':'#ffffffa8';ctx.lineWidth=2;ctx.stroke();
+  }
+  ctx.restore();
+  lettering(planets[planet][0],W*.5,H*.145,Math.min(W*.04,21),color);
+}
 function refreshCupLabel(){
   if(!cupSaveFailed)cup=loadCup()||cup;
+  spaceButton.textContent='🪐 宇宙大会'+(cup?.orbit?' ／ '+(cup.orbit.stage===8?'王座防衛':(cup.orbit.stage+1)+'戦目'):'');
   if(!cup){cupNote.textContent='';return}
   const resumed=cup.history.length||cup.score.some(Boolean)||cup.started;
   cupNote.textContent=cupSaveFailed?'保存できませんでした':cup.ended?
@@ -178,6 +287,12 @@ function saveCup(){
 function recordCupPoint(winner){
   cup.score=points.slice();
   if(points[winner]===7){
+    const r=records();
+    r.before=rank();
+    const rival=standings().find(a=>a.name===cup.teams[1]);
+    r.change=Math.round(64*((winner?0:1)-1/(1+10**((rival.rating-r.rating)/400))));
+    r.rating+=r.change;
+    if(!winner){r.wins++;if(cup.history.length===3)r.titles++}
     cup.history.push({rival:cup.teams[1],score:points.slice()});
     cup.ended=winner===1||cup.history.length===4;
     if(!cup.ended){
@@ -189,7 +304,12 @@ function recordCupPoint(winner){
   }
   saveCup();
 }
+function styleOf(team){
+  return ['速攻型','守備型','前後に揺さぶる型'][countries.indexOf(team)%3];
+}
 function showCup(){
+  $('cupView').dataset.tour='world';titleEl.textContent='ワールドカップ';showRank();
+  if($('cupStorage'))$('cupStorage').hidden=false;
   const round=cup.history.length;
   let info=$('cupStorage');
   if(!info){
@@ -202,8 +322,9 @@ function showCup(){
   info.textContent=cupSaveFailed?'保存できません。閉じると進捗が失われます':
     cup.ended?'大会結果を保存済み':'このブラウザに1点ごとに自動保存';
 
-  const title=cup.ended?(cup.score[0]===7?'🏆 日本が世界一！':rounds[round-1]+'で敗退'):'日本代表 ／ 16か国トーナメント・7点先取';
-  $('cupTitle').textContent=title;
+  const title=cup.ended?(cup.score[0]===7?'🏆 ワールドカップ優勝！':rounds[round-1]+'で敗退'):'日本代表 ／ 16か国トーナメント・7点先取';
+  $('cupTitle').textContent=cup.ended?title:
+    '次の相手　'+cup.teams[1]+' ／ 世界'+(standings().findIndex(a=>a.name===cup.teams[1])+1)+'位 ・ '+styleOf(cup.teams[1])+'（7点先取）';
   $('cupPath').replaceChildren();
   rounds.forEach((name,i)=>{
     const done=cup.history[i],current=!cup.ended&&i===round;
@@ -222,7 +343,8 @@ $('cupOpen').onclick=()=>{refreshCupLabel();if(!cup){cup=newCup();saveCup()}else
 $('cupClose').onclick=()=>$('cupView').close();
 $('cupPlay').onclick=()=>{
   $('cupView').close();
-  if(cup.ended){cup=newCup();saveCup();showCup();return}
+  if($('cupView').dataset.tour==='space'){saveCup();start('space');return}
+  if(cup.ended){cup={...newCup(),career:records(),orbit:cup.orbit};saveCup();showCup();return}
   cup.started=true;saveCup();start('cup');
 };
 const opponents=[
@@ -234,13 +356,14 @@ const opponents=[
 ];
 function chaseShuttle(old,dt){
   const skill=opponents[difficulty];
+  const style=mode==='cup'?styleOf(cupRival):'';
   anticipation+=dt;
   if(anticipation<=skill.delay)return;
-  if(competitive()&&readsOut(old,dt,skill)){
-    if(Math.abs(cpu.x-ball.x)<.56){
-      const away=cpu.x===ball.x?1:Math.sign(cpu.x-ball.x);
-      move(cpu,clamp(ball.x+away*.66,-2.75,2.75),cpu.z,skill.pace,dt);
-    }
+  if(competitive()&&(flight.leave||readsOut(old,dt,skill))){
+    const {x,z}=flight.estimate;
+    const sign=x>=0?1:-1;
+    move(cpu,clamp(x-sign*.79,-2.8,2.8),clamp(z+.28,-6.6,-.55),skill.pace,dt);
+    if(ball.z<-.22){flight.leave=true;flight.taunt??=clock}
     return;
   }
   // On fast drives, meet the shuttle at the current depth instead of chasing past it.
@@ -250,13 +373,19 @@ function chaseShuttle(old,dt){
     ?Math.min(skill.look,intercept):skill.look;
   const look=lead/Math.max(.001,dt);
   move(cpu,clamp(ball.x+(ball.x-old.x)*look,-2.8,2.8),
-    clamp(ball.z+(ball.z-old.z)*look,-6.55,-.4),skill.pace,dt);
+    clamp(ball.z+(ball.z-old.z)*look,-6.55,-.4),skill.pace*(style==='守備型'?1.08:1),dt);
   if(!competitive()||ball.z>=-.25||ball.y<=.35||ball.y>=2.65||
      !canReach(cpu,ball,1.02))return;
   deep=.72*deep+.28*Math.abs(ball.z)/6.7;
-  const attack=ball.y>2.15&&Math.random()<skill.smash;
+  const attack=ball.y>2.15&&Math.random()<skill.smash+(style==='速攻型'?.12:0);
+  if(attack&&(difficulty<=2||spaceMode()&&planet===0)){
+    // Early opponents smash close to the receiver, with a wider angle later.
+    const width=[.32,.54,.85][difficulty]??.85;
+    shot('スマッシュ',clamp(p.x+rand(-width,width),-2.5,2.5),clamp(p.z+rand(.45,1.15),3.6,6.48),1);
+    return;
+  }
   const aimAway=Math.random()<skill.accuracy;
-  const clear=aimAway?p.z<3.4:Math.random()<.5;
+  const clear=style==='前後に揺さぶる型'?p.z<3.5:aimAway?p.z<3.4:Math.random()<.5;
   const type=attack?'スマッシュ':clear?'クリア':'ドロップ';
   const x=aimAway?(p.x>0?-1:1)*rand(1.4,2.44):rand(-2.9,2.9);
   const z=attack?rand(3.1,5.5):clear?rand(4.9,aimAway?6.4:7.1):rand(.94,1.95);
@@ -270,14 +399,14 @@ function status(){
   $('settings').hidden=mode!=='practice';
   const board=$('score');
   if(competitive()){
-    const target=mode==='cup'?rounds[cupRound]+' ／ Lv.'+(difficulty+1):
+    const target=spaceMode()?planets[planet][0]+' ／ 7点先取':mode==='cup'?rounds[cupRound]+' ／ Lv.'+(difficulty+1):
       mode==='online'?'オンライン ／ 7点先取':
       mode==='quick'?'7点先取 ／ Lv.'+(difficulty+1):'21点制　ゲーム '+games.join(' – ');
     const tense=mode==='match'&&Math.min(...points)>=20;
     const caption=tense&&points[0]===points[1]?'デュース':target;
     board.innerHTML='<small>'+caption+'</small>'+
       ['あなた','相手'].map((name,i)=>'<div><span>'+name+(form.hot(i,clock)?' 🔥':'')+'</span><b>'+points[i]+'</b></div>').join('');
-    if(mode==='online'||mode==='cup'){
+    if(mode==='online'||mode==='cup'||spaceMode()){
       board.querySelectorAll('span')[1].textContent=mode==='online'?badmintonNet.opponent:cupRival;
     }
   }else{
@@ -291,6 +420,11 @@ function menu(){
   retrieval=null;burst=null;mode='menu';phase='';gesture=null;ball=null;notice();$('hint').hidden=true;$('panel').hidden=false;$('back').hidden=true;status()}
 function finishLesson(){if(window.GameTutorial?.training){step===4?window.GameTutorial.finish():window.GameTutorial.leave();return}try{localStorage.setItem(key,'1')}catch{}menu()}
 function start(m){window.MiniQuality?.start({restart:true,tutorial:m==='lesson'||m==='practice'});form.reset();mode=m;step=0;points=[0,0];games=[0,0];deep=.5;feedIndex=0;marks=[];arena=null;cpu.x=p.x=0;cpu.z=-3.5;p.z=3.6;difficulty=$('level').selectedIndex;
+if(m==='space'){
+  const o=orbit();planet=o.stage===8?o.defenses%8:o.stage;spaceTurn=0;
+  difficulty=o.stage===8?4:Math.min(4,2+Math.floor(planet/3));
+  cupRival=planets[planet][1];points=o.score.slice();
+}
 if(m==='cup'){
   cupRound=cup.history.length;
   cupRival=cup.teams[1];
@@ -310,7 +444,16 @@ function freePractice(){
 function smashPractice(){return mode==='practice'&&desired()==='スマッシュ'}
 function smashPracticeCue(){return smashPractice()&&ready&&ball.y>=2.15}
 function launch(from,x,z,T,side,type){ball={...from};flight={from:{...from},x,z,T,side,type};elapsed=0;trail=[];phase='fly';ready=false;anticipation=0}
-function position(t){let f=flight,k=(1-Math.exp(-1.45*t))/(1-Math.exp(-1.45*f.T));return {x:f.from.x+(f.x-f.from.x)*k,z:f.from.z+(f.z-f.from.z)*k,y:f.from.y*(1-t/f.T)+5*t*(f.T-t)}}
+function position(t){
+  const f=flight,u=t/f.T,power=f.power;
+  let k=(1-Math.exp(-1.45*t))/(1-Math.exp(-1.45*f.T));
+  if(power===1||power===7)k=.42*k+.58*u*u;
+  let x=f.from.x+(f.x-f.from.x)*k;
+  if(power===2||power===7)x+=(f.x>0?-1:1)*1.25*Math.sin(Math.PI*u);
+  if(power===4)x+=.69*Math.sin(2*Math.PI*u);
+  const lift=power===0?6.6:power===5?5.2+2.2*u:5;
+  return {x,z:f.from.z+(f.z-f.from.z)*k,y:f.from.y*(1-u)+lift*t*(f.T-t)};
+}
 function feed(){
   retrieval=null;
   burst=null;
@@ -377,7 +520,7 @@ else notice(winner?'相手の得点':'あなたの得点',reason);
 if(guided){later(1.35,()=>++step===4?finishLesson():feed());return}
 dispatchAttendant({x:ball.x,z:ball.z,angle:flight.tilt},winner);
 const delay=Math.max(1.3,retrieval.duration);
-if(mode==='cup')recordCupPoint(winner);
+if(mode==='cup')recordCupPoint(winner);else if(spaceMode())spacePoint(winner);
 const a=points[winner],b=points[1-winner];
 const won=mode!=='match'?a>=7:a>=21&&(a-b>=2||a>=30);
 if(won){
@@ -391,7 +534,7 @@ if(won){
   later(delay,()=>{
     notice(winner?'相手の勝利':'あなたの勝利',points.join(' – '));
     later(1.8,()=>{
-      if(mode==='cup'){menu();showCup()}
+      if(mode==='cup'){menu();showCup()}else if(spaceMode()){menu();showSpace()}
       else if(end)menu();
       else{points=[0,0];feed()}
     });
@@ -406,9 +549,12 @@ function readsOut(old,dt,skill){
   const vy=(ball.y-old.y)/dt-5*dt;
   const remaining=(vy+Math.sqrt(vy*vy+20*ball.y))/10;
   const ratio=-Math.expm1(-1.45*remaining)/Math.expm1(1.45*dt);
-  const margin=(flight.judgment??=rand(-1,1))*(.035+.23*(1-skill.accuracy))*(1+remaining);
-  return Math.abs(ball.x+(ball.x-old.x)*ratio)>2.615+margin||
-    Math.abs(ball.z+(ball.z-old.z)*ratio)>6.725+margin;
+  const x=ball.x+(ball.x-old.x)*ratio,z=ball.z+(ball.z-old.z)*ratio;
+  flight.estimate={x,z};
+  const edge=Math.max(Math.abs(x)-2.615,Math.abs(z)-6.725);
+  const roll=flight.judgment??=Math.random();
+  if(edge>0)return edge>.07||roll>.1;
+  return edge>-.115&&roll<(.23-.14*skill.accuracy)*(1+edge/.115);
 }
 // A lunge and shoulder rotation bring the racket face to the cork in 3D.
 function racketFace(a,b,r){
@@ -525,6 +671,7 @@ function landing(){
     if(flight.side)return miss('遅かった');
     if(step===1){step++;later(.35,feed);return}
   }
+  if(flight.leave&&!fault)flight.regret=clock;
   const winner=fault?1-flight.side:flight.side;
   award(winner,flight.side?'あなたが拾えず':'相手が拾えず',fault);
 }
@@ -532,6 +679,10 @@ function shot(type,x,z,side){const hitter=side?cpu:p;hitter.contact=racketFace(h
 if(type==='スマッシュ'&&mode==='practice')T+=Math.max(0,ball.z-3.6)*.077;
 if(type==='スマッシュ'&&competitive()){if(side===0)window.MiniQuality?.event('smash',1);form.skill(side,clock);T/=form.power(side,clock);status();}let from={...ball};if(type==='ドロップ'&&from.y<1.2)T+=.32;if(side&&competitive()&&mode!=='online')T*=opponents[difficulty].tempo;
 launch(from,x,z,T,side,type);
+if(spaceMode()&&side&&spaceTurn++%2===0){
+  flight.power=planet;
+  $('hint').textContent='✦ '+planets[planet][2];
+}
 if(mode==='online'&&!side)badmintonNet.hit();
 tone(type==='スマッシュ');if(side)enemySwing=.28;else swing=.28}
 const unit=()=>Math.min(innerWidth,innerHeight,820);
@@ -561,7 +712,7 @@ canvas.onpointerup=e=>{if(gesture?.id!==e.pointerId)return;let g=gesture;gesture
 function update(dt){clock+=dt;swing=Math.max(0,swing-dt);enemySwing=Math.max(0,enemySwing-dt);if(mode==='intro'){introTime+=dt;let t=introTime;if(t<1.25){p.contact={x:0,y:1,z:4};swing=Math.max(0,.28-t);ball={x:0,z:4-10*t/1.25,y:1+3*Math.sin(Math.PI*t/1.25)};move(cpu,0,-6,3,dt)}else if(t<1.95){let k=(t-1.25)/.7;ball={x:0,z:-6+10*k,y:1+2*Math.sin(Math.PI*k)};cpu.contact={x:0,y:1,z:-6};enemySwing=Math.max(0,.28-.7*k)}else{let k=Math.min(1,(t-1.95)/.85);p.contact={x:0,y:1.6,z:4};swing=Math.max(0,.28-.85*k);ball={x:1.5*k,z:4-5*k,y:1.6*(1-k)+1.4*Math.sin(Math.PI*k)}}if(t>2.95)boot();return}
 if(phase==='drop'||phase==='settle'){settle(dt);return}
 if(phase==='wait'){wait-=dt;if(wait<=0)after();return}if(phase!=='fly')return;
-let old=ball;let slow=(mode==='lesson'&&ready) ? .035 : smashPracticeCue() ? .12 : freePractice()&&ready&&ball.y>=1.85 ? .32 : 1;elapsed+=dt*slow*(flight.rate||1);ball=position(Math.min(elapsed,flight.T));trail.push({...ball});if(trail.length>7)trail.shift();
+let old=ball;let slow=(mode==='lesson'&&ready) ? .035 : smashPracticeCue() ? .12 : freePractice()&&ready&&ball.y>=1.85 ? .32 : 1;if(flight.power===6&&elapsed/flight.T>.4&&elapsed/flight.T<.52)slow=.32;elapsed+=dt*slow*(flight.rate||1);ball=position(Math.min(elapsed,flight.T));trail.push({...ball});if(trail.length>7)trail.shift();
 if(obstacle(old))return;
 // Crossing beneath the mesh is also a fault.
 if(old.z*ball.z<=0&&old.z!==ball.z){
@@ -614,6 +765,7 @@ function stadium(){
   ctx.fillRect(0,0,W,H);
   const crowd=['#44549c','#596496','#1b6696','#24325d','#e1ad90','#7d96ba','#a05163','#266faa'];
   const edge=proj(0,0,-10.5)[1];
+  if(spaceMode())spaceSky(random);else{
   const top=edge-H*.032;
   for(let j=0;j<6;j++){
     let y=H*(.059+j*.014), spacing=H*(.008+j*.0014);
@@ -705,11 +857,12 @@ function stadium(){
       }
     }
   }
+  }
   const mat=(x,z)=>proj(x,0,z);
   const corners=[mat(-3.21,-7.36),mat(3.21,-7.36),mat(3.21,7.36),mat(-3.21,7.36)];
   ctx.save();
   ctx.shadowColor='#000a23';ctx.shadowBlur=30;
-  poly(corners,gradient(edge,H*.92,'#0c6973','#0c9c8f','#076969'));
+  poly(corners,spaceMode()?gradient(edge,H,'#282060','#334b89','#25164d'):gradient(edge,H*.92,'#0c6973','#0c9c8f','#076969'));
   ctx.restore();
   ctx.save();
   ctx.beginPath();corners.forEach(([x,y])=>ctx.lineTo(x,y));ctx.clip();
@@ -962,7 +1115,10 @@ function player(a,near){
   const stride=Math.min(1,Math.hypot(x-(a.prevX??x),z-(a.prevZ??z))*20);
   a.run=(a.run||0)*.7+stride*.3;
   a.prevX=x;a.prevZ=z;
-  const walk=Math.sin(clock*16)*a.run, bend=.075*Math.abs(walk);
+  const teasing=!near&&competitive()&&mode!=='online'&&flight?.leave;
+  const regret=teasing&&flight.regret!==undefined;
+  const wave=teasing?Math.sin((clock-flight.taunt)*15):0;
+  const walk=Math.sin(clock*16)*a.run, bend=.075*Math.abs(walk)+(regret?.18+.07*wave:0);
   const at=(dx,y,dz=0)=>proj(x+dx,y,z+dz);
   const shirt=near?'#43e0f9':'#ff674c',skin='#e2a073',side=near?1:-1;
   const limb=(from,to,width,color)=>line(from,to,color,width*k);
@@ -990,6 +1146,17 @@ function player(a,near){
   oval(...body(0,near?1.65:1.713),k*.17,k*(near?.15:.103),'#151a2d');
   limb(body(-.147,1.69),body(.147,1.69),.039,shirt);
   if(!near)for(const d of [-1,1])oval(...body(d*.062,1.602),k*.018,k*.022,'#101531');
+  if(!near&&spaceMode()){
+    oval(...body(0,1.64),k*.25,k*.25,'#b7faff28');
+    oval(...body(0,1.64),k*.25,k*.25,planets[planet][4],true);
+  }
+  if(teasing){
+    const [u,v]=body(.03,2.23);
+    const size=clamp(k*.29,13,21);
+    ctx.save();ctx.translate(clamp(u,44,W-44),Math.max(62,v));ctx.rotate(.065*wave);
+    ctx.fillStyle=regret?'#8f293e':'#ffe786';ctx.beginPath();ctx.roundRect(-size*2.13,-size*1.14,size*4.26,size*1.55,9);ctx.fill();
+    lettering(regret?'しまった！':'アウト〜',0,0,size*.83,regret?'#fff':'#291c32');ctx.restore();
+  }
   const pose=sw>0&&a.contact;
   const progress=1-sw/.28;
   const low=pose&&a.contact.y<1.35;
@@ -1005,11 +1172,15 @@ function player(a,near){
     const t=Math.sin(progress*Math.PI/2);
     tip=[origin[0]+(follow[0]-origin[0])*t,origin[1]+(follow[1]-origin[1])*t-.27*k*Math.sin(t*Math.PI)];
   }
+  if(teasing)tip=body(-.81,regret?.34:1.14);
   const shoulder=body(side*.21,1.32);
   const hand=[shoulder[0]+(tip[0]-shoulder[0])*.56,shoulder[1]+(tip[1]-shoulder[1])*.56+.09*k];
   const elbow=[(shoulder[0]+hand[0])*.5+side*.095*k,(shoulder[1]+hand[1])*.5+.1*k];
-  limb(body(-side*.22,1.33),body(-side*.36,1.08),.106,skin);
-  limb(body(-side*.36,1.08),body(-side*.41,1.01+walk*.17),.09,skin);
+  const freeElbow=teasing?body(.48,regret?1.44:1.4):body(-side*.36,1.08);
+  const palm=teasing?(regret?body(.11,1.8):body(.52+.18*wave,1.81)):body(-side*.41,1.01+walk*.17);
+  limb(body(-side*.22,1.33),freeElbow,.106,skin);
+  limb(freeElbow,palm,.09,skin);
+  if(teasing)oval(...palm,k*.078,k*.096,skin);
   limb(shoulder,elbow,.12,skin);limb(elbow,hand,.092,skin);
   for(let d of [-1,1])limb(body(.2*d,1.32),body(.272*d,1.235),.155,shirt);
   limb(hand,tip,.036,'#142444');
@@ -1093,6 +1264,15 @@ function paintResting(surface,item){
 }
 function shuttle(){
   const [x,y]=proj(ball.x,ball.y,ball.z),r=Math.max(4,S/(18-ball.z)*.092);
+  if(spaceMode()&&flight?.power!==undefined&&phase==='fly'){
+    const tint=planets[planet][4];
+    glow(x,y,r*4,tint+'77');
+    if(flight.power===3)for(const d of [-1,1]){
+      const ox=x+d*r*6*Math.sin(Math.PI*elapsed/flight.T);
+      oval(ox,y,r*.59,r,tint+'77');
+      poly([[ox,y],[ox-r,y-r*2],[ox+r,y-r*2]],'#dbffff70');
+    }
+  }
   const smash=flight?.type==='スマッシュ'&&phase==='fly';
   oval(...proj(ball.x,0,ball.z),r*1.5,r*.56,'#001126b0');
   if(smash){
