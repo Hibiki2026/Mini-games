@@ -252,7 +252,7 @@ if(b&&near(b)<25+extra)pts.push(ballPoint(b));
 return pts}
 // Keep the chase on the grass at player height. A second live view follows the actual ball
 // when it would force the field camera too far away or too high.
-let flyCamSerial=-1,flyCamFielder=null,flyCamAxis=null,flyInset=null;
+let flyCamSerial=-1,flyCamFielder=null,flyCamAxis=null,flyInset=null,flyRunnerTrack=null;
 function flyCameraPose(f,b,close){let radial=Math.hypot(f.x,f.z),ax=radial>.5?f.x/radial:0,az=radial>.5?f.z/radial:1;
  if(!flyCamAxis)flyCamAxis=[ax,az];[ax,az]=flyCamAxis;
  let gap=Math.hypot(b.x-f.x,b.z-f.z),weight=close?clamp(gap/16,.12,.40):0,center=[f.x+(b.x-f.x)*weight,close?clamp((1.12+b.y)*.48,1.12,2.6):1.12,f.z+(b.z-f.z)*weight],dist=close?clamp(7.4+gap*.44,7.4,12.5):6.6;
@@ -270,15 +270,26 @@ function gloveInsetPose(f,b,caught){let h=caught&&b.catchContact?b.catchContact:
  for(let p of [[h.x,h.y,h.z],[f.x,1.47*venue.scale,f.z],...(caught?[]:[ballPoint(b)])]){let d=p.map((v,i)=>v-pos[i]),depth=dp(d,fw);lens=Math.min(lens,.73*aspect*depth/Math.max(.02,Math.abs(dp(d,rv))),.70*depth/Math.max(.02,Math.abs(dp(d,uv))))}
  return {pos,dir:fw,right:rv,up:uv,lens:clamp(lens,.45,2.65),kind:'glove',target:h}
 }
+// The left view follows the offensive runner, never the defending fielder.
+function flyRunnerSubject(){let active=playRun.filter(r=>!r.hidden&&!r.departed&&r.progress<3.9999),moving=r=>r.moving&&Math.abs(r.goal-r.progress)>.001,br=active.find(r=>r.start===0),chosen=active.includes(flyRunnerTrack)&&moving(flyRunnerTrack)?flyRunnerTrack:br&&moving(br)?br:active.find(moving)||br||active[0];
+ if(chosen){flyRunnerTrack=chosen;let p=basePoint(chosen.progress);if(chosen.start===0&&looseBat){let t=clamp((gameNow()-looseBat.at)/.20,0,1);p.x=p.x*t-1.15*(1-t);p.z*=t}p.dir+=(chosen.goal<chosen.progress?Math.PI:0);return {...p,identity:chosen}}
+ let actor=playRun.find(r=>r.start===0)?.departed||exitActors.find(a=>a.serial===playSerial&&a.team===playHalf&&!a.done);if(actor){flyRunnerTrack=null;return {x:actor.x,z:actor.z,dir:actor.dir||0,identity:actor}}
+ return {x:-1.15,z:0,dir:Math.PI/4,identity:null}
+}
+function flyRunnerPose(p){let ax=Math.sin(p.dir),az=Math.cos(p.dir),center=[p.x,1.02,p.z],pos=[p.x-ax*2.7+az*5.7,2.95,p.z-az*2.7-ax*5.7],rad=Math.hypot(pos[0],pos[2]),bound=stadiumInner(Math.atan2(pos[0],pos[2]))-1.4;if(rad>bound){pos[0]*=bound/rad;pos[2]*=bound/rad}return {pos,center,pts:cameraPlayer(p),lens:2.25}}
+let flyLeftIdentity=null;
 function lowFlyCamera(dt,b,f,caught=false){
- let fresh=flyCamSerial!==playSerial||flyCamFielder!==f||!flyCamAxis||!['flyChaseLow','flyCatchLow'].includes(shotKey);
- if(fresh){flyCamSerial=playSerial;flyCamFielder=f;flyCamAxis=null}
- let gap=Math.hypot(b.x-f.x,b.z-f.z),contact=caught&&b.holder===f&&gameNow()-(b.catchAt??-10)<.65,approach=!caught&&gap<4.8&&b.y<5.2&&b.vy<=0,split=!caught||contact,pose=flyCameraPose(f,b,!split);
+ let newPlay=flyCamSerial!==playSerial;if(newPlay){flyRunnerTrack=null;flyCamAxis=null}
+ let gap=Math.hypot(b.x-f.x,b.z-f.z),contact=caught&&b.holder===f&&gameNow()-(b.catchAt??-10)<.65,approach=!caught&&gap<4.8&&b.y<5.2&&b.vy<=0,split=!caught||contact,subject=split?flyRunnerSubject():null,identity=split?subject.identity:f;
+ let fresh=newPlay||flyLeftIdentity!==identity||!['flyChaseLow','flyCatchLow'].includes(shotKey);
+ if(newPlay||flyCamFielder!==f){flyCamFielder=f;flyCamAxis=null}
+ flyCamSerial=playSerial;flyLeftIdentity=identity;
+ let pose=split?flyRunnerPose(subject):flyCameraPose(f,b,true);
  let alpha=fresh?1:1-Math.exp(-Math.max(0,dt)*10);cam=cam.map((v,i)=>v+(pose.pos[i]-v)*alpha);cam[1]=clamp(cam[1],2.8,4.8);let c=pose.center;
  fw=norm(c.map((v,i)=>v-cam[i]));cameraBasis();
  let lens=cameraLens(cam,c,pose.pts,pose.lens,split?(flyInsetRect().x/Math.max(1,H||700)):null);F=fresh?lens:Math.min(lens,F+(pose.lens-F)*(1-Math.exp(-dt*5)));F=Math.max(.28,F);
- camVelocity=[0,0,0];railYaw=null;railCenter=null;railDistance=0;directorKey='';shotKey=caught?'flyCatchLow':'flyChaseLow';shotSubjects=pose.pts;shotFocus=c;camMode=caught?'捕球':'野手を追跡';
- // Equal halves: the left remains on the fielder throughout the chase, the right stays on the ball until contact.
+ camVelocity=[0,0,0];railYaw=null;railCenter=null;railDistance=0;directorKey='';shotKey=caught?'flyCatchLow':'flyChaseLow';shotSubjects=pose.pts;shotFocus=c;camMode=caught?'捕球':'走者を追跡';
+ // Equal halves: left is the base runner; right follows the ball into the glove.
  if(contact||approach)flyInset=gloveInsetPose(f,b,caught);else if(!caught)flyInset=ballInsetPose(b);else flyInset=null;
 }
 function flyChaseFielder(b){if(!b||b.hr||b.bunt||b.land||b.wallHit||b.deadBoundary||b.flyError)return null;if(!canCatchFly(b))return null;return b.flyStation?.f||((b.y>2.1||b.vy>3||flyCamSerial===playSerial)?b.chaser||b.fieldPlan?.main?.f:null)}
@@ -759,7 +770,7 @@ function renderGL(){if(world.width!==c.width||world.height!==c.height){world.wid
 function legacyFlyMain(){if(!flyInset){legacyDraw();return}let rect=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);if(!rect.width||!rect.height)return;if(c.width!==Math.round(rect.width*d)||c.height!==Math.round(rect.height*d)){c.width=Math.round(rect.width*d);c.height=Math.round(rect.height*d)}W=rect.width;H=rect.height;g.setTransform(d,0,0,d,0,0);let fullW=W,split=flyInsetRect().x;g.save();g.beginPath();g.rect(0,0,split,H);g.clip();try{W=split;legacyDraw(true)}finally{W=fullW;g.restore()}}
 function paintFlyInset(){if(!flyInset)return;let r=flyInsetRect(),p=flyInset;if(r.w<30||r.h<30)return;
  if(!gl){let old={cam,fw,right,up,F,W,H};g.save();g.beginPath();g.rect(r.x,r.y,r.w,r.h);g.clip();g.translate(r.x,r.y);try{cam=p.pos;fw=p.dir;right=p.right;up=p.up;F=p.lens;W=r.w;H=r.h;legacyDraw(true)}finally{({cam,fw,right,up,F,W,H}=old);g.restore()}}
- g.save();g.strokeStyle='#e1edf3';g.lineWidth=2;g.beginPath();g.moveTo(r.x,0);g.lineTo(r.x,H);g.stroke();g.fillStyle='#122737ea';g.fillRect(0,0,Math.min(102,r.x),26);g.fillRect(r.x,0,Math.min(108,r.w),26);g.font='bold 13px system-ui';g.textAlign='left';g.fillStyle='#fff';g.fillText('野手カメラ',8,18);g.fillText(p.kind==='glove'?'捕球カメラ':'打球カメラ',r.x+8,18);
+ g.save();g.strokeStyle='#e1edf3';g.lineWidth=2;g.beginPath();g.moveTo(r.x,0);g.lineTo(r.x,H);g.stroke();g.fillStyle='#122737ea';g.fillRect(0,0,Math.min(102,r.x),26);g.fillRect(r.x,0,Math.min(108,r.w),26);g.font='bold 13px system-ui';g.textAlign='left';g.fillStyle='#fff';g.fillText('走者カメラ',8,18);g.fillText(p.kind==='glove'?'捕球カメラ':'打球カメラ',r.x+8,18);
  // A hollow indicator identifies the small real ball without replacing its geometry.
  let cx=r.x+r.w/2,cy=r.y+r.h/2,rr=Math.max(10,r.h*.028);if(p.kind!=='glove'){g.strokeStyle='#ffde69dd';g.lineWidth=1.5;g.beginPath();g.arc(cx,cy,rr,0,Math.PI*2);g.stroke()}g.restore()
 }
