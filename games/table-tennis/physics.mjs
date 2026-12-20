@@ -1,5 +1,5 @@
 // Shared by the normal browser game and the authoritative online server.
-export const PHYSICS_VERSION=6;
+export const PHYSICS_VERSION=7;
 // Rendered dimensions in metres; shared by both clients and the referee.
 export const BLADE_RADIUS=.18,BLADE_HALF_THICKNESS=.011,BALL_RADIUS=.035;
 export const TABLE_RESTITUTION=.75, PLAYER_NEAR_NET=.13;
@@ -14,20 +14,20 @@ export function paddlePointerHeight(depth,rawY,rearY){
  return lerp(bladeHeight(depth),PLAYER_LOWEST,fraction);
 }
 
-export function solveServe(x,y,z,sx,sy,side){
+export function solveServe(x,y,z,sx,sy,side,wantedSpeed=null){
  const dir=side===0?-1:1,dt=1/240,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));let best=null;
- for(let speed=2.6;speed<=5.4;speed+=.12)for(let vy=-3.4;vy<=1.3;vy+=.12){
+ for(let speed=2.6;speed<=(wantedSpeed===null?5.4:9.4);speed+=.12)for(let vy=(wantedSpeed===null?-3.4:-6.2);vy<=1.3;vy+=.12){
  let X=x,Y=y,Z=z,U=0,V=vy,W=dir*speed,A=sx,B=sy,n=0,first=0,netY=0,landing=0,apex=0;
  for(let i=0;i<440;i++){
  const oldY=Y,oldZ=Z;const fx=B*W*.022,fy=-A*W*.022,fz=(A*V-B*U)*.022;
  U+=fx*dt;V+=(fy-9.8)*dt;W+=fz*dt;X+=U*dt;Y+=V*dt;Z+=W*dt;A*=Math.exp(-dt*.12);B*=Math.exp(-dt*.12);
  if(oldZ*Z<=0&&oldZ!==Z){netY=oldY+(Y-oldY)*oldZ/(oldZ-Z);if(netY<.225)break}
- if(oldY>=.035&&Y<.035){if(Math.abs(X)>.68||Math.abs(Z)>1.30||Math.sign(Z)!==(n===0?-dir:dir))break;n++;if(n===1)first=Z;else landing=Z;Y=.035;V=-V*.75;W+=Math.sign(W)*clamp(A*Math.sign(W)*.022,-.65,.65);U+=B*Math.sign(W)*.012;if(n===2){apex=.035+V*V/19.6;const target=side===1?.70:.58;if(netY>.225&&apex>=.17&&apex<=.55){const cost=Math.abs(Math.abs(landing)-target)*2+Math.abs(Math.abs(first)-.62)*.6+Math.abs(apex-.29)*3+Math.abs(X)*.8+Math.abs(speed-3.5)*.12;if(!best||cost<best.cost)best={speed,vy,cost,landing,apex,netY}}break}}
+ if(oldY>=.035&&Y<.035){if(Math.abs(X)>.68||Math.abs(Z)>1.30||Math.sign(Z)!==(n===0?-dir:dir))break;n++;if(n===1)first=Z;else landing=Z;Y=.035;V=-V*.75;W+=Math.sign(W)*clamp(A*Math.sign(W)*.022,-.65,.65);U+=B*Math.sign(W)*.012;if(n===2){apex=.035+V*V/19.6;const target=side===1?.70:.58;if(netY>.225&&apex>=.17&&apex<=.55){const cost=Math.abs(Math.abs(landing)-target)*2+Math.abs(Math.abs(first)-.62)*.6+Math.abs(apex-.29)*3+Math.abs(X)*.8+(wantedSpeed===null?Math.abs(speed-3.5)*.12:Math.abs(speed-wantedSpeed)*3.2);if(!best||cost<best.cost)best={speed,vy,cost,landing,apex,netY}}break}}
  if(Y<-.3||Math.abs(Z)>2.3)break;
  }
  }return best;
 }
-export function solveReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance=false){
+export function solveReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance=false,playerControl=false){
  const dt=1/(240*Math.max(1,Math.min(8,Math.ceil(wantedSpeed/6)))),decay=Math.exp(-dt*.12);
  // A low ball behind or beside the table can legitimately be lifted back
  // above it. Never validate a trajectory that cuts through the table edge.
@@ -52,7 +52,7 @@ export function solveReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance=false
   if(u[2]*dir<.65||Math.abs(u[0])>Math.max(5,wantedSpeed*.8)||u[1]>(lowOrigin?6.5:4.8))continue;
   const trial=advance([x,y,z],u.slice(),n,9.8,true);if(!trial||!Number.isFinite(trial.net)||trial.net<.245||trial.u[1]>=0)continue;
   const apex=.035+Math.pow(trial.u[1]*.75,2)/19.6;
-  if(chance&&(apex<.43||apex>.66))continue;const cost=Math.abs(Math.abs(u[2])-wantedSpeed)*.65+Math.abs(trial.net-.31)*2+(chance?Math.abs(apex-.53)*12:Math.max(0,apex-.48)*5+Math.max(0,trial.peak-.65)*4);
+  if(chance&&(apex<.43||apex>.66))continue;const cost=(playerControl?Math.abs(Math.hypot(...u)-wantedSpeed)*3.0:Math.abs(Math.abs(u[2])-wantedSpeed)*.65)+Math.abs(trial.net-.31)*2+(chance?Math.abs(apex-.53)*12:Math.max(0,apex-.48)*(playerControl?2:5)+Math.max(0,trial.peak-.65)*(playerControl?2:4));
   if(!best||cost<best.cost)best={u,cost,net:trial.net,apex,landing:trial.q,verticalAcceleration:-sx*u[2]*.022-9.8};
  }return best;
 }
@@ -96,44 +96,66 @@ export function canReceive(p,side,bounces,serving){
  return bounces>=(serving?2:1)&&(side===0?p.z>0:p.z<0);
 }
 
-export function serveShot(p,v,spin,side,desiredSpin=null){
+export function serveShot(p,v,spin,side,desiredSpin=null,wantedSpeed=null){
  const dir=side===0?-1:1;let sx=desiredSpin?desiredSpin.x:0,sy=desiredSpin?desiredSpin.y:0,best=null;
- for(const scale of [1,.65,.3,0]){best=solveServe(p.x,p.y,p.z,sx*scale,sy*scale,side);if(best){spin.set(sx*scale,sy*scale,0);break}}
+ for(const scale of [1,.65,.3,0]){best=solveServe(p.x,p.y,p.z,sx*scale,sy*scale,side,wantedSpeed);if(best){spin.set(sx*scale,sy*scale,0);break}}
  if(best)v.set(0,best.vy,dir*best.speed);else{v.set(0,-.3,dir*3.5);spin.set(0,0,0)}
 }
+// Gesture speed decides the launch energy. Moving across the rubber brushes
+// the ball rather than striking it squarely, but is never a fixed-speed shot.
 export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false){
- // Always in the human player's own coordinates, facing negative Z.
- const dir=-1,smash=!serve&&(chanceBall||(p.y>=.40&&Math.max(0,-velocity.z)>3.5));
- const dx=clamp(velocity.x,-4,4),dy=clamp(velocity.y,-4,4),forward=Math.max(0,-velocity.z),effort=clamp((forward+Math.abs(velocity.x)*.12)/4,0,1);
- let speed=serve?4.0:2.25+Math.max(0,forward)*2.25+Math.abs(velocity.x)*.13;
+ const dir=-1,forward=clamp(-velocity.z,0,22),sideSpeed=clamp(Math.abs(velocity.x),0,22),back=clamp(velocity.z,0,22);
+ const smash=!serve&&(chanceBall?p.y>=.30&&forward>=1.8:p.y>=.40&&forward>3.5);
+ const dx=clamp(velocity.x,-4,4),dy=clamp(velocity.y,-4,4),effort=clamp((forward+sideSpeed*.12)/4,0,1);
+ const base=Math.max(2.35,Math.hypot(clamp((Math.abs(p.z)+.30)/.64,1.5,4.2),1.35));
  const escape=!serve?wideBrush(velocity.x,velocity.z):0,direction=playerShotDirection(velocity.x,dy,forward);
  if(escape>.08)direction.topspin=false;
  let destination=direction.destination;
- const brush=!serve&&!direction.topspin?clamp((Math.abs(velocity.x)-.12)/.95,0,1)*clamp(1-Math.abs(velocity.z)*.7/(Math.abs(velocity.x)+.25),0,1):0;
- if(brush>0)speed=lerp(speed,2.8,brush);
- if(escape>0){destination=lerp(destination,Math.sign(velocity.x)*.69,escape);speed=lerp(speed,3.1,escape)}
- let distance=serve?.9:Math.abs(p.z)+lerp(lerp(.30,1.04,effort),.28,brush);
- if(!serve&&effort<.08&&brush<.12)speed=clamp((Math.abs(p.z)+.30)/.64,1.5,4.2);
+ const brush=!serve&&!direction.topspin?clamp((sideSpeed-.12)/.95,0,1)*clamp(1-Math.abs(velocity.z)*.7/(sideSpeed+.25),0,1):0;
+ // Forward, side and backward swings each contribute continuously. Side
+ // brushes put proportionally more energy into spin, not the forward speed.
+ let speed=clamp(base+forward*2.05*(1-.25*brush-.10*escape)+sideSpeed*.72/(1+sideSpeed/12)+back*.43/(1+back/12),base,48);
+ if(escape>0)destination=lerp(destination,Math.sign(velocity.x)*.69,escape);
  const dominantSide=!direction.topspin&&Math.abs(dx)>Math.abs(dy)*.85&&Math.abs(dx)>.08,top=dominantSide?dy*.18:dy,lateral=direction.topspin?0:dominantSide?dx:dx*.45;
  spin.set(clamp(top*27,-45,45)*dir,clamp(lateral*38,-70,70),0);
  if(!serve&&!smash&&escape<.25&&forward>2.5)spin.x=dir*Math.max(Math.abs(spin.x),35+forward*7);
- if(escape>0){spin.x*=1-escape*.85;spin.y=lerp(spin.y,-Math.sign(velocity.x)*78,escape)}
- if(serve){spin.multiplyScalar(.55);serveShot(p,v,spin,0,spin.clone())}
- else{
- let depth=clamp(distance-Math.abs(p.z),.28,1.12);
- if(escape>0)depth=lerp(depth,.64,escape);
- if(top<-.12&&escape<.25){speed*=1-.28*clamp(-top/2,0,1);depth=Math.max(.32,depth-.18*clamp(-top/2,0,1))}
- if(top>.12&&escape<.25)speed+=.35*clamp(top/2,0,1);
- if(speed>8&&forward>4&&escape<.25){depth=Math.max(depth,1.17);spin.x=dir*Math.max(Math.abs(spin.x),45+forward*8);}
- let result=solveReturn(p.x,p.y,p.z,spin.x,spin.y,dir,destination,depth,speed);
- if(!smash&&forward>3&&escape<.25&&(!result||Math.abs(result.u[2])<speed*.85)){const stronger=dir*Math.max(Math.abs(spin.x),speed*9);const q=solveReturn(p.x,p.y,p.z,stronger,spin.y,dir,destination,depth,speed);if(q&&(!result||Math.abs(q.u[2]-dir*speed)<Math.abs(result.u[2]-dir*speed))){spin.x=stronger;result=q}}
- if(!result){for(const scale of [.7,.4,0]){result=solveReturn(p.x,p.y,p.z,spin.x*scale,spin.y*scale,dir,destination,Math.min(depth,.85),speed);if(result){spin.multiplyScalar(scale);break}}}
- if(result)v.set(...result.u);else if(p.y<.035&&(Math.abs(p.x)>.782||Math.abs(p.z)>1.39)){
-  const lift=solveReturn(p.x,p.y,p.z,0,0,dir,clamp(destination,-.45,.45),.77,3.0);
-  spin.set(0,0,0);
-  if(lift)v.set(...lift.u);
-  else v.set(0,1.0,.8); // An impossible low recovery misses, not through the tabletop.
- }else{const t=Math.max(.45,(Math.abs(p.z)+depth)/3);v.set((destination-p.x)/t,(.035-p.y+4.9*t*t)/t,dir*(Math.abs(p.z)+depth)/t)}
+ if(escape>0){spin.x*=1-escape*.85;spin.y=lerp(spin.y,-Math.sign(velocity.x)*(78+Math.max(0,sideSpeed-2)*2.2),escape)}
+ if(serve){
+  spin.multiplyScalar(.55);
+  const serveSpeed=clamp(2.7+forward*.50+sideSpeed*.20+back*.16,2.7,9.4);
+  serveShot(p,v,spin,0,spin.clone(),serveSpeed);
+ }else{
+  let depth=clamp(lerp(lerp(.30,1.04,effort),.28,brush),.28,1.12);
+  if(escape>0)depth=lerp(depth,.64,escape);
+  // Backspin slows the ball slightly; no fixed target speed overrides the gesture.
+  if(top<-.12&&escape<.25){speed-=forward*2.05*.14*clamp(-top/2,0,1);depth=Math.max(.32,depth-.18*clamp(-top/2,0,1))}
+  if(top>.12&&escape<.25)speed+=.25*clamp(top/2,0,1);
+  if(speed>8&&forward>4&&escape<.25){depth=Math.max(depth,1.17);spin.x=dir*Math.max(Math.abs(spin.x),45+forward*8);}
+  const solve=(sx,sy,d=depth)=>solveReturn(p.x,p.y,p.z,sx,sy,dir,destination,d,speed,false,true);
+  let result=solve(spin.x,spin.y);
+  // On low/max-speed shots the original solver could choose a much slower
+  // flight to keep the same spin. Try additional plausible topspin first.
+  if(forward>3&&escape<.25&&(!result||Math.hypot(...result.u)<speed*.92)){
+   for(const gain of [8,11,14]){
+    const stronger=dir*Math.min(240,Math.max(Math.abs(spin.x),speed*gain));
+    const q=solve(stronger,spin.y);
+    if(q&&(!result||Math.abs(Math.hypot(...q.u)-speed)<Math.abs(Math.hypot(...result.u)-speed))){spin.x=stronger;result=q;}
+    if(result&&Math.abs(Math.hypot(...result.u)-speed)<speed*.05)break;
+   }
+  }
+  if(!result){for(const scale of [.7,.4,0]){result=solve(spin.x*scale,spin.y*scale,Math.min(depth,.85));if(result){spin.multiplyScalar(scale);break}}}
+  if(result){
+   v.set(...result.u);
+   // A hard hit on a very low ball may not have a legal trajectory at its
+   // requested speed. Preserve the energy instead of secretly softening it;
+   // an overhit can go into the net or off the end of the table.
+   if(forward>=3.5&&v.length()<speed*.90)v.multiplyScalar(speed/Math.max(.1,v.length()));
+  }else if(p.y<.035&&(Math.abs(p.x)>.782||Math.abs(p.z)>1.39)){
+   const lift=solveReturn(p.x,p.y,p.z,0,0,dir,clamp(destination,-.45,.45),.77,Math.min(speed,5),false,true);
+   spin.set(0,0,0);
+   if(lift)v.set(...lift.u);
+   else v.set(0,1.0,.8);
+  }else{const t=Math.max(.45,(Math.abs(p.z)+depth)/3);v.set((destination-p.x)/t,(.035-p.y+4.9*t*t)/t,dir*(Math.abs(p.z)+depth)/t)}
  }
  return {dx,dy,dominantSide,escape,smash};
 }
