@@ -300,7 +300,40 @@ function recordCupPoint(winner){
   }
   saveCup();
 }
-function showRank(profile){
+function animateRanking(list,from,to){
+  const me=list.children[to-1],first=list.firstElementChild;
+  const y=i=>list.children[i-1].offsetTop-first.offsetTop;
+  const center=i=>clamp(y(i)-(list.clientHeight-me.offsetHeight)/2,0,list.scrollHeight-list.clientHeight);
+  const start=center(from),end=center(to),offset=y(from)-y(to);
+  me.style.position='relative';me.style.zIndex=1;
+  const number=me.firstElementChild;
+  const moved=[];
+  for(let i=Math.min(from,to);i<=Math.max(from,to);i++){
+    if(i!==to)moved.push([list.children[i-1],Math.sign(to-from)*me.offsetHeight]);
+  }
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const begin=performance.now();
+  let skip=reduced;
+  list.addEventListener('pointerdown',()=>skip=true,{once:true});
+  list.addEventListener('wheel',()=>skip=true,{once:true});
+  function frame(now){
+    if(!list.isConnected)return;
+    if(!list.closest('details').open)skip=true;
+    const ms=now-begin;
+    const ease=x=>x*x*(3-2*x);
+    const pan=ease(clamp(ms/450,0,1));
+    const t=skip?1:ease(clamp((ms-660)/850,0,1));
+    if(!skip||reduced)list.scrollTop=start*pan+(end-start)*t;
+    me.style.transform='translateY('+offset*(1-t)+'px)';
+    for(const [row,d] of moved)row.style.transform='translateY('+d*(1-t)+'px)';
+    number.textContent=Math.round(from+(to-from)*t)+'位';
+    me.style.background=from===to?'#106c72':to<from?'#087550':'#943d45';
+    if(t<1)requestAnimationFrame(frame);
+    else if(!skip)me.animate([{boxShadow:'inset 0 0 0 2px #ffe794'},{boxShadow:'none'}],{duration:850});
+  }
+  frame(begin);
+}
+function showRank(profile,animate){
   const s=tour.state,me=s.players[0],rank=tour.rank();
   rankBox.innerHTML=`<div style="padding:13px;background:linear-gradient(120deg,#113e63,#141933);border-radius:14px">
     <small>シーズン ${s.season}　世界ランキング ／ 300人</small>
@@ -321,8 +354,13 @@ function showRank(profile){
       }
       list.append(row);
     });
+    if(animate&&cup.last){
+      animateRanking(list,cup.last.before,rank);
+      return;
+    }
     list.scrollTop=list.children[rank-1].offsetTop-list.firstChild.offsetTop-list.clientHeight*.42;
   };
+  if(animate)details.open=true;
   const result=cup.last;
   if(result&&!cup.started){
     const change=document.createElement('p');
@@ -332,9 +370,9 @@ function showRank(profile){
     rankBox.append(change);
   }
 }
-function showCup(){
+function showCup(animate=false){
   const e=tour.ensure(),profile=tour.profile();
-  $('cupView').dataset.tour='world';titleEl.textContent='ワールドカップ';showRank(profile);
+  $('cupView').dataset.tour='world';titleEl.textContent='ワールドカップ';showRank(profile,animate);
   $('cupTitle').textContent=e.name+'　'+(e.id===-1?'':stageName(e)+'　')+e.wins+'勝 '+e.losses+'敗';
   const path=$('cupPath');path.replaceChildren();
   const row=document.createElement('div');row.className='current';
@@ -348,6 +386,7 @@ function showCup(){
   path.append(info);
   $('cupPlay').textContent=cup.started?'続きから　'+cup.score.join(' – '):'次の試合へ ／ 7点先取';
   $('cupView').showModal();
+  if(animate)$('cupView').scrollTop=0;
 }
 $('cupOpen').onclick=()=>{if(restoreTour())showCup()};
 $('cupClose').onclick=()=>$('cupView').close();
@@ -454,7 +493,23 @@ function freePractice(){
 }
 function smashPractice(){return mode==='practice'&&desired()==='スマッシュ'}
 function smashPracticeCue(){return smashPractice()&&ready&&ball.y>=2.15}
-function launch(from,x,z,T,side,type){ball={...from};flight={from:{...from},x,z,T,side,type};elapsed=0;trail=[];phase='fly';ready=false;anticipation=0}
+function launch(from,x,z,T,side,type){
+  ball={...from};flight={from:{...from},x,z,T,side,type};
+  elapsed=0;trail=[];phase='fly';ready=false;anticipation=0;
+  if(type==='スマッシュ'&&from.y>=2.38){
+    const hitter=side?cpu:p;
+    hitter.takeoff=clock;
+    flight.jump=true;
+    phase='leap';
+  }
+}
+function liftOf(a){
+  const t=(clock-(a.takeoff??-10))/.42;
+  return t>=0&&t<1?1.96*t*(1-t):0;
+}
+function defendSmash(){
+  return phase==='fly'&&flight.side===1&&flight.type==='スマッシュ';
+}
 function position(t){
   const f=flight,u=t/f.T,power=f.power;
   let k=(1-Math.exp(-1.45*t))/(1-Math.exp(-1.45*f.T));
@@ -466,6 +521,7 @@ function position(t){
   return {x,z:f.from.z+(f.z-f.from.z)*k,y:f.from.y*(1-u)+lift*t*(f.T-t)};
 }
 function feed(){
+  p.takeoff=cpu.takeoff=undefined;
   retrieval=null;
   burst=null;
   notice();
@@ -526,6 +582,10 @@ function showOnlineResult(winner){
   dialog.showModal();
 }
 function award(winner,reason,quiet=false){if(competitive()){form.point(winner,clock);if(winner===0)window.MiniQuality?.event('success',1,{tier:flight.type==='スマッシュ'?2:1});}if(!quiet)celebrate(winner);let guided=mode==='lesson';if(!guided)points[winner]++;status();
+if(winner===1&&competitive()&&mode!=='online'&&!flight.leave){
+  flight.taunt=clock;
+  flight.jibe=flight.net?'ネットだよ〜':flight.side===0?'飛ばしすぎ〜':flight.type==='スマッシュ'?'見えた？':'届かない？';
+}
 if(quiet)$('score').querySelectorAll('b')[winner]?.classList.add('scored');
 else notice(winner?'相手の得点':'あなたの得点',reason);
 if(guided){later(1.35,()=>++step===4?finishLesson():feed());return}
@@ -545,7 +605,7 @@ if(won){
   later(delay,()=>{
     notice(winner?'相手の勝利':'あなたの勝利',points.join(' – '));
     later(1.8,()=>{
-      if(mode==='cup'){menu();showCup()}else if(spaceMode()){menu();showSpace()}
+      if(mode==='cup'){menu();showCup(true)}else if(spaceMode()){menu();showSpace()}
       else if(end)menu();
       else{points=[0,0];feed()}
     });
@@ -621,24 +681,34 @@ function obstacle(old){
       box('leg',d*.09*j,.54-j*.12,-7.08,.07,.08,.05);
   }
   const a=flight.side?p:cpu;
+  const lift=liftOf(a);
   if((flight.side||competitive())&&(mode!=='online'||flight.side)&&mode!=='lesson'){
-    box('body',a.x,1.11,a.z,.195,.34,.125);
-    box('body',a.x,1.62,a.z,.145,.175,.135);
+    box('body',a.x,lift+1.11,a.z,.195,.34,.125);
+    box('body',a.x,lift+1.62,a.z,.145,.175,.135);
     for(const d of [-1,1]){
-      box('body',a.x+d*.16,.56,a.z,.087,.22,.088);
-      box('body',a.x+d*.225,.19,a.z,.069,.19,.092);
-      box('body',a.x+d*.27,1.24,a.z,.07,.12,.093);
+      box('body',a.x+d*.16,lift+.56,a.z,.087,.22,.088);
+      box('body',a.x+d*.225,lift+.19,a.z,.069,.19,.092);
+      box('body',a.x+d*.27,lift+1.24,a.z,.07,.12,.093);
     }
   }
   if(!kind)return false;
   for(const key of ['x','y','z'])ball[key]=old[key]+(ball[key]-old[key])*first;
+  missedBuffer();
   flight.collision=kind;
   flight.net=kind!=='body';
   flight.hitHeight=ball.y;flight.impactZ=ball.z;
   elapsed=0;phase='drop';ready=false;
   return true;
 }
+function missedBuffer(){
+  if(!flight.buffer)return;
+  const {dx,dy,ms}=flight.buffer;
+  flight.buffer=null;
+  ready=false;
+  strike(dx,dy,ms,true);
+}
 function touchFloor(){
+  missedBuffer();
   phase='settle';
   ready=false;
   elapsed=0;
@@ -686,8 +756,8 @@ function landing(){
   const winner=fault?1-flight.side:flight.side;
   award(winner,flight.side?'あなたが拾えず':'相手が拾えず',fault);
 }
-function shot(type,x,z,side){const hitter=side?cpu:p;hitter.contact=racketFace(hitter,ball,side?1.02:1.36);let T=type==='スマッシュ'?.48:type==='クリア'?1.85:1.20;// A smash from the back line must travel farther to reach the same target.
-if(type==='スマッシュ'&&mode==='practice')T+=Math.max(0,ball.z-3.6)*.077;
+function shot(type,x,z,side){const hitter=side?cpu:p;hitter.contact=racketFace(hitter,ball,side?1.02:1.36);let T=type==='スマッシュ'?(ball.y>=2.38?.45:.51):type==='クリア'?1.85:1.20;// A smash from the back line must travel farther to reach the same target.
+if(type==='スマッシュ'&&(mode==='practice'||ball.y>=2.38))T+=Math.max(0,Math.abs(ball.z)-3.6)*.077;
 if(type==='スマッシュ'&&competitive()){if(side===0)window.MiniQuality?.event('smash',1);form.skill(side,clock);T/=form.power(side,clock);status();}let from={...ball};if(type==='ドロップ'&&from.y<1.2)T+=.32;if(side&&competitive()&&mode!=='online')T*=opponents[difficulty].tempo;
 launch(from,x,z,T,side,type);
 if(spaceMode()&&side&&spaceTurn++%2===0){
@@ -695,13 +765,19 @@ if(spaceMode()&&side&&spaceTurn++%2===0){
   $('hint').textContent='✦ '+planets[planet][2];
 }
 if(mode==='online'&&!side)badmintonNet.hit();
-tone(type==='スマッシュ');if(side)enemySwing=.28;else swing=.28}
+if(flight.jump){if(side)enemySwing=0;else swing=0}
+else {tone(type==='スマッシュ');if(side)enemySwing=.28;else swing=.28}
+}
 const unit=()=>Math.min(innerWidth,innerHeight,820);
-function strike(dx,dy,ms){
+function strike(dx,dy,ms,buffered=false){
 if((mode==='online'&&badmintonNet.paused)||pauseDialog.open||practiceDialog.open||
   mode==='intro'||mode==='menu'||$('onlineResult')||Math.hypot(dx,dy)<6)return;
 const guided=mode==='lesson'||mode==='practice';
 if(phase!=='fly'||flight.side!==1||!ready||!canReach(p,ball,1.36)){
+  if(!buffered&&defendSmash()&&ball.z>-.95){
+    flight.buffer={dx,dy,ms,until:clock+.18};
+    return;
+  }
   p.contact={miss:true,dir:dx<0?-1:1,y:dy>0?2.1:1.05};
   swing=.28;
   if(mode==='online')badmintonNet.whiff?.(p.contact);
@@ -717,13 +793,24 @@ if(freePractice()){
   $('score').textContent=type+' ／ '+locationName();
 }
 if(mode==='online')z=Math.max(-7.15,z);
-if(mode==='lesson'){x=clamp(x,-1.8,1.8);z=clamp(z,-6.2,-1.15)}underhand=ball.y<1.35;shot(type,x,z,0);$('hint').textContent=type}
+if(mode==='lesson'){x=clamp(x,-1.8,1.8);z=clamp(z,-6.2,-1.15)}underhand=ball.y<1.35;shot(type,x,z,0);$('hint').textContent=flight.jump?'ジャンプスマッシュ！':type}
 canvas.onpointerdown=e=>{if(gesture||practiceDialog.open||pauseDialog.open)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume()}catch{}gesture={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId};canvas.setPointerCapture(e.pointerId)};
 canvas.onpointerup=e=>{if(gesture?.id!==e.pointerId)return;let g=gesture;gesture=null;strike(e.clientX-g.x,e.clientY-g.y,Math.max(1,performance.now()-g.t))};canvas.onpointercancel=()=>gesture=null;canvas.onlostpointercapture=()=>gesture=null;addEventListener('blur',()=>gesture=null);
 function update(dt){clock+=dt;swing=Math.max(0,swing-dt);enemySwing=Math.max(0,enemySwing-dt);if(mode==='intro'){introTime+=dt;let t=introTime;if(t<1.25){p.contact={x:0,y:1,z:4};swing=Math.max(0,.28-t);ball={x:0,z:4-10*t/1.25,y:1+3*Math.sin(Math.PI*t/1.25)};move(cpu,0,-6,3,dt)}else if(t<1.95){let k=(t-1.25)/.7;ball={x:0,z:-6+10*k,y:1+2*Math.sin(Math.PI*k)};cpu.contact={x:0,y:1,z:-6};enemySwing=Math.max(0,.28-.7*k)}else{let k=Math.min(1,(t-1.95)/.85);p.contact={x:0,y:1.6,z:4};swing=Math.max(0,.28-.85*k);ball={x:1.5*k,z:4-5*k,y:1.6*(1-k)+1.4*Math.sin(Math.PI*k)}}if(t>2.95)boot();return}
+if(phase==='leap'){
+  elapsed+=dt;
+  const t=Math.min(1,elapsed/.15);
+  ball.y=flight.from.y+.075*Math.sin(Math.PI*t);
+  if(t===1){
+    phase='fly';elapsed=0;tone(true);
+    if(flight.side)enemySwing=.28;else swing=.28;
+  }
+  return;
+}
 if(phase==='drop'||phase==='settle'){settle(dt);return}
 if(phase==='wait'){wait-=dt;if(wait<=0)after();return}if(phase!=='fly')return;
-let old=ball;let slow=(mode==='lesson'&&ready) ? .035 : smashPracticeCue() ? .12 : freePractice()&&ready&&ball.y>=1.85 ? .32 : 1;if(flight.power===6&&elapsed/flight.T>.4&&elapsed/flight.T<.52)slow=.32;elapsed+=dt*slow*(flight.rate||1);ball=position(Math.min(elapsed,flight.T));trail.push({...ball});if(trail.length>7)trail.shift();
+let old=ball;let slow=(mode==='lesson'&&ready) ? .035 : smashPracticeCue() ? .12 : freePractice()&&ready&&ball.y>=1.85 ? .32 : 1;if(flight.power===6&&elapsed/flight.T>.4&&elapsed/flight.T<.52)slow=.32;if(defendSmash()&&ball.z>0&&Math.hypot(ball.x-p.x,ball.z-p.z)<2.1)slow*=.58;
+elapsed+=dt*slow*(flight.rate||1);ball=position(Math.min(elapsed,flight.T));trail.push({...ball});if(trail.length>7)trail.shift();
 if(obstacle(old))return;
 // Crossing beneath the mesh is also a fault.
 if(old.z*ball.z<=0&&old.z!==ball.z){
@@ -731,13 +818,21 @@ if(old.z*ball.z<=0&&old.z!==ball.z){
   if(old.y+(ball.y-old.y)*(-old.z/(ball.z-old.z))<.8){flight.net=true;flight.impactZ=0;flight.hitHeight=ball.y;phase='drop';elapsed=0;ready=false;return}
 }
 let incoming=flight.side===1;
-if(incoming){move(p,clamp(flight.x+(flight.x>0?-.49:.49),-2.8,2.8),clamp(flight.z-.25,.35,6.5),flight.footSpeed||4.4,dt);if((competitive()&&mode!=='online')||(mode==='lesson'&&step!==2))move(cpu,mode==='lesson'&&step===1?1.25:Math.sin(clock)*.4,-2.5-deep*2.8,1.2,dt)}
+if(incoming){move(p,clamp(flight.x+(flight.x>0?-.49:.49),-2.8,2.8),clamp(flight.z-.25,.35,6.5),flight.footSpeed||(defendSmash()?6.25:4.4),dt);if((competitive()&&mode!=='online')||(mode==='lesson'&&step!==2))move(cpu,mode==='lesson'&&step===1?1.25:Math.sin(clock)*.4,-2.5-deep*2.8,1.2,dt)}
 else if(mode==='online'){
   move(cpu,clamp(flight.x+(flight.x>0?-.49:.49),-2.8,2.8),clamp(flight.z+.25,-6.5,-.35),4.4,dt);
 }else if(mode!=='practice'){
   chaseShuttle(old,dt);
 }
 ready=incoming&&ball.z>.1&&canReach(p,ball,1.36);
+if(defendSmash()&&flight.buffer){
+  const {dx,dy,ms,until}=flight.buffer;
+  if(clock>=until){missedBuffer()}else if(ready){
+    flight.buffer=null;
+    strike(dx,dy,ms,true);
+    if(!flight.side)return;
+  }
+}
 if(elapsed>=flight.T)touchFloor();
 }
 let W,H,S;
@@ -1126,18 +1221,19 @@ function player(a,near){
   const stride=Math.min(1,Math.hypot(x-(a.prevX??x),z-(a.prevZ??z))*20);
   a.run=(a.run||0)*.7+stride*.3;
   a.prevX=x;a.prevZ=z;
-  const teasing=!near&&competitive()&&mode!=='online'&&flight?.leave;
+  const teasing=!near&&competitive()&&mode!=='online'&&(flight?.leave||flight?.jibe);
   const regret=teasing&&flight.regret!==undefined;
   const wave=teasing?Math.sin((clock-flight.taunt)*15):0;
   const walk=Math.sin(clock*16)*a.run, bend=.075*Math.abs(walk)+(regret?.18+.07*wave:0);
-  const at=(dx,y,dz=0)=>proj(x+dx,y,z+dz);
+  const lift=liftOf(a),jump=lift/.49;
+  const at=(dx,y,dz=0)=>proj(x+dx,y+lift,z+dz);
   const shirt=near?'#43e0f9':'#ff674c',skin='#e2a073',side=near?1:-1;
   const limb=(from,to,width,color)=>line(from,to,color,width*k);
-  oval(...at(0,.01),k*.52,k*.115,'#02243d4d');
-  oval(...at(0,0),k*.31,k*.076,'#00193773');
+  oval(...proj(x,.01,z),k*(.52-.1*jump),k*.115,'#02243d4d');
+  oval(...proj(x,0,z),k*.31,k*.076,'#00193773');
   for(const dir of [-1,1]){
-    const foot=at(dir*.25,.07+Math.max(0,walk*dir)*.16,dir*walk*.35);
-    const knee=at(dir*(.21+.07*walk),.42-bend,dir*walk*.17);
+    const foot=at(dir*(.25-.14*jump),.07+Math.max(0,walk*dir)*.16+jump*(dir===side?.22:.1),dir*walk*.35+(near?1:-1)*jump*.27);
+    const knee=at(dir*(.21+.07*walk),.42-bend+jump*.12,dir*walk*.17-side*.14*jump);
     limb(at(dir*.12,.77-bend),knee,.16,skin);
     limb(knee,foot,.113,'#c98960');
     limb(at(dir*.12,.8-bend),at(dir*.17,.6-bend),.205,'#0d2141');
@@ -1165,8 +1261,8 @@ function player(a,near){
     const [u,v]=body(.03,2.23);
     const size=clamp(k*.29,13,21);
     ctx.save();ctx.translate(clamp(u,44,W-44),Math.max(62,v));ctx.rotate(.065*wave);
-    ctx.fillStyle=regret?'#8f293e':'#ffe786';ctx.beginPath();ctx.roundRect(-size*2.13,-size*1.14,size*4.26,size*1.55,9);ctx.fill();
-    lettering(regret?'しまった！':'アウト〜',0,0,size*.83,regret?'#fff':'#291c32');ctx.restore();
+    ctx.fillStyle=regret?'#8f293e':'#ffe786';ctx.beginPath();ctx.roundRect(-size*2.73,-size*1.14,size*5.46,size*1.55,9);ctx.fill();
+    lettering(regret?'しまった！':flight.jibe||'アウト〜',0,0,size*.83,regret?'#fff':'#291c32');ctx.restore();
   }
   const pose=sw>0&&a.contact;
   const progress=1-sw/.28;
@@ -1182,6 +1278,12 @@ function player(a,near){
     const follow=body(-side*.55,low?1.98:.76);
     const t=Math.sin(progress*Math.PI/2);
     tip=[origin[0]+(follow[0]-origin[0])*t,origin[1]+(follow[1]-origin[1])*t-.27*k*Math.sin(t*Math.PI)];
+  }
+  if(phase==='leap'&&flight.side===(near?0:1)){
+    const t=elapsed/.15;
+    const raised=body(side*.72,1.65+.68*Math.sin(t*Math.PI));
+    const target=proj(ball.x,ball.y,ball.z);
+    tip=raised.map((v,i)=>v+(target[i]-v)*t*t);
   }
   if(teasing)tip=body(-.81,regret?.34:1.14);
   const shoulder=body(side*.21,1.32);
@@ -1301,7 +1403,8 @@ function shuttle(){
     const radius=r*3+5+Math.sin(clock*9)*1.8;
     glow(x,y,radius*1.65,'#f4ff817a');
     oval(x,y,radius,radius,'#18284991',true);
-    oval(x,y,radius-1,radius-1,'#edff84',true);
+    oval(x,y,radius-1,radius-1,defendSmash()?'#70ffed':'#edff84',true);
+    if(ball.y>=2.38&&mode!=='lesson')lettering('JUMP',x,y-radius-5,clamp(r*1.6,11,17),'#fff093');
   }
   ctx.save();ctx.translate(x,y);
   if(phase==='settle')ctx.rotate(flight.tilt*elapsed/.27);
