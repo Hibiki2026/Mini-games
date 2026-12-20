@@ -132,9 +132,7 @@ function practiceTarget(type=desired()){
   const depth={'ドロップ':-1.1,'クリア':-5.6,'スマッシュ':-3.8};
   return {x:Number(lane),z:depth[type]??-3.4};
 }
-const cupKey='badminton.cup.v1';
-const rounds=['1回戦','準々決勝','準決勝','決勝'];
-const countries=['日本','カナダ','スペイン','ドイツ','フランス','イングランド','インド','タイ','韓国','マレーシア','デンマーク','インドネシア','中国','台湾','シンガポール','オーストラリア'];
+const cupKey='badminton.tour.v2';
 let cup, cupSaveFailed=false;
 const cupNote=document.createElement('small');
 cupNote.style.cssText='display:block;color:#fff4c2;font-size:12px;line-height:1.4';
@@ -155,37 +153,12 @@ const planets=[
 let planet=0,spaceTurn=0;
 const spaceMode=()=>mode==='space';
 const spaceButton=document.createElement('button');
-spaceButton.id='spaceOpen';spaceButton.textContent='🪐 宇宙大会';
+spaceButton.hidden=true;spaceButton.id='spaceOpen';spaceButton.textContent='🪐 宇宙大会';
 spaceButton.style.background='linear-gradient(115deg,#492580,#254a97)';
 $('cupOpen').after(spaceButton);
 const rankBox=document.createElement('div');
 $('cupTitle').before(rankBox);
 const titleEl=$('cupView').querySelector('h2');
-function records(){
-  return cup.career??={rating:1000,wins:cup.history.filter(r=>r.score[0]===7).length,
-    titles:cup.ended&&cup.score[0]===7?1:0,change:0};
-}
-function standings(){
-  return countries.map((name,i)=>({name,rating:i?1250-i*16:records().rating}))
-    .sort((a,b)=>b.rating-a.rating);
-}
-function rank(){return 1+standings().findIndex(a=>a.name==='日本')}
-function showRank(){
-  const r=records();
-  rankBox.innerHTML='<details style="padding:10px;background:#040e25aa;border-radius:12px;color:#ffdf88"><summary style="cursor:pointer">世界 '+rank()+'位　🏆 '+r.titles+'回　通算 '+r.wins+'勝</summary><ol style="max-height:25vh;overflow:auto;padding-left:40px"></ol></details>';
-  for(const team of standings()){
-    const li=document.createElement('li');
-    li.textContent=team.name+'　'+team.rating;
-    li.style.cssText='padding:4px;color:'+(team.name==='日本'?'#ffdf88':'#bcdefa');
-    rankBox.querySelector('ol').append(li);
-  }
-  if(r.change){
-    const delta=document.createElement('small');
-    delta.textContent='世界 '+r.before+'位 → '+rank()+'位　レート '+r.rating+'（'+(r.change>0?'+':'')+r.change+'）';
-    delta.style.color=r.change>0?'#74ffcf':'#ffac9c';
-    rankBox.append(delta);
-  }
-}
 function orbit(){
   return cup.orbit??={stage:0,score:[0,0],titles:0,defenses:0};
 }
@@ -203,6 +176,7 @@ function spacePoint(winner){
   saveCup();
 }
 function showSpace(){
+  if(!unlocked())return;
   const o=orbit(),stage=o.stage===8?o.defenses%8:o.stage;
   const [place,name,power,tip,color]=planets[stage];
   $('cupView').dataset.tour='space';
@@ -226,7 +200,7 @@ function showSpace(){
   if(cupSaveFailed)$('cupTitle').textContent='このブラウザに保存できません';
   $('cupView').showModal();
 }
-spaceButton.onclick=()=>{refreshCupLabel();cup??=newCup();showSpace()};
+spaceButton.onclick=()=>{refreshCupLabel();showSpace()};
 function spaceSky(random){
   const color=planets[planet][4];
   ctx.fillStyle=gradient(0,H,'#020419','#161033','#06091e');ctx.fillRect(0,0,W,H);
@@ -250,101 +224,136 @@ function spaceSky(random){
   ctx.restore();
   lettering(planets[planet][0],W*.5,H*.145,Math.min(W*.04,21),color);
 }
-function refreshCupLabel(){
-  if(!cupSaveFailed)cup=loadCup()||cup;
-  spaceButton.textContent='🪐 宇宙大会'+(cup?.orbit?' ／ '+(cup.orbit.stage===8?'王座防衛':(cup.orbit.stage+1)+'戦目'):'');
-  if(!cup){cupNote.textContent='';return}
-  const resumed=cup.history.length||cup.score.some(Boolean)||cup.started;
-  cupNote.textContent=cupSaveFailed?'保存できませんでした':cup.ended?
-    (cup.score[0]===7?'🏆 優勝':rounds[cup.history.length-1]+'で敗退'):
-    resumed?'続きから　'+rounds[cup.history.length]+'　'+cup.score.join(' – '):'';
+// Keep the badminton save independent from table tennis, sharing only the tour rules.
+let tour,playerStyle='',cupStage='';
+const badmintonStyles=['速攻型','前後に揺さぶる型','守備型','速攻型','守備型','前後に揺さぶる型','万能型'];
+function unlocked(){
+  return !!tour&&(tour.rank()===1||tour.state.bestRank===1||tour.state.honors.legacyChampion||tour.state.honors.firstMatches>0);
 }
-function newCup(){
-  const draw=countries.slice(1);
-  for(let i=draw.length-1;i>0;i--){
-    const j=Math.floor(Math.random()*(i+1));
-    [draw[i],draw[j]]=[draw[j],draw[i]];
+function migrateCup(old){
+  const career=TableCareer.create();
+  const s=career.state,me=s.players[0];
+  const record=old?.career;
+  me.wins=record?.wins??old?.history?.filter(r=>r.score?.[0]===7).length??0;
+  me.titles=record?.titles??(old?.ended&&old.score?.[0]===7?1:0);
+  me.losses=old?.ended&&old.score?.[1]===7?1:0;
+  // The strongest CPU in the previous 16-country ranking had a rating of 1234.
+  if(record?.rating>=1234){
+    me.elo=Math.max(...s.players.map(p=>p.elo))+1;
+    s.honors.legacyChampion=true;
+  }else if(Number.isFinite(record?.rating)){
+    me.elo=clamp(record.rating,900,1233);
+    if(record.before===1)s.honors.legacyChampion=true;
   }
-  return {teams:['日本',...draw],history:[],score:[0,0],ended:false};
+  s.bestRank=career.rank();
+  if(s.honors.legacyChampion)s.bestRank=1;
+  const next={state:s,orbit:old?.orbit,score:[0,0]};
+  if(old&&!old.ended&&old.teams?.[1]&&(old.started||old.history?.length||old.score?.some(Boolean))){
+    const e=career.ensure();
+    s.players[e.opponent].country=old.teams[1];
+    next.score=old.score.slice();
+    next.started=true;
+  }
+  return next;
 }
-function loadCup(){
+function restoreTour(){
+  if(tour)return true;
+  if(!window.TableCareer)return false;
+  let raw;
+  try{raw=localStorage.getItem(cupKey)}catch{cupSaveFailed=true}
   try{
-    const data=JSON.parse(localStorage.getItem(cupKey));
-    if(data&&Array.isArray(data.teams)&&data.teams.every(t=>countries.includes(t))&&
-       Array.isArray(data.history)&&data.history.length<=4&&data.history.every(r=>countries.includes(r.rival)&&Array.isArray(r.score))&&
-       data.score?.length===2&&data.score.every(n=>Number.isInteger(n)&&n>=0&&n<=7)&&
-       (data.ended||data.teams.length===16/(2**data.history.length)))return data;
-  }catch{}
-  return undefined;
+    cup=raw?JSON.parse(raw):migrateCup(JSON.parse(localStorage.getItem('badminton.cup.v1')));
+    tour=TableCareer.create(cup.state);
+    cup.state=tour.state;
+  }catch{
+    if(raw)return false;
+    cup=migrateCup();tour=TableCareer.create(cup.state);cup.state=tour.state;
+  }
+  return true;
+}
+function refreshCupLabel(){
+  spaceButton.hidden=true;
+  if(!restoreTour()){cupNote.textContent='順位を読み込めません';return}
+  spaceButton.hidden=!unlocked();
+  spaceButton.textContent='🪐 宇宙大会'+(cup.orbit?' ／ '+(cup.orbit.stage===8?'王座防衛':(cup.orbit.stage+1)+'戦目'):'');
+  cupNote.textContent=cupSaveFailed?'保存できませんでした':'世界 '+tour.rank()+'位'+(cup.started?'　続きから '+cup.score.join(' – '):'');
 }
 function saveCup(){
-  try{
-    localStorage.setItem(cupKey,JSON.stringify(cup));
-    cupSaveFailed=false;
-  }catch{cupSaveFailed=true}
-  refreshCupLabel();
+  try{localStorage.setItem(cupKey,JSON.stringify(cup));cupSaveFailed=false}
+  catch{cupSaveFailed=true}
+}
+function stageName(e){
+  if(e.phase==='groups')return '予選 '+(e.played.length+1)+' / 3';
+  if(e.phase==='repechage')return '敗者復活戦';
+  if(e.phase==='knockout')return ['準々決勝','準決勝','決勝'][e.round];
+  return e.phase==='title'?'王座挑戦戦':'王座防衛戦';
 }
 function recordCupPoint(winner){
   cup.score=points.slice();
   if(points[winner]===7){
-    const r=records();
-    r.before=rank();
-    const rival=standings().find(a=>a.name===cup.teams[1]);
-    r.change=Math.round(64*((winner?0:1)-1/(1+10**((rival.rating-r.rating)/400))));
-    r.rating+=r.change;
-    if(!winner){r.wins++;if(cup.history.length===3)r.titles++}
-    cup.history.push({rival:cup.teams[1],score:points.slice()});
-    cup.ended=winner===1||cup.history.length===4;
-    if(!cup.ended){
-      const next=['日本'];
-      for(let i=2;i<cup.teams.length;i+=2)next.push(cup.teams[i+Math.floor(Math.random()*2)]);
-      cup.teams=next;
-      cup.score=[0,0];
-    }
+    const before=tour.rank(),me=tour.state.players[0],rating=me.elo;
+    const wasOpen=unlocked();
+    tour.submit(winner===0);
+    cup.last={before,after:tour.rank(),delta:Math.round(me.elo-rating),score:points.slice(),
+      opened:!wasOpen&&unlocked(),won:winner===0,champion:!tour.state.event&&!winner};
+    cup.started=false;cup.score=[0,0];
   }
   saveCup();
 }
-function styleOf(team){
-  return ['速攻型','守備型','前後に揺さぶる型'][countries.indexOf(team)%3];
+function showRank(profile){
+  const s=tour.state,me=s.players[0],rank=tour.rank();
+  rankBox.innerHTML=`<div style="padding:13px;background:linear-gradient(120deg,#113e63,#141933);border-radius:14px">
+    <small>シーズン ${s.season}　世界ランキング ／ 300人</small>
+    <div style="color:#ffdf82;font-size:25px;font-weight:900">世界 ${rank}位　<small style="font-size:14px">${TableCareer.titleFor(rank)}</small></div>
+    <small>最高 ${s.bestRank}位　${me.wins}勝 ${me.losses}敗　🏆 ${me.titles}回　レート ${Math.round(me.elo)}</small>
+    <details style="margin-top:8px"><summary style="padding:8px 0;color:#8de7ff;cursor:pointer">全選手の順位を見る</summary>
+    <ol style="max-height:29vh;overflow:auto;overscroll-behavior:contain;list-style:none;margin:0;padding:0;font-size:13px"></ol></details></div>`;
+  const details=rankBox.querySelector('details'),list=details.querySelector('ol');
+  details.ontoggle=()=>{
+    if(!details.open||list.childElementCount)return;
+    tour.ranking().forEach((p,i)=>{
+      const row=document.createElement('li');
+      row.style.cssText='display:grid;grid-template-columns:48px 1fr auto;gap:4px;padding:9px 4px;border-bottom:1px solid #ffffff1a';
+      if(!p.id)row.style.background='#106c72';
+      if(p.id===profile.id)row.style.color='#ffd481';
+      for(const value of [(i+1)+'位',p.name+' ／ '+p.country,Math.round(p.elo)]){
+        const cell=document.createElement('span');cell.textContent=value;row.append(cell)
+      }
+      list.append(row);
+    });
+    list.scrollTop=list.children[rank-1].offsetTop-list.firstChild.offsetTop-list.clientHeight*.42;
+  };
+  const result=cup.last;
+  if(result&&!cup.started){
+    const change=document.createElement('p');
+    change.style.cssText='margin:9px 0;color:'+(result.won?'#92ffda':'#ffb5a2');
+    change.textContent=(result.champion?'🏆 優勝':result.won?'勝利':'敗北')+' '+result.score.join(' – ')+'　'+result.before+'位 → '+result.after+'位　'+(result.delta>0?'+':'')+result.delta;
+    if(result.opened)change.textContent+='　🪐 宇宙大会 解放！';
+    rankBox.append(change);
+  }
 }
 function showCup(){
-  $('cupView').dataset.tour='world';titleEl.textContent='ワールドカップ';showRank();
-  if($('cupStorage'))$('cupStorage').hidden=false;
-  const round=cup.history.length;
-  let info=$('cupStorage');
-  if(!info){
-    info=document.createElement('small');
-    info.id='cupStorage';
-    info.style.display='block';
-    $('cupPath').after(info);
+  const e=tour.ensure(),profile=tour.profile();
+  $('cupView').dataset.tour='world';titleEl.textContent='ワールドカップ';showRank(profile);
+  $('cupTitle').textContent=e.name+'　'+(e.id===-1?'':stageName(e)+'　')+e.wins+'勝 '+e.losses+'敗';
+  const path=$('cupPath');path.replaceChildren();
+  const row=document.createElement('div');row.className='current';
+  for(const v of ['世界'+profile.rank+'位',profile.name+' ／ '+profile.city,badmintonStyles[profile.styleId]]){
+    const cell=document.createElement('span');cell.textContent=v;row.append(cell);
   }
-  info.style.color=cupSaveFailed?'#ffaea8':'#a5f7df';
-  info.textContent=cupSaveFailed?'保存できません。閉じると進捗が失われます':
-    cup.ended?'大会結果を保存済み':'このブラウザに1点ごとに自動保存';
-
-  const title=cup.ended?(cup.score[0]===7?'🏆 ワールドカップ優勝！':rounds[round-1]+'で敗退'):'日本代表 ／ 16か国トーナメント・7点先取';
-  $('cupTitle').textContent=cup.ended?title:
-    '次の相手　'+cup.teams[1]+' ／ 世界'+(standings().findIndex(a=>a.name===cup.teams[1])+1)+'位 ・ '+styleOf(cup.teams[1])+'（7点先取）';
-  $('cupPath').replaceChildren();
-  rounds.forEach((name,i)=>{
-    const done=cup.history[i],current=!cup.ended&&i===round;
-    const row=document.createElement('div');
-    row.className=done?(done.score[0]===7?'won':'lost'):current?'current':'';
-    for(const label of [name,done?.rival||(current?cup.teams[1]:'未定'),done?done.score.join(' – '):current?'Lv.'+(i+2):'']){
-      const cell=document.createElement('span');
-      cell.textContent=label;row.append(cell);
-    }
-    $('cupPath').append(row);
-  });
-  $('cupPlay').textContent=cup.ended?'新しい大会へ':(cup.started||round||cup.score.some(Boolean))?'続きから　'+cup.score.join(' – '):rounds[round]+'を始める';
+  path.append(row);
+  const info=document.createElement('p');
+  info.style.margin='9px 0';
+  info.textContent=cupSaveFailed?'保存できません。閉じると進捗が失われます':unlocked()?'🪐 宇宙大会 解放済み　連続防衛 '+tour.state.honors.defenseStreak+'回':'上位3人で王座に挑戦。世界1位で宇宙大会を解放！';
+  path.append(info);
+  $('cupPlay').textContent=cup.started?'続きから　'+cup.score.join(' – '):'次の試合へ ／ 7点先取';
   $('cupView').showModal();
 }
-$('cupOpen').onclick=()=>{refreshCupLabel();if(!cup){cup=newCup();saveCup()}else if(cupSaveFailed)saveCup();showCup()};
+$('cupOpen').onclick=()=>{if(restoreTour())showCup()};
 $('cupClose').onclick=()=>$('cupView').close();
 $('cupPlay').onclick=()=>{
   $('cupView').close();
-  if($('cupView').dataset.tour==='space'){saveCup();start('space');return}
-  if(cup.ended){cup={...newCup(),career:records(),orbit:cup.orbit};saveCup();showCup();return}
+  if($('cupView').dataset.tour==='space'){if(unlocked()){saveCup();start('space')}return}
   cup.started=true;saveCup();start('cup');
 };
 const opponents=[
@@ -356,7 +365,7 @@ const opponents=[
 ];
 function chaseShuttle(old,dt){
   const skill=opponents[difficulty];
-  const style=mode==='cup'?styleOf(cupRival):'';
+  const style=mode==='cup'?playerStyle:'';
   anticipation+=dt;
   if(anticipation<=skill.delay)return;
   if(competitive()&&(flight.leave||readsOut(old,dt,skill))){
@@ -399,7 +408,7 @@ function status(){
   $('settings').hidden=mode!=='practice';
   const board=$('score');
   if(competitive()){
-    const target=spaceMode()?planets[planet][0]+' ／ 7点先取':mode==='cup'?rounds[cupRound]+' ／ Lv.'+(difficulty+1):
+    const target=spaceMode()?planets[planet][0]+' ／ 7点先取':mode==='cup'?cupStage+' ／ 世界'+tour.rank()+'位':
       mode==='online'?'オンライン ／ 7点先取':
       mode==='quick'?'7点先取 ／ Lv.'+(difficulty+1):'21点制　ゲーム '+games.join(' – ');
     const tense=mode==='match'&&Math.min(...points)>=20;
@@ -413,22 +422,24 @@ function status(){
     board.textContent=mode==='lesson'?'操作練習　'+(step+1)+' / 4':mode==='practice'?$('drill').value+' ／ '+locationName():'BADMINTON　／　SINGLES';
   }
 }
-let cupRound=0,cupRival='';
+let cupRival='';
 function menu(){
   refreshCupLabel();
   if(mode==='online')badmintonNet.close();
   retrieval=null;burst=null;mode='menu';phase='';gesture=null;ball=null;notice();$('hint').hidden=true;$('panel').hidden=false;$('back').hidden=true;status()}
 function finishLesson(){if(window.GameTutorial?.training){step===4?window.GameTutorial.finish():window.GameTutorial.leave();return}try{localStorage.setItem(key,'1')}catch{}menu()}
-function start(m){window.MiniQuality?.start({restart:true,tutorial:m==='lesson'||m==='practice'});form.reset();mode=m;step=0;points=[0,0];games=[0,0];deep=.5;feedIndex=0;marks=[];arena=null;cpu.x=p.x=0;cpu.z=-3.5;p.z=3.6;difficulty=$('level').selectedIndex;
+function start(m){if(m==='space'&&!unlocked())return;window.MiniQuality?.start({restart:true,tutorial:m==='lesson'||m==='practice'});form.reset();mode=m;step=0;points=[0,0];games=[0,0];deep=.5;feedIndex=0;marks=[];arena=null;cpu.x=p.x=0;cpu.z=-3.5;p.z=3.6;difficulty=$('level').selectedIndex;
 if(m==='space'){
   const o=orbit();planet=o.stage===8?o.defenses%8:o.stage;spaceTurn=0;
   difficulty=o.stage===8?4:Math.min(4,2+Math.floor(planet/3));
   cupRival=planets[planet][1];points=o.score.slice();
 }
 if(m==='cup'){
-  cupRound=cup.history.length;
-  cupRival=cup.teams[1];
-  difficulty=cupRound+1;
+  const profile=tour.profile();
+  cupStage=stageName(tour.state.event);
+  cupRival=profile.name;
+  playerStyle=badmintonStyles[profile.styleId];
+  difficulty=profile.strength<.39?1:profile.strength<.64?2:profile.strength<.86?3:4;
   points=cup.score.slice();
 }
 $('panel').hidden=true;$('back').hidden=false;$('back').textContent=m==='lesson'?'スキップ':'メニュー';$('hint').hidden=m==='practice';feed()}
