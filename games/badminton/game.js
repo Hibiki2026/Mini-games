@@ -915,6 +915,16 @@ function shotDepth(dy){
   const z=-dy>clearDistance()?-4.4-Math.max(.155,length)*5:-.72-length*4;
   return z< -6.7?-6.7-2.1*Math.tanh((-z-6.7)/2.1):z;
 }
+function resolveStroke(g,x,y,now){
+  const dx=x-g.x,dy=y-g.y,elapsed=now-g.t;
+  if(Math.hypot(dx,dy)<Math.max(12,unit()*.024)&&elapsed<310){
+    return [0,-unit()*.065,elapsed];
+  }
+  if(g.locked){
+    return [x-g.ax,y-g.ay,Math.max(1,now-g.strokeTime),false,courseX(g)];
+  }
+  return [dx,dy,Math.max(1,elapsed)];
+}
 function showCourse(){
   const g=gesture,lesson=mode==='lesson'&&lessons[step]?.course;
   if(phase!=='fly'||!flight.side||(!g&&!lesson))return;
@@ -923,8 +933,8 @@ function showCourse(){
     oval(tx,ty,24,10,'#ffe26c65');oval(tx,ty,24,10,'#fff17f',true);
   }
   if(!g)return;
-  const x=g.aiming?courseX(g):clamp((g.cx-g.x)/unit()*8,-3.5,3.5);
-  const dy=g.cy-(g.aiming?g.ay:g.y);
+  const [dx,dy,ms,,lane]=resolveStroke(g,g.cx,g.cy,performance.now());
+  const x=lane??clamp(dx/unit()*8,-3.5,3.5);
   const z=lesson?-1.15:shotDepth(dy);
   const [cx,cy]=proj(x,0,z),r=10+(aimSpread(x)+.065)*S/(18-z);
   const color=outside(x,z)?'#ff8070':g.locked?'#ffdf67':'#77fff1';
@@ -935,7 +945,7 @@ function showCourse(){
   line([cx-r-4,cy],[cx+r+4,cy],color,1.5);
   line([cx,cy-r*.63],[cx,cy+r*.63],color,1.5);
   oval(cx,cy,3,3,'#fff');
-  const label=swipeType(dy,Math.max(1,performance.now()-(g.strokeTime??g.t)))??(ball.y<smashHeight?'上へ':'速く下へ');
+  const label=swipeType(dy,ms)??(ball.y<smashHeight?'上へ':'速く下へ');
   ctx.font='bold 14px sans-serif';ctx.textAlign='center';
   ctx.lineWidth=4;ctx.strokeStyle='#08233b';ctx.strokeText(label,cx,cy-18);
   ctx.fillStyle=color;ctx.fillText(label,cx,cy-18);ctx.restore();
@@ -968,13 +978,7 @@ canvas.onpointerup=e=>{
   gesture=null;
   const now=performance.now();
   trackCourse(g,e.clientX,e.clientY,now);
-  if(Math.hypot(e.clientX-g.x,e.clientY-g.y)<Math.max(12,unit()*.024)&&now-g.t<310){
-    strike(0,-unit()*.065,now-g.t);
-  }else if(g.locked){
-    strike(e.clientX-g.ax,e.clientY-g.ay,Math.max(1,now-g.strokeTime),false,courseX(g));
-  }else{
-    strike(e.clientX-g.x,e.clientY-g.y,Math.max(1,now-g.t));
-  }
+  strike(...resolveStroke(g,e.clientX,e.clientY,now));
 };
 canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(gesture?.id===e.pointerId)gesture=null};
 addEventListener('blur',()=>gesture=null);
