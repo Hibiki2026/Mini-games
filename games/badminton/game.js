@@ -147,7 +147,8 @@ function practiceTarget(type=desired()){
   return {x:Number(lane),z:depth[type]??-3.4};
 }
 const cupKey='badminton.tour.v2';
-let cup, cupSaveFailed=false;
+let cup,cupStored,cupSaveFailed=false,cupConflict=false;
+const cupConflictText='別のタブの新しい記録を残しました。このタブの進行は保存されていません。';
 const cupNote=document.createElement('small');
 cupNote.style.cssText='display:block;color:#fff4c2;font-size:12px;line-height:1.4';
 const cupLabel=document.createElement('span');
@@ -173,6 +174,15 @@ $('cupOpen').after(spaceButton);
 const rankBox=document.createElement('div');
 $('cupTitle').before(rankBox);
 const titleEl=$('cupView').querySelector('h2');
+const cupSaveNotice=document.createElement('p');
+cupSaveNotice.setAttribute('role','status');
+cupSaveNotice.style.color='#fff4c2';
+cupSaveNotice.hidden=true;
+$('cupTitle').after(cupSaveNotice);
+function showCupNotice(message){
+  cupSaveNotice.textContent=message;
+  cupSaveNotice.hidden=!message;
+}
 function orbit(){
   return cup.orbit??={stage:0,score:[0,0],titles:0,defenses:0};
 }
@@ -211,10 +221,10 @@ function showSpace(){
   card.append(track);$('cupPath').append(card);
   if($('cupStorage'))$('cupStorage').hidden=true;
   $('cupPlay').textContent=o.score.some(Boolean)?'続きから　'+o.score.join(' – '):o.stage===8?'王座を守る':'対戦する';
-  if(cupSaveFailed)$('cupTitle').textContent='このブラウザに保存できません';
+  showCupNotice(cupConflict?cupConflictText:cupSaveFailed?'このブラウザに保存できません':'');
   $('cupView').showModal();
 }
-spaceButton.onclick=()=>{refreshCupLabel();showSpace()};
+spaceButton.onclick=()=>{if(!readLatestCup())return;refreshCupLabel();showSpace()};
 function spaceSky(random){
   const color=planets[planet][4];
   ctx.fillStyle=gradient(0,H,'#020419','#161033','#06091e');ctx.fillRect(0,0,W,H);
@@ -283,18 +293,43 @@ function restoreTour(){
     if(raw)return false;
     cup=migrateCup();tour=TableCareer.create(cup.state);cup.state=tour.state;
   }
+  cupStored=raw;
   return true;
+}
+// Only adopt updates when opening or confirming the tournament menu, never mid-match.
+function readLatestCup(){
+  if(!restoreTour())return false;
+  try{
+    const raw=localStorage.getItem(cupKey);
+    if(raw===cupStored&&!cupConflict)return 'same';
+    const next=raw?JSON.parse(raw):migrateCup(JSON.parse(localStorage.getItem('badminton.cup.v1')));
+    const latest=TableCareer.create(next.state);
+    next.state=latest.state;
+    cup=next;tour=latest;cupStored=raw;cupConflict=cupSaveFailed=false;
+    return 'updated';
+  }catch{cupSaveFailed=true;return false}
 }
 function refreshCupLabel(){
   spaceButton.hidden=true;
   if(!restoreTour()){cupNote.textContent='順位を読み込めません';return}
   spaceButton.hidden=!unlocked();
   spaceButton.textContent='🪐 宇宙大会'+(cup.orbit?' ／ '+(cup.orbit.stage===8?'王座防衛':(cup.orbit.stage+1)+'戦目'):'');
-  cupNote.textContent=cupSaveFailed?'保存できませんでした':'世界 '+tour.rank()+'位'+(cup.started?'　続きから '+cup.score.join(' – '):'');
+  cupNote.textContent=cupConflict?'別のタブの記録を優先しました':cupSaveFailed?'保存できませんでした':'世界 '+tour.rank()+'位'+(cup.started?'　続きから '+cup.score.join(' – '):'');
 }
 function saveCup(){
-  try{localStorage.setItem(cupKey,JSON.stringify(cup));cupSaveFailed=false}
-  catch{cupSaveFailed=true}
+  if(cupConflict)return false;
+  try{
+    const latest=localStorage.getItem(cupKey);
+    // The initial read may have failed (e.g. storage blocked); never write over it.
+    if(cupStored===undefined||latest!==cupStored){
+      cupConflict=cupStored!==undefined;
+      cupSaveFailed=true;
+      return false;
+    }
+    const raw=JSON.stringify(cup);
+    localStorage.setItem(cupKey,raw);cupStored=raw;cupSaveFailed=false;
+    return true;
+  }catch{cupSaveFailed=true;return false}
 }
 function stageName(e){
   if(e.phase==='groups')return '予選 '+(e.played.length+1)+' / 3';
@@ -400,14 +435,33 @@ function showCup(animate=false){
   path.append(info);
   $('cupPlay').textContent=cup.started?'続きから　'+cup.score.join(' – '):'次の試合へ ／ 7点先取';
   $('cupView').showModal();
+  showCupNotice(cupConflict?cupConflictText:'');
   if(animate)$('cupView').scrollTop=0;
 }
-$('cupOpen').onclick=()=>{if(restoreTour())showCup()};
+$('cupOpen').onclick=()=>{if(readLatestCup())showCup();else cupNote.textContent='順位を読み込めません'};
 $('cupClose').onclick=()=>$('cupView').close();
 $('cupPlay').onclick=()=>{
+  const space=$('cupView').dataset.tour==='space';
+  const latest=readLatestCup();
+  if(!latest){
+    showCupNotice('記録を読み込めません。ページを開き直してから試してください。');
+    return;
+  }
+  if(latest==='updated'){
+    if(space&&unlocked())showSpace();else showCup();
+    showCupNotice('別のタブの最新記録を読み込みました。表示を確認して、もう一度押してください。');
+    return;
+  }
+  if(space&&!unlocked())return;
+  const wasStarted=cup.started;
+  if(!space)cup.started=true;
+  if(!saveCup()){
+    if(!space)cup.started=wasStarted;
+    showCupNotice(cupConflict?cupConflictText:'記録を保存できません。もう一度試してください。');
+    return;
+  }
   $('cupView').close();
-  if($('cupView').dataset.tour==='space'){if(unlocked()){saveCup();start('space')}return}
-  cup.started=true;saveCup();start('cup');
+  start(space?'space':'cup');
 };
 const opponents=[
   {delay:.34,pace:2.95,look:.14,smash:.11,accuracy:.48,tempo:1.07},
