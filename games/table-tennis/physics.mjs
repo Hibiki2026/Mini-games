@@ -1,5 +1,5 @@
 // Shared by the normal browser game and the authoritative online server.
-export const PHYSICS_VERSION=8;
+export const PHYSICS_VERSION=9;
 // Rendered dimensions in metres; shared by both clients and the referee.
 export const BLADE_RADIUS=.18,BLADE_HALF_THICKNESS=.011,BALL_RADIUS=.035;
 export const TABLE_RESTITUTION=.75, PLAYER_NEAR_NET=.13;
@@ -45,7 +45,7 @@ export function solveReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance=false
  function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
  function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}
  let best=null;
- const factor=1/(240*dt),ideal=(Math.abs(z)+depth)/(Math.max(.65,wantedSpeed)*dt);const candidates=new Set();for(let n=18;n<=(lowOrigin?312:264);n+=3)candidates.add(Math.round(n*factor));if(wantedSpeed>10){for(let k=-12;k<=40;k++)candidates.add(Math.max(1,Math.round(ideal+k*Math.max(1,ideal*.025))));for(let n=6;n<18;n++)candidates.add(Math.round(n*factor))}const response=new Map();{let prev=0;const g=[x,y,z],gu=[0,0,0],cols=[[0,0,0],[0,0,0],[0,0,0]],us=[[1,0,0],[0,1,0],[0,0,1]];let A=sx,B=sy;for(const n of [...candidates].sort((a,b)=>a-b)){for(;prev<n;prev++){for(let j=-1;j<3;j++){const q=j<0?g:cols[j],u=j<0?gu:us[j],ux=u[0],uy=u[1],uz=u[2];u[0]+=B*uz*.022*dt;u[1]+=(-A*uz*.022-(j<0?9.8:0))*dt;u[2]+=(A*uy-B*ux)*.022*dt;q[0]+=u[0]*dt;q[1]+=u[1]*dt;q[2]+=u[2]*dt;}A*=decay;B*=decay;}response.set(n,{g:g.slice(),cols:cols.map(q=>q.slice())});}}for(const n of candidates){
+ const factor=1/(240*dt),ideal=(Math.abs(z)+depth)/(Math.max(.65,wantedSpeed)*dt);const candidates=new Set();for(let n=18;n<=(lowOrigin?312:264);n+=3)candidates.add(Math.round(n*factor));if(wantedSpeed>10){for(let k=-12;k<=40;k++)candidates.add(Math.max(1,Math.round(ideal+k*Math.max(1,ideal*.025))));for(let n=6;n<18;n++)candidates.add(Math.round(n*factor))}if(playerControl&&wantedSpeed>10){for(let n=12;n<=78;n++)candidates.add(Math.round(n*factor));}const response=new Map();{let prev=0;const g=[x,y,z],gu=[0,0,0],cols=[[0,0,0],[0,0,0],[0,0,0]],us=[[1,0,0],[0,1,0],[0,0,1]];let A=sx,B=sy;for(const n of [...candidates].sort((a,b)=>a-b)){for(;prev<n;prev++){for(let j=-1;j<3;j++){const q=j<0?g:cols[j],u=j<0?gu:us[j],ux=u[0],uy=u[1],uz=u[2];u[0]+=B*uz*.022*dt;u[1]+=(-A*uz*.022-(j<0?9.8:0))*dt;u[2]+=(A*uy-B*ux)*.022*dt;q[0]+=u[0]*dt;q[1]+=u[1]*dt;q[2]+=u[2]*dt;}A*=decay;B*=decay;}response.set(n,{g:g.slice(),cols:cols.map(q=>q.slice())});}}for(const n of candidates){
   const {g,cols}=response.get(n);
   const rhs=[destX-g[0],.035-g[1],dir*depth-g[2]],det=dot(cols[0],cross(cols[1],cols[2]));if(Math.abs(det)<1e-8)continue;
   const u=[dot(rhs,cross(cols[1],cols[2]))/det,dot(cols[0],cross(rhs,cols[2]))/det,dot(cols[0],cross(cols[1],rhs))/det];
@@ -138,30 +138,56 @@ export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false){
   if(top>.12&&escape<.25)speed+=.25*clamp(top/2,0,1);
   if(speed>8&&forward>4&&escape<.25){depth=Math.max(depth,1.17);spin.x=dir*Math.max(Math.abs(spin.x),45+forward*8);}
   const solve=(sx,sy,d=depth)=>solveReturn(p.x,p.y,p.z,sx,sy,dir,destination,d,speed,false,true);
-  let result=solve(spin.x,spin.y);
-  // On low/max-speed shots the original solver could choose a much slower
-  // flight to keep the same spin. Try additional plausible topspin first.
-  if(forward>3&&escape<.25&&(!result||Math.hypot(...result.u)<speed*.92)){
-   for(const gain of [8,11,14]){
-    const stronger=dir*Math.min(240,Math.max(Math.abs(spin.x),speed*gain));
-    const q=solve(stronger,spin.y);
-    if(q&&(!result||Math.abs(Math.hypot(...q.u)-speed)<Math.abs(Math.hypot(...result.u)-speed))){spin.x=stronger;result=q;}
-    if(result&&Math.abs(Math.hypot(...result.u)-speed)<speed*.05)break;
+  const preferredX=spin.x,preferredY=spin.y;
+  let result=solve(preferredX,preferredY),chosenX=preferredX,chosenY=preferredY;
+  const actual=q=>q?Math.hypot(...q.u):0;
+  const error=q=>q?Math.abs(actual(q)-speed):Infinity;
+  const tried=new Set([preferredX+','+preferredY+','+depth]);
+  function consider(sx,sy,d=depth){
+   const key=sx+','+sy+','+d;if(tried.has(key))return;tried.add(key);
+   const q=solve(sx,sy,d);
+   if(q&&error(q)<error(result)){result=q;chosenX=sx;chosenY=sy;}
+  }
+  // Human swing specifies desired speed, NOT an extra velocity multiplier.
+  // First solve for that speed; if the contact is low or wide, find a
+  // physically legal combination of topspin, arc and depth near that speed.
+  if(forward>3&&escape<.25&&(!result||actual(result)<speed*.94)){
+   const estimate=clamp(Math.round(Math.min(speed*8,100+Math.max(0,p.y-.08)*700)/15)*15,60,270);
+   const magnitudes=[estimate,estimate-30,estimate+30,90,120,150,180,210,240,270,60,45]
+     .filter(x=>x>=45&&x<=270);
+   for(const magnitude of magnitudes){
+    consider(dir*magnitude,preferredY);
+    if(error(result)<speed*.035)break;
+   }
+   // A few centimetres deeper is useful on low balls; retain a 13 cm
+   // end-line buffer and the original aiming direction.
+   if(error(result)>speed*.09){
+    const deep=Math.max(depth,1.24);
+    if(deep!==depth){
+     const bestMagnitude=Math.abs(chosenX);
+     for(const magnitude of [bestMagnitude,bestMagnitude-15,bestMagnitude+15,estimate]){
+      if(magnitude>=0&&magnitude<=270)consider(dir*magnitude,preferredY,deep);
+      if(error(result)<speed*.035)break;
+     }
+    }
    }
   }
-  if(!result){for(const scale of [.7,.4,0]){result=solve(spin.x*scale,spin.y*scale,Math.min(depth,.85));if(result){spin.multiplyScalar(scale);break}}}
+  // Roll back excessive spin only when no physically valid arc exists.
+  if(!result){for(const scale of [.7,.4,0]){consider(preferredX*scale,preferredY*scale,Math.min(depth,.85));if(result)break}}
   if(result){
-   v.set(...result.u);
-   // A hard hit on a very low ball may not have a legal trajectory at its
-   // requested speed. Preserve the energy instead of secretly softening it;
-   // an overhit can go into the net or off the end of the table.
-   if(forward>=3.5&&v.length()<speed*.90)v.multiplyScalar(speed/Math.max(.1,v.length()));
+   // Never rescale a solved launch: doing so changes the landing point.
+   spin.set(chosenX,chosenY,0);v.set(...result.u);
   }else if(p.y<.035&&(Math.abs(p.x)>.782||Math.abs(p.z)>1.39)){
    const lift=solveReturn(p.x,p.y,p.z,0,0,dir,clamp(destination,-.45,.45),.77,Math.min(speed,5),false,true);
    spin.set(0,0,0);
    if(lift)v.set(...lift.u);
    else v.set(0,1.0,.8);
-  }else{const t=Math.max(.45,(Math.abs(p.z)+depth)/3);v.set((destination-p.x)/t,(.035-p.y+4.9*t*t)/t,dir*(Math.abs(p.z)+depth)/t)}
+   }else{
+   const safe=solveReturn(p.x,p.y,p.z,0,0,dir,clamp(destination,-.56,.56),.92,Math.min(speed,9),false,true);
+   spin.set(0,0,0);
+   if(safe)v.set(...safe.u);
+   else{const t=Math.max(.45,(Math.abs(p.z)+depth)/3);v.set((destination-p.x)/t,(.035-p.y+4.9*t*t)/t,dir*(Math.abs(p.z)+depth)/t)}
+  }
  }
  return {dx,dy,dominantSide,escape,smash};
 }
