@@ -1302,6 +1302,22 @@ function assignTransferSnapshot(data){
   closeDialog();
   render();
 }
+// Stopped-AI transfers must save the replacement before mutating the live game.
+function writeReplacementBoard(data,elapsed){
+  let diskBest=0;
+  try{diskBest=Number(localStorage.getItem(BEST))||0;}catch(error){auto.storageWarning=true;}
+  const saved={grid:data.grid,score:data.score,best:Math.max(best,diskBest,data.best||0,data.score),
+    won:!!data.won,over:!!data.over,hasShownWin:!!data.hasShownWin,aiElapsedMs:elapsed,manualRanking:false};
+  localStorage.setItem(KEY,JSON.stringify(saved));
+  return saved;
+}
+function showSavedReplacement(saved){
+  globalThis.MiniQuality?.block();
+  globalThis.MiniRank?.assist();
+  assignTransferSnapshot(saved);
+  try{writeIfChanged(localStorage,BEST,String(saved.best));return true;}
+  catch(error){auto.storageWarning=true;return false;}
+}
 function loadCode(){
   const status=el('codeMessage');
   if(auto.running){status.textContent='自動プレイ中です。AIを停止してから読み込んでください。';return;}
@@ -1322,30 +1338,26 @@ function loadCode(){
     status.textContent='読み込みをキャンセルしました。現在の盤面はそのままです。';
     return;
   }
-  rememberBestFormation(before,disk,data);
   if(!preserveTransferBackup(before,disk,data)){
     status.textContent='❌ 以前の盤面を保護できなかったため、読み込みを中止しました。';
     return;
   }
-  (globalThis.MiniQuality?.block(),globalThis.MiniRank?.assist());
-  const priorClock=autoClock;
+  let saved;
   try{
-    importAutoClock(data);
-    assignTransferSnapshot(data);
-    save();
+    const elapsed=validClockTime(data.aiElapsedMs)?Math.floor(data.aiElapsedMs/100)*100:null;
+    saved=writeReplacementBoard(data,elapsed);
   }catch(error){
-    autoClock=priorClock;
-    renderAutoClock();
-    assignTransferSnapshot(before);
-    refreshTransferExport(true);
-    status.textContent='❌ 保存できなかったため元の盤面に戻しました。ブラウザの保存領域を確認してください。';
+    status.textContent='❌ 保存できなかったため、現在の盤面のままです。ブラウザの保存領域を確認してください。';
     return;
   }
+  importAutoClock(data);
+  const bestSaved=showSavedReplacement(saved);
+  rememberBestFormation(before,disk,data);
   resetChosenRun();
   saveAutoClock();renderAutoClock();
   refreshTransferExport(true);
   el('message').textContent='✅ 引き継ぎ成功！';
-  status.textContent='🎉 '+score.toLocaleString()+' 点の盤面を読み込みました。AIもこの盤面から開始します。'+(auto.backup&&compareAuto(auto.backup,data)>0?' 以前の最高得点の盤面はAIタブに別保存しました。':'');
+  status.textContent='🎉 '+score.toLocaleString()+' 点の盤面を読み込みました。AIもこの盤面から開始します。'+(auto.backup&&compareAuto(auto.backup,data)>0?' 以前の最高得点の盤面はAIタブに別保存しました。':'')+(!bestSaved?' 盤面は保存済みですが、最高点を別の記録欄に保存できませんでした。':'');
 }
 
 /* High-depth 2048 solver. Factory is also executed inside a dedicated Web Worker. */
@@ -3639,20 +3651,21 @@ function restoreAutoBackup(){
   const target=auto.backup;
   if(!confirm('現在の盤面を別保存の '+target.score.toLocaleString()+' 点の盤面に置き換えますか？'))return;
   if(auto.running)return;
-  if(!preserveTransferBackup(takeSnapshot(),readOrdinarySnapshot(),target)){
+  const before=takeSnapshot(),disk=readOrdinarySnapshot();
+  if(!preserveTransferBackup(before,disk,target)){
     autoStatus('以前の盤面を保護できないため復元を中止しました。');return;
   }
-
-  try{
-    (globalThis.MiniQuality?.block(),globalThis.MiniRank?.assist());
-    applyAutoSnapshot(target);
-    resetChosenRun();
-    refreshTransferExport(true);
-    el('message').textContent='✅ 自動セーブから復元しました！';
-    autoStatus('保存盤面を復元しました。自動プレイを開始できます。');
-  }catch(error){
-    autoStatus('復元または保存に失敗しました：'+error.message);
+  let saved;
+  try{saved=writeReplacementBoard({...target,over:false},clockSnapshotTime());}
+  catch(error){
+    autoStatus('盤面を保存できなかったため、現在の盤面のままです。');return;
   }
+  const bestSaved=showSavedReplacement(saved);
+  rememberBestFormation(before,disk,target);
+  resetChosenRun();
+  refreshTransferExport(true);
+  el('message').textContent='✅ 自動セーブから復元しました！';
+  autoStatus(bestSaved?'保存盤面を復元しました。自動プレイを開始できます。':'盤面は復元・保存済みですが、最高点を別の記録欄に保存できませんでした。');
 }
 
 window.addEventListener('pagehide',()=>{
