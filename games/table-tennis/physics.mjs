@@ -1,5 +1,5 @@
 // Shared by the normal browser game and the authoritative online server.
-export const PHYSICS_VERSION=9;
+export const PHYSICS_VERSION=10;
 // Rendered dimensions in metres; shared by both clients and the referee.
 export const BLADE_RADIUS=.18,BLADE_HALF_THICKNESS=.011,BALL_RADIUS=.035;
 export const TABLE_RESTITUTION=.75, PLAYER_NEAR_NET=.13;
@@ -14,15 +14,19 @@ export function paddlePointerHeight(depth,rawY,rearY){
  return lerp(bladeHeight(depth),PLAYER_LOWEST,fraction);
 }
 
-export function solveServe(x,y,z,sx,sy,side,wantedSpeed=null){
+export function solveServe(x,y,z,sx,sy,side,wantedSpeed=null,destination=null){
  const dir=side===0?-1:1,dt=1/240,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));let best=null;
  for(let speed=2.6;speed<=(wantedSpeed===null?5.4:9.4);speed+=.12)for(let vy=(wantedSpeed===null?-3.4:-6.2);vy<=1.3;vy+=.12){
- let X=x,Y=y,Z=z,U=0,V=vy,W=dir*speed,A=sx,B=sy,n=0,first=0,netY=0,landing=0,apex=0;
+ const travel=(Math.abs(z)+(side===1?.70:.58))/speed;
+ // Compensate the expected sideways curve and the first bounce's spin kick.
+ // Without a requested lane, keep the CPU's previous zero horizontal velocity.
+ const vx=destination===null?0:clamp((destination-x)/Math.max(.15,travel)-.45*sy*dir*speed*.022*travel-sy*dir*.008,-4,4);
+ let X=x,Y=y,Z=z,U=vx,V=vy,W=dir*speed,A=sx,B=sy,n=0,first=0,netY=0,landing=0,apex=0;
  for(let i=0;i<440;i++){
  const oldY=Y,oldZ=Z;const fx=B*W*.022,fy=-A*W*.022,fz=(A*V-B*U)*.022;
  U+=fx*dt;V+=(fy-9.8)*dt;W+=fz*dt;X+=U*dt;Y+=V*dt;Z+=W*dt;A*=Math.exp(-dt*.12);B*=Math.exp(-dt*.12);
  if(oldZ*Z<=0&&oldZ!==Z){netY=oldY+(Y-oldY)*oldZ/(oldZ-Z);if(netY<.225)break}
- if(oldY>=.035&&Y<.035){if(Math.abs(X)>.68||Math.abs(Z)>1.30||Math.sign(Z)!==(n===0?-dir:dir))break;n++;if(n===1)first=Z;else landing=Z;Y=.035;V=-V*.75;W+=Math.sign(W)*clamp(A*Math.sign(W)*.022,-.65,.65);U+=B*Math.sign(W)*.012;if(n===2){apex=.035+V*V/19.6;const target=side===1?.70:.58;if(netY>.225&&apex>=.17&&apex<=.55){const cost=Math.abs(Math.abs(landing)-target)*2+Math.abs(Math.abs(first)-.62)*.6+Math.abs(apex-.29)*3+Math.abs(X)*.8+(wantedSpeed===null?Math.abs(speed-3.5)*.12:(Math.abs(Math.hypot(speed,vy)-wantedSpeed)*4+Math.abs(speed-wantedSpeed*.80)*1.2));if(!best||cost<best.cost)best={speed,vy,cost,landing,apex,netY}}break}}
+ if(oldY>=.035&&Y<.035){if(Math.abs(X)>.68||Math.abs(Z)>1.30||Math.sign(Z)!==(n===0?-dir:dir))break;n++;if(n===1)first=Z;else landing=Z;Y=.035;V=-V*.75;W+=Math.sign(W)*clamp(A*Math.sign(W)*.022,-.65,.65);U+=B*Math.sign(W)*.012;if(n===2){apex=.035+V*V/19.6;const target=side===1?.70:.58;if(netY>.225&&apex>=.17&&apex<=.55){const cost=Math.abs(Math.abs(landing)-target)*2+Math.abs(Math.abs(first)-.62)*.6+Math.abs(apex-.29)*3+(destination===null?Math.abs(X)*.8:Math.abs(X-destination)*13)+(wantedSpeed===null?Math.abs(speed-3.5)*.12:(Math.abs(Math.hypot(speed,vy,vx)-wantedSpeed)*4+Math.abs(speed-wantedSpeed*.80)*1.2));if(!best||cost<best.cost)best=destination===null?{speed,vy,cost,landing,apex,netY}:{speed,vy,vx,cost,landing,apex,netY,landingX:X}}break}}
  if(Y<-.3||Math.abs(Z)>2.3)break;
  }
  }return best;
@@ -57,6 +61,13 @@ export function solveReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance=false
  }return best;
 }
 export function wideBrush(dx,dz){const strength=Math.max(0,Math.min(1,(Math.abs(dx)-.16)/1.3));const lateral=Math.abs(dx)/(Math.abs(dx)+Math.abs(dz)*1.15+.04);return strength*Math.max(0,Math.min(1,(lateral-.48)/.32))}
+// Course is an angle, independent of stroke speed and camera perspective.
+export function swipeCourse(dx,dy){
+ if(!Number.isFinite(dx)||!Number.isFinite(dy)||Math.hypot(dx,dy)<2)return 0;
+ const angle=Math.atan2(Math.abs(dx),Math.abs(dy));
+ const fraction=clamp((angle-.045)/(.80-.045),0,1);
+ return Math.sign(dx)*Math.pow(fraction,.9);
+}
 export function playerShotDirection(dx,dy,forward){const topspin=dy>.12&&forward>.15&&Math.abs(dx)<=forward*1.25;const power=Math.max(.55,forward,Math.abs(dy)/.85,Math.abs(dx));return {topspin,destination:Math.abs(dx)<.06?0:Math.max(-.61,Math.min(.61,dx/power*.85))}}
 // Test the swept ball against the entire circular rubber face, on either side.
 // The small contact skin absorbs frame/input quantization without making the grip solid.
@@ -96,21 +107,22 @@ export function canReceive(p,side,bounces,serving){
  return bounces>=(serving?2:1)&&(side===0?p.z>0:p.z<0);
 }
 
-export function serveShot(p,v,spin,side,desiredSpin=null,wantedSpeed=null){
+export function serveShot(p,v,spin,side,desiredSpin=null,wantedSpeed=null,destination=null){
  const dir=side===0?-1:1;let sx=desiredSpin?desiredSpin.x:0,sy=desiredSpin?desiredSpin.y:0,best=null;
- for(const scale of [1,.65,.3,0]){best=solveServe(p.x,p.y,p.z,sx*scale,sy*scale,side,wantedSpeed);if(best){spin.set(sx*scale,sy*scale,0);break}}
- if(best)v.set(0,best.vy,dir*best.speed);else{v.set(0,-.3,dir*3.5);spin.set(0,0,0)}
+ for(const scale of [1,.65,.3,0]){best=solveServe(p.x,p.y,p.z,sx*scale,sy*scale,side,wantedSpeed,destination);if(best){spin.set(sx*scale,sy*scale,0);break}}
+ if(best)v.set(best.vx||0,best.vy,dir*best.speed);else{v.set(0,-.3,dir*3.5);spin.set(0,0,0)}
 }
 // Gesture speed decides the launch energy. Moving across the rubber brushes
 // the ball rather than striking it squarely, but is never a fixed-speed shot.
-export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false){
+export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false,courseAim=null){
  const dir=-1,forward=clamp(-velocity.z,0,22),sideSpeed=clamp(Math.abs(velocity.x),0,22),back=clamp(velocity.z,0,22);
  const smash=!serve&&(chanceBall?p.y>=.30&&forward>=1.8:p.y>=.40&&forward>3.5);
  const dx=clamp(velocity.x,-4,4),dy=clamp(velocity.y,-4,4),effort=clamp((forward+sideSpeed*.12)/5,0,1);
  const base=Math.max(1.9,Math.hypot(clamp((Math.abs(p.z)+.18)/.72,1.2,3.8),1.05));
  const escape=!serve?wideBrush(velocity.x,velocity.z):0,direction=playerShotDirection(velocity.x,dy,forward);
  if(escape>.08)direction.topspin=false;
- let destination=direction.destination;
+ const explicitCourse=Number.isFinite(courseAim);
+ let destination=explicitCourse?clamp(courseAim,-1,1)*.66:direction.destination;
  const brush=!serve&&!direction.topspin?clamp((sideSpeed-.12)/.95,0,1)*clamp(1-Math.abs(velocity.z)*.7/(sideSpeed+.25),0,1):0;
  // Forward, side and backward swings each contribute continuously. Side
  // brushes put proportionally more energy into spin, not the forward speed.
@@ -121,7 +133,7 @@ export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false){
  const sideDrive=8.0*(1-Math.exp(-Math.pow(sideSpeed/9,1.65)));
  const cutDrive=4.8*(1-Math.exp(-Math.pow(back/8,1.55)));
  let speed=clamp(base+drive*(1-.25*brush-.10*escape)+sideDrive+cutDrive,base,54);
- if(escape>0)destination=lerp(destination,Math.sign(velocity.x)*.69,escape);
+ if(escape>0&&!explicitCourse)destination=lerp(destination,Math.sign(velocity.x)*.69,escape);
  const dominantSide=!direction.topspin&&Math.abs(dx)>Math.abs(dy)*.85&&Math.abs(dx)>.08,top=dominantSide?dy*.18:dy,lateral=direction.topspin?0:dominantSide?dx:dx*.45;
  spin.set(clamp(top*27,-45,45)*dir,clamp(lateral*38,-70,70),0);
  if(!serve&&!smash&&escape<.25&&forward>2.5)spin.x=dir*Math.max(Math.abs(spin.x),35+forward*7);
@@ -129,7 +141,8 @@ export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false){
  if(serve){
   spin.multiplyScalar(.55);
   const servePower=forward+sideSpeed*.35+back*.28;const serveSpeed=clamp(3.15+3.8*(1-Math.exp(-Math.pow(servePower/3.8,1.65))),3.15,6.95);
-  serveShot(p,v,spin,0,spin.clone(),serveSpeed);
+  if(explicitCourse)destination=clamp(courseAim,-1,1)*.52;
+  serveShot(p,v,spin,0,spin.clone(),serveSpeed,explicitCourse?destination:null);
  }else{
   let depth=clamp(lerp(lerp(.18,1.04,effort),.24,brush),.18,1.12);
   if(escape>0)depth=lerp(depth,.64,escape);
@@ -189,7 +202,7 @@ export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false){
    else{const t=Math.max(.45,(Math.abs(p.z)+depth)/3);v.set((destination-p.x)/t,(.035-p.y+4.9*t*t)/t,dir*(Math.abs(p.z)+depth)/t)}
   }
  }
- return {dx,dy,dominantSide,escape,smash};
+ return {dx,dy,dominantSide,escape,smash,destination};
 }
 export function advanceFlight(p,v,spin,dt){
  // Same arithmetic, order and decay as the original normal game.
