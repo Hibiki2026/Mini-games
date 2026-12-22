@@ -113,6 +113,7 @@ function home(){
 
 let level=0,blocks,coins,bots,end,x,y,v,w,ground,peak,hurt,count,cam,t,notice,until,mode,buffer,grace,face
 function reset(){
+ idle=doorTime=hops=0;hopX=-5
  blocks=[];coins=[];bots=[];end=0
  for(let part of maps[level][1].split(' ')){
  if(part.startsWith('-')){end+=part.length;continue}
@@ -143,13 +144,135 @@ function show(state,label,title,detail,button){
  tag.textContent=label;titleText.textContent=title;reason.innerText=detail;go.textContent=button
  clearKeys()
 }
+const quips=[
+ ['皮１枚に、全力で負けた。','バナナ農家から再戦の申し込みです。'],
+ ['まり雄より先にスマホが限界。','モバイルバッテリーも家で充電中。'],
+ ['１対１って言ったじゃん。','女王蜂はまだベンチです。'],
+ ['靴、絵には描いてあるのにね。','足つぼの先生、そこ急所です。'],
+ ['地球代表、選考基準は近所にいたこと。','向こうでもチュートリアルからです。'],
+ ['猫「セーブ？ ここで寝るけど」','始業式には猫だけ来ました。'],
+ ['財布の中で１円玉が一人暮らし。','拾ったの、他人のレシートでした。'],
+ ['体幹、豆腐と互角。','羽根側にけがはありません。'],
+ ['図鑑の「食べるな」まで読もうな。','大きくなったのは病院の請求書。'],
+ ['証明写真にしては躍動感あるね。','写真代も取られました。'],
+ ['水深より反省が浅い。','アリが横で普通に渡ってたよ。'],
+ ['アラームも途中で諦めました。','５分って、どこの星の？'],
+ ['おかずの仕切りに収まる主人公。','巣のひな「またこれ？」'],
+ ['昨日の自分も納得してません。','過去の自分に当たり強いね。'],
+ ['配達員「今、家出ました？」','荷物は置き配でした。'],
+ ['寝ぐせの範囲を超えています。','美容師「この写真、参考にしていい？」'],
+ ['取り締まり開始以来、初の検挙。','カタツムリ、ドラレコ付けてた。'],
+ ['１円に人生の主導権を握られた。','手数料のほうが高くついたね。'],
+ ['魂「先にお風呂入っとくね」','体は現地解散です。'],
+ ['冒険より好き嫌いが勝った。','ピーマン側も君は苦手だって。'],
+ ['ラスボス、連絡先に登録済み。','既読をつけた時点で詰み。'],
+ ['向こうは手を出してないよ。','友達申請を棘で返されました。'],
+ ['清潔感だけは満点。','宇宙開発費、石けん１個。'],
+ ['手、離す気なかったんだ。','地図アプリ「上下はちょっと…」'],
+ ['ブロックの残りHP、満タンです。','今の、ブロック視点でもう一回見る？'],
+ ['着地の採点、地面から０点。','重力だけは今日も絶好調。'],
+ ['帰り道のほうが長いけど大丈夫？','帰宅部のエース、ここで本領発揮。'],
+ ['画面の下も調べるタイプなんだね。','隠し通路？　ただの穴です。'],
+ ['じゃんけんなら勝てたかもね。','カニ「足８本あるうちの１本でしょ？」'],
+ ['スタート地点にすら負けるのか。','おかえり。いってらっしゃいはまだだけど。'],
+ ['動かない才能が開花しました。','背景の雲のほうが進んでます。'],
+ ['近所の人「また天井が揺れた」','世界記録です。移動距離０メートル。'],
+ ['ここまで来て、まさかの表札確認。','家の人「玄関で何してるんですか？」']
+]
+let tries={}
+try{tries=JSON.parse(localStorage.mariohOops||'{}')||{}}catch{}
+function roast(id){
+ const key=level+'-'+id,n=tries[key]=(Number(tries[key])||0)+1
+ try{localStorage.mariohOops=JSON.stringify(tries)}catch{}
+ const lines=quips[id]
+ if(n<=2)return lines[n-1]
+ const repeats=['もう常連さんだ。いつもの席、空いてるよ。','ここだけ攻略動画の逆再生？','そろそろ相手も気まずいって。','制作側もこんなに見てもらえるとは。','次から顔パスで入れます。','再現性だけは研究者レベル。',...lines]
+ return '同じ結末、'+n+'回目。'+repeats[(n-3)%repeats.length]
+}
+let idle,hopX,hops,doorTime
+
 let film=null
 function lose(title,why,id){
  clearKeys()
  mode='film'
- film={title,why,id,time:0,length:id===0?2.35:2.1}
+ film={title,why:why+"\n「"+roast(id)+"」",id,time:0,length:id===0?2.35:2.1}
  document.body.classList.add('cinema')
 }
+ // Pivot at the hips so the legs and raised arms can move independently.
+ function line(a,b,x2,y2,color="#152441",width=3){
+ c.beginPath();c.moveTo(a,b);c.lineTo(x2,y2);c.lineWidth=width;c.strokeStyle=color;c.stroke()
+ }
+ function actor(a=0,b=0,r=0,legs=0,arms=0,size=1,dir=1){
+ const dark="#152441"
+ c.save();c.translate(a,b-12);c.rotate(r);c.scale(size*dir,size)
+ for(let sign of [-1,1]){
+ c.save();c.translate(sign*4,0);c.rotate(sign*legs)
+ rect(-3,0,6,10,dark);rect(-4,8,11,4,'#132039');c.restore()
+ }
+ rect(-11,-13,20,14,dark);rect(-9,-11,16,11,'#ffbc27');rect(-15,-12,6,12,'#c55034')
+ for(let sign of [-1,1]){
+ let dx=sign*(10+10*Math.sin(arms)),dy=-8+12*Math.cos(arms)
+ line(sign*8,-9,dx,dy,'#ffaf22',5);dot(dx,dy,3,'#ffdab2')
+ }
+ rect(-13,-27,26,19,dark);rect(-9,-23,21,13,'#ffdab2')
+ rect(-10,-24,6,7,dark);rect(6,-21,3,5,dark);rect(1,-15,5,3,'#a34745')
+ rect(-14,-30,26,7,'#116f78');rect(-16,-26,30,3,'#5ae4cc');rect(-20,-25,7,5,'#116f78')
+ c.restore()
+ }
+let opening=0
+function finishOpening(){
+ if(mode!=='intro')return
+ document.body.classList.remove('cinema')
+ home()
+}
+scene.onclick=finishOpening
+function introFrame(W,H){
+ const k=opening, dark='#152441',scale=Math.min(W/340,H/222)
+ const ramp=(a,b)=>Math.max(0,Math.min(1,(k-a)/(b-a)))
+ const smooth=(a,b)=>{let r=ramp(a,b);return r*r*(3-2*r)}
+ const sky=c.createLinearGradient(0,0,0,H)
+ sky.addColorStop(0,'#4ebdf4');sky.addColorStop(1,'#fff8cd')
+ rect(0,0,W,H,sky)
+ const travel=380*smooth(.42,3.86),scroll=travel*.66
+ c.save();c.translate(W/2,H*.73);c.scale(scale,scale)
+ dot(111,-105,28,'#fff3a3')
+ for(let i=-6;i<8;i++){
+ let X=i*127-scroll*.12
+ for(let j=-1;j<=1;j++)dot(X+18*j,-93+22*Math.cos(i*4),j?13:21,'#ffffffcf')
+ dot(i*88-scroll*.32,24,78+13*Math.sin(i*7),'#81ceb1')
+ dot(i*96-scroll*.52,42,77+11*Math.cos(i*3),'#389c88')
+ }
+ c.translate(-scroll,0)
+ rect(-1000,0,2400,650,'#a86146');rect(-1000,0,2400,9,'#a5e554')
+ for(let i=-25;i<36;i++){
+ let X=i*32
+ rect(X,11,30,23,'#89483e');rect(X+5,15,12,4,'#b97552')
+ if(i%3){rect(X,-12,2,12,'#289546');dot(X,-14,5,'#fff4d7');dot(X,-14,2.7,'#ffc636')}
+ }
+ rect(-146,-61,86,61,'#fff0bc')
+ for(let j=0;j<12;j++)rect(-154+j*4,-61-j*3,102-j*8,4,'#d74b3d')
+ rect(-121,-49,36,49,dark);rect(-121,-49,36*(1-smooth(.02,.46)),49,'#b55729')
+ const leap=Math.sin(Math.PI*ramp(1.38,2.68))
+ let pos=-103+travel
+ if(k>.31)actor(pos,-57*leap-3*Math.abs(Math.sin(k*17))*(1-ramp(3.4,3.8)),.09*leap,k<3.75?.74*Math.sin(17*k):0,k>3.7?2.35+.4*Math.sin(k*15):leap*2,.95,1)
+ for(let i=0;i<5;i++){
+ let a=27+i*28,h=-67-14*Math.sin(i*.785),gap=pos-a
+ if(gap<0){
+ c.save();c.translate(a,h);c.rotate(.785);rect(-8,-8,16,16,'#c47915');rect(-7,-7,13,13,'#ffd330');rect(-6,-6,6,6,'white');c.restore()
+ }else if(gap<60){
+ for(let j=0;j<7;j++)dot(a+gap*.6*Math.cos(j*6.28/7),h+gap*.6*Math.sin(j*6.28/7),3*(1-gap/60),'#fff597')
+ }
+ }
+ c.restore()
+ if(k>2.68){
+ let f=smooth(2.68,3.29)
+ c.save();c.translate(W/2,H*.32);c.scale(scale*f,scale*f)
+ c.font='900 39px system-ui';c.textAlign='center';c.strokeStyle=dark;c.lineWidth=8;c.strokeText('莉夫人　まり雄',0,0);label('莉夫人　まり雄',0,0,39,'#ffda56')
+ c.restore()
+ }
+ label('タップでスキップ',W/2,H-18,13)
+}
+
 function ending(W,H){
  const {id,time,length}=film,p=Math.min(1,time/length)
  const ramp=(a,b)=>Math.max(0,Math.min(1,(p-a)/(b-a)))
@@ -175,9 +298,6 @@ function ending(W,H){
  function icon(str,a,b,size=27,angle=0){
  c.save();c.translate(a,b);c.rotate(angle);label(str,0,size*.34,size);c.restore()
  }
- function line(a,b,x2,y2,color=dark,width=3){
- c.beginPath();c.moveTo(a,b);c.lineTo(x2,y2);c.lineWidth=width;c.strokeStyle=color;c.stroke()
- }
  function pop(str,a,b,size=16){
  c.font='900 '+size+'px system-ui';c.textAlign='center';c.lineWidth=4;c.strokeStyle=dark;c.strokeText(str,a,b);label(str,a,b,size,'#fff3af')
  }
@@ -188,23 +308,6 @@ function ending(W,H){
  let angle=i*.628,d=8+25*k
  line(a+Math.cos(angle)*d,b+Math.sin(angle)*d,a+Math.cos(angle)*(d+12),b+Math.sin(angle)*(d+12),'#ffdf5c',4*(1-k))
  }
- }
- // Pivot at the hips so the legs and raised arms can move independently.
- function actor(a=0,b=0,r=0,legs=0,arms=0,size=1,dir=1){
- c.save();c.translate(a,b-12);c.rotate(r);c.scale(size*dir,size)
- for(let sign of [-1,1]){
- c.save();c.translate(sign*4,0);c.rotate(sign*legs)
- rect(-3,0,6,10,dark);rect(-4,8,11,4,'#132039');c.restore()
- }
- rect(-11,-13,20,14,dark);rect(-9,-11,16,11,'#ffbc27');rect(-15,-12,6,12,'#c55034')
- for(let sign of [-1,1]){
- let dx=sign*(10+10*Math.sin(arms)),dy=-8+12*Math.cos(arms)
- line(sign*8,-9,dx,dy,'#ffaf22',5);dot(dx,dy,3,'#ffdab2')
- }
- rect(-13,-27,26,19,dark);rect(-9,-23,21,13,'#ffdab2')
- rect(-10,-24,6,7,dark);rect(6,-21,3,5,dark);rect(1,-15,5,3,'#a34745')
- rect(-14,-30,26,7,'#116f78');rect(-16,-26,30,3,'#5ae4cc');rect(-20,-25,7,5,'#116f78')
- c.restore()
  }
  const run=Math.sin(p*56)*.74
  switch(id){
@@ -375,6 +478,28 @@ function ending(W,H){
  icon('🦀',38-34*ease(.1,.38)-97*ease(.46,.98),-10-43*arc(.38,.68)-14*arc(.68,.91),26)
  burst(2,-8,.38);if(p>.39)pop('小指っ！',-36,-96)
  break
+ case 29:
+ actor(55-101*q,0,0,run,0,1,-1)
+ rect(-94,-73,42,73,'#a55a36');rect(-89,-65,32,65,dark)
+ if(p>.65){rect(-89,-65,32*ease(.65,.87),65,'#fec255');pop('ただいま！',-57,-88)}
+ break
+ case 30:
+ actor(0,0,0,0,0)
+ for(let i=0;i<9;i++)rect(-16+i*4,-42*q,4,42*q,i%2?'#418550':'#64ad51')
+ for(let i=-1;i<2;i++)icon('🌼',i*12,-46*q+5*i,16*q+1)
+ if(p>.65)pop('市指定の植え込み',0,-84)
+ break
+ case 31:
+ actor(0,-48*Math.abs(Math.sin(Math.PI*3*p)),0,.5,1.6)
+ icon('🧹',-71+24*q,-47+14*s,47,-.6)
+ if(p>.55)pop('下の階ですけど！',0,-116)
+ break
+ case 32:
+ rect(10,-98,75,98,'#813c30');rect(18,-91,59,91,dark)
+ actor(-76+65*q,0,0,p<.6?run:0)
+ rect(18,-91,59*(1-arc(.26,.81)),91,'#e39745')
+ if(p>.45)pop('どちら様？',26,-112)
+ break
  }
  c.restore()
 }
@@ -398,12 +523,14 @@ for(let b of document.querySelectorAll('[data-k]')){
 function held(k){return keys[k]||[...fingers.values()].includes(k)}
 onkeydown=onkeyup=e=>{
  let k=({ArrowLeft:'l',ArrowRight:'r',KeyA:'l',KeyD:'r',Space:'j',ArrowUp:'j',KeyW:'j'})[e.code]
+ if(mode==='intro'&&e.type==='keydown'){finishOpening();e.preventDefault();return}
  if(e.code==='Escape'&&e.type==='keydown'&&!e.repeat){if(mode==='pause')play();else pause.onclick()}
  if(!k||mode!=='run')return
  e.preventDefault();keys[k]=e.type==='keydown';if(keys[k]&&!e.repeat&&k==='j')buffer=.13
 }
 function patrol(b){return b.a+.72*Math.sin(t*2+b.a)}
 function step(dt){
+ if(mode==='intro'){opening+=dt;if(opening>=4.55)finishOpening();return}
  if(mode==='film'){
  film.time+=dt
  if(film.time>=film.length){
@@ -418,13 +545,21 @@ function step(dt){
  if(dir)face=dir
  v+=(dir*(hurt?4.9:7.6)-v)*Math.min(1,dt*24)
  grace=ground?.09:grace-dt
- if(buffer>0&&grace>0){w=13.6;ground=false;grace=buffer=0}
+ if(buffer>0&&grace>0){
+ if(Math.abs(x-hopX)<.55)hops++;else{hopX=x;hops=1}
+ if(hops>=4)return lose('騒音苦情','同じ場所で跳ねすぎて、下の階から苦情が来た。ここ、地面なのに。',31)
+ w=13.6;ground=false;grace=buffer=0}
  buffer-=dt
  let nx=Math.max(.32,x+v*dt)
  for(let b of blocks)if(y<b.h&&y+1.22>b.h-b.d){
  if(x+.32<=b.a&&nx+.32>b.a)nx=b.a-.32
  if(x-.32>=b.b&&nx-.32<b.b)nx=b.b+.32
  }
+ if(nx<=.32&&dir<0)return lose('自主帰宅','出発してすぐ、玄関の鍵を閉めたか不安になった。',29)
+ idle=ground&&!dir&&Math.abs(v)<.05&&t>1?idle+dt:0
+ doorTime=ground&&x>end-3.6&&x<=end-2&&!dir?doorTime+dt:0
+ if(doorTime>2)return lose('住所違い','玄関前で表札を二度見した。他人の家だった。',32)
+ if(idle>12)return lose('緑化完了','じっとしていたら根が生えて、市の管理になった。',30)
  x=nx
  w-=27*dt
  if(w>0&&!held('j'))w-=26*dt
@@ -434,7 +569,7 @@ function step(dt){
  if(w>0&&y+1.22<=b.h-b.d&&ny+1.22>=b.h-b.d)return lose('死亡','ブロックに頭突きした。\n硬かったのはブロックのほうだった。',24)
  if(w<=0&&y>=b.h&&ny<=b.h){
  let drop=peak-b.h
- if(drop>6.65)return lose('死亡','高すぎる場所から落下。\n階段を使えばよかった。',25)
+ if(drop>6.65)return lose('死亡','高すぎる場所から落下。\n着地音だけは立派だった。',25)
  if(drop>5.25||(hurt&&drop>3.65))return lose('自主帰宅','「足、痛い。もうお家帰りたい。」\nまり雄は冒険をやめた。',26)
  if(drop>3.65){hurt=true;notice='グキッ！ 捻挫で足が遅くなった';until=t+3;update()}
  ny=peak=b.h;w=0;ground=true
@@ -448,7 +583,7 @@ function step(dt){
  if(Math.abs(x-z.a)<.71&&y<low+.87&&y+1.22>low){
  let [icon,title,why]=traps[z.id]
  found.add(z.id);save()
- return lose(title,icon+' '+why+'\n'+(z.high?'次はジャンプせずに通ろう。':'次は飛び越えてみよう。'),z.id)
+ return lose(title,icon+' '+why,z.id)
  }}
  if(x>end-2){unlocked=Math.max(unlocked,Math.min(total-1,level+1));save();return show('win','道 '+(level+1)+'　◆ '+count+' / '+coins.length,level===total-1?'全コース踏破！':'無事到着！',hurt?'足を引きずりながらも完走。':'宝石を ' + count + ' 個集めたよ！',level===total-1?'最初から':'次の道へ')}
 }
@@ -465,6 +600,7 @@ function draw(ms){
  let u=Math.min(H/14,W/12),base=H*.74+Math.max(0,y-6)*u
  cam=Math.max(0,Math.min(end-W/u,x-W/u*.31))
  c.setTransform(d,0,0,d,0,0)
+ if(mode==="intro"){introFrame(W,H);requestAnimationFrame(draw);return}
  let sky=c.createLinearGradient(0,0,0,H*.8)
  sky.addColorStop(0,['#39b3f3','#ea6071','#18255b'][level%3]);sky.addColorStop(1,['#fffad6','#ffdb87','#a195de'][level%3])
  rect(0,0,W,H,sky);dot(W*.78,H*.24,u*1.45,'#fff4af')
@@ -522,11 +658,7 @@ function draw(ms){
  let X=z.a*32,Y=z.high?-79+2*Math.sin(t*3+z.id):-14
  if(!z.high){c.save();c.translate(X,-2);c.scale(1,.2);dot(0,0,13,'#18264944');c.restore()}
  label(traps[z.id][0],X,Y+9,27,ink)
- if(found.has(z.id)){
-  const color=z.high?'#1365c0':'#ad394b'
-  rect(X-34,Y-42,68,21,color)
-  label(z.high?'↓ 歩く':'↑ 跳ぶ',X,Y-26,14)
- }
+
  }
  let A=(end-2)*32
  rect(A-27,-59,54,59,'#fff3c5');rect(A-11,-39,22,39,ink)
@@ -552,6 +684,7 @@ function draw(ms){
  requestAnimationFrame(draw)
 }
 reset()
-home()
+if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)home()
+else{mode='intro';panel.hidden=true;document.body.classList.add('cinema')}
 requestAnimationFrame(draw)
 </script></html>
