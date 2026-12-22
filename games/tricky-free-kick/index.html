@@ -14,7 +14,7 @@ function solidCylinder(x,z,y,h,r,bounce=.4){return registerSolid({type:'cylinder
 // Full-size half pitch, realistic field markings and run-off space.
 const W=3.66,H=2.44,R=.11,P=.06,NET_DEPTH=1.7;
 box(126,.10,124,0x315444,0,-.105,31);
-for(let i=0;i<22;i++)box(80,.035,3.25,i%2?0x337b43:0x3c914c,0,-.018,-4+i*3.25);
+{const geo=new T.BoxGeometry(80,.035,3.25),m=new T.Matrix4();for(let parity=0;parity<2;parity++){const stripe=new T.InstancedMesh(geo,new T.MeshStandardMaterial({color:parity?0x337b43:0x3c914c}),11);for(let i=0;i<11;i++)stripe.setMatrixAt(i,m.makeTranslation(0,-.018,-4+(i*2+parity)*3.25));stripe.computeBoundingSphere();scene.add(stripe)}}
 function line(a,b,c=0xf7f9ee,r=.026){return rod(a,b,r,c)}
 function fieldLine(x,z,X,Z){line(V(x,.009,z),V(X,.009,Z))}
 function rectLines(half,depth){fieldLine(-half,0,-half,depth);fieldLine(half,0,half,depth);fieldLine(-half,depth,half,depth)}
@@ -143,7 +143,7 @@ for(let side=0;side<4;side++){batchSection=String(side);
  const front=side===0?-6.7:side===3?68:sign*37;
  const span=horizontal?82:80,center=horizontal?0:30.5;
  function at(t,out){return horizontal?[t,front+sign*out]:[front+sign*out,t]}
- function strip(out,y,depth,height,color,solid=true){const [x,z]=at(center,out);if(solid)structure(horizontal?span:depth,height,horizontal?depth:span,color,x,y,z);else inst('box',x,y,z,horizontal?span:depth,height,horizontal?depth:span,color)}
+ function strip(out,y,depth,height,color,solid=true){const [x,z]=at(center,out);structure(horizontal?span:depth,height,horizontal?depth:span,color,x,y,z)}
  strip(-.15,.58,.30,1.16,0x54697b);strip(-.2,1.18,.12,.1,0xd7dce1);
  // Main concrete terrace footprint and covered concourse.
  for(let row=0;row<19;row++){
@@ -155,7 +155,7 @@ for(let side=0;side<4;side++){batchSection=String(side);
      const t=center-span/2+.8+j*.73;
      // The upper central scoreboard service bay has no seats, hidden spectators or phantom colliders.
      if(side===0&&upper&&Math.abs(t)<8.1)continue;
-     if(j%17<2){if(j%17===0){const [x,z]=at(t,out);inst('box',x,y+.025,z,horizontal?.62:.87,.065,horizontal?.87:.62,0xb6a98c)}continue}
+     if(j%17<2){if(j%17===0){const [x,z]=at(t,out);structure(horizontal?.62:.87,.065,horizontal?.87:.62,0xb6a98c,x,y+.025,z)}continue}
      const [x,z]=at(t,out),rot=horizontal?(sign===-1?0:Math.PI):-sign*Math.PI/2;
      const col=palette[(Math.floor(j/17)+Math.floor(row/3))%palette.length];
      inst('seat',x,y+.16,z,.48,.31,.45,col,rot);inst('seatBack',x-Math.sin(rot)*.12,y+.40,z-Math.cos(rot)*.12,.48,.38,.10,col,rot);solidBox(horizontal?.48:.45,.55,horizontal?.45:.48,x,y+.31,z,.24,'観客席');
@@ -170,7 +170,7 @@ for(let side=0;side<4;side++){batchSection=String(side);
  strip(4.36,12.78,.14,.14,0xe6f7ff,false);
  for(let j=-span/2+4;j<span/2;j+=9){const t=center+j,[x,z]=at(t,20.0);structure(.46,15,.46,0x8196a6,x,7.5,z);const [rx,rz]=at(t,13.0);structure(horizontal?.25:14.8,.34,horizontal?14.8:.25,0x688194,rx,14.55,rz);const [lx,lz]=at(t,5.4);inst('lamp',lx,14.35,lz,horizontal?4:.22,.27,horizontal?.22:4,0xf7f4df)}
  // Front technical corridor, gated access and rails.
- for(let j=-span/2+3;j<span/2;j+=8){const [x,z]=at(center+j,-.02);inst('box',x,.53,z,horizontal?2.2:.12,1.05,horizontal?.12:2.2,0x203144);inst('box',x,1.24,z,horizontal?2.15:.18,.12,horizontal?.18:2.15,0xb0bec8)}
+ for(let j=-span/2+3;j<span/2;j+=8){const [x,z]=at(center+j,-.02);structure(horizontal?2.2:.12,1.05,horizontal?.12:2.2,0x203144,x,.53,z);structure(horizontal?2.15:.18,.12,horizontal?.18:2.15,0xb0bec8,x,1.24,z)}
 }
 batchSection="general";
 // A perimeter fence encloses the space outside the stands and catches stray balls.
@@ -260,10 +260,18 @@ function poleHitsAdAt(p,angle){
    if(segmentHitsAd(base,end,s,shaftR)||segmentHitsAd(a,b,s,headR))return true;
  }return false;
 }
+// Only collect nearby solid structure once when a support fails; no per-frame world scan.
+function nearbySolids(x,z,reach){const set=new Set();for(let i=Math.floor((x-reach)/CELL);i<=Math.floor((x+reach)/CELL);i++)for(let j=Math.floor((z-reach)/CELL);j<=Math.floor((z+reach)/CELL);j++)for(const s of staticGrid.get(i+','+j)||[])set.add(s);return [...set]}
+function poleStructureContact(p,angle,obstacles){
+ adPoleQ.setFromAxisAngle(p.axis,angle);
+ const base=V(p.x,0,p.z),a=V(0,p.h,0).applyQuaternion(adPoleQ).add(base),h1=V(-p.headW*.5,p.headY,0).applyQuaternion(adPoleQ).add(base),h2=V(p.headW*.5,p.headY,0).applyQuaternion(adPoleQ).add(base);
+ return obstacles.some(s=>segmentHitsAd(base,a,s,p.w*Math.SQRT1_2)||segmentHitsAd(h1,h2,s,Math.hypot(p.headH*.5,p.headD*.5)));
+}
 function poleFallLimit(p){
  const max=Math.acos(clamp((p.headH*.75+.24)/p.headY,.04,.42));
- let prev=0;
- for(let i=1;i<=64;i++){const a=max*i/64;if(poleHitsAdAt(p,a)){let lo=prev,hi=a;for(let j=0;j<12;j++){const mid=(lo+hi)*.5;if(poleHitsAdAt(p,mid))hi=mid;else lo=mid}return Math.max(0,lo-.004)}prev=a}
+ const candidates=nearbySolids(p.x,p.z,p.headY+p.headW+2).filter(s=>s.type!=='ad'&&s.pole!==p&&s.lamp?.pole!==p&&!s.fan&&!s.pole?.falling&&!s.lamp?.pole?.falling&&!(s.boardSupport||s.boardCabinet)).filter(s=>!poleStructureContact(p,0,[s]));
+ const blocked=a=>poleHitsAdAt(p,a)||poleStructureContact(p,a,candidates);let prev=0;
+ for(let i=1;i<=64;i++){const a=max*i/64;if(blocked(a)){let lo=prev,hi=a;for(let j=0;j<12;j++){const mid=(lo+hi)*.5;if(blocked(mid))hi=mid;else lo=mid}return Math.max(0,lo-.004)}prev=a}
  return max;
 }
 function updatePolePose(p){
@@ -392,13 +400,14 @@ function damageEnabled(){return mode==='practice'||mode==='endless'}
 function brokenItems(){
  const jobs=[...damagedPoles].map(item=>({kind:'pole',item}));if(screenStructure.damage)jobs.unshift({kind:'screenSupport',item:screenStructure});for(const item of damagedLamps)if(!damagedPoles.has(item.pole))jobs.push({kind:'lamp',item});
  if(boardDamage.damage?.count)jobs.push({kind:'board',item:boardDamage});
- for(const item of adPanels)if(item.damage?.count)jobs.push({kind:'ad',item});
+ for(const item of adPanels)if(item.damage?.count)jobs.push({kind:'ad',item});for(const item of flags)if(item.hit)jobs.push({kind:'flag',item});
  return jobs;
 }
-function nextBrokenItem(){if(screenStructure.damage)return {kind:'screenSupport',item:screenStructure};if(damagedPoles.size)return {kind:'pole',item:damagedPoles.values().next().value};if(damagedLamps.size)return {kind:'lamp',item:damagedLamps.values().next().value};if(boardDamage.damage?.count)return {kind:'board',item:boardDamage};const item=adPanels.find(p=>p.damage?.count);return item?{kind:'ad',item}:null}
-function requestedNext(){while(repairQueue.length){const j=repairQueue.shift();if((j.kind==='lamp'||j.kind==='pole'||j.kind==='screenSupport')?j.item.damage>0:j.item.damage?.count>0)return j}return null}
+function nextBrokenItem(){if(screenStructure.damage)return {kind:'screenSupport',item:screenStructure};if(damagedPoles.size)return {kind:'pole',item:damagedPoles.values().next().value};if(damagedLamps.size)return {kind:'lamp',item:damagedLamps.values().next().value};if(boardDamage.damage?.count)return {kind:'board',item:boardDamage};const item=adPanels.find(p=>p.damage?.count);return item?{kind:'ad',item}:flags.find(f=>f.hit)?{kind:'flag',item:flags.find(f=>f.hit)}:null}
+function requestedNext(){while(repairQueue.length){const j=repairQueue.shift();if(j.kind==='flag'?j.item.hit>0:(j.kind==='lamp'||j.kind==='pole'||j.kind==='screenSupport')?j.item.damage>0:j.item.damage?.count>0)return j}return null}
 function repairOne(r){
  if(r.kind==='screenSupport'){repairScreenStructure();return}
+ if(r.kind==='flag'){repairFlag(r.item);return}
  if(r.kind==='pole'){repairPole(r.item);return}
  if(r.kind==='lamp'){repairLamp(r.item);return}
  if(r.kind==='board'){
@@ -416,7 +425,7 @@ function abortRepair(){
  repairDispatch=false;repairQueue=[];repairNotice=6;
 }
 function startRepairTask(item,kind='lamp'){
- const p=kind==='screenSupport'?{x:item.broken?.x??item.supports.find(s=>s.hits)?.x??0,y:item.falling?.6:item.y,z:item.z}:kind==='pole'?{x:item.x,y:item.falling?.6:item.y,z:item.z}:kind==='lamp'?item:kind==='board'?boardFace.center:item.face.center;
+ const p=kind==='screenSupport'?{x:item.broken?.x??item.supports.find(s=>s.hits)?.x??0,y:item.falling?.6:item.y,z:item.z}:kind==='pole'?{x:item.x,y:item.falling?.6:item.y,z:item.z}:kind==='lamp'?item:kind==='flag'?item.base:kind==='board'?boardFace.center:item.face.center;
  const side=p.x<0?-1:1;
  let destination,entrance;
  if(p.z< -6){destination=V(clamp(p.x,-33,33),0,-5.55);entrance=V(side*34.5,0,-5.55)}
@@ -483,7 +492,7 @@ function updateStadiumTag(){
    button.disabled=busy||!nextBrokenItem();
    const buttonText=busy?'修理業者 作業中':'修理業者を呼ぶ';if(button.textContent!==buttonText)button.textContent=buttonText;
  }
- if(repairTask){const r=repairTask,a=r.age;if(r.aborted)label+=' ｜ 修理中断・撤収中';else if(a<3)label+=' ｜ 修理車 到着まで '+Math.ceil(3-a)+'秒';else if(!r.fixed)label+=' ｜ '+(r.kind==='screenSupport'?'スクリーンの柱':r.kind==='pole'?'照明の柱':r.kind==='lamp'?'照明':r.kind==='board'?'大型スクリーン':'広告液晶')+'を修理中';else label+=' ｜ 修理完了'}
+ if(repairTask){const r=repairTask,a=r.age;if(r.aborted)label+=' ｜ 修理中断・撤収中';else if(a<3)label+=' ｜ 修理車 到着まで '+Math.ceil(3-a)+'秒';else if(!r.fixed)label+=' ｜ '+(r.kind==='screenSupport'?'スクリーンの柱':r.kind==='pole'?'照明の柱':r.kind==='lamp'?'照明':r.kind==='board'?'大型スクリーン':r.kind==='flag'?'旗の支柱':'広告液晶')+'を修理中';else label+=' ｜ 修理完了'}
  else if(repairNotice>0)label+=' ｜ 作業中断・再依頼できます';
  let repairText='';
  if(enabled&&repairTask){const r=repairTask;
@@ -524,7 +533,7 @@ const BOARD_W=13.5,BOARD_H=7.59375,boardDamage={width:1536,height:864,damage:nul
 const boardFace={center:board.position,normal:V(0,0,1),right:V(1,0,0),up:V(0,1,0),w:BOARD_W,h:BOARD_H,target:boardDamage};
 const screenQ=new T.Quaternion(),screenInvQ=new T.Quaternion(),screenAxis=V(1,0,0),screenOrigin=V(0,0,SCREEN_BASE_Z),screenLocalB=V(),screenLocalV=V();
 function applyScreenPose(){
- const s=screenStructure;screenQ.setFromAxisAngle(screenAxis,s.angle);screenInvQ.copy(screenQ).invert();
+ const s=screenStructure;screenQ.setFromAxisAngle(screenAxis,s.angle);screenInvQ.copy(screenQ).invert();screenOrigin.set(0,1.2*(1-Math.cos(s.angle)),SCREEN_BASE_Z-1.2*Math.sin(s.angle));
  function pose(mesh,x,y,z){mesh.position.set(x,y,z).applyQuaternion(screenQ).add(screenOrigin);mesh.quaternion.copy(screenQ)}
  pose(boardCabinet,0,SCREEN_CENTER_Y,0);pose(board,0,SCREEN_CENTER_Y,.32);
  boardFace.normal.set(0,0,1).applyQuaternion(screenQ);boardFace.right.set(1,0,0).applyQuaternion(screenQ);boardFace.up.set(0,1,0).applyQuaternion(screenQ);
@@ -544,18 +553,29 @@ function crackScreenSupport(p,b,n,impact){
    const s=screenStructure;s.broken=p;s.falling=true;s.age=0;p.cut=clamp(y,.35,p.h-.35);
    p.stub.visible=true;p.stub.scale.y=p.cut;p.stub.position.y=p.cut*.5;
    for(const q of p.cracks)q.visible=false;
-   applyScreenPose();sparkBurst(V(p.x,p.cut,p.z),n);
+   s.stopAngle=screenFallLimit();applyScreenPose();sparkBurst(V(p.x,p.cut,p.z),n,9);
  }
  markEquipmentImpact(b,b.clone(),'スクリーンの柱',{screenCollapse:screenStructure.falling,hold:screenStructure.falling?3.1:1.25,size:screenStructure.falling?9:2});
+}
+function screenBoxTouches(s,angle,x,y,w,h,d){
+ if(Math.abs(s.x-x)>=s.w*.5+w*.5)return false;
+ const co=Math.cos(angle),si=Math.sin(angle),hinge=1.2,cy=hinge+(y-hinge)*co,cz=SCREEN_BASE_Z+(y-hinge)*si,dy=s.y-cy,dz=s.z-cz,ah=h*.5,ad=d*.5,sh=s.h*.5,sd=s.d*.5;
+ return Math.abs(dy)<sh+ah*Math.abs(co)+ad*Math.abs(si)&&Math.abs(dz)<sd+ah*Math.abs(si)+ad*Math.abs(co)&&Math.abs(dy*co+dz*si)<ah+sh*Math.abs(co)+sd*Math.abs(si)&&Math.abs(-dy*si+dz*co)<ad+sh*Math.abs(si)+sd*Math.abs(co);
+}
+function screenFallLimit(){
+ const max=.86,near=nearbySolids(0,SCREEN_BASE_Z,19).filter(s=>!s.boardSupport&&!s.boardCabinet&&!s.fan&&s.type!=='ad'&&!s.pole?.falling&&!s.lamp?.pole?.falling);
+ const touch=(s,a)=>screenBoxTouches(s,a,0,SCREEN_CENTER_Y,14.2,8,.6)||screenStructure.supports.some(p=>screenBoxTouches(s,a,p.x,p.h*.5,p.w,p.h,p.d));
+ const candidates=near.filter(s=>!touch(s,0));let prev=0;
+ for(let i=1;i<=48;i++){const a=-max*i/48;if(candidates.some(s=>touch(s,a))){let lo=prev,hi=-a;for(let j=0;j<12;j++){const mid=(lo+hi)*.5;if(candidates.some(s=>touch(s,-mid)))hi=mid;else lo=mid}return Math.max(0,lo-.003)}prev=-a}return max;
 }
 function updateScreenStructure(dt){
  const s=screenStructure;if(!s.falling||s.age>=2.4)return;
  const prev=s.age;s.age=Math.min(2.4,s.age+dt);const t=clamp(s.age/1.95,0,1);
- s.angle=-.86*(1-Math.cos(t*Math.PI/2))+(t===1?.025*Math.sin(Math.min(1,(s.age-1.95)/.45)*Math.PI):0);
+ const limit=s.stopAngle??.86; s.angle=-Math.max(0,limit*(1-Math.cos(t*Math.PI/2))-(t===1?Math.min(.022,limit*.10)*Math.sin(Math.min(1,(s.age-1.95)/.45)*Math.PI):0));
  applyScreenPose();if(prev<1.95&&s.age>=1.95)sparkBurst(board.position.clone(),V(0,1,0));
 }
 function repairScreenStructure(){
- const s=screenStructure;s.damage=0;s.falling=false;s.age=0;s.angle=0;s.broken=null;
+ const s=screenStructure;s.damage=0;s.falling=false;s.age=0;s.angle=0;s.stopAngle=null;s.broken=null;
  for(const p of s.supports){p.hits=0;p.cut=0;p.stub.visible=false;for(const q of p.cracks){stadium.remove(q);q.geometry.dispose()}p.cracks.length=0}
  applyScreenPose();
 }
@@ -628,7 +648,7 @@ function addScreenCrack(target,u,v,speed){
  return true;
 }
 function resetScreenDamage(){
- repairScreenStructure();for(const p of [...damagedPoles])repairPole(p);resetLampDamage();sparkData.length=0;sparkGeo.setDrawRange(0,0);
+ repairScreenStructure();resetFlags();for(const p of [...damagedPoles])repairPole(p);resetLampDamage();sparkData.length=0;sparkGeo.setDrawRange(0,0);
  if(boardDamage.damage)clearBoardDamage(boardDamage.damage)
  for(const p of adPanels){if(p.damage){p.damage=null;p.shown=null}}
 }
@@ -641,7 +661,7 @@ function updateScoreboard(){
  bc.font='bold 154px sans-serif';bc.fillText(String(goals).padStart(2,'0')+'  :  '+String(total).padStart(2,'0'),384,307);
  bc.font='bold 48px sans-serif';bc.fillStyle='#9fe6c5';bc.fillText(updateSuccessRate(),384,390);boardTex.needsUpdate=true;
 }
-for(const x of [-34,34]){rod(V(x,0,0),V(x,1.55,0),.023,0xf5d54b,stadium);solidCylinder(x,0,.775,1.55,.023);const geo=new T.BufferGeometry().setFromPoints([V(x,1.55,0),V(x*.984,1.43,0),V(x,1.17,0)]);geo.computeVertexNormals();stadium.add(new T.Mesh(geo,new T.MeshBasicMaterial({color:0xecc74c,side:T.DoubleSide})))}
+for(const x of [-34,34]){rod(V(x,0,0),V(x,1.55,0),.023,0xf5d54b,stadium);solidCylinder(x,0,.775,1.55,.023);const geo=new T.BufferGeometry().setFromPoints([V(x,1.55,0),V(x*.984,1.43,0),V(x,1.17,0)]);geo.computeVertexNormals();stadium.add(new T.Mesh(geo,new T.MeshBasicMaterial({color:0xecc74c,side:T.DoubleSide})));registerSolid({type:'cornerFlag',x:x*.992,y:1.36,z:0,w:Math.abs(x*.016),h:.38,d:.025,bounce:.09,reason:'旗',tipX:x*.984,poleX:x})}
 // One completely opaque sphere for every ball. The seams and pentagons are baked
 // into its texture instead of layering nearly coplanar polygons on the surface.
 function makeBallSkin(){
@@ -683,11 +703,48 @@ for(let i=0;i<7;i++){
  rod(V(0,0,0),V(0,4.5,0),.045,0xc5cbd2,pivot);
  const geo=new T.PlaneGeometry(2.6,1.7,12,5);geo.translate(1.3,3.35,0);
  const colors=[];const pos=geo.attributes.position;for(let k=0;k<pos.count;k++){const c=new T.Color(Math.abs(pos.getY(k)-3.35)<.32?0xffffff:flagColors[i%4]);colors.push(c.r,c.g,c.b)}geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
- const cloth=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1}));cloth.frustumCulled=false;pivot.add(cloth);flags.push({pivot,pos,phase:i*1.7});
+ const cloth=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1}));cloth.frustumCulled=false;pivot.add(cloth);flags.push({pivot,cloth,pos,phase:i*1.7,yaw:pivot.rotation.y,baseQ:pivot.quaternion.clone(),hit:0,bend:0,age:0,falling:false,axis:V(1,0,0),stopAngle:0,tip:V(),base:V(),center:V(),inverse:new T.Matrix4(),waveTime:0,waveAmp:.13,waveSpeed:4});
 }
 const bannerCanvas=document.createElement('canvas');bannerCanvas.width=512;bannerCanvas.height=96;const bannerCtx=bannerCanvas.getContext('2d');bannerCtx.fillStyle='#14365d';bannerCtx.fillRect(0,0,512,96);bannerCtx.fillStyle='#efca58';bannerCtx.fillRect(0,0,512,7);bannerCtx.fillRect(0,89,512,7);bannerCtx.fillStyle='#fff';bannerCtx.font='bold 43px sans-serif';bannerCtx.textAlign='center';bannerCtx.fillText('COME ON!  •  FOOTBALL',256,62);
 const bannerMat=new T.MeshBasicMaterial({map:new T.CanvasTexture(bannerCanvas),side:T.DoubleSide});for(const x of [-21,0,21]){const m=new T.Mesh(new T.PlaneGeometry(11,1.8),bannerMat);m.position.set(x,5.85,-15.6);stadium.add(m);solidBox(11,1.8,.06,x,5.85,-15.6,.1)}
-let flagTick=0;function updateFlags(now){if(now-flagTick<50)return;flagTick=now;const cheer=now<cheerUntil,t=now*.001;for(const f of flags){f.pivot.rotation.z=Math.sin(t*(cheer?5:2.4)+f.phase)*(cheer?.48:.23);for(let i=0;i<f.pos.count;i++){const x=f.pos.getX(i);f.pos.setZ(i,Math.sin(x*2.5-t*(cheer?9:4)+f.phase)*x*(cheer?.22:.13))}f.pos.needsUpdate=true}}
+const flagRotation=new T.Quaternion(),flagAxis=V(0,0,1),flagTestQ=new T.Quaternion(),flagLocal=V(),flagNormal=V(),flagWorld=V(),flagDepth=V();
+function flagWave(f,x){return Math.sin(x*2.5-f.waveTime*f.waveSpeed+f.phase)*x*f.waveAmp+f.bend*(x/2.6)**1.3}
+function updateFlagPose(f,now){
+ const t=now*.001,cheer=now<cheerUntil;f.waveTime=t;f.waveAmp=cheer?.22:.13;f.waveSpeed=cheer?9:4;
+ if(f.falling){const a=f.stopAngle*(1-Math.cos(clamp(f.age/1.25,0,1)*Math.PI/2));flagRotation.setFromAxisAngle(f.axis,a);f.pivot.quaternion.copy(flagRotation).multiply(f.baseQ)}
+ else{flagRotation.setFromAxisAngle(flagAxis,Math.sin(t*(cheer?5:2.4)+f.phase)*(cheer?.32:.16));f.pivot.quaternion.copy(f.baseQ).multiply(flagRotation)}
+ f.pivot.updateMatrixWorld(true);f.inverse.copy(f.pivot.matrixWorld).invert();f.base.setFromMatrixPosition(f.pivot.matrixWorld);f.tip.set(0,4.5,0).applyMatrix4(f.pivot.matrixWorld);f.center.set(1.3,3.35,0).applyMatrix4(f.pivot.matrixWorld);
+}
+let flagTick=-100;
+function updateFlags(now,dt=0){
+ const refresh=now-flagTick>=33;if(refresh)flagTick=now;
+ for(const f of flags){if(f.falling)f.age=Math.min(1.5,f.age+dt);f.bend*=Math.exp(-dt*6);if(!refresh&&(!f.falling||f.age>=1.5))continue;updateFlagPose(f,now);for(let i=0;i<f.pos.count;i++)f.pos.setZ(i,flagWave(f,f.pos.getX(i)));f.pos.needsUpdate=true}
+}
+function flagFallLimit(f){
+ const near=nearbySolids(f.base.x,f.base.z,5).filter(s=>!s.fan&&!s.pole?.falling&&!s.lamp?.pole?.falling);
+ const base=f.base.clone(),end=V(),max=Math.acos(clamp((.06-base.y)/4.5,-.35,.98));
+ const hits=(s,a)=>{flagTestQ.setFromAxisAngle(f.axis,a);end.set(0,4.5,0).applyQuaternion(flagTestQ).add(base);return segmentHitsAd(base,end,s,.05)};
+ const obstacles=near.filter(s=>!hits(s,0));let prev=0;
+ for(let i=1;i<=32;i++){const a=max*i/32;if(obstacles.some(s=>hits(s,a))){let lo=prev,hi=a;for(let j=0;j<9;j++){const mid=(lo+hi)*.5;if(obstacles.some(s=>hits(s,mid)))hi=mid;else lo=mid}return Math.max(0,lo-.005)}prev=a}return max;
+}
+function repairFlag(f){f.hit=0;f.bend=0;f.age=0;f.falling=false;f.stopAngle=0;updateFlagPose(f,0)}
+function resetFlags(){for(const f of flags)repairFlag(f)}
+function strikeFlag(f,b,n,speed){
+ if(speed<3||!damageEnabled())return;if(repairTask?.item===f)abortRepair();if(f.falling)return;
+ f.hit++;if(f.hit>=3||speed>27){f.falling=true;f.age=0;const x=-n.x,z=-n.z;f.axis.set(z,0,-x);if(f.axis.lengthSq()<.02)f.axis.set(1,0,0);f.axis.normalize();f.stopAngle=flagFallLimit(f)}
+ if(f.falling)markEquipmentImpact(b,f.center,'旗の支柱',{hold:1.8,size:3,flag:f});
+}
+const flagCamDir=V(),flagCamDelta=V(),flagCamFocus=V();
+function renderArena(cam){
+ cam.updateMatrixWorld(true);cam.getWorldDirection(flagCamDir);
+ let target=cam===replayFeedCamera?(ball.visible?ball.position:keeper.g.position):fanFocus?flagCamFocus.set(fanFocus.fan.x,fanFocus.fan.y+.7,fanFocus.fan.z):equipmentFollow&&!equipmentFollow.returning?followAim:state==='replay'?board.position:ball.position;
+ const depth=Math.max(0,flagCamDelta.copy(target).sub(cam.position).dot(flagCamDir)),hidden=[];
+ for(const f of flags){flagCamDelta.copy(f.center).sub(cam.position);const z=flagCamDelta.dot(flagCamDir),side2=Math.max(0,flagCamDelta.lengthSq()-z*z);
+   if(z>-.3&&z<depth-.35&&side2<2.05**2){f.pivot.visible=false;hidden.push(f)}
+ }
+ try{renderer.render(scene,cam)}finally{for(const f of hidden)f.pivot.visible=true}
+}
+updateFlags(0);
 const adNames=['LINK BASE','ミニゲーム集','工場ゲーム集'],adColors=['#1347a2','#057b65','#253a54'],adPanels=[];
 const AD_W=3.84,AD_PIX=384,AD_H=134,AD_FRONT=.49,AD_TOP=-.29,AD_HEIGHT=1.05,AD_REAR=-.49;
 const adSlope=Math.hypot(AD_FRONT-AD_TOP,AD_HEIGHT),adAngle=Math.atan2(AD_FRONT-AD_TOP,AD_HEIGHT);
@@ -1306,6 +1363,7 @@ function collideStatic(b,v,isShot,netBall=false,spentBall=null,previous=null){
    let touched=boxCollision(b,v,truckCollider,isShot);
    if(repairBoom.visible&&capsuleCollision(b,v,boomA,boomB,.10,.24,'修理車',isShot))touched=true;
    if(repairBasket.visible&&capsuleCollision(b,v,boomB,boomB,.48,.24,'修理車',isShot))touched=true;
+   if(repairBasket.visible){worker.updateWorldMatrix(true,false);cylA.set(0,.2,0).applyMatrix4(worker.matrixWorld);cylB.set(0,.95,0).applyMatrix4(worker.matrixWorld);if(capsuleCollision(b,v,cylA,cylB,.16,.15,'修理作業員',isShot))touched=true}
    if(touched)abortRepair();
  }
  const key=Math.floor(b.x/CELL)+','+Math.floor(b.z/CELL),list=staticGrid.get(key);
@@ -1317,7 +1375,7 @@ function collideStatic(b,v,isShot,netBall=false,spentBall=null,previous=null){
  if(list){
    for(const s of list)if(s.type==='ad'&&displayCollision(b,v,adPanels[s.panel].face,previous,isShot,s.reason,s.bounce))return;
    for(const s of list){if(b.y>s.y+s.h/2+R||b.y<s.y-s.h/2-R)continue;
-     if(s.type==='ad')adCollision(b,v,s,isShot);else if(s.type==='cylinder'){cylA.set(s.x,s.y-s.h/2,s.z);cylB.set(s.x,s.y+s.h/2,s.z);capsuleCollision(b,v,cylA,cylB,s.r,s.bounce,s.reason,isShot)}else boxCollision(b,v,s,isShot,spentBall);
+     if(s.type==='ad')adCollision(b,v,s,isShot);else if(s.type==='cornerFlag'){const a=(b.x-s.poleX)/(s.tipX-s.poleX);if(a>=-R/.544&&a<=1+R/.544&&b.y>=1.17+.26*clamp(a,0,1)-R&&b.y<=1.55-.12*clamp(a,0,1)+R&&Math.abs(b.z)<R){collisionNormal.set(0,0,Math.sign(b.z)||1);reflectBall(b,v,collisionNormal,R-Math.abs(b.z),.09,'旗',isShot)}}else if(s.type==='cylinder'){cylA.set(s.x,s.y-s.h/2,s.z);cylB.set(s.x,s.y+s.h/2,s.z);capsuleCollision(b,v,cylA,cylB,s.r,s.bounce,s.reason,isShot)}else boxCollision(b,v,s,isShot,spentBall);
    }
  }
  for(const p of damagedPoles){if(!p.falling||Math.abs(b.x-p.x)>p.headY+p.headW||Math.abs(b.z-p.z)>p.headY+p.headW||b.y>p.headY+1)continue;
@@ -1342,7 +1400,17 @@ function personCollision(b,v,person,reason,isShot){
  }
  return touched;
 }
-function collideFlags(b,v,isShot){if(b.z> -5||b.z< -16)return;for(const f of flags){const g=f.pivot;if(Math.abs(b.x-g.position.x-1.3)>3.3||Math.abs(b.z-g.position.z)>1.3||Math.abs(b.y-g.position.y-3.35)>1.4)continue;g.updateMatrixWorld(true);bodyA.set(0,0,0).applyMatrix4(g.matrixWorld);bodyB.set(0,4.5,0).applyMatrix4(g.matrixWorld);capsuleCollision(b,v,bodyA,bodyB,.045,.28,'設備',isShot);const pt=g.worldToLocal(bodyOffset.copy(b));const z=Math.sin(pt.x*2.5-performance.now()*.004+f.phase)*pt.x*.13;if(pt.x>0&&pt.x<2.6&&Math.abs(pt.y-3.35)<.86&&Math.abs(pt.z-z)<R){collisionNormal.set(0,0,Math.sign(pt.z-z)||1).transformDirection(g.matrixWorld);reflectBall(b,v,collisionNormal,R-Math.abs(pt.z-z),.08,'旗',isShot)}}}
+function collideFlags(b,v,isShot){
+ if(b.z>-1||b.z<-22||b.y>12||b.y<0)return;
+ for(const f of flags){if(Math.abs(b.x-f.base.x)>5.1||Math.abs(b.z-f.base.z)>5.1||Math.abs(b.y-f.base.y)>5.1)continue;
+   const before=v.length();if(capsuleCollision(b,v,f.base,f.tip,.045,.28,'旗の支柱',isShot))strikeFlag(f,b,collisionNormal,before);
+   flagLocal.copy(b).applyMatrix4(f.inverse);const x=clamp(flagLocal.x,0,2.6),y=clamp(flagLocal.y,2.50,4.20),z=flagWave(f,x);
+   flagNormal.set(flagLocal.x-x,flagLocal.y-y,flagLocal.z-z);const d=flagNormal.length();if(d>=R)continue;
+   if(d>.0001)flagNormal.multiplyScalar(1/d);else flagNormal.set(0,0,1);
+   flagNormal.transformDirection(f.pivot.matrixWorld);const speed=Math.max(0,-v.dot(flagNormal));
+   if(reflectBall(b,v,flagNormal,R-d,.06,'旗',isShot)){f.bend=clamp(f.bend-Math.sign(flagLocal.z-z||1)*speed*.035,-.72,.72);markEquipmentImpact(b,f.center,'旗',{hold:.85,size:2})}
+ }
+}
 // Saves are physical glove contacts. Two nearby hands can trap modest shots;
 // one hand, wet gloves or a high-speed impact is a deflection/punch.
 function tryKeeperGloves(b,v){
@@ -1807,7 +1875,7 @@ const SCREEN_PAN=.82,REACTION_MIN=.95,FEED_INTERVAL=1/60,REACTION_SAMPLE=1/50,PA
  function renderReplayStage(){
    if(!backdropReady){
      const visible=board.visible;board.visible=false;
-     try{renderer.setRenderTarget(replayBackdrop);renderer.render(scene,camera)}
+     try{renderer.setRenderTarget(replayBackdrop);renderArena(camera)}
      finally{renderer.setRenderTarget(null);board.visible=visible}
      replayStage.background=replayBackdrop.texture;backdropReady=true;
    }
@@ -1854,7 +1922,7 @@ function renderScreen(a,b,t,closeUp=false){
  if(closeUp)keeperFeedCamera();else replayCamera();
  board.visible=false;
  try{
-   renderer.setRenderTarget(r.direct?null:replayScreen);renderer.render(scene,replayFeedCamera);
+   renderer.setRenderTarget(r.direct?null:replayScreen);renderArena(replayFeedCamera);
  }finally{
    renderer.setRenderTarget(null);board.visible=boardVisible;
    if(a)applyReplayFrame(live,live,0);
@@ -2176,7 +2244,7 @@ function markEquipmentImpact(b,point,label,effect=null){
  // Ignore old balls still rolling in the arena.
  if(!(state==='flight'&&b===ball.position)&&!(state==='result'&&equipmentBall&&b===equipmentBall.mesh.position))return;
  if(!equipmentFollow)startEquipmentFollow({point:point.clone(),label,eta:0});
- const f=equipmentFollow;if(f&&(!f.impact||effect&&!f.effect||effect?.screenCollapse&&!f.effect?.screenCollapse||effect?.pole?.falling&&f.effect?.pole!==effect.pole||effect?.hold>1.9&&(f.effect?.hold||0)<1.9)){f.impact=point.clone();f.target.label=label;f.impactAge=0;f.effect=effect;f.returning=0;f.returnAge=0;if(effect){pendingFan=null;$('hint').textContent=label+' · 衝突を追跡中'}}
+ const f=equipmentFollow;if(f&&(!f.impact||effect&&!f.effect||effect?.screenCollapse&&!f.effect?.screenCollapse||effect?.pole?.falling&&f.effect?.pole!==effect.pole||effect?.flag?.falling&&f.effect?.flag!==effect.flag||effect?.hold>1.9&&(f.effect?.hold||0)<1.9)){f.impact=point.clone();f.target.label=label;f.impactAge=0;f.effect=effect;f.returning=0;f.returnAge=0;if(effect){pendingFan=null;$('hint').textContent=label+' · 衝突を追跡中'}}
 }
 function clearEquipmentFollow(restore=false){
  if(equipmentFollow&&restore){
@@ -2208,7 +2276,7 @@ function tickEquipmentFollow(dt){
    camera.fov=f.returnFov+((camera.aspect<1?66:52)-f.returnFov)*t;
    if(t>=1){clearEquipmentFollow(true);equipmentProbe=999}
  }else{
-   const pole=f.effect?.pole;const p=f.effect?.screenCollapse?board.position:pole?.falling?V(0,pole.headY*.53,0).applyMatrix4(pole.group.matrixWorld):f.impact||active,target=f.impact||f.target.point;
+   const pole=f.effect?.pole;const p=f.effect?.screenCollapse?board.position:pole?.falling?V(0,pole.headY*.53,0).applyMatrix4(pole.group.matrixWorld):f.effect?.flag?.falling?f.effect.flag.center:f.impact||active,target=f.impact||f.target.point;
    // The camera stays on the field side of the screen and lamp racks,
    // rather than following the ball inside a cabinet or through a crowd.
    const distance=p.distanceTo(target),offset=f.impact?Math.max(4.3,2.8+(f.effect?.size||2.8)*1.7):clamp(8+distance*.20,8,15);
@@ -2255,7 +2323,7 @@ $('soccerMenu').onclick=()=>location.href='menu.html';
 const chosenMode=new URLSearchParams(location.search).get('mode');if(chosenMode==='practice')reset('practice');else setup();let prev=performance.now(),acc=0;
 function frame(now){
  requestAnimationFrame(frame);const elapsed=clamp((now-prev)/1000,0,.12),dt=Math.min(elapsed,.04);prev=now;
- updateAds(now);updateFlags(now);updateCrowd(now);updateLampDamage(dt);updatePoles(dt);updateScreenStructure(dt);updateSparks(dt);updateEnvironment(dt);updateRepair(dt);updateStadiumTag();const wasWindup=state==='kick';if(state!=='replay')tickKick(dt);
+ updateAds(now);updateFlags(now,dt);updateCrowd(now);updateLampDamage(dt);updatePoles(dt);updateScreenStructure(dt);updateSparks(dt);updateEnvironment(dt);updateRepair(dt);updateStadiumTag();const wasWindup=state==='kick';if(state!=='replay')tickKick(dt);
  if(state==='replay'){acc=0;updateNet(dt);rollSpent(dt);tickReplay(elapsed,dt)}
  else{
    updateNet(dt);rollSpent(dt);startFanFocus();tickFanFocus(dt);
@@ -2276,7 +2344,7 @@ function frame(now){
    }
  }
  if(state!=='replay'&&!fanFocus)tickEquipmentFollow(dt);
- updateSpentMeshes();if(state==='replay'&&replay?.direct){/* direct broadcast already rendered by tickReplay */}else if(state==='replay'&&replay?.phase!=='pan')renderReplayStage();else renderer.render(scene,camera);
+ updateSpentMeshes();if(state==='replay'&&replay?.direct){/* direct broadcast already rendered by tickReplay */}else if(state==='replay'&&replay?.phase!=='pan')renderReplayStage();else renderArena(camera);
  if(state==='ready'&&(!replayTargetReady||replayScreen.width!==replayWidthWanted))prepareReplayTarget();
 }
 requestAnimationFrame(frame);
