@@ -30,13 +30,21 @@ main *{touch-action:pan-y}
 button:disabled{opacity:.35}
 @media(max-height:460px){main{padding:6px 12px}h1{font-size:24px}p{margin:4px 0}#more{margin-top:6px}}
 header div{display:flex;gap:5px}header div button{padding:.55em .7em;font-size:.87em}
+.cast{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;padding:6px}
+.cast button{background:#31466b;color:white;border:2px solid #657dab;font-size:14px;padding:5px}
+.cast canvas{position:static;width:auto;height:clamp(42px,8vh,90px);display:block;margin:auto}
+.cast .picked{border-color:#ffcc4b;background:#544175}
+#picker{font-size:.85em;margin:0 0 10px}
+#picker button{margin:3px}
+#panel main{max-width:min(94vw,780px)}
+@media(max-height:490px){#picker button{padding:4px}.cast{grid-template-columns:repeat(4,1fr)}}
 </style>
 
 <canvas id="scene"></canvas><header><span id="info"></span><span id="health"></span><div><button onclick="pause.onclick();if(mode==='pause')resetMenu()">リセット</button> <button id="pause">Ⅱ</button></div></header>
 <footer><button data-k="l">◀</button><button data-k="r">▶</button><button data-k="j">ジャンプ</button></footer>
-<section id="panel"><main><small id="tag"></small><h1 id="titleText"></h1><p id="reason"></p><button id="go"></button><div id="more"><button onclick="resetMenu()">リセット</button> <button onclick="choose()">コース選択</button> <button id="album" onclick="book()">旅のアルバム</button></div></main></section>
+<section id="panel"><main><small id="tag"></small><h1 id="titleText"></h1><p id="reason"></p><div id="picker"><button id="pick" onclick="pickHero()"></button><button onclick="startIntro(true)">別のオープニング</button></div><button id="go"></button><div id="more"><button onclick="resetMenu()">リセット</button> <button onclick="choose()">コース選択</button> <button id="album" onclick="book()">旅のアルバム</button></div></main></section>
 <script src="art.js"></script><script>
-const c=scene.getContext('2d'), keys={}, fingers=new Map()
+let c=scene.getContext('2d'), keys={}, fingers=new Map()
 const maps=[
  ['菜の花の通学路','0:14 - 0:6 2:4 4:5 2:3 0:8 - 0:6 1:3 3:4 1:3 0:8',[6,53],[11,38]],
  ['夕焼けの工事現場','0:7 2:4 4:4 6:5 4:4 2:4 0:8 -- 0:9 2:3 - 4:4 2:3 0:9',[40],[4,34,64]],
@@ -109,6 +117,82 @@ function book(){
  show('select','旅の思い出 '+found.size+' / '+traps.length,'旅のアルバム','','戻る')
  reason.innerText=traps.map(([icon,title,detail],i)=>found.has(i)?title+'　'+detail:'？　道 '+(4+Math.floor(i/3))+' で発見可能').join('\n')
 }
+const cast=[
+ ['まり雄','まりお','走る気だけは満々。'],
+ ['莉夫人','りふじん','日傘より宝石がお好き。'],
+ ['又 落太','また おちた','空中での姿勢に自信あり。'],
+ ['金 欠太','かね けんた','所持金より夢が大きい。']
+]
+let hero=0,introNo=0
+try{hero=Number(localStorage.mariohHero)||0;introNo=Number(localStorage.mariohIntro)||0}catch{}
+if(!cast[hero])hero=0
+function pickHero(){
+ show('select','見た目とセリフが変わります','キャラ選択','','戻る')
+ const grid=document.createElement('div')
+ grid.className='cast'
+ cast.forEach(([name,reading,bio],i)=>{
+ let btn=document.createElement('button'),portrait=document.createElement('canvas')
+ portrait.width=180;portrait.height=132
+ const old=c
+ try{c=portrait.getContext('2d');c.translate(90,114);c.scale(2.3,2.3);actor(0,0,0,.26,.75,1,1,i)}finally{c=old}
+ btn.append(portrait,name,document.createElement('br'),reading)
+ btn.title=bio;btn.className=i===hero?'picked':''
+ btn.onclick=()=>{hero=i;try{localStorage.mariohHero=i}catch{};home()}
+ grid.append(btn)
+ })
+ reason.append(grid)
+}
+function startIntro(next=false){
+ if(next)introNo=(introNo+1)%3
+ try{localStorage.mariohIntro=(introNo+1)%3}catch{}
+ opening=0;mode='intro';panel.hidden=true;document.body.classList.add('cinema');clearKeys()
+}
+function adventure(W,H){
+ const k=opening,night=introNo===2,s=Math.min(W/355,H/213)
+ const ease=(a,b)=>{const q=Math.min(1,Math.max(0,(k-a)/(b-a)));return q*q*(3-2*q)}
+ const sky=c.createLinearGradient(0,0,0,H)
+ sky.addColorStop(0,night?'#101335':'#e56863');sky.addColorStop(1,night?'#826cd2':'#ffefbc')
+ rect(0,0,W,H,sky);c.save();c.translate(W/2,H*.72);c.scale(s,s)
+ dot(106,-89,night?23:41,'#ffefad')
+ for(let i=-12;i<14;i++){
+ let X=i*50-k*17
+ if(night)dot(X,-136+((i+12)*37)%93,1.4+Math.sin(k*4+i),'white')
+ dot(X,26,51+16*Math.cos(i*6.7),night?'#443c82':'#ce6b54')
+ }
+ if(night){
+ for(let i=0;i<8;i++){
+ let X=230-((k*136+i*93)%500),Y=-142+((k*136+i*93)%500)*.43
+ line(X,Y,X+25,Y-11,'#e7e9ff88',2);sprite(25,X,Y,15)
+ }
+ for(let i=-9;i<=10;i++){
+ let X=80*i-260*ease(0,3.25)
+ rect(X,0,80,430,'#182342');rect(X,0,79,6,'#8873d7')
+ for(let j=0;j<3;j++)rect(X+8+23*j,17,12,19,'#ffdf85')
+ }
+ const jump=Math.sin(Math.PI*ease(.55,2.52))
+ actor(-100+168*ease(0,3.25),-76*jump,0,.65*Math.sin(17*k)*(1-ease(2.8,3.2)),jump*2)
+ sprite(46,-23,-95-65*ease(1.4,2.1),34*(1-ease(1.4,2.1)))
+ }else{
+ rect(-800,0,1600,400,'#237b97')
+ for(let i=0;i<60;i++)rect(370-(i*47+80*k)%770,(i*13)%80,12+i%37,2,'#ffe0ac99')
+ const boat=-225+251*ease(0,2.85)
+ c.save();c.translate(boat,2*Math.sin(k*5));c.rotate(.035*Math.sin(4*k))
+ for(let j=0;j<7;j++)rect(-66+j*4,-9+j*4,132-j*8,4,j<2?'#ffc050':'#713741')
+ rect(-23,-96,4,90,'#592e34')
+ for(let i=0;i<18;i++)rect(-26-i*2,-91+i*3,3+i*2,3,'#fff4cb')
+ actor(7,-9,0,.16,.8+Math.sin(k*5)*.4)
+ sprite(24,44,-24,36);c.restore()
+ for(let i=0;i<4;i++)sprite(12,185-86*k+42*i,-89+10*Math.sin(i+k*3),23)
+ }
+ if(k>2.64){
+ let f=ease(2.64,3.2)
+ c.scale(f,f);c.font='900 38px system-ui';c.textAlign='center';c.lineWidth=8;c.strokeStyle='#171936'
+ c.strokeText('莉夫人　まり雄',0,-90);label('莉夫人　まり雄',0,-90,38,'#ffe468')
+ label(night?'星降る屋根の大冒険':'夕なぎの宝探し',0,-63,15)
+ }
+ c.restore();label('タップでスキップ',W/2,H-18,13)
+}
+
 function home(){
  show('start','おさんぽ日和　／　全'+total+'コース','莉夫人　まり雄','きらきらの宝石を集めて、宝箱を探しに行こう！\n◀ ▶ で移動　ジャンプは長押しで高く',unlocked?'続きから（道 '+(unlocked+1)+'）':'出発する')
 }
@@ -120,10 +204,10 @@ function resetMenu(){
  const option=(text,fn)=>{const b=document.createElement('button');b.textContent=text;b.onclick=fn;reason.append(document.createElement('br'),b)}
  option('このコースをやり直す',()=>{returnState=null;reset();mode='chosen';play()})
  option('全記録を消す…',()=>{
- reason.innerText='記録を消しても、バナナに負けた事実は消えません。\nこの端末の「莉夫人　まり雄」のコース進行・アルバム・失敗回数をすべて消します。元に戻せません。'
+ reason.innerText='記録を消しても、バナナに負けた事実は消えません。\nこの端末の「莉夫人　まり雄」のコース進行・キャラ設定・アルバム・失敗回数をすべて消します。元に戻せません。'
  option('全記録を消して最初から',()=>{
- try{for(const key of ['mariohLevel','mariohFound','mariohOops'])localStorage.removeItem(key)}catch{}
- tries={};found.clear();level=unlocked=0;returnState=null;reset();home()
+ try{for(const key of ['mariohLevel','mariohFound','mariohOops','mariohHero','mariohIntro'])localStorage.removeItem(key)}catch{}
+ hero=introNo=0;tries={};found.clear();level=unlocked=0;returnState=null;reset();home()
  })
  })
 }
@@ -144,33 +228,37 @@ function installCourse(){
  if(level===14){fx.keys=3;fx.items=[6,12,18].map((a,i)=>({a,h:i===1?2.65:.68}))}
  if(level===17)fx.fake=true
 }
-const heckles=[
- ['ゴールだと思った？','宝箱に足で負けてるぞ！','その速さなら箱も歩けるわ。','箱「先に風呂入っとくね」'],
- ['着地する気まんまんで草','床が待つって誰が言った？','そのジャンプ、行き先ある？','床「そこ、もう空き地です」'],
- ['はい、目の前で閉店！','その助走、全部ムダでーす。','壁「今の顔、撮っとけばよかった」','通すと思った？ なんで？'],
- ['必死に走ってそれ？','歩道といい勝負で草','足だけはめっちゃ速いな！','景色、さっきから一緒やで。'],
- ['床「支える義理ある？」','床にまで見放されてるやん。','おっと、床が有休取りました。','信じた床に裏切られる気分は？'],
- ['お釣り、顔で受け取って！','返品不可でーす！','会計、鉄球払いでいいよね？','お得意様だけの特大サービス！'],
- ['飛ぶ許可とか聞いてないし。','はい、勝手に離陸！','今ボタン押してないよね？','操作担当、今日からバネです。'],
- ['風「その程度の脚力で？」','進んでるつもりなん？','髪型だけ先にゴールしそう。','空中で必死に走ってて草'],
- ['床だけレベルアップ！','お前より床のほうが跳べるぞ。','床「ちょっと上から失礼」','置いてかれた？ 床に？'],
- ['右ってどっちだっけ〜？','あれれ、そっち行くんだ？','指と仲悪いん？','左右のテスト、突然の本番！'],
- ['床「お前だけ跳べると思うな」','ジャンプ力、床の勝ち！','見て見て、床のほうが高い！','その技、床も使えるんだわ。'],
- ['箱に遊ばれてるやん。','箱「こっちこっち。遅っ！」','今、勝った顔してたよね？','手、届きそう？ そうでもない？'],
- ['橋「シフト入ってないんで」','渡れると思った瞬間が一番好き。','橋、気分で出勤してます。','橋「いたり、いなかったり」'],
- ['止まれないのにその自信！','足元ツルツル、顔は真剣。','ブレーキ？ 予約しました？','滑り芸、仕上がってるねえ。'],
- ['鍵１本でドヤ顔すな！','１本拾ってもう達成感？','鍵、コレクションしてるん？','お、落とし物係の方ですか？'],
- ['その宝石、誰のだっけ？','貯めたねぇ。ごちそうさま！','財布の準備はできたかな？','苦労して集めたんだって？'],
- ['頭、受け取り場所で合ってる？','上から来るとは聞いてない？','置き配先、頭頂部っと。','ハンコの代わりに頭貸して。'],
- ['はい残像！ 今の顔もう一回！','箱「引っかかった？ ねえ？」','もうクリア報告しちゃった？','そのガッツポーズ、早くない？']
-]
+const heckles=[["箱にハンデ何秒あげたん？", "足の生えた箱に走り負ける人、初めて見た。", "もう手伸ばしてた？ ごめん見てなかった。", "箱、後ろ向きでも勝てそうやな。"],
+ ["そこ着地する予定やった？", "空中で予定変更できるタイプ？", "今の「えっ」って声、床にも聞こえたで。", "床が逃げた瞬間のその足よ。"],
+ ["その助走、どこに返品する？", "壁１枚で急におとなしくなったね。", "そのまま行けると思ってた人、挙手！", "今ので鼻ちょっと低くなった？"],
+ ["指だけめっちゃ先に行ってるで。", "その必死さでまだそこなん？", "背景止まってる？ それ君やで。", "走る練習だけしに来たん？"],
+ ["床、君が来た瞬間に帰ったぞ。", "床にも相手を選ぶ権利あるやろ。", "今の一歩にどんだけ自信あったん？", "床「ごめん、やっぱ無理」"],
+ ["はい、お釣り。デカいほうで！", "顔で受け取る気満々やん。", "そっちに転がしといた。あとは頼む。", "袋？ 頭の上に置いときますね。"],
+ ["今のジャンプ、君いらんかったな。", "操作してるつもりやった？", "今だけバネのほうが主人公。", "指、休めといて。こっちでやるわ。"],
+ ["あれ？ 景色戻ってない？", "全力でそれ？ 風まだ弱やで。", "足バタバタしても泳げへんよ。", "髪の毛だけ先に着きそうやね。"],
+ ["上から見たら君ちっちゃ！", "床の出世、君より早いな。", "そこから見上げててくれる？", "床にすら置いてかれるんか。"],
+ ["今、絶対ボタン見直したやろ。", "あれ？ 右ってそっちやったっけ？", "指に責任押しつけてない？", "焦ると両方押しちゃうタイプ？"],
+ ["ジャンプしか取り柄なかったのに…", "床のほうが滞空時間長くて草。", "床「お手本見せよか？」", "今の高さ、見なかったことにする？"],
+ ["取れそうで取れないねぇ。", "箱の遊び相手にちょうどええな。", "お、指が画面からはみ出しそう！", "今ちょっと体ごと傾いたやろ。"],
+ ["渡りたい？ こっちは帰りたい。", "橋「そのタイミングで来るん？」", "君のために消えといたよ。", "今、橋と目合ったのにね。"],
+ ["足だけ先に帰ろうとしてるで。", "止まりたいなら顔で止める？", "さっきの勢いどこで捨てるん？", "おー、そのままどこまで行く気？"],
+ ["１本目でそんなに喜べるんや。", "お、鍵拾えた！ えらいえらい。", "その鍵、家のと間違えんなよ。", "鍵拾うとこは上手やね。"],
+ ["その財布、開けやすそうやね。", "ちょうど小銭欲しかったんよ。", "貯金の使い道、決めといたよ。", "集める係、お疲れさん！"],
+ ["真上、めっちゃ空いてますね。", "配達の時間指定？ 今です。", "ハンコの代わりに頭出して。", "お客様そこ動かんといてな。"],
+ ["クリアしたと思って指離した？", "今めっちゃいい顔してたのに。", "本物やと思った？ 素直やねぇ。", "その喜び、何秒もった？"]]
 const burn=[
  '宝箱は逃げ切って、君は帰宅。','床、着地の瞬間だけ見に戻ってきたよ。','壁１枚に冒険止められてるやん。','その場でマラソンお疲れさま。','床より先に心が折れた？','お釣り、きっちり受け取ったね。','飛行時間より反省時間のほうが長そう。','追い風だったら勝てたって言うんでしょ？','床は上へ。君は下へ。','左右が分かるだけで偉かったんだね。','床と張り合った結果がこれ。','宝箱の暇つぶしにご協力ありがとう。','橋が来るまで待てないタイプ？','最後まで滑りっぱなしやん。','鍵より先に集中力なくした？','通行料、返金しません。','ご本人が頭で受け取りました。','偽物に全力で突っ込むの最高。'
 ]
-let shoutedAt=0
+let shoutedAt=0,queue=[]
 function tease(str){
- if(notice===str&&t<until)return
- notice=str;shoutedAt=t;until=t+2.65
+ if(until>t){
+ if(notice!==str&&!queue.includes(str))queue.push(str)
+ return
+ }
+ notice=str;shoutedAt=t;until=t+3.25
+}
+function tickNotice(){
+ if(t>=until&&queue.length)tease(queue.shift())
 }
 function heckle(){
  const key='stageBanter'+level
@@ -178,7 +266,7 @@ function heckle(){
  tries[key]=i+1
  try{localStorage.mariohOops=JSON.stringify(tries)}catch{}
  fx.taunted=true
- tease(heckles[level][i%heckles[level].length])
+ tease([stageShots[level],...heckles[level]][i%5])
 }
 function shout(W,H,u,base){
  const age=t-shoutedAt
@@ -307,7 +395,7 @@ function drawCourse(){
  sprite(24,A,B-22,52)
  if(fx.keys)label('鍵 × '+fx.keys,A,B-53,16,'#28325b')
  for(let i=0;i<5;i++)sprite(25,A+29*Math.cos(t*2+i*5),B-40-12*Math.sin(t*3+i*4),7+4*Math.sin(t*6+i))
- if(mode==='loot'){
+ if(mode==='loot'&&t>=until){
  let k=Math.min(1,fx.age/.7)
  sprite(45,A,B-30-62*k,48*k)
  for(let i=0;i<15;i++)sprite(38,A+Math.cos(i*4)*80*k,B-34-100*k*(1-k)*4+Math.sin(i)*25*k,14)
@@ -323,7 +411,7 @@ function sprite(id,a,b,size,angle=0){
 }
 let level=0,blocks,coins,bots,end,x,y,v,w,ground,peak,hurt,count,cam,t,notice,until,mode,buffer,grace,face
 function reset(){
- idle=doorTime=hops=0;hopX=-5
+ queue=[];idle=doorTime=hops=0;hopX=-5
  blocks=[];coins=[];bots=[];end=0
  for(let part of maps[level][1].split(' ')){
  if(part.startsWith('-')){end+=part.length;continue}
@@ -351,8 +439,10 @@ function update(){
  health.style.color=hurt?'#ffad84':'#95ffca'
 }
 function show(state,label,title,detail,button){
+ picker.hidden=state!=='start'
+ pick.textContent='キャラ選択　'+cast[hero][0]+' ▾'
  album.hidden=found.size===0;more.hidden=state==='select';mode=state;panel.hidden=false;panel.className=state==='lost'?'red':''
- tag.textContent=label;titleText.textContent=title;reason.innerText=detail;go.textContent=button
+ tag.textContent=label;titleText.textContent=title;reason.innerText=detail.replaceAll('まり雄',cast[hero][0]);reason.scrollTop=0;go.textContent=button
  clearKeys()
 }
 const quips=[
@@ -427,15 +517,60 @@ const remarks=[["バナナの皮", "食べた人より皮を満喫してる。",
  ["足音の苦情", "階下のシャンデリア、いい揺れでした。", "リズムだけは褒めてたよ。", "自治会の議題に上がりました。", "天井から返事が来るまでやる気？", "苦情の手紙、達筆だったね。", "地下一階にも人権があります。"],
  ["返品", "宝箱「受け取り拒否と聞きまして」", "目の前で品切れ。", "伝票に不在って書かれたよ。", "ここまで来て営業時間外。", "倉庫のほうが落ち着くそうです。", "配送状況、差出人に返送中。"],
  ["鉄球", "封筒で送れる厚さになった。", "横から見たら行方不明。", "体重そのまま、厚みだけ大幅カット。", "今なら本の間に隠れられる。", "立体感は次回のアップデートで。", "持ち運びに便利なポケットサイズ。"]]
+const sting=[
+ 'バナナ食べた人、今ごろまさか一勝ついてると思ってないよ。',
+ '充電１％で帰るのに、勝率１％でも帰らんのな。',
+ 'ハチの作戦会議、ひと言で終わったらしいよ。「いつも通りで」',
+ '踏んだ瞬間の声、隣んちの犬が返事してたで。',
+ '宇宙人が首かしげてる。「ほんとに地球で一番うまい人？」って。',
+ '猫のほうはちゃんと目的達成して帰ったぞ。',
+ '残高見た瞬間だけ、画面から指離すの速かったね。',
+ '鳥本体が来てたらどうするつもりだったん？',
+ '口に入れる前にさ、一瞬くらい色で悩まんかった？',
+ '写真買う？ ちょうど「いけた」って顔してるよ。',
+ '水たまりのほうがびっくりしてた。「え、ここで？」って。',
+ 'おはよう。君が寝てる間に枕のほうが先にクリアしたよ。',
+ 'ワシが巣で自慢してる。「こいつ自分から来た」って。',
+ '昨日の自分に会えたのに、伝えたのは衝撃だけ。',
+ '荷物の追跡履歴より君の移動履歴のほうが短いね。',
+ '操作はパッとせんのに、光り方は一流やな。',
+ 'カタツムリ相手に逃げ切れない話、どこから聞けばいい？',
+ '１円拾うより先に、落としたプライド拾ってこいよ。',
+ '魂だけ操作したほうがクリア早そうじゃない？',
+ '宝を探しに来て、真っ先に見つけたのが苦手な具。',
+ '今の「はい、お母さん」だけやたら素直だったな。',
+ 'サボテン側の弁護士、見た目だけで勝てるってさ。',
+ '石けん１個でここまで飛べるのに、あの穴は無理なん？',
+ '風船つかんだ手より、画面押してる指のほうが力入ってない？',
+ '今の音聞いた？ あれ、ブロックが笑いこらえてる音。',
+ '飛んだとこだけ切り抜いたら、めっちゃうまい人やで。',
+ '今走れるやん。帰る方向だけ足速いの何なん？',
+ 'ちょっと待って。今、着地できたつもりで次の操作してたよね？',
+ 'カニ、片手で君倒しながらもう片方で昼ごはん食べてたで。',
+ 'いってらっしゃいの「ら」までしか言ってないんだけど。',
+ '放置してた？ ずっと考えてあれなら話変わってくるけど。',
+ '下の階の人、足音で君のジャンプの癖もう覚えたって。',
+ '宝箱にすら「この人、買う気ないな」って見抜かれてる。',
+ '鉄球の落ちる場所、わざわざ真ん中取ってくれてありがとう。'
+]
 const crossHole=[
- (a,b)=>'道'+a+'の穴から道'+b+'の穴に引っ越したの？',
- (a,b)=>'道'+a+'の穴から連絡がありました。「そっちにも来た？」',
- (a,b)=>'道'+a+'と道'+b+'、底の寝心地はどっちが上？',
- (a,b)=>'道'+a+'の穴で作った会員証、道'+b+'でも使えます。',
- (a,b)=>'道'+a+'から地下で来たほうが早かったね。',
- (a,b)=>'道'+b+'の穴「道'+a+'の先輩から話は聞いてます」',
- (a,b)=>'道'+a+'の穴、まだ君の帰りを待ってるよ。',
- (a,b)=>'道'+a+'の底に置いてきた荷物、道'+b+'に転送しとく？'
+ a=>'え、また？ '+a+'面でも同じように落ちてたやん。',
+ a=>a+'面のときも思ったけど、穴見つけるのだけ妙にうまいな。',
+ a=>'今の見覚えあるわ。'+a+'面で落ちたときとそっくり。',
+ a=>'さっきの、'+a+'面のリプレイかと思った。穴が違うだけやん。',
+ a=>a+'面で落ちたのに、まだ底が気になるん？',
+ a=>a+'面の穴、安心してたよ。「僕だけじゃなかったんだ」って。',
+ a=>'せっかく'+a+'面を抜けたのに、落ちる癖まで持ってきたんか。',
+ a=>a+'面で落ちたときの「次はいける」って、いつの次？'
+]
+const stageShots=[
+ '箱が振り返って二度見してる。遅すぎて。','あっ、そこに床あると思った？','今「いける」って思った顔してた！','めっちゃ走るやん。で、進んだ？','乗るまで黙っててごめんね〜！','お客様、お顔でお受け取りですか？','押してない？ 知ってるよ。','その足バタバタ、風に効くん？','床が上がるだけで大慌てやん。','今、自分の指を疑ったやろ？','床に負けるジャンプ初めて見た。','届くと思った瞬間だけ近づいたよ。','お、渡りたい？ 今ちょうど休憩。','止まりたい顔だけは伝わった！','拾っただけでその達成感？','必死に集めてくれて助かったわ。','そこにおったら当たるで。あっ。','はい、その勝ち誇った顔いただき！'
+]
+const comments=[
+ ['まり雄「今のは床が悪い」','まり雄「これ、練習やんな？」','まり雄「録画してないよな？」'],
+ ['莉夫人「今の無様なところ、見ましたわね？」','莉夫人「操作なさってる方、後でお話が」','莉夫人「床のほうがよほどお上手ね」'],
+ ['落太「名前でオチ言うのやめて」','落太「今、フルネームで呼んだ？」','落太「芸名にしとけばよかった」'],
+ ['欠太「リトライ、無料やんな？」','欠太「今の時間、返金きく？」','欠太「負けるたびに１円くれへん？」']
 ]
 function roast(id){
  const key=level+'-'+id
@@ -446,23 +581,25 @@ function roast(id){
  const other=past.includes(mem.last)?mem.last:past[past.length-1]
  const n=tries[key]=counts[level]+1
  const [topic,...extra]=remarks[id]
- const lines=quips[id].concat(extra)
+ const lines=[sting[id],...extra,...quips[id]]
  let text
  if(other!==undefined&&(mem.last!==level||n===1)){
  const a=other+1,b=level+1
  const cross=id===27?crossHole.map(fn=>fn(a,b)):[
- '道'+a+'でも道'+b+'でも'+topic+'。そこだけはブレないね。',
- '道'+a+'のリプレイかと思った。背景だけ違ったわ。',
- '道'+a+'で覚えたの、'+topic+'の再現方法だったの？',
- '道'+a+'から道'+b+'へ。持ち越したのは'+topic+'の癖。',
- '道'+a+'のまり雄が「それ知ってる」って。',
- '道'+b+'まで来て、道'+a+'の名場面を再放送。'
+ a+'面でもそれやってたよね。今、わざとじゃないよね？',
+ 'あれ、'+a+'面からやり直した？ 負け方が一緒すぎて。',
+ 'その負け方、'+a+'面で覚えてきたん？',
+ a+'面からここまで来て、そこだけ全然変わってないの逆にすごいわ。',
+ '今の、'+a+'面のときよりちょっとだけ自信満々やったな。',
+ 'せっかく違うステージなのに、オチは'+a+'面と一緒かい。'
  ]
- text=cross[mem.cross++%cross.length]
+ mem.crossEvent=true;text=cross[mem.cross++%cross.length]
  }else{
- const i=mem.index++
+ mem.crossEvent=false;const i=mem.fresh||0;mem.fresh=i+1;mem.index++
  text=lines[i%lines.length]
- if(i>=lines.length)text=['通算'+(old+1)+'回。','道'+(level+1)+'で'+n+'回目。',topic+'歴、通算'+(old+1)+'回。'][i%3]+text
+ if(i>=lines.length)text=['これで'+(old+1)+'回目やで。','ここだけで'+n+'回目。もう目つぶっても負けられるな。','通算'+(old+1)+'回。そこまで極める必要あった？'][i%3]+text
+ else if(n===3)text='３回目やぞ？ '+text
+ else if(n===5)text='はい、５回。'+text
  }
  mem.last=level
  try{localStorage.mariohOops=JSON.stringify(tries)}catch{}
@@ -477,30 +614,48 @@ function lose(title,why,id){
  const quip=roast(id)
  const hit=fx.taunted&&t-shoutedAt<3&&[27,33,24,25,26].includes(id)
  const key='burn'+level
- const punch=hit&&!tries[key]&&!/道[0-9]/.test(quip)
+ const punch=hit&&!tries[key]&&!tries['history'+id].crossEvent
  if(punch){tries[key]=1;try{localStorage.mariohOops=JSON.stringify(tries)}catch{}}
- film={title,why:why+"\n「"+(punch?burn[level]:quip)+"」",id,time:0,length:id===0?2.35:2.1}
+ const comment=comments[hero][(tries[level+'-'+id]-1)%3]
+ film={title,why:why+"\n"+(punch?burn[level]:quip)+"\n"+comment,id,time:0,length:id===0?2.35:2.1}
  document.body.classList.add('cinema')
 }
  // Pivot at the hips so the legs and raised arms can move independently.
  function line(a,b,x2,y2,color="#152441",width=3){
  c.beginPath();c.moveTo(a,b);c.lineTo(x2,y2);c.lineWidth=width;c.strokeStyle=color;c.stroke()
  }
- function actor(a=0,b=0,r=0,legs=0,arms=0,size=1,dir=1){
+ function actor(a=0,b=0,r=0,legs=0,arms=0,size=1,dir=1,who=hero){
+ const coat=["#ffbc27","#e44689","#418cf0","#29af78"][who]
  const dark="#152441"
  c.save();c.translate(a,b-12);c.rotate(r);c.scale(size*dir,size)
  for(let sign of [-1,1]){
  c.save();c.translate(sign*4,0);c.rotate(sign*legs)
  rect(-3,0,6,10,dark);rect(-4,8,11,4,'#132039');c.restore()
  }
- rect(-11,-13,20,14,dark);rect(-9,-11,16,11,'#ffbc27');rect(-15,-12,6,12,'#c55034')
+ rect(-11,-13,20,14,dark);rect(-9,-11,16,11,coat);rect(-15,-12,6,12,'#c55034')
  for(let sign of [-1,1]){
  let dx=sign*(10+10*Math.sin(arms)),dy=-8+12*Math.cos(arms)
- line(sign*8,-9,dx,dy,'#ffaf22',5);dot(dx,dy,3,'#ffdab2')
+ line(sign*8,-9,dx,dy,coat,5);dot(dx,dy,3,'#ffdab2')
  }
  rect(-13,-27,26,19,dark);rect(-9,-23,21,13,'#ffdab2')
  rect(-10,-24,6,7,dark);rect(6,-21,3,5,dark);rect(1,-15,5,3,'#a34745')
+ if(who===1){
+ rect(-14,-27,6,19,'#642a52');dot(-9,-28,6,'#602448');rect(-16,-27,32,4,'#ab295c');rect(-9,-32,17,6,'#fa6cac');dot(-7,-27,3,'#ffe17a')
+ rect(-12,-4,24,5,coat);rect(-13,0,26,2,'#ffbedd')
+ dot(6,-10,2,'#fffbdb');rect(5,-22,6,2,dark)
+ }else if(who===2){
+ rect(-14,-30,27,7,'#295ec2');rect(-9,-32,17,4,'#60baff');rect(-12,-26,29,3,'#81e4ff')
+ for(let i of [-5,6]){dot(i,-26,5,dark);dot(i,-26,3,'#fff39a')}
+ rect(-20,-12,13,4,'#fb6047');rect(-24,-14,6,4,'#ff8a50')
+ }else if(who===3){
+ rect(-12,-31,22,8,'#136849');rect(-15,-26,31,3,'#4de8a6')
+ dot(-3,-28,4,'#ffcb31');rect(-4,-30,2,4,'#9d5a2a')
+ rect(-12,-20,19,2,dark);dot(7,-19,6,'#9a5f28');dot(7,-19,4,'#ffefac');dot(8,-19,2,dark)
+ rect(-3,-12,4,10,'#fce576')
+ }else{
  rect(-14,-30,26,7,'#116f78');rect(-16,-26,30,3,'#5ae4cc');rect(-20,-25,7,5,'#116f78')
+ }
+ if(hurt&&mode==='run')rect(-6,3,10,4,'white')
  c.restore()
  }
 let opening=0
@@ -511,6 +666,7 @@ function finishOpening(){
 }
 scene.onclick=finishOpening
 function introFrame(W,H){
+ if(introNo!==0)return adventure(W,H)
  const k=opening, dark='#152441',scale=Math.min(W/340,H/222)
  const ramp=(a,b)=>Math.max(0,Math.min(1,(k-a)/(b-a)))
  const smooth=(a,b)=>{let r=ramp(a,b);return r*r*(3-2*r)}
@@ -819,6 +975,9 @@ onkeydown=onkeyup=e=>{
 }
 function patrol(b){return b.a+.72*Math.sin(t*2+b.a)}
 function step(dt){
+ if((mode==='film'||mode==='loot')&&(t<until||queue.length)){
+ t+=dt;tickNotice();return
+ }
  if(mode==='loot'){fx.age+=dt;if(fx.age>=1.05)award();return}
  if(mode==='intro'){opening+=dt;if(opening>=4.55)finishOpening();return}
  if(mode==='film'){
@@ -830,7 +989,7 @@ function step(dt){
  return
  }
  if(mode!=='run')return
- t+=dt
+ t+=dt;tickNotice()
  fx.push=0;courseTick(dt)
  if(mode!=='run')return
  let dir=+!!held('r')-!!held('l')
@@ -959,28 +1118,21 @@ function draw(ms){
 
  }
  drawCourse()
- c.save();c.translate(x*32,-y*32);c.scale(face,1)
- let stride=ground?Math.sin(t*(hurt?11:18))*Math.abs(v)*.8:5
- for(let s of [-1,1]){
- rect(s*stride-5,-13,8,12,ink);rect(s*stride-5,-5,12,5,hurt&&s===1?'white':ink)
- }
- rect(-15,-23,10,14,'#c55034');rect(-10,-24,20,16,ink);rect(-8,-22,16,12,'#ffbc27')
- rect(-13,-39,26,19,ink);rect(-9,-35,21,13,'#ffdab2');rect(-10,-36,6,7,ink);rect(6,-33,3,5,ink);rect(0,-27,5,2,'#f28b71')
- rect(-14,-42,26,7,'#116f78');rect(-16,-38,30,3,'#5ae4cc');rect(-20,-37,7,5,'#116f78')
- c.restore()
+ const swing=ground?Math.sin(t*(hurt?11:18))*Math.abs(v)*.1:.55
+ actor(x*32,-y*32,0,swing,ground?.5+swing*.4:1.8,1,face)
  c.setTransform(d,0,0,d,0,0)
- if(mode==='film'){
+ if(mode==='film'&&t>=until){
  ending(W,H)
  requestAnimationFrame(draw)
  return
  }
- if(t<until&&mode==='run')shout(W,H,u,base)
+ if(t<until&&['run','film','loot'].includes(mode))shout(W,H,u,base)
  let msg=t>=until&&t<1.8?maps[level][0]:''
  if(msg){rect(W/2-135,H*.16,270,32,'#182649db');label(msg,W/2,H*.16+22,15)}
  requestAnimationFrame(draw)
 }
 reset()
 if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)home()
-else{mode='intro';panel.hidden=true;document.body.classList.add('cinema')}
+else startIntro()
 requestAnimationFrame(draw)
 </script></html>
