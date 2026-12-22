@@ -147,7 +147,7 @@ function startGame(){
 }
 function clone(x){return JSON.parse(JSON.stringify(x))}
 function snapshot(){return currentGame==='chess'?game.fen():clone(game)}
-function restore(s){if(currentGame==='chess')game=new Chess(s);else game=clone(s)}
+function restore(s){game=clone(s)}
 let shogiVisits,quietMoves,shogiRepeatResult;
 function shogiPositionKey(){
  const board=game.board.flat().map(piece=>piece?piece.s+piece.p:'.');
@@ -170,7 +170,7 @@ function recordShogiPosition(){
  }
 }
 function pushHistory(){if(spectating){if(currentGame==='shogi')recordShogiPosition();return}history.push(snapshot());if(history.length>300)history.shift()}
-function undoMove(){if(spectating||pendingShogiPromotion)return;globalThis.ArcadeScore?.invalidate();if(thinking||othelloAnimating||history.length<2)return;runId++;(globalThis.MiniQuality?.block(),globalThis.MiniRank?.assist());flipSquares={};window.clearBoardResult?.();history.pop();restore(history[history.length-1]);selected=null;legalTargets=[];lastMove=null;render()}
+function undoMove(){if(spectating||pendingShogiPromotion)return;globalThis.ArcadeScore?.invalidate();if(thinking||othelloAnimating||history.length<2)return;if(currentGame==='chess'&&!game.undo())return;runId++;(globalThis.MiniQuality?.block(),globalThis.MiniRank?.assist());flipSquares={};window.clearBoardResult?.();history.pop();if(currentGame!=='chess')restore(history[history.length-1]);selected=null;legalTargets=[];lastMove=null;render()}
 function restartGame(){startGame()}
 function humanSide(){return first==='first'?(currentGame==='chess'?'w':currentGame==='shogi'?'b':'black'):(currentGame==='chess'?'b':currentGame==='shogi'?'w':'white')}
 function cpuTurn(){if(spectating)return true;if(currentGame==='shogi')return game.turn!==humanSide();if(currentGame==='othello')return game.turn!==(othelloColor==='black'?'B':'W');return game.turn()!==humanSide()}
