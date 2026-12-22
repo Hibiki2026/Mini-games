@@ -1,8 +1,9 @@
 // Shared by the normal browser game and the authoritative online server.
-export const PHYSICS_VERSION=10;
+export const PHYSICS_VERSION=11;
 // Rendered dimensions in metres; shared by both clients and the referee.
 export const BLADE_RADIUS=.18,BLADE_HALF_THICKNESS=.011,BALL_RADIUS=.035;
 export const TABLE_RESTITUTION=.75, PLAYER_NEAR_NET=.13;
+export const PLAYER_AIM_EDGE=.750, PLAYER_AIM_END=1.325;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>(1-t)*a+t*b;
 export function frontStance(z){return clamp((1.20-z)/.90,0,1)}
 export function bladeHeight(z){return .32-.12*frontStance(z)}
@@ -26,7 +27,7 @@ export function solveServe(x,y,z,sx,sy,side,wantedSpeed=null,destination=null){
  const oldY=Y,oldZ=Z;const fx=B*W*.022,fy=-A*W*.022,fz=(A*V-B*U)*.022;
  U+=fx*dt;V+=(fy-9.8)*dt;W+=fz*dt;X+=U*dt;Y+=V*dt;Z+=W*dt;A*=Math.exp(-dt*.12);B*=Math.exp(-dt*.12);
  if(oldZ*Z<=0&&oldZ!==Z){netY=oldY+(Y-oldY)*oldZ/(oldZ-Z);if(netY<.225)break}
- if(oldY>=.035&&Y<.035){if(Math.abs(X)>.68||Math.abs(Z)>1.30||Math.sign(Z)!==(n===0?-dir:dir))break;n++;if(n===1)first=Z;else landing=Z;Y=.035;V=-V*.75;W+=Math.sign(W)*clamp(A*Math.sign(W)*.022,-.65,.65);U+=B*Math.sign(W)*.012;if(n===2){apex=.035+V*V/19.6;const target=side===1?.70:.58;if(netY>.225&&apex>=.17&&apex<=.55){const cost=Math.abs(Math.abs(landing)-target)*2+Math.abs(Math.abs(first)-.62)*.6+Math.abs(apex-.29)*3+(destination===null?Math.abs(X)*.8:Math.abs(X-destination)*13)+(wantedSpeed===null?Math.abs(speed-3.5)*.12:(Math.abs(Math.hypot(speed,vy,vx)-wantedSpeed)*4+Math.abs(speed-wantedSpeed*.80)*1.2));if(!best||cost<best.cost)best=destination===null?{speed,vy,cost,landing,apex,netY}:{speed,vy,vx,cost,landing,apex,netY,landingX:X}}break}}
+ if(oldY>=.035&&Y<.035){if(Math.abs(X)>(destination===null?.68:.74)||Math.abs(Z)>1.30||Math.sign(Z)!==(n===0?-dir:dir))break;n++;if(n===1)first=Z;else landing=Z;Y=.035;V=-V*.75;W+=Math.sign(W)*clamp(A*Math.sign(W)*.022,-.65,.65);U+=B*Math.sign(W)*.012;if(n===2){apex=.035+V*V/19.6;const target=side===1?.70:.58;if(netY>.225&&apex>=.17&&apex<=.55){const cost=Math.abs(Math.abs(landing)-target)*2+Math.abs(Math.abs(first)-.62)*.6+Math.abs(apex-.29)*3+(destination===null?Math.abs(X)*.8:Math.abs(X-destination)*13)+(wantedSpeed===null?Math.abs(speed-3.5)*.12:(Math.abs(Math.hypot(speed,vy,vx)-wantedSpeed)*4+Math.abs(speed-wantedSpeed*.80)*1.2));if(!best||cost<best.cost)best=destination===null?{speed,vy,cost,landing,apex,netY}:{speed,vy,vx,cost,landing,apex,netY,landingX:X}}break}}
  if(Y<-.3||Math.abs(Z)>2.3)break;
  }
  }return best;
@@ -67,6 +68,16 @@ export function swipeCourse(dx,dy){
  const angle=Math.atan2(Math.abs(dx),Math.abs(dy));
  const fraction=clamp((angle-.045)/(.80-.045),0,1);
  return Math.sign(dx)*Math.pow(fraction,.9);
+}
+// Convert the screen line to a world-space horizontal direction.  Reference
+// samples are projected at table height at z=-1; both have the same y.
+export function projectedSwipeSlope(dx,dy,aspect,originX,originY,refX,refY,unitX,hitX,hitZ){
+ if(![dx,dy,aspect,originX,originY,refX,refY,unitX,hitX,hitZ].every(Number.isFinite)||Math.hypot(dx,dy)<2)return null;
+ const ratio=clamp(dx/Math.max(.001,Math.abs(dy))/Math.max(.01,aspect),-12,12);
+ const scale=unitX-refX;
+ if(Math.abs(scale)<1e-6||hitZ<=-1)return null;
+ const xAtReference=(originX+(refY-originY)*ratio-refX)/scale;
+ return clamp((xAtReference-hitX)/(hitZ+1),-5,5);
 }
 export function playerShotDirection(dx,dy,forward){const topspin=dy>.12&&forward>.15&&Math.abs(dx)<=forward*1.25;const power=Math.max(.55,forward,Math.abs(dy)/.85,Math.abs(dx));return {topspin,destination:Math.abs(dx)<.06?0:Math.max(-.61,Math.min(.61,dx/power*.85))}}
 // Test the swept ball against the entire circular rubber face, on either side.
@@ -121,8 +132,16 @@ export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false,cour
  const base=Math.max(1.9,Math.hypot(clamp((Math.abs(p.z)+.18)/.72,1.2,3.8),1.05));
  const escape=!serve?wideBrush(velocity.x,velocity.z):0,direction=playerShotDirection(velocity.x,dy,forward);
  if(escape>.08)direction.topspin=false;
- const explicitCourse=Number.isFinite(courseAim);
- let destination=explicitCourse?clamp(courseAim,-1,1)*.66:direction.destination;
+ const projectedCourse=courseAim&&typeof courseAim==='object'&&Number.isFinite(courseAim.slope);
+ const explicitCourse=Number.isFinite(courseAim)||projectedCourse;
+ // Bad contacts are forgiven unless a player also hits extremely hard.
+ // Risk is deterministic: very wide, low or far-behind contact plus force.
+ const positionRisk=Math.max(smooth01((Math.abs(p.x)-1.05)/.65),smooth01((-.035-p.y)/.27),.8*smooth01((p.z-2.15)/.3));
+ const shotRisk=positionRisk*smooth01((forward-6)/9);
+ const extra=smooth01((shotRisk-.48)/.52)*.30;
+ const requestedAt=d=>projectedCourse?p.x+courseAim.slope*(p.z+d):Number.isFinite(courseAim)?clamp(courseAim,-1,1)*PLAYER_AIM_EDGE:direction.destination;
+ const courseAt=(d,allowRisk=true)=>clamp(requestedAt(d),-PLAYER_AIM_EDGE-(allowRisk?extra:0),PLAYER_AIM_EDGE+(allowRisk?extra:0));
+ let destination=explicitCourse?courseAt(1):direction.destination;
  const brush=!serve&&!direction.topspin?clamp((sideSpeed-.12)/.95,0,1)*clamp(1-Math.abs(velocity.z)*.7/(sideSpeed+.25),0,1):0;
  // Forward, side and backward swings each contribute continuously. Side
  // brushes put proportionally more energy into spin, not the forward speed.
@@ -141,7 +160,7 @@ export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false,cour
  if(serve){
   spin.multiplyScalar(.55);
   const servePower=forward+sideSpeed*.35+back*.28;const serveSpeed=clamp(3.15+3.8*(1-Math.exp(-Math.pow(servePower/3.8,1.65))),3.15,6.95);
-  if(explicitCourse)destination=clamp(courseAim,-1,1)*.52;
+  if(explicitCourse)destination=clamp(requestedAt(.58),-.70,.70);
   serveShot(p,v,spin,0,spin.clone(),serveSpeed,explicitCourse?destination:null);
  }else{
   let depth=clamp(lerp(lerp(.18,1.04,effort),.24,brush),.18,1.12);
@@ -149,17 +168,20 @@ export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false,cour
   // Backspin slows the ball slightly; no fixed target speed overrides the gesture.
   if(top<-.12&&escape<.25){speed-=drive*.14*clamp(-top/2,0,1);depth=Math.max(.32,depth-.18*clamp(-top/2,0,1))}
   if(top>.12&&escape<.25)speed+=.25*clamp(top/2,0,1);
-  if(speed>8&&forward>4&&escape<.25){depth=Math.max(depth,1.17);spin.x=dir*Math.max(Math.abs(spin.x),45+forward*8);}
-  const solve=(sx,sy,d=depth)=>solveReturn(p.x,p.y,p.z,sx,sy,dir,destination,d,speed,false,true);
+  if(speed>8&&forward>4&&escape<.25){depth=Math.max(depth,lerp(1.17,PLAYER_AIM_END,smooth01((forward-4)/12)));spin.x=dir*Math.max(Math.abs(spin.x),45+forward*8);}
+  // Recalculate aim at EACH candidate depth so its projected direction
+  // stays aligned with the actual swipe, including difficult recoveries.
+  const aimAt=d=>explicitCourse?courseAt(d):destination;
+  const solve=(sx,sy,d=depth)=>solveReturn(p.x,p.y,p.z,sx,sy,dir,aimAt(d),d,speed,false,true);
   const preferredX=spin.x,preferredY=spin.y;
-  let result=solve(preferredX,preferredY),chosenX=preferredX,chosenY=preferredY;
+  let result=solve(preferredX,preferredY),chosenX=preferredX,chosenY=preferredY,chosenDepth=depth;
   const actual=q=>q?Math.hypot(...q.u):0;
   const error=q=>q?Math.abs(actual(q)-speed):Infinity;
   const tried=new Set([preferredX+','+preferredY+','+depth]);
   function consider(sx,sy,d=depth){
    const key=sx+','+sy+','+d;if(tried.has(key))return;tried.add(key);
    const q=solve(sx,sy,d);
-   if(q&&error(q)<error(result)){result=q;chosenX=sx;chosenY=sy;}
+   if(q&&error(q)<error(result)){result=q;chosenX=sx;chosenY=sy;chosenDepth=d;}
   }
   // Human swing specifies desired speed, NOT an extra velocity multiplier.
   // First solve for that speed; if the contact is low or wide, find a
@@ -172,10 +194,9 @@ export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false,cour
     consider(dir*magnitude,preferredY);
     if(error(result)<speed*.035)break;
    }
-   // A few centimetres deeper is useful on low balls; retain a 13 cm
-   // end-line buffer and the original aiming direction.
+   // Use the back white-line area when more depth permits a legal fast drive.
    if(error(result)>speed*.09){
-    const deep=Math.max(depth,1.24);
+    const deep=Math.max(depth,PLAYER_AIM_END);
     if(deep!==depth){
      const bestMagnitude=Math.abs(chosenX);
      for(const magnitude of [bestMagnitude,bestMagnitude-15,bestMagnitude+15,estimate]){
@@ -185,20 +206,27 @@ export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false,cour
     }
    }
   }
+  // Only an extreme position AND a hard swing that could not be fit to the
+  // table may retain enough power to fly past the end.  It is a real flight
+  // outside the table, never a random point loss or post-solve velocity boost.
+  if(result&&shotRisk>.82&&escape<.25&&actual(result)<speed*.68){
+   const longDepth=1.395+.16*smooth01((shotRisk-.82)/.18);
+   consider(chosenX,chosenY,longDepth);
+  }
   // Roll back excessive spin only when no physically valid arc exists.
   if(!result){for(const scale of [.7,.4,0]){consider(preferredX*scale,preferredY*scale,Math.min(depth,.85));if(result)break}}
   if(result){
    // Never rescale a solved launch: doing so changes the landing point.
-   spin.set(chosenX,chosenY,0);v.set(...result.u);
+   destination=aimAt(chosenDepth);spin.set(chosenX,chosenY,0);v.set(...result.u);
   }else if(p.y<.035&&(Math.abs(p.x)>.782||Math.abs(p.z)>1.39)){
-   const lift=solveReturn(p.x,p.y,p.z,0,0,dir,clamp(destination,-.45,.45),.77,Math.min(speed,5),false,true);
+   const lift=solveReturn(p.x,p.y,p.z,0,0,dir,clamp(aimAt(.77),-PLAYER_AIM_EDGE,PLAYER_AIM_EDGE),.77,Math.min(speed,5),false,true);
    spin.set(0,0,0);
-   if(lift)v.set(...lift.u);
+   if(lift){destination=clamp(aimAt(.77),-PLAYER_AIM_EDGE,PLAYER_AIM_EDGE);v.set(...lift.u);}
    else v.set(0,1.0,.8);
    }else{
-   const safe=solveReturn(p.x,p.y,p.z,0,0,dir,clamp(destination,-.56,.56),.92,Math.min(speed,9),false,true);
+   const safe=solveReturn(p.x,p.y,p.z,0,0,dir,clamp(aimAt(.92),-PLAYER_AIM_EDGE,PLAYER_AIM_EDGE),.92,Math.min(speed,9),false,true);
    spin.set(0,0,0);
-   if(safe)v.set(...safe.u);
+   if(safe){destination=clamp(aimAt(.92),-PLAYER_AIM_EDGE,PLAYER_AIM_EDGE);v.set(...safe.u);}
    else{const t=Math.max(.45,(Math.abs(p.z)+depth)/3);v.set((destination-p.x)/t,(.035-p.y+4.9*t*t)/t,dir*(Math.abs(p.z)+depth)/t)}
   }
  }
