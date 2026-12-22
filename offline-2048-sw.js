@@ -4,16 +4,24 @@ const ROOT=self.registration.scope;
 const PREFIX='mini-games-2048:'+ROOT+':';
 const CACHE=PREFIX+'offline-v24-freshIntro2';
 const required=['index.html','app.js?v=freshIntro1','fresh-intro.js?v=films26','app.js?v=launch3','app.js?v=volleyCopy1','app.js?v=garden1','app.js?v=hibBrawl1','app.js?v=returnReload1','style.css?v=feedback2','style.css?v=siteRefresh1','site-refresh.js?v=1','game-report.js?v=feedback2','game-report.js?v=lesson2','tutorial-mode.js?v=3','first-play.js?v=3','games/2048/index.html','games/game-sidebar.css?v=2','games/rankings.js?v=lesson2','games/ranking-config.js?v=1','manifest.webmanifest'];
+// Only the ad-free Lite site changes its thumbnail preload policy.
+const liteCovers=new URL(ROOT).hostname==='hibiki-mini-games-lite.onrender.com';
+const legacyCoverIds=['2048','floppy-bird','pacman','chess','suika','floppy2048','garden-gnome','shogi','block-blast','othello','tetris'];
+const coverVersions={'floppy-bird':'?v=pip1',suika:'?v=garden1'};
+const coverPairs=legacyCoverIds.map(id=>[
+  'assets/arcade-covers/'+id+'.webp'+(coverVersions[id]||''),
+  'assets/thumbnails/'+id+'.jpg'
+]);
 const optional=[
   'games/puzzle-online.css?v=1','games/puzzle-online.js?v=1','games/2048/online.js?v=1',
   ...['badminton','block-blast','rope-rush','chess','2048','smart-ball','pin-bowling'].map(id=>'assets/arcade-covers/'+id+'.webp'),
   'arcade-intro.js?v=launch3','cinematic-intro.js?v=launch3',
   'games/scrap-works/index.html','games/scrap-works/legacy.html','games/scrap-works/world-core.js?v=8','games/scrap-works/world.js?v=8','games/scrap-works/world.css?v=8','games/scrap-works/style.css?v=3','games/scrap-works/game.js?v=8','assets/thumbnails/scrap-works.svg',
   'assets/icons/favicon.svg','assets/icons/icon-32.png','assets/icons/icon-180.png','assets/icons/icon-192.png','assets/icons/icon-512.png',
-  ...['2048','floppy-bird','pacman','chess','suika','floppy2048','garden-gnome','shogi','block-blast','othello','tetris'].map(x=>'assets/thumbnails/'+x+'.jpg')
+  ...legacyCoverIds.map(id=>'assets/thumbnails/'+id+'.jpg')
 ];
 const absolute=path=>new URL(path,ROOT).href;
-const assets=new Set([...required,...optional].map(absolute));
+const assets=new Set([...required,...optional,...(liteCovers?coverPairs.map(([primary])=>primary):[])].map(absolute));
 function cacheKey(request){
   if(request.method!=='GET'||request.headers.has('Range'))return null;
   const url=new URL(request.url);
@@ -30,13 +38,34 @@ function cacheKey(request){
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE);
-    await cache.addAll(required.map(path=>new Request(absolute(path),{cache:'reload',credentials:'same-origin'})));
+    // The cache version is unchanged: previously prepared Lite browsers keep
+    // their offline files. Only fill missing entries rather than download them again.
+    const needed=liteCovers
+      ? (await Promise.all(required.map(async path=>(await cache.match(absolute(path)))?null:path))).filter(Boolean)
+      : required;
+    if(needed.length)await cache.addAll(needed.map(path=>new Request(absolute(path),{cache:'reload',credentials:'same-origin'})));
     const controller=new AbortController();
     const deadline=setTimeout(()=>controller.abort(),3000);
     try{
-      await Promise.allSettled(optional.map(path=>cache.add(new Request(absolute(path),{
+      const add=path=>cache.add(new Request(absolute(path),{
         cache:'reload',credentials:'same-origin',signal:controller.signal
-      }))));
+      }));
+      if(liteCovers){
+        const covers=new Set(coverPairs.flat());
+        const ensure=async path=>{
+          if(!await cache.match(absolute(path)))await add(path);
+        };
+        await Promise.allSettled([
+          ...optional.filter(path=>!covers.has(path)).map(ensure),
+          ...coverPairs.map(async([primary,fallback])=>{
+            if(await cache.match(absolute(primary))||await cache.match(absolute(fallback)))return;
+            try{await add(primary);}
+            catch(error){if(!controller.signal.aborted)await ensure(fallback);}
+          })
+        ]);
+      }else{
+        await Promise.allSettled(optional.map(add));
+      }
     }finally{clearTimeout(deadline);}
     await self.skipWaiting();
   })());
