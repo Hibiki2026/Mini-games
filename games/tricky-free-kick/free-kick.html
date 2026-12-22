@@ -1436,15 +1436,17 @@ function drawPath(points,color,opacity){const l=new T.Line(new T.BufferGeometry(
 function setup(change=true){endFanFocus();clearEquipmentFollow();equipmentBall=null;equipmentProbe=0;clearReplay();kickMotion=null;if(change){layout=mode==='practice'?practiceIndex:mode==='endless'?round:results.length;history=[];oldLines.forEach(clearLine);oldLines=[]}clearLine(trail);trail=null;clearLine(guide);guide=null;drag=null;state='ready';time=0;hit='';dive=0;diveAge=0;planeHit=null;postHit=null;shotNet.netTouched=false;shotNet.netDepth=0;activeCourse=pickCourse();weather=activeCourse[7]||{};const [name,sx,dist,n,offset,keeperStart,behavior]=activeCourse;start=V(sx,R,dist);$('courseInfo').textContent=name+' ｜ '+Math.hypot(sx,dist).toFixed(1)+'m ｜ 壁 '+n+'人'+(weather.wind?' ｜ 風 '+(weather.wind>0?'→':'←')+' '+Math.abs(weather.wind)+'m/s²':'')+(weather.rain?' ｜ 雨':'');ball.position.copy(start);for(const p of spent){const d=p.mesh.position.distanceTo(start);if(d<2*R+.015){const n=p.mesh.position.clone().sub(start);n.y=0;if(n.lengthSq()<.0001)n.set(1,0,0);n.normalize();p.mesh.position.copy(start).addScaledVector(n,2*R+.02)}}ball.rotation.set(0,0,0);ball.visible=true;kicker.g.position.copy(start).add(V(-.8,-R,1.1));kicker.g.rotation.y=Math.PI;resetKickerPose();frameCamera();wall=[];const center=start.x*(1-9/dist)+offset;for(let i=0;i<defenders.length;i++){const p=defenders[i];p.g.visible=i<n;if(i<n){let x=center+(i-(n-1)/2)*.5;let jump=behavior==='jump'||(behavior==='mixed'&&(layout+i)%3!==1);wall.push({p,x,z:dist-9,jump});p.g.position.set(x,0,dist-9);p.g.scale.y=jump?.93:1;p.g.rotation.y=0}}kx=keeperStart;setKeeperReady(kx);$('message').textContent='';$('message').classList.remove('goal');$('flash').classList.remove('win');hud();updateScoreboard();$('hint').textContent='ボールからスワイプ · 横に払うと低く、上に払うと浮く · 曲げると回転'}
 function finish(goal,reason){if(state!=='flight')return;const showReplay=goal||mode==='challenge';if(showReplay)recordReplayFrame(time,ball,true);else{replayFrames=[];replaySampleAt=-Infinity}state='result';keeperPrediction=null;if(goal)keeperRegret=nextKeeperRegret();doneAt=performance.now();leaveBall(goal);if(!goal)equipmentBall=spent.at(-1);if(goal){clearEquipmentFollow(true);equipmentBall=null}if(showReplay)replayGoal={at:time,elapsed:0,ball:spent.at(-1),goal,reason:goal?(postHit?'POST IN':'GOAL'):reason||'枠外'};ball.visible=false;$('message').textContent=goal?(postHit?'POST IN!!':'GOAL!!'):reason;if(goal){cheerUntil=performance.now()+2600;goalSound(!!postHit);if(mode!=='practice'){window.MiniQuality?.event('goal',1,{tier:postHit?3:2});if(postHit)window.MiniQuality?.event('postIn',1);if(Math.abs(spin)>.2)window.MiniQuality?.event('curve',1);}}if(goal){$('message').classList.add('goal');$('flash').classList.add('win')}if(mode==='endless'){if(goal){totalGoals++;round++;if(totalGoals>best){best=totalGoals;try{localStorage.setItem(bestKey(),String(best))}catch{}}}else lives--;hud()}else if(mode==='challenge'){results.push(goal);$('results').textContent=results.map(v=>v?'●':'×').join('');$('score').textContent=results.length+'/10  得点 '+results.filter(Boolean).length}else{shots.push({goal,reason,point:planeHit||postHit,contact:!planeHit&&!!postHit});renderMap();history.push([...trace,ball.position.clone()]);history=history.slice(-2);oldLines.forEach(clearLine);oldLines=history.map((p,i)=>drawPath(p,i===history.length-1?0xffdf65:0xffffff,.38))}updateScoreboard()}
 // Replay records only a short window of real game motion; no second physics simulation.
-const REPLAY_BEFORE=.46,REPLAY_AFTER=.42,REPLAY_RATE=.35,REPLAY_SAMPLE=1/50;
+const REPLAY_BEFORE=.46,REPLAY_AFTER=.42,REPLAY_RATE=.35,REPLAY_SAMPLE=1/60;
 let replayFrames=[],replaySampleAt=-Infinity,replayGoal=null,replay=null,shotInputLockUntil=0,replayTapAt=-Infinity,replayTapCount=0;
 const replayUI=$('replayControls'),replayProgress=$('replayProgress'),replaySkip=$('replaySkip');
-function captureReplayFrame(at,object){
+function captureReplayFrame(at,object,reuse=null){
  const p=object.position,r=object.rotation,k=keeper.g;
- const pose=new Float32Array(keeperPoseMeshes.length*10);
+ const pose=reuse?.pose||new Float32Array(keeperPoseMeshes.length*10);
  keeperPoseMeshes.forEach((m,i)=>{const o=i*10;pose[o]=m.position.x;pose[o+1]=m.position.y;pose[o+2]=m.position.z;pose[o+3]=m.quaternion.x;pose[o+4]=m.quaternion.y;pose[o+5]=m.quaternion.z;pose[o+6]=m.quaternion.w;pose[o+7]=m.scale.x;pose[o+8]=m.scale.y;pose[o+9]=m.scale.z});
- return {at,ball:[p.x,p.y,p.z,r.x,r.y,r.z],keeper:[k.position.x,k.position.y,k.position.z,k.rotation.z,dive,diveAge,k.quaternion.x,k.quaternion.y,k.quaternion.z,k.quaternion.w],pose,
-   wall:wall.map(w=>{const g=w.p.g;return [g.position.x,g.position.y,g.position.z,g.scale.y]}),net:netPositions.slice()};
+ const snap=reuse||{ball:new Float64Array(6),keeper:new Float64Array(10),pose,wall:[],net:new Float32Array(netPositions.length)};
+ snap.at=at;snap.ball.set([p.x,p.y,p.z,r.x,r.y,r.z]);snap.keeper.set([k.position.x,k.position.y,k.position.z,k.rotation.z,dive,diveAge,k.quaternion.x,k.quaternion.y,k.quaternion.z,k.quaternion.w]);
+ snap.wall.length=wall.length;wall.forEach((w,i)=>{const g=w.p.g;const v=snap.wall[i]||(snap.wall[i]=new Float64Array(4));v[0]=g.position.x;v[1]=g.position.y;v[2]=g.position.z;v[3]=g.scale.y});
+ snap.net.set(netPositions);return snap;
 }
 function recordReplayFrame(at,object,force=false){
  if(!force&&at-replaySampleAt<REPLAY_SAMPLE-1e-6)return;
@@ -1516,8 +1518,11 @@ function replayCamera(){
  // goalmouth is the second subject, so the keeper's full movement is visible.
  const localAction=!rail.wide&&Math.abs(broadcastBall.x)<W+4&&broadcastBall.z>-4&&broadcastBall.z<13;
  const points=[broadcastBall.clone()];
- const lookAhead=Math.min(frames.length-1,idx+5);
- for(const i of [Math.max(0,idx-4),lookAhead])points.push(V(...frames[i].ball.slice(0,3)));
+ for(const at of [r.at-.08,r.at+.10]){
+   let j=idx;while(j>0&&frames[j].at>at)j--;while(j<frames.length-2&&frames[j+1].at<at)j++;
+   const p=frames[j],q=frames[Math.min(j+1,frames.length-1)],f=clamp((at-p.at)/Math.max(1e-6,q.at-p.at),0,1);
+   points.push(V(p.ball[0],p.ball[1],p.ball[2]).lerp(broadcastDelta.set(q.ball[0],q.ball[1],q.ball[2]),f));
+ }
  if(localAction){
    points.push(broadcastKeeper.clone().add(V(0,1.05,0)),broadcastKeeper.clone().add(V(0,-.95,0)));
    const nearX=clamp(broadcastBall.x,-W,W);
@@ -1565,14 +1570,38 @@ function applyReplayFrame(a,b,t){
  for(let i=0;i<netPositions.length;i++)netPositions[i]=lerp(a.net[i],b.net[i]);
  netGeo.attributes.position.needsUpdate=true;
 }
-const SCREEN_PAN=.82,REACTION_MIN=.95,FEED_INTERVAL=1/20;
-let replayTargetReady=false;
-function prepareReplayTarget(){
+const SCREEN_PAN=.82,REACTION_MIN=.95,FEED_INTERVAL=1/60,REACTION_SAMPLE=1/50,PAN_FEED_INTERVAL=1/30;
+// Cache the fixed stadium camera once, then draw the physical monitor over it.
+ // The moving replay still renders the full stadium from its broadcast camera.
+ const replayStage=new T.Scene(),replayBackdrop=new T.WebGLRenderTarget(1,1,{depthBuffer:true,stencilBuffer:false});
+ replayBackdrop.texture.generateMipmaps=false;
+ const stageBoard=new T.Mesh(board.geometry,board.material);
+ stageBoard.position.copy(board.position);stageBoard.quaternion.copy(board.quaternion);replayStage.add(stageBoard);
+ let stageCrack=null,replayTargetReady=false,backdropReady=false;
+ function prepareBackdropTarget(){
+   const w=Math.max(1,view.clientWidth),h=Math.max(1,view.clientHeight),scale=Math.min(1,1280/Math.max(w,h));
+   const bw=Math.max(1,Math.round(w*scale)),bh=Math.max(1,Math.round(h*scale));
+   if(replayBackdrop.width!==bw||replayBackdrop.height!==bh){replayBackdrop.setSize(bw,bh);backdropReady=false}
+ }
+ function renderReplayStage(){
+   if(!backdropReady){
+     const visible=board.visible;board.visible=false;
+     try{renderer.setRenderTarget(replayBackdrop);renderer.render(scene,camera)}
+     finally{renderer.setRenderTarget(null);board.visible=visible}
+     replayStage.background=replayBackdrop.texture;backdropReady=true;
+   }
+   const crack=boardDamage.damage?.overlay;
+   if(crack&&!stageCrack){stageCrack=new T.Mesh(crack.geometry,crack.material);stageCrack.position.copy(crack.position);stageBoard.add(stageCrack)}
+   if(stageCrack)stageCrack.visible=!!crack?.visible;
+   renderer.render(replayStage,camera);
+ }
+ function prepareReplayTarget(){
  // Resize only while waiting for a shot, never when the goal or replay begins.
+ prepareBackdropTarget();
  if(replayTargetReady&&replayScreen.width===replayWidthWanted)return;
  try{
    if(replayScreen.width!==replayWidthWanted)replayScreen.setSize(replayWidthWanted,replayWidthWanted*9/16);
-   if(renderer.initRenderTarget)renderer.initRenderTarget(replayScreen);else{renderer.setRenderTarget(replayScreen);renderer.setRenderTarget(null)}
+   if(renderer.initRenderTarget){renderer.initRenderTarget(replayScreen);renderer.initRenderTarget(replayBackdrop)}else{renderer.setRenderTarget(replayScreen);renderer.setRenderTarget(replayBackdrop);renderer.setRenderTarget(null)}
    replayTargetReady=true;
  }catch{replayTargetReady=false}
 }
@@ -1598,7 +1627,7 @@ function renderScreen(a,b,t,closeUp=false){
  // stadium and temporarily apply recorded transforms, then restore live play.
  const r=replay;if(!r)return;
  const visible=ball.visible,spentVisible=spentShell.visible,boardVisible=board.visible;
- const live=a?captureReplayFrame(0,ball):null;
+ const live=a?(r.liveSnapshot=captureReplayFrame(0,ball,r.liveSnapshot)):null;
  if(a){applyReplayFrame(a,b,t);ball.visible=!closeUp;spentShell.visible=false}
  if(closeUp)keeperFeedCamera();else replayCamera();
  board.visible=false;
@@ -1616,7 +1645,7 @@ function beginReplay(){
  const frames=replayFrames,first=frames[0],lastFrame=frames.at(-1);
  replay={frames,first:first.at,last:lastFrame.at,at:first.at,index:0,angle:nextReplayView(),side:Math.random()<.5?-1:1,scored:replayGoal.ball,goal:replayGoal.goal,reason:replayGoal.reason,
    cameraStart:{position:camera.position.clone(),quaternion:camera.quaternion.clone(),fov:camera.fov},phase:'pan',pan:0,feedTime:0,liveTime:0,reactAt:0,reaction:[],reactionIndex:0,lastReaction:-Infinity,trailVisible:trail?.visible,oldVisible:oldLines.map(l=>l.visible)};
- replayGoal=null;clearEquipmentFollow();equipmentBall=null;state='replay';ball.visible=false;replayTapAt=-Infinity;replayTapCount=0;
+ backdropReady=false;replayGoal=null;clearEquipmentFollow();equipmentBall=null;state='replay';ball.visible=false;replayTapAt=-Infinity;replayTapCount=0;
  if(trail)trail.visible=false;oldLines.forEach(l=>l.visible=false);
  $('message').textContent='';$('message').classList.remove('goal');$('flash').classList.remove('win');
  replayUI.hidden=false;$('replayAngleLabel').textContent='スタジアムビジョン · '+replay.reason;replayProgress.style.transform='scaleX(0)';$('hint').textContent='会場スクリーンでリプレイ · ボタンまたは連打でスキップ';
@@ -1628,7 +1657,7 @@ function clearReplay(){
    if(trail)trail.visible=replay.trailVisible;
    oldLines.forEach((l,i)=>l.visible=replay.oldVisible[i]??true);
  }
- board.material.map=boardTex;
+ board.material.map=boardTex;backdropReady=false;
  replay=null;replayGoal=null;replayFrames=[];replaySampleAt=-Infinity;
  replayUI.hidden=true;replayProgress.style.transform='scaleX(0)';
  camera.fov=camera.aspect<1?66:52;camera.updateProjectionMatrix();
@@ -1643,29 +1672,29 @@ function advanceAfterResult(force=false){
  else if(mode==='endless'&&lives===0){state='end';$('message').textContent='終了 • '+totalGoals+' GOALS';$('hint').textContent='やり直す を押して再挑戦'}
  else setup(mode!=='practice'||practiceIndex===-1);
 }
-function tickReplay(dt){
+function tickReplay(dt,physicsDt=dt){
  if(!replay)return;
  const r=replay;r.liveTime+=dt;r.feedTime+=dt;
  // The real keeper gets up and reacts while the screen shows the previous shot.
  // Keep a second short clip of the reaction to show after the slow-motion goal.
- tickKeeperDive(dt);
- if(r.liveTime-r.lastReaction>=FEED_INTERVAL&&r.reaction.length<100){
+ tickKeeperDive(physicsDt);
+ if(r.liveTime-r.lastReaction>=REACTION_SAMPLE&&r.reaction.length<140){
    if(keeperRegret||keeperRecovery||dive||!r.reaction.length){
      r.reaction.push(captureReplayFrame(r.liveTime,r.scored.mesh));r.lastReaction=r.liveTime;
    }else if(!r.reactionEnded){r.reaction.push(captureReplayFrame(r.liveTime,r.scored.mesh));r.reactionEnded=true}
  }
  if(r.phase==='pan'){
    r.pan=Math.min(SCREEN_PAN,r.pan+dt);screenCameraPose(r.pan/SCREEN_PAN);
-   if(r.feedTime>=FEED_INTERVAL){renderScreen(null,null,0,true);r.feedTime%=FEED_INTERVAL}
-   if(r.pan>=SCREEN_PAN){r.phase='slow';$('replayAngleLabel').textContent=r.reason+' · '+r.angle.label+' · ×0.35'}
+   if(r.feedTime+1e-6>=PAN_FEED_INTERVAL){renderScreen(null,null,0,true);r.feedTime=Math.max(0,r.feedTime%PAN_FEED_INTERVAL)}
+   if(r.pan>=SCREEN_PAN){r.phase='slow';r.feedTime=FEED_INTERVAL;backdropReady=false;$('replayAngleLabel').textContent=r.reason+' · '+r.angle.label+' · ×0.35'}
    return;
  }
  if(r.phase==='slow'){
    r.at=Math.min(r.last,r.at+dt*REPLAY_RATE);
    while(r.index+1<r.frames.length-1&&r.frames[r.index+1].at<r.at)r.index++;
-   if(r.feedTime>=FEED_INTERVAL||r.at>=r.last){
+   if((r.feedTime+1e-6>=FEED_INTERVAL||r.at>=r.last)&&backdropReady){
      const a=r.frames[r.index],b=r.frames[Math.min(r.index+1,r.frames.length-1)],t=clamp((r.at-a.at)/Math.max(1e-6,b.at-a.at),0,1);
-     renderScreen(a,b,t);r.feedTime%=FEED_INTERVAL;
+     renderScreen(a,b,t);r.feedTime=Math.max(0,r.feedTime-FEED_INTERVAL)%FEED_INTERVAL;
    }
    replayProgress.style.transform='scaleX('+(.72*clamp((r.at-r.first)/Math.max(.001,r.last-r.first),0,1))+')';
    if(r.at>=r.last){if(!r.goal){r.phase='missHold';r.reactAt=0;$('replayAngleLabel').textContent=r.reason+' · リプレイ終了'}else{r.phase='reaction';r.reactAt=r.reaction[0]?.at||0;$('replayAngleLabel').textContent='キーパーのリアクション'}}
@@ -1678,9 +1707,9 @@ function tickReplay(dt){
  const reactionStart=Math.max(first.at,last.at-1.65);
  r.reactAt=Math.max(r.reactAt,reactionStart)+dt;
  while(r.reactionIndex+1<clip.length-1&&clip[r.reactionIndex+1].at<r.reactAt)r.reactionIndex++;
- if(r.feedTime>=FEED_INTERVAL){
+ if(r.feedTime+1e-6>=FEED_INTERVAL){
    const a=clip[r.reactionIndex],b=clip[Math.min(r.reactionIndex+1,clip.length-1)];
-   renderScreen(a,b,clamp((r.reactAt-a.at)/Math.max(1e-6,b.at-a.at),0,1),true);r.feedTime%=FEED_INTERVAL;
+   renderScreen(a,b,clamp((r.reactAt-a.at)/Math.max(1e-6,b.at-a.at),0,1),true);r.feedTime=Math.max(0,r.feedTime-FEED_INTERVAL)%FEED_INTERVAL;
  }
  replayProgress.style.transform='scaleX('+(.72+.28*clamp((r.reactAt-reactionStart)/Math.max(REACTION_MIN,last.at-reactionStart),0,1))+')';
  if(r.reactAt>=Math.max(last.at,reactionStart+REACTION_MIN)&&!keeperBusy())advanceAfterResult();
@@ -1979,7 +2008,7 @@ function frameCamera(){
  if(points.every(p=>p.x>.09&&p.x<.91&&p.y>.08&&p.y<.88))break;
  }
 }
-function resize(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;replayWidthWanted=chooseReplayWidth(w,h,devicePixelRatio);renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1?66:52;camera.updateProjectionMatrix();if(state==='replay')screenCameraPose(replay.phase==='pan'?replay.pan/SCREEN_PAN:1);else if(!fanFocus&&!equipmentFollow)frameCamera()}new ResizeObserver(resize).observe(view);resize();
+function resize(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;replayWidthWanted=chooseReplayWidth(w,h,devicePixelRatio);renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1?66:52;camera.updateProjectionMatrix();if(state==='replay'){prepareBackdropTarget();backdropReady=false;screenCameraPose(replay.phase==='pan'?replay.pan/SCREEN_PAN:1)}else if(!fanFocus&&!equipmentFollow)frameCamera()}new ResizeObserver(resize).observe(view);resize();
 function reset(m,keepArena=false){clearEquipmentFollow();equipmentBall=null;endFanFocus();pendingFan=null;clearReplay();if(!keepArena){resetScreenDamage();resetEnvironment();clearSpent()}window.MiniQuality?.start({restart:true,tutorial:m==='practice'});mode=m;if(m==='practice'&&!keepArena){practiceIndex=-1;$('courseSelect').value='-1';lastRandom=null}shots=[];round=0;lives=3;totalGoals=0;$('shotPanel').hidden=m!=='practice';$('courseSelect').hidden=m!=='practice';renderMap();results=[];layout=0;setup(true);updateStadiumTag();for(const id of ['challenge','practice','endless'])$(id).classList.toggle('active',m===id)}
 $('keeperLevel').onchange=()=>{
  const next=$('keeperLevel').value;if(!Object.hasOwn(GK_LEVELS,next)||next===keeperLevel)return;
@@ -1998,9 +2027,9 @@ window.FirstPlay?.track(event=>{
 $('soccerMenu').onclick=()=>location.href='index.html';
 const chosenMode=new URLSearchParams(location.search).get('mode');if(chosenMode==='practice')reset('practice');else setup();let prev=performance.now(),acc=0;
 function frame(now){
- requestAnimationFrame(frame);const dt=clamp((now-prev)/1000,0,.04);prev=now;
+ requestAnimationFrame(frame);const elapsed=clamp((now-prev)/1000,0,.12),dt=Math.min(elapsed,.04);prev=now;
  updateAds(now);updateFlags(now);updateCrowd(now);updateLampDamage(dt);updateEnvironment(dt);updateRepair(dt);updateStadiumTag();const wasWindup=state==='kick';if(state!=='replay')tickKick(dt);
- if(state==='replay'){acc=0;updateNet(dt);rollSpent(dt);tickReplay(dt)}
+ if(state==='replay'){acc=0;updateNet(dt);rollSpent(dt);tickReplay(elapsed,dt)}
  else{
    updateNet(dt);rollSpent(dt);startFanFocus();tickFanFocus(dt);
    if(state==='flight'){
@@ -2014,7 +2043,7 @@ function frame(now){
    }
  }
  if(state!=='replay'&&!fanFocus)tickEquipmentFollow(dt);
- updateSpentMeshes();renderer.render(scene,camera);
+ updateSpentMeshes();if(state==='replay'&&replay?.phase!=='pan')renderReplayStage();else renderer.render(scene,camera);
  if(state==='ready'&&(!replayTargetReady||replayScreen.width!==replayWidthWanted))prepareReplayTarget();
 }
 requestAnimationFrame(frame);
