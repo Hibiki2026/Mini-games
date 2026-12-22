@@ -237,11 +237,11 @@ function home(){
 let returnState
 function resetMenu(){
  returnState={mode,tag:tag.textContent,name:titleText.textContent,msg:reason.innerText,action:go.textContent}
- show('select','リセット','作戦会議？','リセットボタン押すときだけ、迷いないやん。','やっぱり戻る')
+ show('select','リセット','やり直しの確認',fresh(resets,liveParts),'やっぱり戻る')
  const option=(text,fn)=>{const b=document.createElement('button');b.textContent=text;b.onclick=fn;reason.append(document.createElement('br'),b)}
  option('このコースをやり直す',()=>{returnState=null;reset();mode='chosen';play()})
  option('全記録を消す…',()=>{
- reason.innerText='記録を消しても、バナナに負けた事実は消えません。\nこの端末の「莉夫人　まり雄」のコース進行・星の割り当て・キャラ設定・アルバム・失敗回数をすべて消します。元に戻せません。'
+ reason.innerText='表示済みのセリフの履歴は残ります。\nこの端末の「莉夫人　まり雄」のコース進行・星の割り当て・キャラ設定・アルバム・失敗回数をすべて消します。元に戻せません。'
  option('全記録を消して最初から',()=>{
  try{for(const key of ['mariohLevel','mariohFound','mariohOops','mariohHero','mariohIntro','mariohDeck'])localStorage.removeItem(key)}catch{}
  rules=deal();hero=introNo=0;tries={};found.clear();level=unlocked=0;returnState=null;reset();home()
@@ -267,7 +267,7 @@ const floatLines=['星、全部集めてから呼んでくれる？','星も揃�
 function takeLine(key,pool){
  const i=Number(tries[key])||0;tries[key]=i+1
  try{localStorage.mariohOops=JSON.stringify(tries)}catch{}
- return pool[i%pool.length]
+ return pool
 }
 function installStars(){
  starBase=end;rule=rules[level];stars=[];bruise=hitLock=0
@@ -337,12 +337,15 @@ const burn=[
  '宝箱は逃げ切って、君は帰宅。','床、着地の瞬間だけ見に戻ってきたよ。','壁１枚に冒険止められてるやん。','その場でマラソンお疲れさま。','床より先に心が折れた？','お釣り、きっちり受け取ったね。','飛行時間より反省時間のほうが長そう。','追い風だったら勝てたって言うんでしょ？','床は上へ。君は下へ。','左右が分かるだけで偉かったんだね。','床と張り合った結果がこれ。','宝箱の暇つぶしにご協力ありがとう。','橋が来るまで待てないタイプ？','最後まで滑りっぱなしやん。','鍵より先に集中力なくした？','通行料、返金しません。','ご本人が頭で受け取りました。','偽物に全力で突っ込むの最高。'
 ]
 let shoutedAt=0,queue=[]
-function tease(str){
+function tease(input){
+ const pool=Array.isArray(input)?input:[input]
  if(until>t){
- if(notice!==str&&!queue.includes(str))queue.push(str)
+ if(fx.lastPool!==pool[0]&&!queue.some(q=>q[0]===pool[0]))queue.push(pool)
  return
  }
- notice=str;shoutedAt=t;until=t+3.25
+ const line=fresh(pool,liveParts)
+ if(!line)return
+ notice=line;fx.lastPool=pool[0];shoutedAt=t;until=t+3.25
 }
 function tickNotice(){
  if(t>=until&&queue.length)tease(queue.shift())
@@ -353,7 +356,7 @@ function heckle(){
  tries[key]=i+1
  try{localStorage.mariohOops=JSON.stringify(tries)}catch{}
  fx.taunted=true
- tease([stageShots[level],...heckles[level]][i%5])
+ tease([stageShots[level],...heckles[level]])
 }
 function shout(W,H,u,base){
  const age=t-shoutedAt
@@ -777,31 +780,88 @@ function courseName(i){return i===0?'最初のコース':(i+1)+'個目のとこ'
 stageShots.push(...["潮の満ち引きより君の焦りが速い。", "重力、今日半休らしいで。", "遮断機に礼儀教わる日が来たな。", "庭の石、勝手に伸びるんよ。", "箱、増えたぶん得した気分？", "砂に足取られてるうちに日が暮れる。", "床が勝手に二次会決めたで。", "傘で防げるサイズやと思う？", "箱、背後取るのうまいねん。", "回るほうに乗った感想どう？", "主役より箱のほうが空中芸うまい。", "最後くらい素直と思った？"])
 heckles.push(...[["箱が泳げるって聞いてない？", "足元ばっか見てたら上やで。", "あの箱、水泳部のエースやし。", "浮き輪いる？ 箱のほうに。"], ["まだ降りてこないの？", "飛びすぎの苦情は月まで。", "着地の予定、来週やっけ？", "滞空時間で電話一本できるわ。"], ["駆け込み、見られてます。", "君の番だけ赤信号。", "待つの下手すぎひん？", "急ぐ人ほど引っかかるんよ。"], ["飛び石も成長期です。", "そこ盆栽扱いでええ？", "つま先の高さで油断した？", "庭師が君より先に動いたで。"], ["どれ取るか顔に出てんで。", "箱に囲まれて幸せそう。", "そっちの箱とは目合った？", "あー、それ選ぶんや。"], ["走り方、夢の中みたいやな。", "スロー再生してないよ？", "一歩の価値が重いねえ。", "もう靴の中パンパンやろ。"], ["着地したら終わりやと思った？", "跳ねる係はこっちです。", "その足、バネに貸し出し中。", "上下運動のプロになりそう。"], ["今日の降水確率、鉄１００％。", "雨音だけやけに重いやろ。", "雨宿り先がそこ？", "雷より先に降ってくるよ。"], ["まばたき代、高かったな。", "さっきまであったよなぁ？", "鬼ごっこなら君ずっと鬼やで。", "視界の外にも世界あるんよ。"], ["君、何皿目？", "お客さんそっちレーンです。", "足元だけ大繁盛やで。", "流れていく姿、時価やな。"], ["拍手、箱のほうに来てるで。", "空振りも演目に入れとく？", "照明さん、箱のほう照らして。", "観客が着地まで息止めてる。"], ["終わりそうで終わらへんよ。", "お祝いの準備、まだ早いで。", "もうスクショの指してるやん。", "最後まで読めへん箱やな。"]])
 burn.push(...["波に乗れたのは箱だけでした。", "月旅行は片道でした。", "踏切の向こうで待ってたのに。", "石の上にも３秒もたんかった。", "鏡の中でも負けてたよ。", "砂だけはたくさん持って帰れたね。", "弾みすぎて話も弾まんね。", "天気予報、聞いとけばよかったね。", "忍者のほうが目立ってたな。", "お会計は転んだ回数で。", "カーテンコールは箱だけです。", "金庫の暗証番号より君の動きが簡単。"])
+// Shared across every character, course and save slot. Never recycle an exhausted pool.
+const said=new Set(),prefix='marioh.spoken.v1.'
+function dialogueID(text){
+ return text.normalize('NFKC').replace(/まり雄|莉夫人|又\s*落太|金\s*欠太|最初のコース|\d+個目のとこ|\d+|[\p{P}\p{S}\s]/gu,'')
+}
+function claim(text){
+ const id=dialogueID(text)
+ if(!id||said.has(id))return false
+ said.add(id)
+ try{
+ if(localStorage.getItem(prefix+id)!==null)return false
+ localStorage.setItem(prefix+id,'1')
+ }catch{}
+ return true
+}
+const cursor=new Map()
+function fresh(pool,parts){
+ for(const line of pool)if(line&&claim(line))return line
+ if(!parts)return ''
+ const length=parts.reduce((n,p)=>n*p.length,1),key=parts.map(p=>p[0]).join('|')
+ for(let i=cursor.get(key)||0;i<length;i++){
+ cursor.set(key,i+1)
+ let line='',j=(i*137+41)%length
+ for(const col of parts){line+=col[j%col.length];j=Math.floor(j/col.length)}
+ if(claim(line))return line
+ }
+ return ''
+}
+const crowd=['実況席が','最前列の子が','横のカニが','お宝くんが','審判が','応援団長が','通りすがりの猫が','近所のおばちゃんが','撮影係が','引率の先生が','向かいの店主が','記録係が','屋上のハトが','観客席の忍者が','コースの設計者が','売店のおっちゃんが','配達員が','最後尾のお客さんが','カメラマンが','隣町の校長が']
+const reactions=['笑いすぎて','見かねて','二度見して','気まずそうに','目をそらしながら','涙を拭きながら','首をかしげて','こっそり','何食わぬ顔で','口を押さえて','肩を震わせて','拍手しながら']
+const endings=['録画を巻き戻したで。','反省会の場所押さえたで。','椅子からずり落ちたわ。','君の名前メモしてるで。','手本見せよかって。','スロー再生頼んでるわ。','敗因を絵に描いてくれたで。','慰め方を検索してる。','今の動画に字幕つけ始めた。','帰りの切符買ってくれたで。','お母さん呼ぼかって。','採点表を裏返したで。','今のとこだけ保存したわ。','台本かどうか確認してる。','応援の旗そっと畳んでた。','次は自分がやるって。','優勝候補から君の名前消してる。','さっきの動きマネしてるわ。']
+const liveParts=[['余裕そうな顔で','そこで慌てて','黙って','あの勢いのまま','全力で','そんな真剣な顔で','指つりそうな勢いで','こっち見ながら','まだ迷いながら','その立ち位置で','今さら焦って','よりによって今'],['挑む','来る','勝負に出る','押し切る','飛び込む','突っ込む','攻める','決めにいく','強気に出る','行こうとする'],['んや。見ものやな。','勇気は認める。','とこ、撮っとくわ。','気なん？ 本気で？','ん、誰に教わった？','んか。指に相談した？','の、嫌いじゃないで。','なら止めへんけど。','の見て膝震えてきた。','んやな。後悔せんといて。']]
+const actorParts=[
+ [['帽子のせいに','今の操作をなかったことに','風のせいに','今日を練習日に','今のをノーカンに','ここをゴールに'],['してくれへん？','したいんやけど。','してもバレへんよな？','するって決めたわ。','しといて、頼むから。','できる裏技ある？']],
+ [['次の舞踏会では','お屋敷に戻ったら','お茶の時間には','皆様の前では','晩餐会では','記者会見では'],['この件は内緒ですわ。','別の話をなさい。','私の勝ちということで。','映像を流さないで頂戴。','優雅に笑ってごまかします。','何も見なかったと言いなさい。']],
+ [['名字だけは','卒業写真だけは','この映像だけは','今の悲鳴だけは','僕の成績表だけは','そのあだ名だけは'],['出さんといて！','伏せてくれよ。','忘れてくれへん？','編集で消せる？','親に見せたらあかん。','明日まで秘密な。']],
+ [['治療費','修理代','帰りの電車賃','慰謝料','出演料','保険料'],['って分割いける？','は宝石払いでええ？','の話から始めよか。','だけはまけてや。','ってポイントつく？','の見積もり頼むわ。']]
+]
+const pauses=['作戦会議？ こっちの床はもう決めてるで。','ここで指の言い分も聞いてみよか。','止まってる間だけは互角やね。','今のうちに言い訳考えとき。','世界を止めてまで悩むとこやった？','お茶にする？ 床は休憩なしやけど。']
+const resets=['リセットボタン押すときだけ、迷いないやん。','やり直すとこまでは完璧やった。','記憶まで消せると思って来た？','今のテイク、使わんの？','そのボタンだけ百発百中やな。']
+const legacyCauses=["ブロックに頭突きした。\n硬かったのはブロックのほうだった。", "高すぎる場所から落下。\n着地音だけは立派だった。", "「足、痛い。もうお家帰りたい。」\nまり雄は冒険をやめた。", "穴に落ちた。\n底があると思っていた。", "カニに足の小指を挟まれた。\n「もう海の近くには住まない。」", "出発してすぐ、玄関の鍵を閉めたか不安になった。", "じっとしていたら根が生えて、市の管理になった。", "同じ場所で跳ねすぎて、下の階から苦情が来た。ここ、地面なのに。", "宝箱の前で悩んでいたら、返品処理された。", "トゲ鉄球に衝突。まり雄が持ち運びやすい厚さになった。"]
+function importOldLines(){
+ try{if(localStorage.getItem(prefix+'migrated'))return}catch{return}
+ const mark=pool=>pool.forEach(s=>claim(s))
+ for(let i=0;i<remarks.length;i++){
+ const h=tries['history'+i]
+ if(!h)continue
+ if(i>=24&&i<=33)claim(legacyCauses[i-24])
+ if(traps[i])claim(traps[i][2]);if(i>=34)claim(fatalStars[i-34])
+ const lines=[sting[i],...remarks[i].slice(1),...quips[i]]
+ mark(lines.slice(0,h.fresh??lines.length));mark(replies[i])
+ if(h.cross)for(let j=0;j<total;j++)if(tries[j+'-'+i]){
+ const a=courseName(j)
+ mark(i===27?crossHole.map(fn=>fn(a)):revisit[i].map(part=>a+part))
+ }
+ }
+ for(let i=0;i<total;i++){
+ mark([stageShots[i],...heckles[i]].slice(0,tries['stageBanter'+i]||0))
+ if(tries['burn'+i])claim(burn[i])
+ }
+ for(const [k,p] of Object.entries({wall:injuries,float:floatLines,wins:victories}))mark(p.slice(0,tries[k]||0))
+ if(Object.keys(tries).length){
+ mark([pauses[0],resets[0],'母「今どこ？」','足の裏ぁ！','ピーマン！？','お家帰りたい…','小指っ！','ただいま！','下の階ですけど！','そいつに中身はありません！','忘れ物センターまで強制送還！','あと１本！ 数えてた？','開錠！ やっとやん。','あと１本。算数からやり直す？','◆ 1 個没収！ 毎度あり〜！'])
+ }
+ mark(['グキッ！ 足首、先に引退。','足だけ残業拒否してます。','足首から有休申請きたで。','今ので歩き方に個性出たな。'].slice(0,tries.ankle||0))
+ try{localStorage.setItem(prefix+'migrated','1')}catch{}
+}
+
 function roast(id){
  const key=level+'-'+id
- const counts=maps.map((_,i)=>Number(tries[i+'-'+id])||0)
- const old=counts.reduce((a,b)=>a+b,0)
- const past=counts.map((n,i)=>n&&i!==level?i:-1).filter(i=>i>=0)
- const mem=tries['history'+id]||(tries['history'+id]={last:-1,cross:0,index:old})
- const other=past.includes(mem.last)?mem.last:past[past.length-1]
- const n=tries[key]=counts[level]+1
- const [topic,...extra]=remarks[id]
- const lines=[sting[id],...extra,...quips[id]]
- let text
- if(other!==undefined&&(mem.last!==level||n===1)){
+ const mem=tries['history'+id]||(tries['history'+id]={last:-1})
+ const other=mem.last
+ tries[key]=(Number(tries[key])||0)+1
+ let cross=[]
+ if(other>=0&&other!==level&&tries[other+'-'+id]){
  const a=courseName(other)
- const cross=id===27?crossHole.map(fn=>fn(a)):[...revisit[id].map(part=>a+part),...extra]
- mem.crossEvent=true;text=cross[mem.cross++%cross.length]
- }else{
- mem.crossEvent=false;const i=mem.fresh||0;mem.fresh=i+1;mem.index++
- text=lines[i%lines.length]
- if(i>=lines.length)text=topic+'、通算'+(old+1)+'回。'+text
- else if(n===3)text=topic+'、もう３回目。'+text
- else if(n===5)text=topic+'だけで５回やで。'+text
+ cross=id===27?crossHole.map(fn=>fn(a)):revisit[id].map(part=>a+part)
  }
  mem.last=level
  try{localStorage.mariohOops=JSON.stringify(tries)}catch{}
- return text
+ const hit=fx.taunted&&t-shoutedAt<3&&id===[27,27,25,27,27,33,24,27,27,27,25,27,27,33,27,25,33,33,27,25,24,25,27,27,25,33,27,27,27,25][level]
+ return fresh([...cross,hit?burn[level]:'',sting[id],...remarks[id].slice(1),...quips[id]],[crowd,reactions,endings])
 }
 let idle,hopX,hops,doorTime
 
@@ -810,12 +870,9 @@ function lose(title,why,id){
  clearKeys()
  mode='film'
  const quip=roast(id)
- const hit=fx.taunted&&t-shoutedAt<3&&[27,33,24,25,26].includes(id)
- const key='burn'+level
- const punch=hit&&id===([27,27,25,27,27,33,24,27,27,27,25,27,27,33,27,25,33,33,27,25,24,25,27,27,25,33,27,27,27,25][level])&&!tries[key]&&!tries['history'+id].crossEvent
- if(punch){tries[key]=1;try{localStorage.mariohOops=JSON.stringify(tries)}catch{}}
- const comment=cast[hero][0]+'「'+replies[id][hero]+'」'
- film={title,why:why+"\n"+(punch?burn[level]:quip)+"\n"+comment,id,time:0,length:id===0?2.35:2.1}
+ const comment=fresh([replies[id][hero]],actorParts[hero])
+ const cause=claim(why)?why:'原因　'+remarks[id][0]
+ film={title,why:[cause,quip,comment?cast[hero][0]+'「'+comment+'」':''].filter(Boolean).join('\n'),id,time:0,length:id===0?2.35:2.1}
  document.body.classList.add('cinema')
 }
  // Pivot at the hips so the legs and raised arms can move independently.
@@ -940,7 +997,13 @@ function ending(W,H){
  function icon(str,a,b,size=27,angle=0){
  sprite(Number(str),a,b,size*1.14,angle)
  }
+ function onceCaption(str){
+ const captions=film.captions||(film.captions=new Map())
+ if(!captions.has(str))captions.set(str,claim(str)?str:'')
+ return captions.get(str)
+ }
  function pop(str,a,b,size=16){
+ if(!/[0-9]/.test(str)&&!onceCaption(str))return
  c.font='900 '+size+'px system-ui';c.textAlign='center';c.lineWidth=4;c.strokeStyle=dark;c.strokeText(str,a,b);label(str,a,b,size,'#fff3af')
  }
  function burst(a,b,start){
@@ -1072,7 +1135,7 @@ function ending(W,H){
  case 20:
  actor(-95*ease(.58,.97),0,0,p>.58?run:0,1,1,p>.58?-1:1)
  icon('20',23+3*s,-23,25,.23*s)
- if(p>.23){rect(-74,-106,148,36,'#fff');label('母「今どこ？」',0,-82,17,dark)}
+ if(p>.23){rect(-74,-106,148,36,'#fff');label(onceCaption('母「今どこ？」')||'…',0,-82,17,dark)}
  if(p>.57)icon('26',-128,-27,61)
  break
  case 21:
@@ -1162,7 +1225,7 @@ function ending(W,H){
  c.restore()
 }
 function play(){
- if(returnState){let r=returnState;returnState=null;show(r.mode,r.tag,r.name,r.msg,r.action);return}
+ if(returnState){let r=returnState;returnState=null;show(r.mode,r.tag,r.name,['lost','win','pause'].includes(r.mode)?'':r.msg,r.action);return}
  if(mode==='select'){home();return}
  if(mode==='start'){level=unlocked;reset()}
  if(mode==='lost')reset()
@@ -1170,7 +1233,7 @@ function play(){
  panel.hidden=true;mode='run'
 }
 go.onclick=play
-pause.onclick=()=>{if(mode==='run')show('pause','ひと休み',maps[level][0],'作戦会議？ こっちの床はもう決めてるで。','再開')}
+pause.onclick=()=>{if(mode==='run')show('pause','ひと休み',maps[level][0],fresh(pauses,liveParts),'再開')}
 function clearKeys(){fingers.clear();for(let k in keys)keys[k]=false;document.querySelectorAll('.on').forEach(b=>b.classList.remove('on'));buffer=0}
 window.onblur=()=>{clearKeys();pause.onclick()}
 document.onvisibilitychange=()=>{if(document.hidden)window.onblur()}
@@ -1262,12 +1325,12 @@ function step(dt){
  }}
  starTick();if(mode!=='run')return
  if(!missing()&&Math.abs(x-zone-treasure.a)<1.03&&y<treasure.h+1.25&&y+1.22>treasure.h){
- if(fx.keys){tease('あと'+fx.keys+'本。算数からやり直す？');return}
+ if(fx.keys){if(fx.keyPrompt!==fx.keys){fx.keyPrompt=fx.keys;tease('あと'+fx.keys+'本。算数からやり直す？')}return}
  clearKeys();mode='loot';fx.age=0
  }
 }
 const victories=['箱が油断した瞬間だけ強いな。','やっと追いついた！ 箱、途中で昼寝してたよ。','そのドヤ顔、次のコースまで持つかな。','クリアしたところだけ友達に見せるんやろ？','その指、たまには言うこと聞くんやな。','おめでとう！ 今のうちに自慢しとき。','今の、狙ったってことにしとく？','宝箱の中から拍手１人分です。']
-function award(){unlocked=Math.max(unlocked,Math.min(total-1,level+1));save();return show('win','コース '+(level+1)+'　◆ '+count+' / '+coins.length,level===total-1?'全コース踏破！':'宝物ゲット！','宝石 '+count+' 個。'+takeLine('wins',victories),level===total-1?'最初から':'次の道へ')
+function award(){unlocked=Math.max(unlocked,Math.min(total-1,level+1));save();return show('win','コース '+(level+1)+'　◆ '+count+' / '+coins.length,level===total-1?'全コース踏破！':'宝物ゲット！','宝石 '+count+' 個。'+fresh(victories,[crowd,['驚いて','悔しそうに','目を丸くして'],['花束を持ってきたで。','君にサイン求めてる。','紙吹雪を投げてるで。','優勝旗を縫い始めたわ。']]),level===total-1?'最初から':'次の道へ')
 }
 
 function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
@@ -1357,6 +1420,7 @@ function draw(ms){
  if(msg){rect(W/2-135,H*.16,270,32,'#182649db');label(msg,W/2,H*.16+22,15)}
  requestAnimationFrame(draw)
 }
+importOldLines()
 reset()
 if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)home()
 else startIntro()
