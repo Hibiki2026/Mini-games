@@ -32,7 +32,7 @@ button:disabled{opacity:.35}
 </style>
 <canvas id="scene"></canvas><header><span id="info"></span><span id="health"></span><button id="pause">Ⅱ</button></header>
 <footer><button data-k="l">◀</button><button data-k="r">▶</button><button data-k="j">ジャンプ</button></footer>
-<section id="panel"><main><small id="tag"></small><h1 id="titleText"></h1><p id="reason"></p><button id="go"></button><div id="more"><button onclick="choose()">コース選択</button> <button onclick="book()">理不尽図鑑</button></div></main></section>
+<section id="panel"><main><small id="tag"></small><h1 id="titleText"></h1><p id="reason"></p><button id="go"></button><div id="more"><button onclick="choose()">コース選択</button> <button id="album" onclick="book()">旅のアルバム</button></div></main></section>
 <script>
 const c=scene.getContext('2d'), keys={}, fingers=new Map()
 const maps=[
@@ -74,7 +74,7 @@ const routes=[
  ['猫と宇宙旅行','5 4 g 12 3 h 0'],['深夜のコンビニ','9 6 p 14 h 19 20'],
  ['氷のきのこ山','13 h 8 7 g 10 p 2'],['昼寝の誘惑','11 p 5 g 17 1 h 18'],
  ['雷雲の遊園地','15 23 p 22 g 16 h 12 4'],['最後の配達','14 g 21 p 9 h 6 13 20'],
- ['理不尽の総決算','0 2 g 3 4 h 8 9 p 16 18 g 22 23 20']
+ ['虹の向こうの町','0 2 g 3 4 h 8 9 p 16 18 g 22 23 20']
 ]
 for(const [name,route] of routes){
  let parts=[],at=0,obstacles=[],bricks=[]
@@ -104,11 +104,11 @@ function choose(){
  })
 }
 function book(){
- show('select','発見した結末 '+found.size+' / '+traps.length,'理不尽図鑑','','戻る')
+ show('select','旅の思い出 '+found.size+' / '+traps.length,'旅のアルバム','','戻る')
  reason.innerText=traps.map(([icon,title,detail],i)=>found.has(i)?icon+' '+title+'　'+detail:'？　道 '+(4+Math.floor(i/3))+' で発見可能').join('\n')
 }
 function home(){
- show('start','足もと注意　／　全'+total+'コース','莉夫人　まり雄','右の家を目指そう。頭突きは即死！\n高い所は一段ずつ。カニは飛び越えて。\n赤い印は飛び越え、青い印は下を歩こう。',unlocked?'続きから（道 '+(unlocked+1)+'）':'出発する')
+ show('start','おさんぽ日和　／　全'+total+'コース','莉夫人　まり雄','きらきらの宝石を集めて、右の家を目指そう！\n◀ ▶ で移動　ジャンプは長押しで高く',unlocked?'続きから（道 '+(unlocked+1)+'）':'出発する')
 }
 
 let level=0,blocks,coins,bots,end,x,y,v,w,ground,peak,hurt,count,cam,t,notice,until,mode,buffer,grace,face
@@ -139,7 +139,7 @@ function update(){
  health.style.color=hurt?'#ffad84':'#95ffca'
 }
 function show(state,label,title,detail,button){
- more.hidden=state==='select';mode=state;panel.hidden=false;panel.className=state==='lost'?'red':''
+ album.hidden=found.size===0;more.hidden=state==='select';mode=state;panel.hidden=false;panel.className=state==='lost'?'red':''
  tag.textContent=label;titleText.textContent=title;reason.innerText=detail;go.textContent=button
  clearKeys()
 }
@@ -386,7 +386,7 @@ function play(){
  panel.hidden=true;mode='run'
 }
 go.onclick=play
-pause.onclick=()=>{if(mode==='run')show('pause','ひと休み',maps[level][0],'足元と頭上にご注意。','再開')}
+pause.onclick=()=>{if(mode==='run')show('pause','ひと休み',maps[level][0],'ジャンプの高さは押す長さで変わるよ。','再開')}
 function clearKeys(){fingers.clear();for(let k in keys)keys[k]=false;document.querySelectorAll('.on').forEach(b=>b.classList.remove('on'));buffer=0}
 window.onblur=()=>{clearKeys();pause.onclick()}
 document.onvisibilitychange=()=>{if(document.hidden)window.onblur()}
@@ -450,7 +450,7 @@ function step(dt){
  found.add(z.id);save()
  return lose(title,icon+' '+why+'\n'+(z.high?'次はジャンプせずに通ろう。':'次は飛び越えてみよう。'),z.id)
  }}
- if(x>end-2){unlocked=Math.max(unlocked,Math.min(total-1,level+1));save();return show('win','道 '+(level+1)+'　◆ '+count+' / '+coins.length,level===total-1?'全コース踏破！':'無事到着！',hurt?'足を引きずりながらも完走。':'今日も五体満足。',level===total-1?'最初から':'次の道へ')}
+ if(x>end-2){unlocked=Math.max(unlocked,Math.min(total-1,level+1));save();return show('win','道 '+(level+1)+'　◆ '+count+' / '+coins.length,level===total-1?'全コース踏破！':'無事到着！',hurt?'足を引きずりながらも完走。':'宝石を ' + count + ' 個集めたよ！',level===total-1?'最初から':'次の道へ')}
 }
 
 function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
@@ -502,7 +502,7 @@ function draw(ms){
  let X=i*32
  if(b.brick){
  rect(X,Y,32,32,ink);rect(X+2,Y+2,28,27,'#df613a');rect(X+2,Y+2,28,4,'#ffa350')
- label('!',X+16,Y+24,22,'#fff5c2')
+ rect(X+2,Y+15,28,2,'#a84b32');rect(X+15,Y+6,2,9,'#a84b32');rect(X+7,Y+17,2,12,'#a84b32')
  }else{
  rect(X,Y,32,600,'#663c50')
  for(let j=0;j<13;j++){let f=Y+12+j*27;rect(X+1,f,30,25,(i+j)%2?'#a96048':'#96504b');rect(X+5,f+5,9,4,'#ffc28050')}
@@ -519,11 +519,14 @@ function draw(ms){
  dot(a,h-10,10,'#da322f');for(let s of [-1,1])dot(a+s*4,h-14,2.5,'white')
  }
  for(const z of maps[level][4]||[]){
- let X=z.a*32,Y=z.high?-79:-14,color=z.high?'#1365c0':'#ce193e'
- dot(X,Y,17,color);dot(X,Y,14,'#fff6df')
- label(traps[z.id][0],X,Y+8,22,ink)
- rect(X-34,Y-42,68,21,color)
- label(z.high?'↓ 歩く':'↑ 跳ぶ',X,Y-26,14)
+ let X=z.a*32,Y=z.high?-79+2*Math.sin(t*3+z.id):-14
+ if(!z.high){c.save();c.translate(X,-2);c.scale(1,.2);dot(0,0,13,'#18264944');c.restore()}
+ label(traps[z.id][0],X,Y+9,27,ink)
+ if(found.has(z.id)){
+  const color=z.high?'#1365c0':'#ad394b'
+  rect(X-34,Y-42,68,21,color)
+  label(z.high?'↓ 歩く':'↑ 跳ぶ',X,Y-26,14)
+ }
  }
  let A=(end-2)*32
  rect(A-27,-59,54,59,'#fff3c5');rect(A-11,-39,22,39,ink)
