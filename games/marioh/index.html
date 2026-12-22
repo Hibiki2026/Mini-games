@@ -10,7 +10,7 @@ button{pointer-events:auto;cursor:pointer}
 footer button{width:clamp(62px,11vw,104px);height:clamp(55px,15vh,90px);font-size:26px}
 footer button:last-child,main button{background:#ffca42;color:#302446;border-color:#fff2ae}
 footer button:last-child{margin-left:auto;width:clamp(110px,20vw,190px);font-size:18px}
-button:active,.on{transform:translateY(4px);box-shadow:none;filter:brightness(1.3)}
+
 section{display:grid;place-items:center;text-align:center;background:#15244944}
 [hidden]{display:none}
 main{background:#182649f7;border:3px solid white;border-radius:26px;padding:3vh 5vw;box-shadow:0 9px #0b142980;max-width:94vw}
@@ -53,6 +53,28 @@ header div{display:flex;gap:5px}header div button{padding:.55em .7em;font-size:.
 .atlas #reason .trailnav button{font-size:clamp(11px,1.8vh,16px);padding:6px 10px}
 .atlas #go{font-size:clamp(13px,2.4vh,19px)}
 @keyframes arrive{0%,90%{opacity:0}100%{opacity:1}}
+/* Keep the visible face and its hit box stationary, including the border and shadow. */
+button{position:relative;overflow:visible;min-height:44px;min-width:44px;appearance:none;-webkit-appearance:none;-webkit-tap-highlight-color:transparent}
+button::after{content:"";position:absolute;inset:-3px -3px -6px;pointer-events:auto}
+.atlas #reason .land button::after{inset:-5px -5px -6px}
+button:disabled::after{pointer-events:none}
+button:enabled:active,button.on{box-shadow:inset 0 3px 0 #0003,0 4px #10193277;filter:brightness(1.16)}
+#more:not([hidden]){display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+header div{gap:8px;flex-shrink:0}
+header div button,footer button,.land button{touch-action:none}
+header,footer{padding-left:max(3vw,env(safe-area-inset-left));padding-right:max(3vw,env(safe-area-inset-right))}
+footer{gap:max(10px,2vw);bottom:max(2%,env(safe-area-inset-bottom))}
+footer button{padding:0;flex-shrink:0;display:grid;place-items:center}
+.cast canvas,.land svg{pointer-events:none}
+.land button canvas{pointer-events:auto}
+.trailnav{gap:4px}
+#reason{padding-bottom:6px}
+@media(max-width:500px){
+ header span{font-size:11px;padding:6px 4px}
+ header div button{padding:6px}
+ .atlas #reason .trailnav button{margin:4px 1px;padding:5px 6px}
+ .atlas #reason .land button{min-height:38px}
+}
 </style>
 
 <canvas id="scene"></canvas><header><span id="info"></span><span id="health"></span><div><button onclick="pause.onclick();if(mode==='pause')resetMenu()">リセット</button> <button id="pause">Ⅱ</button></div></header>
@@ -198,7 +220,9 @@ function choose(i=focusCourse,from=-1){
  btn.append(pic)
  if(travel&&pic.animate){
  const [px,py]=pts[from-b],dx=(px-a)*field.clientWidth/740,dy=(py-y)*field.clientHeight/320
- pic.animate([0,.25,.5,.75,1].map(k=>({transform:'translateX(-50%) translate('+(dx*(1-k))+'px,'+(dy*(1-k)-8*Math.abs(Math.sin(k*2*Math.PI)))+'px)'})),{duration:800})
+ pic.style.pointerEvents="none"
+ const motion=pic.animate([0,.25,.5,.75,1].map(k=>({transform:'translateX(-50%) translate('+(dx*(1-k))+'px,'+(dy*(1-k)-8*Math.abs(Math.sin(k*2*Math.PI)))+'px)'})),{duration:800})
+ motion.onfinish=motion.oncancel=()=>{pic.style.pointerEvents="auto"}
  }
  }
  })
@@ -1348,11 +1372,39 @@ pause.onclick=()=>{if(mode==='run')show('pause','ひと休み',maps[level][0],fr
 function clearKeys(){fingers.clear();for(let k in keys)keys[k]=false;document.querySelectorAll('.on').forEach(b=>b.classList.remove('on'));buffer=0}
 window.onblur=()=>{clearKeys();pause.onclick()}
 document.onvisibilitychange=()=>{if(document.hidden)window.onblur()}
-for(let b of document.querySelectorAll('[data-k]')){
- let k=b.dataset.k
- b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);fingers.set(e.pointerId,k);b.classList.add('on');if(k==='j')buffer=.13}
- b.onlostpointercapture=e=>{fingers.delete(e.pointerId);if(!held(k))b.classList.remove('on')}
+const controls=Array.from(document.querySelectorAll('[data-k]'))
+function syncPads(){
+ for(const pad of controls)pad.classList.toggle('on',!!held(pad.dataset.k))
 }
+function endPad(e){
+ if(fingers.delete(e.pointerId))syncPads()
+}
+for(const pad of controls){
+ pad.onpointerdown=e=>{
+  if(mode!=='run'||e.button!==0)return
+  e.preventDefault()
+  const key=pad.dataset.k
+  fingers.set(e.pointerId,key)
+  if(key==='j')buffer=.13
+  syncPads()
+  try{pad.setPointerCapture(e.pointerId)}catch{}
+ }
+ pad.onpointermove=e=>{
+  const key=fingers.get(e.pointerId)
+  if(!key||key==='j')return
+  for(const target of controls){
+   const next=target.dataset.k
+   if(next==='j'||next===key)continue
+   const r=target.getBoundingClientRect()
+   if(e.clientX>=r.left-1&&e.clientX<=r.right+1&&e.clientY>=r.top-1&&e.clientY<=r.bottom+4){
+    fingers.set(e.pointerId,next);syncPads();break
+   }
+  }
+ }
+ pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=endPad
+}
+window.addEventListener?.('pointerup',endPad,true)
+window.addEventListener?.('pointercancel',endPad,true)
 function held(k){return keys[k]||[...fingers.values()].includes(k)}
 onkeydown=onkeyup=e=>{
  let k=({ArrowLeft:'l',ArrowRight:'r',KeyA:'l',KeyD:'r',Space:'j',ArrowUp:'j',KeyW:'j'})[e.code]
