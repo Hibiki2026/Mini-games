@@ -38,11 +38,26 @@ header div{display:flex;gap:5px}header div button{padding:.55em .7em;font-size:.
 #picker button{margin:3px}
 #panel main{max-width:min(94vw,780px)}
 @media(max-height:490px){#picker button{padding:4px}.cast{grid-template-columns:repeat(4,1fr)}}
+.atlas{background:#112241da}
+.atlas main{width:min(95vw,104vh,920px);padding:1.7vh 2vw;max-height:98dvh}
+.atlas h1{font-size:clamp(20px,4vh,38px)}
+.atlas #reason{max-width:none;margin:1vh 0;max-height:none;overflow:visible}
+.land{height:min(46vw,45vh);position:relative;border-radius:18px;overflow:hidden}
+.land svg{width:100%;height:100%;display:block}
+.atlas #reason .land button{position:absolute;transform:translate(-50%,-50%);margin:0;padding:0;width:clamp(48px,9vw,86px);height:clamp(34px,6vh,54px);font-size:clamp(12px,1.9vw,18px);border-radius:28px;background:#203655;color:white;border:2px solid white}
+.atlas #reason .land .here{background:#ffcb41;color:#1a2441;outline:3px solid #eb6642}
+.atlas #reason .land .done{background:#086452}
+.atlas #reason .land button:disabled{opacity:.95;background:#606477;color:#d0d3da}
+.land canvas{inset:auto auto 92% 50%;width:min(60%,5.2vh,9vw);height:auto;transform:translateX(-50%);pointer-events:none}
+.trailnav{display:flex;justify-content:space-between}
+.atlas #reason .trailnav button{font-size:clamp(11px,1.8vh,16px);padding:6px 10px}
+.atlas #go{font-size:clamp(13px,2.4vh,19px)}
+@keyframes arrive{0%,90%{opacity:0}100%{opacity:1}}
 </style>
 
 <canvas id="scene"></canvas><header><span id="info"></span><span id="health"></span><div><button onclick="pause.onclick();if(mode==='pause')resetMenu()">リセット</button> <button id="pause">Ⅱ</button></div></header>
 <footer><button data-k="l">◀</button><button data-k="r">▶</button><button data-k="j">ジャンプ</button></footer>
-<section id="panel"><main><small id="tag"></small><h1 id="titleText"></h1><p id="reason"></p><div id="picker"><button id="pick" onclick="pickHero()"></button></div><button id="go"></button><div id="more"><button onclick="resetMenu()">リセット</button> <button onclick="choose()">コース選択</button> <button id="album" onclick="book()">旅のアルバム</button></div></main></section>
+<section id="panel"><main><small id="tag"></small><h1 id="titleText"></h1><p id="reason"></p><div id="picker"><button id="pick" onclick="pickHero()"></button></div><button id="go"></button><div id="more"><button onclick="resetMenu()">リセット</button> <button onclick="choose()">ワールドマップ</button> <button id="album" onclick="book()">旅のアルバム</button></div></main></section>
 <script src="art.js"></script><script>
 let c=scene.getContext('2d'), keys={}, fingers=new Map()
 const maps=[
@@ -104,15 +119,110 @@ const total=maps.length
 let unlocked=0,found=new Set()
 try{unlocked=Math.min(total-1,Number(localStorage.mariohLevel)||0);found=new Set(JSON.parse(localStorage.mariohFound||'[]'))}catch{}
 function save(){try{localStorage.mariohLevel=unlocked;localStorage.mariohFound=JSON.stringify([...found])}catch{}}
-function choose(){
- show('select','到達した道から遊べます','コース選択','','戻る')
- reason.innerText=''
- maps.forEach(([name],i)=>{
- let b=document.createElement('button')
- b.disabled=i>unlocked;b.textContent=(i+1)+' '+name
- b.onclick=()=>{level=i;reset();mode='chosen';play()}
- reason.append(b)
+const worlds=[
+ ['菜の花の丘','#7ccf71','#168b87'],['風の港','#efbf62','#147fa9'],['雲の温泉街','#a7c9ee','#6565aa'],
+ ['雷鳴の街','#bf94d8','#393e82'],['夕焼け庭園','#efa568','#953e57'],['天空の金庫','#80daca','#233766']
+]
+let cleared=new Set(Array.from({length:unlocked},(_,i)=>i)),focusCourse=unlocked,checkpoint=null
+try{
+ const old=JSON.parse(localStorage.mariohWorlds||'null')
+ if(old){cleared=new Set(old.done);focusCourse=old.focus;checkpoint=old.flag||null}
+}catch{}
+function storeTrail(){
+ try{localStorage.mariohWorlds=JSON.stringify({done:[...cleared],focus:focusCourse,flag:checkpoint})}catch{}
+}
+function available(i){
+ if(!Number.isInteger(i)||i<0||i>=total)return false
+ const b=i-i%5
+ return cleared.has(i)||[!b||cleared.has(b-1),cleared.has(b),cleared.has(b),cleared.has(b+1)||cleared.has(b+2),cleared.has(b+3)][i%5]
+}
+if(!available(focusCourse))focusCourse=0
+const courseCode=i=>(1+Math.floor(i/5))+'-'+(i%5+1)
+function nextNode(i){
+ let b=i-i%5
+ if(i%5===0)return cleared.has(b+1)&&!cleared.has(b+2)?b+2:b+1
+ if(i%5===1||i%5===2)return b+3
+ if(i===total-1)return i
+ return i+1
+}
+function visit(i){
+ if(!available(i))return
+ if(checkpoint?.id!==i)checkpoint=null
+ focusCourse=level=i;storeTrail();reset()
+ if(checkpoint?.id===level){
+ x=starBase+.5;count=checkpoint.count
+ coins.forEach((p,j)=>p.got=checkpoint.coins.includes(j))
+ update()
+ }
+ mode='chosen';play()
+}
+function choose(i=focusCourse,from=-1){
+ returnState=null
+ if(!available(i))i=focusCourse
+ const w=Math.floor(i/5),b=w*5,[name,land,water]=worlds[w]
+ show('atlas','WORLD '+(w+1)+' / 6　　クリア '+cleared.size+' / 30',name,'','')
+ more.hidden=true;panel.className='atlas'
+ const pts=[[87,163],[260,84],[260,247],[452,163],[640,163]]
+ const point=n=>pts[n].join(',')
+ const route=[[0,1],[0,2],[1,3],[2,3],[3,4]]
+ let svg='<svg viewBox="0 0 740 320" preserveAspectRatio="none" aria-hidden="true">'
+ for(let j=0;j<35;j++)svg+='<path d="M'+(j*153%710)+' '+(j*67%315)+'q6 6 12 0t12 0" fill="none" stroke="#ffffff55" stroke-width="3"/>'
+ for(const [u,v] of route)svg+='<path d="M'+point(u)+' L'+point(v)+'" stroke="'+land+'" stroke-width="97"/>'
+ for(const [a,y] of pts)svg+='<circle cx="'+a+'" cy="'+(y+8)+'" r="66" fill="#11425c44"/><circle cx="'+a+'" cy="'+y+'" r="67" fill="'+land+'"/>'
+ for(const [u,v] of route){
+ let d='M'+point(u)+' L'+point(v)
+ svg+='<path d="'+d+'" stroke="#81512f" stroke-width="19"/><path d="'+d+'" stroke="'+(cleared.has(b+u)?'#fff3ab':'#b8b8ab')+'" stroke-width="13" stroke-dasharray="12 4"/>'
+ }
+ for(let [a,y] of [[55,95],[112,218],[185,53],[348,268],[510,101],[563,225],[400,90]]){
+ svg+='<g transform="translate('+a+' '+y+')"><ellipse rx="19" ry="6" fill="#13395d44"/><rect x="-4" y="-19" width="8" height="19" fill="#835539"/><path d="M0 -52 L-19 -12H19Z" fill="'+(w%2?'#206587':'#135957')+'"/><path d="M0 -52L-12 -27H12Z" fill="#c7f4b0"/></g>'
+ }
+ svg+='<path d="M604 139V73h14v14h12V66h20v21h12V73h14v66Z" fill="#fff2d4" stroke="#473557" stroke-width="5"/><path d="M640 65V22l34 11-34 12" fill="#ff6158" stroke="#473557" stroke-width="4"/>'
+ const travel=from>=b&&from<b+5&&from!==i&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+ if(travel)svg+='<circle r="13" fill="#ff6046" stroke="white" stroke-width="4"><animateMotion dur=".8s" fill="freeze" path="M'+point(from-b)+' L'+point(i-b)+'"/></circle>'
+ reason.innerHTML='<div class="land" style="background:'+water+'">'+svg+'</svg></div><div class="trailnav"></div>'
+ const field=reason.firstChild,nav=reason.lastChild
+ function button(parent,txt,cb,disabled=false){
+ const btn=document.createElement('button');btn.textContent=txt;btn.disabled=disabled;btn.onclick=cb;parent.append(btn);return btn
+ }
+ pts.forEach(([a,y],j)=>{
+ const n=b+j
+ const btn=button(field,(cleared.has(n)?'✓ ':checkpoint?.id===n?'⚑ ':'')+courseCode(n),()=>choose(n),!available(n))
+ btn.style.left=a/7.4+'%';btn.style.top=y/3.2+'%'
+ btn.className=n===i?'here':cleared.has(n)?'done':''
+ btn.setAttribute('aria-label',courseCode(n)+' '+maps[n][0])
+ if(n===i){
+ btn.style.zIndex=3
+ const pic=document.createElement('canvas');pic.width=116;pic.height=104
+ const old=c
+ try{c=pic.getContext('2d');c.translate(58,96);c.scale(2.1,2.1);actor(0,0,0,.25,.6)}finally{c=old}
+ btn.append(pic)
+ if(travel&&pic.animate){
+ const [px,py]=pts[from-b],dx=(px-a)*field.clientWidth/740,dy=(py-y)*field.clientHeight/320
+ pic.animate([0,.25,.5,.75,1].map(k=>({transform:'translateX(-50%) translate('+(dx*(1-k))+'px,'+(dy*(1-k)-8*Math.abs(Math.sin(k*2*Math.PI)))+'px)'})),{duration:800})
+ }
+ }
  })
+ button(nav,'◀ 前の島',()=>choose(b-5),!w)
+ button(nav,'タイトル',home)
+ button(nav,'次の島 ▶',()=>choose(b+5),!available(b+5))
+ go.textContent=(checkpoint?.id===i?'旗から再開　':'出発　')+courseCode(i)+'　'+maps[i][0]+(i%5===4?'　砦':'')
+ go.onclick=()=>visit(i)
+}
+function markFlag(){
+ if(x<starBase||checkpoint?.id===level)return
+ checkpoint={id:level,count,coins:coins.flatMap((p,i)=>p.got?[i]:[])}
+ focusCourse=level;storeTrail()
+}
+function flagArt(){
+ let a=starBase*32,active=checkpoint?.id===level
+ rect(a,-80,4,80,'#392349');dot(a+2,-81,5,'#ffcf38')
+ for(let i=0;i<29;i++)rect(a+4+i,-76+Math.sin(t*6+i*.25)*2,i===28?2:1.2,22-i*.28,active?'#ff494d':'#fff6db')
+ if(level%5===4){
+ let X=(zone+24)*32
+ rect(X-42,-115,90,115,'#463865')
+ for(let i=0;i<4;i++)rect(X-42+i*24,-135,18,23,'#463865')
+ for(let i=0;i<3;i++)rect(X-29+i*30,-90,9,24,'#ffd86f')
+ }
 }
 function book(){
  show('select','旅の思い出 '+found.size+' / '+traps.length,'旅のアルバム','','戻る')
@@ -231,7 +341,7 @@ function adventure(W,H){
 }
 
 function home(){
- show('start','おさんぽ日和　／　全'+total+'コース','莉夫人　まり雄','きらきらの宝石を集めて、宝箱を探しに行こう！\n◀ ▶ で移動　ジャンプは長押しで高く',unlocked?'続きから（'+(unlocked+1)+'）':'出発する')
+ show('start','６ワールド　／　全'+total+'コース','莉夫人　まり雄','きらきらの宝石を集めて、宝箱を探しに行こう！\n◀ ▶ で移動　ジャンプは長押しで高く','ワールドマップへ　'+courseCode(focusCourse))
 }
 
 let returnState
@@ -239,12 +349,12 @@ function resetMenu(){
  returnState={mode,tag:tag.textContent,name:titleText.textContent,msg:reason.innerText,action:go.textContent}
  show('select','リセット','やり直しの確認',fresh(resets,liveParts),'やっぱり戻る')
  const option=(text,fn)=>{const b=document.createElement('button');b.textContent=text;b.onclick=fn;reason.append(document.createElement('br'),b)}
- option('このコースをやり直す',()=>{returnState=null;reset();mode='chosen';play()})
+ option('このコースをやり直す',()=>{returnState=null;checkpoint=null;storeTrail();reset();mode='chosen';play()})
  option('全記録を消す…',()=>{
  reason.innerText='表示済みのセリフの履歴は残ります。\nこの端末の「莉夫人　まり雄」のコース進行・星の割り当て・キャラ設定・アルバム・失敗回数をすべて消します。元に戻せません。'
  option('全記録を消して最初から',()=>{
- try{for(const key of ['mariohLevel','mariohFound','mariohOops','mariohHero','mariohIntro','mariohDeck'])localStorage.removeItem(key)}catch{}
- rules=deal();hero=introNo=0;tries={};found.clear();level=unlocked=0;returnState=null;reset();home()
+ try{for(const key of ['mariohWorlds','mariohLevel','mariohFound','mariohOops','mariohHero','mariohIntro','mariohDeck'])localStorage.removeItem(key)}catch{}
+ cleared.clear();checkpoint=null;focusCourse=0;rules=deal();hero=introNo=0;tries={};found.clear();level=unlocked=0;returnState=null;reset();home()
  })
  })
 }
@@ -567,11 +677,12 @@ function reset(){
  update()
 }
 function update(){
- info.textContent='コース '+(level+1)+'/'+total+'　◆ '+count+(rule?'　★ '+stars.filter(p=>p.got).length:'')
+ info.textContent=courseCode(level)+'　◆ '+count+(rule?'　★ '+stars.filter(p=>p.got).length:'')
  health.textContent=bruise>0?(hurt?'顔・足負傷':'顔負傷'):hurt?'捻挫・減速中':'元気'
  health.style.color=hurt||bruise>0?'#ffad84':'#95ffca'
 }
 function show(state,label,title,detail,button){
+ go.onclick=play
  picker.hidden=state!=='start'
  pick.textContent='キャラ選択　'+cast[hero][0]+' ▾'
  album.hidden=found.size===0;more.hidden=state==='select';mode=state;panel.hidden=false;panel.className=state==='lost'?'red':''
@@ -1227,9 +1338,9 @@ function ending(W,H){
 function play(){
  if(returnState){let r=returnState;returnState=null;show(r.mode,r.tag,r.name,['lost','win','pause'].includes(r.mode)?'':r.msg,r.action);return}
  if(mode==='select'){home();return}
- if(mode==='start'){level=unlocked;reset()}
- if(mode==='lost')reset()
- if(mode==='win'){level=(level+1)%total;reset()}
+ if(mode==='start'){choose();return}
+ if(mode==='lost'){if(checkpoint?.id===level){visit(level);return}reset()}
+ if(mode==='win'){choose(focusCourse,level);return}
  panel.hidden=true;mode='run'
 }
 go.onclick=play
@@ -1245,6 +1356,7 @@ for(let b of document.querySelectorAll('[data-k]')){
 function held(k){return keys[k]||[...fingers.values()].includes(k)}
 onkeydown=onkeyup=e=>{
  let k=({ArrowLeft:'l',ArrowRight:'r',KeyA:'l',KeyD:'r',Space:'j',ArrowUp:'j',KeyW:'j'})[e.code]
+ if(mode==='atlas'&&e.code==='Escape'){home();return}
  if(mode==='intro'&&e.type==='keydown'){finishOpening();e.preventDefault();return}
  if(e.code==='Escape'&&e.type==='keydown'&&!e.repeat){if(mode==='pause')play();else pause.onclick()}
  if(!k||mode!=='run')return
@@ -1261,7 +1373,7 @@ function step(dt){
  film.time+=dt
  if(film.time>=film.length){
  document.body.classList.remove('cinema')
- show('lost','GAME OVER　 /　 '+(level+1),film.title,film.why,'もう一度')
+ show('lost','GAME OVER　 /　 '+courseCode(level),film.title,film.why,checkpoint?.id===level?'旗から再開':'もう一度')
  }
  return
  }
@@ -1323,14 +1435,20 @@ function step(dt){
  found.add(z.id);save()
  return lose(title,why,z.id)
  }}
- starTick();if(mode!=='run')return
+ markFlag();starTick();if(mode!=='run')return
  if(!missing()&&Math.abs(x-zone-treasure.a)<1.03&&y<treasure.h+1.25&&y+1.22>treasure.h){
  if(fx.keys){if(fx.keyPrompt!==fx.keys){fx.keyPrompt=fx.keys;tease('あと'+fx.keys+'本。算数からやり直す？')}return}
  clearKeys();mode='loot';fx.age=0
  }
 }
 const victories=['箱が油断した瞬間だけ強いな。','やっと追いついた！ 箱、途中で昼寝してたよ。','そのドヤ顔、次のコースまで持つかな。','クリアしたところだけ友達に見せるんやろ？','その指、たまには言うこと聞くんやな。','おめでとう！ 今のうちに自慢しとき。','今の、狙ったってことにしとく？','宝箱の中から拍手１人分です。']
-function award(){unlocked=Math.max(unlocked,Math.min(total-1,level+1));save();return show('win','コース '+(level+1)+'　◆ '+count+' / '+coins.length,level===total-1?'全コース踏破！':'宝物ゲット！','宝石 '+count+' 個。'+fresh(victories,[crowd,['驚いて','悔しそうに','目を丸くして'],['花束を持ってきたで。','君にサイン求めてる。','紙吹雪を投げてるで。','優勝旗を縫い始めたわ。']]),level===total-1?'最初から':'次の道へ')
+function award(){
+ cleared.add(level)
+ if(checkpoint?.id===level)checkpoint=null
+ focusCourse=nextNode(level)
+ unlocked=Math.max(unlocked,focusCourse)
+ storeTrail();save()
+ return show('win',courseCode(level)+'　◆ '+count+' / '+coins.length,cleared.size===total?'全コース踏破！':level===total-1?'最後の砦を突破！':level%5===4?'次の島へ！':'宝物ゲット！','宝石 '+count+' 個。'+fresh(victories,[crowd,['驚いて','悔しそうに','目を丸くして'],['花束を持ってきたで。','君にサイン求めてる。','紙吹雪を投げてるで。','優勝旗を縫い始めたわ。']]),level%5===4&&level<total-1?'次のワールドへ':'マップへ進む')
 }
 
 function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
@@ -1406,7 +1524,7 @@ function draw(ms){
  sprite(z.id,X,Y,34)
 
  }
- drawCourse()
+ flagArt();drawCourse()
  const swing=ground?Math.sin(t*(hurt?11:18))*Math.abs(v)*.1:.55
  actor(x*32,-y*32,0,swing,ground?.5+swing*.4:1.8,1,face)
  c.setTransform(d,0,0,d,0,0)
