@@ -75,11 +75,19 @@ footer button{padding:0;flex-shrink:0;display:grid;place-items:center}
  .atlas #reason .trailnav button{margin:4px 1px;padding:5px 6px}
  .atlas #reason .land button{min-height:38px}
 }
+@media (prefers-reduced-motion:no-preference){
+.land.arrival::after{content:"";position:absolute;z-index:6;pointer-events:none;left:var(--cx);top:var(--cy);width:0;height:0;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 200vmax #112241;animation:unfold .83s cubic-bezier(.52,.05,.26,1) forwards}
+@keyframes unfold{0%{width:0;height:0}25%{width:125px;height:125px}99%{opacity:1}100%{width:210vmax;height:210vmax;opacity:0;visibility:hidden}}
+.land.arrival .here canvas{animation:hop .55s .29s ease-in-out;pointer-events:none!important}
+@keyframes hop{40%{transform:translate(-50%,-29%) rotate(-8deg)}78%{transform:translate(-50%,6%) scale(1.1,.9)}}
+.land.arrival .here{animation:glow .67s .68s ease-out}
+@keyframes glow{from{box-shadow:0 0 0 1px #fff9aa}to{box-shadow:0 0 0 21px #ffda4600}}
+}
 </style>
 
 <canvas id="scene"></canvas><header><span id="info"></span><span id="health"></span><div><button onclick="pause.onclick();if(mode==='pause')resetMenu()">リセット</button> <button id="pause">Ⅱ</button></div></header>
 <footer><button data-k="l">◀</button><button data-k="r">▶</button><button data-k="j">ジャンプ</button></footer>
-<section id="panel"><main><small id="tag"></small><h1 id="titleText"></h1><p id="reason"></p><div id="picker"><button id="pick" onclick="pickHero()"></button></div><button id="go"></button><div id="more"><button onclick="resetMenu()">リセット</button> <button onclick="choose()">ワールドマップ</button> <button id="album" onclick="book()">旅のアルバム</button></div></main></section>
+<section id="panel"><main><small id="tag"></small><h1 id="titleText"></h1><p id="reason"></p><div id="picker"><button id="pick" onclick="pickHero()"></button></div><button id="go"></button><div id="more"><button id="replayIntro" hidden onclick="startIntro()">オープニング</button> <button onclick="resetMenu()">リセット</button> <button onclick="choose()">ワールドマップ</button> <button id="album" onclick="book()">旅のアルバム</button></div></main></section>
 <script src="art.js"></script><script>
 let c=scene.getContext('2d'), keys={}, fingers=new Map()
 const maps=[
@@ -179,6 +187,7 @@ function visit(i){
  mode='chosen';play()
 }
 function choose(i=focusCourse,from=-1){
+ const arrival=mode!=='atlas' && (from<0||Math.floor(from/5)!==Math.floor(i/5))
  returnState=null
  if(!available(i))i=focusCourse
  const w=Math.floor(i/5),b=w*5,[name,land,water]=worlds[w]
@@ -213,6 +222,11 @@ function choose(i=focusCourse,from=-1){
  btn.className=n===i?'here':cleared.has(n)?'done':''
  btn.setAttribute('aria-label',courseCode(n)+' '+maps[n][0])
  if(n===i){
+ if(arrival&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+ field.className='land arrival'
+ field.style.cssText+=';--cx:'+a/7.4+'%;--cy:'+y/3.2+'%'
+ field.onanimationend=e=>{if(e.animationName==='glow')field.className='land'}
+ }
  btn.style.zIndex=3
  const pic=document.createElement('canvas');pic.width=116;pic.height=104
  const old=c
@@ -707,6 +721,8 @@ function update(){
 }
 function show(state,label,title,detail,button){
  go.onclick=play
+ const replay=document.getElementById('replayIntro')
+ replay.hidden=state!=='start'
  picker.hidden=state!=='start'
  pick.textContent='キャラ選択　'+cast[hero][0]+' ▾'
  album.hidden=found.size===0;more.hidden=state==='select';mode=state;panel.hidden=false;panel.className=state==='lost'?'red':''
@@ -1592,7 +1608,6 @@ function draw(ms){
 }
 importOldLines()
 reset()
-if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)home()
-else startIntro()
+choose()
 requestAnimationFrame(draw)
 </script></html>
