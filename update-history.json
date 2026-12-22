@@ -4,6 +4,30 @@
   "format": 4,
   "history": [
     {
+      "sha": "e17ea5003a6702e468b13d228f5273c605133b83",
+      "date": "2026-12-22T13:46:22+09:00",
+      "detail": "3D野球：軽微な修正。",
+      "fullDetail": "3D野球：開始・やり直しの操作に関する実装を更新。",
+      "game": "homerun-sign",
+      "gameName": "3D野球"
+    },
+    {
+      "sha": "57d862df0695356fada546fb5ce4119c1fc5aaa3",
+      "date": "2026-12-22T13:46:15+09:00",
+      "detail": "3D野球：軽微な修正。",
+      "fullDetail": "3D野球：ゲーム本体の実装を更新。",
+      "game": "homerun-sign",
+      "gameName": "3D野球"
+    },
+    {
+      "sha": "68b68af15382152516392bd42bfc3dceab63ac8d",
+      "date": "2026-12-22T13:46:04+09:00",
+      "detail": "Hibブロスタ：軽微な修正。",
+      "fullDetail": "Hibブロスタ：ゲーム本体の実装を更新。",
+      "game": "hib-brawl",
+      "gameName": "Hibブロスタ"
+    },
+    {
       "sha": "699bce8a401ab3aa03f34e517cca99cb7623521e",
       "date": "2026-12-22T13:44:27+09:00",
       "detail": "Hibブロスタ：軽微な修正。",
