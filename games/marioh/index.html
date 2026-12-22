@@ -42,7 +42,7 @@ header div{display:flex;gap:5px}header div button{padding:.55em .7em;font-size:.
 
 <canvas id="scene"></canvas><header><span id="info"></span><span id="health"></span><div><button onclick="pause.onclick();if(mode==='pause')resetMenu()">リセット</button> <button id="pause">Ⅱ</button></div></header>
 <footer><button data-k="l">◀</button><button data-k="r">▶</button><button data-k="j">ジャンプ</button></footer>
-<section id="panel"><main><small id="tag"></small><h1 id="titleText"></h1><p id="reason"></p><div id="picker"><button id="pick" onclick="pickHero()"></button><button onclick="startIntro(true)">別のオープニング</button></div><button id="go"></button><div id="more"><button onclick="resetMenu()">リセット</button> <button onclick="choose()">コース選択</button> <button id="album" onclick="book()">旅のアルバム</button></div></main></section>
+<section id="panel"><main><small id="tag"></small><h1 id="titleText"></h1><p id="reason"></p><div id="picker"><button id="pick" onclick="pickHero()"></button></div><button id="go"></button><div id="more"><button onclick="resetMenu()">リセット</button> <button onclick="choose()">コース選択</button> <button id="album" onclick="book()">旅のアルバム</button></div></main></section>
 <script src="art.js"></script><script>
 let c=scene.getContext('2d'), keys={}, fingers=new Map()
 const maps=[
@@ -86,6 +86,7 @@ const routes=[
  ['雷雲の遊園地','15 23 p 22 g 16 h 12 4'],['最後の配達','14 g 21 p 9 h 6 13 20'],
  ['虹の向こうの町','0 2 g 3 4 h 8 9 p 16 18 g 22 23 20']
 ]
+routes.push(...[["潮風の灯台", "10 p 2 h 12 7"], ["月面バス停", "4 g 23 p 18 9"], ["真夜中の踏切", "9 h 15 16 p 20"], ["からくり庭園", "21 g 7 p 3 5"], ["鏡の商店街", "6 1 g 9 h 17"], ["砂時計の丘", "13 p 8 7 g 11"], ["ゴム工場", "3 h 0 p 22 15"], ["夕立の峠", "10 15 p 13 g 2"], ["忍者の裏通り", "18 5 h 9 g 12"], ["回転ずし通り", "19 6 p 16 h 8"], ["空中大劇場", "23 g 4 12 p 2"], ["最後の金庫室", "0 7 p 13 4 g 16 18 h 22 20"]])
 for(const [name,route] of routes){
  let parts=[],at=0,obstacles=[],bricks=[]
  for(const token of route.split(' ')){
@@ -115,7 +116,7 @@ function choose(){
 }
 function book(){
  show('select','旅の思い出 '+found.size+' / '+traps.length,'旅のアルバム','','戻る')
- reason.innerText=traps.map(([icon,title,detail],i)=>found.has(i)?title+'　'+detail:'？　道 '+(4+Math.floor(i/3))+' で発見可能').join('\n')
+ reason.innerText=traps.map(([icon,title,detail],i)=>found.has(i)?title+'　'+detail:'？　コース '+(4+Math.floor(i/3))+' で発見可能').join('\n')
 }
 const cast=[
  ['まり雄','まりお','走る気だけは満々。'],
@@ -123,8 +124,8 @@ const cast=[
  ['又 落太','また おちた','空中での姿勢に自信あり。'],
  ['金 欠太','かね けんた','所持金より夢が大きい。']
 ]
-let hero=0,introNo=0
-try{hero=Number(localStorage.mariohHero)||0;introNo=Number(localStorage.mariohIntro)||0}catch{}
+let hero=0,introNo=-1
+try{hero=Number(localStorage.mariohHero)||0;introNo=Number(localStorage.mariohIntro??-1)}catch{}
 if(!cast[hero])hero=0
 function pickHero(){
  show('select','見た目とセリフが変わります','キャラ選択','','戻る')
@@ -142,9 +143,45 @@ function pickHero(){
  })
  reason.append(grid)
 }
-function startIntro(next=false){
- if(next)introNo=(introNo+1)%3
- try{localStorage.mariohIntro=(introNo+1)%3}catch{}
+function extraIntro(W,H){
+ const k=opening,idx=introNo-3,scale=Math.min(W/354,H/218)
+ const q=Math.min(k/3.1,1),f=1-(1-q)**3
+ const sky=c.createLinearGradient(0,0,0,H)
+ sky.addColorStop(0,['#106ba9','#532865','#138880'][idx]);sky.addColorStop(1,['#e0ffff','#f88d50','#ffe396'][idx])
+ rect(0,0,W,H,sky)
+ c.save();c.translate(W/2,H*.69);c.scale(scale,scale)
+ if(!idx){
+ for(let i=0;i<20;i++){
+ let a=(i*83+460-k*85%460)%460-230,b=12-(i*59)%155
+ for(let j=-1;j<=1;j++)dot(a+j*14,b,18-5*Math.abs(j),'#ffffff9a')
+ }
+ c.save();c.translate(-225+240*f,15*Math.sin(k*3));rect(-49,-1,98,8,'#55322c')
+ for(let i=-1;i<=1;i++){line(i*36,0,i*43,-60,'#303454',1);sprite(23,i*43,-79,55)}
+ actor(0,0,0,.2,1.5);c.restore()
+ }else if(idx===1){
+ rect(-600,10,1200,380,'#251c42')
+ for(let i=0;i<7;i++){
+ let a=i*110-320,b=-26-(i%3)*32,r=49*((k+i*.28)%1)
+ for(let j=0;j<14;j++)dot(a+r*Math.cos(j*.45),b+r*Math.sin(j*.45),2,['#ffcf46','#ffc4e6','#66ffda'][i%3])
+ }
+ actor(-95+80*f,10-32*Math.abs(Math.sin(k*4)),0,.45,2.4);sprite(45,38,-16,52)
+ }else{
+ for(let i=0;i<16;i++){let a=i*70-450-(120*k)%70;rect(a,-120,10,290,'#166054');dot(a,-108,50,'#175a54')}
+ rect(-600,12,1200,380,'#663544')
+ c.save();c.translate(230-238*f,6-5*Math.abs(Math.sin(k*10)))
+ actor(0,-10,0,.4,1.1,1,-1);rect(-36,-11,72,14,'#f29d34')
+ for(const i of [-22,22]){dot(i,3,10,'#17223b');dot(i,3,4,'#fff1a8')}
+ sprite(24,30,-24,33);c.restore()
+ }
+ const zoom=Math.min(1,Math.max(0,k-.5)*1.45)
+ c.translate(0,-95);c.scale(zoom,zoom);c.font='900 38px system-ui';c.textAlign='center';c.strokeStyle='#1c2043';c.lineWidth=9;c.strokeText('莉夫人　まり雄',0,0);label('莉夫人　まり雄',0,0,38,'#ffde53')
+ c.restore();label('タップでスキップ',W/2,H-19,13)
+}
+function startIntro(){
+ const last=introNo
+ introNo=Math.floor(Math.random()*6)
+ if(introNo===last)introNo=(last+1+Math.floor(Math.random()*5))%6
+ try{localStorage.mariohIntro=introNo}catch{}
  opening=0;mode='intro';panel.hidden=true;document.body.classList.add('cinema');clearKeys()
 }
 function adventure(W,H){
@@ -194,23 +231,72 @@ function adventure(W,H){
 }
 
 function home(){
- show('start','おさんぽ日和　／　全'+total+'コース','莉夫人　まり雄','きらきらの宝石を集めて、宝箱を探しに行こう！\n◀ ▶ で移動　ジャンプは長押しで高く',unlocked?'続きから（道 '+(unlocked+1)+'）':'出発する')
+ show('start','おさんぽ日和　／　全'+total+'コース','莉夫人　まり雄','きらきらの宝石を集めて、宝箱を探しに行こう！\n◀ ▶ で移動　ジャンプは長押しで高く',unlocked?'続きから（'+(unlocked+1)+'）':'出発する')
 }
 
 let returnState
 function resetMenu(){
  returnState={mode,tag:tag.textContent,name:titleText.textContent,msg:reason.innerText,action:go.textContent}
- show('select','リセット','作戦会議？','まり雄「今のは練習ってことにする？」','やっぱり戻る')
+ show('select','リセット','作戦会議？','リセットボタン押すときだけ、迷いないやん。','やっぱり戻る')
  const option=(text,fn)=>{const b=document.createElement('button');b.textContent=text;b.onclick=fn;reason.append(document.createElement('br'),b)}
  option('このコースをやり直す',()=>{returnState=null;reset();mode='chosen';play()})
  option('全記録を消す…',()=>{
- reason.innerText='記録を消しても、バナナに負けた事実は消えません。\nこの端末の「莉夫人　まり雄」のコース進行・キャラ設定・アルバム・失敗回数をすべて消します。元に戻せません。'
+ reason.innerText='記録を消しても、バナナに負けた事実は消えません。\nこの端末の「莉夫人　まり雄」のコース進行・星の割り当て・キャラ設定・アルバム・失敗回数をすべて消します。元に戻せません。'
  option('全記録を消して最初から',()=>{
- try{for(const key of ['mariohLevel','mariohFound','mariohOops','mariohHero','mariohIntro'])localStorage.removeItem(key)}catch{}
- hero=introNo=0;tries={};found.clear();level=unlocked=0;returnState=null;reset();home()
+ try{for(const key of ['mariohLevel','mariohFound','mariohOops','mariohHero','mariohIntro','mariohDeck'])localStorage.removeItem(key)}catch{}
+ rules=deal();hero=introNo=0;tries={};found.clear();level=unlocked=0;returnState=null;reset();home()
  })
  })
 }
+let rules,stars,rule,bruise=0,hitLock=0,starBase
+function deal(){
+ const bag=Array(20).fill(0).concat([1,1,1,1,1,2,2,2,2,2])
+ for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}
+ try{localStorage.mariohDeck=JSON.stringify(bag)}catch{}
+ return bag
+}
+try{rules=JSON.parse(localStorage.mariohDeck)}catch{}
+if(Array.isArray(rules)&&rules.slice().sort().join('')==='000000000000111222'){
+ const ext=[0,0,0,0,0,0,0,0,1,1,2,2]
+ while(ext.length)rules.push(ext.splice(Math.floor(Math.random()*ext.length),1)[0])
+ try{localStorage.mariohDeck=JSON.stringify(rules)}catch{}
+}
+if(!Array.isArray(rules)||rules.slice().sort().join('')!=='000000000000000000001111122222')rules=deal()
+const injuries=['壁とキスするには速すぎるわ。','鼻だけゴールに近づいたな。','壁に顔認証ついてへんで。','今ので壁に顔のハンコ押せたな。','ブレーキを鼻に任せるなって。','顔から名刺交換するタイプ？','壁、まだ自己紹介してへんのに。','今の音、鼻で鳴らしたん？']
+const floatLines=['星、全部集めてから呼んでくれる？','星も揃ってないのにもう開ける気？','星、置いてきたよな？ 見てたで。','お宝くん「星の数、指で数えよか？」','星が足りん分、こっちが浮いとくわ。','星が全部ある人だけやで。君ちゃう。','星を忘れて、どの顔で来たん？','星ぜんぶ拾ってきて。話はそれから。']
+function takeLine(key,pool){
+ const i=Number(tries[key])||0;tries[key]=i+1
+ try{localStorage.mariohOops=JSON.stringify(tries)}catch{}
+ return pool[i%pool.length]
+}
+function installStars(){
+ starBase=end;rule=rules[level];stars=[];bruise=hitLock=0
+ if(!rule)return
+ blocks.push({a:end,b:end+21,h:0,d:20,extra:true})
+ stars=[4,10,16].map((a,i)=>({x:end+a,h:i===1?3.45:.8,got:false,i}))
+ end+=21
+}
+function missing(){return rule===1&&stars.some(p=>!p.got)}
+function boxHeight(){return fx.floating?5.9+.24*Math.sin(t*4):treasure.h}
+function starTick(){
+ for(const p of stars)if(!p.got&&Math.abs(x-p.x)<.67&&Math.abs(y+.6-p.h)<1.04){
+ if(rule===2){lose('死亡',fatalStars[p.i],34+p.i);return}
+ p.got=true;update()
+ }
+ if(!missing()){fx.floating=false;return}
+ if(x-zone>=treasure.a-4&&!fx.floating){
+ fx.floating=true;fx.floatAt=t
+ tease(takeLine('float',floatLines))
+ }
+ if(fx.floating&&t-fx.floatAt>2.4&&t>=until&&!queue.length){
+ const p=stars.find(z=>!z.got)
+ x=p.x-3.6;y=v=w=peak=0;ground=true;grace=buffer=0;face=1
+ fx.floating=false;fx.rock=null;fx.start=-1;fx.jump=-1;fx.spring=0;fx.back=0
+ tease('忘れ物センターまで強制送還！')
+ }
+}
+const fatalStars=['星の角が急所に直撃。丸いのは絵本の中だけだった。','流れ星に願いを言う前に、本人が流された。','星の中身は超高温。素手でつかんで星になった。']
+
 let zone,treasure,fx
 function installCourse(){
  zone=end;end+=26
@@ -224,7 +310,8 @@ function installCourse(){
  tile(0,level===1?5:7);fx.bridge=tile(7,level===12?4:5);tile(level===12?13:12,level===12?13:14)
  }else if(level===7){tile(0,10);tile(12,14)}else tile(0,26)
  if(level===6)blocks.push({a:zone+14,b:zone+16,h:3.4,d:1,brick:true})
- if([2,10,15].includes(level))fx.wall=tile(11,2,0)
+ if(level===21)fx.second=tile(17,2,0)
+ if([2,10,15,20,21,29].includes(level))fx.wall=tile(11,2,0)
  if(level===14){fx.keys=3;fx.items=[6,12,18].map((a,i)=>({a,h:i===1?2.65:.68}))}
  if(level===17)fx.fake=true
 }
@@ -299,7 +386,7 @@ function triggerJump(){
 function courseTick(dt){
  let r=x-zone
  if(r< -1&&fx.start<0)return
- const startAt=[9,3,5,3,6.7,4,4,4,3,5,2,4,4,3,2,5,1,12][level]
+ const startAt=[9,3,5,3,6.7,4,4,4,3,5,2,4,4,3,2,5,1,12,4,4,5,4,4,4,4,3,15,4,4,4][level]
  if(r>=startAt&&fx.start<0)fx.start=t
  const age=fx.start<0?-1:t-fx.start,j=fx.jump<0?-1:t-fx.jump
  const clamp=k=>Math.min(1,Math.max(0,k)),smooth=k=>{k=clamp(k);return k*k*(3-2*k)}
@@ -373,12 +460,54 @@ function courseTick(dt){
  case 17:
  if(age>=0){first();g.a=15+8*smooth(age/.66);g.h=3.8*Math.sin(Math.PI*clamp(age/.66));fx.rock={a:15,h:.53}}
  break
+ case 18:
+ if(age>=0){first();g.h=1.6+1.6*Math.sin(age*3);g.a=20+3*Math.cos(age*2)}
+ break
+ case 19:
+ if(age>=0){first();if(r<20)fx.gravity=19}
+ break
+ case 20:
+ if(age>=0){first();shift(fx.wall,11,2,2.8*Math.max(0,Math.cos(age*2.6)))}
+ break
+ case 21:
+ if(age>=0){first();shift(fx.wall,11,2,1+1.6*smooth(age/.7));shift(fx.second,17,2,1.7*smooth((age-.8)/.6))}
+ break
+ case 22:
+ if(age>=0){first();if(!fx.echo&&r>9){fx.echo=true;tease('そいつに中身はありません！');fx.push=-25;v=-6}}
+ break
+ case 23:
+ if(age>=0){first();if(ground&&r<18)fx.push=-Math.sign(v)*Math.min(Math.abs(v),5.9)}
+ break
+ case 24:
+ if(age>=0){first();if(ground&&r>6&&r<18){w=11;ground=false}}
+ break
+ case 25:
+ if(age>=0){first();fx.rock={a:12+4*Math.sin(age*3),h:6-6*(age%1)**2}}
+ break
+ case 26:
+ if(age>=0){first();if(age>.42&&r>16)fx.behind=true;g.a=age<.42?23:10;g.h=2.1*(1-smooth((age-.42)/.48))}
+ break
+ case 27:
+ if(age>=0){first();if(ground&&r<20)fx.push=6*Math.sin(age*5)}
+ break
+ case 28:
+ if(age>=0){first();g.a=18+4*Math.sin(age*2);g.h=2.55+2.55*Math.cos(age*2)}
+ break
+ case 29:
+ if(age>=0){first();shift(fx.wall,10,2,2.2);g.a=15+8*smooth((age-1.1)/.75);g.h=3*Math.sin(Math.PI*clamp((age-1.1)/.75))}
+ break
+
  }
  if(fx.rock&&fx.rock.a>=0&&fx.rock.a<=25&&fx.rock.h>=0&&Math.abs(r-fx.rock.a)<.75&&Math.abs(y+.58-fx.rock.h)<.9)return lose('圧縮完了','トゲ鉄球に衝突。まり雄が持ち運びやすい厚さになった。',33)
 }
 function drawCourse(){
  c.save();c.translate(zone*32,0)
  const r=x-zone
+ if(level===26&&fx.behind&&r>14)label('← お宝くん',r*32,-74,16,'#202143')
+ if(level===22)for(let i of [10,16])if(i!==10||!fx.echo)sprite(24,i*32,-22,52)
+ if(level===24)for(let i=6;i<18;i++)sprite(47,i*32+16,-8,30)
+ if(level===23)rect(4*32,0,14*32,10,'#f8c260')
+ if(level===27)for(let i=4;i<20;i++)sprite(19,i*32+10+14*Math.sin(t*5),0,15)
  if(level===3||level===13||level===7){
  let a=level===3?4:level===7?5:4
  rect(a*32,0,(level===3?14:level===7?14:16)*32,11,level===13?'#aff6ff':'#374966')
@@ -390,10 +519,11 @@ function drawCourse(){
  if(level===12&&fx.bridge.h<0)for(let i=7;i<11;i++)rect(i*32,0,25,4,'#ffffff99')
  if(fx.items)for(const item of fx.items)if(!item.got)sprite(49,item.a*32,-item.h*32,36)
  if(fx.rock&&fx.rock.a>=0&&fx.rock.a<=25&&fx.rock.h>=0)sprite(48,fx.rock.a*32,-fx.rock.h*32,38,t*5)
- const A=treasure.a*32,B=-treasure.h*32
+ const A=treasure.a*32,B=-boxHeight()*32
  if(level===0&&fx.switched&&treasure.a<23)for(let d of [-1,1])line(A+d*7,B-9,A+d*10*Math.sin(t*32),B+1,'#301944',5)
  sprite(24,A,B-22,52)
- if(fx.keys)label('鍵 × '+fx.keys,A,B-53,16,'#28325b')
+ if(fx.floating)label('★ '+stars.filter(p=>p.got).length+' / 3',A,B-57,19,'#152441')
+ else if(fx.keys)label('鍵 × '+fx.keys,A,B-53,16,'#28325b')
  for(let i=0;i<5;i++)sprite(25,A+29*Math.cos(t*2+i*5),B-40-12*Math.sin(t*3+i*4),7+4*Math.sin(t*6+i))
  if(mode==='loot'&&t>=until){
  let k=Math.min(1,fx.age/.7)
@@ -429,14 +559,14 @@ function reset(){
  let floor=blocks.find(b=>a>=b.a&&a<b.b)
  bots.push({a,h:floor.h})
  }
- installCourse()
+ installStars();installCourse()
  x=1.6;y=v=w=peak=count=cam=t=buffer=grace=until=0;ground=true;hurt=false;face=1
  update()
 }
 function update(){
- info.textContent='道 '+(level+1)+'/'+total+'　◆ '+count
- health.textContent=hurt?'捻挫・減速中':'元気'
- health.style.color=hurt?'#ffad84':'#95ffca'
+ info.textContent='コース '+(level+1)+'/'+total+'　◆ '+count+(rule?'　★ '+stars.filter(p=>p.got).length:'')
+ health.textContent=bruise>0?(hurt?'顔・足負傷':'顔負傷'):hurt?'捻挫・減速中':'元気'
+ health.style.color=hurt||bruise>0?'#ffad84':'#95ffca'
 }
 function show(state,label,title,detail,button){
  picker.hidden=state!=='start'
@@ -553,25 +683,100 @@ const sting=[
  '宝箱にすら「この人、買う気ないな」って見抜かれてる。',
  '鉄球の落ちる場所、わざわざ真ん中取ってくれてありがとう。'
 ]
+quips.push(['角に当たりに行く精度だけは満点。','星型のスタンプ、額に押す人初めて見た。'],['願い事より速く退場した。','今の流れ星、乗車定員ゼロやで。'],['太陽も星やって習ったよな？','焼き加減までこんがり指定したん？'])
+remarks.push(['星の角','星は５つも角あるのに、なんで鼻で受けた？','その星、刺さるほど欲しかったん？','星占いのラッキーアイテム、ヘルメット。'],['流れ星','願い事、最初の「お」で消えたな。','空に向かって逆走してるぞ。','天体観測してた人、今の二度見してたで。'],['灼熱の星','表面温度に対して装備が半袖。','火加減だけプロの仕上がり。','星を素手でつかむ度胸、ほかで使おか。'])
+sting.push('星のとがったとこ、押したら光るスイッチやと思った？','誰が自分ごと流れろって言ったん。','その星、持ち帰りなら耐熱容器いるで。')
+const revisit=[["のバナナ、親戚連れてきたで。", "で滑ったときの尻もち、まだ地面に残ってたで。"],
+ ["の充電器、持ってくる時間あったやろ。", "を出てから一度もコンセント探してへんよな？"],
+ ["のハチが今、仲間に自慢してるわ。", "で刺したハチ、もう顔覚えてるで。"],
+ ["で踏んだブロック、靴底についてきた？", "の子もここまで片づけには来てくれんで。"],
+ ["で地球に返された理由、聞いといたらよかったな。", "の宇宙船、もう君専用の席あるで。"],
+ ["の猫が「膝空いてる」って広めたらしいで。", "の猫、こっちの予約まで取ってたんか。"],
+ ["で見た残高、歩くだけで増えると思った？", "のレシート、まだポケットに入ってるで。"],
+ ["でくしゃみした時からティッシュ持ってへんの？", "の羽根より軽そうなのに、負け方は豪快やな。"],
+ ["で当たったキノコの味、そんなに忘れられへん？", "で食べたやつと柄まで一緒やで。"],
+ ["の写真、今なら２枚セットで安くなるって。", "におったカメラマン、顔見た瞬間ピント合わせたで。"],
+ ["より浅いとこでもいけるんか。ある意味すごいな。", "で溺れた話、ここの水たまりも聞いてたで。"],
+ ["で寝た分、どこでそんなに疲れたん？", "の枕持参してるやろ。寝つき良すぎ。"],
+ ["の巣から、おかわりの注文来てたわ。", "でひなに好評やったらしいな。"],
+ ["でぶつかった昨日の自分、まだ示談してへんで。", "からずっと、過去の自分に当たり屋してない？"],
+ ["で受け取った荷物、もう返品したん？", "の配達員、君の帰宅時間ぴたりと当てたで。"],
+ ["の停電、やっぱ君が原因やったか。", "の美容師にまた同じ髪型頼んだ？"],
+ ["で切られた切符、まだ払ってへんやろ。", "のカタツムリ、ここまで追ってきたんや。執念やな。"],
+ ["で財布置いとけば今ごろ億万長者やったかもな。", "の磁石とどっちが強かった？ 小銭に聞いてみて。"],
+ ["で抜けた魂、戻ってきたばっかりやん。", "から魂だけ定期券使ってるやろ。"],
+ ["で食べられなかった具、弁当係に言うといたら？", "から好き嫌いの克服、進んでへんなあ。"],
+ ["から何回「今帰る」って言ったん？", "で帰ったはずの子が、なんでここにおるんやろな。"],
+ ["のサボテンに手紙出した？ 今度は左手で書くん？", "で握手した相手、もう友達やと思ってるやろ。"],
+ ["から宇宙までの定期便、ここにも停まるんや。", "で泡だらけになって、まだ洗い足りんかった？"],
+ ["から飛んできた風船やで。追いついてどうすんの。", "の管制塔からまた離陸許可出てるで。"],
+ ["でも頭ぶつけてたよな。今のほうがええ音したで。", "のブロックにも聞こえたって、今のゴンッて音。"],
+ ["の着地跡、まだ工事中やで。", "とどっちが高かった？ 地面に聞いとこか。"],
+ ["で貼った湿布、もう一枚いる？", "から足首だけ連勤やもんな。"],
+ ["でも落ちてたやん。今の穴も見覚えあった？", "の穴とどっちが深かった？ 君しか知らんねん。"],
+ ["のカニから小指の狙い方、引き継いでるわ。", "のカニ、今ので拍手してたで。両手チョキやけど。"],
+ ["でも家の鍵、気にしてたよな。今日何回目の戸締まり？", "の玄関マット、まだぬくいで。"],
+ ["で生やした根っこ、こっちまで伸びてたんか。", "の植木屋さんが移植代請求してきたで。"],
+ ["の人が引っ越した先、ここやったんか。", "の苦情、今度は連名で来たで。"],
+ ["の返品伝票、今度はコピーでええって。", "の倉庫に君専用の棚できてるで。"],
+ ["でぺちゃんこになったときより、さらに薄なってるやん。", "の鉄球と重さ比べてるん？ 体張るなあ。"],
+ ["でも尖ったとこ触ったよね。指紋でバレたで。", "で刺さった星の角、まだ抜けてへんよ。"],
+ ["でお願いしたの、もう一回流されたいってこと？", "の流れ星、帰りの便まで予約済みやな。"],
+ ["で熱かったん忘れた？ 星は冷蔵庫に入れてへんよ。", "から手袋買うまでの間にまた焼けたな。"]]
+const replies=[["皮まで食べたら勝てたかな", "果物売り場から出禁ですわ", "滑太に改名せな", "可食部だけくれ"],
+ ["低電力で歩くわ", "充電係を呼んで", "電池も落ちた", "残り１％、買い取って"],
+ ["防虫帽にしとけば…", "蜂蜜だけいただきます", "刺された数で優勝", "蜂蜜で治療費出る？"],
+ ["誰や床に置いたん", "おもちゃにも程があります", "足裏で組み立てた", "これ中古で売ろか"],
+ ["宇宙語まだ習ってない", "窓側の席をお願い", "今度は上に落ちた", "片道いくら？"],
+ ["動いたら起こすやん", "お膝は予約制ですの", "猫には勝たせたって", "膝代もらえる？"],
+ ["残高は見んといて", "桁が足りませんことよ", "信用まで落ちた", "それ俺の明細！"],
+ ["鼻かんで出直す", "お鼻がむずむずしますわ", "鼻声で実況します", "羽毛布団に何枚いる？"],
+ ["味はいけたんやけど", "シェフをここへ", "食欲だけは落ちん", "無料の試食かと…"],
+ ["この写真消せる？", "撮影許可は取りまして？", "目つぶってたやろ", "肖像権って売れる？"],
+ ["浮き輪借りてくる", "お靴が台無しですわ", "深さ２センチは伏せといて", "洗濯代浮いたわ"],
+ ["目覚ましどこ置いた？", "朝食はベッドで", "寝落ちまで名前通り", "宿泊代まけて"],
+ ["巣から駅まで何分？", "鳥かごよりは広いわね", "鳥目にも分かる負け方", "航空券いらんやん"],
+ ["昨日の俺、ごめん", "氷は紅茶に入れて", "着氷だけ失敗", "過失割合で揉めてる"],
+ ["判子どこやった？", "再配達をお願い", "不在票まで落とした", "着払いだけは勘弁"],
+ ["帽子が焦げた", "この髪、流行ります？", "電圧落として", "電気売ってくる"],
+ ["歩幅で捕まったん？", "免許は馬車用ですの", "違反点数だけ伸びる", "罰金、分割で"],
+ ["ポケット破れそう", "金貨のはずでしたのに", "財布は落とさんぞ", "１円は置いていけん"],
+ ["体も持ってって", "幽霊さん、ごきげんよう", "魂が先に離脱した", "敷金って霊にもいる？"],
+ ["梅って書いてたやん", "海苔だけ包んでください", "具だけ落とそか", "米一粒残せへん"],
+ ["電話切ってもええ？", "母には逆らえませんの", "声のトーン落ちたやろ", "お小遣いの話やろか"],
+ ["絆創膏どこ？", "花束だけで結構です", "トゲ抜き取って", "サボテン代はそっち持ち"],
+ ["泡で前見えへん", "香りは上品ですこと", "ツルッといったわ", "詰め替え用で頼む"],
+ ["地図が小さくなってく", "空から失礼あそばせ", "落ちる前に助けて", "これ何円で飛べるん"],
+ ["帽子に穴開いた", "天井を高くなさい", "頭の上に星見えた", "修理費どっち持ち？"],
+ ["足から行ったつもり", "階段の設計者を呼んで", "名字で呼ばないで", "床の修理代は払えん"],
+ ["迎え頼んどいて", "馬車を回してくださる？", "足首だけ先に帰った", "湿布は保険きく？"],
+ ["下から手振ってるで", "底でお茶にしましょう", "フルネームで呼ぶなって", "底に小銭落ちてた"],
+ ["小指返して", "ハサミはしまってくださいな", "挟まって落ちられん", "カニ代高そう"],
+ ["鍵閉めたかだけ確認", "お屋敷に忘れ物ですの", "玄関までが冒険", "財布置いてきた"],
+ ["根っこ切ってくれ", "庭師の出番ですわ", "落葉の季節に起こして", "地代取られる？"],
+ ["下の人おるんや", "防音工事をお願い", "着地音でバレた", "家賃下がるかな"],
+ ["サイン練習してたんよ", "受取人は私ですわ", "受け取り損ねた", "送料だけでも返して"],
+ ["横向いたら見えへんで", "額に飾ってくださる？", "厚みまで落ちた", "薄型は高く売れる？"],
+ ["丸いとこ持ったはず", "星にも棘がございますの？", "五角形こわい", "この角、鑑定して"],
+ ["願い事まだ一文字目", "星に乗る予約はしてません", "流れ落ち太やん", "星に金運頼むつもりが"],
+ ["アッツ！ 軍手持ってきて", "紅茶より熱いわよ", "火力落としてって", "光熱費ゼロやな"]]
 const crossHole=[
- a=>'え、また？ '+a+'面でも同じように落ちてたやん。',
- a=>a+'面のときも思ったけど、穴見つけるのだけ妙にうまいな。',
- a=>'今の見覚えあるわ。'+a+'面で落ちたときとそっくり。',
- a=>'さっきの、'+a+'面のリプレイかと思った。穴が違うだけやん。',
- a=>a+'面で落ちたのに、まだ底が気になるん？',
- a=>a+'面の穴、安心してたよ。「僕だけじゃなかったんだ」って。',
- a=>'せっかく'+a+'面を抜けたのに、落ちる癖まで持ってきたんか。',
- a=>a+'面で落ちたときの「次はいける」って、いつの次？'
+ a=>'え、また？ '+a+'でも同じように落ちてたやん。',
+ a=>a+'のときも思ったけど、穴見つけるのだけ妙にうまいな。',
+ a=>'今の見覚えあるわ。'+a+'で落ちたときとそっくり。',
+ a=>'さっきの、'+a+'のリプレイかと思った。穴が違うだけやん。',
+ a=>a+'で落ちたのに、まだ底が気になるん？',
+ a=>a+'の穴、安心してたよ。「僕だけじゃなかったんだ」って。',
+ a=>'せっかく'+a+'を抜けたのに、落ちる癖まで持ってきたんか。',
+ a=>a+'で落ちたときの「次はいける」って、いつの次？'
 ]
 const stageShots=[
  '箱が振り返って二度見してる。遅すぎて。','あっ、そこに床あると思った？','今「いける」って思った顔してた！','めっちゃ走るやん。で、進んだ？','乗るまで黙っててごめんね〜！','お客様、お顔でお受け取りですか？','押してない？ 知ってるよ。','その足バタバタ、風に効くん？','床が上がるだけで大慌てやん。','今、自分の指を疑ったやろ？','床に負けるジャンプ初めて見た。','届くと思った瞬間だけ近づいたよ。','お、渡りたい？ 今ちょうど休憩。','止まりたい顔だけは伝わった！','拾っただけでその達成感？','必死に集めてくれて助かったわ。','そこにおったら当たるで。あっ。','はい、その勝ち誇った顔いただき！'
 ]
-const comments=[
- ['まり雄「今のは床が悪い」','まり雄「これ、練習やんな？」','まり雄「録画してないよな？」'],
- ['莉夫人「今の無様なところ、見ましたわね？」','莉夫人「操作なさってる方、後でお話が」','莉夫人「床のほうがよほどお上手ね」'],
- ['落太「名前でオチ言うのやめて」','落太「今、フルネームで呼んだ？」','落太「芸名にしとけばよかった」'],
- ['欠太「リトライ、無料やんな？」','欠太「今の時間、返金きく？」','欠太「負けるたびに１円くれへん？」']
-]
+function courseName(i){return i===0?'最初のコース':(i+1)+'個目のとこ'}
+stageShots.push(...["潮の満ち引きより君の焦りが速い。", "重力、今日半休らしいで。", "遮断機に礼儀教わる日が来たな。", "庭の石、勝手に伸びるんよ。", "箱、増えたぶん得した気分？", "砂に足取られてるうちに日が暮れる。", "床が勝手に二次会決めたで。", "傘で防げるサイズやと思う？", "箱、背後取るのうまいねん。", "回るほうに乗った感想どう？", "主役より箱のほうが空中芸うまい。", "最後くらい素直と思った？"])
+heckles.push(...[["箱が泳げるって聞いてない？", "足元ばっか見てたら上やで。", "あの箱、水泳部のエースやし。", "浮き輪いる？ 箱のほうに。"], ["まだ降りてこないの？", "飛びすぎの苦情は月まで。", "着地の予定、来週やっけ？", "滞空時間で電話一本できるわ。"], ["駆け込み、見られてます。", "君の番だけ赤信号。", "待つの下手すぎひん？", "急ぐ人ほど引っかかるんよ。"], ["飛び石も成長期です。", "そこ盆栽扱いでええ？", "つま先の高さで油断した？", "庭師が君より先に動いたで。"], ["どれ取るか顔に出てんで。", "箱に囲まれて幸せそう。", "そっちの箱とは目合った？", "あー、それ選ぶんや。"], ["走り方、夢の中みたいやな。", "スロー再生してないよ？", "一歩の価値が重いねえ。", "もう靴の中パンパンやろ。"], ["着地したら終わりやと思った？", "跳ねる係はこっちです。", "その足、バネに貸し出し中。", "上下運動のプロになりそう。"], ["今日の降水確率、鉄１００％。", "雨音だけやけに重いやろ。", "雨宿り先がそこ？", "雷より先に降ってくるよ。"], ["まばたき代、高かったな。", "さっきまであったよなぁ？", "鬼ごっこなら君ずっと鬼やで。", "視界の外にも世界あるんよ。"], ["君、何皿目？", "お客さんそっちレーンです。", "足元だけ大繁盛やで。", "流れていく姿、時価やな。"], ["拍手、箱のほうに来てるで。", "空振りも演目に入れとく？", "照明さん、箱のほう照らして。", "観客が着地まで息止めてる。"], ["終わりそうで終わらへんよ。", "お祝いの準備、まだ早いで。", "もうスクショの指してるやん。", "最後まで読めへん箱やな。"]])
+burn.push(...["波に乗れたのは箱だけでした。", "月旅行は片道でした。", "踏切の向こうで待ってたのに。", "石の上にも３秒もたんかった。", "鏡の中でも負けてたよ。", "砂だけはたくさん持って帰れたね。", "弾みすぎて話も弾まんね。", "天気予報、聞いとけばよかったね。", "忍者のほうが目立ってたな。", "お会計は転んだ回数で。", "カーテンコールは箱だけです。", "金庫の暗証番号より君の動きが簡単。"])
 function roast(id){
  const key=level+'-'+id
  const counts=maps.map((_,i)=>Number(tries[i+'-'+id])||0)
@@ -584,22 +789,15 @@ function roast(id){
  const lines=[sting[id],...extra,...quips[id]]
  let text
  if(other!==undefined&&(mem.last!==level||n===1)){
- const a=other+1,b=level+1
- const cross=id===27?crossHole.map(fn=>fn(a,b)):[
- a+'面でもそれやってたよね。今、わざとじゃないよね？',
- 'あれ、'+a+'面からやり直した？ 負け方が一緒すぎて。',
- 'その負け方、'+a+'面で覚えてきたん？',
- a+'面からここまで来て、そこだけ全然変わってないの逆にすごいわ。',
- '今の、'+a+'面のときよりちょっとだけ自信満々やったな。',
- 'せっかく違うステージなのに、オチは'+a+'面と一緒かい。'
- ]
+ const a=courseName(other)
+ const cross=id===27?crossHole.map(fn=>fn(a)):[...revisit[id].map(part=>a+part),...extra]
  mem.crossEvent=true;text=cross[mem.cross++%cross.length]
  }else{
  mem.crossEvent=false;const i=mem.fresh||0;mem.fresh=i+1;mem.index++
  text=lines[i%lines.length]
- if(i>=lines.length)text=['これで'+(old+1)+'回目やで。','ここだけで'+n+'回目。もう目つぶっても負けられるな。','通算'+(old+1)+'回。そこまで極める必要あった？'][i%3]+text
- else if(n===3)text='３回目やぞ？ '+text
- else if(n===5)text='はい、５回。'+text
+ if(i>=lines.length)text=topic+'、通算'+(old+1)+'回。'+text
+ else if(n===3)text=topic+'、もう３回目。'+text
+ else if(n===5)text=topic+'だけで５回やで。'+text
  }
  mem.last=level
  try{localStorage.mariohOops=JSON.stringify(tries)}catch{}
@@ -614,9 +812,9 @@ function lose(title,why,id){
  const quip=roast(id)
  const hit=fx.taunted&&t-shoutedAt<3&&[27,33,24,25,26].includes(id)
  const key='burn'+level
- const punch=hit&&!tries[key]&&!tries['history'+id].crossEvent
+ const punch=hit&&id===([27,27,25,27,27,33,24,27,27,27,25,27,27,33,27,25,33,33,27,25,24,25,27,27,25,33,27,27,27,25][level])&&!tries[key]&&!tries['history'+id].crossEvent
  if(punch){tries[key]=1;try{localStorage.mariohOops=JSON.stringify(tries)}catch{}}
- const comment=comments[hero][(tries[level+'-'+id]-1)%3]
+ const comment=cast[hero][0]+'「'+replies[id][hero]+'」'
  film={title,why:why+"\n"+(punch?burn[level]:quip)+"\n"+comment,id,time:0,length:id===0?2.35:2.1}
  document.body.classList.add('cinema')
 }
@@ -655,6 +853,9 @@ function lose(title,why,id){
  }else{
  rect(-14,-30,26,7,'#116f78');rect(-16,-26,30,3,'#5ae4cc');rect(-20,-25,7,5,'#116f78')
  }
+ if(bruise>0&&mode==='run'){
+ dot(5,-14,4,'#fb7470');line(2,-12,8,-16,'#fff1ce',4);dot(5,-14,1.3,'#cf9852')
+ }
  if(hurt&&mode==='run')rect(-6,3,10,4,'white')
  c.restore()
  }
@@ -666,6 +867,7 @@ function finishOpening(){
 }
 scene.onclick=finishOpening
 function introFrame(W,H){
+ if(introNo>=3)return extraIntro(W,H)
  if(introNo!==0)return adventure(W,H)
  const k=opening, dark='#152441',scale=Math.min(W/340,H/222)
  const ramp=(a,b)=>Math.max(0,Math.min(1,(k-a)/(b-a)))
@@ -944,6 +1146,18 @@ function ending(W,H){
  sprite(48,0,-131+104*ease(.05,.56),63,p*4)
  burst(0,-6,.54)
  break
+ case 34:
+ actor(-80+66*q,-18*arc(.41,.83),-1.5*ease(.51,.82),run,1)
+ sprite(25,6,-24,46,5*q);burst(-9,-23,.54)
+ break
+ case 35:
+ actor(165*ease(.23,.91),-180*ease(.23,.91),q*5,.7,2)
+ sprite(25,10+165*q,-22-149*q,34,t);line(-115,20,165*q,-149*q,'#fff9a8',3)
+ break
+ case 36:
+ actor(0,0,s*.12,.5,2,1-.8*ease(.45,.85))
+ sprite(25,18,-21,38);sprite(41,0,-30,78*arc(.25,.94))
+ break
  }
  c.restore()
 }
@@ -956,7 +1170,7 @@ function play(){
  panel.hidden=true;mode='run'
 }
 go.onclick=play
-pause.onclick=()=>{if(mode==='run')show('pause','ひと休み',maps[level][0],'ジャンプの高さは押す長さで変わるよ。','再開')}
+pause.onclick=()=>{if(mode==='run')show('pause','ひと休み',maps[level][0],'作戦会議？ こっちの床はもう決めてるで。','再開')}
 function clearKeys(){fingers.clear();for(let k in keys)keys[k]=false;document.querySelectorAll('.on').forEach(b=>b.classList.remove('on'));buffer=0}
 window.onblur=()=>{clearKeys();pause.onclick()}
 document.onvisibilitychange=()=>{if(document.hidden)window.onblur()}
@@ -984,13 +1198,13 @@ function step(dt){
  film.time+=dt
  if(film.time>=film.length){
  document.body.classList.remove('cinema')
- show('lost','GAME OVER　 /　 道 '+(level+1),film.title,film.why,'もう一度')
+ show('lost','GAME OVER　 /　 '+(level+1),film.title,film.why,'もう一度')
  }
  return
  }
  if(mode!=='run')return
  t+=dt;tickNotice()
- fx.push=0;courseTick(dt)
+ fx.gravity=27;fx.push=0;courseTick(dt)
  if(mode!=='run')return
  let dir=+!!held('r')-!!held('l')
  if(fx.back&&t-fx.flip<1.25)dir=-dir
@@ -1002,18 +1216,27 @@ function step(dt){
  if(hops>=4)return lose('騒音苦情','同じ場所で跳ねすぎて、下の階から苦情が来た。ここ、地面なのに。',31)
  triggerJump();w=13.6;ground=false;grace=buffer=0}
  buffer-=dt
+ if(bruise>0){bruise=Math.max(0,bruise-dt);if(!bruise)update()}
+ const impactSpeed=v
  let nx=Math.min(end-.35,Math.max(.32,x+(v+fx.push)*dt))
+ const wanted=nx
  for(let b of blocks)if(y<b.h&&y+1.22>b.h-b.d){
  if(x+.32<=b.a&&nx+.32>b.a)nx=b.a-.32
  if(x-.32>=b.b&&nx-.32<b.b)nx=b.b+.32
  }
+ if(nx!==wanted){
+ if(!hitLock&&!bruise&&Math.abs(impactSpeed)>6.6&&Math.random()<.2){
+ bruise=6;tease(takeLine('wall',injuries));update()
+ }
+ hitLock=1
+ }else if(Math.abs(nx-x)>.00001)hitLock=0
  if(nx<=.32&&dir<0)return lose('自主帰宅','出発してすぐ、玄関の鍵を閉めたか不安になった。',29)
  idle=ground&&!dir&&Math.abs(v)<.05&&t>1?idle+dt:0
  doorTime=ground&&x>zone+treasure.a-2.5&&x<zone+treasure.a-1.03&&treasure.h===0&&!dir?doorTime+dt:0
  if(doorTime>2)return lose('保管期限切れ','宝箱の前で悩んでいたら、返品処理された。',32)
  if(idle>12)return lose('緑化完了','じっとしていたら根が生えて、市の管理になった。',30)
  x=nx
- w-=27*dt
+ w-=fx.gravity*dt
  if(w>0&&!held('j'))w-=26*dt
  let ny=y+w*dt
  ground=false
@@ -1023,7 +1246,7 @@ function step(dt){
  let drop=peak-b.h
  if(drop>6.65)return lose('死亡','高すぎる場所から落下。\n着地音だけは立派だった。',25)
  if(drop>5.25||(hurt&&drop>3.65))return lose('自主帰宅','「足、痛い。もうお家帰りたい。」\nまり雄は冒険をやめた。',26)
- if(drop>3.65){hurt=true;tease('グキッ！ 足首、先に引退。');update()}
+ if(drop>3.65){hurt=true;tease(takeLine('ankle',['グキッ！ 足首、先に引退。','足だけ残業拒否してます。','足首から有休申請きたで。','今ので歩き方に個性出たな。']));update()}
  ny=peak=b.h;w=0;ground=true
  }}
  y=ny;peak=Math.max(peak,y)
@@ -1037,12 +1260,14 @@ function step(dt){
  found.add(z.id);save()
  return lose(title,why,z.id)
  }}
- if(Math.abs(x-zone-treasure.a)<1.03&&y<treasure.h+1.25&&y+1.22>treasure.h){
+ starTick();if(mode!=='run')return
+ if(!missing()&&Math.abs(x-zone-treasure.a)<1.03&&y<treasure.h+1.25&&y+1.22>treasure.h){
  if(fx.keys){tease('あと'+fx.keys+'本。算数からやり直す？');return}
  clearKeys();mode='loot';fx.age=0
  }
 }
-function award(){unlocked=Math.max(unlocked,Math.min(total-1,level+1));save();return show('win','道 '+(level+1)+'　◆ '+count+' / '+coins.length,level===total-1?'全コース踏破！':'宝物ゲット！',hurt?'足を引きずりながらも完走。':'宝石を ' + count + ' 個集めたよ！',level===total-1?'最初から':'次の道へ')
+const victories=['箱が油断した瞬間だけ強いな。','やっと追いついた！ 箱、途中で昼寝してたよ。','そのドヤ顔、次のコースまで持つかな。','クリアしたところだけ友達に見せるんやろ？','その指、たまには言うこと聞くんやな。','おめでとう！ 今のうちに自慢しとき。','今の、狙ったってことにしとく？','宝箱の中から拍手１人分です。']
+function award(){unlocked=Math.max(unlocked,Math.min(total-1,level+1));save();return show('win','コース '+(level+1)+'　◆ '+count+' / '+coins.length,level===total-1?'全コース踏破！':'宝物ゲット！','宝石 '+count+' 個。'+takeLine('wins',victories),level===total-1?'最初から':'次の道へ')
 }
 
 function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
@@ -1073,7 +1298,7 @@ function draw(ms){
  c.translate(-cam*u,base);c.scale(u/32,u/32)
  const ink='#202143'
  if(level>=3){
- const motif=['店','樹','山','塔','郵','研','食','湯','猫','24','雪','宿','遊','便','終'][level-3]
+ const motif=['店','樹','山','塔','郵','研','食','湯','猫','24','雪','宿','遊','便','終',...["潮", "月", "駅", "庭", "鏡", "砂", "弾", "雨", "忍", "鮨", "劇", "宝"]][level-3]
  for(let i=0;i<end/7+5;i++){
  let X=(i*7-cam*.45)*32,H=72+(i*31+level*17)%65
  if(X<-160||X>W*32/u+160)continue
@@ -1103,6 +1328,7 @@ function draw(ms){
  if(i%5===3){rect(X+12,Y-12,3,12,'#308556');dot(X+13,Y-12,6,'#ffcf37');dot(X+13,Y-12,3,'white')}
  }
  }}
+ for(const p of stars)if(!p.got)sprite(25,p.x*32,-p.h*32+1.5*Math.sin(t*4),35)
  for(let p of coins)if(!p.got){
  c.save();c.translate(p.x*32,-p.y*32+2*Math.sin(t*5+p.x));c.rotate(.785);rect(-8,-8,16,16,'#bf650d');rect(-7,-7,13,13,'#ffd42e');rect(-5,-5,5,5,'white');c.restore()
  }
