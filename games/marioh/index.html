@@ -29,11 +29,13 @@ main *{touch-action:pan-y}
 #reason button{font-size:14px;margin:4px;padding:8px}
 button:disabled{opacity:.35}
 @media(max-height:460px){main{padding:6px 12px}h1{font-size:24px}p{margin:4px 0}#more{margin-top:6px}}
+header div{display:flex;gap:5px}header div button{padding:.55em .7em;font-size:.87em}
 </style>
-<canvas id="scene"></canvas><header><span id="info"></span><span id="health"></span><button id="pause">Ⅱ</button></header>
+
+<canvas id="scene"></canvas><header><span id="info"></span><span id="health"></span><div><button onclick="pause.onclick();if(mode==='pause')resetMenu()">リセット</button> <button id="pause">Ⅱ</button></div></header>
 <footer><button data-k="l">◀</button><button data-k="r">▶</button><button data-k="j">ジャンプ</button></footer>
-<section id="panel"><main><small id="tag"></small><h1 id="titleText"></h1><p id="reason"></p><button id="go"></button><div id="more"><button onclick="choose()">コース選択</button> <button id="album" onclick="book()">旅のアルバム</button></div></main></section>
-<script>
+<section id="panel"><main><small id="tag"></small><h1 id="titleText"></h1><p id="reason"></p><button id="go"></button><div id="more"><button onclick="resetMenu()">リセット</button> <button onclick="choose()">コース選択</button> <button id="album" onclick="book()">旅のアルバム</button></div></main></section>
+<script src="art.js"></script><script>
 const c=scene.getContext('2d'), keys={}, fingers=new Map()
 const maps=[
  ['菜の花の通学路','0:14 - 0:6 2:4 4:5 2:3 0:8 - 0:6 1:3 3:4 1:3 0:8',[6,53],[11,38]],
@@ -42,30 +44,30 @@ const maps=[
 ]
 // Each sign has a distinct collision zone, verdict and explanation.
 const traps=[
- ['🍌','死亡','バナナで滑って地球に頭突き。地球は無傷だった。'],
- ['📱','自主帰宅','充電が残り１％。家に充電器を取りに帰った。'],
- ['🐝','死亡','ハチに勝負を挑んだ。相手は団体戦だった。'],
- ['🧱','死亡','足の裏に小さなブロックが刺さった。痛みが限界を超えた。'],
- ['🛸','行方不明','宇宙人に連れ去られた。帰りの便は来世。'],
- ['🐈','冒険終了','猫が膝に乗った。起きるまで動けず夏休みが終わった。'],
- ['🧾','自主帰宅','レシートを拾って残高を思い出した。今日はもう帰る。'],
- ['🪶','死亡','羽根でくしゃみをした反動で首を痛めた。'],
- ['🍄','死亡','巨大化すると思った。普通に毒だった。'],
- ['📸','強制退場','監視カメラに空中の姿を撮られ、無許可飛行と判定された。'],
- ['💧','死亡','水たまりで溺れた。深さは２センチだった。'],
- ['🛏️','寝過ごし','５分だけ横になった。次に目を開けたら春だった。'],
- ['🦅','強制退場','ワシにお弁当と間違われて巣まで運ばれた。'],
- ['🧊','死亡','氷を踏んで滑り、昨日の自分に追突した。'],
- ['📮','自主帰宅','不在票を発見。再配達の時間まであと３秒。'],
- ['⚡','死亡','静電気が本気を出した。髪型だけが残った。'],
- ['🐌','失格','カタツムリを追い越して速度違反。免許も持っていない。'],
- ['🧲','冒険終了','ポケットの小銭が磁石に吸われた。１円のために動けない。'],
- ['👻','死亡','おばけを見て魂が先に帰宅した。'],
- ['🍙','自主帰宅','おにぎりの具が苦手だった。お母さんに交換してもらおう。'],
- ['☎️','強制帰宅','母から「今どこ？」の着信。説明するより帰る方が早い。'],
- ['🌵','死亡','サボテンと握手した。友情は芽生えなかった。'],
- ['🧼','死亡','石けんで滑って大気圏を突破。帰りに燃え尽きた。'],
- ['🎈','冒険終了','風船をつかんだら浮き続けた。地面がもう見えない。']
+ ['0','死亡','バナナで滑って地球に頭突き。地球は無傷だった。'],
+ ['1','自主帰宅','充電が残り１％。家に充電器を取りに帰った。'],
+ ['2','死亡','ハチに勝負を挑んだ。相手は団体戦だった。'],
+ ['3','死亡','足の裏に小さなブロックが刺さった。痛みが限界を超えた。'],
+ ['4','行方不明','宇宙人に連れ去られた。帰りの便は来世。'],
+ ['5','冒険終了','猫が膝に乗った。起きるまで動けず夏休みが終わった。'],
+ ['6','自主帰宅','レシートを拾って残高を思い出した。今日はもう帰る。'],
+ ['7','死亡','羽根でくしゃみをした反動で首を痛めた。'],
+ ['8','死亡','巨大化すると思った。普通に毒だった。'],
+ ['9','強制退場','監視カメラに空中の姿を撮られ、無許可飛行と判定された。'],
+ ['10','死亡','水たまりで溺れた。深さは２センチだった。'],
+ ['11','寝過ごし','５分だけ横になった。次に目を開けたら春だった。'],
+ ['12','強制退場','ワシにお弁当と間違われて巣まで運ばれた。'],
+ ['13','死亡','氷を踏んで滑り、昨日の自分に追突した。'],
+ ['14','自主帰宅','不在票を発見。再配達の時間まであと３秒。'],
+ ['15','死亡','静電気が本気を出した。髪型だけが残った。'],
+ ['16','失格','カタツムリを追い越して速度違反。免許も持っていない。'],
+ ['17','冒険終了','ポケットの小銭が磁石に吸われた。１円のために動けない。'],
+ ['18','死亡','おばけを見て魂が先に帰宅した。'],
+ ['19','自主帰宅','おにぎりの具が苦手だった。お母さんに交換してもらおう。'],
+ ['20','強制帰宅','母から「今どこ？」の着信。説明するより帰る方が早い。'],
+ ['21','死亡','サボテンと握手した。友情は芽生えなかった。'],
+ ['22','死亡','石けんで滑って大気圏を突破。帰りに燃え尽きた。'],
+ ['23','冒険終了','風船をつかんだら浮き続けた。地面がもう見えない。']
 ]
 const routes=[
  ['朝の商店街','0 p 1 h 2'],['裸足の公園','3 h 4 p 5'],['給料日前の坂','6 g 7 h 8'],
@@ -105,12 +107,162 @@ function choose(){
 }
 function book(){
  show('select','旅の思い出 '+found.size+' / '+traps.length,'旅のアルバム','','戻る')
- reason.innerText=traps.map(([icon,title,detail],i)=>found.has(i)?icon+' '+title+'　'+detail:'？　道 '+(4+Math.floor(i/3))+' で発見可能').join('\n')
+ reason.innerText=traps.map(([icon,title,detail],i)=>found.has(i)?title+'　'+detail:'？　道 '+(4+Math.floor(i/3))+' で発見可能').join('\n')
 }
 function home(){
- show('start','おさんぽ日和　／　全'+total+'コース','莉夫人　まり雄','きらきらの宝石を集めて、右の家を目指そう！\n◀ ▶ で移動　ジャンプは長押しで高く',unlocked?'続きから（道 '+(unlocked+1)+'）':'出発する')
+ show('start','おさんぽ日和　／　全'+total+'コース','莉夫人　まり雄','きらきらの宝石を集めて、宝箱を探しに行こう！\n◀ ▶ で移動　ジャンプは長押しで高く',unlocked?'続きから（道 '+(unlocked+1)+'）':'出発する')
 }
 
+let returnState
+function resetMenu(){
+ returnState={mode,tag:tag.textContent,name:titleText.textContent,msg:reason.innerText,action:go.textContent}
+ show('select','リセット','作戦会議？','まり雄「今のは練習ってことにする？」','やっぱり戻る')
+ const option=(text,fn)=>{const b=document.createElement('button');b.textContent=text;b.onclick=fn;reason.append(document.createElement('br'),b)}
+ option('このコースをやり直す',()=>{returnState=null;reset();mode='chosen';play()})
+ option('全記録を消す…',()=>{
+ reason.innerText='記録を消しても、バナナに負けた事実は消えません。\nこの端末の「莉夫人　まり雄」のコース進行・アルバム・失敗回数をすべて消します。元に戻せません。'
+ option('全記録を消して最初から',()=>{
+ try{for(const key of ['mariohLevel','mariohFound','mariohOops'])localStorage.removeItem(key)}catch{}
+ tries={};found.clear();level=unlocked=0;returnState=null;reset();home()
+ })
+ })
+}
+let zone,treasure,fx
+function installCourse(){
+ zone=end;end+=26
+ treasure={a:level===0?12:level===17?15:23,h:0}
+ fx={start:-1,jump:-1,back:0,switched:false,spring:0,age:0,keys:0,particles:[]}
+ function tile(i,n,h=0){
+ let b={a:zone+i,b:zone+i+n,h,d:20,extra:true}
+ blocks.push(b);return b
+ }
+ if([1,4,8,12,16].includes(level)){
+ tile(0,level===1?5:7);fx.bridge=tile(7,level===12?4:5);tile(level===12?13:12,level===12?13:14)
+ }else if(level===7){tile(0,10);tile(12,14)}else tile(0,26)
+ if(level===6)blocks.push({a:zone+14,b:zone+16,h:3.4,d:1,brick:true})
+ if([2,10,15].includes(level))fx.wall=tile(11,2,0)
+ if(level===14){fx.keys=3;fx.items=[6,12,18].map((a,i)=>({a,h:i===1?2.65:.68}))}
+ if(level===17)fx.fake=true
+}
+function tease(str){notice=str;until=t+1.65}
+function triggerJump(){
+ if(x<zone+1||x>zone+12)return
+ if(level===1&&fx.jump<0){fx.jump=t;tease('地面「じゃ、先に行くね」')}
+ if(level===10&&fx.jump<0){fx.jump=t;tease('ご一緒にジャンプ！')}
+}
+function courseTick(dt){
+ let r=x-zone
+ if(r< -1&&fx.start<0)return
+ const startAt=[9,3,5,3,6.7,4,4,4,3,5,2,4,4,3,2,5,1,12][level]
+ if(r>=startAt&&fx.start<0)fx.start=t
+ const age=fx.start<0?-1:t-fx.start,j=fx.jump<0?-1:t-fx.jump
+ const clamp=k=>Math.min(1,Math.max(0,k)),smooth=k=>{k=clamp(k);return k*k*(3-2*k)}
+ function first(msg){if(!fx.switched){fx.switched=true;tease(msg)}}
+ function shift(b,a,n,h){
+ const inside=x+.32>b.a&&x-.32<b.b
+ if(ground&&inside&&Math.abs(y-b.h)<.001&&b.h>-.1&&h>=0){
+ y=peak=h
+ if(b===fx.bridge)x+=zone+a-b.a
+ }
+ b.a=zone+a;b.b=b.a+n;b.h=h
+ }
+ const g=treasure
+ switch(level){
+ case 0:
+ if(age>=0){first('宝箱「追いつける？」');g.a=12+11*smooth(age/.98);g.h=.44*Math.abs(Math.sin(Math.PI*5*clamp(age/.98)))}
+ break
+ case 1:
+ if(j>=0)shift(fx.bridge,7-2*smooth(j/.35)+2*smooth((j-1.1)/.7),5,0)
+ break
+ case 2:
+ if(age>=0){first('本日の通行は終了しました');shift(fx.wall,11,2,2.45*smooth(age/.42))}
+ break
+ case 3:
+ if(r>4&&r<18&&ground){first('歩道「逆向きでした」');fx.push=-5.6}
+ break
+ case 4:
+ if(age>=0){first('床の耐荷重、まり雄未満。');fx.bridge.h=-10*smooth((age-.23)/.55)+10*smooth((age-2)/.7)}
+ break
+ case 5:
+ if(age>=0){first('お釣りです。足元にどうぞ。');fx.rock={a:24-age*8,h:.55+1.4*Math.abs(Math.sin(age*4))}}
+ break
+ case 6:
+ if(r>=6&&r<12&&ground&&!fx.spring){fx.spring=1;w=14;ground=false;first('本日は強制離陸です')}
+ 
+ break
+ case 7:
+ if(r>5&&r<19&&!ground){first('向かい風も配達しました');fx.push=-3.7}
+ if(r>7&&r<18&&ground)fx.push=3
+ break
+ case 8:
+ if(age>=0){first('上へまいります');shift(fx.bridge,7,5,2.85*(1-Math.cos(age*3))*.5)}
+ break
+ case 9:
+ if(r>6&&r<14&&!fx.back){fx.back=1;fx.flip=t;first('左右、盛り付けを間違えました')}
+ break
+ case 10:
+ if(j>=0)shift(fx.wall,11,2,j>=1.18?0:4.4*Math.sin(Math.PI*j/1.18))
+ else if(r<10.6)fx.wall.h=1.2
+ break
+ case 11:
+ if(age>=0){first('宝箱「見てる間は動いてません」');g.a=23-8*smooth((age-.2)/.7);g.h=1.75+1.5*Math.sin(age*3)}
+ break
+ case 12:
+ if(age>=0){first('橋の営業時間は１秒です');fx.bridge.h=Math.sin(age*3.6)>.05?0:-12}
+ break
+ case 13:
+ if(r>=4&&r<20&&ground){first('ブレーキは別売りです');fx.push=face*3.6}
+ if(age>=0)fx.rock={a:14+3*Math.sin(age*2),h:.48}
+ break
+ case 14:
+ for(const key of fx.items)if(!key.got&&Math.abs(r-key.a)<.72&&Math.abs(y+.62-key.h)<1.05){key.got=true;fx.keys--;tease(fx.keys?'鍵、あと'+fx.keys+'本。':'開錠！')}
+ break
+ case 15:
+ if(age>=0){first('料金所です。宝石いただきます。');if(!fx.paid&&r>7){fx.paid=true;fx.toll=Math.min(3,count);count-=fx.toll;update();tease('通行料 ◆ '+fx.toll+'　領収書は出ません。')}
+ shift(fx.wall,11,2,fx.paid&&fx.toll===3?0:2.9)}
+ break
+ case 16:
+ if(age>=0){first('速達便、真上から失礼します');fx.rock={a:9+6*Math.floor(age/1.05),h:8-11*(age%1.05)**2}}
+ break
+ case 17:
+ if(age>=0){first('宝箱「残像です」');g.a=15+8*smooth(age/.66);g.h=3.8*Math.sin(Math.PI*clamp(age/.66));fx.rock={a:15,h:.53}}
+ break
+ }
+ if(fx.rock&&fx.rock.a>=0&&fx.rock.a<=25&&fx.rock.h>=0&&Math.abs(r-fx.rock.a)<.75&&Math.abs(y+.58-fx.rock.h)<.9)return lose('圧縮完了','トゲ鉄球に衝突。まり雄が持ち運びやすい厚さになった。',33)
+}
+function drawCourse(){
+ c.save();c.translate(zone*32,0)
+ const r=x-zone
+ if(level===3||level===13||level===7){
+ let a=level===3?4:level===7?5:4
+ rect(a*32,0,(level===3?14:level===7?14:16)*32,11,level===13?'#aff6ff':'#374966')
+ for(let i=0;i<13;i++)label(level===3?'≪':'≫',(a+i)*32+16+(level===3?-1:1)*((t*80)%32),10,12,'white')
+ if(level===7)for(let i=0;i<15;i++)rect(165+((i*91+420-t*220%420)%420),-20-i*8,34,2,'#ffffffaa')
+ }
+ if(level===6)for(let i=6;i<12;i++)sprite(47,i*32+16,-8,32)
+ if(level===9&&fx.back&&t-fx.flip<1.25)label('R ⇄ L',r*32,-y*32-56,16,'#9a2840')
+ if(level===12&&fx.bridge.h<0)for(let i=7;i<11;i++)rect(i*32,0,25,4,'#ffffff99')
+ if(fx.items)for(const item of fx.items)if(!item.got)sprite(49,item.a*32,-item.h*32,36)
+ if(fx.rock&&fx.rock.a>=0&&fx.rock.a<=25&&fx.rock.h>=0)sprite(48,fx.rock.a*32,-fx.rock.h*32,38,t*5)
+ const A=treasure.a*32,B=-treasure.h*32
+ if(level===0&&fx.switched&&treasure.a<23)for(let d of [-1,1])line(A+d*7,B-9,A+d*10*Math.sin(t*32),B+1,'#301944',5)
+ sprite(24,A,B-22,52)
+ if(fx.keys)label('鍵 × '+fx.keys,A,B-53,16,'#28325b')
+ for(let i=0;i<5;i++)sprite(25,A+29*Math.cos(t*2+i*5),B-40-12*Math.sin(t*3+i*4),7+4*Math.sin(t*6+i))
+ if(mode==='loot'){
+ let k=Math.min(1,fx.age/.7)
+ sprite(45,A,B-30-62*k,48*k)
+ for(let i=0;i<15;i++)sprite(38,A+Math.cos(i*4)*80*k,B-34-100*k*(1-k)*4+Math.sin(i)*25*k,14)
+ }
+ c.restore()
+}
+
+function sprite(id,a,b,size,angle=0){
+ if(!artwork.naturalWidth||size<=0)return
+ c.save();c.translate(a,b);c.rotate(angle)
+ c.drawImage(artwork,id%5*64+1,Math.floor(id/5)*64+1,62,62,-size/2,-size/2,size,size)
+ c.restore()
+}
 let level=0,blocks,coins,bots,end,x,y,v,w,ground,peak,hurt,count,cam,t,notice,until,mode,buffer,grace,face
 function reset(){
  idle=doorTime=hops=0;hopX=-5
@@ -131,6 +283,7 @@ function reset(){
  let floor=blocks.find(b=>a>=b.a&&a<b.b)
  bots.push({a,h:floor.h})
  }
+ installCourse()
  x=1.6;y=v=w=peak=count=cam=t=buffer=grace=until=0;ground=true;hurt=false;face=1
  update()
 }
@@ -177,7 +330,8 @@ const quips=[
  ['スタート地点にすら負けるのか。','おかえり。いってらっしゃいはまだだけど。'],
  ['動かない才能が開花しました。','背景の雲のほうが進んでます。'],
  ['近所の人「また天井が揺れた」','世界記録です。移動距離０メートル。'],
- ['ここまで来て、まさかの表札確認。','家の人「玄関で何してるんですか？」']
+ ['受取サインに時間かけすぎ。','宝箱「冷やかしお断りです」'],
+ ['しおりにちょうどいい厚さ。','最新の薄型モデル、まり雄です。']
 ]
 let tries={}
 try{tries=JSON.parse(localStorage.mariohOops||'{}')||{}}catch{}
@@ -296,7 +450,7 @@ function ending(W,H){
  }
  if(id===27){land(-180,145);land(45,135)}else land(-180,360)
  function icon(str,a,b,size=27,angle=0){
- c.save();c.translate(a,b);c.rotate(angle);label(str,0,size*.34,size);c.restore()
+ sprite(Number(str),a,b,size*1.14,angle)
  }
  function pop(str,a,b,size=16){
  c.font='900 '+size+'px system-ui';c.textAlign='center';c.lineWidth=4;c.strokeStyle=dark;c.strokeText(str,a,b);label(str,a,b,size,'#fff3af')
@@ -314,20 +468,20 @@ function ending(W,H){
  case 0:{ // Foot slips forward, head hits the pavement, then rebounds.
  let slide=ease(.16,.54),fall=ramp(.27,.61)**2,bounce=arc(.61,.75)
  let hip=-66+49*ease(0,.2)+51*slide
- icon('🍌',-8+118*slide,-10-22*arc(.17,.55),24,slide*5)
+ icon('0',-8+118*slide,-10-22*arc(.17,.55),24,slide*5)
  actor(hip,-11*arc(.22,.61)-6*bounce-2*fall,-1.57*fall+.24*bounce,p<.17?run:.45*s*(1-fall),2.45*slide)
  burst(6,-8,.61)
- if(p>.61){pop('ゴンッ！',-23,-49);for(let i=0;i<3;i++)icon('⭐',5+20*Math.cos(i*2.1+p*18),-33+4*Math.sin(i*2.1+p*18),11)}
+ if(p>.61){pop('ゴンッ！',-23,-49);for(let i=0;i<3;i++)icon('25',5+20*Math.cos(i*2.1+p*18),-33+4*Math.sin(i*2.1+p*18),11)}
  break}
  case 1:
  actor(12-122*ease(.49,.96),-3*Math.abs(run)*q,0,p>.49?run:0,1,1,p>.49?-1:1)
- icon('📱',30-158*ease(.49,.96),-22,19)
+ icon('1',30-158*ease(.49,.96),-22,19)
  if(p>.18){rect(-23,-88,46,23,'#fff');rect(-20,-85,40,17,dark);rect(-19,-84,3,15,'#fa5555');pop('1%',1,-71,13)}
- if(p>.47)icon('🏠',-138,-25,54)
+ if(p>.47)icon('26',-138,-25,54)
  break
  case 2:
  actor(-42*q,-5*Math.abs(run),-.18,run,2.3,1,-1)
- for(let i=0;i<9;i++){let k=ease(i*.043,.67+i*.02);icon('🐝',135-k*177+33*Math.sin(i*7+p*12),-80+50*k+24*Math.cos(i*5+p*16),20)}
+ for(let i=0;i<9;i++){let k=ease(i*.043,.67+i*.02);icon('2',135-k*177+33*Math.sin(i*7+p*12),-80+50*k+24*Math.cos(i*5+p*16),20)}
  break
  case 3:
  rect(-5,-6,13,6,'#f53f32');rect(-3,-9,4,3,'#fa7652')
@@ -338,31 +492,31 @@ function ending(W,H){
  let up=ease(.27,.83)
  if(p>.18&&p<.84){c.fillStyle='#c1ff9f99';c.beginPath();c.moveTo(0,-106);c.lineTo(-44,0);c.lineTo(44,0);c.fill()}
  if(up<1)actor(s*4,-94*up,up*5,.6,2,1-up*.85)
- icon('🛸',-124*(1-ease(0,.18))+180*ease(.83,1),-114,65)
+ icon('4',-124*(1-ease(0,.18))+180*ease(.83,1),-114,65)
  break}
  case 5:
  actor(0,7*q,-.14,1.45*q,.8)
- icon('🐈',96-83*ease(0,.51),-13-40*arc(.16,.51),30)
- if(p>.52){icon('💤',34,-40-15*q,22);pop('夏休み 残り '+Math.ceil(40*(1-ease(.51,.94)))+' 日',0,-94)}
+ icon('5',96-83*ease(0,.51),-13-40*arc(.16,.51),30)
+ if(p>.52){icon('27',34,-40-15*q,22);pop('夏休み 残り '+Math.ceil(40*(1-ease(.51,.94)))+' 日',0,-94)}
  break
  case 6:
  actor(-22,-1,.69*arc(0,.43),0,1)
- icon('🧾',7,-9-38*ease(.1,.4),26,-.24)
- if(p>.37){pop('残高  '+Math.ceil(5000*(1-ease(.38,.78)))+' 円',0,-94);icon('💸',30+88*q,-34-70*q,31)}
+ icon('6',7,-9-38*ease(.1,.4),26,-.24)
+ if(p>.37){pop('残高  '+Math.ceil(5000*(1-ease(.38,.78)))+' 円',0,-94);icon('28',30+88*q,-34-70*q,31)}
  break
  case 7:
- icon('🪶',82-64*ease(0,.44)+120*ease(.54,.8),-95+68*ease(0,.45),28,s*.3)
+ icon('7',82-64*ease(0,.44)+120*ease(.54,.8),-95+68*ease(0,.45),28,s*.3)
  actor(-88*ease(.51,.76),-22*arc(.51,.76),-.5*arc(.29,.51)+.92*arc(.51,.72)-.5*ease(.72,.9),.3,1)
- if(p>.51){pop('ハックション！',12,-78);icon('💨',10+100*ease(.51,.86),-31,39)}
+ if(p>.51){pop('ハックション！',12,-78);icon('29',10+100*ease(.51,.86),-31,39)}
  break
  case 8:
  actor(0,-12*arc(.35,.65),s*.12*q,.3,1,1+.6*arc(.34,.62)-.85*ease(.62,.88))
- if(p<.34)icon('🍄',45-36*ease(0,.34),-10-19*q,23)
- if(p>.48){icon('☠️',0,-89,33);for(let i=0;i<6;i++)dot(22*Math.sin(i*7+p*8),-85*((p*2+i/6)%1),4,'#ae49cf')}
+ if(p<.34)icon('8',45-36*ease(0,.34),-10-19*q,23)
+ if(p>.48){icon('30',0,-89,33);for(let i=0;i<6;i++)dot(22*Math.sin(i*7+p*8),-85*((p*2+i/6)%1),4,'#ae49cf')}
  break
  case 9:
  actor(-46+46*ease(0,.4),-52*ease(0,.38),0,.6,1.4)
- icon('📸',82,-89,41)
+ icon('9',82,-89,41)
  if(p>.38){for(let i of [-1,1])for(let j of [-1,1]){line(i*32,-73+j*33,i*20,-73+j*33,'white');line(i*32,-73+j*33,i*32,-73+j*21,'white')}
  rect(-180,-150,360,210,'rgba(255,255,255,'+(.8*arc(.38,.48))+')')}
  if(p>.56)pop('無許可飛行',0,-17,21)
@@ -374,15 +528,15 @@ function ending(W,H){
  pop('深さ 2 cm',85,-24,13)
  break
  case 11:
- icon('🛏️',0,-18,66);actor(-48+52*q,-22*q,-1.57*q,0,0)
- for(let i=0;i<4;i++)if(p>=i/4&&p<(i+1)/4)icon(['☀️','🍂','❄️','🌸'][i],95-190*((p*4)%1),-94,36)
- if(p>.58)icon('💤',-30,-61,24)
+ icon('11',0,-18,66);actor(-48+52*q,-22*q,-1.57*q,0,0)
+ for(let i=0;i<4;i++)if(p>=i/4&&p<(i+1)/4)icon(['31','32','33','34'][i],95-190*((p*4)%1),-94,36)
+ if(p>.58)icon('27',-30,-61,24)
  break
  case 12:{
  let fly=ease(.4,.98),a=152*fly
  actor(a,-92*fly,.24*s*fly,.5*s,2)
- icon('🦅',a+117*(1-ease(0,.4)),-52-72*(1-ease(0,.4))-92*fly,49,.2*s)
- icon('🪺',135,-16,42)
+ icon('12',a+117*(1-ease(0,.4)),-52-72*(1-ease(0,.4))-92*fly,49,.2*s)
+ icon('35',135,-16,42)
  break}
  case 13:
  rect(-140,-4,270,6,'#91ecff')
@@ -392,8 +546,8 @@ function ending(W,H){
  burst(48,-24,.63)
  break
  case 14:
- icon('📮',42,-30,61);actor(-10-134*ease(.63,.98),-3*Math.abs(run),0,p>.63?run:0,1,1,p>.63?-1:1)
- icon('✉️',37-30*ease(0,.24),-29,23)
+ icon('14',42,-30,61);actor(-10-134*ease(.63,.98),-3*Math.abs(run),0,p>.63?run:0,1,1,p>.63?-1:1)
+ icon('36',37-30*ease(0,.24),-29,23)
  pop('再配達まで '+Math.ceil(3*(1-ease(.2,.91)))+' 秒',0,-92)
  break
  case 15:
@@ -405,51 +559,51 @@ function ending(W,H){
  if(p>.32&&p<.81)for(let j of [-1,1])for(let i=0;i<6;i++)line(22*j,-12*i,36*j+9*Math.sin(i+p*32),-12*i-12,'#ffef60')
  break
  case 16:
- icon('🐌',-30+12*p,-12,28)
+ icon('16',-30+12*p,-12,28)
  actor(-95+128*ease(0,.65),0,0,p<.65?run:0)
- icon('🚓',158-83*ease(.45,.78),-18,46)
+ icon('37',158-83*ease(.45,.78),-18,46)
  if(p>.65)pop('速度違反！',43,-75)
  break
  case 17:
- icon('🧲',87,-29,60,-.8)
+ icon('17',87,-29,60,-.8)
  actor(-70+125*ease(.3,.7),-10*q,-.48*q,run,1)
- for(let i=0;i<5;i++)icon('🪙',-60+135*ease(.04*i,.45+i*.04),-16-32*arc(.04*i,.45+i*.04),15)
+ for(let i=0;i<5;i++)icon('38',-60+135*ease(.04*i,.45+i*.04),-16-32*arc(.04*i,.45+i*.04),15)
  burst(65,-20,.68)
  break
  case 18:
- icon('👻',92-60*q,-68+6*s,45)
+ icon('18',92-60*q,-68+6*s,45)
  actor(-28,0,-1.57*ease(.4,.8))
  c.globalAlpha=.65;actor(-28-96*q,-100*q,0,run,2,.8,-1);c.globalAlpha=1
- icon('🏠',-135,-120,31)
+ icon('26',-135,-120,31)
  break
  case 19:
  actor(-10-100*ease(.61,.99),0,0,p>.61?run:0,1,1,p>.61?-1:1)
- icon('🍙',24-20*q+86*ease(.53,.92),-20-34*arc(.53,.92),30,p>.53?8*q:0)
- if(p>.4){icon('🫑',5+53*q,-47-36*arc(.4,.75),19);pop('ピーマン！？',12,-110)}
+ icon('19',24-20*q+86*ease(.53,.92),-20-34*arc(.53,.92),30,p>.53?8*q:0)
+ if(p>.4){icon('39',5+53*q,-47-36*arc(.4,.75),19);pop('ピーマン！？',12,-110)}
  break
  case 20:
  actor(-95*ease(.58,.97),0,0,p>.58?run:0,1,1,p>.58?-1:1)
- icon('☎️',23+3*s,-23,25,.23*s)
+ icon('20',23+3*s,-23,25,.23*s)
  if(p>.23){rect(-74,-106,148,36,'#fff');label('母「今どこ？」',0,-82,17,dark)}
- if(p>.57)icon('🏠',-128,-27,61)
+ if(p>.57)icon('26',-128,-27,61)
  break
  case 21:
- icon('🌵',26,-32,65)
+ icon('21',26,-32,65)
  actor(-64+56*ease(0,.44)-58*ease(.46,.86),-41*arc(.46,.86),-.5*arc(.46,.86),.25,1.6)
  burst(11,-19,.44)
- if(p>.46)icon('💔',-4,-70-24*q,28)
+ if(p>.46)icon('40',-4,-70-24*q,28)
  break
  case 22:{
  let up=ease(.18,.5),down=ease(.56,.88)
- icon('🧼',9+112*q,-9,28,q*6)
+ icon('22',9+112*q,-9,28,q*6)
  rect(-180,-151,360,151,'rgba(8,12,37,'+(.91*arc(.25,.83))+')')
  actor(-50+82*q,-184*(up-down),p*13,.6,2,1-down)
- if(down>0)icon('🔥',32,-20-161*(1-down),54-50*ease(.89,1))
+ if(down>0)icon('41',32,-20-161*(1-down),54-50*ease(.89,1))
  burst(32,-4,.88)
  break}
  case 23:
  line(16,-22-150*q,21,-85-150*q,'white',1)
- icon('🎈',21,-100-150*q,43)
+ icon('23',21,-100-150*q,43)
  actor(0,-150*q,.05*s,.4*s,2.45)
  break
  case 24:{
@@ -467,7 +621,7 @@ function ending(W,H){
  case 26:
  actor(-85*ease(.55,1),-45*(1-ramp(0,.28)**2)-Math.abs(run)*6*ease(.57,.65),.45*arc(.28,.55),p>.55?run*.45:0,.4,1,-1)
  burst(5,-5,.28);if(p>.31)pop('お家帰りたい…',-24,-81)
- icon('🏠',-132,-23,49)
+ icon('26',-132,-23,49)
  break
  case 27:
  actor(-82+87*ease(0,.52),175*ramp(.43,.92)**2,1.8*ease(.48,.91),run,2.5)
@@ -475,7 +629,7 @@ function ending(W,H){
  break
  case 28:
  actor(-55+48*ease(0,.36)-97*ease(.46,.98),-43*arc(.38,.68)-14*arc(.68,.91),-.25,.45*s,2.3,1,p>.41?-1:1)
- icon('🦀',38-34*ease(.1,.38)-97*ease(.46,.98),-10-43*arc(.38,.68)-14*arc(.68,.91),26)
+ icon('42',38-34*ease(.1,.38)-97*ease(.46,.98),-10-43*arc(.38,.68)-14*arc(.68,.91),26)
  burst(2,-8,.38);if(p>.39)pop('小指っ！',-36,-96)
  break
  case 29:
@@ -486,24 +640,29 @@ function ending(W,H){
  case 30:
  actor(0,0,0,0,0)
  for(let i=0;i<9;i++)rect(-16+i*4,-42*q,4,42*q,i%2?'#418550':'#64ad51')
- for(let i=-1;i<2;i++)icon('🌼',i*12,-46*q+5*i,16*q+1)
+ for(let i=-1;i<2;i++)icon('43',i*12,-46*q+5*i,16*q+1)
  if(p>.65)pop('市指定の植え込み',0,-84)
  break
  case 31:
  actor(0,-48*Math.abs(Math.sin(Math.PI*3*p)),0,.5,1.6)
- icon('🧹',-71+24*q,-47+14*s,47,-.6)
+ icon('44',-71+24*q,-47+14*s,47,-.6)
  if(p>.55)pop('下の階ですけど！',0,-116)
  break
  case 32:
- rect(10,-98,75,98,'#813c30');rect(18,-91,59,91,dark)
- actor(-76+65*q,0,0,p<.6?run:0)
- rect(18,-91,59*(1-arc(.26,.81)),91,'#e39745')
- if(p>.45)pop('どちら様？',26,-112)
+ actor(-46,0,0,0,1)
+ sprite(24,32+160*q,-28,61,q*4)
+ if(p>.4)pop('返品済み',8,-80)
+ break
+ case 33:
+ actor(0,0,0,0,0,1-.88*ease(.46,.57))
+ sprite(48,0,-131+104*ease(.05,.56),63,p*4)
+ burst(0,-6,.54)
  break
  }
  c.restore()
 }
 function play(){
+ if(returnState){let r=returnState;returnState=null;show(r.mode,r.tag,r.name,r.msg,r.action);return}
  if(mode==='select'){home();return}
  if(mode==='start'){level=unlocked;reset()}
  if(mode==='lost')reset()
@@ -530,6 +689,7 @@ onkeydown=onkeyup=e=>{
 }
 function patrol(b){return b.a+.72*Math.sin(t*2+b.a)}
 function step(dt){
+ if(mode==='loot'){fx.age+=dt;if(fx.age>=1.05)award();return}
  if(mode==='intro'){opening+=dt;if(opening>=4.55)finishOpening();return}
  if(mode==='film'){
  film.time+=dt
@@ -541,24 +701,27 @@ function step(dt){
  }
  if(mode!=='run')return
  t+=dt
+ fx.push=0;courseTick(dt)
+ if(mode!=='run')return
  let dir=+!!held('r')-!!held('l')
+ if(fx.back&&t-fx.flip<1.25)dir=-dir
  if(dir)face=dir
  v+=(dir*(hurt?4.9:7.6)-v)*Math.min(1,dt*24)
  grace=ground?.09:grace-dt
  if(buffer>0&&grace>0){
  if(Math.abs(x-hopX)<.55)hops++;else{hopX=x;hops=1}
  if(hops>=4)return lose('騒音苦情','同じ場所で跳ねすぎて、下の階から苦情が来た。ここ、地面なのに。',31)
- w=13.6;ground=false;grace=buffer=0}
+ triggerJump();w=13.6;ground=false;grace=buffer=0}
  buffer-=dt
- let nx=Math.max(.32,x+v*dt)
+ let nx=Math.min(end-.35,Math.max(.32,x+(v+fx.push)*dt))
  for(let b of blocks)if(y<b.h&&y+1.22>b.h-b.d){
  if(x+.32<=b.a&&nx+.32>b.a)nx=b.a-.32
  if(x-.32>=b.b&&nx-.32<b.b)nx=b.b+.32
  }
  if(nx<=.32&&dir<0)return lose('自主帰宅','出発してすぐ、玄関の鍵を閉めたか不安になった。',29)
  idle=ground&&!dir&&Math.abs(v)<.05&&t>1?idle+dt:0
- doorTime=ground&&x>end-3.6&&x<=end-2&&!dir?doorTime+dt:0
- if(doorTime>2)return lose('住所違い','玄関前で表札を二度見した。他人の家だった。',32)
+ doorTime=ground&&x>zone+treasure.a-2.5&&x<zone+treasure.a-1.03&&treasure.h===0&&!dir?doorTime+dt:0
+ if(doorTime>2)return lose('保管期限切れ','宝箱の前で悩んでいたら、返品処理された。',32)
  if(idle>12)return lose('緑化完了','じっとしていたら根が生えて、市の管理になった。',30)
  x=nx
  w-=27*dt
@@ -583,9 +746,14 @@ function step(dt){
  if(Math.abs(x-z.a)<.71&&y<low+.87&&y+1.22>low){
  let [icon,title,why]=traps[z.id]
  found.add(z.id);save()
- return lose(title,icon+' '+why,z.id)
+ return lose(title,why,z.id)
  }}
- if(x>end-2){unlocked=Math.max(unlocked,Math.min(total-1,level+1));save();return show('win','道 '+(level+1)+'　◆ '+count+' / '+coins.length,level===total-1?'全コース踏破！':'無事到着！',hurt?'足を引きずりながらも完走。':'宝石を ' + count + ' 個集めたよ！',level===total-1?'最初から':'次の道へ')}
+ if(Math.abs(x-zone-treasure.a)<1.03&&y<treasure.h+1.25&&y+1.22>treasure.h){
+ if(fx.keys){tease('鍵があと'+fx.keys+'本。宝箱は留守のふり。');return}
+ clearKeys();mode='loot';fx.age=0
+ }
+}
+function award(){unlocked=Math.max(unlocked,Math.min(total-1,level+1));save();return show('win','道 '+(level+1)+'　◆ '+count+' / '+coins.length,level===total-1?'全コース踏破！':'宝物ゲット！',hurt?'足を引きずりながらも完走。':'宝石を ' + count + ' 個集めたよ！',level===total-1?'最初から':'次の道へ')
 }
 
 function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
@@ -632,7 +800,7 @@ function draw(ms){
  }
  }}
  for(let b of blocks){
- if(b.b<cam||b.a>cam+W/u)continue
+ if(b.h< -6||b.b<cam||b.a>cam+W/u)continue
  let Y=-32*b.h
  for(let i=b.a;i<b.b;i++){
  let X=i*32
@@ -657,13 +825,10 @@ function draw(ms){
  for(const z of maps[level][4]||[]){
  let X=z.a*32,Y=z.high?-79+2*Math.sin(t*3+z.id):-14
  if(!z.high){c.save();c.translate(X,-2);c.scale(1,.2);dot(0,0,13,'#18264944');c.restore()}
- label(traps[z.id][0],X,Y+9,27,ink)
+ sprite(z.id,X,Y,34)
 
  }
- let A=(end-2)*32
- rect(A-27,-59,54,59,'#fff3c5');rect(A-11,-39,22,39,ink)
- for(let i=0;i<9;i++)rect(A-36+i*4,-60-i*4,72-i*8,5,'#d84040')
- label('着',A,-63,19)
+ drawCourse()
  c.save();c.translate(x*32,-y*32);c.scale(face,1)
  let stride=ground?Math.sin(t*(hurt?11:18))*Math.abs(v)*.8:5
  for(let s of [-1,1]){
