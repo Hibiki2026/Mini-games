@@ -43,8 +43,8 @@ export class SoccerMatch{
   // Player bodies repel rather than stack.
   for(let i=0;i<this.players.length;i++)for(let j=i+1;j<this.players.length;j++){const p=this.players[i],q=this.players[j],dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d>.001&&d<.80){const f=(.80-d)*.5/d;p.x-=dx*f;p.z-=dz*f;q.x+=dx*f;q.z+=dz*f}}
   const o=this.owner;if(o){b.x=o.x+o.fx*.58;b.z=o.z+o.fz*.58;b.y=.14;b.vx=o.vx;b.vz=o.vz;return}
-  const ox=b.x,oz=b.z;b.x+=b.vx*dt;b.z+=b.vz*dt;b.y+=b.vy*dt;b.vy-=9.81*dt;if(b.y<.14){b.y=.14;b.vy=b.vy<-.9?-b.vy*.27:0;b.vx*=Math.exp(-1.12*dt);b.vz*=Math.exp(-1.12*dt)}else{b.vx*=Math.exp(-.08*dt);b.vz*=Math.exp(-.08*dt)}
-  if(Math.abs(b.x)>this.L/2+.14){const side=b.x>0?1:-1,line=side*(this.L/2+.14),f=clamp((line-ox)/(b.x-ox||1),0,1),z=oz+(b.z-oz)*f;if(Math.abs(z)<this.goalW/2-.14&&b.y<this.goalH-.14){const winner=side===1?0:1;this.score[winner]++;this.phase='goal';this.event={type:'goal',team:winner};return}return this.restartOut(side===1?1:0,'ゴールキック')}
+  const ox=b.x,oy=b.y,oz=b.z,dy=b.vy*dt;b.x+=b.vx*dt;b.z+=b.vz*dt;b.y+=dy;b.vy-=9.81*dt;if(b.y<.14){b.y=.14;b.vy=b.vy<-.9?-b.vy*.27:0;b.vx*=Math.exp(-1.12*dt);b.vz*=Math.exp(-1.12*dt)}else{b.vx*=Math.exp(-.08*dt);b.vz*=Math.exp(-.08*dt)}
+  if(Math.abs(b.x)>this.L/2+.14){const side=b.x>0?1:-1,line=side*(this.L/2+.14),f=clamp((line-ox)/(b.x-ox||1),0,1),z=oz+(b.z-oz)*f,y=Math.max(.14,oy+dy*f);if(Math.abs(z)<this.goalW/2-.14&&y<this.goalH-.14){const winner=side===1?0:1;this.score[winner]++;this.phase='goal';this.event={type:'goal',team:winner};return}return this.restartOut(side===1?1:0,'ゴールキック')}
   if(Math.abs(b.z)>this.W/2+.14){const team=b.last>=0?1-this.players[b.last].team:0;return this.restartOut(team,'キックイン')}
   if(b.lock<=0&&b.y<1.7){let pick=null,bd=99;for(const p of this.players){const d=dist(p,b);const radius=p.gk?1.15:.69;if(p.cool>.02||d>radius||(!p.gk&&b.y>.75))continue;if(d<bd){pick=p;bd=d}}
    if(pick){const speed=Math.hypot(b.vx,b.vz);if(pick.gk&&speed>20&&this.random()<.40){b.vx*=-.38;b.vz+=(this.random()-.5)*7;b.vy=1.5;b.lock=.28;pick.cool=.3}else this.take(pick)}}
