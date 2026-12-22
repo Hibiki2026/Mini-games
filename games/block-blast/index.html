@@ -927,6 +927,8 @@ boardEl.addEventListener("click",e=>{
 });
 
 function restart(){
+ $("autoCode").value="";
+ $("copyAutoCode").disabled=true;
  scoreRule=2;
  assistedRun=false;
  readBest();
