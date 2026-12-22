@@ -83,3 +83,7 @@ body.dark .trivia-card{
  --line:hsl(var(--trivia-h),22%,37%);--accent:hsl(var(--trivia-h),68%,80%);--muted:#c9d2ce;--ink:#f1f4f2;
  border-top-color:hsl(var(--trivia-h),48%,61%);
 }
+
+/* Shared per-card likes */
+.trivia-like{align-self:flex-end;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:76px;min-height:44px;padding:6px 13px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--muted);font:inherit;cursor:pointer;touch-action:manipulation;transition:color .15s,border-color .15s,transform .15s}
+.trivia-like-heart{font-size:23px;line-height:1}.trivia-like-count{font-size:14px;font-variant-numeric:tabular-nums}.trivia-like[aria-pressed="true"]{color:#d94065;border-color:#d94065}.trivia-like:not(:disabled):active{transform:scale(.94)}.trivia-like:disabled{cursor:default;opacity:.72}.trivia-like:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
