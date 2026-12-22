@@ -86,17 +86,17 @@ const daySun=new T.Color(0xffefcf),duskSun=new T.Color(0xffac76),nightSun=new T.
 const floodlights=[-1,1].map(side=>{
  const l=new T.PointLight(0xdbe9ff,0,63,2);l.position.set(side*15,14,8);scene.add(l);return l;
 });
-const lampTargets=[],damagedLamps=new Set(),lampFlashColor=new T.Color(0xffd37b),lampOffColor=new T.Color(0x18232c),lampDimColor=new T.Color(0x807b64);
+const lightPoles=[],damagedPoles=new Set(),lampTargets=[],damagedLamps=new Set(),lampFlashColor=new T.Color(0xffd37b),lampOffColor=new T.Color(0x18232c),lampDimColor=new T.Color(0x807b64);
 const lampCrackMat=new T.LineBasicMaterial({color:0x080c13,transparent:true,opacity:.9,depthWrite:false});
 let batchSection="general";
 function inst(kind,x,y,z,w,h,d,color,rot=0){
  const p={x,y,z,w,h,d,color,rot};(batches[kind+":"+batchSection]??=[]).push(p);
- if(kind==="lamp"){registerSolid({type:'box',x,y,z,w,h,d,bounce:.28,reason:'照明',lamp:p});lampTargets.push(p)}
+ if(kind==="lamp"){p.collider=registerSolid({type:'box',x,y,z,w,h,d,bounce:.28,reason:'照明',lamp:p});lampTargets.push(p)}
  return p;
 }
 function setLampColor(p,color){if(!p.mesh)return;p.mesh.setColorAt(p.index,color);p.mesh.instanceColor.needsUpdate=true}
 function crackLamp(p,b,n,impact){
- if(impact<2.5||!p.mesh)return;
+ if(impact<2.5||!p.mesh||p.pole?.falling)return;
  markEquipmentImpact(b,V(p.x,p.y,p.z),'照明');
  if(!damageEnabled())return;
  if(repairTask?.item===p)abortRepair();
@@ -120,7 +120,7 @@ function crackLamp(p,b,n,impact){
 }
 function updateLampDamage(dt){
  for(const p of damagedLamps){
-   if(p.flicker<=0)continue;
+   if(p.pole?.falling||p.flicker<=0)continue;
    p.flicker=Math.max(0,p.flicker-dt);
    const phase=p.flicker>0?Math.floor(p.flicker*24)%2:2;
    if(phase===p.flashPhase)continue;p.flashPhase=phase;
@@ -172,12 +172,22 @@ batchSection="general";
 // A perimeter fence encloses the space outside the stands and catches stray balls.
 structure(125,4,.55,0x2c4051,0,2,-28);structure(125,4,.55,0x2c4051,0,2,91);
 structure(.55,4,120,0x2c4051,-59,2,31);structure(.55,4,120,0x2c4051,59,2,31);
-for(const x of [-31,31]){const z=-9;structure(.42,12,.42,0x788d9e,x,6,z);structure(4.5,1.5,.5,0x293e51,x,12.7,z);for(let i=0;i<6;i++)for(let j=0;j<2;j++)inst('lamp',x-1.85+i*.73,12.39+j*.65,z+.3,.59,.48,.15,0xfff4d3)}
+// Four destructible floodlight towers; all other stadium geometry remains batched.
+function createLightPole(x,z,h,w,headY,headW,headH,headD,color){
+ const group=new T.Group();group.position.set(x,0,z);stadium.add(group);
+ box(w,h,w,color,0,h/2,0,group);box(headW,headH,headD,0x293e51,0,headY,0,group);
+ const p={x,y:h/2,z,h,w,headY,headW,headH,headD,group,lamps:[],hits:0,damage:0,falling:false,fallAge:0,angle:0,axis:V(0,0,1),cracks:[]};
+ lightPoles.push(p);
+ p.shaft=registerSolid({type:'box',x,y:h/2,z,w,h,d:w,bounce:.28,reason:'照明の柱',pole:p});
+ p.head=registerSolid({type:'box',x,y:headY,z,w:headW,h:headH,d:headD,bounce:.28,reason:'照明の柱',pole:p});
+ return p;
+}
+function poleLens(p,x,y,z,w,h,d){const lens=inst('lamp',x,y,z,w,h,d,0xfff4d3);lens.pole=p;p.lamps.push(lens)}
+for(const x of [-31,31]){const z=-9,p=createLightPole(x,z,12,.42,12.7,4.5,1.5,.5,0x788d9e);for(let i=0;i<6;i++)for(let j=0;j<2;j++)poleLens(p,x-1.85+i*.73,12.39+j*.65,z+.3,.59,.48,.15)}
 // Lower training floodlights beside the goal, easy to see and aim at from the pitch.
 for(const x of [-8.6,8.6]){
- structure(.24,5.3,.24,0x637887,x,2.65,-5.65);
- structure(2.15,.83,.40,0x293e51,x,5.35,-5.65);
- for(let i=-1;i<=1;i++)inst('lamp',x+i*.64,5.35,-5.38,.58,.64,.18,0xfff4d3);
+ const p=createLightPole(x,-5.65,5.3,.24,5.35,2.15,.83,.40,0x637887);
+ for(let i=-1;i<=1;i++)poleLens(p,x+i*.64,5.35,-5.38,.58,.64,.18);
 }
 const lampNightUniform={value:0};
 const lampLensCanvas=document.createElement('canvas');lampLensCanvas.width=512;lampLensCanvas.height=320;
@@ -214,6 +224,57 @@ function fixtureMaterial(){
  mat.customProgramCacheKey=()=> 'fixtureLEDv1';return mat;
 }
 for(const [key,items] of Object.entries(batches)){const kind=key.split(':')[0],geo=kind==='fan'?spectatorGeometry():kind==='lamp'?fixtureGeometry(key.split(':')[1]):new T.BoxGeometry(1,1,1);const mat=kind==='lamp'?fixtureMaterial():new T.MeshStandardMaterial({color:0xffffff,roughness:.86});const m=new T.InstancedMesh(geo,mat,items.length),dummy=new T.Object3D();items.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.scale.set(p.w,p.h,p.d);dummy.rotation.y=p.rot;dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);m.setColorAt(i,new T.Color(p.color));if(kind==='lamp'||kind==='fan'){p.mesh=m;p.index=i}});m.computeBoundingSphere();stadium.add(m);if(kind==='fan'){animateCrowdMaterial(mat);if(m.boundingSphere)m.boundingSphere.radius+=1;crowdMeshes.push({kind,m,items})}}
+// Single shared sparks geometry; no new meshes are allocated per hit.
+const sparkMax=80,sparkData=[],sparkPositions=new Float32Array(sparkMax*6),sparkGeo=new T.BufferGeometry();
+sparkGeo.setAttribute('position',new T.BufferAttribute(sparkPositions,3));sparkGeo.setDrawRange(0,0);
+const sparks=new T.LineSegments(sparkGeo,new T.LineBasicMaterial({color:0xffd184,transparent:true,opacity:.92,blending:T.AdditiveBlending,depthWrite:false}));sparks.frustumCulled=false;scene.add(sparks);
+function sparkBurst(point,normal){
+ for(let i=0;i<22;i++){if(sparkData.length>=sparkMax)sparkData.shift();const v=V((Math.random()-.5)*4,1+Math.random()*2.8,(Math.random()-.5)*4).addScaledVector(normal,1.4);sparkData.push({p:point.clone(),v,life:.18+Math.random()*.50})}
+ if(audio){try{const t=audio.currentTime;for(let i=0;i<3;i++){const o=audio.createOscillator(),g=audio.createGain(),a=t+i*.058;o.type='sawtooth';o.frequency.setValueAtTime(95+Math.random()*190,a);o.frequency.exponentialRampToValueAtTime(48,a+.045);g.gain.setValueAtTime(.035,a);g.gain.exponentialRampToValueAtTime(.001,a+.05);o.connect(g);g.connect(audio.destination);o.start(a);o.stop(a+.055)}}catch{}}
+}
+function updateSparks(dt){
+ let j=0;for(let i=sparkData.length-1;i>=0;i--){const s=sparkData[i];s.life-=dt;if(s.life<=0){sparkData.splice(i,1);continue} s.v.y-=9.81*dt;s.p.addScaledVector(s.v,dt);if(s.p.y<.03){s.p.y=.03;s.v.y=Math.abs(s.v.y)*.22}const k=j++*6,tail=.035+Math.min(.03,s.life*.1);sparkPositions.set([s.p.x,s.p.y,s.p.z,s.p.x-s.v.x*tail,s.p.y-s.v.y*tail,s.p.z-s.v.z*tail],k)}
+ sparkGeo.setDrawRange(0,j*2);if(j)sparkGeo.attributes.position.needsUpdate=true;
+}
+const poleDummy=new T.Object3D(),poleShift=new T.Matrix4(),poleBack=new T.Matrix4(),poleTransform=new T.Matrix4(),poleA=V(),poleB=V();
+function updatePolePose(p){
+ p.group.quaternion.setFromAxisAngle(p.axis,p.angle);p.group.updateMatrixWorld(true);
+ poleShift.makeTranslation(p.x,0,p.z);poleBack.makeTranslation(-p.x,0,-p.z);
+ poleTransform.makeRotationFromQuaternion(p.group.quaternion).premultiply(poleShift).multiply(poleBack);
+ for(const l of p.lamps){if(!l.mesh)continue;poleDummy.position.set(l.x,l.y,l.z).applyMatrix4(poleTransform);poleDummy.quaternion.copy(p.group.quaternion);poleDummy.scale.set(l.w,l.h,l.d);poleDummy.updateMatrix();l.mesh.setMatrixAt(l.index,poleDummy.matrix);l.mesh.instanceMatrix.needsUpdate=true;l.mesh.frustumCulled=false;if(l.crack){l.crack.matrixAutoUpdate=false;l.crack.matrix.copy(poleTransform);l.crack.matrixWorldNeedsUpdate=true}}
+}
+function crackPole(p,b,n,impact){
+ if(impact<2.5||!damageEnabled()||p.falling)return;
+ if(repairTask?.item===p)abortRepair();
+ markEquipmentImpact(b,b.clone(),'照明の柱');
+ p.hits++;p.damage=p.hits;damagedPoles.add(p);
+ const localY=clamp(b.y,.3,p.h-.1),r=p.w*.52,pts=[];
+ // Jagged structural cracks across several faces, visible from the pitch.
+ for(const side of [-1,1]){for(let i=0;i<6;i++){const a=(i/6-.5)*p.w,bb=((i+1)/6-.5)*p.w,y=localY+Math.sin(i*2.1+p.hits)*.10,yy=localY+Math.sin((i+1)*2.1+p.hits)*.10;pts.push(V(a,y,side*r),V(bb,yy,side*r),V(side*r,y,a),V(side*r,yy,bb))}}
+ const line=new T.LineSegments(new T.BufferGeometry().setFromPoints(pts),lampCrackMat);p.group.add(line);p.cracks.push(line);
+ if(p.hits>=3){
+   p.falling=true;p.fallAge=0;
+   // Favor a clear lateral fall rather than clipping the rear seating wall.
+   const dir=V(-n.x,0,-n.z);if(dir.lengthSq()<.02)dir.set(Math.sign(p.x),0,0);
+   if(dir.z<.15)dir.z=.15;dir.normalize();p.axis.set(dir.z,0,-dir.x).normalize();
+   for(const l of p.lamps){l.flicker=0;setLampColor(l,lampOffColor)}
+   lightingDirty=true;sparkBurst(V(p.x,p.headY,p.z),V(0,1,0));
+ }
+}
+function updatePoles(dt){
+ for(const p of damagedPoles){if(!p.falling||p.fallAge>=2.1)continue;
+   const before=p.fallAge;p.fallAge=Math.min(2.1,p.fallAge+dt);
+   const t=clamp(p.fallAge/1.7,0,1),limit=Math.acos(clamp((p.headH*.75+.24)/p.headY,.04,.42));
+   p.angle=limit*(1-Math.cos(t*Math.PI/2))-(t===1?Math.sin(Math.min(1,(p.fallAge-1.7)/.4)*Math.PI)*.035:0);
+   updatePolePose(p);
+   if(before<1.7&&p.fallAge>=1.7){const end=V(0,p.headY,0).applyMatrix4(p.group.matrixWorld);sparkBurst(end,V(0,1,0))}
+ }
+}
+function repairPole(p){
+ if(!p)return;for(const c of p.cracks){p.group.remove(c);c.geometry.dispose()}p.cracks.length=0;
+ p.hits=0;p.damage=0;p.falling=false;p.fallAge=0;p.angle=0;
+ for(const l of p.lamps)repairLamp(l);updatePolePose(p);damagedPoles.delete(p);lightingDirty=true;
+}
 const glowCanvas=document.createElement('canvas');glowCanvas.width=glowCanvas.height=128;const glowCtx=glowCanvas.getContext('2d');
 const glowG=glowCtx.createRadialGradient(64,64,2,64,64,64);glowG.addColorStop(0,'rgba(255,249,218,.82)');glowG.addColorStop(.18,'rgba(255,244,209,.45)');glowG.addColorStop(.50,'rgba(210,230,255,.12)');glowG.addColorStop(1,'rgba(210,230,255,0)');glowCtx.fillStyle=glowG;glowCtx.fillRect(0,0,128,128);
 const glowTex=new T.CanvasTexture(glowCanvas);
@@ -300,14 +361,15 @@ function rigAt(pos,yaw,extension,target){
 }
 function damageEnabled(){return mode==='practice'||mode==='endless'}
 function brokenItems(){
- const jobs=[...damagedLamps].map(item=>({kind:'lamp',item}));
+ const jobs=[...damagedPoles].map(item=>({kind:'pole',item}));for(const item of damagedLamps)if(!damagedPoles.has(item.pole))jobs.push({kind:'lamp',item});
  if(boardDamage.damage?.count)jobs.push({kind:'board',item:boardDamage});
  for(const item of adPanels)if(item.damage?.count)jobs.push({kind:'ad',item});
  return jobs;
 }
-function nextBrokenItem(){if(damagedLamps.size)return {kind:'lamp',item:damagedLamps.values().next().value};if(boardDamage.damage?.count)return {kind:'board',item:boardDamage};const item=adPanels.find(p=>p.damage?.count);return item?{kind:'ad',item}:null}
-function requestedNext(){while(repairQueue.length){const j=repairQueue.shift();if(j.kind==='lamp'?j.item.damage>0:j.item.damage?.count>0)return j}return null}
+function nextBrokenItem(){if(damagedPoles.size)return {kind:'pole',item:damagedPoles.values().next().value};if(damagedLamps.size)return {kind:'lamp',item:damagedLamps.values().next().value};if(boardDamage.damage?.count)return {kind:'board',item:boardDamage};const item=adPanels.find(p=>p.damage?.count);return item?{kind:'ad',item}:null}
+function requestedNext(){while(repairQueue.length){const j=repairQueue.shift();if((j.kind==='lamp'||j.kind==='pole')?j.item.damage>0:j.item.damage?.count>0)return j}return null}
 function repairOne(r){
+ if(r.kind==='pole'){repairPole(r.item);return}
  if(r.kind==='lamp'){repairLamp(r.item);return}
  if(r.kind==='board'){
    const d=r.item.damage;if(d){d.ctx.clearRect(0,0,d.canvas.width,d.canvas.height);d.count=0;d.overlay.visible=false;d.tex.needsUpdate=true}
@@ -324,7 +386,7 @@ function abortRepair(){
  repairDispatch=false;repairQueue=[];repairNotice=6;
 }
 function startRepairTask(item,kind='lamp'){
- const p=kind==='lamp'?item:kind==='board'?boardFace.center:item.face.center;
+ const p=kind==='pole'?{x:item.x,y:item.falling?.6:item.y,z:item.z}:kind==='lamp'?item:kind==='board'?boardFace.center:item.face.center;
  const side=p.x<0?-1:1;
  let destination,entrance;
  if(p.z< -6){destination=V(clamp(p.x,-33,33),0,-5.55);entrance=V(side*34.5,0,-5.55)}
@@ -373,10 +435,11 @@ function updateEnvironment(dt,force=false){
  sun.color.copy(t<.5?daySun.clone().lerp(duskSun,t*2):duskSun.clone().lerp(nightSun,(t-.5)*2));
  sun.intensity=1.7*(1-nightFactor)+.035*nightFactor;skyLight.intensity=1.8*(1-nightFactor)+.16*nightFactor;
  const loss=[0,0];for(const p of damagedLamps){const i=p.x<0?0:1;loss[i]+=p.damage>=1?.48:.20*p.damage}
+ for(const p of damagedPoles)if(p.falling)loss[p.x<0?0:1]+=Math.abs(p.x)<10?.52:.72;
  floodlights.forEach((l,i)=>{l.intensity=nightFactor*650*Math.max(.12,1-loss[i])});
  lampNightUniform.value=nightFactor;
  for(const {glow,group} of lampGlows){
-   const alive=group.length?group.reduce((n,p)=>n+Math.max(0,1-(p.damage||0)),0)/group.length:1;
+   const alive=group.length?group.reduce((n,p)=>n+(p.pole?.falling?0:Math.max(0,1-(p.damage||0))),0)/group.length:1;
    glow.material.opacity=nightFactor*.65*alive;glow.visible=glow.material.opacity>.015;
  }
 }
@@ -390,7 +453,7 @@ function updateStadiumTag(){
    button.disabled=busy||!nextBrokenItem();
    const buttonText=busy?'修理業者 作業中':'修理業者を呼ぶ';if(button.textContent!==buttonText)button.textContent=buttonText;
  }
- if(repairTask){const r=repairTask,a=r.age;if(r.aborted)label+=' ｜ 修理中断・撤収中';else if(a<3)label+=' ｜ 修理車 到着まで '+Math.ceil(3-a)+'秒';else if(!r.fixed)label+=' ｜ '+(r.kind==='lamp'?'照明':r.kind==='board'?'大型スクリーン':'広告液晶')+'を修理中';else label+=' ｜ 修理完了'}
+ if(repairTask){const r=repairTask,a=r.age;if(r.aborted)label+=' ｜ 修理中断・撤収中';else if(a<3)label+=' ｜ 修理車 到着まで '+Math.ceil(3-a)+'秒';else if(!r.fixed)label+=' ｜ '+(r.kind==='pole'?'照明の柱':r.kind==='lamp'?'照明':r.kind==='board'?'大型スクリーン':'広告液晶')+'を修理中';else label+=' ｜ 修理完了'}
  else if(repairNotice>0)label+=' ｜ 作業中断・再依頼できます';
  let repairText='';
  if(enabled&&repairTask){const r=repairTask;
@@ -425,6 +488,7 @@ const boardFace={center:board.position,normal:V(0,0,1),right:V(1,0,0),up:V(0,1,0
 function addScreenCrack(target,u,v,speed){
  if(speed<.15||!damageEnabled())return false;
  if(repairTask?.item===target)abortRepair();
+ if(target!==boardDamage&&target.damage?.count>=2)return true;
  let damage=target.damage;
  if(!damage){
    const canvas=document.createElement('canvas');canvas.width=target.width;canvas.height=target.height;
@@ -460,11 +524,11 @@ function addScreenCrack(target,u,v,speed){
      damage.overlay.position.z=.013;board.add(damage.overlay);
    }
    damage.overlay.visible=true;damage.tex.needsUpdate=true;
- }else target.shown=null;
+ }else{target.shown=null;if(damage.count===2&&target.face){const f=target.face,point=f.center.clone().addScaledVector(f.right,(u-.5)*f.w).addScaledVector(f.up,(.5-v)*f.h);sparkBurst(point,f.normal)}}
  return true;
 }
 function resetScreenDamage(){
- resetLampDamage();
+ for(const p of [...damagedPoles])repairPole(p);resetLampDamage();sparkData.length=0;sparkGeo.setDrawRange(0,0);
  if(boardDamage.damage){const d=boardDamage.damage;d.ctx.clearRect(0,0,d.canvas.width,d.canvas.height);d.count=0;d.overlay.visible=false;d.tex.needsUpdate=true}
  for(const p of adPanels){if(p.damage){p.damage=null;p.shown=null}}
 }
@@ -573,6 +637,7 @@ function updateAds(now){
  const distance=(now-adStart)*.68+20*AD_PIX,cycle=Math.floor(distance/loopLength),travel=distance%loopLength-rollRadius;
  for(let i=0;i<adPanels.length;i++){
    const p=adPanels[i],bx=travel-i*AD_PIX,active=bx>-rollRadius&&bx<AD_PIX+rollRadius;
+   if(p.damage?.count>=2){if(p.shown!=='off'){p.shown='off';p.active=false;p.ctx.fillStyle='#05080c';p.ctx.fillRect(0,0,AD_PIX,AD_H);p.ctx.drawImage(p.damage.canvas,0,0);p.tex.needsUpdate=true}continue}
    if(bx>=AD_PIX+rollRadius&&p.passed!==cycle){p.brand=(p.brand+1)%3;p.passed=cycle;p.changed=now}
    const progress=p.changed===undefined?1:clamp((now-p.changed)/280,0,1),changing=progress<1;
    if(!active&&!p.active&&!changing&&p.shown===p.brand)continue;
@@ -1054,6 +1119,7 @@ function displayCollision(b,v,face,previous,isShot,reason,bounce){
  reflectBall(b,v,faceNormal,.002,bounce,reason,isShot);return true;
 }
 function boxCollision(b,v,s,isShot,spentBall=null,previous=null){
+ if(s.pole?.falling||s.lamp?.pole?.falling)return false;
  if(s.screen&&displayCollision(b,v,boardFace,previous,isShot,s.reason,s.bounce))return;
  const dx=b.x-s.x,dy=b.y-s.y,dz=b.z-s.z,hw=s.w/2,hh=s.h/2,hd=s.d/2;
  if(Math.abs(dx)>hw+R||Math.abs(dy)>hh+R||Math.abs(dz)>hd+R)return;
@@ -1068,6 +1134,7 @@ function boxCollision(b,v,s,isShot,spentBall=null,previous=null){
  }
  const impact=-v.dot(collisionNormal);
  if(s.lamp&&impact>=2.5)crackLamp(s.lamp,b,collisionNormal,impact);
+ if(s.pole&&impact>=2.5)crackPole(s.pole,b,collisionNormal,impact);
  if(s.fan&&impact>.7)queueFanHit(s.fan,b,isShot,spentBall);
  return reflectBall(b,v,collisionNormal,depth,s.bounce,s.reason,isShot);
 }
@@ -1087,7 +1154,7 @@ function adCollision(b,v,s,isShot,previous=null){
  if(inside&&side<=0){if(-side<d){localNormal.set(Math.sign(px)||1,0,0);min2=R-side}else{localNormal.set(0,edgeNY,edgeNZ);min2=R+d}}
  else{const cx=clamp(px,-hw,hw);localNormal.set(px-cx,inside?0:py-qy,inside?0:pz-qz);const n=localNormal.length();if(n>=R||n<1e-8)return;localNormal.multiplyScalar(1/n);min2=R-n}
  collisionNormal.set(localNormal.x*s.cos+localNormal.z*s.sin,localNormal.y,-localNormal.x*s.sin+localNormal.z*s.cos);
- reflectBall(b,v,collisionNormal,min2,s.bounce,s.reason,isShot);
+ const impact=-v.dot(collisionNormal);if(reflectBall(b,v,collisionNormal,min2,s.bounce,s.reason,isShot)&&impact>1){const p=adPanels[s.panel];if(p)addScreenCrack(p,clamp(px/AD_W+.5,0,1),clamp(1-py/AD_HEIGHT,0,1),impact)}
 }
 const cylA=V(),cylB=V();
 function collideStatic(b,v,isShot,netBall=false,spentBall=null,previous=null){
@@ -1108,6 +1175,10 @@ function collideStatic(b,v,isShot,netBall=false,spentBall=null,previous=null){
    for(const s of list){if(b.y>s.y+s.h/2+R||b.y<s.y-s.h/2-R)continue;
      if(s.type==='ad')adCollision(b,v,s,isShot);else if(s.type==='cylinder'){cylA.set(s.x,s.y-s.h/2,s.z);cylB.set(s.x,s.y+s.h/2,s.z);capsuleCollision(b,v,cylA,cylB,s.r,s.bounce,s.reason,isShot)}else boxCollision(b,v,s,isShot,spentBall);
    }
+ }
+ for(const p of damagedPoles){if(!p.falling||Math.abs(b.x-p.x)>p.headY+p.headW||Math.abs(b.z-p.z)>p.headY+p.headW||b.y>p.headY+1)continue;
+   poleA.set(0,0,0).applyMatrix4(p.group.matrixWorld);poleB.set(0,p.h,0).applyMatrix4(p.group.matrixWorld);const shaftHit=capsuleCollision(b,v,poleA,poleB,p.w*.55,.25,'倒れた照明の柱',isShot);
+   poleA.set(-p.headW*.5+p.headH*.35,p.headY,0).applyMatrix4(p.group.matrixWorld);poleB.set(p.headW*.5-p.headH*.35,p.headY,0).applyMatrix4(p.group.matrixWorld);const headHit=capsuleCollision(b,v,poleA,poleB,p.headH*.52,.24,'倒れた照明',isShot);if((shaftHit||headHit)&&repairTask?.item===p)abortRepair();
  }
  if(Math.abs(b.x)<W+.6&&b.z>-NET_DEPTH-.5&&b.z<.6)for(const bar of goalBars)capsuleCollision(b,v,bar.a,bar.b,bar.r,netBall&&(bar.a.z<-.1||bar.b.z<-.1)?.025:.72,'ポスト',isShot);
 }
@@ -1923,9 +1994,9 @@ function predictedEquipment(p0,v0,rate,spentPhase){
    const list=staticGrid.get(Math.floor(p.x/CELL)+','+Math.floor(p.z/CELL));
    if(list)for(const q of list){
      if(q.fan&&!standTarget&&Math.abs(p.x-q.x)<q.w/2+R+.15&&Math.abs(p.y-q.y)<q.h/2+R+.15&&Math.abs(p.z-q.z)<q.d/2+R+.15)standTarget={point:V(q.x,q.y,q.z),label:'観客席',eta:(i+1)*dt};
-     if(!q.lamp||mode!=='practice')continue;
+     if((!q.lamp&&!q.pole)||q.pole?.falling||q.lamp?.pole?.falling||mode!=='practice')continue;
      if(Math.abs(p.x-q.x)<=q.w/2+R+.20&&Math.abs(p.y-q.y)<=q.h/2+R+.20&&Math.abs(p.z-q.z)<=q.d/2+R+.20)
-       return {point:V(q.x,q.y,q.z),label:'照明',eta:(i+1)*dt};
+       return {point:V(q.x,q.y,q.z),label:q.pole?'照明の柱':'照明',eta:(i+1)*dt};
    }
    if(!standTarget&&p.y>1.30&&p.y<18&&((old.z>=-6.7&&p.z< -6.7)||(Math.abs(old.x)<=37&&Math.abs(p.x)>37)||(old.z<=68&&p.z>68)))standTarget={point:p.clone(),label:'観客席',eta:(i+1)*dt};
    if(standTarget&&mode!=='practice')return standTarget;
@@ -2028,7 +2099,7 @@ $('soccerMenu').onclick=()=>location.href='menu.html';
 const chosenMode=new URLSearchParams(location.search).get('mode');if(chosenMode==='practice')reset('practice');else setup();let prev=performance.now(),acc=0;
 function frame(now){
  requestAnimationFrame(frame);const elapsed=clamp((now-prev)/1000,0,.12),dt=Math.min(elapsed,.04);prev=now;
- updateAds(now);updateFlags(now);updateCrowd(now);updateLampDamage(dt);updateEnvironment(dt);updateRepair(dt);updateStadiumTag();const wasWindup=state==='kick';if(state!=='replay')tickKick(dt);
+ updateAds(now);updateFlags(now);updateCrowd(now);updateLampDamage(dt);updatePoles(dt);updateSparks(dt);updateEnvironment(dt);updateRepair(dt);updateStadiumTag();const wasWindup=state==='kick';if(state!=='replay')tickKick(dt);
  if(state==='replay'){acc=0;updateNet(dt);rollSpent(dt);tickReplay(elapsed,dt)}
  else{
    updateNet(dt);rollSpent(dt);startFanFocus();tickFanFocus(dt);
