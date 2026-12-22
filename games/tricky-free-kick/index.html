@@ -232,8 +232,8 @@ for(const [key,items] of Object.entries(batches)){const kind=key.split(':')[0],g
 const sparkMax=80,sparkData=[],sparkPositions=new Float32Array(sparkMax*6),sparkGeo=new T.BufferGeometry();
 sparkGeo.setAttribute('position',new T.BufferAttribute(sparkPositions,3));sparkGeo.setDrawRange(0,0);
 const sparks=new T.LineSegments(sparkGeo,new T.LineBasicMaterial({color:0xffd184,transparent:true,opacity:.92,blending:T.AdditiveBlending,depthWrite:false}));sparks.frustumCulled=false;scene.add(sparks);
-function sparkBurst(point,normal){
- for(let i=0;i<22;i++){if(sparkData.length>=sparkMax)sparkData.shift();const v=V((Math.random()-.5)*4,1+Math.random()*2.8,(Math.random()-.5)*4).addScaledVector(normal,1.4);sparkData.push({p:point.clone(),v,life:.18+Math.random()*.50})}
+function sparkBurst(point,normal,count=22){
+ for(let i=0;i<count;i++){if(sparkData.length>=sparkMax)sparkData.shift();const v=V((Math.random()-.5)*4,1+Math.random()*2.8,(Math.random()-.5)*4).addScaledVector(normal,1.4);sparkData.push({p:point.clone(),v,life:.18+Math.random()*.50})}
  if(audio){try{const t=audio.currentTime;for(let i=0;i<3;i++){const o=audio.createOscillator(),g=audio.createGain(),a=t+i*.058;o.type='sawtooth';o.frequency.setValueAtTime(95+Math.random()*190,a);o.frequency.exponentialRampToValueAtTime(48,a+.045);g.gain.setValueAtTime(.035,a);g.gain.exponentialRampToValueAtTime(.001,a+.05);o.connect(g);g.connect(audio.destination);o.start(a);o.stop(a+.055)}}catch{}}
 }
 function updateSparks(dt){
@@ -624,7 +624,7 @@ function addScreenCrack(target,u,v,speed){
      damage.overlay.position.z=.013;board.add(damage.overlay);
    }
    damage.overlay.visible=true;damage.tex.needsUpdate=true;
- }else{target.shown=null;if(damage.count===2&&target.face){const f=target.face,point=f.center.clone().addScaledVector(f.right,(u-.5)*f.w).addScaledVector(f.up,(.5-v)*f.h);damage.faultPoint=point;damage.faultStart=null;damage.faultPhase=-1;damage.faultBurst=0;sparkBurst(point,f.normal)}}
+ }else{target.shown=null;if(damage.count===2&&target.face){const f=target.face,point=f.center.clone().addScaledVector(f.right,(u-.5)*f.w).addScaledVector(f.up,(.5-v)*f.h);damage.faultPoint=point;beginAdFailure(target,damage,u,v);sparkBurst(point,f.normal,7)}}
  return true;
 }
 function resetScreenDamage(){
@@ -731,6 +731,46 @@ for(let j=0;j<3;j++){
  ctx.fillStyle='#00152a19';for(let q=0;q<AD_H;q+=4)ctx.fillRect(0,q,AD_PIX,1);adArt.push(src);
 }
 let adStart=null;const rollRadius=43,loopLength=adPanels.length*AD_PIX+2*rollRadius;
+// Failed LED drivers keep their last image briefly, then individual signal
+// chains and the power supply drop out. A dead module never flashes back on.
+const AD_FAULT_COLS=12,AD_FAULT_ROWS=4,AD_FAULT_TIMES=[0,105,240,390,580];
+const AD_FAULT_OFF=[.17,.39,.65,.87,1],AD_FAULT_GAIN=[.92,.67,.40,.17,0];
+function beginAdFailure(p,d,u,v){
+ const frozen=document.createElement('canvas');frozen.width=AD_PIX;frozen.height=AD_H;
+ frozen.getContext('2d').drawImage(p.ctx.canvas&&typeof p.ctx.canvas==='object'?p.ctx.canvas:adArt[p.brand],0,0);
+ d.frozen=frozen;d.faultStart=null;d.faultPhase=-1;d.faultBurst=0;
+ const cx=clamp(Math.floor(u*AD_FAULT_COLS),0,AD_FAULT_COLS-1),cy=clamp(Math.floor(v*AD_FAULT_ROWS),0,AD_FAULT_ROWS-1);
+ const modules=[];for(let row=0;row<AD_FAULT_ROWS;row++)for(let col=0;col<AD_FAULT_COLS;col++){
+   const noise=((col*37+row*83+cx*11+cy*17)%29)/29;
+   modules.push({col,row,key:Math.abs(col-cx)*.75+Math.abs(row-cy)*1.1+(col===cx?-.6:0)+noise*.55});
+ }
+ d.failOrder=modules.sort((a,b)=>a.key-b.key);d.failedCount=0;d.faultU=u;d.faultV=v;
+}
+function paintAdFailure(p,d,now){
+ if(d.faultStart==null)d.faultStart=now;
+ const elapsed=Math.max(0,now-d.faultStart);
+ let phase=0;while(phase<AD_FAULT_TIMES.length-1&&elapsed>=AD_FAULT_TIMES[phase+1])phase++;
+ const off=phase===AD_FAULT_TIMES.length-1;
+ if(d.faultPhase===phase&&p.shown===(off?'off':'fault'))return;
+ d.faultPhase=phase;p.shown=off?'off':'fault';p.active=false;
+ const ctx=p.ctx,w=AD_PIX,h=AD_H,tw=w/AD_FAULT_COLS,th=h/AD_FAULT_ROWS;
+ ctx.globalAlpha=1;ctx.fillStyle='#06090c';ctx.fillRect(0,0,w,h);
+ if(!off){
+   // Preserve the picture; only its brightness drops. No random full-panel color changes.
+   ctx.globalAlpha=AD_FAULT_GAIN[phase];ctx.drawImage(d.frozen||adArt[p.brand],0,0);ctx.globalAlpha=1;
+ }
+ d.failedCount=Math.ceil(d.failOrder.length*AD_FAULT_OFF[phase]);
+ for(let j=0;j<d.failedCount;j++){const m=d.failOrder[j];ctx.fillStyle='#05080b';ctx.fillRect(m.col*tw,m.row*th,tw,th)}
+ if(!off&&phase<2){
+   // A few stuck subpixel lines on the damaged driver, not a screen-wide strobe.
+   const m=d.failOrder[Math.min(d.failedCount,d.failOrder.length-1)],x=m.col*tw,y=m.row*th;
+   ctx.fillStyle=phase===0?'#315044':'#263d32';ctx.fillRect(x,y+5,tw,1);
+   ctx.fillStyle='#4a292b';ctx.fillRect(x+3,y,1,th);
+   ctx.fillStyle='#253849';ctx.fillRect(x+7,y,1,th);
+ }
+ ctx.drawImage(d.canvas,0,0);p.tex.needsUpdate=true;
+ if(off)d.frozen=null;
+}
 function updateAds(now){
  if(adStart===null){adStart=now;for(let i=0;i<20;i++){adPanels[i].passed=0;adPanels[i].changed=undefined}}
  // Start near the goal so the animation can be seen immediately.
@@ -738,18 +778,7 @@ function updateAds(now){
  for(let i=0;i<adPanels.length;i++){
    const p=adPanels[i],bx=travel-i*AD_PIX,active=bx>-rollRadius&&bx<AD_PIX+rollRadius;
    if(p.damage?.count>=2){
-     const d=p.damage;if(d.faultStart==null)d.faultStart=now;
-     const elapsed=now-d.faultStart,phase=Math.floor(elapsed/72);
-     if(elapsed<1450){
-       if(d.faultPhase!==phase){d.faultPhase=phase;p.shown='fault';p.active=false;const ctx=p.ctx;ctx.globalAlpha=1;ctx.fillStyle='#06090d';ctx.fillRect(0,0,AD_PIX,AD_H);
-         // Localized broken LED strips and colored module glitches. Avoid full-screen white flashes.
-         for(let row=0;row<5;row++)for(let col=0;col<12;col++){const h=(row*83+col*37+phase*59+i*11)%23;if(h<9&&phase<17){ctx.fillStyle=['#133447','#742430','#22715c','#233658','#6f5c26'][h%5];ctx.fillRect(col*32,row*27,30,25)}}
-         if(phase%4!==3&&phase<16){ctx.save();ctx.globalAlpha=.16+((phase%3)*.09);ctx.drawImage(adArt[p.brand],0,0);ctx.restore()}
-         ctx.drawImage(d.canvas,0,0);p.tex.needsUpdate=true;
-       }
-       if(d.faultPoint&&elapsed>=420&&d.faultBurst===0){d.faultBurst=1;sparkBurst(d.faultPoint,p.face.normal)}
-       if(d.faultPoint&&elapsed>=900&&d.faultBurst===1){d.faultBurst=2;sparkBurst(d.faultPoint,p.face.normal)}
-     }else if(p.shown!=='off'){p.shown='off';p.active=false;p.ctx.fillStyle='#05080c';p.ctx.fillRect(0,0,AD_PIX,AD_H);p.ctx.drawImage(d.canvas,0,0);p.tex.needsUpdate=true}
+      paintAdFailure(p,p.damage,now);
      continue
    }
    if(bx>=AD_PIX+rollRadius&&p.passed!==cycle){p.brand=(p.brand+1)%3;p.passed=cycle;p.changed=now}
