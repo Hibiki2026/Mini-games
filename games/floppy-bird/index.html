@@ -199,7 +199,13 @@ canvas.height = H*resolution;
 ctx.setTransform(resolution,0,0,resolution,0,0);
 
 let bird, pipes, score, state, frame;
-let animation;
+const STEP_MS = 1000 / 60;
+let lastTick = null, elapsed = 0;
+function resetClock(now = null) {
+  lastTick = now;
+  elapsed = 0;
+}
+document.addEventListener('visibilitychange', () => resetClock());
 let best = Number(localStorage.getItem("floppyBest") || 0);
 
 document.getElementById("best").textContent = best;
@@ -222,6 +228,7 @@ function showViews() {
 showViews();
 
 function reset() {
+  resetClock();
   bird = {x:105,y:320,vy:0,r:17,rotation:0};
   pipes = [];
   score = 0;
@@ -235,6 +242,7 @@ function reset() {
 function startGame() {
   if (state === "over" || state === "running") return;
   document.activeElement?.blur();
+  resetClock(document.hidden ? null : performance.now());
   if(state==="paused"){
     state="running";document.getElementById("start").classList.add("hidden");return;
   }
@@ -405,51 +413,62 @@ function draw() {
   if (state === "running") drawBird();
 }
 
-function update() {
-  if(state==="running"){
-    frame++;
+function stepGame() {
+  frame++;
 
-    bird.vy += .38;
-    bird.y += bird.vy;
-    bird.rotation = Math.min(.9,Math.max(-.5,bird.vy*.07));
+  bird.vy += .38;
+  bird.y += bird.vy;
+  bird.rotation = Math.min(.9,Math.max(-.5,bird.vy*.07));
 
-    if(frame % 95 === 0) addPipe();
+  if(frame % 95 === 0) addPipe();
 
-    pipes.forEach(p=>{
-      p.x -= 2.8;
+  pipes.forEach(p=>{
+    p.x -= 2.8;
 
-      if(!p.scored && p.x+70 < bird.x){
-        p.scored=true;
-        score++;window.MiniQuality?.event('pipe',1,{tier:score%10===0?3:1});
-        document.getElementById("score").textContent=score;
-      }
+    if(!p.scored && p.x+70 < bird.x){
+      p.scored=true;
+      score++;window.MiniQuality?.event('pipe',1,{tier:score%10===0?3:1});
+      document.getElementById("score").textContent=score;
+    }
 
-      // 衝突判定
-      const bx=bird.x, by=bird.y, r=13;
-      const hitX=bx+r>p.x && bx-r<p.x+70;
-      if(hitX && (by-r<p.top || by+r>p.bottom)){
-        endGame();
-      }
-    });
-
-    pipes=pipes.filter(p=>p.x>-90);
-
-    if(bird.y+bird.r>ground || bird.y-bird.r<0){
+    // 衝突判定
+    const bx=bird.x, by=bird.y, r=13;
+    const hitX=bx+r>p.x && bx-r<p.x+70;
+    if(hitX && (by-r<p.top || by+r>p.bottom)){
       endGame();
     }
-  } else {
-    if(state==="ready"){
-      bird.y=320+Math.sin(Date.now()/250)*7;
-    }
-  }
+  });
 
-  draw();
-  animation=requestAnimationFrame(update);
+  pipes=pipes.filter(p=>p.x>-90);
+
+  if(bird.y+bird.r>ground || bird.y-bird.r<0){
+    endGame();
+  }
+}
+
+function update(now) {
+  if (!document.hidden) {
+    if (state === "running") {
+      if (lastTick === null) lastTick = now;
+      if (now >= lastTick) {
+        elapsed += Math.min(now - lastTick, STEP_MS * 6);
+        lastTick = now;
+      }
+      while (elapsed + 1e-6 >= STEP_MS && state === "running") {
+        elapsed = Math.max(0, elapsed - STEP_MS);
+        stepGame();
+      }
+    } else if (state === "ready") {
+      bird.y = 320 + Math.sin(Date.now()/250)*7;
+    }
+    draw();
+  }
+  requestAnimationFrame(update);
 }
 
 function handleInput(e) {
   if(e.type==="keydown"){
-    if(e.key!=="Enter" || e.target.closest?.("input,textarea,select,button,dialog")) return;
+    if(e.repeat || e.key!=="Enter" || e.target.closest?.("input,textarea,select,button,dialog")) return;
     e.preventDefault();
   } else {
     e.preventDefault();
@@ -473,6 +492,7 @@ document.getElementById("retryBtn").addEventListener("click",()=>{
 globalThis.MiniTransfer={
  export(){
   if(state!=="running"&&state!=="paused")throw Error("ゲーム中に発行してね。");
+  resetClock();
   state="paused";document.getElementById("startBtn").textContent="続きから再開";document.getElementById("start").classList.remove("hidden");
   return {bird,pipes,score,frame};
  },
@@ -481,14 +501,15 @@ globalThis.MiniTransfer={
   const n=(x,b)=>Number.isSafeInteger(x)&&x>=0&&x<=b;
   if(!d||!d.bird||d.bird.x!==105||d.bird.r!==17||!f(d.bird.y,0,ground)||!f(d.bird.vy,-100,100)||!f(d.bird.rotation,-.5,.9)||!n(d.score,1e12)||!n(d.frame,1e14)||!Array.isArray(d.pipes)||d.pipes.length>20||!d.pipes.every(p=>p&&f(p.x,-90,W+10)&&f(p.top,85,375)&&p.bottom===p.top+178&&typeof p.scored==="boolean"))throw Error("Floppy Birdのデータが正しくありません。");
   bird=d.bird;pipes=d.pipes;score=d.score;frame=d.frame;state="paused";
+  resetClock();
+  flapStart = frame;
   globalThis.MiniRank?.start('floppy-bird');(globalThis.MiniQuality?.block(),globalThis.MiniRank?.assist());
   document.getElementById("score").textContent=score;
   document.getElementById("over").classList.add("hidden");document.getElementById("startBtn").textContent="続きから再開";document.getElementById("start").classList.remove("hidden");draw();
  }
 };
 reset();
-if(animation) cancelAnimationFrame(animation);
-update();
+requestAnimationFrame(update);
 </script>
 </body>
 </html>
