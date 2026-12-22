@@ -17,10 +17,17 @@ main{background:#182649f7;border:3px solid white;border-radius:26px;padding:3vh 
 h1{font-size:min(7vw,10vh);margin:.12em 0;color:#ffda56;text-shadow:0 4px #ad462c}
 p{line-height:1.65;margin:.7em 0}small{letter-spacing:.12em}
 .red{background:#c30821ef}.red main{background:transparent;box-shadow:none;border:0}.red h1{color:white}.red p{font-size:1.25em}
+#more{margin-top:1em;font-size:.78em}#more button{background:#324777;color:white;border-color:#748baa}
+main{max-height:97dvh;overflow:auto;touch-action:pan-y}
+main *{touch-action:pan-y}
+#reason{max-width:650px;max-height:46dvh;overflow:auto;white-space:pre-line}
+#reason button{font-size:14px;margin:4px;padding:8px}
+button:disabled{opacity:.35}
+@media(max-height:460px){main{padding:6px 12px}h1{font-size:24px}p{margin:4px 0}#more{margin-top:6px}}
 </style>
 <canvas id="scene"></canvas><header><span id="info"></span><span id="health"></span><button id="pause">Ⅱ</button></header>
 <footer><button data-k="l">◀</button><button data-k="r">▶</button><button data-k="j">ジャンプ</button></footer>
-<section id="panel"><main><small id="tag"></small><h1 id="titleText"></h1><p id="reason"></p><button id="go"></button></main></section>
+<section id="panel"><main><small id="tag"></small><h1 id="titleText"></h1><p id="reason"></p><button id="go"></button><div id="more"><button onclick="choose()">コース選択</button> <button onclick="book()">理不尽図鑑</button></div></main></section>
 <script>
 const c=scene.getContext('2d'), keys={}, fingers=new Map()
 const maps=[
@@ -28,6 +35,77 @@ const maps=[
  ['夕焼けの工事現場','0:7 2:4 4:4 6:5 4:4 2:4 0:8 -- 0:9 2:3 - 4:4 2:3 0:9',[40],[4,34,64]],
  ['月夜の屋根渡り','0:10 - 1:4 3:4 5:4 7:5 5:4 3:4 1:4 0:8 -- 0:7 2:4 - 4:4 6:4 4:4 2:4 0:10',[4,51,73],[8.8,45,84]]
 ]
+// Each sign has a distinct collision zone, verdict and explanation.
+const traps=[
+ ['🍌','死亡','バナナで滑って地球に頭突き。地球は無傷だった。'],
+ ['📱','自主帰宅','充電が残り１％。家に充電器を取りに帰った。'],
+ ['🐝','死亡','ハチに勝負を挑んだ。相手は団体戦だった。'],
+ ['🧱','死亡','足の裏に小さなブロックが刺さった。痛みが限界を超えた。'],
+ ['🛸','行方不明','宇宙人に連れ去られた。帰りの便は来世。'],
+ ['🐈','冒険終了','猫が膝に乗った。起きるまで動けず夏休みが終わった。'],
+ ['🧾','自主帰宅','レシートを拾って残高を思い出した。今日はもう帰る。'],
+ ['🪶','死亡','羽根でくしゃみをした反動で首を痛めた。'],
+ ['🍄','死亡','巨大化すると思った。普通に毒だった。'],
+ ['📸','強制退場','監視カメラに空中の姿を撮られ、無許可飛行と判定された。'],
+ ['💧','死亡','水たまりで溺れた。深さは２センチだった。'],
+ ['🛏️','寝過ごし','５分だけ横になった。次に目を開けたら春だった。'],
+ ['🦅','強制退場','ワシにお弁当と間違われて巣まで運ばれた。'],
+ ['🧊','死亡','氷を踏んで滑り、昨日の自分に追突した。'],
+ ['📮','自主帰宅','不在票を発見。再配達の時間まであと３秒。'],
+ ['⚡','死亡','静電気が本気を出した。髪型だけが残った。'],
+ ['🐌','失格','カタツムリを追い越して速度違反。免許も持っていない。'],
+ ['🧲','冒険終了','ポケットの小銭が磁石に吸われた。１円のために動けない。'],
+ ['👻','死亡','おばけを見て魂が先に帰宅した。'],
+ ['🍙','自主帰宅','おにぎりの具が苦手だった。お母さんに交換してもらおう。'],
+ ['☎️','強制帰宅','母から「今どこ？」の着信。説明するより帰る方が早い。'],
+ ['🌵','死亡','サボテンと握手した。友情は芽生えなかった。'],
+ ['🧼','死亡','石けんで滑って大気圏を突破。帰りに燃え尽きた。'],
+ ['🎈','冒険終了','風船をつかんだら浮き続けた。地面がもう見えない。']
+]
+const routes=[
+ ['朝の商店街','0 p 1 h 2'],['裸足の公園','3 h 4 p 5'],['給料日前の坂','6 g 7 h 8'],
+ ['飛行禁止区域','9 p 10 g 11'],['北風の郵便局','12 h 13 g 14'],['静電気研究所','15 p 16 h 17'],
+ ['おばけの食堂','18 g 19 p 20'],['空飛ぶ銭湯','21 h 22 p 23'],
+ ['猫と宇宙旅行','5 4 g 12 3 h 0'],['深夜のコンビニ','9 6 p 14 h 19 20'],
+ ['氷のきのこ山','13 h 8 7 g 10 p 2'],['昼寝の誘惑','11 p 5 g 17 1 h 18'],
+ ['雷雲の遊園地','15 23 p 22 g 16 h 12 4'],['最後の配達','14 g 21 p 9 h 6 13 20'],
+ ['理不尽の総決算','0 2 g 3 4 h 8 9 p 16 18 g 22 23 20']
+]
+for(const [name,route] of routes){
+ let parts=[],at=0,obstacles=[],bricks=[]
+ for(const token of route.split(' ')){
+ if(token==='p'){parts.push('0:6 -- 0:6');at+=14}
+ else if(token==='g'){parts.push('0:5 2:5 4:4 2:4 0:5');at+=23}
+ else if(token==='h'){parts.push('0:5 2:5 0:6');bricks.push(at+12);at+=16}
+ else{
+ let id=Number(token),high=[2,4,7,9,12,15,18,23].includes(id)
+ parts.push('0:10');obstacles.push({id,a:at+5,high});at+=10
+ }
+ }
+ maps.push([name,parts.join(' '),bricks,[],obstacles])
+}
+const total=maps.length
+let unlocked=0,found=new Set()
+try{unlocked=Math.min(total-1,Number(localStorage.mariohLevel)||0);found=new Set(JSON.parse(localStorage.mariohFound||'[]'))}catch{}
+function save(){try{localStorage.mariohLevel=unlocked;localStorage.mariohFound=JSON.stringify([...found])}catch{}}
+function choose(){
+ show('select','到達した道から遊べます','コース選択','','戻る')
+ reason.innerText=''
+ maps.forEach(([name],i)=>{
+ let b=document.createElement('button')
+ b.disabled=i>unlocked;b.textContent=(i+1)+' '+name
+ b.onclick=()=>{level=i;reset();mode='chosen';play()}
+ reason.append(b)
+ })
+}
+function book(){
+ show('select','発見した結末 '+found.size+' / '+traps.length,'理不尽図鑑','','戻る')
+ reason.innerText=traps.map(([icon,title,detail],i)=>found.has(i)?icon+' '+title+'　'+detail:'？　道 '+(4+Math.floor(i/3))+' で発見可能').join('\n')
+}
+function home(){
+ show('start','足もと注意　／　全'+total+'コース','莉夫人　まり雄','右の家を目指そう。頭突きは即死！\n高い所は一段ずつ。カニは飛び越えて。\n赤い印は飛び越え、青い印は下を歩こう。',unlocked?'続きから（道 '+(unlocked+1)+'）':'出発する')
+}
+
 let level=0,blocks,coins,bots,end,x,y,v,w,ground,peak,hurt,count,cam,t,notice,until,mode,buffer,grace,face
 function reset(){
  blocks=[];coins=[];bots=[];end=0
@@ -51,19 +129,21 @@ function reset(){
  update()
 }
 function update(){
- info.textContent='道 '+(level+1)+'/3　◆ '+count
+ info.textContent='道 '+(level+1)+'/'+total+'　◆ '+count
  health.textContent=hurt?'捻挫・減速中':'元気'
  health.style.color=hurt?'#ffad84':'#95ffca'
 }
 function show(state,label,title,detail,button){
- mode=state;panel.hidden=false;panel.className=state==='lost'?'red':''
+ more.hidden=state==='select';mode=state;panel.hidden=false;panel.className=state==='lost'?'red':''
  tag.textContent=label;titleText.textContent=title;reason.innerText=detail;go.textContent=button
  clearKeys()
 }
 function lose(title,why){show('lost','GAME OVER　 /　 道 '+(level+1),title,why,'もう一度')}
 function play(){
+ if(mode==='select'){home();return}
+ if(mode==='start'){level=unlocked;reset()}
  if(mode==='lost')reset()
- if(mode==='win'){level=(level+1)%3;reset()}
+ if(mode==='win'){level=(level+1)%total;reset()}
  panel.hidden=true;mode='run'
 }
 go.onclick=play
@@ -116,7 +196,14 @@ function step(dt){
  if(y< -4)return lose('死亡','穴に落ちた。\n底があると思っていた。')
  for(let b of bots)if(Math.abs(x-patrol(b))<.7&&y<b.h+.66&&y+1.22>b.h)return lose('自主帰宅','カニに足の小指を挟まれた。\n「もう海の近くには住まない。」')
  for(let p of coins)if(!p.got&&Math.abs(p.x-x)<.65&&Math.abs(p.y-y-.65)<.95){p.got=true;count++;update()}
- if(x>end-2)return show('win','道 '+(level+1)+'　◆ '+count+' / '+coins.length,level===2?'全コース踏破！':'無事到着！',hurt?'足を引きずりながらも完走。':'今日も五体満足。',level===2?'最初から':'次の道へ')
+ for(const z of maps[level][4]||[]){
+ let low=z.high?2.03:0
+ if(Math.abs(x-z.a)<.71&&y<low+.87&&y+1.22>low){
+ let [icon,title,why]=traps[z.id]
+ found.add(z.id);save()
+ return lose(title,icon+' '+why+'\n'+(z.high?'次はジャンプせずに通ろう。':'次は飛び越えてみよう。'))
+ }}
+ if(x>end-2){unlocked=Math.max(unlocked,Math.min(total-1,level+1));save();return show('win','道 '+(level+1)+'　◆ '+count+' / '+coins.length,level===total-1?'全コース踏破！':'無事到着！',hurt?'足を引きずりながらも完走。':'今日も五体満足。',level===total-1?'最初から':'次の道へ')}
 }
 
 function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
@@ -132,19 +219,35 @@ function draw(ms){
  cam=Math.max(0,Math.min(end-W/u,x-W/u*.31))
  c.setTransform(d,0,0,d,0,0)
  let sky=c.createLinearGradient(0,0,0,H*.8)
- sky.addColorStop(0,['#39b3f3','#ea6071','#18255b'][level]);sky.addColorStop(1,['#fffad6','#ffdb87','#a195de'][level])
+ sky.addColorStop(0,['#39b3f3','#ea6071','#18255b'][level%3]);sky.addColorStop(1,['#fffad6','#ffdb87','#a195de'][level%3])
  rect(0,0,W,H,sky);dot(W*.78,H*.24,u*1.45,'#fff4af')
  for(let i=0;i<32;i++){
  let a=(i*213-cam*3)%(W+160),b=H*(.13+i%6*.068)
- if(level===2)dot(a,b,i%3+1,'#fff')
+ if(level%3===2)dot(a,b,i%3+1,'#fff')
  else if(i<10)for(let j=0;j<4;j++)dot(a+j*u*.65,b,u*(j===1?.88:.55),'#ffffff88')
  }
  for(let layer=0;layer<2;layer++)for(let i=0;i<44;i++){
  let a=(i*4-cam*(.2+layer*.28))*u
- dot(a,base+u*(layer+.6+Math.sin(i*41)),u*(3+i%3*.5),[['#82daba','#43b89e'],['#ea9376','#ba6572'],['#7169ab','#494574']][level][layer])
+ dot(a,base+u*(layer+.6+Math.sin(i*41)),u*(3+i%3*.5),[['#82daba','#43b89e'],['#ea9376','#ba6572'],['#7169ab','#494574']][level%3][layer])
  }
  c.translate(-cam*u,base);c.scale(u/32,u/32)
  const ink='#202143'
+ if(level>=3){
+ const motif=['店','樹','山','塔','郵','研','食','湯','猫','24','雪','宿','遊','便','終'][level-3]
+ for(let i=0;i<end/7+5;i++){
+ let X=(i*7-cam*.45)*32,H=72+(i*31+level*17)%65
+ if(X<-160||X>W*32/u+160)continue
+ if(['山','樹','雪'].includes(motif)){
+ rect(X-8,-H,16,H,'#755058')
+ for(let j=0;j<3;j++)dot(X,-H+j*29,32+j*10,motif==='雪'?'#d9efff':'#308566')
+ }else{
+ rect(X-61,-H,122,H,['#fff0bb','#efc8ad','#747ca6'][level%3])
+ for(let j=0;j<6;j++)rect(X-66+j*22,-H,22,17,j%2?'#fff8de':'#e36350')
+ rect(X-44,-H+29,88,33,'#396579')
+ for(let j=0;j<4;j++)rect(X-40+21*j,-H+33,17,25,level%3===2?'#ffdc86':'#96def0')
+ dot(X,-H-14,22,ink);label(motif,X,-H-6,22)
+ }
+ }}
  for(let b of blocks){
  if(b.b<cam||b.a>cam+W/u)continue
  let Y=-32*b.h
@@ -168,6 +271,13 @@ function draw(ms){
  for(let s of [-1,1]){dot(a+s*11,h-14+Math.sin(t*9)*2,5,'#ff503a');rect(a+s*8-2,h-6,5,6,ink)}
  dot(a,h-10,10,'#da322f');for(let s of [-1,1])dot(a+s*4,h-14,2.5,'white')
  }
+ for(const z of maps[level][4]||[]){
+ let X=z.a*32,Y=z.high?-79:-14,color=z.high?'#1365c0':'#ce193e'
+ dot(X,Y,17,color);dot(X,Y,14,'#fff6df')
+ label(traps[z.id][0],X,Y+8,22,ink)
+ rect(X-34,Y-42,68,21,color)
+ label(z.high?'↓ 歩く':'↑ 跳ぶ',X,Y-26,14)
+ }
  let A=(end-2)*32
  rect(A-27,-59,54,59,'#fff3c5');rect(A-11,-39,22,39,ink)
  for(let i=0;i<9;i++)rect(A-36+i*4,-60-i*4,72-i*8,5,'#d84040')
@@ -187,6 +297,6 @@ function draw(ms){
  requestAnimationFrame(draw)
 }
 reset()
-show('start','足もと注意　／　全３コース','莉夫人　まり雄','右の家まで歩こう。頭突きは即死！\n高い所は一段ずつ。カニは飛び越えて。\n◀ ▶ で移動　ジャンプは長押しで高く','出発する')
+home()
 requestAnimationFrame(draw)
 </script></html>
