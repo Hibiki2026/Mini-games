@@ -20,7 +20,7 @@ p{line-height:1.65;margin:.7em 0}small{letter-spacing:.12em}
 .red{background:rgba(60,24,43,.38);animation:reveal .32s ease-out}
 .red main{background:#42283af5;border:2px solid #e59a98;box-shadow:0 12px 38px #140e2366}
 .red h1{color:#ffb3a6;text-shadow:0 3px #713345}
-.red small{color:#ffcbc2}.red p{font-size:1.08em}
+.red small{color:#ffcbc2}.red p{font-size:clamp(16px,2.2vw,26px);line-height:1.5}
 @keyframes reveal{from{opacity:0}to{opacity:1}}
 #more{margin-top:1em;font-size:.78em}#more button{background:#324777;color:white;border-color:#748baa}
 main{max-height:97dvh;overflow:auto;touch-action:pan-y}
@@ -144,11 +144,69 @@ function installCourse(){
  if(level===14){fx.keys=3;fx.items=[6,12,18].map((a,i)=>({a,h:i===1?2.65:.68}))}
  if(level===17)fx.fake=true
 }
-function tease(str){notice=str;until=t+1.65}
+const heckles=[
+ ['ゴールだと思った？','宝箱に足で負けてるぞ！','その速さなら箱も歩けるわ。','箱「先に風呂入っとくね」'],
+ ['着地する気まんまんで草','床が待つって誰が言った？','そのジャンプ、行き先ある？','床「そこ、もう空き地です」'],
+ ['はい、目の前で閉店！','その助走、全部ムダでーす。','壁「今の顔、撮っとけばよかった」','通すと思った？ なんで？'],
+ ['必死に走ってそれ？','歩道といい勝負で草','足だけはめっちゃ速いな！','景色、さっきから一緒やで。'],
+ ['床「支える義理ある？」','床にまで見放されてるやん。','おっと、床が有休取りました。','信じた床に裏切られる気分は？'],
+ ['お釣り、顔で受け取って！','返品不可でーす！','会計、鉄球払いでいいよね？','お得意様だけの特大サービス！'],
+ ['飛ぶ許可とか聞いてないし。','はい、勝手に離陸！','今ボタン押してないよね？','操作担当、今日からバネです。'],
+ ['風「その程度の脚力で？」','進んでるつもりなん？','髪型だけ先にゴールしそう。','空中で必死に走ってて草'],
+ ['床だけレベルアップ！','お前より床のほうが跳べるぞ。','床「ちょっと上から失礼」','置いてかれた？ 床に？'],
+ ['右ってどっちだっけ〜？','あれれ、そっち行くんだ？','指と仲悪いん？','左右のテスト、突然の本番！'],
+ ['床「お前だけ跳べると思うな」','ジャンプ力、床の勝ち！','見て見て、床のほうが高い！','その技、床も使えるんだわ。'],
+ ['箱に遊ばれてるやん。','箱「こっちこっち。遅っ！」','今、勝った顔してたよね？','手、届きそう？ そうでもない？'],
+ ['橋「シフト入ってないんで」','渡れると思った瞬間が一番好き。','橋、気分で出勤してます。','橋「いたり、いなかったり」'],
+ ['止まれないのにその自信！','足元ツルツル、顔は真剣。','ブレーキ？ 予約しました？','滑り芸、仕上がってるねえ。'],
+ ['鍵１本でドヤ顔すな！','１本拾ってもう達成感？','鍵、コレクションしてるん？','お、落とし物係の方ですか？'],
+ ['その宝石、誰のだっけ？','貯めたねぇ。ごちそうさま！','財布の準備はできたかな？','苦労して集めたんだって？'],
+ ['頭、受け取り場所で合ってる？','上から来るとは聞いてない？','置き配先、頭頂部っと。','ハンコの代わりに頭貸して。'],
+ ['はい残像！ 今の顔もう一回！','箱「引っかかった？ ねえ？」','もうクリア報告しちゃった？','そのガッツポーズ、早くない？']
+]
+const burn=[
+ '宝箱は逃げ切って、君は帰宅。','床、着地の瞬間だけ見に戻ってきたよ。','壁１枚に冒険止められてるやん。','その場でマラソンお疲れさま。','床より先に心が折れた？','お釣り、きっちり受け取ったね。','飛行時間より反省時間のほうが長そう。','追い風だったら勝てたって言うんでしょ？','床は上へ。君は下へ。','左右が分かるだけで偉かったんだね。','床と張り合った結果がこれ。','宝箱の暇つぶしにご協力ありがとう。','橋が来るまで待てないタイプ？','最後まで滑りっぱなしやん。','鍵より先に集中力なくした？','通行料、返金しません。','ご本人が頭で受け取りました。','偽物に全力で突っ込むの最高。'
+]
+let shoutedAt=0
+function tease(str){
+ if(notice===str&&t<until)return
+ notice=str;shoutedAt=t;until=t+2.65
+}
+function heckle(){
+ const key='stageBanter'+level
+ const i=Number(tries[key])||0
+ tries[key]=i+1
+ try{localStorage.mariohOops=JSON.stringify(tries)}catch{}
+ fx.taunted=true
+ tease(heckles[level][i%heckles[level].length])
+}
+function shout(W,H,u,base){
+ const age=t-shoutedAt
+ const k=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?1:1+.075*Math.sin(Math.PI*Math.min(1,age/.24))
+ const maxWidth=W*.90-8
+ let size=Math.min(46,Math.max(23,H*.056))
+ c.save()
+ c.font='1000 '+size+'px system-ui'
+ size*=Math.min(1,maxWidth/Math.max(1,c.measureText(notice).width+size*.94))
+ c.font='1000 '+size+'px system-ui'
+ const width=c.measureText(notice).width+size*.94,h=size*1.65
+ let top=Math.max(60,H*.145)
+ const head=base-(y+1.34)*u
+ if(head<top+h+10&&base-y*u>top-12)top=Math.min(H-h-10,base-y*u+18)
+ c.translate(W*.5,top+h*.5);c.scale(k,k)
+ c.globalAlpha=Math.min(1,(until-t)/.24)
+ rect(-width/2-3,-h/2-3,width+6,h+6,'#142043')
+ rect(-width/2,-h/2,width,h,'#ffce37')
+ rect(-width/2,h/2-4,width,5,'#fa6846')
+ c.textAlign='center';c.textBaseline='middle';c.fillStyle='#1a1637'
+ c.fillText(notice,0,0)
+ c.restore()
+}
+
 function triggerJump(){
  if(x<zone+1||x>zone+12)return
- if(level===1&&fx.jump<0){fx.jump=t;tease('地面「じゃ、先に行くね」')}
- if(level===10&&fx.jump<0){fx.jump=t;tease('ご一緒にジャンプ！')}
+ if(level===1&&fx.jump<0){fx.jump=t;heckle()}
+ if(level===10&&fx.jump<0){fx.jump=t;heckle()}
 }
 function courseTick(dt){
  let r=x-zone
@@ -157,7 +215,7 @@ function courseTick(dt){
  if(r>=startAt&&fx.start<0)fx.start=t
  const age=fx.start<0?-1:t-fx.start,j=fx.jump<0?-1:t-fx.jump
  const clamp=k=>Math.min(1,Math.max(0,k)),smooth=k=>{k=clamp(k);return k*k*(3-2*k)}
- function first(msg){if(!fx.switched){fx.switched=true;tease(msg)}}
+ function first(){if(!fx.switched){fx.switched=true;heckle()}}
  function shift(b,a,n,h){
  const inside=x+.32>b.a&&x-.32<b.b
  if(ground&&inside&&Math.abs(y-b.h)<.001&&b.h>-.1&&h>=0){
@@ -169,63 +227,63 @@ function courseTick(dt){
  const g=treasure
  switch(level){
  case 0:
- if(age>=0){first('宝箱「追いつける？」');g.a=12+11*smooth(age/.98);g.h=.44*Math.abs(Math.sin(Math.PI*5*clamp(age/.98)))}
+ if(age>=0){first();g.a=12+11*smooth(age/.98);g.h=.44*Math.abs(Math.sin(Math.PI*5*clamp(age/.98)))}
  break
  case 1:
  if(j>=0)shift(fx.bridge,7-2*smooth(j/.35)+2*smooth((j-1.1)/.7),5,0)
  break
  case 2:
- if(age>=0){first('本日の通行は終了しました');shift(fx.wall,11,2,2.45*smooth(age/.42))}
+ if(age>=0){first();shift(fx.wall,11,2,2.45*smooth(age/.42))}
  break
  case 3:
- if(r>4&&r<18&&ground){first('歩道「逆向きでした」');fx.push=-5.6}
+ if(r>4&&r<18&&ground){first();fx.push=-5.6}
  break
  case 4:
- if(age>=0){first('床の耐荷重、まり雄未満。');fx.bridge.h=-10*smooth((age-.23)/.55)+10*smooth((age-2)/.7)}
+ if(age>=0){first();fx.bridge.h=-10*smooth((age-.23)/.55)+10*smooth((age-2)/.7)}
  break
  case 5:
- if(age>=0){first('お釣りです。足元にどうぞ。');fx.rock={a:24-age*8,h:.55+1.4*Math.abs(Math.sin(age*4))}}
+ if(age>=0){first();fx.rock={a:24-age*8,h:.55+1.4*Math.abs(Math.sin(age*4))}}
  break
  case 6:
- if(r>=6&&r<12&&ground&&!fx.spring){fx.spring=1;w=14;ground=false;first('本日は強制離陸です')}
+ if(r>=6&&r<12&&ground&&!fx.spring){fx.spring=1;w=14;ground=false;first()}
  
  break
  case 7:
- if(r>5&&r<19&&!ground){first('向かい風も配達しました');fx.push=-3.7}
+ if(r>5&&r<19&&!ground){first();fx.push=-3.7}
  if(r>7&&r<18&&ground)fx.push=3
  break
  case 8:
- if(age>=0){first('上へまいります');shift(fx.bridge,7,5,2.85*(1-Math.cos(age*3))*.5)}
+ if(age>=0){first();shift(fx.bridge,7,5,2.85*(1-Math.cos(age*3))*.5)}
  break
  case 9:
- if(r>6&&r<14&&!fx.back){fx.back=1;fx.flip=t;first('左右、盛り付けを間違えました')}
+ if(r>6&&r<14&&!fx.back){fx.back=1;fx.flip=t;first()}
  break
  case 10:
  if(j>=0)shift(fx.wall,11,2,j>=1.18?0:4.4*Math.sin(Math.PI*j/1.18))
  else if(r<10.6)fx.wall.h=1.2
  break
  case 11:
- if(age>=0){first('宝箱「見てる間は動いてません」');g.a=23-8*smooth((age-.2)/.7);g.h=1.75+1.5*Math.sin(age*3)}
+ if(age>=0){first();g.a=23-8*smooth((age-.2)/.7);g.h=1.75+1.5*Math.sin(age*3)}
  break
  case 12:
- if(age>=0){first('橋の営業時間は１秒です');fx.bridge.h=Math.sin(age*3.6)>.05?0:-12}
+ if(age>=0){first();fx.bridge.h=Math.sin(age*3.6)>.05?0:-12}
  break
  case 13:
- if(r>=4&&r<20&&ground){first('ブレーキは別売りです');fx.push=face*3.6}
+ if(r>=4&&r<20&&ground){first();fx.push=face*3.6}
  if(age>=0)fx.rock={a:14+3*Math.sin(age*2),h:.48}
  break
  case 14:
- for(const key of fx.items)if(!key.got&&Math.abs(r-key.a)<.72&&Math.abs(y+.62-key.h)<1.05){key.got=true;fx.keys--;tease(fx.keys?'鍵、あと'+fx.keys+'本。':'開錠！')}
+ for(const key of fx.items)if(!key.got&&Math.abs(r-key.a)<.72&&Math.abs(y+.62-key.h)<1.05){key.got=true;fx.keys--;if(fx.keys===2)heckle();else tease(fx.keys?'あと１本！ 数えてた？':'開錠！ やっとやん。')}
  break
  case 15:
- if(age>=0){first('料金所です。宝石いただきます。');if(!fx.paid&&r>7){fx.paid=true;fx.toll=Math.min(3,count);count-=fx.toll;update();tease('通行料 ◆ '+fx.toll+'　領収書は出ません。')}
+ if(age>=0){first();if(!fx.paid&&r>7){fx.paid=true;fx.toll=Math.min(3,count);count-=fx.toll;update();tease('◆ '+fx.toll+' 個没収！ 毎度あり〜！')}
  shift(fx.wall,11,2,fx.paid&&fx.toll===3?0:2.9)}
  break
  case 16:
- if(age>=0){first('速達便、真上から失礼します');fx.rock={a:9+6*Math.floor(age/1.05),h:8-11*(age%1.05)**2}}
+ if(age>=0){first();fx.rock={a:9+6*Math.floor(age/1.05),h:8-11*(age%1.05)**2}}
  break
  case 17:
- if(age>=0){first('宝箱「残像です」');g.a=15+8*smooth(age/.66);g.h=3.8*Math.sin(Math.PI*clamp(age/.66));fx.rock={a:15,h:.53}}
+ if(age>=0){first();g.a=15+8*smooth(age/.66);g.h=3.8*Math.sin(Math.PI*clamp(age/.66));fx.rock={a:15,h:.53}}
  break
  }
  if(fx.rock&&fx.rock.a>=0&&fx.rock.a<=25&&fx.rock.h>=0&&Math.abs(r-fx.rock.a)<.75&&Math.abs(y+.58-fx.rock.h)<.9)return lose('圧縮完了','トゲ鉄球に衝突。まり雄が持ち運びやすい厚さになった。',33)
@@ -416,7 +474,12 @@ let film=null
 function lose(title,why,id){
  clearKeys()
  mode='film'
- film={title,why:why+"\n「"+roast(id)+"」",id,time:0,length:id===0?2.35:2.1}
+ const quip=roast(id)
+ const hit=fx.taunted&&t-shoutedAt<3&&[27,33,24,25,26].includes(id)
+ const key='burn'+level
+ const punch=hit&&!tries[key]&&!/道[0-9]/.test(quip)
+ if(punch){tries[key]=1;try{localStorage.mariohOops=JSON.stringify(tries)}catch{}}
+ film={title,why:why+"\n「"+(punch?burn[level]:quip)+"」",id,time:0,length:id===0?2.35:2.1}
  document.body.classList.add('cinema')
 }
  // Pivot at the hips so the legs and raised arms can move independently.
@@ -801,7 +864,7 @@ function step(dt){
  let drop=peak-b.h
  if(drop>6.65)return lose('死亡','高すぎる場所から落下。\n着地音だけは立派だった。',25)
  if(drop>5.25||(hurt&&drop>3.65))return lose('自主帰宅','「足、痛い。もうお家帰りたい。」\nまり雄は冒険をやめた。',26)
- if(drop>3.65){hurt=true;notice='グキッ！ 捻挫で足が遅くなった';until=t+3;update()}
+ if(drop>3.65){hurt=true;tease('グキッ！ 足首、先に引退。');update()}
  ny=peak=b.h;w=0;ground=true
  }}
  y=ny;peak=Math.max(peak,y)
@@ -816,7 +879,7 @@ function step(dt){
  return lose(title,why,z.id)
  }}
  if(Math.abs(x-zone-treasure.a)<1.03&&y<treasure.h+1.25&&y+1.22>treasure.h){
- if(fx.keys){tease('鍵があと'+fx.keys+'本。宝箱は留守のふり。');return}
+ if(fx.keys){tease('あと'+fx.keys+'本。算数からやり直す？');return}
  clearKeys();mode='loot';fx.age=0
  }
 }
@@ -911,7 +974,8 @@ function draw(ms){
  requestAnimationFrame(draw)
  return
  }
- let msg=t<until?notice:t<1.8?maps[level][0]:''
+ if(t<until&&mode==='run')shout(W,H,u,base)
+ let msg=t>=until&&t<1.8?maps[level][0]:''
  if(msg){rect(W/2-135,H*.16,270,32,'#182649db');label(msg,W/2,H*.16+22,15)}
  requestAnimationFrame(draw)
 }
