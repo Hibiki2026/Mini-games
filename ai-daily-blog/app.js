@@ -86,9 +86,82 @@ function triviaBackdrop(card,e){
  card.style.setProperty('--trivia-angle',String(115+motif%80)+'deg');
  card.dataset.motif=String(motif%4);
 }
-function triviaCard(e){const card=el('article','trivia-card');triviaBackdrop(card,e);card.append(el('h3','',e.title),el('p','trivia-body',e.body));const source=el('p','trivia-sources','出典：');e.sources.forEach((s,i)=>{if(i)source.append(document.createTextNode(' ・ '));const a=el('a','',s.name);a.href=safeTriviaURL(s.url);a.target='_blank';a.rel='noopener noreferrer';source.append(a)});card.append(source);return card}
+
+/* Shared trivia likes: deliberately independent of the existing view counter. */
+const triviaLikesURL=String(window.BLOG_TRIVIA_LIKES_URL||'').trim();
+const triviaLikesReady=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(triviaLikesURL);
+const triviaLikeStates=new Map();
+let triviaLikeClient='',triviaLikeBusy=false,triviaLikeVersion=0,triviaLikeSeq=0;
+function likeClient(){
+  if(triviaLikeClient)return triviaLikeClient;
+  let id=load('ai-trivia-like-client-v1','');
+  if(typeof id!=='string'||!/^c[a-f0-9]{32}$/.test(id)){
+    id='c'+Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+    if(!save('ai-trivia-like-client-v1',id))throw Error('ブラウザの保存設定を確認してください。');
+  }
+  return triviaLikeClient=id;
+}
+function triviaLikeRead(ids){
+  return new Promise((resolve,reject)=>{
+    const cb='triviaLikesCb'+Date.now()+'_'+(++triviaLikeSeq);
+    const script=document.createElement('script');
+    let timer;
+    const done=(err,value)=>{clearTimeout(timer);script.remove();delete window[cb];err?reject(err):resolve(value)};
+    window[cb]=data=>{if(!data||data.ok!==true||!data.items)return done(Error(data?.error||'いいねの取得に失敗しました。'));for(const id of ids){const v=data.items[id];if(!v||!Number.isSafeInteger(v.count)||v.count<0||typeof v.liked!=='boolean')return done(Error('不正な応答です。'))}done(null,data.items)};
+    script.onerror=()=>done(Error('いいねの通信に失敗しました。'));
+    timer=setTimeout(()=>done(Error('いいねの通信がタイムアウトしました。')),12000);
+    try{script.src=triviaLikesURL+'?'+new URLSearchParams({action:'counts',ids:ids.join(','),client:likeClient(),callback:cb,_:String(Date.now())});document.head.append(script)}catch(e){done(e)}
+  });
+}
+function triviaLikePaint(){
+  for(const b of document.querySelectorAll('[data-trivia-like]')){
+    const v=triviaLikeStates.get(b.dataset.triviaLike),liked=!!v?.liked;
+    b.querySelector('.trivia-like-heart').textContent=liked?'♥':'♡';
+    b.querySelector('.trivia-like-count').textContent=v?String(v.count):'—';
+    b.setAttribute('aria-pressed',String(liked));
+    b.setAttribute('aria-label',!triviaLikesReady?'いいね機能は接続準備中':(liked?'いいねを取り消す':'いいねする')+(v?'、'+v.count+'件':''));
+    b.disabled=!triviaLikesReady||triviaLikeBusy||!v;
+  }
+}
+function triviaLikeButton(e){
+  const b=el('button','trivia-like');b.type='button';b.dataset.triviaLike=e.date+'-'+e.slot+'-'+e.index;
+  b.append(el('span','trivia-like-heart','♡'),el('span','trivia-like-count','—'));
+  b.querySelector('.trivia-like-heart').setAttribute('aria-hidden','true');
+  b.disabled=true;
+  b.onclick=()=>triviaLikeToggle(b.dataset.triviaLike);
+  return b;
+}
+async function triviaLikesRefresh(){
+  triviaLikePaint();
+  if(!triviaLikesReady||triviaLikeBusy)return;
+  const ids=Array.from(document.querySelectorAll('[data-trivia-like]'),b=>b.dataset.triviaLike);
+  if(!ids.length)return;
+  const version=++triviaLikeVersion;
+  try{const items=await triviaLikeRead(ids);if(version!==triviaLikeVersion)return;for(const id of ids)triviaLikeStates.set(id,items[id]);triviaLikePaint()}
+  catch{if(version===triviaLikeVersion)toast('いいね数を取得できませんでした。雑学を開き直して再試行してください。')}
+}
+async function triviaLikeToggle(id){
+  const old=triviaLikeStates.get(id);
+  if(!triviaLikesReady||triviaLikeBusy||!old)return;
+  const liked=!old.liked;triviaLikeBusy=true;++triviaLikeVersion;triviaLikePaint();
+  try{
+    // A simple cross-origin POST; an opaque reply alone is NOT a success.
+    // Read back server state before showing the new like.
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+    try{await fetch(triviaLikesURL,{method:'POST',mode:'no-cors',signal:controller.signal,headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'set',id,client:likeClient(),liked})}).catch(()=>{})}finally{clearTimeout(timeout)}
+    let confirmed=false;
+    for(let i=0;i<3;i++){
+      if(i)await new Promise(r=>setTimeout(r,700*i));
+      try{const items=await triviaLikeRead([id]);triviaLikeStates.set(id,items[id]);if(items[id].liked===liked){confirmed=true;break}}catch{}
+    }
+    if(!confirmed)toast('いいねの更新を確認できませんでした。');
+  }catch{toast('いいねの通信に失敗しました。')}
+  finally{triviaLikeBusy=false;triviaLikePaint();triviaLikesRefresh()}
+}
+
+function triviaCard(e){const card=el('article','trivia-card');triviaBackdrop(card,e);card.append(el('h3','',e.title),el('p','trivia-body',e.body));const source=el('p','trivia-sources','出典：');e.sources.forEach((s,i)=>{if(i)source.append(document.createTextNode(' ・ '));const a=el('a','',s.name);a.href=safeTriviaURL(s.url);a.target='_blank';a.rel='noopener noreferrer';source.append(a)});card.append(source,triviaLikeButton(e));return card}
 function triviaDue(date,now){return SLOTS.filter(s=>publishTime(date,s)<=now)}
-function drawTrivia(force=false){const now=Date.now(),due=triviaDue(triviaDay,now),rows=(triviaCache.get(triviaDay.slice(0,7))||[]).filter(e=>e.date===triviaDay);const signature=JSON.stringify([triviaDay,due.map(x=>x.id),rows]);if(!force&&signature===triviaSignature)return;triviaSignature=signature;const pieces=SLOTS.map(s=>{const section=el('section','trivia-slot');section.dataset.slot=s.id;section.append(el('h2','',CLOCK_LABELS[s.id]+' '+String(s.hour).padStart(2,'0')+':00'));const timestamp=publishTime(triviaDay,s);if(timestamp>now){const p=el('p','trivia-wait',countdown(timestamp-now));p.dataset.triviaPublishAt=String(timestamp);section.append(p);return section}const list=rows.filter(e=>e.slot===s.id).sort((a,b)=>a.index-b.index),grid=el('div','trivia-grid');grid.append(...list.map(triviaCard));section.append(grid);if(list.length<5)section.append(el('p','trivia-wait',list.length?'残りの雑学は公開準備中です。':'公開準備中'));return section});$('trivia-list').replaceChildren(...pieces)}
+function drawTrivia(force=false){const now=Date.now(),due=triviaDue(triviaDay,now),rows=(triviaCache.get(triviaDay.slice(0,7))||[]).filter(e=>e.date===triviaDay);const signature=JSON.stringify([triviaDay,due.map(x=>x.id),rows]);if(!force&&signature===triviaSignature)return;triviaSignature=signature;const pieces=SLOTS.map(s=>{const section=el('section','trivia-slot');section.dataset.slot=s.id;section.append(el('h2','',CLOCK_LABELS[s.id]+' '+String(s.hour).padStart(2,'0')+':00'));const timestamp=publishTime(triviaDay,s);if(timestamp>now){const p=el('p','trivia-wait',countdown(timestamp-now));p.dataset.triviaPublishAt=String(timestamp);section.append(p);return section}const list=rows.filter(e=>e.slot===s.id).sort((a,b)=>a.index-b.index),grid=el('div','trivia-grid');grid.append(...list.map(triviaCard));section.append(grid);if(list.length<5)section.append(el('p','trivia-wait',list.length?'残りの雑学は公開準備中です。':'公開準備中'));return section});$('trivia-list').replaceChildren(...pieces);triviaLikesRefresh()}
 async function refreshTrivia(){const date=triviaDay,token=++triviaRequest;triviaNextFetch=Date.now()+60000;try{const rows=await loadTrivia(date.slice(0,7),true);if(token!==triviaRequest||date!==triviaDay)return;$('trivia-status').textContent='';drawTrivia();const due=triviaDue(date,Date.now()),complete=due.every(s=>rows.filter(e=>e.date===date&&e.slot===s.id).length===5);triviaNextFetch=Date.now()+(complete?600000:60000)}catch{if(token===triviaRequest){$('trivia-status').textContent='雑学の読み込みに失敗しました。自動で再試行します。';drawTrivia()}}}
 function showTrivia(){const now=jstDate(),input=$('trivia-date');if(!triviaDay||triviaDay===triviaToday||triviaDay>now)triviaDay=now;triviaToday=now;input.max=now;input.value=triviaDay;input.onchange=()=>{if(input.value>=TRIVIA_START&&input.value<=jstDate()){triviaDay=input.value;triviaSignature='';$('trivia-status').textContent='読み込み中…';drawTrivia();refreshTrivia()}else input.value=triviaDay};$('trivia-status').textContent='読み込み中…';drawTrivia(true);refreshTrivia()}
 function tickTrivia(){if(jstDate()!==triviaToday){showTrivia();return}const now=Date.now();let boundary=false;for(const n of $('trivia-list').querySelectorAll('[data-trivia-publish-at]')){const t=Number(n.dataset.triviaPublishAt);if(t>now)n.textContent=countdown(t-now);else boundary=true}if(boundary){drawTrivia();triviaNextFetch=0}if(now>=triviaNextFetch)refreshTrivia()}
