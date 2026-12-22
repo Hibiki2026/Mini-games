@@ -2200,6 +2200,15 @@ function siteCover(url,art){
   custom:art&&art!==coverDefaults[index]?.[1]?art:''
  };
 }
+const currentSiteLinks = new Map([
+ ["https://mini-games-jhpr.onrender.com/","https://hibiki-mini-games-lite.onrender.com/"],
+ ["https://workshop-03-ikuh.onrender.com/","https://hibiki-workshop-lite.onrender.com/"],
+ ["https://unitywebglplayer.onrender.com/","https://hibiki-game-hub-lite.onrender.com/"],
+ ["https://link-library-xkwa.onrender.com/","https://hibiki-link-library-lite.onrender.com/"],
+ ["https://ai-daily-blog.onrender.com/","https://hibiki-ai-daily-blog-lite.onrender.com/"],
+ ["https://linkbase-admin-message.onrender.com/","https://script.google.com/macros/s/AKfycbxD3VZU0S6O2QhTghJzE8WXEXtoneYEYi0YTb7l0MOFIhtwCkZCNZJLKZSatt06qn4BbA/exec"]
+]);
+function currentSiteUrl(url){return currentSiteLinks.get(url)||url}
 function drawDirectory(){
  const q=$('siteSearch').value.trim().toLowerCase(),sites=menuSites(directory);
  const tabs=$('siteTabs'),folders=[];
@@ -2214,13 +2223,13 @@ function drawDirectory(){
   return tab;
  }));
  for(const group of q?groups:[siteGroup]){
-  const rows=sites.filter(([name,url,g])=>g===group&&(!q||(name+' '+url+' '+g).toLowerCase().includes(q)));
+  const rows=sites.filter(([name,url,g])=>g===group&&(!q||(name+' '+url+' '+currentSiteUrl(url)+' '+g).toLowerCase().includes(q)));
   if(!rows.length)continue;
   const folder=el('section'),grid=el('div',undefined,'folder-grid');
   folder.append(el('h3',group),grid);
   rows.forEach(([name,url,g,mark,png,art])=>{
    const card=el('article',undefined,'site-card'),a=el('a'),icon=el('span',mark,'site-mark'),label=el('span',name,'site-name');
-   const dest=new URL(url);
+   const currentUrl=currentSiteUrl(url),dest=new URL(currentUrl);
    const {src,columns,x,y,custom,logo}=siteCover(url,art);
    icon.style.setProperty('--tile','#155388');icon.setAttribute('aria-hidden','true');
    if(logo){
@@ -2239,12 +2248,12 @@ function drawDirectory(){
     const img=el('img');img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
     img.onerror=()=>img.remove();img.src=custom;icon.append(img);
    }
-   a.href=url;a.target='_blank';a.rel='noopener noreferrer';label.append(el('small',dest.hostname));a.append(icon,label);card.append(a);
+   a.href=currentUrl;a.target='_blank';a.rel='noopener noreferrer';label.append(el('small',dest.hostname));a.append(icon,label);card.append(a);
    const actions=el('div',undefined,'link-tools');
    const edit=btn('編集',()=>{
      if(siteSaving)return;
      editingUrl=url;$('siteTitle').textContent='サイトを編集';$('siteSave').textContent='保存する';
-     $('newUrl').value=url;$('newUrl').readOnly=true;$('newName').value=name;$('newGroup').value=g;$('newImage').value=custom;
+     $('newUrl').value=currentUrl;$('newUrl').readOnly=true;$('newName').value=name;$('newGroup').value=g;$('newImage').value=custom;
      $('siteError').textContent='';$('siteEditor').showModal();
     });
    edit.setAttribute('aria-label',name+'を編集');
@@ -2252,7 +2261,7 @@ function drawDirectory(){
    if(siteEditing){
     const remove=btn('削除',()=>removeSite(name,url,remove),'remove-site');actions.append(remove);
    }else{
-    const qr=btn('QRコード',()=>showQR(name,url,png));qr.setAttribute('aria-label',name+'のQRコード');actions.append(qr);
+    const qr=btn('QRコード',()=>showQR(name,currentUrl,currentUrl===url?png:null));qr.setAttribute('aria-label',name+'のQRコード');actions.append(qr);
    }
    card.append(actions);grid.append(card);
   });
