@@ -392,6 +392,18 @@ duelStyle.textContent=`
 @keyframes flair{from{opacity:0;scale:2}to{opacity:1;scale:1}}
 @media(max-height:500px){#duelMS footer{padding:0 0 1vh}#duelMS footer div{display:inline}#duelMS button{padding:.16em}#duelMS header{padding:1vh 0}#duelMS strong{bottom:33%}#duelMS span{top:68%}}
 
+#duelMS article{padding:0;display:grid;grid-template-rows:9% 8% 40% 13% 5% 25%;grid-template-columns:100%;justify-items:center;gap:0}
+#duelMS article b{grid-row:2;align-self:center;font-size:clamp(11px,2.8vmin,30px);line-height:1.1;padding:.24em .8em;animation:none}
+#duelMS article figure{grid-row:3;position:relative;inset:auto;height:94%;width:100%;aspect-ratio:auto;overflow:hidden;align-self:end}
+#duelMS article figure img{height:100%;object-fit:contain;object-position:center;mask-image:none}
+#duelMS article figure:after{background:linear-gradient(transparent 90%,#02092466)}
+#duelMS article svg{margin:0;height:100%;max-height:100%;position:absolute}
+#duelMS article strong,#duelMS article span{position:static;align-self:center;text-align:center}
+#duelMS article strong{grid-row:4;font-size:min(4vw,4.9vh);line-height:1.06;text-wrap:balance}
+#duelMS article span{grid-row:5;font-size:min(2.7vw,2.4vh)}
+#duelMS article+article figure{clip-path:none}
+#duelMS article+article figure img{width:82%;left:10%;filter:drop-shadow(0 5px 12px #31052180)}
+#duelMS .credits{min-height:1.4em}
 @keyframes checkMS{from{opacity:.1;scale:.74}70%{scale:1.06}to{scale:1}}
 `;
 document.head.append(duelStyle);
@@ -430,11 +442,45 @@ async function photoMS(i,attempt=0){
     const data=[file,by,lic,info.thumburl];cacheMS.set(i,data);return data;
   }catch{return}
 }
-function introMS(m){
-  const world=m==='cup',rival=world?tour.profile():null;
+let nextMS;
+const photosReady=new Map();
+function prepareMS(i){
+  if(photosReady.has(i))return photosReady.get(i);
+  const promise=(async()=>{
+    let data=await photoMS(i);
+    while(data){
+      const url=data[3],urls=[url];
+      if(url.includes('/commons/thumb/'))urls.push(url.replace('/commons/thumb/','/commons/').split('/').slice(0,-1).join('/'));
+      for(const src of urls){
+        const img=new Image();
+        img.referrerPolicy='no-referrer';img.fetchPriority='high';
+        const ok=await new Promise(resolve=>{
+          img.onload=()=>resolve(true);img.onerror=()=>resolve(false);
+          img.src=src;
+        });
+        if(ok){try{await img.decode()}catch{}return {img,data}}
+      }
+      if(!data[4])break;
+      data=await photoMS(i,data[5]);
+    }
+  })().catch(()=>null);
+  photosReady.set(i,promise);
+  if(photosReady.size>5)photosReady.delete(photosReady.keys().next().value);
+  promise.then(result=>{if(!result&&photosReady.get(i)===promise)photosReady.delete(i)});
+  return promise;
+}
+function pickMS(){
   const pools=[[259,276,237,208,274,129,107,95,187,216,251,268,271,287,296,299],[254,92,84,60,53,54,75,72,74,93,68,79,81,90,96,98,104,117,131,141,150,163,170],[10,15,16,20,26,38,35,43,46,48,30],[3,4,6,8,11,12,13,14,17,22,24],[1,2,5,7,9]];
   const pool=pools[$('level').selectedIndex];
-  const i=world?seedMS.get(rival.id):pool[Math.floor(Math.random()*pool.length)];
+  nextMS={level:$('level').selectedIndex,i:pool[Math.floor(Math.random()*pool.length)]};
+  prepareMS(nextMS.i);
+}
+$('level').addEventListener('change',pickMS);
+function introMS(m){
+  const world=m==='cup',rival=world?tour.profile():null;
+  if(!world&&nextMS?.level!==$('level').selectedIndex)pickMS();
+  const i=world?seedMS.get(rival.id):nextMS.i;
+  if(!world)nextMS=null;
   const [name,country='']=rosterMS[i].split('|');
   const dlg=document.createElement('dialog');dlg.id='duelMS';
   dlg.innerHTML=`<header></header><section><article><b></b><figure><svg viewBox="0 0 320 330" aria-hidden="true"><g stroke="#071537" stroke-width="8" stroke-linejoin="round"><path fill="#10d7ff" d="M14 325l23-87 85-44h74l83 46 28 85"/><path fill="#fff" d="M48 240l109 47 119-49-73-39h-86z"/><path fill="#ed945a" d="M123 175v48l36 29 38-32v-53"/><path fill="#ffbd7e" d="M74 85l18 95 59 42h23l55-50 9-90Z"/><path fill="#112853" d="M85 146L47 69l34 6-9-35 67 5 56-36-3 29 63-9-15 38 28 4-39 72-20-56-97 12Z"/><path fill="#57faff" d="M72 96l166-10-1 24-158 10Z"/><path fill="white" d="M104 136l43 9-29 12zm104-5-38 14 29 8Z"/><path fill="none" d="M143 184l40-5"/></g><text x="136" y="317" font-size="46" fill="#fff">7</text></svg></figure><strong>あなた</strong><span>PLAYER 01</span></article><article><b></b><figure></figure><strong></strong><span></span></article><i>VS</i></section><footer><div>男子シングルス ｜ 2026.12.14 基準</div><div class="credits"></div><button>試合開始</button></footer>`;
@@ -446,27 +492,16 @@ function introMS(m){
   them.querySelector('span').textContent=[country,world?'世界 '+badgeMS(i)+'位':$('level').selectedOptions[0].textContent].filter(Boolean).join(' ／ ');
   const face=them.querySelector('figure');face.textContent=name.split(' ').map(x=>x[0]).slice(0,2).join('');
   document.body.append(dlg);dlg.showModal();
-  function showPhoto(data){
-    if(!dlg.isConnected||!data)return;
-    const [file,by,license,url,source,retry]=data;
-    const img=new Image();img.alt=name;img.referrerPolicy='no-referrer';
-    img.onload=()=>{
-      if(!dlg.isConnected)return;
+  prepareMS(i).then(result=>{
+      if(!dlg.open||!result)return;
+      const {img,data:[file,by,license,url,source]}=result;
+      img.alt=name;
       face.replaceChildren(img);
       const credits=dlg.querySelector('.credits');
       function link(label,href){const a=document.createElement('a');a.href=href;a.textContent=label;a.target='_blank';a.rel='noopener noreferrer';credits.append(a)}
       if(source)link('写真掲載元　'+by,source);else link('写真 © '+by+'（トリミング）','https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(file));
       if(license)link(license.startsWith('https:')?' 利用条件':' CC '+license.toUpperCase().replaceAll('/',' '),license.startsWith('https:')?license:'https://creativecommons.org/licenses/'+license+'/');
-    };
-    img.onerror=()=>{
-      if(!dlg.isConnected)return;
-      if(img.src.includes('/commons/thumb/')){
-        img.src=url.replace('/commons/thumb/','/commons/').split('/').slice(0,-1).join('/');
-      }else if(source)photoMS(i,retry).then(showPhoto);
-    };
-    img.src=url;
-  }
-  photoMS(i).then(showPhoto);
+  });
   dlg.onclose=()=>dlg.remove();
   dlg.querySelector('button').onclick=()=>{dlg.close();start(m);if(!world){cupRival=name;status()}};
 }
@@ -757,6 +792,7 @@ function showRank(profile,animate){
 }
 function showCup(animate=false){
   const e=tour.ensure(),profile=tour.profile();
+  prepareMS(seedMS.get(profile.id));
   $('cupView').dataset.tour='world';titleEl.textContent='ワールドカップ';showRank(profile,animate);
   $('cupTitle').textContent=e.name+'　'+(e.id===-1?'':stageName(e)+'　')+e.wins+'勝 '+e.losses+'敗';
   const path=$('cupPath');path.replaceChildren();
@@ -886,6 +922,7 @@ function status(){
 }
 let cupRival='';
 function menu(){
+  pickMS();
   armed=false;if(review.open)closeReview();
   refreshCupLabel();
   if(mode==='online')badmintonNet.close();
