@@ -71,4 +71,12 @@ html.collection-loading #collection-loading-screen{display:flex}
   update();
 })();
 </script>
-<script defer src="cross-promo.js?v=workshopNew2" data-target="workshop" data-lobby="lobby" data-player="player" data-video="workshop-footage.mp4?v=workshopNew2" data-poster="workshop-footage.jpg?v=highlightFilm4" data-art="workshop-promo-art.webp?v=workshopNew2"></script></body></html>
+<script defer src="cross-promo.js?v=workshopNew2" data-target="workshop" data-lobby="lobby" data-player="player" data-video="workshop-footage.mp4?v=workshopNew2" data-poster="workshop-footage.jpg?v=highlightFilm4" data-art="workshop-promo-art.webp?v=workshopNew2"></script><script>
+window.addEventListener('load',()=>{
+  window.addEventListener('keydown',e=>{
+    if(e.defaultPrevented||e.isComposing||!(e.code==='Space'||e.key===' '||e.key==='Spacebar'))return;
+    if(e.target.isContentEditable||e.target.closest?.('input,textarea,select,button,[role=button],summary'))return;
+    if(document.querySelector('#stage iframe:not([hidden]):is([data-game-id="tetris"],[data-game-id="2048"],[data-game-id="block-blast"],[data-game-id="sway-fruit"],[data-game-id="suika"])'))e.preventDefault();
+  });
+});
+</script></body></html>
