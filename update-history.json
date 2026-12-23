@@ -4,6 +4,22 @@
   "format": 4,
   "history": [
     {
+      "sha": "1fea43310033bab4768eea5212d544af3c2c50b9",
+      "date": "2026-12-23T17:29:19+09:00",
+      "detail": "3D野球：軽微な修正。",
+      "fullDetail": "3D野球：ゲーム本体の実装を更新。",
+      "game": "homerun-sign",
+      "gameName": "3D野球"
+    },
+    {
+      "sha": "d4cf39508908617b290b1fcc5593147fc84d7ca4",
+      "date": "2026-12-23T17:29:10+09:00",
+      "detail": "3D野球：軽微な修正。",
+      "fullDetail": "3D野球：開始・やり直しの操作に関する実装を更新。",
+      "game": "homerun-sign",
+      "gameName": "3D野球"
+    },
+    {
       "sha": "fe1f2a87a32ca2a388e942bdcd957119d573d26a",
       "date": "2026-12-23T17:23:50+09:00",
       "detail": "3D野球：軽微な修正。",
