@@ -4,7 +4,9 @@
   if (window.GameTutorial?.training) return;
   const game = document.currentScript?.dataset.game;
   const suika = game === "suika" ? globalThis.SuikaRanking : null;
-  const autoGame = ["sway-fruit","table-tennis","collapse-tower","block-blast"].includes(game);
+  // 既存の共有ランキングを終了時の自動登録にそろえる。スイカは専用実装を維持。
+  const firstNameAutoGame = ["2048","board-games","garden-gnome","pacman","floppy2048","floppy-bird","tetris"].includes(game);
+  const autoGame = firstNameAutoGame || ["sway-fruit","table-tennis","collapse-tower","block-blast"].includes(game);
   const towerModes = [["normal","ノーマル"],["easy","ビギナー"],["hard","エキスパート"],["challenge","30階チャレンジ"]];
   const boardsByGame = {
     "2048": [["2048","2048"]],
@@ -341,6 +343,8 @@
     if (autoGame) {
       const saved=cleanName(read(profileKey));
       player=saved;
+      // 2048など、DOMの準備前に復元・開始した手動プレイにも保存済みの登録名を適用する。
+      if (player && round?.eligible && !round.name) round.name=player;
       autoName.type="button";autoName.className="mini-rank-btn";
       autoName.setAttribute("aria-haspopup","dialog");
       retryAuto.type="button";retryAuto.className="mini-rank-btn";
@@ -351,9 +355,11 @@
       const label=element("label","ニックネーム");
       nameInput=element("input");nameInput.id="miniRankNickname";label.htmlFor=nameInput.id;
       nameInput.type="text";nameInput.required=true;nameInput.maxLength=48;nameInput.autocomplete="nickname";
-      const help=element("p","記録とニックネームを公開します。本名や個人情報は入れないでね。");
+      const help=element("p",firstNameAutoGame
+        ? "最初に名前を登録すると、手動で遊んだ記録が終了時に自動で共有ランキングへ登録されます。本名や個人情報は入れないでね。登録せずに遊ぶこともできます。"
+        : "記録とニックネームを公開します。本名や個人情報は入れないでね。");
       const error=element("p");error.setAttribute("role","alert");
-      const cancel=element("button","戻る"),save=element("button","この名前で続ける");
+      const cancel=element("button",firstNameAutoGame?"登録せず遊ぶ":"戻る"),save=element("button","この名前で続ける");
       cancel.type="button";save.type="submit";cancel.className=save.className="mini-rank-btn";
       nameForm.append(label,nameInput,save,cancel);
       nameDialog.append(element("h2","ランキングのニックネーム"),help,nameForm,error);
@@ -404,12 +410,14 @@
       const score=read(board);
       const automatic=autoBoard(board);
       if (autoGame) {
-        for (const node of [form,privacy,sentStatus,owner]) node.hidden=automatic;
+        for (const node of [form,privacy,sentStatus]) node.hidden=automatic;
+        // 既存の管理者専用bot記録登録は、今回自動化するゲームでも残す。
+        owner.hidden=automatic&&!(firstNameAutoGame&&supportsBot);
         autoName.hidden=!automatic;
         autoName.textContent=player ? "ニックネームを変更（"+player+"）" : "ニックネームを設定";
         guide.textContent=automatic ? (game==="table-tennis"
           ? "記録チャレンジで相手コートに入った打球の記録を自動登録します。"
-          : "新しい手動プレイの終了時に自己ベストを自動登録します。引き継ぎは対象外です。")
+          : "新しい手動プレイの終了時に自動登録します。AI・練習・引き継ぎは対象外です。")
           : "旧ルールの共有ランキングです。";
       }
       record.textContent=validScore(score)?(localOnly(mode.value)?"手動の自己ベスト（端末内）：":"登録できる手動の自己ベスト：")+formatScore(score,board):
@@ -576,6 +584,8 @@
       if(game==="table-tennis"&&player)for(const [board] of boards)if(careerBoard(board)&&validScore(read(board)))enqueue(board,read(board),player);
       flushQueue();
       window.addEventListener("online",flushQueue);
+      // 初回だけ明示的なニックネーム登録を案内。キャンセルしてもゲーム自体は遊べる。
+      if(firstNameAutoGame&&!player)requestName();
     }
     window.addEventListener("storage",e=>{if(e.key?.startsWith(SCORE_KEY))reflect();});
   }
