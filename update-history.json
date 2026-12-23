@@ -4,6 +4,22 @@
   "format": 4,
   "history": [
     {
+      "sha": "95a9de8fd667d4d9845111d8a7a3ceb7886fffbe",
+      "date": "2026-12-23T21:04:36+09:00",
+      "detail": "3D野球：軽微な修正。",
+      "fullDetail": "3D野球：保存・引き継ぎに関する実装を更新。",
+      "game": "homerun-sign",
+      "gameName": "3D野球"
+    },
+    {
+      "sha": "dd29dc23f7fa9a01dc1a18daf1c9ad4fde779012",
+      "date": "2026-12-23T21:04:28+09:00",
+      "detail": "3D野球：軽微な修正。",
+      "fullDetail": "3D野球：ゲーム本体の実装を更新。",
+      "game": "homerun-sign",
+      "gameName": "3D野球"
+    },
+    {
       "sha": "70d504aab6bc3a1d9271bbed09f3ab4d1a662c7d",
       "date": "2026-12-23T20:36:55+09:00",
       "detail": "Lite: 2048のオフライン一覧と現行スクリプトを一緒に保存",
