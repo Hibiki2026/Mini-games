@@ -209,17 +209,17 @@ duelStyle.textContent=`
 document.head.append(duelStyle);
 const cacheMS=new Map();
 let extraPhotos;
-async function photoMS(i,secondary=false){
-  if(!secondary){
-    if(portraitsMS[i])return portraitsMS[i];
+async function photoMS(i,attempt=0){
+  if(attempt<2){
+    if(!attempt&&portraitsMS[i])return portraitsMS[i];
     // Download the directory once, and only request this opponent's picture.
     try{
-      extraPhotos??=fetch('./singles-photos.json?v=1').then(r=>r.json());
+      extraPhotos??=fetch('./singles-photos.json?v=2').then(r=>r.json());
       const entry=(await extraPhotos)[i];
       if(entry){
-        const [image,source]=entry;
-        if(image.startsWith('https://')&&source.startsWith('https://'))
-          return ['',new URL(source).hostname.replace(/^www\./,''),'',image,source];
+        const [image,source]=entry.slice(attempt*2);
+        if(image?.startsWith('https://')&&source?.startsWith('https://'))
+          return ['',image.startsWith('https://extranet.bwf.sport/')?'BWF / Le Badiste':new URL(source).hostname.replace(/^www\./,''),'',image,source,attempt+1];
       }
     }catch{extraPhotos=null}
   }
@@ -244,7 +244,7 @@ async function photoMS(i,secondary=false){
 }
 function introMS(m){
   const world=m==='cup',rival=world?tour.profile():null;
-  const pools=[[259,276,237,208,274,129,107,95],[254,92,84,60,53,54,75,72,74,93],[10,15,16,20,26,38,35,43,46,48,30],[3,4,6,8,11,12,13,14,17,22,24],[1,2,5,7,9]];
+  const pools=[[259,276,237,208,274,129,107,95,187,216,251,268,271,287,296,299],[254,92,84,60,53,54,75,72,74,93,68,79,81,90,96,98,104,117,131,141,150,163,170],[10,15,16,20,26,38,35,43,46,48,30],[3,4,6,8,11,12,13,14,17,22,24],[1,2,5,7,9]];
   const pool=pools[$('level').selectedIndex];
   const i=world?seedMS.get(rival.id):pool[Math.floor(Math.random()*pool.length)];
   const [name,country='']=rosterMS[i].split('|');
@@ -260,7 +260,7 @@ function introMS(m){
   document.body.append(dlg);dlg.showModal();
   function showPhoto(data){
     if(!dlg.isConnected||!data)return;
-    const [file,by,license,url,source]=data;
+    const [file,by,license,url,source,retry]=data;
     const img=new Image();img.alt=name;img.referrerPolicy='no-referrer';
     img.onload=()=>{
       if(!dlg.isConnected)return;
@@ -274,7 +274,7 @@ function introMS(m){
       if(!dlg.isConnected)return;
       if(img.src.includes('/commons/thumb/')){
         img.src=url.replace('/commons/thumb/','/commons/').split('/').slice(0,-1).join('/');
-      }else if(source)photoMS(i,true).then(showPhoto);
+      }else if(source)photoMS(i,retry).then(showPhoto);
     };
     img.src=url;
   }
