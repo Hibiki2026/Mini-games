@@ -402,7 +402,7 @@ function award(level,x,y,pair){
   }
   if(pair){round.pairs++;caption='大収穫！';}
   else if(level===9)caption='スイカ完成！';
-  score+=points;
+  score+=points;earn(level,pair);
   burst(x,y,level,points,caption);
 }
 
@@ -411,9 +411,10 @@ function finishRound(title){
   gameOver=true;
   autoplay.stop();
   globalThis.MiniRank?.finish(score);
+  if(used)byId('rankResult').textContent='道具を使ったため、今回は共有ランキング対象外です。';
   globalThis.SuikaRanking?.setPlaying(false);
   byId('gameOverTitle').textContent=title;
-  byId('finalScore').textContent=score.toLocaleString('ja-JP')+' 点';
+  byId('finalScore').textContent=score.toLocaleString('ja-JP')+' 点　🪙 +'+earned;
   const detail=mode==='order'?'　注文 '+round.orders+'件':mode==='festival'?'　大収穫 '+round.pairs+'回':'';
   byId('summary').textContent=SuikaModes[mode].name+'　'+round.drops+'手\n合体 '+round.merges+'回　最大 '+round.peak+'連鎖'+detail;
   setSprite(byId('biggest'),round.largest);
@@ -444,8 +445,9 @@ function tickRules(dt){
   if(mode==='rush'||mode==='fever'||settling)updateProgress();
 }
 
-function canAct(){return globalThis.SuikaRanking?.ready !== false && !gameOver && !settling && cooldown===0 && !document.hidden && !document.querySelector('dialog[open]');}
+function canAct(){return !target && !starting && globalThis.SuikaRanking?.ready !== false && !gameOver && !settling && cooldown===0 && !document.hidden && !document.querySelector('dialog[open]');}
 function openPicker(){
+  stopTarget();
   if(message.open)message.close();
   byId('options').hidden=false;
   byId('confirmMode').hidden=true;
@@ -456,6 +458,7 @@ function openPicker(){
 function chooseMode(id){
   picker.close();
   restart(id);
+  if(starting){starting=false;byId("back").hidden=false;globalThis.SuikaRanking?.begin()}
 }
 function setupModes(){
   let chosen;
@@ -684,6 +687,7 @@ function checkEscaped() {
       : 0;
 
     if (fruit.escapedFor >= ESCAPE_DELAY) {
+      if(shield){removeFruit(fruit);shield=false;wallet();continue}
       finishRound('ゲームオーバー！');
       return;
     }
@@ -691,6 +695,7 @@ function checkEscaped() {
 }
 
 function clearBoard() {
+  resetTools();game.style.translate="";
   autoplay.stop();
   for (const fruit of fruits) {
     removeFruit(fruit);
@@ -732,14 +737,14 @@ function restart(id=mode) {
 }
 
 function frame(time) {
-  const paused=document.hidden || !!document.querySelector('dialog[open]');
+  const paused=!!target || document.hidden || !!document.querySelector('dialog[open]');
   const dt=paused||gameOver?0:Math.max(0,time-(lastFrame??time));
   lastFrame=time;
   if(!paused && !gameOver){
     accumulator+=Math.min(dt,STEP*5);
     while(accumulator>=STEP && !gameOver){
       cooldown=Math.max(0,cooldown-STEP);
-      Engine.update(engine,STEP);
+      toolStep();Engine.update(engine,STEP);
       mergeFruits();
       checkEscaped();
       accumulator-=STEP;
@@ -1028,7 +1033,7 @@ function loadSave() {
   clearBoard();
 
   resetMode(data.mode);
-  round=data.round;
+  imported=true;round=data.round;
   score = data.score;
   (globalThis.MiniQuality?.block(),globalThis.MiniRank?.assist());
 
@@ -1142,6 +1147,7 @@ function aimFromPointer(event) {
 
 let pointer=null;
 game.addEventListener('pointerdown',event=>{
+  if(target){event.preventDefault();if(event.isPrimary)selectFruit(event);return}
   if(autoplay.active||!canAct()||!event.isPrimary||event.button!==0)return;
   pointer=event.pointerId;
   game.setPointerCapture(pointer);
@@ -1205,6 +1211,151 @@ window.addEventListener(
   }
 );
 
+
+// Inventory is device-local and deliberately separate from shareable board codes.
+const walletKey='suika.garden.bag.v1';
+const goods=[
+ ['shake','🧺','かごゆらし',12,'左右に3回揺らして、すき間を詰める'],
+ ['delete','🪄','ひとつ消し',22,'タップした果物を1個消す'],
+ ['shrink','🫧','ミニサイズ',14,'選んだ果物を1段階小さくする'],
+ ['pair','🧲','なかま磁石',18,'一番近い同じ種類の2個を引き寄せる'],
+ ['windL','🌬️','左の風',8,'かごの中をまとめて左へ寄せる'],
+ ['windR','🍃','右の風',8,'かごの中をまとめて右へ寄せる'],
+ ['copy','🪞','まねっこ',20,'手元の果物を、選んだ果物と同じにする（ももまで）'],
+ ['swapNext','🔄','先取り',6,'手元と「つぎ」を入れ替える'],
+ ['rescue','🛟','お助け浮き輪',25,'この回で次にかごの外に落ちた1個を自動で回収'],
+ ['clean','🧹','小粒そうじ',32,'さくらんぼといちごをまとめて消す']
+];
+function readBag(){
+  let raw;
+  try{raw=JSON.parse(localStorage.getItem(walletKey))}catch{}
+  if(!raw||!Number.isSafeInteger(raw.coins)||raw.coins<0)return {coins:40,items:{shake:1,delete:1}};
+  const items={};
+  for(const [id] of goods)if(Number.isSafeInteger(raw.items?.[id])&&raw.items[id]>0)items[id]=raw.items[id];
+  return {coins:raw.coins,items};
+}
+let bag=readBag(), earned=0, used=false, imported=false, shield=false, target='', sway=0, wind=0, magnet=null, starting=true;
+const shop=byId('gardenShop');
+function wallet(){
+  byId('purse').textContent='🪙 '+bag.coins;
+  byId('shopTotal').textContent='🪙 '+bag.coins;
+  byId('startStore').textContent='ショップ　🪙 '+bag.coins;
+  byId('toolFlag').textContent=(shield?'🛟 ':'')+(used?'道具使用中・共有対象外':'合体でコイン獲得');
+}
+function saveBag(){
+  try{localStorage.setItem(walletKey,JSON.stringify(bag))}catch{byId('storeWarn').hidden=false}
+  wallet();
+}
+function earn(level,pair){
+  if(imported||autoplay.active||window.GameTutorial?.training)return;
+  const n=(pair?20:level+1)+Math.min(4,round.chain-1);
+  earned+=n;bag.coins+=n;saveBag();
+}
+function stopTarget(){
+  target='';byId('targetBar').hidden=true;byId('toolRow').hidden=false;
+}
+function resetTools(){
+  earned=0;used=imported=shield=false;sway=wind=0;magnet=null;
+  stopTarget();wallet();
+}
+function renderShop(note=''){
+  wallet();
+  byId('shopNote').textContent=note||'合体で2〜10枚、連鎖で最大＋4枚。所持品はこのブラウザに保存。';
+  const list=byId('stock');list.replaceChildren();
+  for(const [id,emoji,name,price,desc] of goods){
+    const count=bag.items[id]||0;
+    const card=document.createElement('article');
+    card.innerHTML='<strong>'+emoji+' '+name+'</strong><small>所持 '+count+'</small><p>'+desc+'</p>';
+    const buy=document.createElement('button'), use=document.createElement('button');
+    buy.textContent='🪙 '+price+' 購入';buy.disabled=bag.coins<price;
+    buy.onclick=()=>{
+      if(bag.coins<price)return;
+      bag.coins-=price;bag.items[id]=(bag.items[id]||0)+1;
+      saveBag();renderShop(name+'を購入！　残り '+bag.coins+' 枚');
+    };
+    use.textContent='使う';use.disabled=!count||picker.open||gameOver||settling;
+    use.onclick=()=>applyTool(id);
+    card.append(buy,use);list.append(card);
+  }
+}
+function openStore(){
+  if(window.GameTutorial?.training)return;
+  pointer=null;renderShop();shop.showModal();shop.scrollTop=0;
+}
+function consume(id){
+  bag.items[id]--;used=true;
+  globalThis.MiniRank?.assist();
+  saveBag();stopTarget();if(shop.open)shop.close();
+  setAim(currentX);updateStats();draw(0);
+}
+function applyTool(id){
+  if(!bag.items[id]||gameOver||settling||picker.open)return;
+  const all=[...fruits];
+  if(!all.length&&!['swapNext','rescue'].includes(id))return renderShop('まず果物を落としてね。');
+  if(id==='rescue'&&shield)return renderShop('浮き輪はすでにセット済みだよ。');
+  if(id==='swapNext'&&currentLevel===nextLevel)return renderShop('手元とつぎが同じ種類だよ。');
+  if(id==='clean'&&!all.some(f=>f.level<2))return renderShop('小粒の果物がないよ。');
+  if(id==='pair'){
+    let bestDist=Infinity, found;
+    all.forEach((a,i)=>all.slice(i+1).forEach(b=>{
+      if(a.level!==b.level||(a.level===9&&mode!=='festival'))return;
+      const d=Math.hypot(a.position.x-b.position.x,a.position.y-b.position.y);
+      if(d<bestDist){found={a,b,left:65};bestDist=d}
+    }));
+    if(!found)return renderShop('合体できるペアがないよ。');
+    magnet=found;
+  }
+  autoplay.stop();
+  if(['delete','shrink','copy'].includes(id)){
+    target=id;pointer=null;shop.close();
+    byId('toolRow').hidden=true;byId('targetBar').hidden=false;
+    byId('targetHint').textContent=goods.find(g=>g[0]===id)[2]+' ・ 果物をタップ';
+    return;
+  }
+  if(id==='rescue')shield=true;
+  if(id==='shake')sway=66;
+  if(id==='windL'||id==='windR')wind=id==='windL'?-32:32;
+  if(id==='swapNext')[currentLevel,nextLevel]=[nextLevel,currentLevel];
+  if(id==='clean')all.filter(f=>f.level<2).forEach(removeFruit);
+  consume(id);
+}
+function selectFruit(e){
+  const r=canvas.getBoundingClientRect();
+  const x=(e.clientX-r.left)*WIDTH/r.width,y=(e.clientY-r.top)*530/r.height-30;
+  const f=[...fruits].find(a=>Math.hypot(x-a.position.x,y-a.position.y)<=RADII[a.level]+2);
+  if(!f)return;
+  if(target==='shrink'&&!f.level){byId('targetHint').textContent='これ以上小さくできないよ';return}
+  if(target==='copy'&&(f.level>5||f.level===currentLevel)){byId('targetHint').textContent='違う種類のもも以下を選んでね';return}
+  if(target==='copy')currentLevel=f.level;
+  else{
+    removeFruit(f);
+    if(target==='shrink')addFruit(f.position.x,f.position.y,f.level-1);
+  }
+  consume(target);
+}
+function toolStep(){
+  if(sway||wind){
+    const force=(sway?Math.sin(sway*Math.PI/11)*1.75:0)+Math.sign(wind)*.64;
+    for(const f of fruits)Body.setVelocity(f,{x:Math.max(-8,Math.min(8,f.velocity.x+force)),y:f.velocity.y});
+    if(sway){sway--;game.style.translate=(Math.sin(sway*Math.PI/11)*Math.min(7,sway))+'px 0'}
+    wind-=Math.sign(wind);
+  }
+  if(magnet){
+    const {a,b}=magnet;
+    if(!fruits.has(a)||!fruits.has(b)||!--magnet.left){magnet=null;return}
+    for(const [f,g] of [[a,b],[b,a]]){
+      const dx=g.position.x-f.position.x,dy=g.position.y-f.position.y;
+      const d=Math.max(1,Math.hypot(dx,dy));
+      Body.setVelocity(f,{x:f.velocity.x*.8+dx/d*1.6,y:f.velocity.y*.8+dy/d*1.6});
+    }
+  }
+}
+byId('startStore').onclick=byId('bagOpen').onclick=openStore;
+byId('exitShop').onclick=()=>shop.close();
+byId('cancelTarget').onclick=stopTarget;
+picker.addEventListener('cancel',e=>{if(starting)e.preventDefault()});
+window.addEventListener('keydown',e=>{if(target&&e.key==='Escape')stopTarget()});
+
 setupModes();
 resetMode('normal');
 byId('suikaAutoStart').addEventListener('click',()=>{if(autoplay.active)(globalThis.MiniQuality?.block(),globalThis.MiniRank?.auto());});
@@ -1212,5 +1363,6 @@ createEvolution();
 updateStats();
 
 draw(0);
-globalThis.SuikaRanking?.begin();
+wallet();
+if(!window.GameTutorial?.training){byId('back').hidden=true;openPicker()}else starting=false;
 requestAnimationFrame(frame);

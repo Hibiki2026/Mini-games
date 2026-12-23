@@ -199,3 +199,24 @@ body > #game-tutorial{left:8px!important;right:auto!important}
 #miniGameSidebar .rank-mine{box-shadow:inset 0 0 0 2px #ffda78;color:#ffebac}
 #miniGameSidebar #rankPending{color:#ffdf76;margin:2px 0;white-space:pre-line}
 @media(max-height:520px){.player-mark{display:none}#playerInfo{margin-bottom:10px}.player-actions{margin-top:12px}}
+
+#toolRow,#targetBar,.shopEntry,#gardenShop header{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+#toolRow,#targetBar{margin-top:7px;font-size:13px}
+#toolRow button,#targetBar button,.shopEntry button,#gardenShop button{padding:7px 12px;min-height:34px;border-radius:14px;font-size:14px}
+#bagOpen,#startStore{background:#ffdf70;color:#4b3613;border-color:#fff5af}
+#toolFlag,#targetHint{background:#133c2d;color:#fff;border-radius:11px;padding:5px 8px}
+.shopEntry{margin:4px 0 13px;justify-content:space-between}
+#picker{width:min(740px,96vw)}
+#gardenShop{width:min(730px,96vw);text-align:left;overscroll-behavior:contain}
+#gardenShop header{position:sticky;top:-16px;background:#fffae9;justify-content:space-between;padding:10px 0;z-index:3}
+#shopTotal{padding:6px 10px;background:#ffe492;color:#594111;border-radius:16px}
+#shopNote{font-size:14px;color:#166248;font-weight:800;margin:6px 0}
+#stock{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+#stock article{padding:12px;border:1px solid #eadcba;background:#fffef7;border-radius:18px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:7px}
+#stock p{grid-column:1/-1;font-size:13px;margin:0;line-height:1.4;color:#53614d}
+#stock small{color:#27623b;font-weight:bold}
+#stock button{background:#ffdf77;border:0;color:#533915;box-shadow:0 2px #dcad4b}
+#stock button:last-child{background:#18634e;color:white;box-shadow:0 2px #124431}
+#stock button:disabled{opacity:.46;cursor:default}
+@media(max-width:545px){#stock{grid-template-columns:1fr}#gardenShop h2{font-size:17px}#gardenShop header{top:-10px}#toolRow{gap:3px}#toolFlag{font-size:10px}}
+@media(max-height:740px){.orchard .instructions{display:none}#options button{padding-block:5px}#picker .gamesPlayed{margin:5px 0}}

@@ -11,7 +11,7 @@
 <script src="modes.js?v=rank1"></script>
 <link rel="preload" as="image" href="fruit.webp">
 <script src="../ranking-config.js?v=1"></script><link rel="stylesheet" href="../game-sidebar.css?v=2"><script src="ranking.js?v=rank1"></script><script src="../rankings.js?v=rank1" data-game="suika"></script>
-<link rel="stylesheet" href="garden.css?v=rank1">
+<link rel="stylesheet" href="garden.css?v=bag1">
 <script src="../puzzle-fit.js?v=1" defer></script></head>
 
 <body data-mini-layout="suika"><div class="mini-game-layout"><div class="mini-game-main" id="miniGameMain">
@@ -39,6 +39,8 @@
     <button type="button" id="swap" hidden>交換</button>
     <button type="button" id="moveRight" aria-label="右へ">▶</button>
   </div>
+  <div id="toolRow"><button id="bagOpen">🧺 アイテム・ショップ　<span id="purse"></span></button><small id="toolFlag"></small></div>
+  <div id="targetBar" hidden><strong id="targetHint"></strong><button id="cancelTarget">やめる</button></div>
   <p class="instructions">指で狙い、離して落とす　／　← → で移動・↓ で落とす</p>
 </div>
 <dialog class="basket" id="picker" aria-labelledby="chooseTitle">
@@ -47,6 +49,7 @@
     <button id="back">閉じる</button>
   </div>
   <button type="button" id="editPlayer" class="player-link" hidden></button>
+  <div class="shopEntry"><button id="startStore"></button><small>合体でコインを集めよう</small></div>
   <div id="options"></div>
   <div id="confirmMode" hidden>
     <h3 id="confirmTitle"></h3>
@@ -55,6 +58,13 @@
     <button id="go" class="primary">始める</button>
   </div>
   <p class="gamesPlayed">プレイ回数　<span id="plays"></span></p>
+</dialog>
+<dialog class="basket" id="gardenShop" aria-labelledby="bagTitle">
+  <header><h2 id="bagTitle">道具ショップ</h2><b id="shopTotal"></b><button id="exitShop">閉じる</button></header>
+  <div id="shopNote" role="status"></div>
+  <small id="storeWarn" hidden>保存できないため、この画面を閉じると変更が失われます。</small>
+  <small>購入した道具は全モード共通。使った回は共有ランキング対象外です。</small>
+  <div id="stock"></div>
 </dialog>
 <dialog class="basket" id="message" aria-labelledby="gameOverTitle">
   <i class="fruit" id="biggest"></i>
@@ -143,6 +153,6 @@
   <p class="hint" id="lastFruit"></p>
 </section></aside></div>
 <script src="paint.js"></script>
-<script src="garden.js?v=rank1"></script>
+<script src="garden.js?v=bag1"></script>
 </body>
 </html>
