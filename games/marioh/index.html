@@ -412,6 +412,133 @@ function takeLine(key,pool){
 }
 const chiefs=['前借り男爵','逆潮船長','雲隠れ女将','雷の双子','夕暮れ時計伯','金庫大王']
 const colors=['#fe683c','#249bba','#bd72ef','#f2c627','#ef538a','#ffa516']
+const lures=[["0", "一段だけの草地", "草の段差に見える部分はバナナ。上に乗っても滑る。", "段差で滑った？ それ、果物売り場やで。"], ["3", "工事中の踏み台", "黄色い踏み台がジャンプに反応し、おもちゃを斜め上へ放つ。", "安全第一。君は二番目。"], ["7", "屋根の煙突", "煙突の口から羽根が上下する。高いジャンプほど鼻に届く。", "煙突から入っていいのは年一人やで。"], ["6", "お釣りの列", "小銭の列の最後だけレシート。最後まで拾うと失敗。", "お釣りは以上で、こちら人生の明細です。"], ["5", "草むらの昼寝", "花の後ろの猫が、通り過ぎた瞬間に背後から飛び出す。", "猫じゃらし、ずいぶん走るやん。"], ["17", "給料袋", "財布に近づくと磁石が水平に吸い寄せられる。", "振込手数料は君自身です。"], ["4", "頭上の監視", "ジャンプ地点を覚えた宇宙船が、少し先の空中へ先回りする。", "離陸許可、誰のハンコ押したん？"], ["14", "速達便", "赤いポストから封筒が飛ぶ。封筒の下にも集荷口がある。", "速達の速さ、受け取る側で測るんや。"], ["15", "充電パネル", "床の電池マークは、接近して少し経つと縦に放電する。", "充電できたで。髪の毛だけ。"], ["19", "おかわり無料", "食堂の皿から、おにぎりが２回跳ねる。", "おかわり断るの遅かったな。"], ["10", "湯上がりのマット", "マットに見える細い水たまりが接近すると横に広がる。", "足拭く前に全身洗ってもうた。"], ["5", "衛星ねこ", "星の周囲を猫が楕円に周回する。", "地球一周しても猫のほうが先やで。"], ["1", "セルフレジ", "光るクーポンの下で止まるとスマホが降りてくる。", "会計より先に顔の読み取り終わったわ。"], ["8", "雪だるま", "雪玉の陰にキノコ。近づくと外側の雪がはがれる。", "雪解け一番、食あたり一番。"], ["11", "お昼寝ベンチ", "ベンチの端がベッドに変わり、着地地点まで伸びる。", "寝台指定席、君の名前入っとる。"], ["15", "着地予報", "最初の着地点を記録し、赤い予告線の位置へ雷が落ちる。", "降水確率ゼロ。君に落ちる確率は別枠。"], ["12", "空からの配達", "荷物の影を追うと、上からワシが急降下。", "受取人ごと持って帰るタイプの配達です。"], ["23", "虹色の風船", "３色の風船のうち、中央が地面から上昇。ひもにも判定あり。", "景品のほうが君を持って帰ったで。"], ["2", "灯台の光", "灯台の光の先端にハチ。照らされる場所を往復する。", "照明さん、そこ刺すって意味ちゃうねん。"], ["16", "月面バス", "停留所からカタツムリの急行が飛び出す。", "鈍行と思ったやろ。殻に急行って書いてある。"], ["20", "鳴り止む踏切", "警報の点滅が止まった直後に電話が横切る。", "静かになったの、助走に集中してたからやで。"], ["21", "庭の石段", "二段の石段の上段がサボテン。下段だけなら乗れる。", "石やと思った？ 触った感想は漢字一文字で。"], ["9", "鏡の向こう", "鏡の中のカメラが進行方向と逆に動き、中央で交差する。", "左右は反転するけどミスは取り消せへんで。"], ["13", "砂に埋もれた氷", "砂の筋が残った場所に、時間差で氷が浮かび上がる。", "砂漠で氷を当てる運、今使ったん？"], ["3", "ゴム球の返品", "先に転がったおもちゃが壁に当たると逆向きに戻る。", "返品先、君のすねで合ってます？"], ["22", "雨上がりの坂", "泡がはじけると、石けんが坂を滑ってくる。", "洗剤の広告でもそこまで滑らんで。"], ["18", "影分身", "３人の影が順に消え、最後の影だけおばけが残る。", "分身数えてる間に本人来たで。"], ["19", "回転ずしの皿", "皿が手前に流れ、ふたが開くとおにぎりが飛び出す。", "お皿は一枚、お客様も一名流れます。"], ["6", "紙吹雪の罠", "舞台の紙吹雪の中から長いレシートが斜めに落ちる。", "拍手と一緒に請求書まで降ってきた。"], ["17", "金庫の前祝い", "小さな宝箱が開くと磁石が飛び出し、離れると引き戻される。", "開けてへんのに引き落とし成功や。"]]
+let bait
+function plantBait(){
+ const flat=blocks.filter(b=>!b.brick&&b.h===0&&b.b>=6&&blocks.some(k=>k.a===b.b&&k.h===0&&!k.brick)&&!blocks.some(k=>k.brick&&k.b>=b.b-1&&k.a<b.b))
+ const cut=(level===0||level===2)?0:flat.length?flat[(level*7+1)%flat.length].b:end
+ const size=15
+ for(const b of blocks)if(b.a>=cut){b.a+=size;b.b+=size}
+ for(const p of [...bots,...enemies])if(p.a>=cut){p.a+=size;if(p.home!=null)p.home+=size}
+ for(const p of coins)if(p.x>=cut)p.x+=size
+ blocks.push({a:cut,b:cut+size,h:0,d:20,extra:true})
+ end+=size;gate=end
+ const mid=cut+7
+ bait={mid,id:+lures[level][0],age:-1,events:[],jump:-1,mark:0,land:-1}
+ if(level===21)blocks.push({a:mid-2,b:mid+1,h:1,d:1,extra:true})
+ if(level===3&&rule!==2){
+ for(let i=1;i<=3;i++)coins.push({x:mid-i*1.18,y:.93})
+ required=rule===1?coins.length:Math.ceil(coins.length/5)
+ }
+ updateBait(0,false)
+}
+function updateBait(dt,hit=true){
+ const z=bait,r=x-z.mid,items=z.events
+ items.length=0
+ if(hit&&r>=-5&&z.age<0)z.age=0
+ if(z.age>=0)z.age+=dt
+ const a=Math.max(0,z.age),s=Math.sin,pi=Math.PI
+ const ramp=(start,d)=>Math.min(1,Math.max(0,(a-start)/d))
+ const ball=(d,h,w=.46,k=.48,skin='')=>items.push({d,h,w,k,skin})
+ if(hit&&r>=-5&&r<2&&w>0&&z.jump<0){z.jump=a;z.mark=r}
+ const j=z.jump<0?-1:a-z.jump
+ switch(level){
+ case 0:ball(0,.5,.52,.5,'turf');break
+ case 1:ball(0,j<0?.48:.48+2.35*s(pi*Math.min(1,j/.78))-.01,.5,.47,j<0?'stripe':'');break
+ case 2:ball(0,2.55+.7*s(5*a));break
+ case 3:ball(0,.93,.35,.35,'coin');break
+ case 4:if(r>0)z.awake=true;ball(z.awake?Math.min(3.8,-.98+(z.run=(z.run||0)+dt*10)):-.98,.46,.45,.42,z.awake?'':'bush');break
+ case 5:ball(2.8-5*ramp(.25,.64),.53);break
+ case 6:ball(j<0?0:Math.max(-1,Math.min(3,z.mark+3.2)),j<0?4.8:3.8-1.7*Math.min(1,j*3),.68,.42);break
+ case 7:ball(0,.6,.44,.6);ball(-5*ramp(.36,.65),1.65,.4,.23,'mail');break
+ case 8:ball(0,.19,.82,.18,'battery');if(a>.54&&a<1.06)ball(0,1.4,.42,1.4,'zap');break
+ case 9:ball(0,.44+2*Math.abs(s(pi*Math.min(2,a*2))));break
+ case 10:ball(0,.13,.5+1.5*ramp(.46,.21),.13,'water');break
+ case 11:ball(2*s(a*3),1.86+1.46*Math.cos(a*3));break
+ case 12:if(Math.abs(r)<1.8&&Math.abs(v)<1.2)z.stop=true
+ if(z.stop)z.drop=Math.min(1,(z.drop||0)+dt*4)
+ ball(0,2.18-(z.drop||0)*1.75);break
+ case 13:ball(0,.68,.56,.68,a<.5?'snow':'');break
+ case 14:ball(1.5-ramp(.4,.4),.39,.65+ramp(.4,.4),.39,'bed');break
+ case 15:if(j>=0&&ground&&z.land<0){z.land=a;z.mark=r}
+ if(z.land<0)ball(.5,.38)
+ else if(a-z.land>.32&&a-z.land<.6)ball(z.mark,2.6,.58,2.6,'zap');break
+ case 16:ball(.7,5.5-5*ramp(.39,.32)+5*ramp(.83,.5),.55,.5);break
+ case 17:{const h=.56+3*ramp(.46,.53);ball(0,h);ball(0,h-.9,.09,.64,'string');break}
+ case 18:ball(2.6*Math.cos(a*3.8),1.6+1.22*s(a*3.8));break
+ case 19:ball(3-6*ramp(.46,.47),.42);break
+ case 20:ball(3-6*ramp(.54,.35),.66);break
+ case 21:ball(.4,1.5,.56,.49,'stone');break
+ case 22:ball(Math.max(-3,Math.min(3,-r)),.78);break
+ case 23:ball(0,.06+.49*ramp(.42,.19),1,.34,a<.42?'sand':'');break
+ case 24:ball(-2+4*ramp(0,.4)-5*ramp(.4,.55),.52);break
+ case 25:ball(3-5*ramp(.25,.72),.46,.46,.43,a<.25?'bubble':'');break
+ case 26:ball(1,.7,.47,.62,a<.62?'shadow':'');break
+ case 27:ball(3-6*ramp(0,1.6),.55+1.85*s(pi*ramp(.46,.56)),.5,.46,a<.46?'cover':'');break
+ case 28:ball(3-5*ramp(.18,.94),5-4.35*ramp(.19,.54),.34,.65);break
+ case 29:ball(2-4*ramp(.39,.38)+4*ramp(.77,.48),.61,.55,.54,a<.39?'chest':'');break
+ }
+ if(!hit)return
+ for(const p of items)if(Math.abs(r-p.d)<p.w+.29&&y<p.h+p.k&&y+1.22>p.h-p.k){
+ const [,title,why]=traps[z.id]
+ found.add(z.id);save()
+ lose(title,why,z.id)
+ const jab=fresh([lures[level][3]],null)
+ if(jab)film.why=film.why.split('\n')[0]+'\n'+jab+'\n'+film.why.split('\n').slice(1).join('\n')
+ return
+ }
+}
+function drawBait(){
+ const z=bait,a=Math.max(0,z.age),S=32
+ if(Math.abs(x-z.mid)>55)return
+ c.save();c.translate(z.mid*S,0)
+ const ink='#182341',cream='#fff3c4'
+ function sign(txt,X=0){rect(X-3,-45,6,45,'#774236');rect(X-23,-62,46,24,ink);label(txt,X,-45,12,cream)}
+ switch(level){
+ case 2:rect(-13,-44,26,44,'#974537');rect(-17,-48,34,9,'#d45e41');break
+ case 4:for(let i=-3;i<=1;i++)dot(i*12,-6,11,'#398559');break
+ case 5:sprite(25,0,-52,28);rect(-20,-24,40,24,'#964529');rect(-4,-15,24,9,'#ffd65e');break
+ case 9:rect(-32,-7,64,7,cream);sign('無料',55);break
+ case 11:sprite(25,0,-59,37);break
+ case 12:sign('半額');break
+ case 15:if(z.land>=0&&a-z.land<.32)rect(z.mark*S-18,-170,36,170,'#f4495477');break
+ case 16:rect(-2,-5,48,5,'#17163266');break
+ case 17:for(const d of [-1,1]){line(d*32,0,d*36,-90,cream,1);dot(d*36,-90,12,d===1?'#58d5ff':'#ffb842')}break
+ case 18:line(-99,-135,z.events[0].d*S,-z.events[0].h*S,'#fffbbc99',16);break
+ case 19:sign('BUS',96);break
+ case 20:sign('×',94);dot(94,-49,7,a<.54&&Math.sin(a*36)>0?'red':'#544454');break
+ case 22:rect(-4,-130,8,130,'#9bdeff');rect(-76,-126,152,126,'#9bdeff50');break
+ case 24:rect(80,-41,9,41,ink);break
+ case 26:for(let i=0;i<2;i++)if(a<.23+i*.22){c.globalAlpha=.52;sprite(18,-64+i*44,-23,41)}c.globalAlpha=1;break
+ case 27:rect(-115,-7,230,7,'#89422b');break
+ case 28:for(let i=0;i<22;i++)rect(i*47%231-111,-185+(i*17+t*72)%180,5,9,['#ffe744','#e94675',cream][i%3])
+ }
+ for(const p of z.events){
+ const X=p.d*S,Y=-p.h*S,W=p.w*S,H=p.k*S
+ switch(p.skin){
+ case 'turf':rect(X-16,-32,32,32,'#663c50');rect(X-16,-32,32,11,'#246050');rect(X-16,-32,32,7,'#64cd49');rect(X-16,-32,32,3,'#cef46c');rect(X-9,-18,12,5,'#a96048');break
+ case 'stripe':rect(X-16,-30,32,30,ink);for(let k=-1;k<=1;k++)line(X+k*10-4,-3,X+k*10+4,-27,'#ffd22b',6);break
+ case 'stone':rect(X-W,Y-H,W*2,H*2,'#713952');rect(X-W+2,Y-H+2,W*2-4,H*2-5,'#a68498');rect(X-W,Y-H,W*2,4,cream);break
+ case 'coin':gold(X,Y,22);break
+ case 'bush':dot(X,Y,17,'#4eb04f');dot(X,Y-6,6,'#ffbf27');break
+ case 'mail':rect(X-14,Y-8,28,16,cream);for(let d of [-1,1])line(X,Y,X+d*13,Y-7,ink,1);break
+ case 'battery':rect(X-W,-11,2*W,11,ink);for(let i=0;i<4;i++)rect(X-W+4+i*12,-9,9,6,'#77ff41');break
+ case 'zap':for(let i=0;i<8;i++)line(X+(-1)**i*8,-i*H/4,X-(-1)**i*8,-(i+1)*H/4,'#ffe95a',6);break
+ case 'water':rect(X-W,-8,2*W,8,'#37c3f4');rect(X-W,-8,2*W,2,cream);break
+ case 'snow':dot(X,Y,21,cream);dot(X,Y-19,12,'white');dot(X+3,Y-19,2,ink);break
+ case 'bed':rect(X-W,Y-H,2*W,2*H,'#7a4034');rect(X-W,Y-H,2*W,10,'#ff7876');rect(X-W,Y-H-3,15,11,cream);break
+ case 'string':line(X,Y-H,X,Y+H,ink,3);break
+ case 'sand':rect(X-W,-8,2*W,8,'#edb954');break
+ case 'bubble':dot(X,Y,17,'#b9faff');dot(X-6,Y-7,5,'white');break
+ case 'shadow':sprite(18,X,Y,42);break
+ case 'cover':dot(X,Y,16,'#d2e8eb');rect(X-20,-8,40,6,'#fe6456');break
+ case 'chest':sprite(24,X,Y,43);break
+ default:sprite(z.id,X,Y,Math.max(33,H*2))
+ }
+ }
+ c.restore()
+}
+
 let enemies,leaps,winded,rest
 function setAmbush(){
  leaps=[];winded=false;rest=0
@@ -1089,7 +1216,7 @@ function reset(){
  let floor=blocks.find(b=>a>=b.a&&a<b.b)
  bots.push({a,h:floor.h})
  }
- installTrial();installCoins();arena();installTrick();installCourse()
+ installTrial();installCoins();plantBait();arena();installTrick();installCourse()
  x=1.6;y=v=w=peak=count=cam=t=buffer=grace=until=0;ground=true;hurt=false;face=1
  update()
 }
@@ -1899,6 +2026,7 @@ function step(dt){
  if(y< -4)return lose('死亡','穴に落ちた。\n底があると思っていた。',27)
  for(let b of bots)if(Math.abs(x-patrol(b))<.7&&y<b.h+.66&&y+1.22>b.h)return lose('自主帰宅','カニに足の小指を挟まれた。\n「もう海の近くには住まない。」',28)
  for(let p of coins)if(!p.got&&Math.abs(p.x-x)<.65&&Math.abs(p.y-y-.65)<.95){if(rule===2)return lose("死亡",fatalStars[p.curse],34+p.curse);p.got=true;count++;update()}
+ updateBait(dt);if(mode!=='run')return
  ambush(dt);if(mode!=='run')return
  if(!rule&&!fx.admitted&&x>=gate&&count<required)return verdict(7)
  if(x>=gate)fx.admitted=true
@@ -1983,7 +2111,7 @@ function draw(ms){
  for(let s of [-1,1]){dot(a+s*11,h-14+Math.sin(t*9)*2,5,'#ff503a');rect(a+s*8-2,h-6,5,6,ink)}
  dot(a,h-10,10,'#da322f');for(let s of [-1,1])dot(a+s*4,h-14,2.5,'white')
  }
- paintAmbush()
+ drawBait();paintAmbush()
  fortArt();bossArt();drawCourse()
  const swing=ground?Math.sin(t*(hurt?11:18))*Math.abs(v)*.1:.55
  actor(x*32,-y*32,0,swing,ground?.5+swing*.4:1.8,1,face)
