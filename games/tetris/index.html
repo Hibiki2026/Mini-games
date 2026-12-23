@@ -314,6 +314,13 @@ function normalCollides(p,dx,dy,target=board){
  return false;
 }
 
+// 落下予測はハードドロップと同じ衝突判定を使う。
+function normalDropDistance(p){
+ let distance=0;
+ while(!normalCollides(p,0,distance+1))distance++;
+ return distance;
+}
+
 function normalMove(dx){
  if(piece&&!normalCollides(piece,dx,0)){piece.x+=dx;window.FirstPlay?.hit('side');}
 }
@@ -647,20 +654,16 @@ function sandRotate(){
  }
 }
 
-// 操作中は形を保ったブロックとして動かし、最初の着地で全体を砂にする。
-function advanceSandPiece(distance,dt=0){
- const group=particles.filter(p=>p.controlled);
- if(!group.length)return;
+function prepareSandGroupOccupancy(group){
  rebuildOccupancy();
  for(const p of group){
   const pos=idx(Math.floor(p.x),Math.floor(p.y));
   occupancy[pos]=sand[pos]?1:0;
  }
+}
 
- // 序盤の通常落下は遅く、砂を消すたびに少しずつ加速する。
- const dropSpeed=group[0].boost?90:Math.min(90,45+lines*7);
- const speed=Math.min(dropSpeed,group[0].vy+420*dt);
- const travel=distance??speed*dt;
+// 描画と実際の落下で、最初にぶつかる位置を共通化する。
+function sandTravelLimit(group,travel){
  let allowed=travel;
  let hit=false;
  if(travel>0){
@@ -675,6 +678,19 @@ function advanceSandPiece(distance,dt=0){
    }
   }
  }
+ return {allowed,hit};
+}
+
+// 操作中は形を保ったブロックとして動かし、最初の着地で全体を砂にする。
+function advanceSandPiece(distance,dt=0){
+ const group=particles.filter(p=>p.controlled);
+ if(!group.length)return;
+ prepareSandGroupOccupancy(group);
+
+ // 序盤の通常落下は遅く、砂を消すたびに少しずつ加速する。
+ const dropSpeed=group[0].boost?90:Math.min(90,45+lines*7);
+ const speed=Math.min(dropSpeed,group[0].vy+420*dt);
+ const {allowed,hit}=sandTravelLimit(group,distance??speed*dt);
  for(const p of group){
   p.prevX=p.x;
   p.prevY=p.y;
@@ -915,11 +931,8 @@ function hardDrop(){
  window.FirstPlay?.hit('drop');
 
  if(mode==='normal'){
-  let distance=0;
-  while(!normalCollides(piece,0,1)){
-   piece.y++;
-   distance++;
-  }
+  const distance=normalDropDistance(piece);
+  piece.y+=distance;
   score+=distance*2;
   normalLock();
  }else{
@@ -941,6 +954,28 @@ function drawBlock(x,y,color){
  ctx.fillRect(x*S+3,y*S+S-5,S-6,2);
 }
 
+function drawNormalGhost(){
+ if(!piece||gameOver||normalCollides(piece,0,0))return;
+ const distance=normalDropDistance(piece);
+ if(distance<=0)return;
+ ctx.save();
+ ctx.fillStyle=COLORS[piece.color-1];
+ ctx.strokeStyle=COLORS[piece.color-1];
+ ctx.lineWidth=2;
+ for(let y=0;y<piece.shape.length;y++){
+  for(let x=0;x<piece.shape[y].length;x++){
+   if(!piece.shape[y][x])continue;
+   const px=(piece.x+x)*S,py=(piece.y+y+distance)*S;
+   if(py<0)continue;
+   ctx.globalAlpha=.20;
+   ctx.fillRect(px+2,py+2,S-4,S-4);
+   ctx.globalAlpha=.88;
+   ctx.strokeRect(px+2,py+2,S-4,S-4);
+  }
+ }
+ ctx.restore();
+}
+
 function drawNormal(){
  for(let y=0;y<H;y++){
   for(let x=0;x<W;x++){
@@ -949,6 +984,7 @@ function drawNormal(){
   }
  }
 
+ drawNormalGhost();
  if(piece){
   for(let y=0;y<piece.shape.length;y++){
    for(let x=0;x<piece.shape[y].length;x++){
@@ -958,6 +994,42 @@ function drawNormal(){
    }
   }
  }
+}
+
+function drawSandGhost(){
+ if(gameOver)return;
+ const group=particles.filter(p=>p.controlled);
+ if(!group.length)return;
+ prepareSandGroupOccupancy(group);
+ const {allowed,hit}=sandTravelLimit(group,SH);
+ if(!hit||allowed<EDGE_EPSILON)return;
+
+ // 砂になる前の形を半透明で示し、外周だけをくっきり描く。
+ const cells=new Set(group.map(p=>idx(Math.floor(p.x),Math.floor(p.y))));
+ const color=COLORS[group[0].color-1];
+ ctx.save();
+ ctx.fillStyle=color;
+ ctx.globalAlpha=.20;
+ ctx.beginPath();
+ for(const p of group)ctx.rect(p.x*MICRO,(p.y+allowed)*MICRO,MICRO,MICRO);
+ ctx.fill();
+ ctx.strokeStyle=color;
+ ctx.globalAlpha=.88;
+ ctx.lineWidth=1.5;
+ ctx.beginPath();
+ for(const p of group){
+  const x=Math.floor(p.x),y=Math.floor(p.y);
+  const px=p.x*MICRO,py=(p.y+allowed)*MICRO;
+  const edge=(nx,ny,x1,y1,x2,y2)=>{
+   if(!inside(nx,ny)||!cells.has(idx(nx,ny))){ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);}
+  };
+  edge(x,y-1,px,py,px+MICRO,py);
+  edge(x,y+1,px,py+MICRO,px+MICRO,py+MICRO);
+  edge(x-1,y,px,py,px,py+MICRO);
+  edge(x+1,y,px+MICRO,py,px+MICRO,py+MICRO);
+ }
+ ctx.stroke();
+ ctx.restore();
 }
 
 function drawSand(){
@@ -971,6 +1043,7 @@ function drawSand(){
   }
  }
 
+ drawSandGhost();
  // 動いている粒は小数座標で描画して滑らかに
  for(const p of particles){
   ctx.fillStyle=COLORS[p.color-1];
