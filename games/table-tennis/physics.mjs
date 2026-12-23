@@ -1,5 +1,5 @@
 // Shared by the normal browser game and the authoritative online server.
-export const PHYSICS_VERSION=11;
+export const PHYSICS_VERSION=12;
 // Rendered dimensions in metres; shared by both clients and the referee.
 export const BLADE_RADIUS=.18,BLADE_HALF_THICKNESS=.011,BALL_RADIUS=.035;
 export const TABLE_RESTITUTION=.75, PLAYER_NEAR_NET=.13;
@@ -32,7 +32,7 @@ export function solveServe(x,y,z,sx,sy,side,wantedSpeed=null,destination=null){
  }
  }return best;
 }
-export function solveReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance=false,playerControl=false){
+export function solveReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance=false,playerControl=false,netBand=null){
  const dt=1/(240*Math.max(1,Math.min(8,Math.ceil(wantedSpeed/6)))),decay=Math.exp(-dt*.12);
  // A low ball behind or beside the table can legitimately be lifted back
  // above it. Never validate a trajectory that cuts through the table edge.
@@ -55,9 +55,9 @@ export function solveReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance=false
   const rhs=[destX-g[0],.035-g[1],dir*depth-g[2]],det=dot(cols[0],cross(cols[1],cols[2]));if(Math.abs(det)<1e-8)continue;
   const u=[dot(rhs,cross(cols[1],cols[2]))/det,dot(cols[0],cross(rhs,cols[2]))/det,dot(cols[0],cross(cols[1],rhs))/det];
   if(u[2]*dir<.65||Math.abs(u[0])>Math.max(5,wantedSpeed*.8)||u[1]>(lowOrigin?6.5:4.8))continue;
-  const trial=advance([x,y,z],u.slice(),n,9.8,true);if(!trial||!Number.isFinite(trial.net)||trial.net<.245||trial.u[1]>=0)continue;
+  const trial=advance([x,y,z],u.slice(),n,9.8,true);if(!trial||!Number.isFinite(trial.net)||(netBand?trial.net<netBand[0]||trial.net>netBand[1]:trial.net<.245)||trial.u[1]>=0)continue;
   const apex=.035+Math.pow(trial.u[1]*.75,2)/19.6;
-  if(chance&&(apex<.43||apex>.66))continue;const cost=(playerControl?Math.abs(Math.hypot(...u)-wantedSpeed)*3.0:Math.abs(Math.abs(u[2])-wantedSpeed)*.65)+Math.abs(trial.net-.31)*2+(chance?Math.abs(apex-.53)*12:Math.max(0,apex-.48)*(playerControl?2:5)+Math.max(0,trial.peak-.65)*(playerControl?2:4));
+  if(chance&&(apex<.43||apex>.66))continue;const cost=(playerControl?Math.abs(Math.hypot(...u)-wantedSpeed)*3.0:Math.abs(Math.abs(u[2])-wantedSpeed)*.65)+Math.abs(trial.net-(netBand?(netBand[0]+netBand[1])*.5:.31))*(netBand?35:2)+(chance?Math.abs(apex-.53)*12:Math.max(0,apex-.48)*(playerControl?2:5)+Math.max(0,trial.peak-.65)*(playerControl?2:4));
   if(!best||cost<best.cost)best={u,cost,net:trial.net,apex,landing:trial.q,verticalAcceleration:-sx*u[2]*.022-9.8};
  }return best;
 }
@@ -232,6 +232,10 @@ export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false,cour
  }
  return {dx,dy,dominantSide,escape,smash,destination};
 }
+export const TOSS_START_HEIGHT=.40,TOSS_START_Z=1.48,TOSS_VELOCITY=3.10;
+export function advanceToss(p,v,dt){
+ v.y-=9.8*dt;p.y+=v.y*dt;
+}
 export function advanceFlight(p,v,spin,dt){
  // Same arithmetic, order and decay as the original normal game.
  const x=spin.y*v.z-spin.z*v.y,y=spin.z*v.x-spin.x*v.z,z=spin.x*v.y-spin.y*v.x;
@@ -240,7 +244,42 @@ export function advanceFlight(p,v,spin,dt){
 export function bounceVelocity(v,spin){
  v.y=-v.y*TABLE_RESTITUTION;v.z+=Math.sign(v.z)*clamp(spin.x*Math.sign(v.z)*.022,-.65,.65);v.x+=spin.y*Math.sign(v.z)*.012;
 }
-export function tableContact(old,p,v){return old.y>=.035&&p.y<.035&&v.y<0&&Math.abs(p.x)<=.782&&Math.abs(p.z)<=1.39;}
+// The visual tabletop is 1.525 x 2.74 m. Sweep against the actual upper
+// edge (the ball's sphere rounds the edge); a side-wall hit below the
+// tabletop never counts as a legal bounce.
+export function tableImpact(old,p,v){
+ const R=BALL_RADIUS,W=.7625,L=1.37;
+ if(v.y>=0||old.y<0||p.y>R||old.y<p.y||Math.min(old.x,p.x)>W+R||Math.max(old.x,p.x)<-W-R||Math.min(old.z,p.z)>L+R||Math.max(old.z,p.z)<-L-R)return null;
+ const dx=p.x-old.x,dy=p.y-old.y,dz=p.z-old.z;
+ const a=clamp((R-old.y)/dy,0,1),b=clamp(-old.y/dy,0,1);
+ if(b<a||Math.abs(dy)<1e-10)return null;
+ function coords(t){const x=old.x+dx*t,y=old.y+dy*t,z=old.z+dz*t;const ex=x-clamp(x,-W,W),ez=z-clamp(z,-L,L);return {x,y,z,ex,ez,d:ex*ex+y*y+ez*ez};}
+ // On the broad flat top this is the fast path.
+ const c=coords(a);if(old.y>=R&&c.ex===0&&c.ez===0)return {kind:'face',x:c.x,y:R,z:c.z,nx:0,ny:1,nz:0};
+ // Outside the outline, find the earliest point on the sphere-edge envelope.
+ // Squared distance to the rectangular top is convex along the linear sweep.
+ const rr=R*R;let l=a,h=b;
+ for(let i=0;i<12;i++){const m=l+(h-l)/3,n=h-(h-l)/3;if(coords(m).d<coords(n).d)h=n;else l=m;}
+ let closest=(l+h)*.5;const end=coords(b);if(end.d<coords(closest).d)closest=b;
+ if(coords(closest).d>rr+1e-10)return null;
+ l=a;h=closest;for(let i=0;i<13;i++){const m=(l+h)*.5;if(coords(m).d<=rr)h=m;else l=m;}
+ const q=coords(h),length=Math.hypot(q.ex,q.y,q.ez);if(length<1e-8||q.y<=.001)return null;
+ const nx=q.ex/length,ny=q.y/length,nz=q.ez/length;const approach=v.x*nx+v.y*ny+v.z*nz;
+ if(approach>=-.005)return null;
+ // An inside center at an already-overlapping position is not a second bounce.
+ if(Math.hypot(q.ex,q.ez)<1e-5)return null;
+ return {kind:'edge',x:q.x,y:q.y,z:q.z,nx,ny,nz};
+}
+export function tableContact(old,p,v){return tableImpact(old,p,v)!==null;}
+export function resolveTableImpact(p,v,spin,impact){
+ p.set(impact.x,impact.y,impact.z);
+ if(impact.kind==='face'){p.y=BALL_RADIUS;bounceVelocity(v,spin);return;}
+ const {nx,ny,nz}=impact,d=v.x*nx+v.y*ny+v.z*nz;
+ if(d<0){const impulse=-1.56*d;v.x=(v.x+impulse*nx)*.90;v.y=(v.y+impulse*ny)*.90;v.z=(v.z+impulse*nz)*.90;}
+ // Move just outside the solid top edge, not up onto the flat face.
+ p.x+=nx*.001;p.y+=ny*.001;p.z+=nz*.001;spin.multiplyScalar(.78);
+}
+
 export function netImpact(old,p,v,spin){
  if(old.z*p.z<=0&&old.z!==p.z){let t=old.z/(old.z-p.z),y=old.y+(p.y-old.y)*t,x=old.x+(p.x-old.x)*t;if(Math.abs(x)<.86&&y<.187&&y>-.04){
  const dir=Math.sign(v.z),speed=Math.abs(v.z),clearance=y+Math.max(0,v.y)*.012+Math.min(.008,speed*.0015);
@@ -315,11 +354,11 @@ export function traceFlight(T,origin){
    samples.push({time,p:p.toArray(),old:old.toArray(),v:v.toArray(),spin:spin.toArray(),bounces});
    const impact=netImpact(old,p,v,spin);
    if(impact){netTouched=true;if(impact==='fall'){phase='netfall';net.netRecovery=net.netRoll=0;continue}}
-   if(tableContact(old,p,v)){
-    const side=p.z>0?0:1,expected=origin.serve&&bounces===0?origin.last:1-origin.last;
+   const table=tableImpact(old,p,v);if(table){
+    const side=table.z>0?0:1,expected=origin.serve&&bounces===0?origin.last:1-origin.last;
     if(bounces>=(origin.serve?2:1)){terminal={time,winner:origin.last,reason:'2バウンド',letPoint:false};break}
     if(side!==expected){terminal={time,winner:1-origin.last,reason:netTouched?'ネット':'アウト',letPoint:false};break}
-    bounces++;p.y=.035;bounceVelocity(v,spin);
+    bounces++;resolveTableImpact(p,v,spin,table);
     if(origin.serve&&bounces===2&&netTouched){terminal={time,winner:0,reason:'レット・やり直し',letPoint:true};break}
    }
    if(outOfBounds(p)){const legal=bounces>=(origin.serve?2:1);terminal={time,winner:legal?origin.last:1-origin.last,reason:legal?'返球ミス':'アウト',letPoint:false};}
