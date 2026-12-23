@@ -23,9 +23,197 @@ function tone(smash){if(!audio)return;let o=audio.createOscillator(),g=audio.cre
 function notice(main='',sub=''){$('result').classList.remove('msScore','msFinal');$('result').style.color=main.startsWith('あなた')?'#ffdf7a':main.startsWith('相手')?'#ff9a81':'white';$('result').textContent=main;if(sub){let s=document.createElement('small');s.textContent=sub;$('result').append(s)}}
 const practiceDialog=$('practiceDialog');
 const pauseDialog=$('paused');
+// Keep only the most recent impact and the in-flight samples from this rally.
+const review=document.createElement('dialog'),reviewButton=document.createElement('button');
+review.id='lineReview';reviewButton.id='reviewButton';
+reviewButton.textContent='ビデオ判定';reviewButton.hidden=true;
+review.innerHTML=`<canvas aria-label="着地のスロー再生"></canvas>
+<header><b>LINE REVIEW</b><span></span></header>
+<output aria-live="polite"></output>
+<footer><input aria-label="再生位置" type="range" min="0" max="4000" value="0">
+<div><button>もう一度</button><button>着地点</button><button>戻る</button></div></footer>`;
+document.body.append(reviewButton,review);
+const reviewCSS=document.createElement('style');
+reviewCSS.textContent=`
+#reviewButton{position:fixed;right:max(9px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 54px);z-index:12;background:#081e35f7;color:white;border:1px solid #83eee6;min-height:43px;font:bold 13px system-ui;padding:6px 11px;box-shadow:0 3px 10px #001c3688}
+#reviewButton:before{content:'▶';color:#85ffcb;margin-right:6px}
+#reviewButton[data-armed]:before{content:'●';color:#ffcb60}
+#lineReview[open]{position:fixed;inset:0;width:100%;height:100%;max-height:none;max-width:none;margin:0;border:0;border-radius:0;padding:0;overflow:hidden;background:#04252a;color:white;font:800 14px system-ui}
+#lineReview canvas{width:100%;height:100%}
+#lineReview header,#lineReview footer,#lineReview output{position:absolute;left:0;right:0;text-align:center}
+#lineReview header{top:0;padding:max(16px,env(safe-area-inset-top)) 4vw 24px;display:flex;justify-content:space-between;background:linear-gradient(#03111cec,transparent)}
+#lineReview b{letter-spacing:.13em;color:#a7fff1}
+#lineReview output{top:max(44px,10%);width:fit-content;margin:auto;background:#031b2bee;padding:8px 20px;border-radius:14px;font:1000 clamp(32px,7vmin,80px)/1 system-ui;text-shadow:0 3px 9px #041122}
+#lineReview output:empty{display:none}
+#lineReview output small{display:block;font:800 clamp(13px,2vmin,20px) system-ui;color:white;margin-top:6px}
+#lineReview footer{bottom:0;padding:20px 0 max(10px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#031321ed 55%)}
+#lineReview input{width:min(88vw,620px);height:26px;accent-color:#72ffcf;margin:0;touch-action:none}
+#lineReview button,#paused .recheck,#onlineResult .recheck,#cupView .recheck{width:auto;min-height:42px;background:#16394a;color:white;border:1px solid #86b9ce88;font:800 14px system-ui;padding:7px 13px;margin:3px}
+#lineReview button:last-child{background:#9affdc;color:#062033}
+@media(max-height:480px){#lineReview output{top:15%;font-size:27px}#lineReview footer{padding-bottom:2px}#lineReview button{min-height:35px}}
+`;
+document.head.append(reviewCSS);
+const screenMS=review.querySelector('canvas'),rc=screenMS.getContext('2d'),seek=review.querySelector('input'),callMS=review.querySelector('output');
+const [restartMS,impactMS,exitMS]=review.querySelectorAll('button');
+let lastImpact=null,armed=false,clip=null,videoTime=0,playing=false,pausedNetwork=false;
+function reviewControl(){
+  reviewButton.hidden=!competitive()&&mode!=='practice'&&!(mode==='menu'&&lastImpact);
+  reviewButton.toggleAttribute('data-armed',armed);
+  reviewButton.textContent=armed?'次の着地で再生':mode==='menu'?'直前の判定':'ビデオ判定';
+}
+function reviewShortcut(parent){
+  if(!parent||parent.querySelector('.recheck'))return;
+  const b=document.createElement('button');b.className='recheck';b.textContent='ビデオ判定';
+  b.onclick=()=>{if(!lastImpact&&pauseDialog.open)resumeGame();openReview()};
+  parent.append(b);
+}
+function openReview(){
+  if(review.open)return;
+  if(!lastImpact){armed=!armed;reviewControl();return}
+  gesture=null;clip=lastImpact;
+  pausedNetwork=mode==='online'&&!pauseDialog.open;
+  if(pausedNetwork)badmintonNet.pause(true);
+  review.showModal();
+  restartMS.onclick();
+}
+function closeReview(){
+  if(!review.open)return;
+  review.close();gesture=null;last=performance.now();
+  if(pausedNetwork)badmintonNet.pause(false);
+  pausedNetwork=playing=false;
+}
+reviewButton.onclick=openReview;
+review.oncancel=e=>{e.preventDefault();closeReview()};
+exitMS.onclick=closeReview;
+restartMS.onclick=()=>{videoTime=0;playing=true;renderReview()};
+impactMS.onclick=()=>{videoTime=4000;playing=false;renderReview()};
+seek.oninput=()=>{videoTime=+seek.value;playing=false;renderReview()};
+function captureImpact(){
+  if(!competitive()&&mode!=='practice')return;
+  const {x,z}=flight.ground;
+  const frames=flight.record||[];
+  const contactTime=flight.contactTime??clock;
+  frames.push({x,y:0,z,t:contactTime});
+  lastImpact={x,z,frames,time:contactTime,net:!!flight.net,body:flight.collision==='body',tilt:flight.tilt,side:flight.side};
+  if(armed){armed=false;reviewControl();openReview()}
+}
+let reviewW=0,reviewH=0,reviewDone=false;
+function renderReview(){
+  reviewW=screenMS.clientWidth;reviewH=screenMS.clientHeight;
+  const {x,z,frames,time,net,body,tilt,side}=clip;
+  const w=screenMS.clientWidth,h=screenMS.clientHeight,d=Math.min(2,devicePixelRatio);
+  if(!w||!h)return;
+  if(screenMS.width!==Math.round(w*d)||screenMS.height!==Math.round(h*d)){
+    screenMS.width=Math.round(w*d);screenMS.height=Math.round(h*d);
+  }
+  rc.setTransform(d,0,0,d,0,0);
+  seek.value=videoTime;
+  const smooth=v=>(v=clamp(v,0,1),v*v*(3-2*v));
+  const sec=videoTime/1000,zoom=smooth((sec-1.98)/1.74);
+  const dt=sec<1.5?(sec-1.5)*.23-.05:(sec-2)*.10;
+  function sample(t){
+    if(t>=0){
+      const v=clamp(t/.27,0,1);
+      return [x+tilt*.038*v,.42*v*(1-v),z+(side?-1:1)*(net?1:-1)*.095*v];
+    }
+    const at=time+t,idx=frames.findIndex(f=>f.t>=at);
+    if(idx<=0){const f=frames[idx===0?0:frames.length-1];return [f.x,f.y,f.z]}
+    const a=frames[idx-1],b=frames[idx],s=clamp((at-a.t)/Math.max(.00001,b.t-a.t),0,1);
+    return ['x','y','z'].map(k=>a[k]+(b[k]-a[k])*s);
+  }
+  const [sx,sy,sz]=sample(dt);
+  const dx=2.615-Math.abs(x),dz=6.725-Math.abs(z),gap=Math.min(dx,dz);
+  const out=outside(x,z),lateral=dx<dz;
+  const nearX=(Math.sign(x)||1)*2.6025,nearZ=(Math.sign(z)||1)*6.7125;
+  const ax=lateral||Math.abs(dx)<.14?nearX:x,az=!lateral||Math.abs(dz)<.14?nearZ:z;
+  const focusX=x+(sx-x)*.85*(1-zoom)+(ax-x)*zoom*.46;
+  const focusZ=z+(sz-z)*.85*(1-zoom)+(az-z)*zoom*.46;
+  const pitch=.34+zoom*(Math.PI/2-.34),co=Math.cos(pitch),si=Math.sin(pitch);
+  const yaw=(side?-.64:2.5)*(1-zoom),ca=Math.cos(yaw),sa=Math.sin(yaw);
+  const close=Math.max(.19,Math.abs(gap)*1.62+.11);
+  const span=(1-zoom)*(.78+sy*1.4+Math.hypot(sx-x,sz-z)*.66)+close*zoom;
+  const scale=Math.min(w*.85,h*.55)/span;
+  function view(X,Y,Z){
+    const u=X-focusX,v=Z-focusZ,depth=u*sa+v*ca;
+    return [w/2+(u*ca-v*sa)*scale,h*.48+(depth*si-Y*co)*scale];
+  }
+  function shape(points,color,stroke=0){
+    rc.beginPath();points.forEach((v,i)=>i?rc.lineTo(...v):rc.moveTo(...v));
+    if(stroke){rc.lineWidth=stroke;rc.strokeStyle=color;rc.stroke()}
+    else{rc.closePath();rc.fillStyle=color;rc.fill()}
+  }
+  const floor=(x0,z0,x1,z1,c)=>shape([[x0,z0],[x1,z0],[x1,z1],[x0,z1]].map(([u,v])=>view(u,0,v)),c);
+  const bg=rc.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#07474d');bg.addColorStop(.58,'#128a77');bg.addColorStop(1,'#06413e');
+  rc.fillStyle=bg;rc.fillRect(0,0,w,h);
+  floor(-2.6025,-6.7125,2.6025,6.7125,'#42c89a38');
+  for(const sign of [-1,1]){
+    floor(sign*2.5625,-6.7125,sign*2.6025,6.7125,'#f5fcf1');
+    floor(-2.6025,sign*6.6725,2.6025,sign*6.7125,'#f5fcf1');
+    floor(-2.59,sign*1.96,2.59,sign*2,'#dcedde');
+    floor(-.02,sign*1.98,.02,sign*6.7,'#dcedde');
+  }
+  // Fine, stationary stippling on the mat and painted lines.
+  const step=span<.6?.012:.06;
+  for(let j=-26;j<27;j++)for(let k=-24;k<25;k++){
+    const a=j+Math.floor(focusX/step),b=k+Math.floor(focusZ/step);
+    const r=Math.sin(a*26.13+b*79.74)*8536.7,t=r-Math.floor(r);
+    const [u,v]=view((a+t)*step,0,(b+Math.abs(Math.sin(r)))*step);
+    rc.fillStyle=t>.5?'#f4fff91a':'#04232c1a';rc.fillRect(u,v,1+t,1);
+  }
+  const dot=(pt,rx,ry,c)=>{rc.beginPath();rc.ellipse(...pt,rx,ry,0,0,Math.PI*2);rc.fillStyle=c;rc.fill()};
+  const mark=view(x,0,z);
+  if(dt>=0){
+    const radius=.0125*scale;
+    dot(mark,Math.max(2,radius),Math.max(1.2,radius*si),'#090f15');
+    for(let j=0;j<49;j++){
+      const a=j*2.4,r=radius*Math.sqrt(j/50);
+      dot([mark[0]+r*Math.cos(a),mark[1]+r*Math.sin(a)*si],radius*.04,radius*.04,'#53595380');
+    }
+  }
+  if(zoom<.72){
+    rc.save();rc.globalAlpha=1-smooth((zoom-.22)/.5);
+    const past=sample(Math.min(-.001,dt)-.025),next=sample(Math.min(0,dt));
+    const vx=past[0]-next[0],vz=past[2]-next[2],vy=Math.max(.005,past[1]-next[1]);
+    const angle=Math.atan2(vz,vx),slant=Math.atan2(Math.hypot(vx,vz),vy)+Math.max(0,dt)*3.9;
+    const cx=Math.cos(angle),cz=Math.sin(angle),sn=Math.sin(slant),cs=Math.cos(slant);
+    const base=view(sx,.0125+sy,sz);
+    dot(view(sx,0,sz),scale*(.022+sy*.016),scale*.012*si,'#04132265');
+    function ring(len,r,a){
+      const A=r*Math.sin(a),B=r*Math.cos(a),D=len*sn+cs*A;
+      return view(sx+cx*D-cz*B,sy+.0125+cs*len-sn*A,sz+cz*D+cx*B);
+    }
+    const turn=dt*13;
+    for(let i=0;i<16;i++){
+      const a=i*Math.PI/8+turn;
+      shape([ring(.011,.011,a),ring(.062,.027,a-.18),ring(.074,.033,a-.14),ring(.078,.034,a+.1),ring(.059,.027,a+.22)],i%3?'#f6f9f7':'#c2d4db');
+      shape([ring(.01,.011,a),ring(.075,.033,a)],'#90aabb',.8);
+    }
+    for(const l of [.026,.041])shape(Array.from({length:33},(_,i)=>ring(l,.011+(l-.011)*.36,i*Math.PI/16)),'#eefbff',1.3);
+    const R=.0125*scale,g=rc.createRadialGradient(base[0]-R*.3,base[1]-R*.45,0,...base,R);
+    g.addColorStop(0,'#fff');g.addColorStop(.75,'#f2e6c6');g.addColorStop(1,'#ab8e64');
+    dot(base,R,R,g);shape([ring(.007,0,0),ring(.014,0,0)],'#162535',R*1.9);
+    rc.restore();
+  }
+  const label=review.querySelector('header span');
+  label.textContent=(side?'相手':'あなた')+'の打球　'+(zoom>.86?'接地拡大':sec<1.5?'×0.23':'×0.10');
+  if(zoom>.62){
+    const rad=Math.max(16,.0125*scale+9);
+    rc.strokeStyle='#ffee8d';rc.lineWidth=2;rc.beginPath();rc.arc(...mark,rad,0,2*Math.PI);rc.stroke();
+    const title=body?'身体に接触':net?'ネット':out?'OUT':'IN';
+    const mm=Math.abs(gap)*1000;
+    const detail=body||net?'ライン判定の対象外':(lateral?'サイドライン':'バックライン')+'　'+(mm<.0001?'ライン上':(out?'外へ ':'内へ ')+(mm<1?'1 mm未満':mm<100?mm.toFixed(1)+' mm':(mm/10).toFixed(1)+' cm'));
+    const html=title+'<small>'+detail+'</small>';
+    if(callMS.innerHTML!==html)callMS.innerHTML=html;
+    callMS.style.color=out||net||body?'#ffab8f':'#adffb5';
+  }else callMS.textContent='';
+}
+
 function pauseGame(){
+  if(review.open)return;
   if($('pause').hidden||pauseDialog.open||practiceDialog.open)return;
   gesture=null;
+  if(competitive()||mode==='practice')reviewShortcut(pauseDialog);
+  if(pauseDialog.querySelector('.recheck'))pauseDialog.querySelector('.recheck').hidden=mode==='lesson';
   pauseDialog.showModal();
   if(mode==='online')badmintonNet.pause(true);
 }
@@ -51,7 +239,7 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden)pauseGame();
 });
 document.addEventListener('keydown',e=>{
-  if(e.code!=='KeyP'||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(review.open||e.code!=='KeyP'||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
   if(pauseDialog.open)resumeGame();
   else pauseGame();
 });
@@ -369,6 +557,7 @@ function showSpace(){
   if($('cupStorage'))$('cupStorage').hidden=true;
   $('cupPlay').textContent=o.score.some(Boolean)?'続きから　'+o.score.join(' – '):o.stage===8?'王座を守る':'対戦する';
   showCupNotice(cupConflict?cupConflictText:cupSaveFailed?'このブラウザに保存できません':'');
+  if(lastImpact)reviewShortcut($('cupView'));
   $('cupView').showModal();
 }
 spaceButton.onclick=()=>{if(!readLatestCup())return;refreshCupLabel();showSpace()};
@@ -581,6 +770,7 @@ function showCup(animate=false){
   info.textContent=cupSaveFailed?'保存できません。閉じると進捗が失われます':unlocked()?'🪐 宇宙大会 解放済み　連続防衛 '+tour.state.honors.defenseStreak+'回':'上位3人で王座に挑戦。世界1位で宇宙大会を解放！';
   path.append(info);
   $('cupPlay').textContent=cup.started?'続きから　'+cup.score.join(' – '):'次の試合へ ／ 7点先取';
+  if(lastImpact)reviewShortcut($('cupView'));
   $('cupView').showModal();
   showCupNotice(cupConflict?cupConflictText:'');
   if(animate)$('cupView').scrollTop=0;
@@ -676,6 +866,7 @@ function chaseShuttle(old,dt){
 }
 
 function status(){
+  reviewControl();
   $('result').classList.toggle('matchPoint',competitive());
   $('pause').hidden=mode==='menu'||mode==='intro';
   $('settings').hidden=mode!=='practice';
@@ -695,11 +886,12 @@ function status(){
 }
 let cupRival='';
 function menu(){
+  armed=false;if(review.open)closeReview();
   refreshCupLabel();
   if(mode==='online')badmintonNet.close();
   retrieval=null;burst=null;mode='menu';phase='';gesture=null;ball=null;notice();$('hint').hidden=true;$('panel').hidden=false;$('back').hidden=true;status()}
 function finishLesson(){wait=Infinity;if(window.GameTutorial?.training){step===lessons.length?window.GameTutorial.finish():window.GameTutorial.leave();return}try{localStorage.setItem(key,'1')}catch{}menu()}
-function start(m){cupRival='相手';pressure=guardX=0;if(m==='space'&&!unlocked())return;window.MiniQuality?.start({restart:true,tutorial:m==='lesson'||m==='practice'});form.reset();mode=m;step=0;points=[0,0];games=[0,0];deep=.5;feedIndex=0;marks=[];arena=null;cpu.x=p.x=0;cpu.z=-3.5;p.z=3.6;difficulty=$('level').selectedIndex;
+function start(m){lastImpact=null;armed=false;cupRival='相手';pressure=guardX=0;if(m==='space'&&!unlocked())return;window.MiniQuality?.start({restart:true,tutorial:m==='lesson'||m==='practice'});form.reset();mode=m;step=0;points=[0,0];games=[0,0];deep=.5;feedIndex=0;marks=[];arena=null;cpu.x=p.x=0;cpu.z=-3.5;p.z=3.6;difficulty=$('level').selectedIndex;
 if(m==='space'){
   const o=orbit();planet=o.stage===8?o.defenses%8:o.stage;spaceTurn=0;
   difficulty=o.stage===8?4:Math.min(4,2+Math.floor(planet/3));
@@ -841,6 +1033,7 @@ function showOnlineResult(winner){
   dialog.onclose=()=>{dialog.remove();menu()};
   notice();
   wait=Infinity;
+  if(lastImpact)reviewShortcut(dialog);
   dialog.showModal();
 }
 const quips={
@@ -871,6 +1064,7 @@ function banter(winner){
 }
 
 function award(winner,reason,quiet=false){if(competitive()){form.point(winner,clock);if(winner===0)window.MiniQuality?.event('success',1,{tier:flight.type==='スマッシュ'?2:1});}if(!quiet)celebrate(winner);let guided=mode==='lesson';if(!guided)points[winner]++;status();
+if(mode==='online'&&flight.ground)captureImpact();
 banter(winner);
 if(quiet)$('score').querySelectorAll('b')[winner]?.classList.add('scored');
 if(competitive())flashMS(winner);else if(!quiet)notice(winner?'相手の得点':'あなたの得点',reason);
@@ -1000,8 +1194,9 @@ function touchFloor(){
   elapsed=0;
   ball.y=0;
   if(!flight.crossed)flight.net=true;
-  flight.ground={x:ball.x,z:ball.z};
+  flight.ground={x:ball.x,z:ball.z};flight.contactTime=clock;
   flight.tilt=(ball.x<0?-1:1)*rand(1.1,1.55);
+  if(mode!=='online')captureImpact();
 }
 function settle(dt){
   elapsed+=dt;
@@ -1635,7 +1830,51 @@ function net(){
     line(proj(x,.1,0),proj(x,1.57,0),'#ffb747',3);
   }
 }
+let bubble=null;
+function drawSpeech(){
+  if(!bubble)return;
+  const {u,v,k,near,words,regret}=bubble;
+  const size=clamp(k*.25,13,19),pad=size*.75,h=size*2.12;
+  ctx.save();ctx.font='900 '+size+'px system-ui,sans-serif';
+  const w=Math.min(W-18,Math.ceil(ctx.measureText(words).width)+pad*2);
+  const blocks=[$('score'),$('controls'),$('hint'),reviewButton,$('result')].filter(el=>el&&!el.hidden&&el.textContent).map(el=>el.getBoundingClientRect());
+  for(const a of [cpu,p]){
+    const [x,y]=proj(a.x,1.98+liftOf(a),a.z),feet=proj(a.x,0,a.z);
+    const r=S/(18-a.z)*.75;
+    blocks.push({left:x-r,right:x+r,top:y-7,bottom:feet[1]+6});
+  }
+  if(ball&&phase!=='wait'){
+    const [x,y]=proj(ball.x,ball.y,ball.z);
+    blocks.push({left:x-30,right:x+30,top:y-36,bottom:y+24});
+  }
+  const gap=k*.8+w/2+12;
+  const candidates=[[u,v-h*.76],[u+gap,v+h*.55],[u-gap,v+h*.55],[u+gap,v-h*.6],[u-gap,v-h*.6],[u,v+2.25*k+h*.55],[W*.5,near?H*.72:H*.22]];
+  for(let y=10+h/2;y<H-h/2;y+=h*.6)for(const x of [w/2+10,W-w/2-10,u])candidates.push([x,y]);
+  let best=Infinity,bx,by;
+  for(const [X,Y] of candidates){
+    const x=clamp(X,w/2+8,W-w/2-8),y=clamp(Y,h/2+8,H-h/2-8);
+    let cost=Math.hypot(x-u,y-v);
+    for(const b of blocks){
+      const a=Math.min(x+w/2+6,b.right)-Math.max(x-w/2-6,b.left);
+      const d=Math.min(y+h/2+6,b.bottom)-Math.max(y-h/2-6,b.top);
+      if(a>0&&d>0)cost+=3000+a*d;
+    }
+    if(cost<best){best=cost;bx=x;by=y}
+  }
+  const bg=regret?'#972742':near?'#92faff':'#ffe78a';
+  const dx=u-bx,dy=v+.26*k-by;
+  const edge=1/Math.max(.001,Math.abs(dx)/(w*.5),Math.abs(dy)/(h*.5));
+  const x=bx+dx*edge*.92,y=by+dy*edge*.92;
+  const r=Math.hypot(dx,dy)||1;
+  ctx.fillStyle=bg;ctx.strokeStyle='#04162c';ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.roundRect(bx-w/2,by-h/2,w,h,11);ctx.fill();ctx.stroke();
+  if(edge<1)poly([[x-6*dy/r,y+6*dx/r],[x+6*dy/r,y-6*dx/r],[x+dx/r*13,y+dy/r*13]],bg);
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=regret?'white':'#071a30';
+  ctx.fillText(words,bx,by,w-pad);ctx.restore();
+}
+
 function player(a,near){
+  ctx.save();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
   const {x,z}=a, k=S/(18-z), sw=near?swing:enemySwing;
   const stride=Math.min(1,Math.hypot(x-(a.prevX??x),z-(a.prevZ??z))*20);
   a.run=(a.run||0)*.7+stride*.3;
@@ -1676,6 +1915,9 @@ function player(a,near){
   const windup=loadUp?Math.sin(Math.PI*elapsed/.21):sw>0?sw/.28:0;
   const lean=teasing?(regret?-.12:.075*wave):sw>0&&a.contact&&!a.contact.miss?clamp(a.contact.x-x,-.37,.37)*windup:loadUp?side*.095*windup:0;
   const body=(dx,y)=>at(dx+lean*clamp((y-.78)/.75,0,1),y-bend);
+  // Fill the pelvis and the moving waist behind the separate leg and jersey shapes.
+  poly([body(-.19,.91),body(.19,.91),body(.24,.61),body(.06,.61),body(0,.68),body(-.06,.61),body(-.24,.61)],'#0d2141');
+  poly([body(-.185,.96),body(.185,.96),body(.19,.79),body(-.19,.79)],'#0d2141');
   limb(body(-.13,.82),body(.13,.82),.195,'#0c1b35');
   limb(body(0,1.34),body(0,1.51),.16,skin);
   const jersey=gradient(body(0,1.4)[1],body(0,.8)[1],shirt,near?'#197bca':'#c52f45');
@@ -1692,16 +1934,8 @@ function player(a,near){
     oval(...body(0,1.64),k*.25,k*.25,planets[planet][4],true);
   }
   if(teasing){
-    const [u,v]=body(0,2.18);
-    const size=clamp(k*.29,15,22);
-    const words=regret?flight.oops:flight.jibe||flight.call;
-    const width=Math.min(W-12,size*(words.length*.9+1.55));
-    const ty=near?Math.max(H*.58,v):Math.min(H*.27,Math.max(48,v));
-    ctx.save();ctx.translate(clamp(u,width/2+6,W-width/2-6),ty);ctx.rotate(.04*wave);
-    const bg=regret?'#8f293e':near?'#85faff':'#ffe786';
-    ctx.fillStyle=bg;ctx.strokeStyle='#071431';ctx.lineWidth=2.6;ctx.beginPath();ctx.roundRect(-width/2,-size,width,size*1.65,10);ctx.fill();ctx.stroke();
-    poly([[-8,size*.52],[0,size*1.07],[9,size*.52]],bg);
-    lettering(words,0,0,size*.84,regret?'#fff':'#101833');ctx.restore();
+    const [u,v]=body(0,1.98);
+    bubble={u,v,k,near,regret,words:regret?flight.oops:flight.jibe||flight.call};
   }
   // Swing in court coordinates, with a fixed grip-to-string distance.
   const shoulder=body(side*.21,1.32);
@@ -1786,7 +2020,7 @@ function player(a,near){
     line([i*k*.037,-k*.12],[i*k*.037,k*.12],'#f3feff90',.65);
     line([-k*.098,i*k*.047],[k*.098,i*k*.047],'#f3feff90',.65);
   }
-  ctx.restore();
+  ctx.restore();ctx.restore();
 }
 function celebrate(winner){
   burst={start:clock,winner,impact:flight.type==='スマッシュ'&&winner===flight.side};
@@ -1869,7 +2103,7 @@ function shuttle(){
     }
   }
   const smash=flight?.type==='スマッシュ'&&phase==='fly';
-  oval(...proj(ball.x,0,ball.z),r*1.5,r*.56,'#001126b0');
+
   if(smash){
     const hot=competitive()&&form.hot(flight.side,clock);
     trail.slice(1).forEach((v,i)=>{
@@ -1950,6 +2184,12 @@ function draw(){
     }
   }
   if(ball&&phase==='fly'&&(mode!=='practice'||flight.side===1))mark(flight,'#bff777',true);
+  bubble=null;
+  if(ball&&phase!=='wait'){
+    const r=Math.max(4,S/(18-ball.z)*.092);
+    oval(...proj(ball.x,0,ball.z),r*1.5,r*.56,'#001126b0');
+  }
+  showCourse();
   if(competitive()||mode==='intro'||(mode==='lesson'&&(step===1||step===2||lessons[step]?.receive)))player(cpu,false);
   if(burst&&clock-burst.start<1){
     for(let i=0;i<10;i++){
@@ -1963,12 +2203,15 @@ function draw(){
   if(mode==='practice'||(mode==='lesson'&&flight.side===1&&!lessons[step]?.receive))drawFeeder();
   if(competitive())drawAttendant(-1);
   net();
-  showCourse();
   if(competitive())drawUmpire();
+  const behind=ball&&ball.z<p.z-.14&&!ready;
+  if(ball&&phase!=='wait'&&behind)shuttle();
+  if(competitive()&&p.z>=3.25)drawAttendant(1);
   player(p,true);
-  if(competitive())drawAttendant(1);
-  if(ball&&phase!=='wait')shuttle();
+  if(competitive()&&p.z<3.25)drawAttendant(1);
+  if(ball&&phase!=='wait'&&!behind)shuttle();
   effects();
+  drawSpeech();
   if(lessonGuide()&&lessons[step].course)courseGuide();
   else if(!window.GameTutorial?.training&&lessonGuide()){
     const len=unit()*Math.abs(lessons[step].swipe),dir=Math.sign(lessons[step].swipe);
@@ -1987,7 +2230,24 @@ let last=performance.now();
 function frame(now){
   const dt=Math.min(.045,(now-last)/1000);
   last=now;
-  if(!practiceDialog.open&&!pauseDialog.open&&!(mode==='online'&&badmintonNet.paused)){update(dt);draw()}
+  if(review.open){
+    if(playing){
+      videoTime=Math.min(4000,videoTime+dt*1000);
+      if(videoTime>=4000)playing=false;
+    }
+    if(playing||videoTime===4000||screenMS.clientWidth!==reviewW||screenMS.clientHeight!==reviewH){
+      if(playing||!reviewDone||screenMS.clientWidth!==reviewW||screenMS.clientHeight!==reviewH)renderReview();
+      reviewDone=!playing;
+    }
+  }else if(!practiceDialog.open&&!pauseDialog.open&&!(mode==='online'&&badmintonNet.paused)){
+    update(dt);
+    if((competitive()||mode==='practice')&&ball&&(phase==='fly'||phase==='drop')){
+      const history=flight.record??=[];
+      history.push({x:ball.x,y:ball.y,z:ball.z,t:clock});
+      while(history.length>2&&history[1].t<clock-.48)history.shift();
+    }
+    draw();
+  }
   requestAnimationFrame(frame);
 }
 $('hint').textContent='奥へクリア → 手前へドロップ';
