@@ -73,6 +73,8 @@ body.battle-mode[data-mini-layout=tetris] #boardWrap,#cpuWrap{width:100%;margin:
 #cpuWrap{border:2px solid #a891ff;background:#080d1c;overflow:hidden;border-radius:8px}
 .board-column{min-width:0}
 .battle-label{padding:3px 0 6px;font-size:clamp(10px,2.8vw,14px);color:#d0d8ff;overflow-wrap:anywhere}
+.battle-combo{display:inline-block;color:#ffe1a3;font-weight:800;font-variant-numeric:tabular-nums}
+.battle-combo[hidden]{display:none}
 .battle-next{display:inline-flex;gap:1px;vertical-align:middle;margin-left:2px}
 .next-block{width:clamp(4px,1.3vw,9px);height:clamp(4px,1.3vw,9px);border-radius:2px}
 #battleStatus{color:#ffe1a3;font-weight:700;margin:5px auto;min-height:1.5em;font-size:14px}
@@ -104,7 +106,7 @@ body.battle-mode #overlay button{font-size:clamp(11px,2.7vw,16px);padding:8px}
      <option value="hard">つよい</option>
     </select>
    </label>
-   <button class="mode-button" onclick="startBattle()">🤖 AI対戦<small>相手より長く生き残ろう</small></button>
+   <button class="mode-button" onclick="startBattle()">🤖 AI対戦<small>連続消しでもおじゃまを送ろう！</small></button>
    <p id="battleLoadError" class="note" role="status" hidden>AIを読み込めなかったよ。ページを再読み込みしてね。</p>
   </div>
   <button type="button" class="mode-button" id="openOnlineTetris">オンライン対戦<small>友達を招待して、おじゃま対戦</small></button>
@@ -128,7 +130,7 @@ body.battle-mode #overlay button{font-size:clamp(11px,2.7vw,16px);padding:8px}
  <p id="battleStatus" aria-live="polite" hidden></p>
  <div id="fields">
   <div class="board-column">
-   <div id="playerBattleLabel" class="battle-label" hidden>あなた · おじゃま <b id="playerGarbage">0</b><br>次 <span id="playerNext" class="battle-next"></span></div>
+   <div id="playerBattleLabel" class="battle-label" hidden>あなた · おじゃま <b id="playerGarbage">0</b><br>次 <span id="playerNext" class="battle-next"></span><span id="playerCombo" class="battle-combo" hidden> · 連続0</span></div>
  <div id="boardWrap">
   <canvas id="game" width="300" height="600" tabindex="0" aria-label="テトリスの盤面"></canvas>
   <div id="overlay" class="show">
@@ -139,7 +141,7 @@ body.battle-mode #overlay button{font-size:clamp(11px,2.7vw,16px);padding:8px}
  </div>
   </div>
   <div id="cpuColumn" class="board-column" hidden>
-   <div class="battle-label"><span id="onlineOpponent">AI</span> · <b id="cpuLines">0</b> ライン · おじゃま <b id="cpuGarbage">0</b><span data-solo-tetris><br>次 <span id="cpuNext" class="battle-next"></span></span></div>
+   <div class="battle-label"><span id="onlineOpponent">AI</span> · <b id="cpuLines">0</b> ライン · おじゃま <b id="cpuGarbage">0</b><span data-solo-tetris><br>次 <span id="cpuNext" class="battle-next"></span><span id="cpuCombo" class="battle-combo" hidden> · 連続0</span></span></div>
    <div id="cpuWrap"><canvas id="cpuBoard" width="300" height="600" aria-label="AIの盤面"></canvas></div>
   </div>
  </div>
@@ -253,8 +255,8 @@ function restartGame(){
  if(!battle)globalThis.MiniRank?.start('tetris:'+mode);
  board=emptyBoard();
  if(battle){
-  battle={level:battle.level,cpuBoard:emptyBoard(),cpuLines:0,cpuPiece:null,timer:0,bag:[],cursor:[0,0],pending:[0,0]};
-  battleStatus('2ライン以上を一度に消すと、相手におじゃま！');
+  battle={level:battle.level,cpuBoard:emptyBoard(),cpuLines:0,cpuPiece:null,timer:0,bag:[],cursor:[0,0],pending:[0,0],combo:[0,0]};
+  battleStatus(onlineTetris?.active?'2ライン以上を一度に消すと、相手におじゃま！':'2ライン同時・2回連続消しでおじゃま！');
   updateBattleStats();
   if(onlineTetris?.active){document.getElementById("cpuNext").replaceChildren();globalThis.MiniRank?.clear();}
   else showBattleNext(1);
@@ -366,7 +368,7 @@ function clearNormalLines(target){
  return count;
 }
 
-/* AI対戦: 両者に同じ7種バッグ、複数ライン消しで相手におじゃま */
+/* AI対戦: 両者に同じ7種バッグ、同時消し・連続消しで相手におじゃま */
 const battleCanvas=document.getElementById('cpuBoard');
 const battleCtx=battleCanvas.getContext('2d');
 const BATTLE_LEVELS={
@@ -383,6 +385,12 @@ function updateBattleStats(){
  document.getElementById('cpuLines').textContent=battle.cpuLines;
  document.getElementById('playerGarbage').textContent=battle.pending[0];
  document.getElementById('cpuGarbage').textContent=battle.pending[1];
+ const isLocal=!onlineTetris?.active;
+ for(const [side,id] of ['playerCombo','cpuCombo'].entries()){
+  const label=document.getElementById(id);
+  label.hidden=!isLocal;
+  label.textContent=' · 連続'+battle.combo[side];
+ }
 }
 function startBattle(){
  if(!window.TetrisVersusCPU){
@@ -429,10 +437,24 @@ function battleLines(target,count){
  if(!battle)return true;
  const side=target===battle.cpuBoard?1:0;
  let attack=[0,0,1,2,4][count]||0;
+ // プレイヤーとAIで独立した連続消し。消さずに置いたら途切れる。
+ const isLocal=!onlineTetris?.active;
+ if(isLocal){
+  battle.combo[side]=count?battle.combo[side]+1:0;
+  const streak=battle.combo[side];
+  attack+=streak>=4?2:streak>=2?1:0;
+ }
  const cancelled=Math.min(attack,battle.pending[side]);
  attack-=cancelled;
  battle.pending[side]-=cancelled;
- if(!onlineTetris?.active)battle.pending[1-side]+=attack;
+ if(isLocal){
+  battle.pending[1-side]+=attack;
+  if(count){
+   const who=side===0?'あなた':'AI';
+   const result=[attack?'おじゃま＋'+attack:null,cancelled?'相殺 '+cancelled:null].filter(Boolean).join(' / ');
+   battleStatus(who+'：'+(battle.combo[side]>=2?battle.combo[side]+'回連続！':count+'ライン消し！')+(result?' '+result:''));
+  }
+ }
  if(!count&&battle.pending[side]){
   const incoming=Math.min(8,battle.pending[side]);
   battle.pending[side]-=incoming;
