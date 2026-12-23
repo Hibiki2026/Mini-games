@@ -148,7 +148,7 @@ function practiceTarget(type=desired()){
 }
 // Men's singles snapshot https://badmintonapi.com/rankings (14 Dec 2026).
 const rosterMS=[null, "Anders Antonsen|DEN", "Kunlavut Vitidsarn|THA", "Victor Lai|CAN", "Alex Lanier|FRA", "Christo Popov|FRA", "Chou Tien-chen|TPE", "Alwi Farhan|INA", "Jonatan Christie|INA", "Lakshya Sen|IND", "Kodai Naraoka|JPN", "Shi Yuqi|CHN", "Loh Kean Yew|SIN", "Toma Junior Popov|FRA", "Lin Chun-yi|TPE", "Koki Watanabe|JPN", "Yushi Tanaka|JPN", "Panitchaphon Teeraratsakul|THA", "Lee Cheuk Yiu|HKG", "Zaki Ubaidillah|INA", "Yudai Okimoto|JPN", "Jason Gunawan|HKG", "Li Shifeng|CHN", "Ayush Shetty|IND", "Chi Yu-jen|TPE", "Hu Zhe'an|CHN", "Rasmus Gemke|DEN", "Ng Ka Long|HKG", "Nhat Nguyen|IRL", "Weng Hongyang|CHN", "Srikanth Kidambi|IND", "Leong Jun Hao|MAS", "Teh J H|MAS", "Zhu Xuanchen|CHN", "Yoo Tae-bin|KOR", "Kenta Nishimoto|JPN", "Arnaud Merklé|FRA", "Lu Guangzu|CHN", "Brian Yang|CAN", "Dong Tianyao|CHN", "Wang Po-wei|TPE", "Lee Zii Jia|MAS", "Richie Duta Richardo|INA", "Su Li-yang|TPE", "Lee Chia-hao|TPE", "Wang Tzu-wei|TPE", "Prannoy H. S.|IND", "Justin Hoh|MAS", "Jeon Hyeok-jin|KOR", "D Dubovenko|ISR", "Rounak Chouhan|IND", "Prahdiska Bagas Shujiwo|INA", "Cheam June Wei|MAS", "Julien Carraggi|BEL", "Anthony Sinisuka Ginting|INA", "Aria Dinata|CRO", "Minoru Koga|JPN", "Tharun Mannepalli|IND", "Eogene Ewe|MAS", "Harry Huang|ENG", "Joakim Oldorff|FIN", "Jonathan Matias|BRA", "Wu Zhe-ying|TPE", "Sun Chao|CHN", "Magnus Johannesen|DEN", "Park Sang-yong|KOR", "Shogo Ogawa|JPN", "Wang Y-k|TPE", "Ditlev Jæger Holm|DEN", "G Tan|USA", "Chico Aura Dwi Wardoyo|INA", "W Bøgebjerg|DEN", "Aidil Sholeh|MAS", "Kiran George|IND", "Kalle Koljonen|FIN", "Misha Zilberman|ISR", "Liao Jhuo-fu|TPE", "Kantaphon Wangcharoen|THA", "Riku Hatano|JPN", "G Sonna|IND", "Riki Takei|JPN", "V Ø Kauffmann|DEN", "M S Alcala|USA", "Nguyễn Hải Đăng|VIE", "Ade Resky Dwicahyo|AZE", "Tushar Suveer|IND", "Giovanni Toti|ITA", "Wang Zhengxing|CHN", "Dominik Kwinta|POL", "Muhamad Yusuf|INA", "J Nguyen|CAN", "Ting Y-c|TPE", "Kevin Cordón|GUA", "Kuo Kuan-lin|TPE", "S Dayanand|IND", "Enogat Roy|FRA", "Dumindu Abeywickrama", "Matthias Kicklitz|GER", "Huang Y|TPE", "S S M Subramanian|IND", "Chiang Tzu-chieh|TPE", "Uriel Canjura|ESA", "Lim M H|MAS", "Pranay Shettigar|IND", "D Oliveira|BRA", "Dmitriy Panarin|KAZ", "Viren Nettasinghe|SRI", "Huang Ping-hsien|TPE", "Choi Ji-hoon|KOR", "S Dalal|IND", "Fabio Caponio|ITA", "Kim Hae-deun|KOR", "Cho Hyeon-woo|KOR", "H Lalthazuala|IND", "Rei Miyashita|JPN", "H Htut|MYA", "L Sharma|IND", "Huan K H|MAS", "Cheng J-s|TPE", "Deivid Silva|BRA", "Tobias Künzi|SUI", "A Viale|PER", "Dendi Triansyah|INA", "Sathish Karunakaran|IND", "Collins Valentine Filimon|AUT", "K R Rajarajan|DEN", "Bismo Raya Oktora|INA", "Wang Zijun|CHN", "Kok Jing Hong|MAS", "Koo Takahashi|JPN", "A Leal|ESP", "Enrico Asuncion|USA", "Kim Byung-jae|KOR", "W Koh|SIN", "D D Pangestu|AZE", "C Vittoriani|DEN", "C Villaflor|PHI", "J Chung|FIJ", "M Lau|SIN", "Gustav Bjorkler|SWE", "Meiraba Maisnam|IND", "B Raghav|IND", "M Szymanowski|POL", "Cholan Kayan|ENG", "M R Akbar|INA", "J Scheiwiller|SUI", "T G D Talasila|IND", "Mithun Manjunath|IND", "N Haase|NED", "Tan J J|MAS", "S Lee|MAS", "Solgaard Mathias", "Mads Christophersen|DEN", "Rithvik Sanjeevi|IND", "A Mishra|IND", "D Negi|IND", "M R Ferary|AUS", "Adham Hatem Elgamal|EGY", "W Wongsup-in|THA", "S Leveque|FRA", "K Niederhuber|AUT", "Shrey Dhand|AUS", "Karono Karono", "S Gullaiya|CAN", "Priyanshu Rajawat|IND", "Tang K-w|TPE", "J Yang|USA", "Wakhevitsch Arthur", "B Latheesh|UAE", "A Negi|IND", "Ephraim Stephen Sam|AUS", "Lievre Amaury", "P Katta|IND", "N Shaik|IND", "S Gupta|IND", "O Chaliha|IND", "Manr Singh|IND", "Munnangi Shashaank Sai", "Cho Geon-yeop|KOR", "Tsai Cheng-han|TPE", "K T Kavin|IND", "Xiaodong Sheng|CAN", "Patcharakit Apiratchataset|THA", "Christian Adinata|INA", "Mady Sow|FRA", "Karthikeyan Priya Adith", "Oei K-y|GER", "K Masumoto|JPN", "A Hayati|IRI", "Jakob Houe|DEN", "Dominik Kopřiva|CZE", "A R Chamakura|USA", "Mueller Nicolas A.", "Dimitar Yanakiev|BUL", "Y del Cid|GUA", "L R Kalagotla|IND", "H Takano|JPN", "Markus Barth|NOR", "Sanjeevi Vasudevan|GER", "R Hendahewa|SRI", "R Razeeq Danial|MAS", "J Zhang|USA", "Kong W X|MAS", "Lam K T|HKG", "Matthew Abela|MLT", "Su W-c|TPE", "P Nagalingam|IND", "Edward Lau|NZL", "Lê Đức Phát|VIE", "K Laotrakul|THA", "E Rose|ENG", "Jérôme Pauquet|LUX", "Samarveer|IND", "Ong Z Y|MAS", "Kai Chen Teoh|AUS", "Ayu Fu Sheng|MAS", "H W Kho|INA", "Timothy Lock|CAN", "B Carvalho|POR", "Iliyan Stoynov|BUL", "Sanskar Saraswat|IND", "Gnedt Wolfgang", "Kristensen David Kim", "J Bruun|DEN", "M Haziq|MAS", "Chen Y-c|TPE", "I Yang|USA", "J Alas|ESA", "L Hubert|FRA", "E M Hajibeigy|MAS", "Lucas Douce|MRI", "Ken Richardson|AUS", "Mateusz Golas|POL", "Hanada Akira", "V Uraiwong|THA", "O Titov|UKR", "N Rostampourlagaldani", "Adel Hamek|ALG", "Luis Montoya|MEX", "Zbinden Patrick", "Choi P-g|KOR", "Chardain Arthur", "D Vishnu|UAE", "Liu Yi|CHN", "A Tandon|IND", "Langemark Mikkel", "A Tripathi|IND", "Yang C-d|TPE", "L Pongratz|GER", "Y van Delsen|BEL", "K A Walter|USA", "Caden Kakora|RSA", "R Malhan|UAE", "I A Walter|IND", "Nguyễn Tiến Minh|VIE", "A Bedi|CAN", "Wang Yanqing", "Liu Yuxuan|CHN", "M Choudhary|IND", "Pablo Abián|ESP", "Ringbaek Alexander", "Job Castillo|MEX", "L Zhou|ITA", "A Bhivpathaki|IND", "NG Remus", "D Pujari|IND", "Raghu Mariswamy|IND", "Yih C-h|TPE", "Baroni Enrico", "D Chew|MAS", "N Raj|IND", "Danielak Maksymilian", "Chua M H|SIN", "M Shaikh|KSA", "Harsheel Dani|IND", "S Piccinin|ITA", "Lu Chia-hung|TPE", "U Awan|HKG", "Balasubramaniyam Nithin Raghavendar", "Rushdan Mohamad Haris Sufian", "U Ruaysap|THA", "G Balyan|IND", "Huang J-k|TPE", "Anandas Raj Kumar A R Rohan Kumar", "A J J Ooi|AUS", "Kong Z S|MAS", "Kee Is Qian", "R M Nsubuga|UGA", "Tanawat Yimjit|THA", "S Subash|USA", "Wong H L|CAN", "M Mesterházy|HUN", "Kruse Marcus", "Jewel Angelo Albo|PHI", "Lei C-f|TPE", "Pui P F|MAC", "M Lubega|UGA", "Tan Z-r|AUS", "L Seiwald|AUT", "Kasra Muh Azahbru"];
-const portraitsMS={"1": ["Anders Antonsen (cr.ploybuster).jpg", "Pp2704", "by-sa/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Anders_Antonsen_(cr.ploybuster).jpg/500px-Anders_Antonsen_(cr.ploybuster).jpg"], "2": ["Kunlavut Vitidsarn Indonesia Masters 2025.jpg", "Jurnal Bulutangkis", "by/3.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Kunlavut_Vitidsarn_Indonesia_Masters_2025.jpg/500px-Kunlavut_Vitidsarn_Indonesia_Masters_2025.jpg"], "3": ["Victor Lai - Indonesia Open 2026 (cropped).jpg", "Griff88", "by-sa/4.0", "https://upload.wikimedia.org/wikipedia/commons/a/a0/Victor_Lai_-_Indonesia_Open_2026_(cropped).jpg"], "4": ["Alex Lanier.jpg", "De Reinal", "by/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Alex_Lanier.jpg/500px-Alex_Lanier.jpg"], "5": ["Christo Popov podium Arena Grand Paris 25 octobre 2026.jpg", "Chris93", "by/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Christo_Popov_podium_Arena_Grand_Paris_25_octobre_2026.jpg/500px-Christo_Popov_podium_Arena_Grand_Paris_25_octobre_2026.jpg"], "6": ["Chou Tien-Chen in 2022 Taipei Open.jpg", "臺北市政府體育局", "", "https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Chou_Tien-Chen_in_2022_Taipei_Open.jpg/500px-Chou_Tien-Chen_in_2022_Taipei_Open.jpg"], "7": ["印尼Alwi Farhan.jpg", "Tony2803.tw", "by/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/%E5%8D%B0%E5%B0%BCAlwi_Farhan.jpg/500px-%E5%8D%B0%E5%B0%BCAlwi_Farhan.jpg"], "8": ["2017 Sea Games Badminton - Jonatan Christie .jpg", "WIL", "by/2.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/2017_Sea_Games_Badminton_-_Jonatan_Christie_.jpg/500px-2017_Sea_Games_Badminton_-_Jonatan_Christie_.jpg"], "9": ["Lakshya Sen in 2018.jpg", "Sandro Halank / Wikimedia Commons", "by-sa/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/9/94/Lakshya_Sen_in_2018.jpg/500px-Lakshya_Sen_in_2018.jpg"], "10": ["Kodai Naraoka (JAP) 2018.jpg", "Sandro Halank / Wikimedia Commons", "by-sa/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Kodai_Naraoka_(JAP)_2018.jpg/500px-Kodai_Naraoka_(JAP)_2018.jpg"], "254": ["Nguyen Tien Minh US Open Badminton 2011.jpg", "Sunny Wan / Wongpong", "by/2.0", "https://upload.wikimedia.org/wikipedia/commons/9/93/Nguyen_Tien_Minh_US_Open_Badminton_2011.jpg"], "259": ["Pablo Abián (ESP) 2016.jpg", "André Motta", "by/3.0/br", "https://upload.wikimedia.org/wikipedia/commons/f/f4/Pablo_Abi%C3%A1n_(ESP)_2016.jpg"], "276": ["呂家弘2024高雄羽球大師賽.jpg", "Tony2803.tw", "by/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/%E5%91%82%E5%AE%B6%E5%BC%982024%E9%AB%98%E9%9B%84%E7%BE%BD%E7%90%83%E5%A4%A7%E5%B8%AB%E8%B3%BD.jpg/500px-%E5%91%82%E5%AE%B6%E5%BC%982024%E9%AB%98%E9%9B%84%E7%BE%BD%E7%90%83%E5%A4%A7%E5%B8%AB%E8%B3%BD.jpg"]};
+const portraitsMS={"1": ["Anders Antonsen (cr.ploybuster).jpg", "Pp2704", "by-sa/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Anders_Antonsen_(cr.ploybuster).jpg/500px-Anders_Antonsen_(cr.ploybuster).jpg"], "2": ["Kunlavut Vitidsarn Indonesia Masters 2025.jpg", "Jurnal Bulutangkis", "by/3.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Kunlavut_Vitidsarn_Indonesia_Masters_2025.jpg/500px-Kunlavut_Vitidsarn_Indonesia_Masters_2025.jpg"], "3": ["Victor Lai - Indonesia Open 2026 (cropped).jpg", "Griff88", "by-sa/4.0", "https://upload.wikimedia.org/wikipedia/commons/a/a0/Victor_Lai_-_Indonesia_Open_2026_(cropped).jpg"], "4": ["Alex Lanier.jpg", "De Reinal", "by/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Alex_Lanier.jpg/500px-Alex_Lanier.jpg"], "5": ["Christo Popov podium Arena Grand Paris 25 octobre 2026.jpg", "Chris93", "by/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Christo_Popov_podium_Arena_Grand_Paris_25_octobre_2026.jpg/500px-Christo_Popov_podium_Arena_Grand_Paris_25_octobre_2026.jpg"], "6": ["Chou Tien-Chen in 2022 Taipei Open.jpg", "臺北市政府體育局", "", "https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Chou_Tien-Chen_in_2022_Taipei_Open.jpg/500px-Chou_Tien-Chen_in_2022_Taipei_Open.jpg"], "7": ["印尼Alwi Farhan.jpg", "Tony2803.tw", "by/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/%E5%8D%B0%E5%B0%BCAlwi_Farhan.jpg/500px-%E5%8D%B0%E5%B0%BCAlwi_Farhan.jpg"], "8": ["2017 Sea Games Badminton - Jonatan Christie .jpg", "WIL", "by/2.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/2017_Sea_Games_Badminton_-_Jonatan_Christie_.jpg/500px-2017_Sea_Games_Badminton_-_Jonatan_Christie_.jpg"], "9": ["Lakshya Sen in 2018.jpg", "Sandro Halank / Wikimedia Commons", "by-sa/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/9/94/Lakshya_Sen_in_2018.jpg/500px-Lakshya_Sen_in_2018.jpg"], "10": ["Kodai Naraoka (JAP) 2018.jpg", "Sandro Halank / Wikimedia Commons", "by-sa/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Kodai_Naraoka_(JAP)_2018.jpg/500px-Kodai_Naraoka_(JAP)_2018.jpg"], "11": ["Shi Yuqi - Indonesia Open 2018.jpg", "Fauzi Ananta", "by/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Shi_Yuqi_-_Indonesia_Open_2018.jpg/500px-Shi_Yuqi_-_Indonesia_Open_2018.jpg"], "12": ["Loh Kean Yew.jpg", "Nardisoero", "by-sa/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/Loh_Kean_Yew.jpg/500px-Loh_Kean_Yew.jpg"], "13": ["Toma Junior Popov (FRA).jpg", "Nardisoero", "by-sa/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/0/03/Toma_Junior_Popov_(FRA).jpg/500px-Toma_Junior_Popov_(FRA).jpg"], "14": ["Lin Chun-Yi (Cropped).jpg", "Taipei Economic and Cultural Office, Sydney", "", "https://upload.wikimedia.org/wikipedia/commons/f/f3/Lin_Chun-Yi_(Cropped).jpg"], "15": ["Koki Watanabe - Indonesia Open 2026.jpg", "Griff88", "by-sa/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Koki_Watanabe_-_Indonesia_Open_2026.jpg/500px-Koki_Watanabe_-_Indonesia_Open_2026.jpg"], "16": ["Yushi Tanaka (Cropped2).jpg", "高雄市政府", "", "https://upload.wikimedia.org/wikipedia/commons/0/0c/Yushi_Tanaka_(Cropped2).jpg"], "20": ["Okimoto Yudai沖本優大.jpg", "Tony2803.tw", "by/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Okimoto_Yudai%E6%B2%96%E6%9C%AC%E5%84%AA%E5%A4%A7.jpg/500px-Okimoto_Yudai%E6%B2%96%E6%9C%AC%E5%84%AA%E5%A4%A7.jpg"], "22": ["Li Shifeng (cropped).jpg", "BugWarp", "by-sa/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Li_Shifeng_(cropped).jpg/500px-Li_Shifeng_(cropped).jpg"], "26": ["Rasmus Gemke - 2018 European Men's and Women's Team Badminton Championships.jpg", "Министерство спорта Республики Татарстан", "by/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Rasmus_Gemke_-_2018_European_Men%27s_and_Women%27s_Team_Badminton_Championships.jpg/500px-Rasmus_Gemke_-_2018_European_Men%27s_and_Women%27s_Team_Badminton_Championships.jpg"], "27": ["Angus Ng Ka-long.jpg", "Exploringlife", "by-sa/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Angus_Ng_Ka-long.jpg/500px-Angus_Ng_Ka-long.jpg"], "29": ["Weng Hongyang Badminton Player.jpg", "Hihi reny", "by-sa/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Weng_Hongyang_Badminton_Player.jpg/500px-Weng_Hongyang_Badminton_Player.jpg"], "38": ["Brian Yang (portrait).jpg", "Sandro Halank", "by-sa/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Brian_Yang_(portrait).jpg/500px-Brian_Yang_(portrait).jpg"], "40": ["王柏崴摘下2025高雄羽球大師賽男單冠軍.jpg", "Tony2803.tw", "by/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/%E7%8E%8B%E6%9F%8F%E5%B4%B4%E6%91%98%E4%B8%8B2025%E9%AB%98%E9%9B%84%E7%BE%BD%E7%90%83%E5%A4%A7%E5%B8%AB%E8%B3%BD%E7%94%B7%E5%96%AE%E5%86%A0%E8%BB%8D.jpg/500px-%E7%8E%8B%E6%9F%8F%E5%B4%B4%E6%91%98%E4%B8%8B2025%E9%AB%98%E9%9B%84%E7%BE%BD%E7%90%83%E5%A4%A7%E5%B8%AB%E8%B3%BD%E7%94%B7%E5%96%AE%E5%86%A0%E8%BB%8D.jpg"], "44": ["Lee Chia Hao (Cropped).jpg", "Taipei Economic and Cultural Office, Melbourne", "", "https://upload.wikimedia.org/wikipedia/commons/1/1f/Lee_Chia_Hao_(Cropped).jpg"], "45": ["2017 taipei summer universiade - Wang Tzu Wei 01.jpg", "Chartlin", "by-sa/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b6/2017_taipei_summer_universiade_-_Wang_Tzu_Wei_01.jpg/500px-2017_taipei_summer_universiade_-_Wang_Tzu_Wei_01.jpg"], "47": ["Justin Hoh 2024高雄羽球大師賽.jpg", "Tony2803.tw", "", "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Justin_Hoh_2024%E9%AB%98%E9%9B%84%E7%BE%BD%E7%90%83%E5%A4%A7%E5%B8%AB%E8%B3%BD.jpg/500px-Justin_Hoh_2024%E9%AB%98%E9%9B%84%E7%BE%BD%E7%90%83%E5%A4%A7%E5%B8%AB%E8%B3%BD.jpg"], "52": ["Cheam June Wei (Cropped).jpg", "Taipei Economic and Cultural Office in Malaysia", "", "https://upload.wikimedia.org/wikipedia/commons/e/eb/Cheam_June_Wei_(Cropped).jpg"], "53": ["Julien Carraggi (cropped).jpg", "BugWarp", "by-sa/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/Julien_Carraggi_(cropped).jpg/500px-Julien_Carraggi_(cropped).jpg"], "54": ["Anthony Sinisuka Ginting.jpg", "Tony2803.tw", "by/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Anthony_Sinisuka_Ginting.jpg/500px-Anthony_Sinisuka_Ginting.jpg"], "60": ["Joakim Oldorff.jpg", "Jenkken", "by-sa/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Joakim_Oldorff.jpg/500px-Joakim_Oldorff.jpg"], "76": ["廖倬甫2023高雄羽球大師賽.jpg", "Tony2803.tw", "", "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b2/%E5%BB%96%E5%80%AC%E7%94%AB2023%E9%AB%98%E9%9B%84%E7%BE%BD%E7%90%83%E5%A4%A7%E5%B8%AB%E8%B3%BD.jpg/500px-%E5%BB%96%E5%80%AC%E7%94%AB2023%E9%AB%98%E9%9B%84%E7%BE%BD%E7%90%83%E5%A4%A7%E5%B8%AB%E8%B3%BD.jpg"], "84": ["Ade Resky Dwicahyo.jpg", "Lanthan2003", "by/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/Ade_Resky_Dwicahyo.jpg/500px-Ade_Resky_Dwicahyo.jpg"], "92": ["Kevin Cordón (Marzo 2024).jpg", "Gobierno de Guatemala", "", "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Kevin_Cord%C3%B3n_(Marzo_2024).jpg/500px-Kevin_Cord%C3%B3n_(Marzo_2024).jpg"], "208": ["Lê Đức Phát2023高雄羽球大師賽.jpg", "Tony2803.tw", "by/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/L%C3%AA_%C4%90%E1%BB%A9c_Ph%C3%A1t2023%E9%AB%98%E9%9B%84%E7%BE%BD%E7%90%83%E5%A4%A7%E5%B8%AB%E8%B3%BD.jpg/500px-L%C3%AA_%C4%90%E1%BB%A9c_Ph%C3%A1t2023%E9%AB%98%E9%9B%84%E7%BE%BD%E7%90%83%E5%A4%A7%E5%B8%AB%E8%B3%BD.jpg"], "237": ["Adel hamek winning silver medal in badminton solo arab games algeria 2023 (cropped).jpg", "RAMZY CHIBANE", "by-sa/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Adel_hamek_winning_silver_medal_in_badminton_solo_arab_games_algeria_2023_(cropped).jpg/500px-Adel_hamek_winning_silver_medal_in_badminton_solo_arab_games_algeria_2023_(cropped).jpg"], "254": ["Nguyen Tien Minh US Open Badminton 2011.jpg", "Sunny Wan / Wongpong", "by/2.0", "https://upload.wikimedia.org/wikipedia/commons/9/93/Nguyen_Tien_Minh_US_Open_Badminton_2011.jpg"], "259": ["Pablo Abián (ESP) 2016.jpg", "André Motta", "by/3.0/br", "https://upload.wikimedia.org/wikipedia/commons/f/f4/Pablo_Abi%C3%A1n_(ESP)_2016.jpg"], "276": ["呂家弘2024高雄羽球大師賽.jpg", "Tony2803.tw", "by/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/%E5%91%82%E5%AE%B6%E5%BC%982024%E9%AB%98%E9%9B%84%E7%BE%BD%E7%90%83%E5%A4%A7%E5%B8%AB%E8%B3%BD.jpg/500px-%E5%91%82%E5%AE%B6%E5%BC%982024%E9%AB%98%E9%9B%84%E7%BE%BD%E7%90%83%E5%A4%A7%E5%B8%AB%E8%B3%BD.jpg"]};
 const seedMS=new Map();
 function rosterForTour(career){
   if(!seedMS.size){
@@ -183,6 +183,27 @@ duelStyle.textContent=`
 #result.msScore small{font:bold clamp(16px,3.5vmin,40px)/1.4 system-ui;letter-spacing:.05em}
 #result.msFinal:not(:empty){top:50%;padding:6vh 0;font-size:clamp(32px,8.3vmin,94px);border-block:3px solid currentColor;background:radial-gradient(ellipse at 50% 100%,var(--side),#06122cfa 72%);box-shadow:0 0 0 100vh #02071e80}
 #result.msFinal:before{display:block;content:attr(data-label);font:900 3vmin system-ui;letter-spacing:.18em;color:white;margin-bottom:1vh}
+#duelMS[open]{position:fixed!important;inset:0!important;box-sizing:border-box;margin:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);justify-items:stretch;align-items:stretch;background:#040c26;overflow:hidden;isolation:isolate}
+#duelMS header,#duelMS footer{position:absolute;inset:0 0 auto;z-index:2;background:linear-gradient(#031332e8,transparent);padding: max(2vh,env(safe-area-inset-top)) 0 5vh;pointer-events:none}
+#duelMS footer{inset:auto 0 0;padding:4vh 0 max(2vh,env(safe-area-inset-bottom));background:linear-gradient(transparent,#04102b 50%);pointer-events:auto}
+#duelMS section{width:100%;max-width:none;height:100%;border:0;border-radius:0;padding:0;margin:0}
+#duelMS article{position:relative;overflow:hidden;justify-content:flex-start;padding-top:12dvh}
+#duelMS figure{position:absolute;inset:0;width:100%;height:100%;border:none;border-radius:0;box-shadow:none;background:transparent;font:italic 1000 min(27vw,39vh) Arial;color:#ffffff61;text-shadow:0 8px 0 #0d1b4659}
+#duelMS figure:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 32%,#07113852 48%,#020924f2 74%);pointer-events:none}
+#duelMS img{object-position:50% 22%;height:82%;mask-image:linear-gradient(black 60%,transparent)}
+#duelMS article+article figure{clip-path:polygon(12% 0,100% 0,100% 100%,0 100%)}
+#duelMS strong,#duelMS span,#duelMS b{position:relative;z-index:1}
+#duelMS strong{position:absolute;bottom:32%;font:italic 1000 clamp(17px,min(4vw,6vh),74px)/1 system-ui;max-width:88%;text-shadow:0 4px #02071c,0 0 14px #02071c;paint-order:stroke fill;-webkit-text-stroke:.09em #02071c}
+#duelMS span{position:absolute;top:70%;letter-spacing:.06em;font-size:clamp(11px,2.4vmin,26px);color:#ffdf69}
+#duelMS b{border:2px solid #fff6ac;box-shadow:0 5px #02071c;animation:rankIn .48s ease-out}
+#duelMS i{top:37%;z-index:2;isolation:isolate}
+#duelMS i:before{position:absolute;content:'';inset:-35%;z-index:-1;background:repeating-conic-gradient(#ffbf17 0deg 7deg,#ff7623 8deg 15deg);clip-path:polygon(50% 0,59% 25%,84% 5%,76% 33%,100% 30%,83% 53%,100% 72%,73% 70%,80% 98%,53% 81%,34% 100%,28% 75%,0 85%,17% 54%,0 35%,26% 33%,22% 6%,42% 23%)}
+#duelMS svg{width:92%;max-height:70%;margin-top:-23vh;filter:drop-shadow(0 6px 0 #031943)}
+#duelMS section:after{content:'';position:absolute;inset:0;background:linear-gradient(96deg,transparent 49.45%,#fffcd2 49.65% 50.2%,#ffc02e 50.25% 50.6%,transparent 50.75%);pointer-events:none;animation:flair .55s ease-out}
+@keyframes rankIn{from{opacity:0;translate:0 -8vh}to{opacity:1;translate:0 0}}
+@keyframes flair{from{opacity:0;scale:2}to{opacity:1;scale:1}}
+@media(max-height:500px){#duelMS footer{padding:0 0 1vh}#duelMS footer div{display:inline}#duelMS button{padding:.16em}#duelMS header{padding:1vh 0}#duelMS strong{bottom:33%}#duelMS span{top:68%}}
+
 @keyframes checkMS{from{opacity:.1;scale:.74}70%{scale:1.06}to{scale:1}}
 `;
 document.head.append(duelStyle);
@@ -195,9 +216,10 @@ async function photoMS(i){
   // Accept only a player article with a documented free lead image.
   const json=async url=>(await fetch(url,{referrerPolicy:'no-referrer'})).json();
   try{
-    const wiki=await json('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages%7Cextracts&piprop=name&pilicense=free&exintro=1&explaintext=1&titles='+encodeURIComponent(name));
-    const page=Object.values(wiki.query.pages)[0];
-    if(!page.pageimage||!(/badminton player/i.test(page.extract||'')))return;
+    const variants=[name,name+' (badminton)',name+' (badminton player)',name.split(' ').reverse().join(' ')];
+    const wiki=await json('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages%7Cextracts&piprop=name&pilicense=free&exintro=1&explaintext=1&exlimit=4&titles='+encodeURIComponent(variants.join('|')));
+    const page=Object.values(wiki.query.pages).find(p=>p.pageimage&&/badminton (player|athlete|competitor)|shuttler/i.test(p.extract||''));
+    if(!page)return;
     const file=page.pageimage;
     const meta=await json('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth=500&titles=File:'+encodeURIComponent(file));
     const info=Object.values(meta.query.pages)[0].imageinfo[0],m=info.extmetadata;
@@ -208,10 +230,12 @@ async function photoMS(i){
 }
 function introMS(m){
   const world=m==='cup',rival=world?tour.profile():null;
-  const i=world?seedMS.get(rival.id):[259,254,10,3,1][$('level').selectedIndex];
+  const pools=[[259,276,237,208],[254,92,84,60,53,54],[10,15,16,20,26,38],[3,4,6,8,11,12],[1,2,5,7,9]];
+  const pool=pools[$('level').selectedIndex];
+  const i=world?seedMS.get(rival.id):pool[Math.floor(Math.random()*pool.length)];
   const [name,country='']=rosterMS[i].split('|');
   const dlg=document.createElement('dialog');dlg.id='duelMS';
-  dlg.innerHTML=`<header></header><section><article><b></b><figure>🏸</figure><strong>あなた</strong><span>PLAYER 01</span></article><article><b></b><figure></figure><strong></strong><span></span></article><i>VS</i></section><footer><div>男子シングルス ｜ 2026.12.14 基準</div><div class="credits"></div><button>試合開始</button></footer>`;
+  dlg.innerHTML=`<header></header><section><article><b></b><figure><svg viewBox="0 0 320 330" aria-hidden="true"><g stroke="#071537" stroke-width="8" stroke-linejoin="round"><path fill="#10d7ff" d="M14 325l23-87 85-44h74l83 46 28 85"/><path fill="#fff" d="M48 240l109 47 119-49-73-39h-86z"/><path fill="#ed945a" d="M123 175v48l36 29 38-32v-53"/><path fill="#ffbd7e" d="M74 85l18 95 59 42h23l55-50 9-90Z"/><path fill="#112853" d="M85 146L47 69l34 6-9-35 67 5 56-36-3 29 63-9-15 38 28 4-39 72-20-56-97 12Z"/><path fill="#57faff" d="M72 96l166-10-1 24-158 10Z"/><path fill="white" d="M104 136l43 9-29 12zm104-5-38 14 29 8Z"/><path fill="none" d="M143 184l40-5"/></g><text x="136" y="317" font-size="46" fill="#fff">7</text></svg></figure><strong>あなた</strong><span>PLAYER 01</span></article><article><b></b><figure></figure><strong></strong><span></span></article><i>VS</i></section><footer><div>男子シングルス ｜ 2026.12.14 基準</div><div class="credits"></div><button>試合開始</button></footer>`;
   const [me,them]=dlg.querySelectorAll('article');
   dlg.querySelector('header').textContent=world?'ワールドカップ　'+stageName(tour.state.event):m==='quick'?'7点先取':'21点制';
   me.querySelector('b').textContent=world?'大会 '+tour.rank()+'位':'挑戦者';
@@ -594,7 +618,7 @@ function chaseShuttle(old,dt){
     const {x,z}=flight.estimate;
     const sign=x>=0?1:-1;
     move(cpu,clamp(x-sign*.79,-2.8,2.8),clamp(z+.28,-6.6,-.55),skill.pace,dt);
-    if(ball.z<-.22){flight.leave=true;flight.taunt??=clock}
+    if(ball.z<-.22){flight.leave=true;flight.call??=quip("leave");flight.taunt??=clock}
     return;
   }
   // On fast drives, meet the shuttle at the current depth instead of chasing past it.
@@ -799,11 +823,35 @@ function showOnlineResult(winner){
   wait=Infinity;
   dialog.showModal();
 }
-function award(winner,reason,quiet=false){if(competitive()){form.point(winner,clock);if(winner===0)window.MiniQuality?.event('success',1,{tier:flight.type==='スマッシュ'?2:1});}if(!quiet)celebrate(winner);let guided=mode==='lesson';if(!guided)points[winner]++;status();
-if(winner===1&&competitive()&&mode!=='online'&&!flight.leave){
-  flight.taunt=clock;
-  flight.jibe=flight.net?'ネットだよ〜':flight.side===0?'飛ばしすぎ〜':flight.type==='スマッシュ'?'見えた？':'届かない？';
+const quips={
+  net:['ネットも守備うまいな','あと網一枚！','そこに壁あった？','ネットにパス？','もうちょい上！','網とラリー中？'],
+  out:['隣の試合に参加？','客席にプレゼント？','そこもコートなん？','宇宙大会はまだやで','飛距離は優勝！','線、引き直そか？','ホームラン！'],
+  smash:['今の見えた？','残像に振ってるで','床のほうが速かった','音だけ聞こえた？','今のリプレイいる？','反応、来週？'],
+  drop:['前、空いてたで','後ろで何してんの？','一歩足りへんな〜','そっと置いといた','ダッシュお疲れ！','優しくしたのに！'],
+  clear:['後ろ忘れてるで','前で待ち合わせ？','走る練習しとこ！','逆やったな！','あっちやで〜','見送ってくれた？'],
+  leave:['見送るわ〜','はい、アウト！','触らんでええな','線の外やろ？','バイバーイ！'],
+  regret:['えっ、入ってる!?','今のナシ！','先に言いすぎた…','線そこやったん!?','うそやん…']
+};
+const decks={};
+function quip(kind){
+  const d=decks[kind]??=[];
+  if(!d.length){
+    d.push(...quips[kind]);
+    for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
+    if(d.at(-1)===d.last)[d[0],d[d.length-1]]=[d.at(-1),d[0]];
+  }
+  return d.last=d.pop();
 }
+function banter(winner){
+  if(!competitive()||mode==='online')return;
+  if(flight.regret!==undefined){flight.taunt=clock;flight.oops=quip('regret');return}
+  flight.speaker=winner;flight.taunt=clock;
+  flight.pose=Math.floor(Math.random()*4);
+  flight.jibe=quip(flight.net?'net':winner!==flight.side?'out':flight.type==='スマッシュ'?'smash':flight.type==='ドロップ'?'drop':'clear');
+}
+
+function award(winner,reason,quiet=false){if(competitive()){form.point(winner,clock);if(winner===0)window.MiniQuality?.event('success',1,{tier:flight.type==='スマッシュ'?2:1});}if(!quiet)celebrate(winner);let guided=mode==='lesson';if(!guided)points[winner]++;status();
+banter(winner);
 if(quiet)$('score').querySelectorAll('b')[winner]?.classList.add('scored');
 if(competitive())flashMS(winner);else if(!quiet)notice(winner?'相手の得点':'あなたの得点',reason);
 if(guided){later(1.35,()=>++step===lessons.length?finishLesson():feed());return}
@@ -1572,7 +1620,8 @@ function player(a,near){
   const stride=Math.min(1,Math.hypot(x-(a.prevX??x),z-(a.prevZ??z))*20);
   a.run=(a.run||0)*.7+stride*.3;
   a.prevX=x;a.prevZ=z;
-  const teasing=!near&&competitive()&&mode!=='online'&&(flight?.leave||flight?.jibe);
+  const teasing=competitive()&&mode!=='online'&&(flight?.leave||flight?.jibe)&&(flight.speaker??1)===(near?0:1)&&clock-flight.taunt<1.85;
+  const poseID=flight?.pose??0;
   const regret=teasing&&flight.regret!==undefined;
   const wave=teasing?Math.sin((clock-flight.taunt)*15):0;
   const walk=Math.sin(clock*16)*a.run, bend=.075*Math.abs(walk)+(regret?.18+.07*wave:0);
@@ -1603,7 +1652,10 @@ function player(a,near){
     limb([foot[0]+dir*.085*k,foot[1]],foot,.115,'#f6faff');
     limb([foot[0]+dir*.105*k,foot[1]+k*.054],[foot[0]-dir*.04*k,foot[1]+k*.054],.034,shirt);
   }
-  const body=(dx,y)=>at(dx,y-bend);
+  const loadUp=phase==='leap'&&flight.side===(near?0:1);
+  const windup=loadUp?Math.sin(Math.PI*elapsed/.21):sw>0?sw/.28:0;
+  const lean=teasing?(regret?-.12:.075*wave):sw>0&&a.contact&&!a.contact.miss?clamp(a.contact.x-x,-.37,.37)*windup:loadUp?side*.095*windup:0;
+  const body=(dx,y)=>at(dx+lean*clamp((y-.78)/.75,0,1),y-bend);
   limb(body(-.13,.82),body(.13,.82),.195,'#0c1b35');
   limb(body(0,1.34),body(0,1.51),.16,skin);
   const jersey=gradient(body(0,1.4)[1],body(0,.8)[1],shirt,near?'#197bca':'#c52f45');
@@ -1620,45 +1672,93 @@ function player(a,near){
     oval(...body(0,1.64),k*.25,k*.25,planets[planet][4],true);
   }
   if(teasing){
-    const [u,v]=body(.03,2.23);
-    const size=clamp(k*.29,13,21);
-    ctx.save();ctx.translate(clamp(u,44,W-44),Math.max(62,v));ctx.rotate(.065*wave);
-    ctx.fillStyle=regret?'#8f293e':'#ffe786';ctx.beginPath();ctx.roundRect(-size*2.73,-size*1.14,size*5.46,size*1.55,9);ctx.fill();
-    lettering(regret?'しまった！':flight.jibe||'アウト〜',0,0,size*.83,regret?'#fff':'#291c32');ctx.restore();
+    const [u,v]=body(0,2.18);
+    const size=clamp(k*.29,15,22);
+    const words=regret?flight.oops:flight.jibe||flight.call;
+    const width=Math.min(W-12,size*(words.length*.9+1.55));
+    const ty=near?Math.max(H*.58,v):Math.min(H*.27,Math.max(48,v));
+    ctx.save();ctx.translate(clamp(u,width/2+6,W-width/2-6),ty);ctx.rotate(.04*wave);
+    const bg=regret?'#8f293e':near?'#85faff':'#ffe786';
+    ctx.fillStyle=bg;ctx.strokeStyle='#071431';ctx.lineWidth=2.6;ctx.beginPath();ctx.roundRect(-width/2,-size,width,size*1.65,10);ctx.fill();ctx.stroke();
+    poly([[-8,size*.52],[0,size*1.07],[9,size*.52]],bg);
+    lettering(words,0,0,size*.84,regret?'#fff':'#101833');ctx.restore();
   }
-  const pose=sw>0&&a.contact;
-  const progress=1-sw/.28;
-  const low=pose&&a.contact.y<1.35;
-  let tip=body(side*.62,1.62+.05*Math.sin(clock*3));
-  if(pose&&a.contact.miss){
-    const t=progress*progress*(3-2*progress),d=a.contact.dir;
-    const atSwing=f=>body(side*d*(.88-1.59*f),low?1.25-.57*Math.sin(f*Math.PI*1.45):2.24-1.48*f);
-    tip=atSwing(t);
-    for(let j=1;j<=5&&t>j*.045;j++)line(atSwing(t-j*.045),atSwing(t-(j-1)*.045),'#c2efff64',k*.03);
-  }else if(pose){
-    const origin=proj(a.contact.x,a.contact.y,a.contact.z);
-    const follow=body(-side*.55,low?1.98:.76);
-    const t=Math.sin(progress*Math.PI/2);
-    tip=[origin[0]+(follow[0]-origin[0])*t,origin[1]+(follow[1]-origin[1])*t-.27*k*Math.sin(t*Math.PI)];
-  }
-  if(phase==='leap'&&flight.side===(near?0:1)){
-    const t=elapsed/.21;
-    const raised=body(side*.72,1.65+.68*Math.sin(t*Math.PI));
-    const target=proj(ball.x,ball.y,ball.z);
-    tip=raised.map((v,i)=>v+(target[i]-v)*t*t);
-  }
-  if(teasing)tip=body(-.81,regret?.34:1.14);
+  // Swing in court coordinates, with a fixed grip-to-string distance.
   const shoulder=body(side*.21,1.32);
-  const hand=[shoulder[0]+(tip[0]-shoulder[0])*.56,shoulder[1]+(tip[1]-shoulder[1])*.56+.09*k];
-  const elbow=[(shoulder[0]+hand[0])*.5+side*.095*k,(shoulder[1]+hand[1])*.5+.1*k];
-  const freeElbow=teasing?body(.48,regret?1.44:1.4):body(-side*.36,1.08);
-  const palm=teasing?(regret?body(.11,1.8):body(.52+.18*wave,1.81)):body(-side*.41,1.01+walk*.17);
+  const rest=[side*.66,1.62+.045*Math.sin(clock*3),-side*.38];
+  const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+  const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+  const world=q=>proj(x+q[0],q[1]+lift-bend,z+q[2]);
+  const anchor=[side*.21+lean*.72,1.32,0];
+  const local=c=>[c.x-x,c.y-lift+bend,c.z-z];
+  const missed=a.contact?.miss;
+  const drive=flight?.type==='スマッシュ'&&!missed;
+  const backhand=missed?a.contact.dir*side<0:(a.contact?.x-x)*side<-.14;
+  const dir=backhand?-side:side;
+  const low=a.contact?.y<1.35;
+  const contact=missed?[dir*.71,low?.76:2.15,-side*.48]:a.contact?local(a.contact):rest;
+  function arc(t){
+    if(t<0)return mix(rest,[dir*.94,low?.55:2.2,side*.32],smooth(t+1));
+    const f=Math.min(1,t/.63),ease=1-(1-f)**2;
+    const end=low?[dir*.48,1.91,-side*.56]:[-dir*.52,drive?.68:1.02,-side*.47];
+    const q=mix(contact,end,ease);
+    q[0]+=dir*.30*Math.sin(Math.PI*ease);
+    q[1]+=(low?-.19:.16)*Math.sin(Math.PI*ease);
+    q[2]-=side*.50*Math.sin(Math.PI*ease);
+    if(t>.63){
+      const r=smooth((t-.63)/.37);
+      const recovered=mix(end,rest,r);
+      recovered[1]-=.23*Math.sin(r*Math.PI);
+      return recovered;
+    }
+    return q;
+  }
+  let q=rest;
+  if(teasing)q=bodyPose();
+  else if(sw>0&&a.contact){
+    const t=1-sw/.28;
+    const path=t=>missed&&t<.26?mix(arc(t/.26-1),contact,smooth(t/.26)):arc(missed?(t-.26)/.74:t);
+    q=path(t);
+    if(t<.66)for(let j=1;j<=6&&t>j*.023;j++)
+      line(world(path(t-j*.023)),world(path(t-(j-1)*.023)),drive?'#ffe09b99':'#bdfaff72',k*(7-j)*.009);
+  }else if(phase==='leap'&&flight.side===(near?0:1)){
+    const t=elapsed/.21;
+    const wind=[side*.78,2.24,side*.42];
+    q=t<.6?mix(rest,wind,smooth(t/.6)):mix(wind,local(ball),smooth((t-.6)/.4));
+  }else if(phase==='fly'&&flight.side===(near?1:0)){
+    const r=clamp(1-Math.hypot(ball.x-x,ball.z-z)/2.8,0,1);
+    const d=ball.x<x-.18?-1:ball.x>x+.18?1:side;
+    const high=smooth((ball.y-1.05)/.85);
+    q=mix(rest,[d*.77,.65+high*1.54,side*.23],smooth(r*1.7));
+    if(r>.48){
+      const v=local(ball).map((n,i)=>n-anchor[i]);
+      const f=Math.min(1,1.16/(Math.hypot(...v)||1));
+      q=mix(q,anchor.map((n,i)=>n+v[i]*f),.75*smooth((r-.48)/.39));
+    }
+  }
+  function bodyPose(){return [side*(.73+.13*wave),regret?.38:poseID===2?2.18:1.08,-side*.25]}
+  const delta=q.map((v,i)=>v-anchor[i]),dist=Math.hypot(...delta)||.001;
+  const axis=delta.map(v=>v/dist);
+  // Bend the wrist toward the hitting side, then solve a two-link elbow.
+  const lateral=Math.hypot(axis[0],axis[1])||1;
+  const normal=[-axis[1]/lateral,axis[0]/lateral,0];
+  const wristBend=clamp((1.21-dist)*1.32,0,1.04)*side;
+  const grip=q.map((v,i)=>v-.55*(axis[i]*Math.cos(wristBend)+normal[i]*Math.sin(wristBend)));
+  const reach=Math.hypot(...grip.map((v,i)=>v-anchor[i]));
+  const mid=mix(anchor,grip,.5);
+  const flex=Math.sqrt(Math.max(.002,.335**2-reach**2/4));
+  const elbow=world([mid[0]+side*flex*.78,mid[1]-flex*.64,mid[2]+side*.08]);
+  const hand=world(grip),tip=world(q);
+  const freeElbow=teasing?body(-side*.5,regret?1.38:poseID===1?1.07:1.46):body(-side*(.38+.19*windup),1.06+.25*windup);
+  const palm=teasing?(regret?body(-side*.11,1.8):poseID===1?body(-side*.2,1.03):poseID===2?body(-side*.69,1.95+.13*wave):poseID===3?body(-side*.82,1.4+.08*wave):body(-side*(.49+.19*wave),1.82)):body(-side*(.44+.32*windup),1.02+walk*.17+.5*windup);
   limb(body(-side*.22,1.33),freeElbow,.106,skin);
   limb(freeElbow,palm,.09,skin);
-  if(teasing)oval(...palm,k*.078,k*.096,skin);
-  limb(shoulder,elbow,.12,skin);limb(elbow,hand,.092,skin);
+  oval(...palm,k*.063,k*.069,skin);
+  limb(shoulder,elbow,.117,skin);oval(...elbow,k*.058,k*.058,skin);limb(elbow,hand,.091,skin);
   for(let d of [-1,1])limb(body(.2*d,1.32),body(.272*d,1.235),.155,shirt);
-  limb(hand,tip,.036,'#142444');
+  limb(hand,mix(hand,tip,.72),.029,'#142444');
+  limb(mix(hand,tip,-.14),mix(hand,tip,.19),.056,'#112140');
+  oval(...hand,k*.069,k*.068,skin);
   ctx.save();ctx.translate(...tip);ctx.rotate(Math.atan2(tip[1]-hand[1],tip[0]-hand[0])+Math.PI/2);
   oval(0,0,k*.128,k*.17,'#9ed8ed60');
   oval(0,0,k*.128,k*.17,'#f3ffc5',true);
