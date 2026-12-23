@@ -83,11 +83,16 @@ footer button{padding:0;flex-shrink:0;display:grid;place-items:center}
 .land.arrival .here{animation:glow .67s .68s ease-out}
 @keyframes glow{from{box-shadow:0 0 0 1px #fff9aa}to{box-shadow:0 0 0 21px #ffda4600}}
 }
+#oathBox:not([hidden]){display:flex;align-items:center;text-align:left;gap:12px;max-width:630px;background:#fff1c7;color:#492337;border-radius:14px;padding:12px;margin:8px auto;font-size:clamp(15px,2.1vw,21px);cursor:pointer}
+#agree{flex:none;width:27px;height:27px;accent-color:#116751}
+.red main{max-height:96dvh;overflow:auto;touch-action:pan-y}
+.red main *{touch-action:pan-y}
+.red #go:disabled{opacity:.48}
 </style>
 
 <canvas id="scene"></canvas><header><span id="info"></span><span id="health"></span><div><button onclick="pause.onclick();if(mode==='pause')resetMenu()">リセット</button> <button id="pause">Ⅱ</button></div></header>
 <footer><button data-k="l">◀</button><button data-k="r">▶</button><button data-k="j">ジャンプ</button></footer>
-<section id="panel"><main><small id="tag"></small><h1 id="titleText"></h1><p id="reason"></p><div id="picker"><button id="pick" onclick="pickHero()"></button></div><button id="go"></button><div id="more"><button id="replayIntro" hidden onclick="startIntro()">オープニング</button> <button onclick="resetMenu()">リセット</button> <button onclick="choose()">ワールドマップ</button> <button id="album" onclick="book()">旅のアルバム</button></div></main></section>
+<section id="panel"><main><small id="tag"></small><h1 id="titleText"></h1><p id="reason"></p><div id="picker"><button id="pick" onclick="pickHero()"></button></div><label id="oathBox" hidden><input type="checkbox" id="agree"><b id="promiseLine"></b></label><button id="go"></button><div id="more"><button id="replayIntro" hidden onclick="startIntro()">オープニング</button> <button onclick="resetMenu()">リセット</button> <button onclick="choose()">ワールドマップ</button> <button id="album" onclick="book()">旅のアルバム</button></div></main></section>
 <script src="art.js"></script><script>
 let c=scene.getContext('2d'), keys={}, fingers=new Map()
 const maps=[
@@ -153,13 +158,13 @@ const worlds=[
  ['菜の花の丘','#7ccf71','#168b87'],['風の港','#efbf62','#147fa9'],['雲の温泉街','#a7c9ee','#6565aa'],
  ['雷鳴の街','#bf94d8','#393e82'],['夕焼け庭園','#efa568','#953e57'],['天空の金庫','#80daca','#233766']
 ]
-let cleared=new Set(Array.from({length:unlocked},(_,i)=>i)),focusCourse=unlocked,checkpoint=null
+let cleared=new Set(Array.from({length:unlocked},(_,i)=>i)),focusCourse=unlocked
 try{
  const old=JSON.parse(localStorage.mariohWorlds||'null')
- if(old){cleared=new Set(old.done);focusCourse=old.focus;checkpoint=old.flag||null}
+ if(old){cleared=new Set(old.done);focusCourse=old.focus}
 }catch{}
 function storeTrail(){
- try{localStorage.mariohWorlds=JSON.stringify({done:[...cleared],focus:focusCourse,flag:checkpoint})}catch{}
+ try{localStorage.mariohWorlds=JSON.stringify({done:[...cleared],focus:focusCourse})}catch{}
 }
 function available(i){
  if(!Number.isInteger(i)||i<0||i>=total)return false
@@ -177,13 +182,8 @@ function nextNode(i){
 }
 function visit(i){
  if(!available(i))return
- if(checkpoint?.id!==i)checkpoint=null
+
  focusCourse=level=i;storeTrail();reset()
- if(checkpoint?.id===level){
- x=starBase+.5;count=checkpoint.count
- coins.forEach((p,j)=>p.got=checkpoint.coins.includes(j))
- update()
- }
  mode='chosen';play()
 }
 function choose(i=focusCourse,from=-1){
@@ -217,7 +217,7 @@ function choose(i=focusCourse,from=-1){
  }
  pts.forEach(([a,y],j)=>{
  const n=b+j
- const btn=button(field,(cleared.has(n)?'✓ ':checkpoint?.id===n?'⚑ ':'')+courseCode(n),()=>choose(n),!available(n))
+ const btn=button(field,(cleared.has(n)?'✓ ':'')+courseCode(n),()=>choose(n),!available(n))
  btn.style.left=a/7.4+'%';btn.style.top=y/3.2+'%'
  btn.className=n===i?'here':cleared.has(n)?'done':''
  btn.setAttribute('aria-label',courseCode(n)+' '+maps[n][0])
@@ -243,18 +243,10 @@ function choose(i=focusCourse,from=-1){
  button(nav,'◀ 前の島',()=>choose(b-5),!w)
  button(nav,'タイトル',home)
  button(nav,'次の島 ▶',()=>choose(b+5),!available(b+5))
- go.textContent=(checkpoint?.id===i?'旗から再開　':'出発　')+courseCode(i)+'　'+maps[i][0]+(i%5===4?'　砦':'')
+ go.textContent='出発　'+courseCode(i)+'　'+maps[i][0]+(i%5===4?'　砦':'')
  go.onclick=()=>visit(i)
 }
-function markFlag(){
- if(x<starBase||checkpoint?.id===level)return
- checkpoint={id:level,count,coins:coins.flatMap((p,i)=>p.got?[i]:[])}
- focusCourse=level;storeTrail()
-}
-function flagArt(){
- let a=starBase*32,active=checkpoint?.id===level
- rect(a,-80,4,80,'#392349');dot(a+2,-81,5,'#ffcf38')
- for(let i=0;i<29;i++)rect(a+4+i,-76+Math.sin(t*6+i*.25)*2,i===28?2:1.2,22-i*.28,active?'#ff494d':'#fff6db')
+function fortArt(){
  if(level%5===4){
  let X=(zone+24)*32
  rect(X-42,-115,90,115,'#463865')
@@ -387,16 +379,16 @@ function resetMenu(){
  returnState={mode,tag:tag.textContent,name:titleText.textContent,msg:reason.innerText,action:go.textContent}
  show('select','リセット','やり直しの確認',fresh(resets,liveParts),'やっぱり戻る')
  const option=(text,fn)=>{const b=document.createElement('button');b.textContent=text;b.onclick=fn;reason.append(document.createElement('br'),b)}
- option('このコースをやり直す',()=>{returnState=null;checkpoint=null;storeTrail();reset();mode='chosen';play()})
+ option('このコースをやり直す',()=>{returnState=null;storeTrail();reset();mode='chosen';play()})
  option('全記録を消す…',()=>{
  reason.innerText='表示済みのセリフの履歴は残ります。\nこの端末の「莉夫人　まり雄」のコース進行・星の割り当て・キャラ設定・アルバム・失敗回数をすべて消します。元に戻せません。'
  option('全記録を消して最初から',()=>{
  try{for(const key of ['mariohWorlds','mariohLevel','mariohFound','mariohOops','mariohHero','mariohIntro','mariohDeck'])localStorage.removeItem(key)}catch{}
- cleared.clear();checkpoint=null;focusCourse=0;rules=deal();hero=introNo=0;tries={};found.clear();level=unlocked=0;returnState=null;reset();home()
+ cleared.clear();focusCourse=0;rules=deal();hero=introNo=0;tries={};found.clear();level=unlocked=0;returnState=null;reset();home()
  })
  })
 }
-let rules,stars,rule,bruise=0,hitLock=0,starBase
+let rules,stars,rule,bruise=0,hitLock=0
 function deal(){
  const bag=Array(20).fill(0).concat([1,1,1,1,1,2,2,2,2,2])
  for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}
@@ -417,8 +409,101 @@ function takeLine(key,pool){
  try{localStorage.mariohOops=JSON.stringify(tries)}catch{}
  return pool
 }
+const chiefs=['前借り男爵','逆潮船長','雲隠れ女将','雷の双子','夕暮れ時計伯','金庫大王']
+const colors=['#fe683c','#249bba','#bd72ef','#f2c627','#ef538a','#ffa516']
+let boss,required,seal,paid,gate
+function installTrial(){
+ gate=end;required=Math.max(1,Math.ceil(coins.length/5))
+ const list=maps[level][4]||[]
+ seal=list[Math.floor(Math.random()*list.length)];paid=!seal
+ boss=null
+}
+function arena(){
+ if(level%5!==4)return
+ const i=Math.floor(level/5)
+ boss={i,hp:i===5?4:3,age:0,x:end+(i===2?7:9),y:0,lock:0,base:end}
+ blocks.push({a:end,b:end+18,h:0,d:20,extra:true});end+=18
+}
+function duel(dt){
+ const b=boss
+ if(!b||!b.hp||x<b.base)return
+ const i=b.i,a=b.age+=dt
+ b.lock=Math.max(0,b.lock-dt)
+ const phase=a%3
+ b.x=b.base+9+[3*Math.sin(a*1.65),4*Math.sin(a*1.35),phase<1.5?-2:2.4,2.8*Math.sin(a*1.25),4*Math.sin(a*1.6),3.3*Math.sin(a*1.95)][i]
+ b.y=i===0?1.2*Math.max(0,Math.sin(a*3)):i===5?Math.max(0,Math.sin(a*3.6)):0
+ x=Math.min(x,b.base+15)
+ if(b.lock)return
+ if(Math.abs(x-b.x)<1.06&&y<=b.y+1.65&&y+1.22>b.y){
+ if(w<0&&y>=b.y+1.17){
+ b.hp--;b.lock=.68;w=11;y=peak=b.y+1.67;ground=false;hops=0
+ if(!b.hp&&i===5&&!b.revived){b.revived=true;b.hp=1;tease(['残り０。誰が十進法って言った？','今のはリハーサル。本番、あと一発。','王様の残機、税金で買い足しました。'])}
+ return
+ }
+ return verdict(i)
+ }
+ if(i===3&&Math.abs(x-(2*b.base+18-b.x))<.78&&y<1.25)return verdict(i)
+ if(i===5&&Math.abs(x-(b.base+16-5*(a%3)))<.54&&y<.72)return verdict(i)
+}
+function monster(i,X,Y,ghost=false){
+ c.save();c.translate(X,Y)
+ const ink='#221d42',col=ghost?'#8d75c9':colors[i]
+ for(const d of [-1,1]){
+ dot(d*14,-6,8,ink)
+ line(d*16,-23,d*29,-29+6*Math.sin(t*8+d),ink,8)
+ dot(d*29,-29+6*Math.sin(t*8+d),7,col)
+ }
+ dot(0,-26,25,ink);dot(0,-26,22,col)
+ if(i===1){rect(-29,-48,58,6,ink);rect(-17,-58,34,12,ink)}
+ if(i===2)for(let j=-2;j<=2;j++)dot(j*10,-46+Math.abs(j)*4,10,'#fff0e4')
+ if(i===3)for(let d of [-1,1])line(d*13,-44,d*21,-58,'#fffab4',6)
+ if(i===4){dot(0,-26,20,'#fff1ca');line(0,-26,13*Math.sin(t*6),-26-13*Math.cos(t*6),ink,3)}
+ if(i===5||i===0){rect(-16,-52,32,9,'#ffd455');for(let j=-1;j<=1;j++)dot(j*14,-54,5,'#fff484')}
+ for(const d of [-1,1]){dot(9*d,-29,6,'white');dot(8*d,-28,3,ink);line(d*4,-32,d*15,-37,ink,3)}
+ rect(-8,-16,16,4,ink);rect(-6,-16,4,5,'white')
+ c.restore()
+}
+function bossArt(){
+ const b=boss
+ if(!b||!b.hp)return
+ let X=b.x*32,Y=-32*b.y
+ for(let j=0;j<7;j++)rect((b.base+15.4)*32,-32*(j+1),7,28,'#ff525f')
+ if(b.i===3)monster(3,(2*b.base+18-b.x)*32,0,true)
+ if(b.i===5){let z=(b.base+16-5*(b.age%3))*32;dot(z,-12,13,'#502942');dot(z,-12,9,'#ff6a26')}
+ c.save()
+ if(b.lock)c.globalAlpha=.45
+ monster(b.i,X,Y)
+ rect(X-60,Y-92,120,29,'#201838');label(chiefs[b.i],X,Y-73,15)
+ for(let n=0;n<b.hp;n++)rect(X-10*b.hp+n*20,Y-62,17,4,'#ff5166')
+ c.restore()
+}
+const charges=['前借り男爵の着地先に立候補した。','船長に流され、港の備品になった。','女将の瞬間移動に巻き込まれ、相部屋になった。','双子の電圧を体で測ってしまった。','時計伯に残り時間を差し押さえられた。','金庫大王の防犯装置に認定された。侵入者のほうで。','金の輪の品を置き去りにした。','宝石が規定数に届かなかった。']
+function verdict(i){
+ clearKeys();mode='film'
+ const who=chiefs[i]||(i===6?'忘れ物係':'会計係')
+ const taunts=[
+ ['踏まれる側の気持ち、これで予習できたな。','着地地点にわざわざ来てくれるんや。送迎付き？'],
+ ['潮のせいにするには、出港前から下手やったで。','船酔い早いな。まだ陸やけど。'],
+ ['ご予約は１名様、帰りは担架で承っております。','そこ、さっきまで空室やったのにね。'],
+ ['紫も踏んでみる？ 次の反省文、もう印刷したで。','ふたりで一人前の相手に、ひとりで半人前。'],
+ ['目覚まし止めるときだけ指速いのなんで？','時計は進む。君はスタートに戻る。'],
+ ['暗証番号、まさか連打？','最後の一撃って、どっちの話だと思った？'],
+ ['金の輪だけ避ける才能、どこで磨いたん？','忘れ物のお知らせです。取りに戻る足も没収です。'],
+ ['その財布で入れるのは入口までです。','宝石が足りません。自信の過払い分は返金できません。']
+ ]
+ const jab=fresh([...taunts[i],'その腕前でここまで来たん？　道中の人、全員休み？','惜しかったな。どの辺がかは今から探すわ。','帰りの交通費は出ません。走ってきたしな。'],[crowd,reactions,endings])
+ film={id:37+i,title:i<6?'砦で敗退':'入場お断り',why:who+'　'+charges[i]+'\n'+jab+'\n'+cast[hero][0]+'「'+fresh([],actorParts[hero])+'」',time:0,length:1.8}
+ document.body.classList.add('cinema')
+}
+const vows='バナナの皮を滑走路に指定しない|歩きスマホに体当たりしない|ハチの出勤を邪魔しない|おもちゃに足裏を貸さない|宇宙船の送迎を断る|猫の通り道を優先する|レシートで人生を精算しない|羽根を鼻で受け取らない|キノコの試食会を欠席する|カメラの前で遺影を撮らない|水たまりで泳ごうとしない|冒険中に寝具を試さない|ワシの機内食にならない|氷の上で足元を過信しない|自分をポストに投函しない|静電気と握手しない|カタツムリにも道を譲る|磁石に身を委ねない|おばけより先に成仏しない|おにぎりに命を懸けない|電話に全身で出ない|サボテンを抱きしめない|石けんで地面を磨かない|風船と一緒に旅立たない|頭で天井の強度を測らない|高い場所から重力を試さない|足首の退職届を受け取らない|この穴にもう落ちない|カニに小指を差し出さない|玄関の鍵を出発前に確かめる|同じ場所で発芽しない|同じ床で跳ね続けない|宝箱の前で会議を開かない|鉄球と正面から抱き合わない|星の角に急所を向けない|流れ星に便乗しない|熱々の星を素手で持たない|男爵の踏み台にならない|船長の横から乗船しない|女将の転送先に住まない|紫の双子を本物扱いしない|時計伯に時間を献上しない|金庫大王の残機表示を信じない|金の輪を見て見ぬふりしない|宝石の数を指で確かめる'.split('|')
+function oath(id){
+ const a=vows[id]
+ const options=id===27?['次からこの穴に落ちないことを誓いますか？','穴の底に実家があるような動き、今日でやめますか？','次は地面があるか確認してから着地すると約束できますか？','今度こそ穴の常連カードを返却しますか？']:[]
+ return fresh(options,[['次こそ','今度は','明日からと言わずに','みんなの前で、','その指にかけて、','録画されても恥ずかしくないように、','お宝くんを証人に、','言い訳をしまって、','操作のせいにせず、','残りのプライドにかけて、','観客が帰る前に、','反省した顔のまま、'],[a],['と誓いますか？','と約束できますか？','と胸を張って言えますか？','とここに署名しますか？','と断言して大丈夫ですか？','と全校放送で言えますか？','とその親指に言い聞かせますか？','と日記に書けますか？','と家族の前でも言えますか？','と宣誓しますか？','と校長室で言えますか？','と宝箱に約束しますか？','と反省文に書きますか？']])||fresh([],[crowd,['見守る中、','疑う中、','笑いをこらえる中、'],[a],['と誓いますか？','と言えますか？','と約束できますか？']])||fresh([],[crowd,['読み上げます。','確認します。','記録します。'],crowd,['証人です。','立会人です。'],[a],['と誓いますか？','と約束しますか？']])||''
+}
+
 function installStars(){
- starBase=end;rule=rules[level];stars=[];bruise=hitLock=0
+ rule=rules[level];stars=[];bruise=hitLock=0
  if(!rule)return
  blocks.push({a:end,b:end+21,h:0,d:20,extra:true})
  stars=[4,10,16].map((a,i)=>({x:end+a,h:i===1?3.45:.8,got:false,i}))
@@ -672,7 +757,12 @@ function drawCourse(){
  if(fx.rock&&fx.rock.a>=0&&fx.rock.a<=25&&fx.rock.h>=0)sprite(48,fx.rock.a*32,-fx.rock.h*32,38,t*5)
  const A=treasure.a*32,B=-boxHeight()*32
  if(level===0&&fx.switched&&treasure.a<23)for(let d of [-1,1])line(A+d*7,B-9,A+d*10*Math.sin(t*32),B+1,'#301944',5)
- sprite(24,A,B-22,52)
+ if(mode==='loot'){
+ rect(A-21,B-24,42,23,'#642635');rect(A-18,B-19,36,15,'#cf6226')
+ rect(A-21,B-25,42,5,'#ffe469');rect(A-5,B-20,10,11,'#ffda43')
+ c.save();c.translate(A-21,B-25);c.rotate(-1.5*Math.min(1,.17+fx.age*6))
+ rect(0,-14,42,14,'#913626');rect(0,-4,42,4,'#ffe26a');c.restore()
+ }else sprite(24,A,B-22,52)
  if(fx.floating)label('★ '+stars.filter(p=>p.got).length+' / 3',A,B-57,19,'#152441')
  else if(fx.keys)label('鍵 × '+fx.keys,A,B-53,16,'#28325b')
  for(let i=0;i<5;i++)sprite(25,A+29*Math.cos(t*2+i*5),B-40-12*Math.sin(t*3+i*4),7+4*Math.sin(t*6+i))
@@ -710,22 +800,29 @@ function reset(){
  let floor=blocks.find(b=>a>=b.a&&a<b.b)
  bots.push({a,h:floor.h})
  }
- installStars();installCourse()
+ installTrial();installStars();arena();installCourse()
  x=1.6;y=v=w=peak=count=cam=t=buffer=grace=until=0;ground=true;hurt=false;face=1
  update()
 }
 function update(){
- info.textContent=courseCode(level)+'　◆ '+count+(rule?'　★ '+stars.filter(p=>p.got).length:'')
+ info.textContent=courseCode(level)+'　◆ '+count+'/'+required+(seal?(paid?'　◎✓':'　◎'):'')+(rule?'　★ '+stars.filter(p=>p.got).length:'')
  health.textContent=bruise>0?(hurt?'顔・足負傷':'顔負傷'):hurt?'捻挫・減速中':'元気'
  health.style.color=hurt||bruise>0?'#ffad84':'#95ffca'
 }
 function show(state,label,title,detail,button){
  go.onclick=play
+ const lost=state==='lost',box=document.getElementById('oathBox'),check=document.getElementById('agree')
+ box.hidden=!lost;go.disabled=lost
+ if(lost){
+ check.checked=false
+ document.getElementById('promiseLine').textContent=oath(film.id)
+ check.onchange=()=>{if(mode==='lost'){go.disabled=!check.checked;more.hidden=!check.checked}}
+ }
  const replay=document.getElementById('replayIntro')
  replay.hidden=state!=='start'
  picker.hidden=state!=='start'
  pick.textContent='キャラ選択　'+cast[hero][0]+' ▾'
- album.hidden=found.size===0;more.hidden=state==='select';mode=state;panel.hidden=false;panel.className=state==='lost'?'red':''
+ album.hidden=found.size===0;more.hidden=lost||state==='select';mode=state;panel.hidden=false;panel.className=state==='lost'?'red':''
  tag.textContent=label;titleText.textContent=title;reason.innerText=detail.replaceAll('まり雄',cast[hero][0]);reason.scrollTop=0;go.textContent=button
  clearKeys()
 }
@@ -1166,6 +1263,11 @@ function ending(W,H){
  }
  }
  const run=Math.sin(p*56)*.74
+ if(id>=37){
+ if(id<43){monster(id-37,75-61*ease(.05,.45),-48*arc(.05,.45));actor(-14-86*ease(.42,.92),-74*arc(.42,.94),p*9,.7,2);burst(-5,-17,.42)}
+ else{actor(-32-65*ease(.55,.96),0,-ease(.5,.94),.2,1);rect(0,-135+135*(1-ease(.1,.45)),14,135,'#ce3859');pop(id===43?'◎ × 0':'◆ '+count+' / '+required,54,-70,18)}
+ c.restore();return
+ }
  switch(id){
  case 0:{ // Foot slips forward, head hits the pavement, then rebounds.
  let slide=ease(.16,.54),fall=ramp(.27,.61)**2,bounce=arc(.61,.75)
@@ -1376,10 +1478,10 @@ function ending(W,H){
  c.restore()
 }
 function play(){
- if(returnState){let r=returnState;returnState=null;show(r.mode,r.tag,r.name,['lost','win','pause'].includes(r.mode)?'':r.msg,r.action);return}
+ if(returnState){let r=returnState;returnState=null;show(r.mode,r.tag,r.name,r.msg,r.action);return}
  if(mode==='select'){home();return}
  if(mode==='start'){choose();return}
- if(mode==='lost'){if(checkpoint?.id===level){visit(level);return}reset()}
+ if(mode==='lost'){if(go.disabled)return;reset()}
  if(mode==='win'){choose(focusCourse,level);return}
  panel.hidden=true;mode='run'
 }
@@ -1432,7 +1534,7 @@ onkeydown=onkeyup=e=>{
 }
 function patrol(b){return b.a+.72*Math.sin(t*2+b.a)}
 function step(dt){
- if((mode==='film'||mode==='loot')&&(t<until||queue.length)){
+ if(mode==='film'&&(t<until||queue.length)){
  t+=dt;tickNotice();return
  }
  if(mode==='loot'){fx.age+=dt;if(fx.age>=1.05)award();return}
@@ -1441,13 +1543,17 @@ function step(dt){
  film.time+=dt
  if(film.time>=film.length){
  document.body.classList.remove('cinema')
- show('lost','GAME OVER　 /　 '+courseCode(level),film.title,film.why,checkpoint?.id===level?'旗から再開':'もう一度')
+ show('lost','GAME OVER　 /　 '+courseCode(level),film.title,film.why,'もう一度')
  }
  return
  }
  if(mode!=='run')return
  t+=dt;tickNotice()
  fx.gravity=27;fx.push=0;courseTick(dt)
+ if(boss?.hp&&x>=boss.base){
+ if(boss.i===1)fx.push=-2.6
+ if(boss.i===4&&boss.age%3>2)fx.push=3.3
+ }
  if(mode!=='run')return
  let dir=+!!held('r')-!!held('l')
  if(fx.back&&t-fx.flip<1.25)dir=-dir
@@ -1499,20 +1605,25 @@ function step(dt){
  for(const z of maps[level][4]||[]){
  let low=z.high?2.03:0
  if(Math.abs(x-z.a)<.71&&y<low+.87&&y+1.22>low){
+ if(z===seal){if(!paid){paid=true;update()}continue}
  let [icon,title,why]=traps[z.id]
  found.add(z.id);save()
  return lose(title,why,z.id)
  }}
- markFlag();starTick();if(mode!=='run')return
+ if(!fx.admitted&&x>=gate&&!paid)return verdict(6)
+ if(!fx.admitted&&x>=gate&&count<required)return verdict(7)
+ if(x>=gate)fx.admitted=true
+ duel(dt);if(mode!=='run')return
+ starTick();if(mode!=='run')return
  if(!missing()&&Math.abs(x-zone-treasure.a)<1.03&&y<treasure.h+1.25&&y+1.22>treasure.h){
  if(fx.keys){if(fx.keyPrompt!==fx.keys){fx.keyPrompt=fx.keys;tease('あと'+fx.keys+'本。算数からやり直す？')}return}
- clearKeys();mode='loot';fx.age=0
+ clearKeys();queue=[];until=0;mode='loot';fx.age=0
  }
 }
 const victories=['箱が油断した瞬間だけ強いな。','やっと追いついた！ 箱、途中で昼寝してたよ。','そのドヤ顔、次のコースまで持つかな。','クリアしたところだけ友達に見せるんやろ？','その指、たまには言うこと聞くんやな。','おめでとう！ 今のうちに自慢しとき。','今の、狙ったってことにしとく？','宝箱の中から拍手１人分です。']
 function award(){
  cleared.add(level)
- if(checkpoint?.id===level)checkpoint=null
+
  focusCourse=nextNode(level)
  unlocked=Math.max(unlocked,focusCourse)
  storeTrail();save()
@@ -1589,10 +1700,14 @@ function draw(ms){
  for(const z of maps[level][4]||[]){
  let X=z.a*32,Y=z.high?-79+2*Math.sin(t*3+z.id):-14
  if(!z.high){c.save();c.translate(X,-2);c.scale(1,.2);dot(0,0,13,'#18264944');c.restore()}
+ if(z===seal){
+ if(paid)continue
+ dot(X,Y,23,'#ffae00');dot(X,Y,20,'#fff7bc');dot(X,Y,17,'#42265a')
+ }
  sprite(z.id,X,Y,34)
 
  }
- flagArt();drawCourse()
+ fortArt();bossArt();drawCourse()
  const swing=ground?Math.sin(t*(hurt?11:18))*Math.abs(v)*.1:.55
  actor(x*32,-y*32,0,swing,ground?.5+swing*.4:1.8,1,face)
  c.setTransform(d,0,0,d,0,0)
