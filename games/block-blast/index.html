@@ -92,6 +92,8 @@ h1{font-size:clamp(28px,7vw,42px);margin:5px;text-shadow:0 0 20px #48cfff}
 .piece.selected{border-color:#a4eeff;background:#b1eaff25;box-shadow:0 0 16px #7edfff66}
 .piece.used{opacity:.18}
 .shape{display:grid;gap:3px;pointer-events:none}
+/* Keep the tray/hold footprint while the manual drag ghost carries the block. */
+.manual-lifting .shape{visibility:hidden}
 .mini{border-radius:4px;pointer-events:none}
 
 .hold-panel{
@@ -774,6 +776,7 @@ function startDrag(e,source){
  drag={
   source,
   piece:p,
+  origin:e.currentTarget,
   id:e.pointerId,
   moved:false,
   startX:e.clientX,
@@ -812,9 +815,12 @@ function moveDrag(e){
   e.clientY-drag.startY
  );
 
- if(distance<6)return;
+ if(!drag.moved&&distance<6)return;
 
- drag.moved=true;
+ if(!drag.moved){
+  drag.moved=true;
+  drag.origin.classList.add("manual-lifting");
+ }
 
  const p=drag.piece;
  const pos=boardPosition(e.clientX,e.clientY,p);
@@ -880,7 +886,8 @@ function endDrag(e){
  if(x>=rect.left&&x<=rect.right&&
     y>=rect.top&&y<=rect.bottom){
   const pos=boardPosition(x,y,p);
-  place(pos.r,pos.c,source);
+  // Keep the source hidden until a successful placement redraws the tray.
+  if(!place(pos.r,pos.c,source))current.origin.classList.remove("manual-lifting");
   return;
  }
 
@@ -984,6 +991,7 @@ function startMode(mode){
 }
 
 function showModeMenu(){
+ cancelDrag();
  gameVersion++;
  clearTimeout(turnTimer);
  turnTimer=null;
