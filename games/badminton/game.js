@@ -20,7 +20,7 @@ let mode='intro',phase='',step=0,points=[0,0],games=[0,0],difficulty=1,ball,flig
 const form=GameForm.create(),competitive=()=>['quick','match','cup','space','online'].includes(mode);
 const p={x:0,z:3.6},cpu={x:0,z:-3.5};let swing=0,enemySwing=0,ready=false,anticipation=0,underhand=false;
 function tone(smash){if(!audio)return;let o=audio.createOscillator(),g=audio.createGain();o.type=smash?'sawtooth':'triangle';o.frequency.setValueAtTime(smash?610:400,audio.currentTime);o.frequency.exponentialRampToValueAtTime(80,audio.currentTime+.085);g.gain.setValueAtTime(.11,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.09);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.1)}
-function notice(main='',sub=''){$('result').style.color=main.startsWith('あなた')?'#ffdf7a':main.startsWith('相手')?'#ff9a81':'white';$('result').textContent=main;if(sub){let s=document.createElement('small');s.textContent=sub;$('result').append(s)}}
+function notice(main='',sub=''){$('result').classList.remove('msScore','msFinal');$('result').style.color=main.startsWith('あなた')?'#ffdf7a':main.startsWith('相手')?'#ff9a81':'white';$('result').textContent=main;if(sub){let s=document.createElement('small');s.textContent=sub;$('result').append(s)}}
 const practiceDialog=$('practiceDialog');
 const pauseDialog=$('paused');
 function pauseGame(){
@@ -146,6 +146,109 @@ function practiceTarget(type=desired()){
   const depth={'ドロップ':-1.1,'クリア':-5.6,'スマッシュ':-3.8};
   return {x:Number(lane),z:depth[type]??-3.4};
 }
+// Men's singles snapshot https://badmintonapi.com/rankings (14 Dec 2026).
+const rosterMS=[null, "Anders Antonsen|DEN", "Kunlavut Vitidsarn|THA", "Victor Lai|CAN", "Alex Lanier|FRA", "Christo Popov|FRA", "Chou Tien-chen|TPE", "Alwi Farhan|INA", "Jonatan Christie|INA", "Lakshya Sen|IND", "Kodai Naraoka|JPN", "Shi Yuqi|CHN", "Loh Kean Yew|SIN", "Toma Junior Popov|FRA", "Lin Chun-yi|TPE", "Koki Watanabe|JPN", "Yushi Tanaka|JPN", "Panitchaphon Teeraratsakul|THA", "Lee Cheuk Yiu|HKG", "Zaki Ubaidillah|INA", "Yudai Okimoto|JPN", "Jason Gunawan|HKG", "Li Shifeng|CHN", "Ayush Shetty|IND", "Chi Yu-jen|TPE", "Hu Zhe'an|CHN", "Rasmus Gemke|DEN", "Ng Ka Long|HKG", "Nhat Nguyen|IRL", "Weng Hongyang|CHN", "Srikanth Kidambi|IND", "Leong Jun Hao|MAS", "Teh J H|MAS", "Zhu Xuanchen|CHN", "Yoo Tae-bin|KOR", "Kenta Nishimoto|JPN", "Arnaud Merklé|FRA", "Lu Guangzu|CHN", "Brian Yang|CAN", "Dong Tianyao|CHN", "Wang Po-wei|TPE", "Lee Zii Jia|MAS", "Richie Duta Richardo|INA", "Su Li-yang|TPE", "Lee Chia-hao|TPE", "Wang Tzu-wei|TPE", "Prannoy H. S.|IND", "Justin Hoh|MAS", "Jeon Hyeok-jin|KOR", "D Dubovenko|ISR", "Rounak Chouhan|IND", "Prahdiska Bagas Shujiwo|INA", "Cheam June Wei|MAS", "Julien Carraggi|BEL", "Anthony Sinisuka Ginting|INA", "Aria Dinata|CRO", "Minoru Koga|JPN", "Tharun Mannepalli|IND", "Eogene Ewe|MAS", "Harry Huang|ENG", "Joakim Oldorff|FIN", "Jonathan Matias|BRA", "Wu Zhe-ying|TPE", "Sun Chao|CHN", "Magnus Johannesen|DEN", "Park Sang-yong|KOR", "Shogo Ogawa|JPN", "Wang Y-k|TPE", "Ditlev Jæger Holm|DEN", "G Tan|USA", "Chico Aura Dwi Wardoyo|INA", "W Bøgebjerg|DEN", "Aidil Sholeh|MAS", "Kiran George|IND", "Kalle Koljonen|FIN", "Misha Zilberman|ISR", "Liao Jhuo-fu|TPE", "Kantaphon Wangcharoen|THA", "Riku Hatano|JPN", "G Sonna|IND", "Riki Takei|JPN", "V Ø Kauffmann|DEN", "M S Alcala|USA", "Nguyễn Hải Đăng|VIE", "Ade Resky Dwicahyo|AZE", "Tushar Suveer|IND", "Giovanni Toti|ITA", "Wang Zhengxing|CHN", "Dominik Kwinta|POL", "Muhamad Yusuf|INA", "J Nguyen|CAN", "Ting Y-c|TPE", "Kevin Cordón|GUA", "Kuo Kuan-lin|TPE", "S Dayanand|IND", "Enogat Roy|FRA", "Dumindu Abeywickrama", "Matthias Kicklitz|GER", "Huang Y|TPE", "S S M Subramanian|IND", "Chiang Tzu-chieh|TPE", "Uriel Canjura|ESA", "Lim M H|MAS", "Pranay Shettigar|IND", "D Oliveira|BRA", "Dmitriy Panarin|KAZ", "Viren Nettasinghe|SRI", "Huang Ping-hsien|TPE", "Choi Ji-hoon|KOR", "S Dalal|IND", "Fabio Caponio|ITA", "Kim Hae-deun|KOR", "Cho Hyeon-woo|KOR", "H Lalthazuala|IND", "Rei Miyashita|JPN", "H Htut|MYA", "L Sharma|IND", "Huan K H|MAS", "Cheng J-s|TPE", "Deivid Silva|BRA", "Tobias Künzi|SUI", "A Viale|PER", "Dendi Triansyah|INA", "Sathish Karunakaran|IND", "Collins Valentine Filimon|AUT", "K R Rajarajan|DEN", "Bismo Raya Oktora|INA", "Wang Zijun|CHN", "Kok Jing Hong|MAS", "Koo Takahashi|JPN", "A Leal|ESP", "Enrico Asuncion|USA", "Kim Byung-jae|KOR", "W Koh|SIN", "D D Pangestu|AZE", "C Vittoriani|DEN", "C Villaflor|PHI", "J Chung|FIJ", "M Lau|SIN", "Gustav Bjorkler|SWE", "Meiraba Maisnam|IND", "B Raghav|IND", "M Szymanowski|POL", "Cholan Kayan|ENG", "M R Akbar|INA", "J Scheiwiller|SUI", "T G D Talasila|IND", "Mithun Manjunath|IND", "N Haase|NED", "Tan J J|MAS", "S Lee|MAS", "Solgaard Mathias", "Mads Christophersen|DEN", "Rithvik Sanjeevi|IND", "A Mishra|IND", "D Negi|IND", "M R Ferary|AUS", "Adham Hatem Elgamal|EGY", "W Wongsup-in|THA", "S Leveque|FRA", "K Niederhuber|AUT", "Shrey Dhand|AUS", "Karono Karono", "S Gullaiya|CAN", "Priyanshu Rajawat|IND", "Tang K-w|TPE", "J Yang|USA", "Wakhevitsch Arthur", "B Latheesh|UAE", "A Negi|IND", "Ephraim Stephen Sam|AUS", "Lievre Amaury", "P Katta|IND", "N Shaik|IND", "S Gupta|IND", "O Chaliha|IND", "Manr Singh|IND", "Munnangi Shashaank Sai", "Cho Geon-yeop|KOR", "Tsai Cheng-han|TPE", "K T Kavin|IND", "Xiaodong Sheng|CAN", "Patcharakit Apiratchataset|THA", "Christian Adinata|INA", "Mady Sow|FRA", "Karthikeyan Priya Adith", "Oei K-y|GER", "K Masumoto|JPN", "A Hayati|IRI", "Jakob Houe|DEN", "Dominik Kopřiva|CZE", "A R Chamakura|USA", "Mueller Nicolas A.", "Dimitar Yanakiev|BUL", "Y del Cid|GUA", "L R Kalagotla|IND", "H Takano|JPN", "Markus Barth|NOR", "Sanjeevi Vasudevan|GER", "R Hendahewa|SRI", "R Razeeq Danial|MAS", "J Zhang|USA", "Kong W X|MAS", "Lam K T|HKG", "Matthew Abela|MLT", "Su W-c|TPE", "P Nagalingam|IND", "Edward Lau|NZL", "Lê Đức Phát|VIE", "K Laotrakul|THA", "E Rose|ENG", "Jérôme Pauquet|LUX", "Samarveer|IND", "Ong Z Y|MAS", "Kai Chen Teoh|AUS", "Ayu Fu Sheng|MAS", "H W Kho|INA", "Timothy Lock|CAN", "B Carvalho|POR", "Iliyan Stoynov|BUL", "Sanskar Saraswat|IND", "Gnedt Wolfgang", "Kristensen David Kim", "J Bruun|DEN", "M Haziq|MAS", "Chen Y-c|TPE", "I Yang|USA", "J Alas|ESA", "L Hubert|FRA", "E M Hajibeigy|MAS", "Lucas Douce|MRI", "Ken Richardson|AUS", "Mateusz Golas|POL", "Hanada Akira", "V Uraiwong|THA", "O Titov|UKR", "N Rostampourlagaldani", "Adel Hamek|ALG", "Luis Montoya|MEX", "Zbinden Patrick", "Choi P-g|KOR", "Chardain Arthur", "D Vishnu|UAE", "Liu Yi|CHN", "A Tandon|IND", "Langemark Mikkel", "A Tripathi|IND", "Yang C-d|TPE", "L Pongratz|GER", "Y van Delsen|BEL", "K A Walter|USA", "Caden Kakora|RSA", "R Malhan|UAE", "I A Walter|IND", "Nguyễn Tiến Minh|VIE", "A Bedi|CAN", "Wang Yanqing", "Liu Yuxuan|CHN", "M Choudhary|IND", "Pablo Abián|ESP", "Ringbaek Alexander", "Job Castillo|MEX", "L Zhou|ITA", "A Bhivpathaki|IND", "NG Remus", "D Pujari|IND", "Raghu Mariswamy|IND", "Yih C-h|TPE", "Baroni Enrico", "D Chew|MAS", "N Raj|IND", "Danielak Maksymilian", "Chua M H|SIN", "M Shaikh|KSA", "Harsheel Dani|IND", "S Piccinin|ITA", "Lu Chia-hung|TPE", "U Awan|HKG", "Balasubramaniyam Nithin Raghavendar", "Rushdan Mohamad Haris Sufian", "U Ruaysap|THA", "G Balyan|IND", "Huang J-k|TPE", "Anandas Raj Kumar A R Rohan Kumar", "A J J Ooi|AUS", "Kong Z S|MAS", "Kee Is Qian", "R M Nsubuga|UGA", "Tanawat Yimjit|THA", "S Subash|USA", "Wong H L|CAN", "M Mesterházy|HUN", "Kruse Marcus", "Jewel Angelo Albo|PHI", "Lei C-f|TPE", "Pui P F|MAC", "M Lubega|UGA", "Tan Z-r|AUS", "L Seiwald|AUT", "Kasra Muh Azahbru"];
+const portraitsMS={"1": ["Anders Antonsen (cr.ploybuster).jpg", "Pp2704", "by-sa/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Anders_Antonsen_(cr.ploybuster).jpg/500px-Anders_Antonsen_(cr.ploybuster).jpg"], "2": ["Kunlavut Vitidsarn Indonesia Masters 2025.jpg", "Jurnal Bulutangkis", "by/3.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Kunlavut_Vitidsarn_Indonesia_Masters_2025.jpg/500px-Kunlavut_Vitidsarn_Indonesia_Masters_2025.jpg"], "3": ["Victor Lai - Indonesia Open 2026 (cropped).jpg", "Griff88", "by-sa/4.0", "https://upload.wikimedia.org/wikipedia/commons/a/a0/Victor_Lai_-_Indonesia_Open_2026_(cropped).jpg"], "4": ["Alex Lanier.jpg", "De Reinal", "by/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Alex_Lanier.jpg/500px-Alex_Lanier.jpg"], "5": ["Christo Popov podium Arena Grand Paris 25 octobre 2026.jpg", "Chris93", "by/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Christo_Popov_podium_Arena_Grand_Paris_25_octobre_2026.jpg/500px-Christo_Popov_podium_Arena_Grand_Paris_25_octobre_2026.jpg"], "6": ["Chou Tien-Chen in 2022 Taipei Open.jpg", "臺北市政府體育局", "", "https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Chou_Tien-Chen_in_2022_Taipei_Open.jpg/500px-Chou_Tien-Chen_in_2022_Taipei_Open.jpg"], "7": ["印尼Alwi Farhan.jpg", "Tony2803.tw", "by/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/%E5%8D%B0%E5%B0%BCAlwi_Farhan.jpg/500px-%E5%8D%B0%E5%B0%BCAlwi_Farhan.jpg"], "8": ["2017 Sea Games Badminton - Jonatan Christie .jpg", "WIL", "by/2.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/2017_Sea_Games_Badminton_-_Jonatan_Christie_.jpg/500px-2017_Sea_Games_Badminton_-_Jonatan_Christie_.jpg"], "9": ["Lakshya Sen in 2018.jpg", "Sandro Halank / Wikimedia Commons", "by-sa/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/9/94/Lakshya_Sen_in_2018.jpg/500px-Lakshya_Sen_in_2018.jpg"], "10": ["Kodai Naraoka (JAP) 2018.jpg", "Sandro Halank / Wikimedia Commons", "by-sa/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Kodai_Naraoka_(JAP)_2018.jpg/500px-Kodai_Naraoka_(JAP)_2018.jpg"], "254": ["Nguyen Tien Minh US Open Badminton 2011.jpg", "Sunny Wan / Wongpong", "by/2.0", "https://upload.wikimedia.org/wikipedia/commons/9/93/Nguyen_Tien_Minh_US_Open_Badminton_2011.jpg"], "259": ["Pablo Abián (ESP) 2016.jpg", "André Motta", "by/3.0/br", "https://upload.wikimedia.org/wikipedia/commons/f/f4/Pablo_Abi%C3%A1n_(ESP)_2016.jpg"], "276": ["呂家弘2024高雄羽球大師賽.jpg", "Tony2803.tw", "by/4.0", "https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/%E5%91%82%E5%AE%B6%E5%BC%982024%E9%AB%98%E9%9B%84%E7%BE%BD%E7%90%83%E5%A4%A7%E5%B8%AB%E8%B3%BD.jpg/500px-%E5%91%82%E5%AE%B6%E5%BC%982024%E9%AB%98%E9%9B%84%E7%BE%BD%E7%90%83%E5%A4%A7%E5%B8%AB%E8%B3%BD.jpg"]};
+const seedMS=new Map();
+function rosterForTour(career){
+  if(!seedMS.size){
+    const order=TableCareer.create().ranking().filter(p=>p.id);
+    // Feature three photographed opponents in the opening pool. Preserve original Elo and IDs.
+    for(const [x,y] of [[275,259],[267,254],[296,276]])[order[x-1],order[y-1]]=[order[y-1],order[x-1]];
+    order.forEach((p,i)=>seedMS.set(p.id,i+1));
+  }
+  for(const p of career.state.players)if(p.id){
+    const [name,country='']=rosterMS[seedMS.get(p.id)].split('|');
+    p.name=name;p.country=country;
+  }
+}
+const badgeMS=i=>i===263?300:i;
+const duelStyle=document.createElement('style');
+duelStyle.textContent=`
+#score span{overflow-wrap:anywhere;max-width:min(35vw,220px)}
+#duelMS{padding:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border:none;background:#071638;color:white;text-align:center;overflow:auto;font-family:system-ui,sans-serif}
+#duelMS[open]{display:grid;grid-template-rows:auto 1fr auto}
+#duelMS header{padding:3vh 0;font-weight:950;font-size:clamp(16px,3.6vmin,34px);letter-spacing:.11em}
+#duelMS section{position:relative;display:flex;align-items:stretch;isolation:isolate;border-block:5px solid #020a1d;background:linear-gradient(105deg,#164ebe,#08a1ed 49.5%,#ffce49 49.6% 50.3%,#ee4251 50.4%,#880d54)}
+#duelMS section:before{content:'';position:absolute;inset:0;background:repeating-conic-gradient(from 0deg,#fff1 0deg 4deg,transparent 4deg 12deg);z-index:-1}
+#duelMS article{width:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4vh;font-weight:1000;text-shadow:0 3px 0 #07132f}
+#duelMS strong{font-size:clamp(16px,4.7vmin,56px);max-width:86%;line-height:1.08;overflow-wrap:anywhere}
+#duelMS b{background:#071431;color:#ffde58;font-size:clamp(13px,2.8vmin,30px);padding:.28em .7em;transform:skew(-6deg);box-shadow:0 3px #0006}
+#duelMS figure{position:relative;margin:0;height:min(34vh,35vw);aspect-ratio: .88;display:grid;place-items:center;background:linear-gradient(135deg,#152748,#081431);font-size:clamp(30px,10vmin,100px);border:4px solid white;box-shadow:0 6px #081431;border-radius:14%;overflow:hidden}
+#duelMS img{position:absolute;width:100%;height:100%;object-fit:cover;object-position:50% 25%;inset:0}
+#duelMS i{position:absolute;top:48%;left:50%;transform:translate(-50%,-50%) rotate(-9deg);color:#ffe651;font:italic 1000 12vmin/1 Arial;paint-order:stroke fill;-webkit-text-stroke:.09em #071431;text-shadow:0 .09em #071431;animation:checkMS .34s ease-out}
+#duelMS footer{padding:2vh 0 max(2vh,env(safe-area-inset-bottom));font-size:clamp(10px,1.7vmin,15px)}
+#duelMS a{color:#cbe7ff}#duelMS button{display:block;margin:1vh auto 0;background:linear-gradient(#fff076,#ffa911);color:#28172b;font-size:clamp(18px,3vmin,30px);font-weight:1000;width:min(320px,70%);padding:.42em;border:3px solid #081431;border-radius:12px;box-shadow:0 4px #b75300}
+#result.msScore:not(:empty){top:42%;transform:translateY(-50%);background:linear-gradient(106deg,transparent 2%,var(--side) 24%,#07152afb 76%,transparent 98%);padding:1.5vh 0;color:white;font:1000 clamp(27px,6.5vmin,72px)/1.2 system-ui;letter-spacing:0;animation:checkMS .23s ease-out;z-index:5}
+#result.msScore small{font:bold clamp(16px,3.5vmin,40px)/1.4 system-ui;letter-spacing:.05em}
+#result.msFinal:not(:empty){top:50%;padding:6vh 0;font-size:clamp(32px,8.3vmin,94px);border-block:3px solid currentColor;background:radial-gradient(ellipse at 50% 100%,var(--side),#06122cfa 72%);box-shadow:0 0 0 100vh #02071e80}
+#result.msFinal:before{display:block;content:attr(data-label);font:900 3vmin system-ui;letter-spacing:.18em;color:white;margin-bottom:1vh}
+@keyframes checkMS{from{opacity:.1;scale:.74}70%{scale:1.06}to{scale:1}}
+`;
+document.head.append(duelStyle);
+const cacheMS=new Map();
+async function photoMS(i){
+  if(portraitsMS[i])return portraitsMS[i];
+  if(cacheMS.has(i))return cacheMS.get(i);
+  const name=rosterMS[i].split('|')[0];
+  if(/^\w /.test(name))return;
+  // Accept only a player article with a documented free lead image.
+  const json=async url=>(await fetch(url,{referrerPolicy:'no-referrer'})).json();
+  try{
+    const wiki=await json('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages%7Cextracts&piprop=name&pilicense=free&exintro=1&explaintext=1&titles='+encodeURIComponent(name));
+    const page=Object.values(wiki.query.pages)[0];
+    if(!page.pageimage||!(/badminton player/i.test(page.extract||'')))return;
+    const file=page.pageimage;
+    const meta=await json('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth=500&titles=File:'+encodeURIComponent(file));
+    const info=Object.values(meta.query.pages)[0].imageinfo[0],m=info.extmetadata;
+    const by=m.Artist.value.replace(/<[^>]*>/g,'').trim(),lic=m.LicenseUrl.value;
+    if(!by||!/^https:\/\/creativecommons.org\//.test(lic)||!info.thumburl.startsWith('https://upload.wikimedia.org/'))return;
+    const data=[file,by,lic,info.thumburl];cacheMS.set(i,data);return data;
+  }catch{return}
+}
+function introMS(m){
+  const world=m==='cup',rival=world?tour.profile():null;
+  const i=world?seedMS.get(rival.id):[259,254,10,3,1][$('level').selectedIndex];
+  const [name,country='']=rosterMS[i].split('|');
+  const dlg=document.createElement('dialog');dlg.id='duelMS';
+  dlg.innerHTML=`<header></header><section><article><b></b><figure>🏸</figure><strong>あなた</strong><span>PLAYER 01</span></article><article><b></b><figure></figure><strong></strong><span></span></article><i>VS</i></section><footer><div>男子シングルス ｜ 2026.12.14 基準</div><div class="credits"></div><button>試合開始</button></footer>`;
+  const [me,them]=dlg.querySelectorAll('article');
+  dlg.querySelector('header').textContent=world?'ワールドカップ　'+stageName(tour.state.event):m==='quick'?'7点先取':'21点制';
+  me.querySelector('b').textContent=world?'大会 '+tour.rank()+'位':'挑戦者';
+  them.querySelector('b').textContent=world?'大会 '+rival.rank+'位':'世界 '+badgeMS(i)+'位';
+  them.querySelector('strong').textContent=name;
+  them.querySelector('span').textContent=[country,world?'世界 '+badgeMS(i)+'位':$('level').selectedOptions[0].textContent].filter(Boolean).join(' ／ ');
+  const face=them.querySelector('figure');face.textContent=name.split(' ').map(x=>x[0]).slice(0,2).join('');
+  document.body.append(dlg);dlg.showModal();
+  photoMS(i).then(data=>{
+    if(!dlg.isConnected||!data)return;
+    const [file,by,license,url]=data;
+    const img=new Image();img.alt=name;img.referrerPolicy='no-referrer';
+    img.onload=()=>{
+      if(!dlg.isConnected)return;
+      face.replaceChildren(img);
+      const credits=dlg.querySelector('.credits');
+      function link(label,href){const a=document.createElement('a');a.href=href;a.textContent=label;a.target='_blank';a.rel='noopener noreferrer';credits.append(a)}
+      link('写真 © '+by+'（トリミング）','https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(file));
+      if(license)link(license.startsWith('https:')?' 利用条件':' CC '+license.toUpperCase().replaceAll('/',' '),license.startsWith('https:')?license:'https://creativecommons.org/licenses/'+license+'/');
+    };
+    img.onerror=()=>{img.onerror=null;if(url.includes("/commons/thumb/"))img.src=url.replace("/commons/thumb/","/commons/").split("/").slice(0,-1).join("/")};
+    img.src=url;
+  });
+  dlg.onclose=()=>dlg.remove();
+  dlg.querySelector('button').onclick=()=>{dlg.close();start(m);if(!world){cupRival=name;status()}};
+}
+function flashMS(winner,final=false,end=false){
+  const el=$('result'),win=winner===0;
+  const title=final?(end?(win?'🏆 あなたの勝利！':'あなたの敗北'):(win?'ゲーム獲得！':'相手がゲーム獲得')):(win?'あなたの得点　+1':'相手の得点　+1');
+  const tally=final&&mode==='match'&&$('sets').selectedIndex?'　ゲーム '+games.join(' – '):'';
+  notice(title,'あなた　'+points.join('  –  ')+'　相手'+tally);
+  el.classList.add('msScore');el.classList.toggle('msFinal',final);
+  el.dataset.label=end?(win?'VICTORY':'DEFEAT'):'GAME';
+  el.style.setProperty('--side',win?(final?'#996412':'#005fb7'):'#ab2541');
+  el.style.color=win?(final?'#ffe567':'#baffff'):'#ffb8b3';
+}
+
 const cupKey='badminton.tour.v2';
 let cup,cupStored,cupSaveFailed=false,cupConflict=false;
 const cupConflictText='別のタブの新しい記録を残しました。このタブの進行は保存されていません。';
@@ -293,7 +396,7 @@ function restoreTour(){
     if(raw)return false;
     cup=migrateCup();tour=TableCareer.create(cup.state);cup.state=tour.state;
   }
-  cupStored=raw;
+  rosterForTour(tour);cupStored=raw;
   return true;
 }
 // Only adopt updates when opening or confirming the tournament menu, never mid-match.
@@ -304,7 +407,7 @@ function readLatestCup(){
     if(raw===cupStored&&!cupConflict)return 'same';
     const next=raw?JSON.parse(raw):migrateCup(JSON.parse(localStorage.getItem('badminton.cup.v1')));
     const latest=TableCareer.create(next.state);
-    next.state=latest.state;
+    rosterForTour(latest);next.state=latest.state;
     cup=next;tour=latest;cupStored=raw;cupConflict=cupSaveFailed=false;
     return 'updated';
   }catch{cupSaveFailed=true;return false}
@@ -398,7 +501,7 @@ function showRank(profile,animate){
       row.style.cssText='display:grid;grid-template-columns:48px 1fr auto;gap:4px;padding:9px 4px;border-bottom:1px solid #ffffff1a';
       if(!p.id)row.style.background='#106c72';
       if(p.id===profile.id)row.style.color='#ffd481';
-      for(const value of [(i+1)+'位',p.name+' ／ '+p.country,Math.round(p.elo)]){
+      for(const value of [(i+1)+'位',[p.name,p.country].filter(Boolean).join(' ／ '),Math.round(p.elo)]){
         const cell=document.createElement('span');cell.textContent=value;row.append(cell)
       }
       list.append(row);
@@ -425,7 +528,7 @@ function showCup(animate=false){
   $('cupTitle').textContent=e.name+'　'+(e.id===-1?'':stageName(e)+'　')+e.wins+'勝 '+e.losses+'敗';
   const path=$('cupPath');path.replaceChildren();
   const row=document.createElement('div');row.className='current';
-  for(const v of ['世界'+profile.rank+'位',profile.name+' ／ '+profile.city,badmintonStyles[profile.styleId]]){
+  for(const v of ['世界'+profile.rank+'位',[profile.name,profile.city].filter(Boolean).join(' ／ '),badmintonStyles[profile.styleId]]){
     const cell=document.createElement('span');cell.textContent=v;row.append(cell);
   }
   path.append(row);
@@ -461,7 +564,7 @@ $('cupPlay').onclick=()=>{
     return;
   }
   $('cupView').close();
-  start(space?'space':'cup');
+  if(space)start('space');else introMS('cup');
 };
 const opponents=[
   {delay:.34,pace:2.95,look:.14,smash:.11,accuracy:.48,tempo:1.07},
@@ -541,9 +644,7 @@ function status(){
     const caption=tense&&points[0]===points[1]?'デュース':target;
     board.innerHTML='<small>'+caption+'</small>'+
       ['あなた','相手'].map((name,i)=>'<div><span>'+name+(form.hot(i,clock)?' 🔥':'')+'</span><b>'+points[i]+'</b></div>').join('');
-    if(mode==='online'||mode==='cup'||spaceMode()){
-      board.querySelectorAll('span')[1].textContent=mode==='online'?badmintonNet.opponent:cupRival;
-    }
+    board.querySelectorAll('span')[1].textContent=mode==='online'?badmintonNet.opponent:cupRival;
   }else{
     board.textContent=mode==='lesson'?'操作練習　'+(step+1)+' / '+lessons.length:mode==='practice'?$('drill').value+' ／ '+locationName():'BADMINTON　／　SINGLES';
   }
@@ -554,7 +655,7 @@ function menu(){
   if(mode==='online')badmintonNet.close();
   retrieval=null;burst=null;mode='menu';phase='';gesture=null;ball=null;notice();$('hint').hidden=true;$('panel').hidden=false;$('back').hidden=true;status()}
 function finishLesson(){wait=Infinity;if(window.GameTutorial?.training){step===lessons.length?window.GameTutorial.finish():window.GameTutorial.leave();return}try{localStorage.setItem(key,'1')}catch{}menu()}
-function start(m){pressure=guardX=0;if(m==='space'&&!unlocked())return;window.MiniQuality?.start({restart:true,tutorial:m==='lesson'||m==='practice'});form.reset();mode=m;step=0;points=[0,0];games=[0,0];deep=.5;feedIndex=0;marks=[];arena=null;cpu.x=p.x=0;cpu.z=-3.5;p.z=3.6;difficulty=$('level').selectedIndex;
+function start(m){cupRival='相手';pressure=guardX=0;if(m==='space'&&!unlocked())return;window.MiniQuality?.start({restart:true,tutorial:m==='lesson'||m==='practice'});form.reset();mode=m;step=0;points=[0,0];games=[0,0];deep=.5;feedIndex=0;marks=[];arena=null;cpu.x=p.x=0;cpu.z=-3.5;p.z=3.6;difficulty=$('level').selectedIndex;
 if(m==='space'){
   const o=orbit();planet=o.stage===8?o.defenses%8:o.stage;spaceTurn=0;
   difficulty=o.stage===8?4:Math.min(4,2+Math.floor(planet/3));
@@ -570,7 +671,7 @@ if(m==='cup'){
 }
 $('panel').hidden=true;$('back').hidden=false;$('back').textContent=m==='lesson'?'スキップ':'メニュー';$('hint').hidden=m==='practice';feed()}
 $('back').onclick=()=>mode==='lesson'?finishLesson():mode==='intro'?boot():menu();
-for(const [id,m] of [['again','lesson'],['quick','quick'],['match','match']])$(id).onclick=()=>start(m);
+for(const [id,m] of [['again','lesson'],['quick','quick'],['match','match']])$(id).onclick=()=>m==='lesson'?start(m):introMS(m);
 function boot(){if(window.GameTutorial?.training)start('lesson');else menu()}
 function later(seconds,fn){phase='wait';wait=seconds;after=fn}
 function desired(){return mode==='lesson'?lessons[step].type:$('drill').value}
@@ -704,7 +805,7 @@ if(winner===1&&competitive()&&mode!=='online'&&!flight.leave){
   flight.jibe=flight.net?'ネットだよ〜':flight.side===0?'飛ばしすぎ〜':flight.type==='スマッシュ'?'見えた？':'届かない？';
 }
 if(quiet)$('score').querySelectorAll('b')[winner]?.classList.add('scored');
-else notice(winner?'相手の得点':'あなたの得点',reason);
+if(competitive())flashMS(winner);else if(!quiet)notice(winner?'相手の得点':'あなたの得点',reason);
 if(guided){later(1.35,()=>++step===lessons.length?finishLesson():feed());return}
 dispatchAttendant({x:ball.x,z:ball.z,angle:flight.tilt},winner);
 const delay=Math.max(1.3,retrieval.duration);
@@ -720,8 +821,8 @@ if(won){
   }
   const end=mode!=='match'||games[winner]>=$('sets').selectedIndex+1;
   later(delay,()=>{
-    notice(winner?'相手の勝利':'あなたの勝利',points.join(' – '));
-    later(1.8,()=>{
+    flashMS(winner,true,end);
+    later(end?2.8:1.8,()=>{
       if(mode==='cup'){menu();showCup(true)}else if(spaceMode()){menu();showSpace()}
       else if(end)menu();
       else{points=[0,0];feed()}
