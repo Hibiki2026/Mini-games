@@ -93,7 +93,7 @@ footer button{padding:0;flex-shrink:0;display:grid;place-items:center}
 <canvas id="scene"></canvas><header><span id="info"></span><span id="health"></span><div><button onclick="pause.onclick();if(mode==='pause')resetMenu()">リセット</button> <button id="pause">Ⅱ</button></div></header>
 <footer><button data-k="l">◀</button><button data-k="r">▶</button><button data-k="j">ジャンプ</button></footer>
 <section id="panel"><main><small id="tag"></small><h1 id="titleText"></h1><p id="reason"></p><div id="picker"><button id="pick" onclick="pickHero()"></button></div><label id="oathBox" hidden><input type="checkbox" id="agree"><b id="promiseLine"></b></label><button id="go"></button><div id="more"><button id="replayIntro" hidden onclick="startIntro()">オープニング</button> <button onclick="resetMenu()">リセット</button> <button onclick="choose()">ワールドマップ</button> <button id="album" onclick="book()">旅のアルバム</button></div></main></section>
-<script src="art.js"></script><script>
+<script src="boss44.js"></script><script src="art.js"></script><script>
 let c=scene.getContext('2d'), keys={}, fingers=new Map()
 const maps=[
  ['菜の花の通学路','0:14 - 0:6 2:4 4:5 2:3 0:8 - 0:6 1:3 3:4 1:3 0:8',[6,53],[11,38]],
@@ -260,7 +260,7 @@ function book(){
 }
 const cast=[
  ['まり雄','まりお','走る気だけは満々。'],
- ['莉夫人','りふじん','日傘より宝石がお好き。'],
+ ['莉夫人','りふじん','日傘よりコインがお好き。'],
  ['又 落太','また おちた','空中での姿勢に自信あり。'],
  ['金 欠太','かね けんた','所持金より夢が大きい。']
 ]
@@ -371,7 +371,7 @@ function adventure(W,H){
 }
 
 function home(){
- show('start','６ワールド　／　全'+total+'コース','莉夫人　まり雄','きらきらの宝石を集めて、宝箱を探しに行こう！\n◀ ▶ で移動　ジャンプは長押しで高く','ワールドマップへ　'+courseCode(focusCourse))
+ show('start','６ワールド　／　全'+total+'コース','莉夫人　まり雄','きらきらのコインを集めて、宝箱を探しに行こう！\n◀ ▶ で移動　ジャンプは長押しで高く','ワールドマップへ　'+courseCode(focusCourse))
 }
 
 let returnState
@@ -381,14 +381,14 @@ function resetMenu(){
  const option=(text,fn)=>{const b=document.createElement('button');b.textContent=text;b.onclick=fn;reason.append(document.createElement('br'),b)}
  option('このコースをやり直す',()=>{returnState=null;storeTrail();reset();mode='chosen';play()})
  option('全記録を消す…',()=>{
- reason.innerText='表示済みのセリフの履歴は残ります。\nこの端末の「莉夫人　まり雄」のコース進行・星の割り当て・キャラ設定・アルバム・失敗回数をすべて消します。元に戻せません。'
+ reason.innerText='表示済みのセリフの履歴は残ります。\nこの端末の「莉夫人　まり雄」のコース進行・コインの割り当て・キャラ設定・アルバム・失敗回数をすべて消します。元に戻せません。'
  option('全記録を消して最初から',()=>{
  try{for(const key of ['mariohWorlds','mariohLevel','mariohFound','mariohOops','mariohHero','mariohIntro','mariohDeck'])localStorage.removeItem(key)}catch{}
  cleared.clear();focusCourse=0;rules=deal();hero=introNo=0;tries={};found.clear();level=unlocked=0;returnState=null;reset();home()
  })
  })
 }
-let rules,stars,rule,bruise=0,hitLock=0
+let rules,rule,bruise=0,hitLock=0
 function deal(){
  const bag=Array(20).fill(0).concat([1,1,1,1,1,2,2,2,2,2])
  for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}
@@ -403,7 +403,7 @@ if(Array.isArray(rules)&&rules.slice().sort().join('')==='000000000000111222'){
 }
 if(!Array.isArray(rules)||rules.slice().sort().join('')!=='000000000000000000001111122222')rules=deal()
 const injuries=['壁とキスするには速すぎるわ。','鼻だけゴールに近づいたな。','壁に顔認証ついてへんで。','今ので壁に顔のハンコ押せたな。','ブレーキを鼻に任せるなって。','顔から名刺交換するタイプ？','壁、まだ自己紹介してへんのに。','今の音、鼻で鳴らしたん？']
-const floatLines=['星、全部集めてから呼んでくれる？','星も揃ってないのにもう開ける気？','星、置いてきたよな？ 見てたで。','お宝くん「星の数、指で数えよか？」','星が足りん分、こっちが浮いとくわ。','星が全部ある人だけやで。君ちゃう。','星を忘れて、どの顔で来たん？','星ぜんぶ拾ってきて。話はそれから。']
+const floatLines=['コイン、全部集めてから呼んでくれる？','コインも揃ってないのにもう開ける気？','コイン、置いてきたよな？ 見てたで。','お宝くん「コインの数、指で数えよか？」','コインが足りん分、こっちが浮いとくわ。','コインが全部ある人だけやで。君ちゃう。','コインを忘れて、どの顔で来たん？','コインぜんぶ拾ってきて。話はそれから。']
 function takeLine(key,pool){
  const i=Number(tries[key])||0;tries[key]=i+1
  try{localStorage.mariohOops=JSON.stringify(tries)}catch{}
@@ -421,63 +421,143 @@ function installTrial(){
 function arena(){
  if(level%5!==4)return
  const i=Math.floor(level/5)
- boss={i,hp:i===5?4:3,age:0,x:end+(i===2?7:9),y:0,lock:0,base:end}
+ boss={i,hp:i===5?4:3,age:0,x:end+8,y:0,lock:0,base:end,phase:'wait',clock:0,hazards:[]}
  blocks.push({a:end,b:end+18,h:0,d:20,extra:true});end+=18
+}
+function sceneTick(dt){
+ const b=boss
+ if(!b)return false
+ if(b.phase==='wait'&&x>=b.base&&ground){
+ x=Math.min(x,b.base+2);
+ b.phase='enter';b.clock=0;v=buffer=0;b.x=b.base+[8,10,6,9,9,9][b.i]
+ }
+ if(!['enter','out'].includes(b.phase))return false
+ b.clock+=dt
+ if(b.clock>=1.55){
+ b.phase=b.hp?'fight':'gone';b.clock=0;buffer=0
+ }
+ return true
 }
 function duel(dt){
  const b=boss
- if(!b||!b.hp||x<b.base)return
- const i=b.i,a=b.age+=dt
- b.lock=Math.max(0,b.lock-dt)
- const phase=a%3
- b.x=b.base+9+[3*Math.sin(a*1.65),4*Math.sin(a*1.35),phase<1.5?-2:2.4,2.8*Math.sin(a*1.25),4*Math.sin(a*1.6),3.3*Math.sin(a*1.95)][i]
- b.y=i===0?1.2*Math.max(0,Math.sin(a*3)):i===5?Math.max(0,Math.sin(a*3.6)):0
+ if(!b||!b.hp)return
  x=Math.min(x,b.base+15)
+ if(b.phase!=='fight')return
+ const i=b.i,a=b.age+=dt,L=b.base,cycle=a%3
+ b.lock=Math.max(0,b.lock-dt)
+ const hit=b.hazards=[]
+ const add=(kind,z,h,r=.45)=>hit.push({kind,z:L+z,h,r})
+ let u=8,h=0
+ switch(i){
+ case 0:{
+ const q=Math.min(1,cycle/1.45)
+ u=8+3*Math.sin(a*1.5);h=2.05*Math.sin(Math.PI*q)
+ if(cycle>1.45)for(let d of [-1,1])add('shock',8+3*Math.sin((a-cycle+1.45)*1.5)+d*(cycle-1.45)*6,.28,.41)
+ break}
+ case 1:
+ u=10+2*Math.sin(a*1.6)
+ add('anchor',u-9*Math.sin(Math.PI*cycle/3),.52+1.3*Math.max(0,Math.cos(cycle*2.1)),.48)
+ break
+ case 2:
+ u=cycle<1.5?6:11
+ if(cycle<.5||cycle>1.5&&cycle<2)b.mist=true;else b.mist=false
+ for(let d of [-1,1])add('steam',8+d*4,cycle<1.9?-1:Math.min(1.3,(cycle-1.9)*5),.52)
+ break
+ case 3:
+ u=9+2.8*Math.sin(a*1.25)
+ add('twin',18-u,.62,.64)
+ if(cycle<1.6||b.target==null)b.target=Math.max(1,Math.min(15,x-L))
+ if(cycle>2.48&&cycle<2.74)add('bolt',b.target,0,.42)
+ break
+ case 4:
+ u=9+2*Math.sin(a*1.7);h=.42+.42*Math.cos(a*2)
+ for(let d of [-1,1])add('gear',u+4.3*d*Math.cos(a*2),1.7+1.48*d*Math.sin(a*2),.44)
+ break
+ case 5:
+ u=9+3.3*Math.sin(a*1.95);h=Math.max(0,Math.sin(a*3.6))
+ add('fire',16-5*cycle,.36,.38)
+ if(b.revived)add('fire',1+5*cycle,1.4,.38)
+ break
+ }
+ b.x=L+u;b.y=h
  if(b.lock)return
- if(Math.abs(x-b.x)<1.06&&y<=b.y+1.65&&y+1.22>b.y){
- if(w<0&&y>=b.y+1.17){
- b.hp--;b.lock=.68;w=11;y=peak=b.y+1.67;ground=false;hops=0
+ if(Math.abs(x-b.x)<1.13&&y<=b.y+1.84&&y+1.22>b.y){
+ if(w<0&&y>=b.y+1.32){
+ b.hp--;b.lock=.68;w=10.6;y=peak=b.y+1.86;ground=false;hops=0
  if(!b.hp&&i===5&&!b.revived){b.revived=true;b.hp=1;tease(['残り０。誰が十進法って言った？','今のはリハーサル。本番、あと一発。','王様の残機、税金で買い足しました。'])}
+ else if(!b.hp){b.phase='out';b.clock=0;b.hazards=[];w=v=peak=y=0;ground=true;buffer=0}
  return
  }
  return verdict(i)
  }
- if(i===3&&Math.abs(x-(2*b.base+18-b.x))<.78&&y<1.25)return verdict(i)
- if(i===5&&Math.abs(x-(b.base+16-5*(a%3)))<.54&&y<.72)return verdict(i)
+ for(const p of hit)if(p.z>=L&&p.z<=L+16&&Math.abs(x-p.z)<p.r+.25&&(p.kind==='bolt'||y<p.h+p.r&&y+1.22>p.h-p.r))return verdict(i)
 }
 function monster(i,X,Y,ghost=false){
  c.save();c.translate(X,Y)
- const ink='#221d42',col=ghost?'#8d75c9':colors[i]
- for(const d of [-1,1]){
- dot(d*14,-6,8,ink)
- line(d*16,-23,d*29,-29+6*Math.sin(t*8+d),ink,8)
- dot(d*29,-29+6*Math.sin(t*8+d),7,col)
- }
- dot(0,-26,25,ink);dot(0,-26,22,col)
- if(i===1){rect(-29,-48,58,6,ink);rect(-17,-58,34,12,ink)}
- if(i===2)for(let j=-2;j<=2;j++)dot(j*10,-46+Math.abs(j)*4,10,'#fff0e4')
- if(i===3)for(let d of [-1,1])line(d*13,-44,d*21,-58,'#fffab4',6)
- if(i===4){dot(0,-26,20,'#fff1ca');line(0,-26,13*Math.sin(t*6),-26-13*Math.cos(t*6),ink,3)}
- if(i===5||i===0){rect(-16,-52,32,9,'#ffd455');for(let j=-1;j<=1;j++)dot(j*14,-54,5,'#fff484')}
- for(const d of [-1,1]){dot(9*d,-29,6,'white');dot(8*d,-28,3,ink);line(d*4,-32,d*15,-37,ink,3)}
- rect(-8,-16,16,4,ink);rect(-6,-16,4,5,'white')
+ if(ghost)c.filter='hue-rotate(222deg)'
+ const size=ghost?48:74
+ if(portraits.naturalWidth)c.drawImage(portraits,(i%3)*160,Math.floor(i/3)*160,160,160,-size/2,-size,size,size)
+ else sprite([28,29,30,31,32,33][i],0,-30,64)
+ if(ghost){c.filter='none';dot(0,-24,22,'#8215ee55')}
  c.restore()
 }
 function bossArt(){
  const b=boss
- if(!b||!b.hp)return
- let X=b.x*32,Y=-32*b.y
- for(let j=0;j<7;j++)rect((b.base+15.4)*32,-32*(j+1),7,28,'#ff525f')
- if(b.i===3)monster(3,(2*b.base+18-b.x)*32,0,true)
- if(b.i===5){let z=(b.base+16-5*(b.age%3))*32;dot(z,-12,13,'#502942');dot(z,-12,9,'#ff6a26')}
- c.save()
- if(b.lock)c.globalAlpha=.45
- monster(b.i,X,Y)
- rect(X-60,Y-92,120,29,'#201838');label(chiefs[b.i],X,Y-73,15)
- for(let n=0;n<b.hp;n++)rect(X-10*b.hp+n*20,Y-62,17,4,'#ff5166')
+ if(!b||b.phase==='wait'||b.phase==='gone')return
+ const i=b.i,X=b.x*32,Y=-32*b.y,q=Math.min(1,b.clock/1.55),r=1-q,pi=Math.PI
+ const col=colors[i]
+ function sparks(n,R,color,cy=-32){
+ for(let k=0;k<n;k++){let z=2*pi*k/n+t;dot(R*Math.cos(z),cy+R*Math.sin(z),2+k%4,color)}
+ }
+ function hand(a,D,C){line(0,-35,D*Math.cos(a),-35+D*Math.sin(a),C,4)}
+ c.save();c.translate(X,Y)
+ if(b.phase==='enter'){
+ switch(i){
+ case 0:c.translate(0,-215*Math.max(0,1-(q/.62)**2));if(q>.62)sparks(19,(q-.62)*260,'#ffc064',-3);break
+ case 1:for(let j=0;j<18;j++)dot(14*j-115,4+7*Math.sin(j+t*10),10,'#45bdee');c.translate(180*r*r,-32*Math.sin(q*pi));c.rotate(-r*.45);break
+ case 2:for(let j=-4;j<=4;j++)dot(j*10,-18-q*70+13*Math.sin(j+t*6),27*r,'#fff5ff');c.globalAlpha=q;c.translate(0,40*r);break
+ case 3:line(0,-195,-20,-105,'#fff290',7);line(-20,-105,0,-37,'#fff290',6);monster(i,-94*r,0,true);c.translate(94*r,0);break
+ case 4:for(let j=0;j<12;j++)hand(j*pi/6+q*4,36+r*68,'#ffcd55');c.translate(0,-35);c.rotate(-r*r*2*pi);c.translate(0,35);break
+ case 5:for(let d of [-1,1]){rect(d*q*104+(d<0?-47:0),-97,47,97,'#302956');for(let k=0;k<4;k++)rect(d*q*104+(d<0?-44:3),-90+23*k,41,6,'#b99455')}c.globalAlpha=Math.min(1,q*2);break
+ }
+ monster(i,0,0);c.restore()
+ rect(X-77,-166,154,31,'#211d40');label(chiefs[i],X,-145,18);return
+ }
+ if(b.phase==='out'){
+ c.globalAlpha=Math.min(1,r*4)
+ switch(i){
+ case 0:sparks(22,q*105,'#ff9551',0);c.translate(-114*q,-145*Math.sin(pi*q));c.rotate(-6*q);break
+ case 1:for(let j=0;j<14;j++)dot(13*j-86,2,10,'#54cced');c.beginPath();c.rect(-120,-170,240,170);c.clip();c.translate(0,92*q*q);c.rotate(.95*q);break
+ case 2:sparks(17,82*q,'#ffeafa',-42-60*q);c.translate(0,-110*q);c.globalAlpha=r*r;break
+ case 3:monster(i,94*r,-55*Math.sin(q*pi),true);if(q>.45)sparks(15,155*(q-.45),'#ffeb76');c.translate(-94*r,0);c.rotate(q*9);break
+ case 4:for(let j=0;j<12;j++)hand(j*pi/6-q*5,43+75*q,'#bb8834');c.rotate(-q*12);c.scale(r,r);break
+ case 5:for(let j=0;j<26;j++)gold(Math.sin(j*7)*q*120,-30-(90+j*3)*4*q*r,14);c.translate(0,42*q);c.rotate(pi*q*.5);break
+ }
+ monster(i,0,0);c.restore();return
+ }
+ if(b.lock)c.globalAlpha=.55
+ if(i===2&&b.mist)sparks(9,36,'#fff5ff')
+ monster(i,0,0)
+ rect(-60,-104,120,27,'#201838');label(chiefs[i],0,-86,15)
+ for(let n=0;n<b.hp;n++)rect(-10*b.hp+n*20,-76,17,4,'#ff5166')
  c.restore()
+ if(i===3&&b.age%3>1.6&&b.age%3<2.48)rect((b.base+b.target)*32-13,-195,26,195,'#ff304c66')
+ if(i===2&&b.age%3>1.35)for(let d of [-1,1])rect((b.base+8+d*4)*32-17,-5,34,5,'#ff6c55')
+ for(const p of b.hazards){
+ if(p.z<b.base||p.z>b.base+16||p.h<0)continue
+ let A=p.z*32,B=-p.h*32
+ switch(p.kind){
+ case 'twin':monster(3,A,0,true);break
+ case 'bolt':for(let j=0;j<8;j++)line(A+8*(-1)**j,-j*28,A-8*(-1)**j,-28*(j+1),'#fff738',8);break
+ case 'anchor':line(X,Y-24,A,B,'#395464',3);line(A,B-14,A,B+12,'#182349',7);for(let d of [-1,1])line(A,B+12,A+d*15,B-3,'#182349',6);dot(A,B-13,6,'#feb344');break
+ case 'steam':for(let j=0;j<6;j++)dot(A+6*Math.sin(t*15+j),B+j*7,12,'#ffebf8da');break
+ case 'shock':for(let j=-1;j<=1;j++)line(A+9*j,0,A+9*j-4,B-11,'#f74e28',7);break
+ case 'gear':for(let j=0;j<8;j++)line(A,B,A+16*Math.cos(t*5+j*pi/4),B+16*Math.sin(t*5+j*pi/4),'#764421',6);dot(A,B,11,'#ffcd50');dot(A,B,5,'#174258');break
+ case 'fire':dot(A,B,14,'#97203a');dot(A,B,10,'#ff6730');dot(A,B,5,'#ffec70')
+ }
+ }
 }
-const charges=['前借り男爵の着地先に立候補した。','船長に流され、港の備品になった。','女将の瞬間移動に巻き込まれ、相部屋になった。','双子の電圧を体で測ってしまった。','時計伯に残り時間を差し押さえられた。','金庫大王の防犯装置に認定された。侵入者のほうで。','金の輪の品を置き去りにした。','宝石が規定数に届かなかった。']
+const charges=['前借り男爵の着地先に立候補した。','船長の漁獲一覧に名前が載った。','女将の瞬間移動に巻き込まれ、相部屋になった。','双子の電圧を体で測ってしまった。','時計伯に残り時間を差し押さえられた。','金庫大王の防犯装置に認定された。侵入者のほうで。','金の輪の品を置き去りにした。','コインが規定数に届かなかった。']
 function verdict(i){
  clearKeys();mode='film'
  const who=chiefs[i]||(i===6?'忘れ物係':'会計係')
@@ -489,46 +569,55 @@ function verdict(i){
  ['目覚まし止めるときだけ指速いのなんで？','時計は進む。君はスタートに戻る。'],
  ['暗証番号、まさか連打？','最後の一撃って、どっちの話だと思った？'],
  ['金の輪だけ避ける才能、どこで磨いたん？','忘れ物のお知らせです。取りに戻る足も没収です。'],
- ['その財布で入れるのは入口までです。','宝石が足りません。自信の過払い分は返金できません。']
+ ['その財布で入れるのは入口までです。','コインが足りません。自信の過払い分は返金できません。']
  ]
  const jab=fresh([...taunts[i],'その腕前でここまで来たん？　道中の人、全員休み？','惜しかったな。どの辺がかは今から探すわ。','帰りの交通費は出ません。走ってきたしな。'],[crowd,reactions,endings])
  film={id:37+i,title:i<6?'砦で敗退':'入場お断り',why:who+'　'+charges[i]+'\n'+jab+'\n'+cast[hero][0]+'「'+fresh([],actorParts[hero])+'」',time:0,length:1.8}
  document.body.classList.add('cinema')
 }
-const vows='バナナの皮を滑走路に指定しない|歩きスマホに体当たりしない|ハチの出勤を邪魔しない|おもちゃに足裏を貸さない|宇宙船の送迎を断る|猫の通り道を優先する|レシートで人生を精算しない|羽根を鼻で受け取らない|キノコの試食会を欠席する|カメラの前で遺影を撮らない|水たまりで泳ごうとしない|冒険中に寝具を試さない|ワシの機内食にならない|氷の上で足元を過信しない|自分をポストに投函しない|静電気と握手しない|カタツムリにも道を譲る|磁石に身を委ねない|おばけより先に成仏しない|おにぎりに命を懸けない|電話に全身で出ない|サボテンを抱きしめない|石けんで地面を磨かない|風船と一緒に旅立たない|頭で天井の強度を測らない|高い場所から重力を試さない|足首の退職届を受け取らない|この穴にもう落ちない|カニに小指を差し出さない|玄関の鍵を出発前に確かめる|同じ場所で発芽しない|同じ床で跳ね続けない|宝箱の前で会議を開かない|鉄球と正面から抱き合わない|星の角に急所を向けない|流れ星に便乗しない|熱々の星を素手で持たない|男爵の踏み台にならない|船長の横から乗船しない|女将の転送先に住まない|紫の双子を本物扱いしない|時計伯に時間を献上しない|金庫大王の残機表示を信じない|金の輪を見て見ぬふりしない|宝石の数を指で確かめる'.split('|')
+const vows='バナナの皮を滑走路に指定しない|歩きスマホに体当たりしない|ハチの出勤を邪魔しない|おもちゃに足裏を貸さない|宇宙船の送迎を断る|猫の通り道を優先する|レシートで人生を精算しない|羽根を鼻で受け取らない|キノコの試食会を欠席する|カメラの前で遺影を撮らない|水たまりで泳ごうとしない|冒険中に寝具を試さない|ワシの機内食にならない|氷の上で足元を過信しない|自分をポストに投函しない|静電気と握手しない|カタツムリにも道を譲る|磁石に身を委ねない|おばけより先に成仏しない|おにぎりに命を懸けない|電話に全身で出ない|サボテンを抱きしめない|石けんで地面を磨かない|風船と一緒に旅立たない|頭で天井の強度を測らない|高い場所から重力を試さない|足首の退職届を受け取らない|この穴にもう落ちない|カニに小指を差し出さない|玄関の鍵を出発前に確かめる|同じ場所で発芽しない|同じ床で跳ね続けない|宝箱の前で会議を開かない|鉄球と正面から抱き合わない|小銭を鼻で受け取らない|返却口に吸い込まれない|熱々のコインを素手で持たない|男爵の踏み台にならない|船長の錨に釣られない|女将の転送先に住まない|紫の双子を本物扱いしない|時計伯の歯車に巻き込まれない|金庫大王の残機表示を信じない|金の輪を見て見ぬふりしない|コインの数を指で確かめる'.split('|')
 function oath(id){
  const a=vows[id]
  const options=id===27?['次からこの穴に落ちないことを誓いますか？','穴の底に実家があるような動き、今日でやめますか？','次は地面があるか確認してから着地すると約束できますか？','今度こそ穴の常連カードを返却しますか？']:[]
  return fresh(options,[['次こそ','今度は','明日からと言わずに','みんなの前で、','その指にかけて、','録画されても恥ずかしくないように、','お宝くんを証人に、','言い訳をしまって、','操作のせいにせず、','残りのプライドにかけて、','観客が帰る前に、','反省した顔のまま、'],[a],['と誓いますか？','と約束できますか？','と胸を張って言えますか？','とここに署名しますか？','と断言して大丈夫ですか？','と全校放送で言えますか？','とその親指に言い聞かせますか？','と日記に書けますか？','と家族の前でも言えますか？','と宣誓しますか？','と校長室で言えますか？','と宝箱に約束しますか？','と反省文に書きますか？']])||fresh([],[crowd,['見守る中、','疑う中、','笑いをこらえる中、'],[a],['と誓いますか？','と言えますか？','と約束できますか？']])||fresh([],[crowd,['読み上げます。','確認します。','記録します。'],crowd,['証人です。','立会人です。'],[a],['と誓いますか？','と約束しますか？']])||''
 }
 
-function installStars(){
- rule=rules[level];stars=[];bruise=hitLock=0
- if(!rule)return
- blocks.push({a:end,b:end+21,h:0,d:20,extra:true})
- stars=[4,10,16].map((a,i)=>({x:end+a,h:i===1?3.45:.8,got:false,i}))
- end+=21
+function gold(X,Y,d){
+ c.save();c.translate(X,Y);c.scale(d/24,d/24)
+ dot(0,0,12,'#783918');dot(0,0,10.4,'#ffdc39');dot(0,0,7.7,'#ee8a17');dot(0,0,6.6,'#ffbc1c');rect(-1.6,-5,3.2,10,'#fff3ad');dot(-5,-7,2,'white');c.restore()
 }
-function missing(){return rule===1&&stars.some(p=>!p.got)}
-function boxHeight(){return fx.floating?5.9+.24*Math.sin(t*4):treasure.h}
-function starTick(){
- for(const p of stars)if(!p.got&&Math.abs(x-p.x)<.67&&Math.abs(y+.6-p.h)<1.04){
- if(rule===2){lose('死亡',fatalStars[p.i],34+p.i);return}
- p.got=true;update()
+function installCoins(){
+ rule=rules[level];bruise=hitLock=0
+ if(rule){
+ const traps=maps[level][4]||[]
+ coins=coins.filter(p=>{
+ const b=blocks.find(b=>!b.brick&&p.x>=b.a&&p.x<b.b)
+ return b&&b.b-b.a>=5&&p.y===b.h+1.35&&p.x<=b.b-2&&
+ !blocks.some(v=>v.brick&&p.x>v.a-.9&&p.x<v.b+.9)&&
+ !bots.some(v=>Math.abs(v.a-p.x)<3)&&!traps.some(v=>Math.abs(v.a-p.x)<2.6)
+ })
+ if(!coins.length)coins.push({x:2,y:1.35})
+ if(rule===2)coins.forEach((p,i)=>{p.y+=2.35;p.curse=i%3})
+ required=rule===1?coins.length:0
  }
+}
+function missing(){return rule===1&&coins.some(p=>!p.got)}
+function boxHeight(){return fx.floating?5.9+.24*Math.sin(t*4):treasure.h}
+function checkCoins(){
  if(!missing()){fx.floating=false;return}
  if(x-zone>=treasure.a-4&&!fx.floating){
  fx.floating=true;fx.floatAt=t
  tease(takeLine('float',floatLines))
  }
  if(fx.floating&&t-fx.floatAt>2.4&&t>=until&&!queue.length){
- const p=stars.find(z=>!z.got)
- x=p.x-3.6;y=v=w=peak=0;ground=true;grace=buffer=0;face=1
- fx.floating=false;fx.rock=null;fx.start=-1;fx.jump=-1;fx.spring=0;fx.back=0
- tease('忘れ物センターまで強制送還！')
+ const old=coins.map(p=>p.got),target=seal
+ reset();seal=target;paid=true
+ coins.forEach((p,i)=>p.got=old[i]);count=old.filter(Boolean).length
+ if(boss){boss.phase='gone';boss.hp=0}
+ update();tease('回収済みの分は預かっとくわ。もう一周どうぞ。')
  }
 }
-const fatalStars=['星の角が急所に直撃。丸いのは絵本の中だけだった。','流れ星に願いを言う前に、本人が流された。','星の中身は超高温。素手でつかんで星になった。']
+const fatalStars=['コインの縁で鼻を強打。小銭で大事故。','自販機の返却口にコインごと吸い込まれた。','鋳造直後のコイン。お釣りより先に煙が出た。']
 
 let zone,treasure,fx
 function installCourse(){
@@ -687,7 +776,7 @@ function courseTick(dt){
  for(const key of fx.items)if(!key.got&&Math.abs(r-key.a)<.72&&Math.abs(y+.62-key.h)<1.05){key.got=true;fx.keys--;if(fx.keys===2)heckle();else tease(fx.keys?'あと１本！ 数えてた？':'開錠！ やっとやん。')}
  break
  case 15:
- if(age>=0){first();if(!fx.paid&&r>7){fx.paid=true;fx.toll=Math.min(3,count);count-=fx.toll;update();tease('◆ '+fx.toll+' 個没収！ 毎度あり〜！')}
+ if(age>=0){first();if(!fx.paid&&r>7){fx.paid=true;fx.toll=Math.min(3,count);count-=fx.toll;update();tease('● '+fx.toll+' 個没収！ 毎度あり〜！')}
  shift(fx.wall,11,2,fx.paid&&fx.toll===3?0:2.9)}
  break
  case 16:
@@ -763,7 +852,7 @@ function drawCourse(){
  c.save();c.translate(A-21,B-25);c.rotate(-1.5*Math.min(1,.17+fx.age*6))
  rect(0,-14,42,14,'#913626');rect(0,-4,42,4,'#ffe26a');c.restore()
  }else sprite(24,A,B-22,52)
- if(fx.floating)label('★ '+stars.filter(p=>p.got).length+' / 3',A,B-57,19,'#152441')
+ if(fx.floating)label('● '+coins.filter(p=>p.got).length+' / '+coins.length,A,B-57,19,'#152441')
  else if(fx.keys)label('鍵 × '+fx.keys,A,B-53,16,'#28325b')
  for(let i=0;i<5;i++)sprite(25,A+29*Math.cos(t*2+i*5),B-40-12*Math.sin(t*3+i*4),7+4*Math.sin(t*6+i))
  if(mode==='loot'&&t>=until){
@@ -800,12 +889,12 @@ function reset(){
  let floor=blocks.find(b=>a>=b.a&&a<b.b)
  bots.push({a,h:floor.h})
  }
- installTrial();installStars();arena();installCourse()
+ installTrial();installCoins();arena();installCourse()
  x=1.6;y=v=w=peak=count=cam=t=buffer=grace=until=0;ground=true;hurt=false;face=1
  update()
 }
 function update(){
- info.textContent=courseCode(level)+'　◆ '+count+'/'+required+(seal?(paid?'　◎✓':'　◎'):'')+(rule?'　★ '+stars.filter(p=>p.got).length:'')
+ info.textContent=courseCode(level)+'　● '+(rule===2?'0':(rule===1?coins.filter(p=>p.got).length:count)+'/'+required)+(seal?(paid?'　◎✓':'　◎'):'')
  health.textContent=bruise>0?(hurt?'顔・足負傷':'顔負傷'):hurt?'捻挫・減速中':'元気'
  health.style.color=hurt||bruise>0?'#ffad84':'#95ffca'
 }
@@ -934,9 +1023,9 @@ const sting=[
  '宝箱にすら「この人、買う気ないな」って見抜かれてる。',
  '鉄球の落ちる場所、わざわざ真ん中取ってくれてありがとう。'
 ]
-quips.push(['角に当たりに行く精度だけは満点。','星型のスタンプ、額に押す人初めて見た。'],['願い事より速く退場した。','今の流れ星、乗車定員ゼロやで。'],['太陽も星やって習ったよな？','焼き加減までこんがり指定したん？'])
-remarks.push(['星の角','星は５つも角あるのに、なんで鼻で受けた？','その星、刺さるほど欲しかったん？','星占いのラッキーアイテム、ヘルメット。'],['流れ星','願い事、最初の「お」で消えたな。','空に向かって逆走してるぞ。','天体観測してた人、今の二度見してたで。'],['灼熱の星','表面温度に対して装備が半袖。','火加減だけプロの仕上がり。','星を素手でつかむ度胸、ほかで使おか。'])
-sting.push('星のとがったとこ、押したら光るスイッチやと思った？','誰が自分ごと流れろって言ったん。','その星、持ち帰りなら耐熱容器いるで。')
+quips.push(['拾い方に鼻は含まれません。','額面より顔面の被害が大きい。'],['お釣りに人が混じってる。','返却レバー、誰か回してあげて。'],['出来たてを頼んだの誰？','手数料に指紋取られたな。'])
+remarks.push(['コイン直撃','鼻で貯金する人初めて見た。','顔面決済、失敗です。'],['返却口','小銭と一緒に帰るんや。','人間は両替できません。'],['焼きコイン','熱々の現金やで。','手袋は別売りです。'])
+sting.push('鼻の穴は投入口ちゃうで。','回収される側の気分はどう？','焼きたてはパンだけでよかったな。')
 const revisit=[["のバナナ、親戚連れてきたで。", "で滑ったときの尻もち、まだ地面に残ってたで。"],
  ["の充電器、持ってくる時間あったやろ。", "を出てから一度もコンセント探してへんよな？"],
  ["のハチが今、仲間に自慢してるわ。", "で刺したハチ、もう顔覚えてるで。"],
@@ -971,9 +1060,9 @@ const revisit=[["のバナナ、親戚連れてきたで。", "で滑ったと�
  ["の人が引っ越した先、ここやったんか。", "の苦情、今度は連名で来たで。"],
  ["の返品伝票、今度はコピーでええって。", "の倉庫に君専用の棚できてるで。"],
  ["でぺちゃんこになったときより、さらに薄なってるやん。", "の鉄球と重さ比べてるん？ 体張るなあ。"],
- ["でも尖ったとこ触ったよね。指紋でバレたで。", "で刺さった星の角、まだ抜けてへんよ。"],
- ["でお願いしたの、もう一回流されたいってこと？", "の流れ星、帰りの便まで予約済みやな。"],
- ["で熱かったん忘れた？ 星は冷蔵庫に入れてへんよ。", "から手袋買うまでの間にまた焼けたな。"]]
+ ["でも小銭に負けてたよね。","で鼻を冷やしたの忘れた？"],
+ ["でも返却ボタン押されてたで。","の自販機からまた呼ばれた？"],
+ ["で火傷したばっかりやん。","から手袋買うまでの間にまた焼けたな。"]]
 const replies=[["皮まで食べたら勝てたかな", "果物売り場から出禁ですわ", "滑太に改名せな", "可食部だけくれ"],
  ["低電力で歩くわ", "充電係を呼んで", "電池も落ちた", "残り１％、買い取って"],
  ["防虫帽にしとけば…", "蜂蜜だけいただきます", "刺された数で優勝", "蜂蜜で治療費出る？"],
@@ -1008,9 +1097,9 @@ const replies=[["皮まで食べたら勝てたかな", "果物売り場から�
  ["下の人おるんや", "防音工事をお願い", "着地音でバレた", "家賃下がるかな"],
  ["サイン練習してたんよ", "受取人は私ですわ", "受け取り損ねた", "送料だけでも返して"],
  ["横向いたら見えへんで", "額に飾ってくださる？", "厚みまで落ちた", "薄型は高く売れる？"],
- ["丸いとこ持ったはず", "星にも棘がございますの？", "五角形こわい", "この角、鑑定して"],
- ["願い事まだ一文字目", "星に乗る予約はしてません", "流れ落ち太やん", "星に金運頼むつもりが"],
- ["アッツ！ 軍手持ってきて", "紅茶より熱いわよ", "火力落としてって", "光熱費ゼロやな"]]
+ ["鼻に跡ついた","お札にしてくださる？","小銭こわい","この縁、鑑定して"],
+ ["返却先どこ？","払い戻しをお願いします","また吸われた","両替は聞いてない"],
+ ["アッツ！ 軍手持ってきて","紅茶より熱いわよ","火力落としてって","光熱費ゼロやな"]]
 const crossHole=[
  a=>'え、また？ '+a+'でも同じように落ちてたやん。',
  a=>a+'のときも思ったけど、穴見つけるのだけ妙にうまいな。',
@@ -1064,7 +1153,7 @@ const actorParts=[
  [['帽子のせいに','今の操作をなかったことに','風のせいに','今日を練習日に','今のをノーカンに','ここをゴールに'],['してくれへん？','したいんやけど。','してもバレへんよな？','するって決めたわ。','しといて、頼むから。','できる裏技ある？']],
  [['次の舞踏会では','お屋敷に戻ったら','お茶の時間には','皆様の前では','晩餐会では','記者会見では'],['この件は内緒ですわ。','別の話をなさい。','私の勝ちということで。','映像を流さないで頂戴。','優雅に笑ってごまかします。','何も見なかったと言いなさい。']],
  [['名字だけは','卒業写真だけは','この映像だけは','今の悲鳴だけは','僕の成績表だけは','そのあだ名だけは'],['出さんといて！','伏せてくれよ。','忘れてくれへん？','編集で消せる？','親に見せたらあかん。','明日まで秘密な。']],
- [['治療費','修理代','帰りの電車賃','慰謝料','出演料','保険料'],['って分割いける？','は宝石払いでええ？','の話から始めよか。','だけはまけてや。','ってポイントつく？','の見積もり頼むわ。']]
+ [['治療費','修理代','帰りの電車賃','慰謝料','出演料','保険料'],['って分割いける？','はコイン払いでええ？','の話から始めよか。','だけはまけてや。','ってポイントつく？','の見積もり頼むわ。']]
 ]
 const pauses=['作戦会議？ こっちの床はもう決めてるで。','ここで指の言い分も聞いてみよか。','止まってる間だけは互角やね。','今のうちに言い訳考えとき。','世界を止めてまで悩むとこやった？','お茶にする？ 床は休憩なしやけど。']
 const resets=['リセットボタン押すときだけ、迷いないやん。','やり直すとこまでは完璧やった。','記憶まで消せると思って来た？','今のテイク、使わんの？','そのボタンだけ百発百中やな。']
@@ -1090,7 +1179,7 @@ function importOldLines(){
  }
  for(const [k,p] of Object.entries({wall:injuries,float:floatLines,wins:victories}))mark(p.slice(0,tries[k]||0))
  if(Object.keys(tries).length){
- mark([pauses[0],resets[0],'母「今どこ？」','足の裏ぁ！','ピーマン！？','お家帰りたい…','小指っ！','ただいま！','下の階ですけど！','そいつに中身はありません！','忘れ物センターまで強制送還！','あと１本！ 数えてた？','開錠！ やっとやん。','あと１本。算数からやり直す？','◆ 1 個没収！ 毎度あり〜！'])
+ mark([pauses[0],resets[0],'母「今どこ？」','足の裏ぁ！','ピーマン！？','お家帰りたい…','小指っ！','ただいま！','下の階ですけど！','そいつに中身はありません！','忘れ物センターまで強制送還！','あと１本！ 数えてた？','開錠！ やっとやん。','あと１本。算数からやり直す？','● 1 個没収！ 毎度あり〜！'])
  }
  mark(['グキッ！ 足首、先に引退。','足だけ残業拒否してます。','足首から有休申請きたで。','今ので歩き方に個性出たな。'].slice(0,tries.ankle||0))
  try{localStorage.setItem(prefix+'migrated','1')}catch{}
@@ -1265,7 +1354,7 @@ function ending(W,H){
  const run=Math.sin(p*56)*.74
  if(id>=37){
  if(id<43){monster(id-37,75-61*ease(.05,.45),-48*arc(.05,.45));actor(-14-86*ease(.42,.92),-74*arc(.42,.94),p*9,.7,2);burst(-5,-17,.42)}
- else{actor(-32-65*ease(.55,.96),0,-ease(.5,.94),.2,1);rect(0,-135+135*(1-ease(.1,.45)),14,135,'#ce3859');pop(id===43?'◎ × 0':'◆ '+count+' / '+required,54,-70,18)}
+ else{actor(-32-65*ease(.55,.96),0,-ease(.5,.94),.2,1);rect(0,-135+135*(1-ease(.1,.45)),14,135,'#ce3859');pop(id===43?'◎ × 0':'● '+count+' / '+required,54,-70,18)}
  c.restore();return
  }
  switch(id){
@@ -1464,15 +1553,15 @@ function ending(W,H){
  break
  case 34:
  actor(-80+66*q,-18*arc(.41,.83),-1.5*ease(.51,.82),run,1)
- sprite(25,6,-24,46,5*q);burst(-9,-23,.54)
+ gold(6,-24,46);burst(-9,-23,.54)
  break
  case 35:
  actor(165*ease(.23,.91),-180*ease(.23,.91),q*5,.7,2)
- sprite(25,10+165*q,-22-149*q,34,t);line(-115,20,165*q,-149*q,'#fff9a8',3)
+ gold(10+165*q,-22-149*q,34);line(-115,20,165*q,-149*q,'#fff9a8',3)
  break
  case 36:
  actor(0,0,s*.12,.5,2,1-.8*ease(.45,.85))
- sprite(25,18,-21,38);sprite(41,0,-30,78*arc(.25,.94))
+ gold(18,-21,38);sprite(41,0,-30,78*arc(.25,.94))
  break
  }
  c.restore()
@@ -1549,11 +1638,8 @@ function step(dt){
  }
  if(mode!=='run')return
  t+=dt;tickNotice()
+ if(sceneTick(dt))return
  fx.gravity=27;fx.push=0;courseTick(dt)
- if(boss?.hp&&x>=boss.base){
- if(boss.i===1)fx.push=-2.6
- if(boss.i===4&&boss.age%3>2)fx.push=3.3
- }
  if(mode!=='run')return
  let dir=+!!held('r')-!!held('l')
  if(fx.back&&t-fx.flip<1.25)dir=-dir
@@ -1601,7 +1687,7 @@ function step(dt){
  y=ny;peak=Math.max(peak,y)
  if(y< -4)return lose('死亡','穴に落ちた。\n底があると思っていた。',27)
  for(let b of bots)if(Math.abs(x-patrol(b))<.7&&y<b.h+.66&&y+1.22>b.h)return lose('自主帰宅','カニに足の小指を挟まれた。\n「もう海の近くには住まない。」',28)
- for(let p of coins)if(!p.got&&Math.abs(p.x-x)<.65&&Math.abs(p.y-y-.65)<.95){p.got=true;count++;update()}
+ for(let p of coins)if(!p.got&&Math.abs(p.x-x)<.65&&Math.abs(p.y-y-.65)<.95){if(rule===2)return lose("死亡",fatalStars[p.curse],34+p.curse);p.got=true;count++;update()}
  for(const z of maps[level][4]||[]){
  let low=z.high?2.03:0
  if(Math.abs(x-z.a)<.71&&y<low+.87&&y+1.22>low){
@@ -1611,10 +1697,10 @@ function step(dt){
  return lose(title,why,z.id)
  }}
  if(!fx.admitted&&x>=gate&&!paid)return verdict(6)
- if(!fx.admitted&&x>=gate&&count<required)return verdict(7)
+ if(!rule&&!fx.admitted&&x>=gate&&count<required)return verdict(7)
  if(x>=gate)fx.admitted=true
  duel(dt);if(mode!=='run')return
- starTick();if(mode!=='run')return
+ checkCoins();if(mode!=='run')return
  if(!missing()&&Math.abs(x-zone-treasure.a)<1.03&&y<treasure.h+1.25&&y+1.22>treasure.h){
  if(fx.keys){if(fx.keyPrompt!==fx.keys){fx.keyPrompt=fx.keys;tease('あと'+fx.keys+'本。算数からやり直す？')}return}
  clearKeys();queue=[];until=0;mode='loot';fx.age=0
@@ -1627,7 +1713,7 @@ function award(){
  focusCourse=nextNode(level)
  unlocked=Math.max(unlocked,focusCourse)
  storeTrail();save()
- return show('win',courseCode(level)+'　◆ '+count+' / '+coins.length,cleared.size===total?'全コース踏破！':level===total-1?'最後の砦を突破！':level%5===4?'次の島へ！':'宝物ゲット！','宝石 '+count+' 個。'+fresh(victories,[crowd,['驚いて','悔しそうに','目を丸くして'],['花束を持ってきたで。','君にサイン求めてる。','紙吹雪を投げてるで。','優勝旗を縫い始めたわ。']]),level%5===4&&level<total-1?'次のワールドへ':'マップへ進む')
+ return show('win',courseCode(level)+'　● '+count+' / '+coins.length,cleared.size===total?'全コース踏破！':level===total-1?'最後の砦を突破！':level%5===4?'次の島へ！':'宝物ゲット！','コイン '+count+' 個。'+fresh(victories,[crowd,['驚いて','悔しそうに','目を丸くして'],['花束を持ってきたで。','君にサイン求めてる。','紙吹雪を投げてるで。','優勝旗を縫い始めたわ。']]),level%5===4&&level<total-1?'次のワールドへ':'マップへ進む')
 }
 
 function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
@@ -1641,6 +1727,7 @@ function draw(ms){
  if(scene.width!==Math.round(W*d)||scene.height!==Math.round(H*d)){scene.width=Math.round(W*d);scene.height=Math.round(H*d)}
  let u=Math.min(H/14,W/12),base=H*.74+Math.max(0,y-6)*u
  cam=Math.max(0,Math.min(end-W/u,x-W/u*.31))
+ if(boss&&['enter','fight','out'].includes(boss.phase))cam=Math.max(0,Math.max(cam,Math.min(x-W/u*.12,boss.x-W/u*.84)))
  c.setTransform(d,0,0,d,0,0)
  if(mode==="intro"){introFrame(W,H);requestAnimationFrame(draw);return}
  let sky=c.createLinearGradient(0,0,0,H*.8)
@@ -1688,10 +1775,7 @@ function draw(ms){
  if(i%5===3){rect(X+12,Y-12,3,12,'#308556');dot(X+13,Y-12,6,'#ffcf37');dot(X+13,Y-12,3,'white')}
  }
  }}
- for(const p of stars)if(!p.got)sprite(25,p.x*32,-p.h*32+1.5*Math.sin(t*4),35)
- for(let p of coins)if(!p.got){
- c.save();c.translate(p.x*32,-p.y*32+2*Math.sin(t*5+p.x));c.rotate(.785);rect(-8,-8,16,16,'#bf650d');rect(-7,-7,13,13,'#ffd42e');rect(-5,-5,5,5,'white');c.restore()
- }
+ for(let p of coins)if(!p.got)gold(p.x*32,-p.y*32+2*Math.sin(t*5+p.x),22)
  for(let b of bots){
  let a=patrol(b)*32,h=-b.h*32
  for(let s of [-1,1]){dot(a+s*11,h-14+Math.sin(t*9)*2,5,'#ff503a');rect(a+s*8-2,h-6,5,6,ink)}
@@ -1716,7 +1800,7 @@ function draw(ms){
  requestAnimationFrame(draw)
  return
  }
- if(t<until&&['run','film','loot'].includes(mode))shout(W,H,u,base)
+ if(!boss?.clock&&t<until&&['run','film','loot'].includes(mode))shout(W,H,u,base)
  let msg=t>=until&&t<1.8?maps[level][0]:''
  if(msg){rect(W/2-135,H*.16,270,32,'#182649db');label(msg,W/2,H*.16+22,15)}
  requestAnimationFrame(draw)
