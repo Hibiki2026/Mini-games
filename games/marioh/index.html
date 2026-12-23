@@ -422,7 +422,7 @@ function pace(dt){
  if(boss&&boss.phase==='fight'){leaps=[];winded=false;rest=0}
  if(winded&&ground){
  winded=false;rest=.65;update()
- if(t>=until&&!queue.length)tease(['足だけ先に休憩入ったで。','ジャンプ係、ただいま給水中。','親指元気やな。足はもう無理やって。'])
+ if(t>=until&&!queue.length)tease(['足「次から予約制でお願いします」','ジャンプ係、ただいま給水中。','親指元気やな。足はもう無理やって。'])
  }else if(rest>0){rest=Math.max(0,rest-dt);if(!rest)update()}
 }
 function leap(){
@@ -432,7 +432,7 @@ function leap(){
  }
  for(const z of enemies)if(z.kind===1&&!z.active&&z.a>x&&z.a-x<=4){
  z.active=true;z.age=0;z.origin=z.low
- if(t>=until&&!queue.length)tease(['ジャンプ、そっちだけの機能やと思った？','上で待ち合わせって聞いたで。','そのボタン、こっちにもつながってんねん。'])
+ if(t>=until&&!queue.length)tease(['同じボタンで２人跳べてお得やろ？','上で待ち合わせって聞いたで。','そのボタン、こっちにもつながってんねん。'])
  }
 }
 function ambush(dt){
@@ -441,7 +441,7 @@ function ambush(dt){
  if(z.kind===0){
  if(!z.active&&d< -1&&d> -2){
  z.active=true
- if(t>=until&&!queue.length)tease(['誰が置物や言うた？','お忘れ物です！ 本人が走ってきました！','追い抜いたら勝ちって誰が決めたん？'])
+ if(t>=until&&!queue.length)tease(['君より先にゴールしたら主役交代な。','お忘れ物です！ 本人が走ってきました！','追い抜いたら勝ちって誰が決めたん？'])
  }
  if(z.active&&!z.done){
  z.age+=dt
@@ -456,13 +456,13 @@ function ambush(dt){
  z.low=z.origin+(z.high?1.25:2.1)*4*k*(1-k)
  }else if(z.kind===2&&!z.active&&d<3.4){
  z.active=true
- if(t>=until&&!queue.length)tease(['レンガのバイト、今終わったわ。','背景やと思ってた？ こっち主役やで。','擬態の面接、これで受かったやろ。'])
+ if(t>=until&&!queue.length)tease(['時給出えへんから壁やめたわ。','背景やと思ってた？ こっち主役やで。','擬態の面接、これで受かったやろ。'])
  }else if(z.kind===3&&!z.active&&d<4.1){
  z.active=true
  const choices=traps.map((_,i)=>i).filter(i=>[2,4,7,9,12,15,18,23].includes(i)!==z.high)
  z.id=choices[Math.floor(Math.random()*choices.length)]
  z.high=!z.high
- if(t>=until&&!queue.length)tease(['担当が替わりました。引き継ぎは君の足元です。','避け方決めてから交代するのが礼儀やろ？','前任者は定時で帰りました。'])
+ if(t>=until&&!queue.length)tease(['交代です。前の子より当たり強いで。','避け方決めてから交代するのが礼儀やろ？','前任者は定時で帰りました。'])
  }
  if(z.active&&z.kind===3){
  const k=Math.min(1,(z.age+=dt)/.24)
@@ -652,7 +652,7 @@ function verdict(i){
  ['空中でも先客に席譲るんやな。','跳ぶタイミングだけは息ぴったりやん。'],
  ['その財布で入れるのは入口までです。','コインが足りません。自信の過払い分は返金できません。']
  ]
- const jab=fresh([...taunts[i],'その腕前でここまで来たん？　道中の人、全員休み？','惜しかったな。どの辺がかは今から探すわ。','帰りの交通費は出ません。走ってきたしな。'],[crowd,reactions,endings])
+ const jab=fresh([clash47[i],...taunts[i],'その腕前でここまで来たん？　道中の人、全員休み？','惜しかったな。どの辺がかは今から探すわ。','帰りの交通費は出ません。走ってきたしな。'],[crowd,reactions,endings])
  film={id:37+i,title:i<6?'砦で敗退':i===6?'空中衝突':'入場お断り',why:who+'　'+charges[i]+'\n'+jab+'\n'+cast[hero][0]+'「'+fresh([],actorParts[hero])+'」',time:0,length:1.8}
  document.body.classList.add('cinema')
 }
@@ -673,6 +673,7 @@ function oath(id){
  if(id===27)open.push(...holeNotes.map((s,i)=>s+'\n'+clauses[i]))
  const bases=[a,b,c,'次からは'+promise+'と誓います。']
  const N=4*papers.length*witnesses.length*comments.length*clauses.length
+ const aside=['なお「指が勝手に」は証言として採用されません。','今の動画に「お手本」と付けて後輩に送れますか？','反省文の予測変換、もう一文字で全部出るやろ。','署名が一番速い競技やったら、君が世界代表や。','「次こそ」って書いた紙で本が一冊できたで。','失敗にポイント付いてたら、今ごろ店長やで。','次の反省会の場所、もう押さえてあるで。','署名のペンだけ先にレベル上がったわ。']
  let text
  if(n<open.length)text=open[n]
  else{
@@ -683,12 +684,52 @@ function oath(id){
  const base=take(bases),title=take(papers),speaker=take(witnesses),remark=take(comments),end=take(clauses)
  let appeals='',cycle=Math.floor(m/N)
  while(cycle){cycle--;appeals=witnesses[cycle%witnesses.length]+'の再審／'+appeals;cycle=Math.floor(cycle/witnesses.length)}
- text='【'+appeals+title+'】'+base+'\n'+speaker+'「'+remark+'」\n'+end
+ text='【'+appeals+title+'】'+base+'\n'+speaker+'「'+remark+'」\n'+(m%3===0?aside[(m+id)%aside.length]+' ':'')+end
  }
  oathMemory.set(id,n+1)
  try{localStorage.setItem(key,String(n+1))}catch{}
  return text
 }
+const newStings=["皮一枚でここまで笑い取れたら、もう実いらんな。", "スマホの歩数計、今ので君のぶんも増えたで。", "ハチが巣で踊ってる。君の場所、全員に教えてるわ。", "あのおもちゃ、電池抜いてからが強いねん。", "宇宙人が急いで帰った。地球はまだ早いって。", "猫の動画、再生数伸びてるで。君が端で転ぶやつ。", "レシートの一番下、見た？「次回も同じお客様」。", "羽根一枚に負けたん、対戦履歴に残してええ？", "キノコのレビューに「食べたあと続き書きます」って残ってる。", "ピントは合ってたで。君の判断だけボケてた。", "水たまりの向こう岸、歩幅ひとつやったのに。", "目覚まし鳴ってるで。来年の。", "ワシの巣で雛が箸並べ始めたで。", "氷の上で足だけ別のコース選んでたな。", "ポストの中から「ここ押したら戻れる？」って聞こえる。", "その髪型、保存データにも反映しよか？", "追い越されたカタツムリがドラレコ提出したで。", "磁石に小銭持ってかれたあと、本人まで付いてくるんや。", "おばけ屋敷の出口で制服渡されてるやん。", "おにぎりの具、何やった？ 感想言えるうちに聞いとくわ。", "「今いい？」って電話に冒険まるごと譲る人おるんや。", "サボテンの方が「距離置きたい」って言うてる。", "石けん、泡立つ前に君が飛び立ったな。", "風船売り場に迷子のお知らせ。高度で呼ばれてるで。", "当たり！ 中身は決めてへんけど、頭には当たったで。", "着地した場所に名前付いたで。くぼみの方に。", "足首が次のシフト全部バツにしてきた。", "穴の上に橋かけたら、君の通勤に困る？", "カニのハサミに小指サイズの予約席あったな。", "鍵閉めて、家出て、鍵開けて。忙しい朝やね。", "君にだけ季節の変化が実装されたで。", "地面からアンコール来てた？ 自主公演？", "箱が待ちくたびれて自分で送り状書いたで。", "横から見たら消える手品、今ならできるで。", "鼻で拾った小銭、お店の人がトングで受け取ってたで。", "自販機の下をのぞいたら目が合うのやめて。", "そのコイン、財布に入れたら小銭全部くっつくで。"]
+const newStages=["箱「ほな現地集合で！」", "道「そこ、昨日の住所やで」", "壁「予約のお顔ですね？」", "地面だけ帰宅部やねん。", "橋「体重、盛ってへんよな？」", "鉄球です。置き配できません。", "床「上の階、止まります」", "足だけ先に次の島着きそう。", "床にも背伸びする日あるで。", "右手、左遷されました。", "いま天井と床で挟む相談してた。", "箱「届く高さは有料です」", "橋「本日、飛び石出勤です」", "止まれたら履歴書に書けるで。", "鍵、持った？ 家のやつちゃうで。", "財布軽なったやろ。走りやすい？", "鉄球、君の次の住所に届くで。", "箱「今の顔もう一回して！」", "泳げる宝箱、沈む冒険者。", "月の家賃、浮いてる間も発生中。", "遮断機「君だけ各駅停車」", "石にも成長期あるねん。", "箱の面接、顔だけで選んだ？", "砂「靴だけ預かっとくわ」", "床が君で餅つき始めたで。", "本日の降水量、あと３トン。", "後ろの正面、お宝くん。", "道「酔ったら窓開けてな」", "箱「空中席、空いてます」", "大トリは君のぬか喜びです！"]
+function luckyTile(X,Y,i){
+ const pulse=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0:(t*.76+i*.23)%1
+ const near=Math.abs(x-i-.5)<1.9&&y*32< -Y
+ c.save();c.translate(X,Y)
+ rect(0,0,32,32,'#471936');rect(2,2,28,28,'#b54820')
+ rect(2,2,28,25,'#ff9d14');rect(3,2,26,3,'#fff9a3')
+ rect(4,6,24,19,'#ffca28');rect(4,24,24,2,'#f6841d')
+ for(const a of [4,27])for(const b of [5,26]){dot(a,b,2.4,'#763124');dot(a,b-.4,1.5,'#43f1ed')}
+ c.save();c.beginPath();c.rect(3,3,26,23);c.clip()
+ line(-16+pulse*59,29,1+pulse*59,0,'#fffeb18a',6)
+ c.restore()
+ c.save();c.translate(16,15);c.rotate(near?.12*Math.sin(pulse*12.56):0)
+ c.font='1000 23px system-ui';c.textAlign='center';c.strokeStyle='#883420';c.lineWidth=3
+ c.strokeText('?',0,9);c.fillStyle='#fffde1';c.fillText('?',0,8);c.restore()
+ if(near&&pulse>.15){
+ const h=Math.sin((pulse-.15)*Math.PI/.85)
+ for(let d of [-1,1]){
+ let a=16+d*(17+3*h),b=8+12*h
+ line(a-3*h,b,a+3*h,b,'#fffdd0',1.6);line(a,b-5*h,a,b+5*h,'white',1.6)
+ }
+ }
+ c.restore()
+}
+const clash47=['男爵が敷いた覚えのない玄関マット、君やったんか。','船長「釣れました」市場「戻してください」','女将、君が来る前から帰りのタクシー呼んでたで。','双子に挟まれて記念写真。君だけレントゲンやけど。','時計伯が君の挑戦時間を秒針だけで測り始めたで。','金庫は開かず、口だけ開いたまま。','空中で名刺交換でもしてきたん？','足りない分、笑顔で払おうとして断られたな。']
+function upgradeLines(){
+ for(let i=0;i<37;i++){quips[i].unshift(sting[i]);sting[i]=newStings[i]}
+ for(let i=0;i<30;i++){heckles[i].unshift(stageShots[i]);stageShots[i]=newStages[i]}
+ replies[24]=['中身出た？ 俺の記憶なら出た','当選品がたんこぶですの？','頭の上に結果出てる？','無料って治療費も込み？']
+ replies[27]=['あ、下からも地図見える','地下にも受付ございます？','名前のせいにしていい？','ここの家賃いくら？']
+ replies[0]=['実を食べた人と話したい','滑り止めは別料金ですの？','次は皮ごと食う','今の滑りで稼げへん？']
+ pauses.unshift('止まってる間だけ、君とボス互角やね。','攻略動画のどこまで見た？ ここ、たぶんカットされてるで。','親指と緊急面談？ 片方ずつ話聞いたってな。')
+ resets.unshift('今の失敗、なかったことにする？ こっちの記憶には残るけど。','リセットだけ一発で押せる理由、論文にしてくれへん？','さっきの自信も初期設定に戻しとく？')
+ injuries.unshift('壁「インターホンあるのに顔で来るん？」','顔認証のため、もう一度同じ壁に……うそやで。')
+ floatLines.unshift('箱「お会計まだの品、道に全部置いてあるで」','拾ってない小銭のぶんだけ浮かせていただきます。','財布振っても音しか増えへんで。')
+ victories.unshift('箱の中から、君が道中で落とした自信が出てきたで。','ちょっと待って。負けた時の原稿しか用意してへん。','拍手がまばらなん、みんな君が落ちる方に賭けてたからや。','おめでとう！ 今の指、次の島まで貸してもらい。')
+ crossHole.unshift(a=>a+'の穴から電話やで。「最近よそ通ってる？」って。')
+}
+
 function gold(X,Y,d){
  c.save();c.translate(X,Y);c.scale(d/24,d/24)
  dot(0,0,12,'#783918');dot(0,0,10.4,'#ffdc39');dot(0,0,7.7,'#ee8a17');dot(0,0,6.6,'#ffbc1c');rect(-1.6,-5,3.2,10,'#fff3ad');dot(-5,-7,2,'white');c.restore()
@@ -721,7 +762,7 @@ function checkCoins(){
  reset()
  coins.forEach((p,i)=>p.got=old[i]);count=old.filter(Boolean).length
  if(boss){boss.phase='gone';boss.hp=0}
- update();tease('回収済みの分は預かっとくわ。もう一周どうぞ。')
+ update();tease('お釣りの代わりに、もう一周サービスです。')
  }
 }
 const fatalStars=['コインの縁で鼻を強打。小銭で大事故。','自販機の返却口にコインごと吸い込まれた。','鋳造直後のコイン。お釣りより先に煙が出た。']
@@ -1609,7 +1650,7 @@ function ending(W,H){
  break
  case 24:{
  let jump=ease(0,.35)-ramp(.35,.72)**2
- rect(-36,-122,72,32,dark);rect(-34,-120,68,28,'#ea743b');label('!',0,-98,21)
+ c.save();c.translate(0,p>.35?-7*arc(.35,.56):0);luckyTile(-16,-122,0);if(p>.35){rect(-11,-116,22,20,'#ff9125');label('!',0,-98,22,'#562436')}c.restore()
  actor(0,-48*jump,-1.57*ease(.43,.79),.5*jump,2*jump)
  burst(0,-89,.35);if(p>.36)pop('ゴツン！',63,-66)
  break}
@@ -1791,7 +1832,7 @@ function step(dt){
  let drop=peak-b.h
  if(drop>6.65)return lose('死亡','高すぎる場所から落下。\n着地音だけは立派だった。',25)
  if(drop>5.25||(hurt&&drop>3.65))return lose('自主帰宅','「足、痛い。もうお家帰りたい。」\nまり雄は冒険をやめた。',26)
- if(drop>3.65){hurt=true;tease(takeLine('ankle',['グキッ！ 足首、先に引退。','足だけ残業拒否してます。','足首から有休申請きたで。','今ので歩き方に個性出たな。']));update()}
+ if(drop>3.65){hurt=true;tease(takeLine('ankle',['足首「労基ってここから近い？」','グキッ！ 足首、先に引退。','足だけ残業拒否してます。','足首から有休申請きたで。','今ので歩き方に個性出たな。']));update()}
  ny=peak=b.h;w=0;ground=true
  }}
  y=ny;peak=Math.max(peak,y)
@@ -1804,7 +1845,7 @@ function step(dt){
  duel(dt);if(mode!=='run')return
  checkCoins();if(mode!=='run')return
  if(!missing()&&Math.abs(x-zone-treasure.a)<1.03&&y<treasure.h+1.25&&y+1.22>treasure.h){
- if(fx.keys){if(fx.keyPrompt!==fx.keys){fx.keyPrompt=fx.keys;tease('あと'+fx.keys+'本。算数からやり直す？')}return}
+ if(fx.keys){if(fx.keyPrompt!==fx.keys){fx.keyPrompt=fx.keys;tease('鍵穴に気合い差しても回らんで。あと'+fx.keys+'本。')}return}
  clearKeys();queue=[];until=0;mode='loot';fx.age=0
  }
 }
@@ -1868,8 +1909,7 @@ function draw(ms){
  for(let i=b.a;i<b.b;i++){
  let X=i*32
  if(b.brick){
- rect(X,Y,32,32,ink);rect(X+2,Y+2,28,27,'#df613a');rect(X+2,Y+2,28,4,'#ffa350')
- rect(X+2,Y+15,28,2,'#a84b32');rect(X+15,Y+6,2,9,'#a84b32');rect(X+7,Y+17,2,12,'#a84b32')
+ luckyTile(X,Y,i)
  }else{
  rect(X,Y,32,600,'#663c50')
  for(let j=0;j<13;j++){let f=Y+12+j*27;rect(X+1,f,30,25,(i+j)%2?'#a96048':'#96504b');rect(X+5,f+5,9,4,'#ffc28050')}
@@ -1899,6 +1939,7 @@ function draw(ms){
  requestAnimationFrame(draw)
 }
 importOldLines()
+upgradeLines()
 reset()
 choose()
 requestAnimationFrame(draw)
