@@ -89,11 +89,17 @@ footer button{padding:0;flex-shrink:0;display:grid;place-items:center}
 .red main *{touch-action:pan-y}
 .red #go:disabled{opacity:.48}
 #promiseLine{white-space:pre-line;line-height:1.45;overflow-wrap:anywhere} .red main{overscroll-behavior:contain}
+#longStory{font-size:14px;color:#ffd4ae;margin:4px auto;max-width:550px}
+#longStory summary{cursor:pointer;padding:9px}
+#storyText{white-space:pre-line;font-size:16px;color:white}
+.red #reason{margin:.25em auto;font-size:clamp(17px,3vw,24px)}
+.red #oathBox:not([hidden]){justify-content:center;padding:8px 16px;width:fit-content}
+@media(max-height:520px){.red main{padding:6px 14px}.red h1{font-size:23px}.red #go{margin:2px}.red #longStory summary{padding:4px}}
 </style>
 
 <canvas id="scene"></canvas><header><span id="info"></span><span id="health"></span><div><button onclick="pause.onclick();if(mode==='pause')resetMenu()">リセット</button> <button id="pause">Ⅱ</button></div></header>
 <footer><button data-k="l">◀</button><button data-k="r">▶</button><button data-k="j">ジャンプ</button></footer>
-<section id="panel"><main><small id="tag"></small><h1 id="titleText"></h1><p id="reason"></p><div id="picker"><button id="pick" onclick="pickHero()"></button></div><label id="oathBox" hidden><input type="checkbox" id="agree"><b id="promiseLine"></b></label><button id="go"></button><div id="more"><button id="replayIntro" hidden onclick="startIntro()">オープニング</button> <button onclick="resetMenu()">リセット</button> <button onclick="choose()">ワールドマップ</button> <button id="album" onclick="book()">旅のアルバム</button></div></main></section>
+<section id="panel"><main><small id="tag"></small><h1 id="titleText"></h1><p id="reason"></p><div id="picker"><button id="pick" onclick="pickHero()"></button></div><details id="longStory" hidden><summary>詳細</summary><p id="storyText"></p></details><label id="oathBox" hidden><input type="checkbox" id="agree"><b id="promiseLine"></b></label><button id="go"></button><div id="more"><button id="replayIntro" hidden onclick="startIntro()">オープニング</button> <button onclick="resetMenu()">リセット</button> <button onclick="choose()">ワールドマップ</button> <button id="album" onclick="book()">旅のアルバム</button></div></main></section>
 <script src="boss44.js"></script><script src="art.js"></script><script>
 let c=scene.getContext('2d'), keys={}, fingers=new Map()
 const maps=[
@@ -413,6 +419,97 @@ function takeLine(key,pool){
 const chiefs=['前借り男爵','逆潮船長','雲隠れ女将','雷の双子','夕暮れ時計伯','金庫大王']
 const colors=['#fe683c','#249bba','#bd72ef','#f2c627','#ef538a','#ffa516']
 const lures=[["0", "一段だけの草地", "草の段差に見える部分はバナナ。上に乗っても滑る。", "段差で滑った？ それ、果物売り場やで。"], ["3", "工事中の踏み台", "黄色い踏み台がジャンプに反応し、おもちゃを斜め上へ放つ。", "安全第一。君は二番目。"], ["7", "屋根の煙突", "煙突の口から羽根が上下する。高いジャンプほど鼻に届く。", "煙突から入っていいのは年一人やで。"], ["6", "お釣りの列", "小銭の列の最後だけレシート。最後まで拾うと失敗。", "お釣りは以上で、こちら人生の明細です。"], ["5", "草むらの昼寝", "花の後ろの猫が、通り過ぎた瞬間に背後から飛び出す。", "猫じゃらし、ずいぶん走るやん。"], ["17", "給料袋", "財布に近づくと磁石が水平に吸い寄せられる。", "振込手数料は君自身です。"], ["4", "頭上の監視", "ジャンプ地点を覚えた宇宙船が、少し先の空中へ先回りする。", "離陸許可、誰のハンコ押したん？"], ["14", "速達便", "赤いポストから封筒が飛ぶ。封筒の下にも集荷口がある。", "速達の速さ、受け取る側で測るんや。"], ["15", "充電パネル", "床の電池マークは、接近して少し経つと縦に放電する。", "充電できたで。髪の毛だけ。"], ["19", "おかわり無料", "食堂の皿から、おにぎりが２回跳ねる。", "おかわり断るの遅かったな。"], ["10", "湯上がりのマット", "マットに見える細い水たまりが接近すると横に広がる。", "足拭く前に全身洗ってもうた。"], ["5", "衛星ねこ", "星の周囲を猫が楕円に周回する。", "地球一周しても猫のほうが先やで。"], ["1", "セルフレジ", "光るクーポンの下で止まるとスマホが降りてくる。", "会計より先に顔の読み取り終わったわ。"], ["8", "雪だるま", "雪玉の陰にキノコ。近づくと外側の雪がはがれる。", "雪解け一番、食あたり一番。"], ["11", "お昼寝ベンチ", "ベンチの端がベッドに変わり、着地地点まで伸びる。", "寝台指定席、君の名前入っとる。"], ["15", "着地予報", "最初の着地点を記録し、赤い予告線の位置へ雷が落ちる。", "降水確率ゼロ。君に落ちる確率は別枠。"], ["12", "空からの配達", "荷物の影を追うと、上からワシが急降下。", "受取人ごと持って帰るタイプの配達です。"], ["23", "虹色の風船", "３色の風船のうち、中央が地面から上昇。ひもにも判定あり。", "景品のほうが君を持って帰ったで。"], ["2", "灯台の光", "灯台の光の先端にハチ。照らされる場所を往復する。", "照明さん、そこ刺すって意味ちゃうねん。"], ["16", "月面バス", "停留所からカタツムリの急行が飛び出す。", "鈍行と思ったやろ。殻に急行って書いてある。"], ["20", "鳴り止む踏切", "警報の点滅が止まった直後に電話が横切る。", "静かになったの、助走に集中してたからやで。"], ["21", "庭の石段", "二段の石段の上段がサボテン。下段だけなら乗れる。", "石やと思った？ 触った感想は漢字一文字で。"], ["9", "鏡の向こう", "鏡の中のカメラが進行方向と逆に動き、中央で交差する。", "左右は反転するけどミスは取り消せへんで。"], ["13", "砂に埋もれた氷", "砂の筋が残った場所に、時間差で氷が浮かび上がる。", "砂漠で氷を当てる運、今使ったん？"], ["3", "ゴム球の返品", "先に転がったおもちゃが壁に当たると逆向きに戻る。", "返品先、君のすねで合ってます？"], ["22", "雨上がりの坂", "泡がはじけると、石けんが坂を滑ってくる。", "洗剤の広告でもそこまで滑らんで。"], ["18", "影分身", "３人の影が順に消え、最後の影だけおばけが残る。", "分身数えてる間に本人来たで。"], ["19", "回転ずしの皿", "皿が手前に流れ、ふたが開くとおにぎりが飛び出す。", "お皿は一枚、お客様も一名流れます。"], ["6", "紙吹雪の罠", "舞台の紙吹雪の中から長いレシートが斜めに落ちる。", "拍手と一緒に請求書まで降ってきた。"], ["17", "金庫の前祝い", "小さな宝箱が開くと磁石が飛び出し、離れると引き戻される。", "開けてへんのに引き落とし成功や。"]]
+const pranks=[
+ ['福袋','金の袋に触れるとサボテンが出る。',21],
+ ['追い越し便','背後から低空でスマホが追い抜く。',1],
+ ['空中検問','跳ぶと空中に円盤が現れる。',4],
+ ['逆走タイヤ','転がる玩具が急に折り返す。',3],
+ ['無料回復','ハートの正体はベッド。',11],
+ ['二重底','草むらの両端にバナナが隠れる。',0],
+ ['時間差シャワー','中央の上から水が降り注ぐ。',10],
+ ['偽中間旗','旗の根元に磁石が潜む。',17],
+ ['挟み撃ち','両側の猫が中央で交差する。',5],
+ ['おとり鍵','浮いた鍵に触れると感電する。',15],
+ ['逆噴射','床から泡が吹き上がる。',22],
+ ['空飛ぶ返品','レシートが斜めに往復する。',6],
+ ['偽ジャンプ台','バネに乗ると風船に連れ去られる。',23],
+ ['足元撮影','カメラが助走方向に滑り込む。',9],
+ ['頭上注意','高い場所で待つ羽根が上下する。',7],
+ ['消える景品','点滅中もキノコの判定が残る。',8],
+ ['分裂おにぎり','一つに重なった２個が左右に飛ぶ。',19],
+ ['瞬間配達','ポストが３地点を順番に移動する。',14]
+]
+const brief='皮に完敗|前方不注意|ハチ直撃|玩具を踏んだ|宇宙へ出荷|猫に敗北|長すぎる会計|羽根で終了|毒キノコ|撮影事故|水没|寝落ち|ワシの餌|氷で転倒|強制配達|感電|速度違反|磁石に吸着|幽霊に遭遇|おにぎり事故|母から着信|トゲ直撃|泡で転倒|風船で失踪|頭突き|着地失敗|足が限界|穴に落下|カニに敗北|鍵が心配|発芽|騒音苦情|箱が返品|鉄球直撃|小銭直撃|返却口行き|小銭で火傷|男爵に完敗|船長の釣果|女将に完敗|双子に感電|歯車直撃|金庫に完敗|空中衝突|金欠'.split('|')
+const signed='皮に負けました|前見ます|巣には行きません|足元見ます|地球に残ります|猫様優先|明細読みます|鼻を守ります|試食やめます|撮影ＮＧです|泳ぎません|起きます|餌は辞退します|滑りません|送料払います|放電します|徐行します|小銭しまいます|成仏しません|腹八分です|留守電にします|抱きません|手を洗います|ひも離します|頭を大事に|足で着地します|足首休ませます|もう落ちません|小指守ります|鍵閉めました|根を張りません|静かにします|即受け取ります|厚み守ります|鼻で払いません|返却不要です|冷まします|踏まれません|釣られません|日帰りします|雷よけます|時計見ます|油断しません|空で会いません|数え直します'.split('|')
+let raids
+function addRaid(slot){
+ const type=(level*5+slot*7)%18, speed=1+Math.floor(level/6)*.09
+ const start=slot===0?0:end
+ if(!slot){
+ for(const b of blocks){b.a+=12;b.b+=12}
+ for(const p of coins)p.x+=12
+ for(const p of enemies){p.a+=12;p.home+=12}
+ for(const p of bots)p.a+=12
+ bait.mid+=12;gate+=12
+ }
+ blocks.push({a:start,b:start+12,h:0,d:20,extra:true})
+ end+=12
+ raids.push({type,speed,mid:start+6.5,age:-1,parts:[]})
+}
+function raidTick(dt){
+ for(const z of raids){
+ const d=x-z.mid
+ if(Math.abs(d)>10)continue
+ if(d>=-4.7&&z.age<0)z.age=0
+ if(z.age>=0)z.age+=dt*z.speed
+ const a=Math.max(0,z.age),p=z.parts;p.length=0
+ const put=(px,h,r=.43,k=.46)=>p.push({px,h,r,k})
+ const u=Math.min(1,a),s=Math.sin
+ switch(z.type){
+ case 0:put(0,.54,.54,.54);break
+ case 1:if(z.age>=0)put(Math.min(3,-6.1+Math.max(0,a-.26)*14),.58);break
+ case 2:if(!ground&&d>-4)z.launch=true;put(0,z.launch?2.75:4.55,.91,.63);break
+ case 3:put(2.6*Math.cos(a*5.5),.47);break
+ case 4:put(0,1+.25*s(6*t));break
+ case 5:put(-1.4,.32);put(1.4,.32);break
+ case 6:put(0,Math.max(.34,6-a*8),.72,.45);break
+ case 7:put(0,.54,.51,.52);break
+ case 8:for(let i of [-1,1])put(i*2.6*Math.cos(Math.min(a,1.25)*2.5),.45);break
+ case 9:put(0,2.48+.21*s(5*t),.59);break
+ case 10:put(0,.31+2.13*Math.max(0,s((a-.35)*5)),.5);break
+ case 11:put(1.45*s(5*a),1.65+1.2*Math.cos(5*a),.35,.66);break
+ case 12:put(0,.44,.62,.43);break
+ case 13:put(2.8-5.6*Math.min(1,Math.max(0,a-.28)*1.65),.48);break
+ case 14:put(0,2.85+.91*s(7*a),.65,.5);break
+ case 15:put(0,.52,.5,.52);break
+ case 16:for(let i of [-1,1])put(i*2*Math.max(0,s((u-.34)*4)),.55);break
+ case 17:put([1.9,-1.9,0][Math.floor(a*4)%3],.58,.48,.58);break
+ }
+ for(const q of p)if(Math.abs(d-q.px)<q.r+.29&&y<q.h+q.k&&y+1.22>q.h-q.k){
+ const [name,,id]=pranks[z.type]
+ found.add(id);save();lose(traps[id][1],traps[id][2],id);film.short=name+'・'+brief[id];return
+ }
+ }
+}
+function paintRaids(){
+ for(const z of raids){
+ if(Math.abs(x-z.mid)>48)continue
+ const k=z.type
+ for(const p of z.parts){
+ c.save();c.translate((z.mid+p.px)*32,-p.h*32)
+ const ink='#272143'
+ if(k===0){dot(0,2,16,'#a75522');dot(0,0,15,'#ffd440');rect(-7,-19,14,7,'#e18a15');label('?',0,7,20,ink)}
+ else if(k===4){for(const i of [-1,1]){dot(7*i,-4,10,'#ff375f');line(9*i,-2,0,10,'#ff375f',13)}dot(-8,-7,3,'white')}
+ else if(k===5){for(let i=-2;i<=2;i++)line(i*6,11,i*8,-5-(i%2)*4,i%2?'#1f9653':'#61d742',7)}
+ else if(k===7){rect(-2,-60,4,75,ink);rect(2,-58,28,19,'#ff4263');label('✓',16,-43,16);rect(-16,5,32,12,'#ffc943')}
+ else if(k===9){dot(-9,0,10,'#ffbd25');dot(-9,0,5,ink);rect(0,-3,20,6,'#ffdf41');rect(15,0,5,10,'#ffdf41')}
+ else if(k===12){for(let j=-1;j<=1;j++)rect(-12,j*7,24,4,'#e32d64');rect(-19,-14,38,7,'#ffdc4b');label('↑',0,-17,18,ink)}
+ else{if(k===15)c.globalAlpha=.12+.88*Math.abs(Math.sin(t*6));sprite(pranks[k][2],0,0,Math.max(32,p.r*65),k===3?t*9:0)}
+ c.restore()
+ }
+ }
+}
+
 let bait
 function plantBait(){
  const flat=blocks.filter(b=>!b.brick&&b.h===0&&b.b>=6&&blocks.some(k=>k.a===b.b&&k.h===0&&!k.brick)&&!blocks.some(k=>k.brick&&k.b>=b.b-1&&k.a<b.b))
@@ -1216,7 +1313,7 @@ function reset(){
  let floor=blocks.find(b=>a>=b.a&&a<b.b)
  bots.push({a,h:floor.h})
  }
- installTrial();installCoins();plantBait();arena();installTrick();installCourse()
+ installTrial();installCoins();plantBait();raids=[];addRaid(0);addRaid(1);arena();installTrick();addRaid(2);installCourse()
  x=1.6;y=v=w=peak=count=cam=t=buffer=grace=until=0;ground=true;hurt=false;face=1
  update()
 }
@@ -1228,10 +1325,14 @@ function update(){
 function show(state,label,title,detail,button){
  go.onclick=play
  const lost=state==='lost',box=document.getElementById('oathBox'),check=document.getElementById('agree')
+ const story=document.getElementById('longStory')
+ story.hidden=!lost;story.open=false
  box.hidden=!lost;go.disabled=lost
  if(lost){
  check.checked=false
- document.getElementById('promiseLine').textContent=oath(film.id)
+ document.getElementById('storyText').textContent=film.why+'\n'+(film.fullOath??=oath(film.id))
+ document.getElementById('promiseLine').textContent=signed[film.id]
+ detail=film.short||brief[film.id]
  check.onchange=()=>{if(mode==='lost'){go.disabled=!check.checked;more.hidden=!check.checked}}
  }
  const replay=document.getElementById('replayIntro')
@@ -2026,6 +2127,7 @@ function step(dt){
  if(y< -4)return lose('死亡','穴に落ちた。\n底があると思っていた。',27)
  for(let b of bots)if(Math.abs(x-patrol(b))<.7&&y<b.h+.66&&y+1.22>b.h)return lose('自主帰宅','カニに足の小指を挟まれた。\n「もう海の近くには住まない。」',28)
  for(let p of coins)if(!p.got&&Math.abs(p.x-x)<.65&&Math.abs(p.y-y-.65)<.95){if(rule===2)return lose("死亡",fatalStars[p.curse],34+p.curse);p.got=true;count++;update()}
+ raidTick(dt);if(mode!=='run')return
  updateBait(dt);if(mode!=='run')return
  ambush(dt);if(mode!=='run')return
  if(!rule&&!fx.admitted&&x>=gate&&count<required)return verdict(7)
@@ -2111,7 +2213,7 @@ function draw(ms){
  for(let s of [-1,1]){dot(a+s*11,h-14+Math.sin(t*9)*2,5,'#ff503a');rect(a+s*8-2,h-6,5,6,ink)}
  dot(a,h-10,10,'#da322f');for(let s of [-1,1])dot(a+s*4,h-14,2.5,'white')
  }
- drawBait();paintAmbush()
+ paintRaids();drawBait();paintAmbush()
  fortArt();bossArt();drawCourse()
  const swing=ground?Math.sin(t*(hurt?11:18))*Math.abs(v)*.1:.55
  actor(x*32,-y*32,0,swing,ground?.5+swing*.4:1.8,1,face)
