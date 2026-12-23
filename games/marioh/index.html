@@ -76,11 +76,11 @@ footer button{padding:0;flex-shrink:0;display:grid;place-items:center}
  .atlas #reason .land button{min-height:38px}
 }
 @media (prefers-reduced-motion:no-preference){
-.land.arrival::after{content:"";position:absolute;z-index:6;pointer-events:none;left:var(--cx);top:var(--cy);width:0;height:0;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 200vmax #112241;animation:unfold .83s cubic-bezier(.52,.05,.26,1) forwards}
+.land.arrival::after{content:"";position:absolute;z-index:6;pointer-events:none;left:var(--cx);top:var(--cy);width:0;height:0;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 200vmax #112241;animation:unfold .42s cubic-bezier(.52,.05,.26,1) forwards}
 @keyframes unfold{0%{width:0;height:0}25%{width:125px;height:125px}99%{opacity:1}100%{width:210vmax;height:210vmax;opacity:0;visibility:hidden}}
-.land.arrival .here canvas{animation:hop .55s .29s ease-in-out;pointer-events:none!important}
+.land.arrival .here canvas{animation:hop .32s .12s ease-in-out;pointer-events:none!important}
 @keyframes hop{40%{transform:translate(-50%,-29%) rotate(-8deg)}78%{transform:translate(-50%,6%) scale(1.1,.9)}}
-.land.arrival .here{animation:glow .67s .68s ease-out}
+.land.arrival .here{animation:glow .32s .35s ease-out}
 @keyframes glow{from{box-shadow:0 0 0 1px #fff9aa}to{box-shadow:0 0 0 21px #ffda4600}}
 }
 #oathBox:not([hidden]){display:flex;align-items:center;text-align:left;gap:12px;max-width:630px;background:#fff1c7;color:#492337;border-radius:14px;padding:12px;margin:8px auto;font-size:clamp(15px,2.1vw,21px);cursor:pointer}
@@ -210,7 +210,7 @@ function choose(i=focusCourse,from=-1){
  }
  svg+='<path d="M604 139V73h14v14h12V66h20v21h12V73h14v66Z" fill="#fff2d4" stroke="#473557" stroke-width="5"/><path d="M640 65V22l34 11-34 12" fill="#ff6158" stroke="#473557" stroke-width="4"/>'
  const travel=from>=b&&from<b+5&&from!==i&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
- if(travel)svg+='<circle r="13" fill="#ff6046" stroke="white" stroke-width="4"><animateMotion dur=".8s" fill="freeze" path="M'+point(from-b)+' L'+point(i-b)+'"/></circle>'
+ if(travel)svg+='<circle r="13" fill="#ff6046" stroke="white" stroke-width="4"><animateMotion dur=".41s" fill="freeze" path="M'+point(from-b)+' L'+point(i-b)+'"/></circle>'
  reason.innerHTML='<div class="land" style="background:'+water+'">'+svg+'</svg></div><div class="trailnav"></div>'
  const field=reason.firstChild,nav=reason.lastChild
  function button(parent,txt,cb,disabled=false){
@@ -236,7 +236,7 @@ function choose(i=focusCourse,from=-1){
  if(travel&&pic.animate){
  const [px,py]=pts[from-b],dx=(px-a)*field.clientWidth/740,dy=(py-y)*field.clientHeight/320
  pic.style.pointerEvents="none"
- const motion=pic.animate([0,.25,.5,.75,1].map(k=>({transform:'translateX(-50%) translate('+(dx*(1-k))+'px,'+(dy*(1-k)-8*Math.abs(Math.sin(k*2*Math.PI)))+'px)'})),{duration:800})
+ const motion=pic.animate([0,.25,.5,.75,1].map(k=>({transform:'translateX(-50%) translate('+(dx*(1-k))+'px,'+(dy*(1-k)-8*Math.abs(Math.sin(k*2*Math.PI)))+'px)'})),{duration:410})
  motion.onfinish=motion.oncancel=()=>{pic.style.pointerEvents="auto"}
  }
  }
@@ -514,7 +514,7 @@ function sceneTick(dt){
  }
  if(!['enter','out'].includes(b.phase))return false
  b.clock+=dt
- if(b.clock>=1.55){
+ if(b.clock>=.72){
  b.phase=b.hp?'fight':'gone';b.clock=0;buffer=0
  }
  return true
@@ -585,7 +585,7 @@ function monster(i,X,Y,ghost=false){
 function bossArt(){
  const b=boss
  if(!b||b.phase==='wait'||b.phase==='gone')return
- const i=b.i,X=b.x*32,Y=-32*b.y,q=Math.min(1,b.clock/1.55),r=1-q,pi=Math.PI
+ const i=b.i,X=b.x*32,Y=-32*b.y,q=Math.min(1,b.clock/.72),r=1-q,pi=Math.PI
  const col=colors[i]
  function sparks(n,R,color,cy=-32){
  for(let k=0;k<n;k++){let z=2*pi*k/n+t;dot(R*Math.cos(z),cy+R*Math.sin(z),2+k%4,color)}
@@ -768,6 +768,58 @@ function checkCoins(){
 const fatalStars=['コインの縁で鼻を強打。小銭で大事故。','自販機の返却口にコインごと吸い込まれた。','鋳造直後のコイン。お釣りより先に煙が出た。']
 
 let zone,treasure,fx
+let trick
+const trickLevels=[2,5,7,11,13,17,22,28]
+const trickJokes=[
+ ['足場「そっちまで迎えに行くとは言ってへん」','着地点、ただいま延長料金がかかります。'],
+ ['床の真ん中、誰か食べた？','分け前は半分ずつ。真ん中は君な。'],
+ ['降りる階、聞くの忘れてたわ。','地下直通、途中下車できません。'],
+ ['床にも人見知りってあるやん。','乗車確認。ほな、バックします。'],
+ ['着地予定地だけ、早退届出てるで。','奥の席、ご予約なかったんで。'],
+ ['お迎え来たで。あっ、帰った。','今のは床のフェイントです。'],
+ ['足元の契約、片足分やったで。','左右で退勤時間ちゃうねん。'],
+ ['拍手に合わせて床が消えます。','床もカーテンコールしたかったんや。']
+]
+function installTrick(){
+ trick=null
+ const kind=trickLevels.indexOf(level)
+ if(kind<0)return
+ const base=end
+ function part(a,n){const b={a:base+a,b:base+a+n,h:0,d:20,extra:true};blocks.push(b);return b}
+ part(0,5)
+ trick={kind,base,left:part(7,3),right:part(10,3),age:-1}
+ part(14,4);end+=18
+}
+function tickTrick(dt){
+ if(!trick)return
+ const p=trick,r=x-p.base,k=p.kind
+ if(p.age<0){
+ const onPad=ground&&r>6.7&&r<13.3&&y===0
+ if(k===3||k===6){if(!onPad)return}
+ else if(r<.2||r>6||ground||w<=0)return
+ p.age=0
+ const phrase=fresh(trickJokes[k],liveParts)
+ if(phrase){queue=[];notice=phrase;shoutedAt=t;until=t+3.25}
+ }
+ const a=p.age+=dt
+ const ramp=(start,d)=>{let u=Math.max(0,Math.min(1,(a-start)/d));return u*u*(3-2*u)}
+ const pulse=(start,d,stop)=>ramp(start,d)-ramp(stop,.38)
+ let l=7,h=0,m=10,n=0
+ switch(k){
+ case 0:l+=3*pulse(.07,.26,1.18);m+=3*pulse(.07,.26,1.18);break
+ case 1:l-=4*pulse(.24,.22,1.02);m+=2*pulse(.24,.22,1.02);break
+ case 2:h=-10*pulse(.46,.35,1.56);n=-10*pulse(1.18,.32,1.74);break
+ case 3:l-=4*pulse(.06,.27,1.15);m-=4*pulse(.06,.27,1.15);break
+ case 4:n=-10*pulse(.29,.28,1.32);break
+ case 5:l+=-2*ramp(0,.25)+5*ramp(.47,.23)-3*ramp(1.32,.48);m=l+3;break
+ case 6:h=-10*pulse(.03,.18,1.8);n=-10*pulse(.24,.18,2.05);break
+ case 7:h=-10*pulse(.27,.22,1.36);n=-10*pulse(.35,.12,.59);break
+ }
+ for(const [b,start,height] of [[p.left,l,h],[p.right,m,n]]){
+ b.a=p.base+start;b.b=b.a+3;b.h=height
+ }
+}
+
 function installCourse(){
  zone=end;end+=26
  treasure={a:level===0?12:level===17?15:23,h:0}
@@ -1004,7 +1056,7 @@ function drawCourse(){
  else if(fx.keys)label('鍵 × '+fx.keys,A,B-53,16,'#28325b')
  for(let i=0;i<5;i++)sprite(25,A+29*Math.cos(t*2+i*5),B-40-12*Math.sin(t*3+i*4),7+4*Math.sin(t*6+i))
  if(mode==='loot'&&t>=until){
- let k=Math.min(1,fx.age/.7)
+ let k=Math.min(1,fx.age/.39)
  sprite(45,A,B-30-62*k,48*k)
  for(let i=0;i<15;i++)sprite(38,A+Math.cos(i*4)*80*k,B-34-100*k*(1-k)*4+Math.sin(i)*25*k,14)
  }
@@ -1037,7 +1089,7 @@ function reset(){
  let floor=blocks.find(b=>a>=b.a&&a<b.b)
  bots.push({a,h:floor.h})
  }
- installTrial();installCoins();arena();installCourse()
+ installTrial();installCoins();arena();installTrick();installCourse()
  x=1.6;y=v=w=peak=count=cam=t=buffer=grace=until=0;ground=true;hurt=false;face=1
  update()
 }
@@ -1407,7 +1459,13 @@ function finishOpening(){
  document.body.classList.remove('cinema')
  home()
 }
-scene.onclick=finishOpening
+function skipScene(){
+ if(mode==='film'&&film.time/film.length>.22)film.time=film.length
+ else if(mode==='loot'&&fx.age>.12)fx.age=.52
+ else if(mode==='run'&&boss&&['enter','out'].includes(boss.phase)&&boss.clock>.15)boss.clock=.72
+ else finishOpening()
+}
+scene.onclick=skipScene
 function introFrame(W,H){
  if(introNo>=3)return extraIntro(W,H)
  if(introNo!==0)return adventure(W,H)
@@ -1764,6 +1822,7 @@ window.addEventListener?.('pointercancel',endPad,true)
 function held(k){return keys[k]||[...fingers.values()].includes(k)}
 onkeydown=onkeyup=e=>{
  let k=({ArrowLeft:'l',ArrowRight:'r',KeyA:'l',KeyD:'r',Space:'j',ArrowUp:'j',KeyW:'j'})[e.code]
+ if(e.type==='keydown'&&!e.repeat&&['Space','Enter'].includes(e.code)&&(['film','loot'].includes(mode)||mode==='run'&&boss&&['enter','out'].includes(boss.phase))){skipScene();e.preventDefault();return}
  if(mode==='atlas'&&e.code==='Escape'){home();return}
  if(mode==='intro'&&e.type==='keydown'){finishOpening();e.preventDefault();return}
  if(e.code==='Escape'&&e.type==='keydown'&&!e.repeat){if(mode==='pause')play();else pause.onclick()}
@@ -1772,13 +1831,14 @@ onkeydown=onkeyup=e=>{
 }
 function patrol(b){return b.a+.72*Math.sin(t*2+b.a)}
 function step(dt){
- if(mode==='film'&&(t<until||queue.length)){
- t+=dt;tickNotice();return
- }
- if(mode==='loot'){fx.age+=dt;if(fx.age>=1.05)award();return}
+ if(mode==='loot'){fx.age+=dt;if(fx.age>=.52)award();return}
  if(mode==='intro'){opening+=dt;if(opening>=4.55)finishOpening();return}
  if(mode==='film'){
- film.time+=dt
+ if(film.time===0){
+ if(t<until&&notice)film.why+='\n「'+notice+'」'
+ queue=[];until=0
+ }
+ film.time+=dt*film.length/(film.id===0?1.05:.84)
  if(film.time>=film.length){
  document.body.classList.remove('cinema')
  show('lost','GAME OVER　 /　 '+courseCode(level),film.title,film.why,'もう一度')
@@ -1788,7 +1848,7 @@ function step(dt){
  if(mode!=='run')return
  t+=dt;tickNotice()
  if(sceneTick(dt))return
- fx.gravity=27;fx.push=0;courseTick(dt)
+ fx.gravity=27;fx.push=0;tickTrick(dt);courseTick(dt)
  if(mode!=='run')return
  let dir=+!!held('r')-!!held('l')
  if(fx.back&&t-fx.flip<1.25)dir=-dir
@@ -1928,7 +1988,7 @@ function draw(ms){
  const swing=ground?Math.sin(t*(hurt?11:18))*Math.abs(v)*.1:.55
  actor(x*32,-y*32,0,swing,ground?.5+swing*.4:1.8,1,face)
  c.setTransform(d,0,0,d,0,0)
- if(mode==='film'&&t>=until){
+ if(mode==='film'){
  ending(W,H)
  requestAnimationFrame(draw)
  return
