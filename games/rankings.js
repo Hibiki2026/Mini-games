@@ -213,12 +213,24 @@
     }
     return false;
   }
+  function pendingFor(key) {
+    const payload=read(queueKey+key);
+    return payload?.action==="submit" && autoBoard(payload.board) &&
+      validScore(payload.score) && cleanName(payload.name)===payload.name &&
+      /^[a-f0-9]{32}$/.test(payload.id) && key===JSON.stringify([payload.board,payload.name]) ? payload : null;
+  }
   function enqueue(board, score, name) {
     const key = JSON.stringify([board,name]);
     const sent = read(sentKey+key);
     const manual = read("submission."+board);
     if (sent >= score || (manual?.name===name && manual.state==="done" && manual.score>=score)) return;
-    if ((queue.get(key)?.score || 0) >= score) return;
+    // 他のタブが保存した未送信の最高記録を優先する。
+    const pending=pendingFor(key);
+    if (pending && pending.score>=score) {
+      queue.set(key,pending);
+      if (!sending) flushQueue();
+      return;
+    }
     const payload={action:"submit",board,id:randomId(),name,score};
     if (manual?.name===name && manual.score===score && manual.state==="pending" && /^[a-f0-9]{32}$/.test(manual.id)) {
       payload.id=manual.id;
@@ -235,16 +247,14 @@
         const prefix=SCORE_KEY+queueKey;
         if (!storageKey?.startsWith(prefix)) continue;
         const key=storageKey.slice(prefix.length);
-        const payload=read(queueKey+key);
-        if (payload?.action==="submit" && autoBoard(payload.board) &&
-            validScore(payload.score) && cleanName(payload.name)===payload.name &&
-            /^[a-f0-9]{32}$/.test(payload.id) && key===JSON.stringify([payload.board,payload.name])) {
-          queue.set(key,payload);
-        }
+        const payload=pendingFor(key);
+        if (payload) queue.set(key,payload);
+        else queue.delete(key);
       }
     } catch {}
   }
   async function flushQueue() {
+    if (!sending) restoreQueue();
     if (sending || !queue.size || navigator.onLine===false) {
       refreshQueued();
       return;
@@ -253,15 +263,28 @@
     queueChanged=false;
     refreshQueued();
     try {
-      for (const [key,payload] of [...queue]) {
-        if (queue.get(key)?.id!==payload.id || !endpointFor(payload.board)) continue;
+      for (const [key] of [...queue]) {
+        const payload=pendingFor(key);
+        if (!payload) { queue.delete(key); continue; }
+        queue.set(key,payload);
+        if (!endpointFor(payload.board)) continue;
+        if ((read(sentKey+key)||0)>=payload.score) {
+          if (pendingFor(key)?.id===payload.id) write(queueKey+key,null);
+          queue.delete(key);
+          continue;
+        }
         await fireSubmission(payload);
         if (!await verifyReceipt(payload)) continue;
         write(sentKey+key,Math.max(read(sentKey+key)||0,payload.score));
-        if (queue.get(key)?.id===payload.id) {
+        // 古い送信の完了通知で別タブの新しい記録を消さない。
+        const current=pendingFor(key);
+        if (current?.id===payload.id) {
           queue.delete(key);
           write(queueKey+key,null);
-        }
+        } else if (current) {
+          queue.set(key,current);
+          queueChanged=true;
+        } else queue.delete(key);
         refreshQueued(payload.board);
       }
     } finally {
