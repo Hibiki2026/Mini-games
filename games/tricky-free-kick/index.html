@@ -1614,7 +1614,7 @@ function startFanFocus(){
  const returnPos=equipmentFollow?.basePos.clone()||camera.position.clone(),returnQ=equipmentFollow?.baseQ.clone()||camera.quaternion.clone(),returnFov=equipmentFollow?.baseFov??camera.fov;clearEquipmentFollow();
  const fan=event.fan,aim=V(fan.x,fan.y+.68,fan.z);
  const forward=V(Math.sin(fan.rot),0,Math.cos(fan.rot));
- const position=aim.clone().addScaledVector(forward,3.15).add(V(.24,.68,0));
+ const position=aim.clone().addScaledVector(forward,4.15).add(V(.38,.92,0));
  fanViewCamera.position.copy(position);fanViewCamera.lookAt(aim);
  const reaction=showDetailedFan(event);setFanPose(fan,true);
  fanFocus={fan,...reaction,age:0,from:camera.position.clone(),fromQ:camera.quaternion.clone(),fov:camera.fov,returnPos,returnQ,returnFov,to:position,toQ:fanViewCamera.quaternion.clone()};animateDetailedFan(fanFocus);
@@ -1629,7 +1629,7 @@ function endFanFocus(){
 function tickFanFocus(dt){
  if(!fanFocus)return;
  const f=fanFocus;f.age+=dt;
- const leaving=f.age>2.10,t=leaving?smooth01((f.age-2.10)/.5):smooth01(f.age/.55),zoom=camera.aspect<1?47:35;
+ const leaving=f.age>2.10,t=leaving?smooth01((f.age-2.10)/.5):smooth01(f.age/.55),zoom=camera.aspect<1?52:39;
  if(leaving){camera.position.copy(f.to).lerp(f.returnPos,t);camera.quaternion.copy(f.toQ).slerp(f.returnQ,t);camera.fov=zoom+(f.returnFov-zoom)*t}
  else{camera.position.copy(f.from).lerp(f.to,t);camera.quaternion.copy(f.fromQ).slerp(f.toQ,t);camera.fov=f.fov+(zoom-f.fov)*t}camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
  animateDetailedFan(f);
@@ -1779,7 +1779,7 @@ function prepareBroadcastRail(r){
    to=from.clone().add(V(-inward*2.2,1,-1.8));
    r.angle={id:'tracking',label:'ボール追跡カメラ'};
  }else if(id==='rear'){
-   from=V(gx*.30+side*1.9,4.6,-3.45);to=V(gx*.55-side*.8,4.15,-3.38);
+   from=V(gx*.30+side*2.4,5.45,-3.75);to=V(gx*.55+side*1.8,5.0,-3.65);
  }else if(id==='rearDiagonal'){
    from=V(side*6.8,3.8,-3.25);to=V(side*5.4+gx*.18,4.3,-2.85);
  }else if(id==='side'){
@@ -1787,7 +1787,7 @@ function prepareBroadcastRail(r){
  }else if(id==='high'){
    from=V(side*6.4,10.2,6.4+depth*.22);to=V(side*3.9,8.2,4.5);
  }else if(id==='low'){
-   from=V(side*6.4,2.55,5.1+depth*.20);to=V(side*5.8,2.9,3.7);
+   from=V(side*7.5,3.65,6.0+depth*.20);to=V(side*6.6,3.8,4.7);
  }else{
    from=V(side*8.5,4.1,7.6+depth*.23);to=V(side*6.7,3.8,5.3);
  }
@@ -1817,7 +1817,7 @@ function replayCamera(){
    const nearX=clamp(broadcastBall.x,-W,W);
    // Goal line and the nearest posts/crossbar give a clear spatial reference.
    points.push(V(nearX,.04,0),V(nearX,H,0));
-   const reveal=smooth01(clamp((8-broadcastBall.z)/4,0,1)),left=nearX+(-W-nearX)*reveal,right=nearX+(W-nearX)*reveal;points.push(V(left,.15,0),V(right,.15,0),V(left,H,0),V(right,H,0));
+   const reveal=smooth01(clamp((12-broadcastBall.z)/5,0,1)),left=nearX+(-W-nearX)*reveal,right=nearX+(W-nearX)*reveal;points.push(V(left,.15,0),V(right,.15,0),V(left,H,0),V(right,H,0));
  }
  const bounds=new T.Box3().setFromPoints(points);
  bounds.getCenter(broadcastAim);broadcastAim.lerp(broadcastBall,rail.wide?.38:.18);
@@ -1837,9 +1837,9 @@ function replayCamera(){
    tan=.34;
    for(const p of points){broadcastDelta.copy(p).applyMatrix4(camera.matrixWorldInverse);const z=Math.max(.45,-broadcastDelta.z);tan=Math.max(tan,(Math.abs(broadcastDelta.y)+.18)/(z*.77),(Math.abs(broadcastDelta.x)+.18)/(z*camera.aspect*.80))}
  }
- const required=clamp(2*Math.atan(tan)*180/Math.PI,27,100);
+ const required=clamp(2*Math.atan(tan)*180/Math.PI,39,100);
  // Smooth zoom-in; widen immediately if necessary so the ball never clips.
- camera.fov=r.lens===undefined?required:Math.max(required,r.lens+(required-r.lens)*.16);
+ camera.fov=r.lens===undefined?required:Math.max(required,r.lens+(required-r.lens)*.095);
  r.lens=camera.fov;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
 }
 function applyReplayFrame(a,b,t){
@@ -2228,7 +2228,53 @@ function predictedEquipment(p0,v0,rate,spentPhase){
  }
  return standTarget;
 }
-const followPose=new T.PerspectiveCamera(),followAim=V(),followPos=V();
+const followPose=new T.PerspectiveCamera(),followAim=V(),followPos=V(),followLocal=V(),followInward=V(),followCenter=V(),followDelta=V();
+const followPoints=Array.from({length:16},()=>V());let followCount=0;
+function followPoint(x,y,z){if(followCount<followPoints.length)followPoints[followCount++].set(x,y,z)}
+function followVector(p){followPoint(p.x,p.y,p.z)}
+// Keep the whole damaged structure in frame, not just the point the ball touched.
+function collectFollowPoints(f,active,v){
+ followCount=0;const e=f.effect,impact=f.impact,target=impact||f.target.point;
+ if(!impact){followVector(active);followVector(target);followPoint(active.x+v.x*.09,Math.max(R,active.y+v.y*.09),active.z+v.z*.09);return}
+ if(e?.screenCollapse||f.target.label==='大型スクリーン'){
+   for(const x of [-7.1,7.1])for(const y of [-4,4])followVector(followLocal.set(x,y,0).applyQuaternion(board.quaternion).add(board.position));
+   for(const p of screenStructure.supports){followPoint(p.x,0,p.z);followVector(followLocal.set(p.x,p.h,0).applyQuaternion(screenQ).add(screenOrigin))}
+ }else if(e?.pole){
+   const p=e.pole;followVector(followLocal.set(0,0,0).applyMatrix4(p.group.matrixWorld));
+   for(const x of [-p.headW*.5,p.headW*.5])for(const y of [p.headY-p.headH*.5,p.headY+p.headH*.5])followVector(followLocal.set(x,y,0).applyMatrix4(p.group.matrixWorld));
+ }else if(e?.flag){
+   const f=e.flag;followVector(f.base);followVector(f.tip);for(const x of [0,2.6])for(const y of [2.5,4.2])followVector(followLocal.set(x,y,0).applyMatrix4(f.pivot.matrixWorld));
+ }else{
+   const size=clamp(e?.size||1.5,.9,3.2);followPoint(target.x-size*.8,Math.max(.05,target.y-size*.5),target.z);followPoint(target.x+size*.8,target.y+size*.5,target.z);
+   followPoint(target.x,Math.max(.05,target.y-size*.5),target.z-size*.45);followPoint(target.x,target.y+size*.5,target.z+size*.45);
+ }
+ followVector(target);
+}
+function chooseFollowAnchor(f,active,v){
+ const target=f.impact||f.target.point;
+ followInward.set(target.x>32?-1:target.x< -32?1:-target.x*.012,0,target.z>58?-1:target.z<0?1:target.z>32?-.65:.65).normalize();
+ if(followInward.lengthSq()<.1)followInward.set(0,0,1);
+ followCenter.set(0,0,0);for(let i=0;i<followCount;i++)followCenter.add(followPoints[i]);followCenter.multiplyScalar(1/Math.max(1,followCount));
+ // Preserve a little ground/terrace context. Anchor on the pitch side so
+ // a camera never flies through an advertising cabinet or into the crowd.
+ let radius=1;for(let i=0;i<followCount;i++)radius=Math.max(radius,followPoints[i].distanceTo(followCenter));
+ const narrow=Math.min(1,camera.aspect),dist=Math.max(f.impact?5.8:9.0,radius*(f.impact?2.4:1.9)/Math.max(.60,narrow));
+ followDelta.set(followInward.z,0,-followInward.x);
+ let side=target.x>=0?-1:1;
+ followPos.copy(followCenter).addScaledVector(followInward,dist).addScaledVector(followDelta,side*Math.min(3.5,dist*.16));
+ followPos.x=clamp(followPos.x,-32.0,32.0);followPos.z=clamp(followPos.z,-2.7,64.0);
+ followPos.y=Math.max(2.6,followCenter.y+clamp(dist*.25,1.8,7.5));
+ // The target and ball share a wide view before contact; after contact
+ // the whole object stays central and the errant ball is no longer tracked.
+ followAim.copy(followCenter);
+ if(!f.impact)followAim.lerp(target,.18);
+}
+function followRequiredFov(cam){
+ cam.updateMatrixWorld(true);let tan=.36;
+ for(let i=0;i<followCount;i++){followLocal.copy(followPoints[i]).applyMatrix4(cam.matrixWorldInverse);const z=-followLocal.z;if(z<=.30)return 88;
+   tan=Math.max(tan,(Math.abs(followLocal.y)+.22)/(z*.72),(Math.abs(followLocal.x)+.22)/(z*Math.max(.3,cam.aspect)*.78));
+ }return clamp(2*Math.atan(tan)*180/Math.PI,43,92);
+}
 function startEquipmentFollow(target){
  if((mode!=='practice'&&target.label!=='観客席')||equipmentFollow||fanFocus||replayGoal||state==='replay')return;
  equipmentFollow={target,age:0,impact:null,impactAge:0,returning:0,returnAge:0,
@@ -2244,7 +2290,7 @@ function markEquipmentImpact(b,point,label,effect=null){
  // Ignore old balls still rolling in the arena.
  if(!(state==='flight'&&b===ball.position)&&!(state==='result'&&equipmentBall&&b===equipmentBall.mesh.position))return;
  if(!equipmentFollow)startEquipmentFollow({point:point.clone(),label,eta:0});
- const f=equipmentFollow;if(f&&(!f.impact||effect&&!f.effect||effect?.screenCollapse&&!f.effect?.screenCollapse||effect?.pole?.falling&&f.effect?.pole!==effect.pole||effect?.flag?.falling&&f.effect?.flag!==effect.flag||effect?.hold>1.9&&(f.effect?.hold||0)<1.9)){f.impact=point.clone();f.target.label=label;f.impactAge=0;f.effect=effect;f.returning=0;f.returnAge=0;if(effect){pendingFan=null;$('hint').textContent=label+' · 衝突を追跡中'}}
+ const f=equipmentFollow;if(f&&(!f.impact||effect&&!f.effect||effect?.screenCollapse&&!f.effect?.screenCollapse||effect?.pole?.falling&&f.effect?.pole!==effect.pole||effect?.flag?.falling&&f.effect?.flag!==effect.flag||effect?.hold>1.9&&(f.effect?.hold||0)<1.9)){f.impact=point.clone();f.target.label=label;f.impactAge=0;f.anchor=null;f.effect=effect;f.returning=0;f.returnAge=0;if(effect){pendingFan=null;$('hint').textContent=label+' · 衝突を追跡中'}}
 }
 function clearEquipmentFollow(restore=false){
  if(equipmentFollow&&restore){
@@ -2271,25 +2317,23 @@ function tickEquipmentFollow(dt){
    f.returning=1;f.returnPos=camera.position.clone();f.returnQ=camera.quaternion.clone();f.returnFov=camera.fov;
  }
  if(f.returning){
-   f.returnAge+=dt;const t=smooth01(f.returnAge/.36);
+   f.returnAge+=dt;const t=smooth01(f.returnAge/.52);
    camera.position.copy(f.returnPos).lerp(f.basePos,t);camera.quaternion.copy(f.returnQ).slerp(f.baseQ,t);
    camera.fov=f.returnFov+((camera.aspect<1?66:52)-f.returnFov)*t;
    if(t>=1){clearEquipmentFollow(true);equipmentProbe=999}
  }else{
-   const pole=f.effect?.pole;const p=f.effect?.screenCollapse?board.position:pole?.falling?V(0,pole.headY*.53,0).applyMatrix4(pole.group.matrixWorld):f.effect?.flag?.falling?f.effect.flag.center:f.impact||active,target=f.impact||f.target.point;
-   // The camera stays on the field side of the screen and lamp racks,
-   // rather than following the ball inside a cabinet or through a crowd.
-   const distance=p.distanceTo(target),offset=f.impact?Math.max(4.3,2.8+(f.effect?.size||2.8)*1.7):clamp(8+distance*.20,8,15);
-   followPos.set(clamp(p.x+(p.x>0?-2.5:2.5),-34,34),Math.max(2.1,p.y+(f.effect?.screenCollapse?6:pole?.falling?3.2:1.45)),clamp(p.z+(p.z>55?-offset:offset),-3.1,65));
-   followAim.copy(p);
-   if(!f.impact)followAim.addScaledVector(v,.035).lerp(target,clamp(.14-distance*.004,.025,.14));
-   const blend=1-Math.exp(-dt*9);
+   collectFollowPoints(f,active,v);chooseFollowAnchor(f,active,v);
+   // A controlled dolly, with a level horizon and a camera directed at the
+   // subject throughout the move. Freeze the framing position after impact
+   // so broken objects remain readable while they fall.
+   if(f.impact){if(!f.anchor)f.anchor=followPos.clone();else if(f.impactAge<.20)f.anchor.lerp(followPos,1-Math.exp(-dt*5));followPos.copy(f.anchor)}
+   const blend=1-Math.exp(-dt*(f.impact?5.5:4.5));
    camera.position.lerp(followPos,blend);
-   // Directly frame the live ball with a small lead, using a short transition only.
    followPose.position.copy(camera.position);followPose.lookAt(followAim);
-   camera.quaternion.slerp(followPose.quaternion,1-Math.exp(-dt*19));
-   const desiredFov=camera.aspect<1?70:f.effect?.screenCollapse?58:pole?.falling?53:46;
-   camera.fov+=(desiredFov-camera.fov)*blend;
+   camera.quaternion.slerp(followPose.quaternion,1-Math.exp(-dt*12));
+   const required=followRequiredFov(camera),desired=Math.max(camera.aspect<1?60:48,required);
+   camera.fov=desired>camera.fov?Math.min(95,Math.max(required,camera.fov+(desired-camera.fov)*blend)):camera.fov+(desired-camera.fov)*blend;
+
  }
  camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
 }
