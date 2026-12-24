@@ -1,5 +1,8 @@
 // Shared by the normal browser game and the authoritative online server.
 export const PHYSICS_VERSION=12;
+// Local offline edition only: keep online and other deployments identical.
+const igClubOffline=globalThis.location?.hostname==='hibiki-mini-games-lite.onrender.com';
+const igClubLocalPlay=()=>igClubOffline&&globalThis.document?.getElementById('modeLabel')?.textContent!=='オンライン対戦';
 // Rendered dimensions in metres; shared by both clients and the referee.
 export const BLADE_RADIUS=.18,BLADE_HALF_THICKNESS=.011,BALL_RADIUS=.035;
 export const TABLE_RESTITUTION=.75, PLAYER_NEAR_NET=.13;
@@ -15,24 +18,25 @@ export function paddlePointerHeight(depth,rawY,rearY){
  return lerp(bladeHeight(depth),PLAYER_LOWEST,fraction);
 }
 
-export function solveServe(x,y,z,sx,sy,side,wantedSpeed=null,destination=null){
+export function solveServe(x,y,z,sx,sy,side,wantedSpeed=null,destination=null,lowCut=false){
  const dir=side===0?-1:1,dt=1/240,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));let best=null;
  for(let speed=2.6;speed<=(wantedSpeed===null?5.4:9.4);speed+=.12)for(let vy=(wantedSpeed===null?-3.4:-6.2);vy<=1.3;vy+=.12){
  const travel=(Math.abs(z)+(side===1?.70:.58))/speed;
  // Compensate the expected sideways curve and the first bounce's spin kick.
  // Without a requested lane, keep the CPU's previous zero horizontal velocity.
  const vx=destination===null?0:clamp((destination-x)/Math.max(.15,travel)-.45*sy*dir*speed*.022*travel-sy*dir*.008,-4,4);
- let X=x,Y=y,Z=z,U=vx,V=vy,W=dir*speed,A=sx,B=sy,n=0,first=0,netY=0,landing=0,apex=0;
+ let X=x,Y=y,Z=z,U=vx,V=vy,W=dir*speed,A=sx,B=sy,n=0,first=0,netY=0,landing=0,apex=0,postFirstPeak=0;
  for(let i=0;i<440;i++){
  const oldY=Y,oldZ=Z;const fx=B*W*.022,fy=-A*W*.022,fz=(A*V-B*U)*.022;
  U+=fx*dt;V+=(fy-9.8)*dt;W+=fz*dt;X+=U*dt;Y+=V*dt;Z+=W*dt;A*=Math.exp(-dt*.12);B*=Math.exp(-dt*.12);
+ if(n===1)postFirstPeak=Math.max(postFirstPeak,Y);
  if(oldZ*Z<=0&&oldZ!==Z){netY=oldY+(Y-oldY)*oldZ/(oldZ-Z);if(netY<.225)break}
- if(oldY>=.035&&Y<.035){if(Math.abs(X)>(destination===null?.68:.74)||Math.abs(Z)>1.30||Math.sign(Z)!==(n===0?-dir:dir))break;n++;if(n===1)first=Z;else landing=Z;Y=.035;V=-V*.75;W+=Math.sign(W)*clamp(A*Math.sign(W)*.022,-.65,.65);U+=B*Math.sign(W)*.012;if(n===2){apex=.035+V*V/19.6;const target=side===1?.70:.58;if(netY>.225&&apex>=.17&&apex<=.55){const cost=Math.abs(Math.abs(landing)-target)*2+Math.abs(Math.abs(first)-.62)*.6+Math.abs(apex-.29)*3+(destination===null?Math.abs(X)*.8:Math.abs(X-destination)*13)+(wantedSpeed===null?Math.abs(speed-3.5)*.12:(Math.abs(Math.hypot(speed,vy,vx)-wantedSpeed)*4+Math.abs(speed-wantedSpeed*.80)*1.2));if(!best||cost<best.cost)best=destination===null?{speed,vy,cost,landing,apex,netY}:{speed,vy,vx,cost,landing,apex,netY,landingX:X}}break}}
+ if(oldY>=.035&&Y<.035){if(Math.abs(X)>(destination===null?.68:.74)||Math.abs(Z)>1.30||Math.sign(Z)!==(n===0?-dir:dir))break;n++;if(n===1)first=Z;else landing=Z;Y=.035;V=-V*.75;W+=Math.sign(W)*clamp(A*Math.sign(W)*.022,-.65,.65);U+=B*Math.sign(W)*.012;if(n===2){apex=.035+V*V/19.6;const target=side===1?.70:.58;if(netY>(lowCut?.243:.225)&&apex>=(lowCut?.12:.17)&&apex<=.55){const ordinaryCost=Math.abs(Math.abs(landing)-target)*2+Math.abs(Math.abs(first)-.62)*.6+Math.abs(apex-.29)*3+(destination===null?Math.abs(X)*.8:Math.abs(X-destination)*13)+(wantedSpeed===null?Math.abs(speed-3.5)*.12:(Math.abs(Math.hypot(speed,vy,vx)-wantedSpeed)*4+Math.abs(speed-wantedSpeed*.80)*1.2));const cost=lowCut?Math.abs(Math.abs(landing)-target)*1.5+Math.abs(Math.abs(first)-.62)*.5+Math.abs(apex-.21)*6+(destination===null?Math.abs(X)*.8:Math.abs(X-destination)*13)+Math.abs(netY-.26)*28+Math.max(0,postFirstPeak-.34)*24+(wantedSpeed===null?0:Math.abs(speed-wantedSpeed*.80)*1.3):ordinaryCost;if(!best||cost<best.cost)best=destination===null?{speed,vy,cost,landing,apex,netY}:{speed,vy,vx,cost,landing,apex,netY,landingX:X}}break}}
  if(Y<-.3||Math.abs(Z)>2.3)break;
  }
  }return best;
 }
-export function solveReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance=false,playerControl=false,netBand=null){
+export function solveReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance=false,playerControl=false,netBand=null,lowCut=false){
  const dt=1/(240*Math.max(1,Math.min(8,Math.ceil(wantedSpeed/6)))),decay=Math.exp(-dt*.12);
  // A low ball behind or beside the table can legitimately be lifted back
  // above it. Never validate a trajectory that cuts through the table edge.
@@ -57,8 +61,10 @@ export function solveReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance=false
   if(u[2]*dir<.65||Math.abs(u[0])>Math.max(5,wantedSpeed*.8)||u[1]>(lowOrigin?6.5:4.8))continue;
   const trial=advance([x,y,z],u.slice(),n,9.8,true);if(!trial||!Number.isFinite(trial.net)||(netBand?trial.net<netBand[0]||trial.net>netBand[1]:trial.net<.245)||trial.u[1]>=0)continue;
   const apex=.035+Math.pow(trial.u[1]*.75,2)/19.6;
-  if(chance&&(apex<.43||apex>.66))continue;const cost=(playerControl?Math.abs(Math.hypot(...u)-wantedSpeed)*3.0:Math.abs(Math.abs(u[2])-wantedSpeed)*.65)+Math.abs(trial.net-(netBand?(netBand[0]+netBand[1])*.5:.31))*(netBand?35:2)+(chance?Math.abs(apex-.53)*12:Math.max(0,apex-.48)*(playerControl?2:5)+Math.max(0,trial.peak-.65)*(playerControl?2:4));
-  if(!best||cost<best.cost)best={u,cost,net:trial.net,apex,landing:trial.q,verticalAcceleration:-sx*u[2]*.022-9.8};
+  if(chance&&(apex<.43||apex>.66))continue;const ordinaryCost=(playerControl?Math.abs(Math.hypot(...u)-wantedSpeed)*3.0:Math.abs(Math.abs(u[2])-wantedSpeed)*.65)+Math.abs(trial.net-(netBand?(netBand[0]+netBand[1])*.5:.31))*(netBand?35:2)+(chance?Math.abs(apex-.53)*12:Math.max(0,apex-.48)*(playerControl?2:5)+Math.max(0,trial.peak-.65)*(playerControl?2:4));
+  // For a chop, horizontal pace—not upward velocity—matches the swipe.
+  const cost=lowCut?Math.abs(Math.abs(u[2])-wantedSpeed)*2.2+Math.abs(trial.net-.267)*28+Math.max(0,trial.peak-Math.max(y,.32))*27+Math.max(0,apex-.25)*18:ordinaryCost;
+  if(!best||cost<best.cost)best={u,cost,net:trial.net,apex,peak:trial.peak,landing:trial.q,verticalAcceleration:-sx*u[2]*.022-9.8};
  }return best;
 }
 export function wideBrush(dx,dz){const strength=Math.max(0,Math.min(1,(Math.abs(dx)-.16)/1.3));const lateral=Math.abs(dx)/(Math.abs(dx)+Math.abs(dz)*1.15+.04);return strength*Math.max(0,Math.min(1,(lateral-.48)/.32))}
@@ -118,16 +124,16 @@ export function canReceive(p,side,bounces,serving){
  return bounces>=(serving?2:1)&&(side===0?p.z>0:p.z<0);
 }
 
-export function serveShot(p,v,spin,side,desiredSpin=null,wantedSpeed=null,destination=null){
+export function serveShot(p,v,spin,side,desiredSpin=null,wantedSpeed=null,destination=null,lowCut=false){
  const dir=side===0?-1:1;let sx=desiredSpin?desiredSpin.x:0,sy=desiredSpin?desiredSpin.y:0,best=null;
- for(const scale of [1,.65,.3,0]){best=solveServe(p.x,p.y,p.z,sx*scale,sy*scale,side,wantedSpeed,destination);if(best){spin.set(sx*scale,sy*scale,0);break}}
+ for(const scale of [1,.65,.3,0]){best=solveServe(p.x,p.y,p.z,sx*scale,sy*scale,side,wantedSpeed,destination,lowCut);if(best){spin.set(sx*scale,sy*scale,0);break}}
  if(best)v.set(best.vx||0,best.vy,dir*best.speed);else{v.set(0,-.3,dir*3.5);spin.set(0,0,0)}
 }
 // Gesture speed decides the launch energy. Moving across the rubber brushes
 // the ball rather than striking it squarely, but is never a fixed-speed shot.
 export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false,courseAim=null){
  const dir=-1,forward=clamp(-velocity.z,0,22),sideSpeed=clamp(Math.abs(velocity.x),0,22),back=clamp(velocity.z,0,22);
- const smash=!serve&&(chanceBall?p.y>=.30&&forward>=1.8:p.y>=.40&&forward>3.5);
+ let smash=!serve&&(chanceBall?p.y>=.30&&forward>=1.8:p.y>=.40&&forward>3.5);
  const dx=clamp(velocity.x,-4,4),dy=clamp(velocity.y,-4,4),effort=clamp((forward+sideSpeed*.12)/5,0,1);
  const base=Math.max(1.9,Math.hypot(clamp((Math.abs(p.z)+.18)/.72,1.2,3.8),1.05));
  const escape=!serve?wideBrush(velocity.x,velocity.z):0,direction=playerShotDirection(velocity.x,dy,forward);
@@ -154,24 +160,52 @@ export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false,cour
  let speed=clamp(base+drive*(1-.25*brush-.10*escape)+sideDrive+cutDrive,base,54);
  if(escape>0&&!explicitCourse)destination=lerp(destination,Math.sign(velocity.x)*.69,escape);
  const dominantSide=!direction.topspin&&Math.abs(dx)>Math.abs(dy)*.85&&Math.abs(dx)>.08,top=dominantSide?dy*.18:dy,lateral=direction.topspin?0:dominantSide?dx:dx*.45;
+ const isLowCut=igClubLocalPlay()&&top<-.12&&escape<.25;
+ if(isLowCut)smash=false;
  spin.set(clamp(top*27,-45,45)*dir,clamp(lateral*38,-70,70),0);
- if(!serve&&!smash&&escape<.25&&forward>2.5)spin.x=dir*Math.max(Math.abs(spin.x),35+forward*7);
+ if(!isLowCut&&!serve&&!smash&&escape<.25&&forward>2.5)spin.x=dir*Math.max(Math.abs(spin.x),35+forward*7);
  if(escape>0){spin.x*=1-escape*.85;spin.y=lerp(spin.y,-Math.sign(velocity.x)*(78+Math.max(0,sideSpeed-2)*2.2),escape)}
  if(serve){
   spin.multiplyScalar(.55);
   const servePower=forward+sideSpeed*.35+back*.28;const serveSpeed=clamp(3.15+3.8*(1-Math.exp(-Math.pow(servePower/3.8,1.65))),3.15,6.95);
   if(explicitCourse)destination=clamp(requestedAt(.58),-.70,.70);
-  serveShot(p,v,spin,0,spin.clone(),serveSpeed,explicitCourse?destination:null);
+  serveShot(p,v,spin,0,spin.clone(),serveSpeed,explicitCourse?destination:null,isLowCut);
  }else{
   let depth=clamp(lerp(lerp(.18,1.04,effort),.24,brush),.18,1.12);
   if(escape>0)depth=lerp(depth,.64,escape);
   // Backspin slows the ball slightly; no fixed target speed overrides the gesture.
   if(top<-.12&&escape<.25){speed-=drive*.14*clamp(-top/2,0,1);depth=Math.max(.32,depth-.18*clamp(-top/2,0,1))}
   if(top>.12&&escape<.25)speed+=.25*clamp(top/2,0,1);
-  if(speed>8&&forward>4&&escape<.25){depth=Math.max(depth,lerp(1.17,PLAYER_AIM_END,smooth01((forward-4)/12)));spin.x=dir*Math.max(Math.abs(spin.x),45+forward*8);}
+  if(!isLowCut&&speed>8&&forward>4&&escape<.25){depth=Math.max(depth,lerp(1.17,PLAYER_AIM_END,smooth01((forward-4)/12)));spin.x=dir*Math.max(Math.abs(spin.x),45+forward*8);}
   // Recalculate aim at EACH candidate depth so its projected direction
   // stays aligned with the actual swipe, including difficult recoveries.
   const aimAt=d=>explicitCourse?courseAt(d):destination;
+  if(isLowCut){
+   // A stronger cut can travel deeper instead of gaining a tall, near-vertical arc.
+   // Try a few legal depths with a low net window while preserving swipe direction.
+   const cutEffort=smooth01((Math.max(back,-top*1.25,forward*.55)-.15)/9);
+   const cutDepth=lerp(.34,1.17,cutEffort);
+   const cutSpeed=clamp(base+cutDrive+Math.min(3.8,drive*.20)+sideDrive*.35,base,8.5);
+   const depths=[cutDepth,clamp(cutDepth+.22,.32,PLAYER_AIM_END),clamp(cutDepth-.20,.32,PLAYER_AIM_END),1.26];
+   let cut=null;
+   for(const scale of [1,.75,.45]){
+    for(const d of new Set(depths)){
+     const q=solveReturn(p.x,p.y,p.z,spin.x*scale,spin.y*scale,dir,aimAt(d),d,cutSpeed,false,true,[.245,.325],true);
+     if(!q)continue;
+     const score=q.cost+Math.abs(d-cutDepth)*2.1+(1-scale)*3;
+     if(!cut||score<cut.score)cut={q,d,scale,score};
+    }
+    // Preserve the chosen backspin whenever there is a legal low trajectory.
+    if(cut)break;
+   }
+   if(cut){
+    spin.multiplyScalar(cut.scale);
+    destination=aimAt(cut.d);v.set(...cut.q.u);
+    return {dx,dy,dominantSide,escape,smash,destination};
+   }
+   // An unusually low or wide contact may need extra lift; keep the ordinary
+   // legal-return solver as the fallback rather than inventing a point loss.
+  }
   const solve=(sx,sy,d=depth)=>solveReturn(p.x,p.y,p.z,sx,sy,dir,aimAt(d),d,speed,false,true);
   const preferredX=spin.x,preferredY=spin.y;
   let result=solve(preferredX,preferredY),chosenX=preferredX,chosenY=preferredY,chosenDepth=depth;
@@ -186,7 +220,7 @@ export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false,cour
   // Human swing specifies desired speed, NOT an extra velocity multiplier.
   // First solve for that speed; if the contact is low or wide, find a
   // physically legal combination of topspin, arc and depth near that speed.
-  if(forward>3&&escape<.25&&(!result||actual(result)<speed*.94)){
+  if(!isLowCut&&forward>3&&escape<.25&&(!result||actual(result)<speed*.94)){
    const estimate=clamp(Math.round(Math.min(speed*8,100+Math.max(0,p.y-.08)*700)/15)*15,60,270);
    const magnitudes=[estimate,estimate-30,estimate+30,90,120,150,180,210,240,270,60,45]
      .filter(x=>x>=45&&x<=270);
@@ -235,7 +269,7 @@ export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false,cour
 export const TOSS_START_HEIGHT=.40,TOSS_START_Z=1.48,TOSS_VELOCITY=3.10;
 // Ig-club offline edition: a missed toss is caught and waits for a new tap.
 // Keep the original serve, CPU, online referee and other deployments untouched.
-const offlineManualRetoss=globalThis.location?.hostname==='hibiki-mini-games-lite.onrender.com';
+const offlineManualRetoss=igClubOffline;
 const tossRecoveries=new WeakMap(),retossFlightCues=new WeakSet();
 const TOSS_CATCH_HEIGHT=.14,TOSS_RETURN_TIME=.26;
 let waitingRetoss=null,retossCourt=null;
