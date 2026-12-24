@@ -233,8 +233,36 @@ export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false,cour
  return {dx,dy,dominantSide,escape,smash,destination};
 }
 export const TOSS_START_HEIGHT=.40,TOSS_START_Z=1.48,TOSS_VELOCITY=3.10;
+// Ig-club offline edition: a missed toss is caught and automatically tossed again.
+// The online referee, other deployments, CPU tosses and all struck balls keep the
+// original physics. No ranking, score or saved-game state is involved.
+const offlineAutoRetoss=globalThis.location?.hostname==='hibiki-mini-games-lite.onrender.com';
+const tossRecoveries=new WeakMap(),TOSS_CATCH_HEIGHT=.14,TOSS_REARM_TIME=.36;
+function canAutoRetoss(p){
+ return offlineAutoRetoss&&p.z>0&&globalThis.document?.getElementById('modeLabel')?.textContent!=='オンライン対戦';
+}
 export function advanceToss(p,v,dt){
+ const retry=tossRecoveries.get(p);
+ if(retry){
+  // A new point, CPU serve or fresh launch may have reset the same vector.
+  if(canAutoRetoss(p)&&Math.abs(p.y-retry.y)<1e-8&&v.y===0){
+   retry.elapsed=Math.min(TOSS_REARM_TIME,retry.elapsed+dt);
+   const t=clamp(retry.elapsed/.26,0,1),ease=t*t*(3-2*t);
+   p.y=retry.y=lerp(TOSS_CATCH_HEIGHT,TOSS_START_HEIGHT,ease);
+   // Zero vertical velocity disables contact while the ball returns to the hand.
+   if(retry.elapsed>=TOSS_REARM_TIME){
+    tossRecoveries.delete(p);
+    v.y=TOSS_VELOCITY;
+   }
+   return;
+  }
+  tossRecoveries.delete(p);
+ }
  v.y-=9.8*dt;p.y+=v.y*dt;
+ if(v.y<0&&p.y<.13&&canAutoRetoss(p)){
+  p.y=TOSS_CATCH_HEIGHT;v.y=0;
+  tossRecoveries.set(p,{elapsed:0,y:p.y});
+ }
 }
 export function advanceFlight(p,v,spin,dt){
  // Same arithmetic, order and decay as the original normal game.
