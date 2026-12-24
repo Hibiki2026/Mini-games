@@ -844,7 +844,19 @@ const opponents=[
   {delay:.11,pace:4.95,look:.34,smash:.62,accuracy:.94,tempo:.88}
 ];
 // Remember only shots seen from the court. A change of pace opens the back court.
-let pressure=0,guardX=0;
+let pressure=0,guardX=0,cpuRun=0;
+function attackChance(skill,style){
+  return Math.min(.94,skill.smash+(style==='速攻型'?.12:0)+
+    (cpuRun ? .43-Math.min(.24,(cpuRun-1)*.08) : .12));
+}
+// Choose the target before launch. Leave contact, net and line calls to physics.
+function lineAttempt(type,x,z,skill){
+  const base=type==='クリア'?.32:type==='ドロップ'?.16:.13;
+  if(Math.random()>base*(.5+skill.accuracy*.7))return [x,z];
+  const offset=(Math.random()<.21-.1*skill.accuracy?1:-1)*rand(.002,.046);
+  if(type==='クリア'&&Math.random()<.76)return [clamp(x,-2.55,2.55),6.725+offset];
+  return [(x<0?-1:1)*(2.615+offset),Math.min(z,6.61)];
+}
 function chaseShuttle(old,dt){
   const skill=opponents[difficulty];
   const style=mode==='cup'?playerStyle:'';
@@ -885,7 +897,7 @@ function chaseShuttle(old,dt){
     shot('ドロップ',lane,rand(1.48,2.18),1,true);
     return;
   }
-  const attack=ball.y>2.15&&Math.random()<skill.smash+(style==='速攻型'?.12:0);
+  const attack=ball.y>(cpuRun?1.98:2.08)&&Math.random()<attackChance(skill,style);
   if(attack&&(difficulty<=2||spaceMode()&&planet===0)){
     // Early opponents smash close to the receiver, with a wider angle later.
     const width=[.32,.54,.85][difficulty]??.85;
@@ -898,7 +910,8 @@ function chaseShuttle(old,dt){
   const x=aimAway?(p.x>0?-1:1)*rand(1.4,2.44):rand(-2.9,2.9);
   const z=attack?rand(3.1,5.5):clear?rand(4.9,aimAway?6.4:7.1):rand(.94,1.95);
   const spread=.19+.49*(1-skill.accuracy)+.18*Math.hypot(cpu.x-ball.x,cpu.z-ball.z);
-  shot(type,clamp(x+rand(-spread,spread),-3.5,3.5),z+rand(-spread,spread),1);
+  const [tx,tz]=lineAttempt(type,clamp(x+rand(-spread,spread),-3.5,3.5),z+rand(-spread,spread),skill);
+  shot(type,tx,tz,1);
 }
 
 function status(){
@@ -996,6 +1009,7 @@ function keepLow(){
   $('hint').textContent='低い球は上へ';
 }
 function feed(){
+  cpuRun=0;
   p.takeoff=cpu.takeoff=undefined;p.lastRun=undefined;
   retrieval=null;
   burst=null;
@@ -1074,13 +1088,17 @@ function showOnlineResult(winner){
   dialog.showModal();
 }
 const quips={
-  net:['ネットも守備うまいな','あと網一枚！','そこに壁あった？','ネットにパス？','もうちょい上！','網とラリー中？'],
-  out:['隣の試合に参加？','客席にプレゼント？','そこもコートなん？','宇宙大会はまだやで','飛距離は優勝！','線、引き直そか？','ホームラン！'],
-  smash:['今の見えた？','残像に振ってるで','床のほうが速かった','音だけ聞こえた？','今のリプレイいる？','反応、来週？'],
-  drop:['前、空いてたで','後ろで何してんの？','一歩足りへんな〜','そっと置いといた','ダッシュお疲れ！','優しくしたのに！'],
-  clear:['後ろ忘れてるで','前で待ち合わせ？','走る練習しとこ！','逆やったな！','あっちやで〜','見送ってくれた？'],
-  leave:['見送るわ〜','はい、アウト！','触らんでええな','線の外やろ？','バイバーイ！'],
-  regret:['えっ、入ってる!?','今のナシ！','先に言いすぎた…','線そこやったん!?','うそやん…']
+  chain:['まだ一発目やと思った？','おかわりどうぞ！','上げたらまた打つで','次も上げてくれる？','連打、止まらへんわ','何発目で見えた？','ナイストス、もう一本！','休憩ほしかった？'],
+  paint:['線、踏んどいたで','拡大してみる？','そこまでコートやで','ギリギリがうまいやろ','白線も味方やな','今の何ミリやろ？','見送ったらあかんで','線の上、予約済み！'],
+  wide:['あと数ミリやったな','惜しいに点はないで','線、ちょい足りん？','拡大しても外やで','今のは迷ったわ','ビデオで見る？'],
+  jump:['上にもおるで！','着地より先に決着！','見上げてたん？','空中から失礼！','上、警戒しときや','まだ飛べるで！'],
+  net:['網に好かれすぎやろ','高さ測っとく？','そっちに戻ったで','通行止めやな','ネットも守備うまいな','あと網一枚！','そこに壁あった？','ネットにパス？','もうちょい上！','網とラリー中？'],
+  out:['場外まで何点？','コート広げよか？','どこまで飛ばすん','隣も予約したん？','隣の試合に参加？','客席にプレゼント？','そこもコートなん？','宇宙大会はまだやで','飛距離は優勝！','線、引き直そか？','ホームラン！'],
+  smash:['今の追えた？','ラケット起きてる？','瞬きしたやろ','足元注意やで','今の見えた？','残像に振ってるで','床のほうが速かった','音だけ聞こえた？','今のリプレイいる？','反応、来週？'],
+  drop:['取りに来てや〜','前までおいで！','奥が好きなん？','急ブレーキ苦手？','前、空いてたで','後ろで何してんの？','一歩足りへんな〜','そっと置いといた','ダッシュお疲れ！','優しくしたのに！'],
+  clear:['後ろもあるで〜','振り向いてみ？','奥まで配達完了','背中、がら空き！','後ろ忘れてるで','前で待ち合わせ？','走る練習しとこ！','逆やったな！','あっちやで〜','見送ってくれた？'],
+  leave:['それ見届けるわ','手ぇ出さんでええ','止まらんやろ〜','線越えてくで！','見送るわ〜','はい、アウト！','触らんでええな','線の外やろ？','バイバーイ！'],
+  regret:['今の聞いてないよな？','振っとけばよかった…','誰やアウト言うたん','口閉じとくわ…','えっ、入ってる!?','今のナシ！','先に言いすぎた…','線そこやったん!?','うそやん…']
 };
 const decks={};
 function quip(kind){
@@ -1097,6 +1115,15 @@ function banter(winner){
   if(flight.regret!==undefined){flight.taunt=clock;flight.oops=quip('regret');return}
   flight.speaker=winner;flight.taunt=clock;
   flight.pose=Math.floor(Math.random()*4);
+  const g=flight.ground;
+  if(g&&!flight.net&&!flight.collision&&Math.abs(Math.max(Math.abs(g.x)-2.615,Math.abs(g.z)-6.725))<.05){
+    flight.jibe=quip(outside(g.x,g.z)?'wide':'paint');
+    return;
+  }
+  if(winner===flight.side&&!flight.net&&flight.type==='スマッシュ'){
+    flight.jibe=quip(winner===1&&cpuRun>=2?'chain':flight.jump&&Math.random()<.65?'jump':'smash');
+    return;
+  }
   flight.jibe=quip(flight.net?'net':winner!==flight.side?'out':flight.type==='スマッシュ'?'smash':flight.type==='ドロップ'?'drop':'clear');
 }
 
@@ -1278,6 +1305,7 @@ function shot(type,x,z,side,block=false){const hitter=side?cpu:p;hitter.contact=
 if(type==='スマッシュ'&&(mode==='practice'||ball.y>=jumpHeight))T+=Math.max(0,Math.abs(ball.z)-3.6)*.077;
 if(type==='スマッシュ'&&competitive()){if(side===0)window.MiniQuality?.event('smash',1);form.skill(side,clock);T/=form.power(side,clock);status();}let from={...ball};if(type==='ドロップ'&&from.y<1.2)T+=.32;if(side&&competitive()&&mode!=='online')T*=opponents[difficulty].tempo;
 if(block)T=clamp(1.05+.065*Math.abs(from.z),1.1,1.36);
+if(side&&competitive()&&mode!=='online')cpuRun=type==='スマッシュ'?cpuRun+1:0;
 launch(from,x,z,T,side,type);
 if(block){
   keepLow();
