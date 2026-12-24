@@ -223,7 +223,8 @@ function renderReview(){
     const detail=body||net?'ライン判定の対象外':(lateral?'サイドライン':'バックライン')+'　'+(mm<.0001?'ライン上':(out?'外へ ':'内へ ')+(mm<1?'1 mm未満':mm<100?mm.toFixed(1)+' mm':(mm/10).toFixed(1)+' cm'));
     const c=clip.call;
     const verdict=c?.reviewed?(c.initial===out?'判定どおり':'判定変更　'+(c.initial?'OUT':'IN')+' → '+title):'';
-    const html=title+'<small>'+detail+'</small>'+(verdict?'<small>'+verdict+'　／　'+((out?1-side:side)?'相手':'あなた')+'の得点</small>':'');
+    const locked=c?.final&&!c.reviewed&&c.initial!==out;
+    const html=title+'<small>'+detail+'</small>'+(locked?'<small>要求なし　線審の'+(c.initial?'OUT':'IN')+'で確定済み</small>':'')+(verdict?'<small>'+verdict+'　／　'+((out?1-side:side)?'相手':'あなた')+'の得点</small>':'');
     if(callMS.innerHTML!==html)callMS.innerHTML=html;
     callMS.style.color=out||net||body?'#ffab8f':'#adffb5';
   }else callMS.textContent='';
@@ -1149,7 +1150,7 @@ function banter(winner){
   flight.pose=Math.floor(Math.random()*4);
   const g=flight.ground;
   if(g&&!flight.net&&!flight.collision&&Math.abs(Math.max(Math.abs(g.x)-2.615,Math.abs(g.z)-6.725))<.05){
-    flight.jibe=quip(outside(g.x,g.z)?'wide':'paint');
+    flight.jibe=quip(winner!==flight.side?'wide':'paint');
     return;
   }
   if(winner===flight.side&&!flight.net&&flight.type==='スマッシュ'){
@@ -1324,7 +1325,7 @@ function finishCall(impact){
   reviewControl();
   notice();
   flight.reversed=c.reviewed&&c.initial!==c.actual;
-  scoreLanding(c.actual);
+  scoreLanding(c.reviewed?c.actual:c.initial);
 }
 function awaitChallenge(impact){
   const c=impact.call;
@@ -1341,7 +1342,6 @@ function awaitChallenge(impact){
   later(challenge?.95:cpuLost?1.05:2.5,()=>{
     if(c.final||impact!==lastImpact)return;
     if(challenge)openReview('相手');
-    else if(c.initial!==c.actual)openReview('主審');
     else finishCall(impact);
   });
 }
