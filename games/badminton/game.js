@@ -67,10 +67,18 @@ function reviewShortcut(parent){
   b.onclick=()=>{if(!lastImpact&&pauseDialog.open)resumeGame();openReview()};
   parent.append(b);
 }
-function openReview(){
+function openReview(requester){
+  requester=typeof requester==='string'?requester:'あなた';
   if(review.open)return;
   if(!lastImpact){armed=!armed;reviewControl();return}
   gesture=null;clip=lastImpact;
+  const c=clip.call;
+  if(c&&!c.final){
+    c.requester=requester;
+    c.reviewed=true;
+  }
+  review.querySelector('header b').textContent=c?.requester?c.requester+'の判定要求':'LINE REVIEW';
+  exitMS.textContent=c&&!c.final?'判定を確定':'戻る';
   pausedNetwork=mode==='online'&&!pauseDialog.open;
   if(pausedNetwork)badmintonNet.pause(true);
   review.showModal();
@@ -78,9 +86,11 @@ function openReview(){
 }
 function closeReview(){
   if(!review.open)return;
+  if(clip.call&&!clip.call.final&&videoTime<3350){impactMS.onclick();return}
   review.close();gesture=null;last=performance.now();
   if(pausedNetwork)badmintonNet.pause(false);
   pausedNetwork=playing=false;
+  if(clip.call?.pending&&!clip.call.final)finishCall(clip);
 }
 reviewButton.onclick=openReview;
 review.oncancel=e=>{e.preventDefault();closeReview()};
@@ -95,6 +105,14 @@ function captureImpact(){
   const contactTime=flight.contactTime??clock;
   frames.push({x,y:0,z,t:contactTime});
   lastImpact={x,z,frames,time:contactTime,net:!!flight.net,body:flight.collision==='body',tilt:flight.tilt,side:flight.side};
+  if(mode!=='online'&&competitive()&&!flight.net&&!flight.collision){
+    const gap=Math.abs(Math.max(Math.abs(x)-2.615,Math.abs(z)-6.725));
+    if(gap<=.05){
+      const actual=outside(x,z);
+      const initial=Math.random()<.36*(1-gap/.05)?!actual:actual;
+      lastImpact.call={initial,actual,gap};
+    }
+  }
   if(armed){armed=false;reviewControl();openReview()}
 }
 let reviewW=0,reviewH=0,reviewDone=false;
@@ -108,6 +126,7 @@ function renderReview(){
   }
   rc.setTransform(d,0,0,d,0,0);
   seek.value=videoTime;
+  if(clip.call&&!clip.call.final)exitMS.textContent=videoTime<3350?"結果を見る":"判定を確定";
   const smooth=v=>(v=clamp(v,0,1),v*v*(3-2*v));
   const sec=videoTime/1000,zoom=smooth((sec-1.98)/1.74);
   const dt=sec<1.5?(sec-1.5)*.23-.05:(sec-2)*.10;
@@ -202,7 +221,9 @@ function renderReview(){
     const title=body?'身体に接触':net?'ネット':out?'OUT':'IN';
     const mm=Math.abs(gap)*1000;
     const detail=body||net?'ライン判定の対象外':(lateral?'サイドライン':'バックライン')+'　'+(mm<.0001?'ライン上':(out?'外へ ':'内へ ')+(mm<1?'1 mm未満':mm<100?mm.toFixed(1)+' mm':(mm/10).toFixed(1)+' cm'));
-    const html=title+'<small>'+detail+'</small>';
+    const c=clip.call;
+    const verdict=c?.reviewed?(c.initial===out?'判定どおり':'判定変更　'+(c.initial?'OUT':'IN')+' → '+title):'';
+    const html=title+'<small>'+detail+'</small>'+(verdict?'<small>'+verdict+'　／　'+((out?1-side:side)?'相手':'あなた')+'の得点</small>':'');
     if(callMS.innerHTML!==html)callMS.innerHTML=html;
     callMS.style.color=out||net||body?'#ffab8f':'#adffb5';
   }else callMS.textContent='';
@@ -1284,6 +1305,30 @@ function settle(dt){
     landing();
   }
 }
+// Keep both the score and tournament save untouched until the call is final.
+function finishCall(impact){
+  const c=impact.call;
+  if(c.final||impact!==lastImpact)return;
+  c.final=true;
+  reviewControl();
+  notice();
+  scoreLanding(c.actual);
+}
+function awaitChallenge(impact){
+  const c=impact.call;
+  c.pending=true;
+  if(c.reviewed)return finishCall(impact);
+  const cpuLost=(c.initial?1-impact.side:impact.side)===0;
+  const challenge=cpuLost&&Math.random()<.83-9*c.gap;
+  notice('線審　'+(c.initial?'OUT':'IN'),challenge?'相手がビデオ判定を要求':cpuLost?'あなたの得点予定':'不服なら「ビデオ判定」');
+  if(!cpuLost)reviewButton.textContent='ビデオ判定を要求';
+  later(challenge?.95:cpuLost?1.05:2.5,()=>{
+    if(c.final||impact!==lastImpact)return;
+    if(challenge)openReview('相手');
+    else if(c.initial!==c.actual)openReview('主審');
+    else finishCall(impact);
+  });
+}
 function landing(){
   if(mode==='online'){badmintonNet.landed();return}
   const {x,z}=flight.ground;
@@ -1297,6 +1342,10 @@ function landing(){
     if(flight.side)return miss('遅かった');
     if(step===1){step++;later(.35,feed);return}
   }
+  if(competitive()&&lastImpact?.call)return awaitChallenge(lastImpact);
+  scoreLanding(fault);
+}
+function scoreLanding(fault){
   if(flight.leave&&!fault)flight.regret=clock;
   const winner=fault?1-flight.side:flight.side;
   award(winner,flight.side?'あなたが拾えず':'相手が拾えず',fault);
