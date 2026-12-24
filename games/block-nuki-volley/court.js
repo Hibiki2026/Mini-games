@@ -44,8 +44,9 @@ export function hitter(r) {
   return {x,z,lift,hand:point(x+.32,1.19+.94*reach+lift,z-.11-.27*reach)};
 }
 export const jumpCue = r => r.ideal-.47;
+export const airborne = r => r.jumpAt !== null && r.t-r.jumpAt < JUMP_TIME;
 export function jump(r) {
-  if (r.phase !== 'toss' || r.jumpAt !== null) return false;
+  if (r.phase !== 'toss' || r.result || r.swungAt !== null || airborne(r)) return false;
   r.jumpAt = r.t;
   return true;
 }
