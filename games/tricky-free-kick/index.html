@@ -1806,9 +1806,9 @@ function recordReplayFrame(at,object,force=false){
 // One broadcast camera per replay, chosen from a shuffled set so consecutive
 // goals don't keep using the same angle. Retain the selection on screen resize.
 const REPLAY_VIEWS=[
- {id:'front',label:'ピッチサイド'},{id:'side',label:'ゴールライン横'},
- {id:'rear',label:'ネット裏・クレーン'},{id:'rearDiagonal',label:'ゴール斜め後方'},
- {id:'high',label:'空撮カメラ'},{id:'low',label:'ゴール前・低位置'}
+ {id:'front',label:'ゴール正面'},{id:'frontHigh',label:'正面・高位置'},
+ {id:'rear',label:'ネット裏・正面'},{id:'high',label:'ゴール正面・俯瞰'},
+ {id:'low',label:'キッカー側・正面'}
 ];
 let cameraBag=[],lastReplayView='';
 function nextReplayView(){
@@ -1832,21 +1832,19 @@ function prepareBroadcastRail(r){
    const bounds=new T.Box3().setFromPoints(frames.map(f=>V(...f.ball.slice(0,3)))),mid=bounds.getCenter(V());
    const span=Math.max(5,bounds.getSize(V()).length());
    const inward=mid.x>18?-1:mid.x<-18?1:side;
-   from=mid.clone().add(V(inward*(span*.42+5),Math.max(4,span*.45),span*.5+7));
-   to=from.clone().add(V(-inward*2.2,1,-1.8));
+   from=mid.clone().add(V(inward*Math.min(5,span*.15+1.5),Math.max(5,span*.42),span*.72+8));
+   to=from.clone().add(V(-inward*.65,.6,-1.4));
    r.angle={id:'tracking',label:'ボール追跡カメラ'};
  }else if(id==='rear'){
-   from=V(gx*.30+side*2.4,5.45,-3.75);to=V(gx*.55+side*1.8,5.0,-3.65);
- }else if(id==='rearDiagonal'){
-   from=V(side*6.8,3.8,-3.25);to=V(side*5.4+gx*.18,4.3,-2.85);
- }else if(id==='side'){
-   from=V(side*(9.7+depth*.18),2.9,2.8+depth*.17);to=V(side*8.2,3.4,1.45);
+   from=V(gx*.12+side*.7,5.8,-3.75);to=V(gx*.12+side*.55,5.4,-3.65);
+ }else if(id==='frontHigh'){
+   from=V(side*2.5,8.2,13.0+depth*.45);to=V(side*1.8,7.5,11.5);
  }else if(id==='high'){
-   from=V(side*6.4,10.2,6.4+depth*.22);to=V(side*3.9,8.2,4.5);
+   from=V(side*1.6,11.5,12.0+depth*.40);to=V(side*1.1,10.1,10.6);
  }else if(id==='low'){
-   from=V(side*7.5,3.65,6.0+depth*.20);to=V(side*6.6,3.8,4.7);
+   from=V(side*1.7,4.6,13.3+depth*.50);to=V(side*1.2,4.7,11.5);
  }else{
-   from=V(side*8.5,4.1,7.6+depth*.23);to=V(side*6.7,3.8,5.3);
+   from=V(side*2.3,5.9,12.7+depth*.44);to=V(side*1.5,5.7,11.2);
  }
  r.rail={from,to,wide,center,nearGoal};
 }
@@ -1890,7 +1888,7 @@ function replayCamera(){
  if(behind||tan>1.55){
    // Safe elevated wide view when a very fast deflection approaches the rail.
    const span=Math.max(8,bounds.getSize(V()).length()*1.55);
-   camera.position.copy(broadcastAim).add(V(r.side*span*.5,span*.65,span*.95));camera.lookAt(broadcastAim);camera.updateMatrixWorld(true);
+   camera.position.copy(broadcastAim).add(V(r.side*span*.14,span*.65,span*.95));camera.lookAt(broadcastAim);camera.updateMatrixWorld(true);
    tan=.34;
    for(const p of points){broadcastDelta.copy(p).applyMatrix4(camera.matrixWorldInverse);const z=Math.max(.45,-broadcastDelta.z);tan=Math.max(tan,(Math.abs(broadcastDelta.y)+.18)/(z*.77),(Math.abs(broadcastDelta.x)+.18)/(z*camera.aspect*.80))}
  }
@@ -1965,7 +1963,7 @@ function screenCameraPose(progress){
 function keeperFeedCamera(){
  const hip=V(0,KEEPER_HIP,0).applyMatrix4(keeper.g.matrixWorld);
  const aim=V(hip.x,clamp(hip.y+.20,.46,1.10),hip.z);
- replayFeedCamera.position.set(hip.x+replay.side*2.2,2.2,hip.z+4.8);
+ replayFeedCamera.position.set(hip.x+replay.side*.85,2.6,hip.z+5.2);
  replayFeedCamera.fov=36;replayFeedCamera.updateProjectionMatrix();replayFeedCamera.lookAt(aim);replayFeedCamera.updateMatrixWorld(true);
 }
 function renderScreen(a,b,t,closeUp=false){
@@ -2309,7 +2307,13 @@ function collectFollowPoints(f,active,v){
 }
 function chooseFollowAnchor(f,active,v){
  const target=f.impact||f.target.point;
- followInward.set(target.x>32?-1:target.x< -32?1:-target.x*.012,0,target.z>58?-1:target.z<0?1:target.z>32?-.65:.65).normalize();
+ // Face the actual equipment from the playing field. Never look down
+ // the thin edge of the LED panels, tower racks or stadium screen.
+ const boardTarget=f.effect?.screenCollapse||f.target.label==='大型スクリーン'||f.target.label==='スクリーンの柱';
+ if(boardTarget)followInward.set(0,0,1);
+ else if(Math.abs(target.x)>33)followInward.set(-Math.sign(target.x),0,0);
+ else if(target.z<0)followInward.set(0,0,1);
+ else followInward.set(0,0,target.z>58?-1:1);
  if(followInward.lengthSq()<.1)followInward.set(0,0,1);
  followCenter.set(0,0,0);for(let i=0;i<followCount;i++)followCenter.add(followPoints[i]);followCenter.multiplyScalar(1/Math.max(1,followCount));
  // Preserve a little ground/terrace context. Anchor on the pitch side so
@@ -2318,9 +2322,9 @@ function chooseFollowAnchor(f,active,v){
  const narrow=Math.min(1,camera.aspect),dist=Math.max(f.impact?5.8:9.0,radius*(f.impact?2.4:1.9)/Math.max(.60,narrow));
  followDelta.set(followInward.z,0,-followInward.x);
  let side=target.x>=0?-1:1;
- followPos.copy(followCenter).addScaledVector(followInward,dist).addScaledVector(followDelta,side*Math.min(3.5,dist*.16));
+ followPos.copy(followCenter).addScaledVector(followInward,dist).addScaledVector(followDelta,side*Math.min(boardTarget?.65:1.15,dist*.065));
  followPos.x=clamp(followPos.x,-32.0,32.0);followPos.z=clamp(followPos.z,-2.7,64.0);
- followPos.y=Math.max(2.6,followCenter.y+clamp(dist*.25,1.8,7.5));
+ followPos.y=Math.max(2.8,followCenter.y+clamp(dist*.24,1.8,7.0));
  // The target and ball share a wide view before contact; after contact
  // the whole object stays central and the errant ball is no longer tracked.
  followAim.copy(followCenter);
