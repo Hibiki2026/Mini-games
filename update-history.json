@@ -4,6 +4,22 @@
   "format": 4,
   "history": [
     {
+      "sha": "5c5174d82efd82bb554df68e5bb5e80532d1c183",
+      "date": "2026-12-24T16:38:12+09:00",
+      "detail": "卓球：軽微な修正。",
+      "fullDetail": "卓球：入力操作、ゲーム内の動き・当たり判定に関する実装を更新。",
+      "game": "table-tennis",
+      "gameName": "卓球"
+    },
+    {
+      "sha": "b1ce25f503cf01aace15778309e4b2f57776f4df",
+      "date": "2026-12-24T16:37:48+09:00",
+      "detail": "逆を突け！バドミントン：軽微な修正。",
+      "fullDetail": "逆を突け！バドミントン：AI・CPUに関する実装を更新。",
+      "game": "badminton",
+      "gameName": "逆を突け！バドミントン"
+    },
+    {
       "sha": "7594fc235130a4d8a161dfb8ff25f5b1861d0f3c",
       "date": "2026-12-24T16:32:19+09:00",
       "detail": "卓球：軽微な修正。",
