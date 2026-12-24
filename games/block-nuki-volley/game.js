@@ -83,7 +83,7 @@ function hud(){
   $('total').textContent=mode==='match'?'/ 10 本目':'本目';
   $('points').textContent=results.filter(r=>r.won).length;
   $('marks').hidden=mode==='practice';if(mode==='match')marks($('marks'),10);
-  $('practiceBar').hidden=mode!=='practice';$('pattern').textContent=plays[drill].name+'　↻';
+  $('practiceBar').hidden=mode!=='practice';$('pattern').textContent=(drill<0?'ランダム':plays[drill].name)+'　↻';
 }
 function next(){
   restartGuard=round>0&&!!rally?.result;
@@ -95,7 +95,7 @@ function next(){
       const j=(round===1?1:0)+Math.floor(Math.random()*(i+1-(round===1?1:0)));[bag[i],bag[j]]=[bag[j],bag[i]];
     }
   }
-  const preset=mode==='match'?bag.shift():drill;
+  const preset=mode==='match'?bag.shift():drill>=0?drill:Math.floor(Math.random()*plays.length);
   const varied=mode==='match'&&round>1;
   rally=newRally(preset,varied?-1.63+(Math.random()-.5)*1.0:-1.63,varied?(Math.random()-.5)*.18:0);
   rally.hot=mode==='match'?[form.hot(0,matchTime),form.hot(1,matchTime)]:[false,false];
@@ -103,7 +103,7 @@ function next(){
 }
 function start(which){
   hidePoint();$('training').hidden=true;
-  unlock();window.MiniQuality?.start({restart:true,tutorial:which!=='match'});form.reset();matchTime=0;mode=which;round=0;results=[];bag=[];drill=0;screen='play';$('menu').hidden=true;
+  unlock();window.MiniQuality?.start({restart:true,tutorial:which!=='match'});form.reset();matchTime=0;mode=which;round=0;results=[];bag=[];drill=which==='practice'?-1:0;screen='play';$('menu').hidden=true;
   $('dialog').hidden=true;$('hud').hidden=false;$('pause').hidden=false;next();
 }
 function menu(){
@@ -215,7 +215,7 @@ for(const type of ['contextmenu','selectstart','dragstart','gesturestart'])docum
 $('match').onclick=()=>start('match');$('practice').onclick=()=>start('practice');
 $('pattern').onclick=()=>{
   if(screen!=='play'||mode!=='practice')return;
-  drill=(drill+1)%plays.length;round=results.length;next();
+  drill=drill===plays.length-1?-1:drill+1;round=results.length;next();
 };
 $('pause').onclick=()=>dialog(false);$('home').onclick=menu;
 $('resume').onclick=()=>{
