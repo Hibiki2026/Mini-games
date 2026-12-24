@@ -233,35 +233,81 @@ export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false,cour
  return {dx,dy,dominantSide,escape,smash,destination};
 }
 export const TOSS_START_HEIGHT=.40,TOSS_START_Z=1.48,TOSS_VELOCITY=3.10;
-// Ig-club offline edition: a missed toss is caught and automatically tossed again.
-// The online referee, other deployments, CPU tosses and all struck balls keep the
-// original physics. No ranking, score or saved-game state is involved.
-const offlineAutoRetoss=globalThis.location?.hostname==='hibiki-mini-games-lite.onrender.com';
-const tossRecoveries=new WeakMap(),TOSS_CATCH_HEIGHT=.14,TOSS_REARM_TIME=.36;
-function canAutoRetoss(p){
- return offlineAutoRetoss&&p.z>0&&globalThis.document?.getElementById('modeLabel')?.textContent!=='オンライン対戦';
+// Ig-club offline edition: a missed toss is caught and waits for a new tap.
+// Keep the original serve, CPU, online referee and other deployments untouched.
+const offlineManualRetoss=globalThis.location?.hostname==='hibiki-mini-games-lite.onrender.com';
+const tossRecoveries=new WeakMap(),retossFlightCues=new WeakSet();
+const TOSS_CATCH_HEIGHT=.14,TOSS_RETURN_TIME=.26;
+let waitingRetoss=null,retossCourt=null;
+const retossElement=id=>globalThis.document?.getElementById(id);
+function canManualRetoss(p){
+ return offlineManualRetoss&&p.z>0&&retossElement('modeLabel')?.textContent!=='オンライン対戦';
+}
+function showRetossHint(text){
+ const hint=retossElement('hint');
+ if(hint&&hint.textContent!==text)hint.textContent=text;
+}
+function retossTap(event){
+ const retry=waitingRetoss;
+ // Only a fresh primary tap on the court can launch the waiting ball.
+ // Ignore taps behind an overlay and queued input from an inactive game.
+ if(!retry||event.isPrimary!==true||event.button!==0||
+    globalThis.document?.hidden||retossElement('menu')?.hidden===false||
+    retossElement('pauseNotice')?.hidden===false||retossElement('result')?.hidden===false||
+    performance.now()-retry.lastStep>220||retry.v.y!==0||
+    Math.abs(retry.p.y-retry.y)>1e-8||!canManualRetoss(retry.p))return;
+ retry.requested=true;
+}
+function bindRetossInput(){
+ const court=retossElement('court');
+ if(!court||court===retossCourt)return;
+ retossCourt?.removeEventListener('pointerdown',retossTap);
+ retossCourt=court;
+ court.addEventListener('pointerdown',retossTap,{passive:true});
+}
+function clearRetoss(p,retry){
+ tossRecoveries.delete(p);
+ if(waitingRetoss===retry)waitingRetoss=null;
 }
 export function advanceToss(p,v,dt){
  const retry=tossRecoveries.get(p);
  if(retry){
-  // A new point, CPU serve or fresh launch may have reset the same vector.
-  if(canAutoRetoss(p)&&Math.abs(p.y-retry.y)<1e-8&&v.y===0){
-   retry.elapsed=Math.min(TOSS_REARM_TIME,retry.elapsed+dt);
-   const t=clamp(retry.elapsed/.26,0,1),ease=t*t*(3-2*t);
+  if(canManualRetoss(p)&&Math.abs(p.y-retry.y)<1e-8&&v.y===0){
+   retry.lastStep=performance.now();
+   retry.elapsed=Math.min(TOSS_RETURN_TIME,retry.elapsed+dt);
+   const t=retry.elapsed/TOSS_RETURN_TIME,ease=t*t*(3-2*t);
    p.y=retry.y=lerp(TOSS_CATCH_HEIGHT,TOSS_START_HEIGHT,ease);
-   // Zero vertical velocity disables contact while the ball returns to the hand.
-   if(retry.elapsed>=TOSS_REARM_TIME){
-    tossRecoveries.delete(p);
+   // Keep the ball at the ready height until the player taps.
+   // No downward velocity means the waiting ball cannot be struck or faulted.
+   if(retry.requested&&retry.elapsed>=TOSS_RETURN_TIME){
+    clearRetoss(p,retry);
     v.y=TOSS_VELOCITY;
+    retossFlightCues.add(p);
+    showRetossHint('トス上昇中… 落ちてきたら振る');
+   }else if(retry.lastStep>=retry.nextHintAt){
+    showRetossHint('タップでトス ↑');
+    retry.nextHintAt=retry.lastStep+150;
    }
    return;
   }
-  tossRecoveries.delete(p);
+  // A fresh point or CPU serve can reuse the same vectors.
+  clearRetoss(p,retry);
  }
  v.y-=9.8*dt;p.y+=v.y*dt;
- if(v.y<0&&p.y<.13&&canAutoRetoss(p)){
+ if(retossFlightCues.has(p)){
+  if(!canManualRetoss(p))retossFlightCues.delete(p);
+  else if(v.y<=0){
+   retossFlightCues.delete(p);
+   showRetossHint('落ちてきた球をスワイプ！');
+  }
+ }
+ if(v.y<0&&p.y<.13&&canManualRetoss(p)){
   p.y=TOSS_CATCH_HEIGHT;v.y=0;
-  tossRecoveries.set(p,{elapsed:0,y:p.y});
+  const now=performance.now(),state={p,v,elapsed:0,y:p.y,lastStep:now,nextHintAt:now+150,requested:false};
+  tossRecoveries.set(p,state);
+  waitingRetoss=state;
+  bindRetossInput();
+  showRetossHint('タップでトス ↑');
  }
 }
 export function advanceFlight(p,v,spin,dt){
