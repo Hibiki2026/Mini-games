@@ -1109,6 +1109,9 @@ function showOnlineResult(winner){
   dialog.showModal();
 }
 const quips={
+  boast:['はい、いただき！','今のはもらったな','見た？ この一球！','線審も味方やで','もう点入れとこか','何回見ても同じやろ','決まったな〜！','勝負あったな！'],
+  humbled:['うそやろー！','さっきの忘れて…','もう一回見よ？','喜んで損した…','何ミリやねん！','今の顔、見た？','黙っとけばよかった…','穴があったら入りたい'],
+  comeback:['さっき何て言うた？','もう一回煽ってみ？','そのポーズ、もう一回！','点、こっちやで〜','喜ぶの早すぎやろ','急に静かやな？','ビデオもっかい見る？','その笑顔どこいった？','線、正直やな〜','さっきの元気は？'],
   chain:['まだ一発目やと思った？','おかわりどうぞ！','上げたらまた打つで','次も上げてくれる？','連打、止まらへんわ','何発目で見えた？','ナイストス、もう一本！','休憩ほしかった？'],
   paint:['線、踏んどいたで','拡大してみる？','そこまでコートやで','ギリギリがうまいやろ','白線も味方やな','今の何ミリやろ？','見送ったらあかんで','線の上、予約済み！'],
   wide:['あと数ミリやったな','惜しいに点はないで','線、ちょい足りん？','拡大しても外やで','今のは迷ったわ','ビデオで見る？'],
@@ -1133,6 +1136,14 @@ function quip(kind){
 }
 function banter(winner){
   if(!competitive()||mode==='online')return;
+  if(flight.reversed){
+    flight.speaker=winner;
+    flight.taunt=clock;
+    flight.oops=quip('humbled');
+    flight.jibe=quip('comeback');
+    flight.pose=Math.random()<.5?2:3;
+    return;
+  }
   if(flight.regret!==undefined){flight.taunt=clock;flight.oops=quip('regret');return}
   flight.speaker=winner;flight.taunt=clock;
   flight.pose=Math.floor(Math.random()*4);
@@ -1155,7 +1166,7 @@ if(quiet)$('score').querySelectorAll('b')[winner]?.classList.add('scored');
 if(competitive())flashMS(winner);else if(!quiet)notice(winner?'相手の得点':'あなたの得点',reason);
 if(guided){later(1.35,()=>++step===lessons.length?finishLesson():feed());return}
 dispatchAttendant({x:ball.x,z:ball.z,angle:flight.tilt},winner);
-const delay=Math.max(1.3,retrieval.duration);
+const delay=Math.max(flight.reversed?2.65:1.3,retrieval.duration);
 if(mode==='cup')recordCupPoint(winner);else if(spaceMode())spacePoint(winner);
 const a=points[winner],b=points[1-winner];
 const won=mode!=='match'?a>=7:a>=21&&(a-b>=2||a>=30);
@@ -1312,6 +1323,7 @@ function finishCall(impact){
   c.final=true;
   reviewControl();
   notice();
+  flight.reversed=c.reviewed&&c.initial!==c.actual;
   scoreLanding(c.actual);
 }
 function awaitChallenge(impact){
@@ -1319,6 +1331,10 @@ function awaitChallenge(impact){
   c.pending=true;
   if(c.reviewed)return finishCall(impact);
   const cpuLost=(c.initial?1-impact.side:impact.side)===0;
+  flight.speaker=cpuLost?0:1;
+  flight.taunt=clock;
+  flight.pose=Math.floor(Math.random()*4);
+  flight.jibe=quip('boast');
   const challenge=cpuLost&&Math.random()<.83-9*c.gap;
   notice('線審　'+(c.initial?'OUT':'IN'),challenge?'相手がビデオ判定を要求':cpuLost?'あなたの得点予定':'不服なら「ビデオ判定」');
   if(!cpuLost)reviewButton.textContent='ビデオ判定を要求';
@@ -1987,15 +2003,29 @@ function drawSpeech(){
   ctx.fillText(words,bx,by,w-pad);ctx.restore();
 }
 
+// Both players react to a reversal, but only one speaks at a time.
+function pointReaction(near){
+  if(!competitive()||mode==='online'||!(flight?.leave||flight?.jibe))return;
+  const age=clock-flight.taunt,own=(flight.speaker??1)===(near?0:1);
+  if(flight.reversed){
+    if(age>=2.65)return;
+    if(!own)return {regret:true,words:age<1.05?flight.oops:null};
+    if(age>=1.05)return {regret:false,words:flight.jibe};
+    return;
+  }
+  if(!own||age>=1.85)return;
+  const regret=flight.regret!==undefined;
+  return {regret,words:regret?flight.oops:flight.jibe||flight.call};
+}
 function player(a,near){
   ctx.save();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
   const {x,z}=a, k=S/(18-z), sw=near?swing:enemySwing;
   const stride=Math.min(1,Math.hypot(x-(a.prevX??x),z-(a.prevZ??z))*20);
   a.run=(a.run||0)*.7+stride*.3;
   a.prevX=x;a.prevZ=z;
-  const teasing=competitive()&&mode!=='online'&&(flight?.leave||flight?.jibe)&&(flight.speaker??1)===(near?0:1)&&clock-flight.taunt<1.85;
+  const reaction=pointReaction(near);
+  const teasing=!!reaction,regret=!!reaction?.regret;
   const poseID=flight?.pose??0;
-  const regret=teasing&&flight.regret!==undefined;
   const wave=teasing?Math.sin((clock-flight.taunt)*15):0;
   const walk=Math.sin(clock*16)*a.run, bend=.075*Math.abs(walk)+(regret?.18+.07*wave:0);
   const lift=liftOf(a),jump=lift/.62;
@@ -2047,9 +2077,14 @@ function player(a,near){
     oval(...body(0,1.64),k*.25,k*.25,'#b7faff28');
     oval(...body(0,1.64),k*.25,k*.25,planets[planet][4],true);
   }
-  if(teasing){
+  if(regret){
+    if(!near)for(const d of [-1,1])limb(body(d*.035,1.642),body(d*.105,1.616),.022,'#351424');
+    const drop=body(.22,1.72-.16*((clock-flight.taunt)*2%1));
+    oval(...drop,k*.036,k*.061,'#70eaff');
+  }
+  if(reaction?.words){
     const [u,v]=body(0,1.98);
-    bubble={u,v,k,near,regret,words:regret?flight.oops:flight.jibe||flight.call};
+    bubble={u,v,k,near,regret,words:reaction.words};
   }
   // Swing in court coordinates, with a fixed grip-to-string distance.
   const shoulder=body(side*.21,1.32);
