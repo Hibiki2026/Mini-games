@@ -107,9 +107,9 @@ function captureImpact(){
   lastImpact={x,z,frames,time:contactTime,net:!!flight.net,body:flight.collision==='body',tilt:flight.tilt,side:flight.side};
   if(mode!=='online'&&competitive()&&!flight.net&&!flight.collision){
     const gap=Math.abs(Math.max(Math.abs(x)-2.615,Math.abs(z)-6.725));
-    if(gap<=.05){
+    if(gap<=.08){
       const actual=outside(x,z);
-      const initial=Math.random()<.36*(1-gap/.05)?!actual:actual;
+      const initial=Math.random()<.5*(1-(gap/.08)**2)?!actual:actual;
       lastImpact.call={initial,actual,gap};
     }
   }
