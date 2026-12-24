@@ -417,7 +417,9 @@ function profile(){
   visionError:.019-.017*strength,visionHz:100+80*strength,
   attack:[.90,.20,.18,.65,.88,.55,.60][p.style],speed:6.1+7.1*strength,weak:p.weak,tech:p.tech};
 }
-return {get state(){return s},ranking,rank,points,choose,ensure,submit,profile,eligible,calendar,checkpoint(d){s.match=d?JSON.parse(JSON.stringify(d)):null;},snapshot:()=>load(s)};
+// Warm just the selected opponent's photograph while the match menu is open.
+const withPortrait=fn=>(...args)=>{const result=fn(...args);try{const selected=athlete(s.event?.opponent);if(selected)root.TTPortraitCache?.warm(selected.referenceRank);}catch{}return result;};
+return {get state(){return s},ranking,rank,points,choose:withPortrait(choose),ensure:withPortrait(ensure),submit:withPortrait(submit),profile:withPortrait(profile),eligible,calendar,checkpoint(d){s.match=d?JSON.parse(JSON.stringify(d)):null;},snapshot:()=>load(s)};
 }
 // This brain accepts delayed, post-impact observations only. No player input or hidden future path.
 function brain(profile){let seen=0,last=null,repeat=0;return {observe(observation){if(!observation||![observation.x,observation.vx,observation.spin].every(Number.isFinite))return;const lane=observation.x<-.23?-1:observation.x>.23?1:0;repeat=last===lane?Math.min(8,repeat+1):0;last=lane;seen++;},aimBias(){return seen>=3?last*.035*repeat:0;},accuracy(x,pressure){return .025+pressure*.22+(Math.abs(x-profile.weak*.45)<.25?.09:0)-Math.min(.04,repeat*.006);},get observations(){return seen;}};}
