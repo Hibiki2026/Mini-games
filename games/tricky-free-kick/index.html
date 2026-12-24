@@ -551,7 +551,7 @@ function applyScreenPose(){
    p.mesh.quaternion.setFromUnitVectors(V(0,1,0),screenSupportDir.normalize());
    for(const q of p.cracks){q.visible=!p.cut;q.quaternion.copy(screenQ);q.position.copy(screenOrigin)}
  }
- board.material.color.set(s.phase==='upright'?0xffffff:0x171b1f);
+ board.material.color.set(s.phase==='upright'?0xffffff:0x000000);
 }
 function splitScreenSupport(p,cut){
  p.cut=clamp(cut,.35,p.h-.35);p.stub.visible=true;p.stub.scale.y=p.cut;p.stub.position.y=p.cut*.5;
@@ -635,7 +635,7 @@ function updateScreenStructure(dt){
 function repairScreenStructure(){
  const s=screenStructure;s.damage=0;s.falling=false;s.age=0;s.angle=0;s.stopAngle=null;s.broken=null;s.hinge=null;s.phase='upright';s.origin.set(0,0,SCREEN_BASE_Z);s.obstacles=[];s.yielded=[];
  for(const p of s.supports){p.hits=0;p.cut=0;p.stub.visible=false;for(const q of p.cracks){stadium.remove(q);q.geometry.dispose()}p.cracks.length=0}
- applyScreenPose();
+ applyScreenPose();updateScoreboard();
 }
 function collideFallenScreen(b,v,isShot){
  const s=screenStructure;if(!s.falling||Math.abs(b.x)>17||b.z<SCREEN_BASE_Z-3||b.z>SCREEN_BASE_Z+3||b.y>17)return;
@@ -710,6 +710,7 @@ function resetScreenDamage(){
  for(const p of adPanels){if(p.damage){p.damage=null;p.shown=null}}
 }
 function updateScoreboard(){
+ if(screenStructure.falling)return; // Power is disconnected after structural collapse.
  bc.fillStyle='#071b30';bc.fillRect(0,0,768,432);bc.fillStyle='#2aa6b9';bc.fillRect(0,0,768,13);bc.textAlign='center';
  bc.fillStyle='#a9c5de';bc.font='bold 31px sans-serif';bc.fillText('FREE KICK ARENA',384,62);
  const goals=mode==='practice'?shots.filter(s=>s.goal).length:mode==='endless'?totalGoals:results.filter(Boolean).length;
@@ -1807,7 +1808,7 @@ function recordReplayFrame(at,object,force=false){
 // goals don't keep using the same angle. Retain the selection on screen resize.
 const REPLAY_VIEWS=[
  {id:'front',label:'ゴール正面'},{id:'frontHigh',label:'正面・高位置'},
- {id:'rear',label:'ネット裏・正面'},{id:'high',label:'ゴール正面・俯瞰'},
+ {id:'high',label:'ゴール正面・俯瞰'},
  {id:'low',label:'キッカー側・正面'}
 ];
 let cameraBag=[],lastReplayView='';
@@ -1835,8 +1836,6 @@ function prepareBroadcastRail(r){
    from=mid.clone().add(V(inward*Math.min(5,span*.15+1.5),Math.max(5,span*.42),span*.72+8));
    to=from.clone().add(V(-inward*.65,.6,-1.4));
    r.angle={id:'tracking',label:'ボール追跡カメラ'};
- }else if(id==='rear'){
-   from=V(gx*.12+side*.7,5.8,-3.75);to=V(gx*.12+side*.55,5.4,-3.65);
  }else if(id==='frontHigh'){
    from=V(side*2.5,8.2,13.0+depth*.45);to=V(side*1.8,7.5,11.5);
  }else if(id==='high'){
