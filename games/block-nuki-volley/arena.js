@@ -1,5 +1,5 @@
 import * as T from '../deep-clean/vendor/three.module.js';
-import {NET, hitter, palm, jumpCue, clamp} from './court.js?v=fireedge4';
+import {NET, hitter, palm, jumpCue, clamp, airborne} from './court.js?v=retap1';
 
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 const up=V(0,1,0), temp=new T.Object3D(), tint=new T.Color();
@@ -360,7 +360,7 @@ export function makeArena(canvas) {
     shadow(7,b.x,b.z,.38+b.y*.026,b.y);
     halo.visible=guide&&r.phase==='toss';halo.position.set(r.landingGuide.x,.037,r.landingGuide.z);
     halo.scale.setScalar(.96+.13*Math.sin(r.t*8));halo.material.opacity=.83;
-    pulse.visible=guide&&r.phase==='toss'&&(r.jumpAt===null?Math.abs(r.t-jumpCue(r))<.18:j>0&&Math.hypot(h.hand.x-b.x,h.hand.y-b.y,h.hand.z-b.z)<.48);
+    pulse.visible=guide&&r.phase==='toss'&&(!airborne(r)?Math.abs(r.t-jumpCue(r))<.18:j>0&&Math.hypot(h.hand.x-b.x,h.hand.y-b.y,h.hand.z-b.z)<.48);
     pulse.position.copy(ball.position);pulse.scale.setScalar(.72+.085*Math.sin(r.t*18));
     ribbon.visible=false;
     if(ribbon.visible){
