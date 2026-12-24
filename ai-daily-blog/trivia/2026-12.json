@@ -1723,5 +1723,80 @@
         "url": "https://www.noaa.gov/jetstream/ocean/sea-water"
       }
     ]
+  },
+  {
+    "date": "2026-12-25",
+    "slot": "noon",
+    "index": 1,
+    "topicKey": "emperor-penguin-male-egg-feet",
+    "category": "動物",
+    "title": "コウテイペンギンの父親は足の上で卵を温める",
+    "body": "南極の冬に繁殖するコウテイペンギンは、凍った海の上で卵を育てます。巣を作る材料がないため、雌が産んだ卵を雄が受け取り、自分の足の上に載せて、お腹の皮膚で包みます。卵がかえるまでには約65〜75日かかります。その間、雄たちは集まって寒さをしのぎ、体に蓄えた脂肪を使って過ごします。雌が海へ食事に出ている間も、父親が大切な卵を守り続けているのです。",
+    "sources": [
+      {
+        "name": "オーストラリア南極局",
+        "url": "https://www.antarctica.gov.au/about-antarctica/animals/penguins/emperor-penguin/breeding-cycle/"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-25",
+    "slot": "noon",
+    "index": 2,
+    "topicKey": "moon-recession-laser-ranging",
+    "category": "宇宙",
+    "title": "月は毎年約3.8センチメートル遠ざかっている",
+    "body": "夜空に浮かぶ月は、地球から少しずつ遠ざかっています。NASAによると、その速さは一年に約3.8センチメートルです。地球から月面に置かれた反射装置へレーザー光を送り、戻ってくるまでの時間を調べることで、月までの距離を精密に測れます。地球と月の間に働く潮汐の作用が、このゆっくりとした変化に関係しています。毎晩ほとんど同じように見える月にも、長い時間をかけた変化があるのです。",
+    "sources": [
+      {
+        "name": "NASAジェット推進研究所",
+        "url": "https://www.jpl.nasa.gov/news/apollo-11-experiment-continues-to-return-valuable-data/"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-25",
+    "slot": "noon",
+    "index": 3,
+    "topicKey": "morse-1844-paper-tape",
+    "category": "歴史",
+    "title": "昔の電信は紙のテープにも記録された",
+    "body": "1844年5月24日、アメリカのサミュエル・モールスはワシントンからボルティモアへ電信を送る公開実験を行いました。当時の装置は、電気で伝えた信号を点と線の形で紙のテープに記録し、あとから文字に読み替えることができました。その実験で使われたテープの一部は、現在も米国議会図書館に残されています。画面も電子メールもなかった時代に、遠く離れた場所へ言葉を届けた証拠です。",
+    "sources": [
+      {
+        "name": "米国議会図書館",
+        "url": "https://www.loc.gov/collections/samuel-morse-papers/articles-and-essays/collection-highlights/invention-of-the-telegraph/"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-25",
+    "slot": "noon",
+    "index": 4,
+    "topicKey": "shot-put-one-hand-push",
+    "category": "スポーツ",
+    "title": "砲丸投げはボールを押し出す競技",
+    "body": "陸上競技の砲丸投げでは、重い金属の球をできるだけ遠くへ飛ばします。ただし、野球のように腕を後ろから大きく振って投げる競技ではありません。片手で球を押し出すようにして飛ばすのが特徴です。世界陸連は、近代的な砲丸投げが19世紀のスコットランドの競技会で行われたと紹介しています。名前には投げという言葉が入っていますが、球を飛ばす方法に独特の決まりがあるのです。",
+    "sources": [
+      {
+        "name": "世界陸連",
+        "url": "https://www.worldathletics.org/en/disciplines/throws/shot-put"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-25",
+    "slot": "noon",
+    "index": 5,
+    "topicKey": "artesian-well-natural-pressure",
+    "category": "地学",
+    "title": "ポンプがなくても地下水が上がってくる井戸がある",
+    "body": "井戸から水をくみ上げるには、必ずポンプが必要だと思うかもしれません。しかし、地下の水が通りにくい地層に挟まれて圧力を受けている場合、そこまで井戸を掘ると水が自然に上昇することがあります。圧力が十分に強ければ、地表まで水があふれ出すこともあります。このような圧力を受ける地下水を利用する井戸は、被圧地下水をくむ井戸と呼ばれます。地下の地層の重なり方が、水の出方にも影響しているのです。",
+    "sources": [
+      {
+        "name": "米国地質調査所",
+        "url": "https://www.usgs.gov/water-science-school/science/artesian-water-and-artesian-wells"
+      }
+    ]
   }
 ]
