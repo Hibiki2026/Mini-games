@@ -1,5 +1,5 @@
-import {STEP, clamp, newRally, step, jump, swing, jumpCue, hitter, plays} from './court.js?v=fireedge4';
-import {makeArena} from './arena.js?v=fireedge4';
+import {STEP, clamp, newRally, step, jump, swing, jumpCue, hitter, plays, airborne} from './court.js?v=retap1';
+import {makeArena} from './arena.js?v=retap1';
 
 const $=id=>document.getElementById(id);
 const canvas=$('court');
@@ -8,6 +8,18 @@ try {arena=makeArena(canvas);} catch(e) {$('menu').hidden=true;$('error').hidden
 let screen='menu', mode='match', rally, results=[], drill=0, round=0, bag=[], guided=0, carry=0;
 const form=GameForm.create();let matchTime=0;
 let pointer=null, shownResult=false, soundOn=true, audio=null;
+// A new rally must start with a fresh press, not a continuation of result-screen tapping.
+const RESTART_QUIET_MS=320;
+const heldCourtPointers=new Set();
+let restartGuard=false,lastCourtInput=-Infinity;
+function guardReady(now=performance.now()){
+  return !heldCourtPointers.size && now-lastCourtInput>=RESTART_QUIET_MS;
+}
+function releaseCourtInput(e){
+  if(heldCourtPointers.delete(e.pointerId))lastCourtInput=performance.now();
+}
+for(const type of ['pointerup','pointercancel'])document.addEventListener(type,releaseCourtInput,true);
+window.addEventListener('blur',()=>{heldCourtPointers.clear();lastCourtInput=performance.now();clearPointer();});
 const soundPath='<path d="M3 9h4l5-4v14l-5-4H3z"/>';
 function soundIcon(){
   $('sound').innerHTML='<svg viewBox="0 0 24 24">'+soundPath+(soundOn?'<path d="M16 8q4 4 0 8m3-11q7 7 0 14"/>':'<path d="m16 9 6 6m0-6-6 6"/>')+'</svg>';
@@ -74,6 +86,8 @@ function hud(){
   $('practiceBar').hidden=mode!=='practice';$('pattern').textContent=plays[drill].name+'　↻';
 }
 function next(){
+  restartGuard=round>0&&!!rally?.result;
+  if(restartGuard)lastCourtInput=performance.now();
   hidePoint();clearPointer();carry=0;round++;
   if(mode==='match'&&!bag.length){
     bag=round===1?[0,1,3,2]:[0,1,2,3];
@@ -93,6 +107,7 @@ function start(which){
   $('dialog').hidden=true;$('hud').hidden=false;$('pause').hidden=false;next();
 }
 function menu(){
+  restartGuard=false;
   hidePoint();$('training').hidden=true;
   screen='menu';clearPointer();$('menu').hidden=false;$('dialog').hidden=true;$('hud').hidden=true;$('pause').hidden=true;
   rally=newRally(0);
@@ -112,12 +127,14 @@ function dialog(done){
 function cue(){
   if(mode==='tutorial'){$('cue').hidden=true;return;}
   const el=$('cue');
+  if(screen==='play'&&restartGuard){el.hidden=false;el.textContent='指を離して次のトス';el.classList.remove('lit');return;}
   if(screen!=='play'||guided>=3||rally.phase!=='toss'||rally.result){el.hidden=true;return;}
   el.hidden=false;
   const timing=rally.t-jumpCue(rally),hand=hitter(rally).hand,b=rally.ball;
-  const canHit=rally.jumpAt!==null&&Math.hypot(hand.x-b.x,hand.y-b.y,hand.z-b.z)<.47;
-  const lit=rally.jumpAt===null?Math.abs(timing)<.17:canHit;
-  const label=rally.jumpAt===null?(timing<-.17?'トスを待つ':timing<.22?'今タップ！':'タップでジャンプ'):(canHit?'今、狙って払う！':'空いたコースを狙う');
+  const inAir=airborne(rally);
+  const canHit=inAir&&Math.hypot(hand.x-b.x,hand.y-b.y,hand.z-b.z)<.47;
+  const lit=!inAir?Math.abs(timing)<.17:canHit;
+  const label=!inAir?(timing<-.17?'トスを待つ':timing<.22?'今タップ！':'タップでジャンプ'):(canHit?'今、狙って払う！':'空いたコースを狙う');
   if(el.textContent!==label)el.textContent=label;el.classList.toggle('lit',lit);
 }
 function record(){
@@ -144,8 +161,13 @@ let prev=0;
 function animate(ms) {
   const dt=prev?Math.min(.10,(ms-prev)/1000):0;prev=ms;
   if(screen==='play'&&!$('rulesDialog').open){
+    if(restartGuard){
+      // Keep the next toss at its start until the finger is up and tapping has stopped.
+      if(guardReady())restartGuard=false;
+      carry=0;cue();arena.draw(rally,guided<3);requestAnimationFrame(animate);return;
+    }
     carry+=dt*(mode==='tutorial'&&trainingPhase==='approach'?.65:mode==='tutorial'&&trainingPhase==='jumping'?.55:mode==='tutorial'&&trainingPhase==='flight'&&rally.teachEdge&&!rally.result?.42:1);
-    while(carry>=STEP && screen==='play'){carry-=STEP;tick();}
+    while(carry>=STEP && screen==='play' && !restartGuard){carry-=STEP;tick();}
     cue();arena.draw(rally,mode==='tutorial'||guided<3);
   }
   requestAnimationFrame(animate);
@@ -160,10 +182,12 @@ function sample(e) {
   pointer.lastX=e.clientX;pointer.lastY=e.clientY;pointer.lastAt=now;
 }
 canvas.addEventListener('pointerdown',e=>{
+  if(e.button===0){heldCourtPointers.add(e.pointerId);lastCourtInput=performance.now();}
+  if(restartGuard){e.preventDefault();return;}
   if(screen!=='play'||pointer||rally.result||rally.phase!=='toss'||!e.isPrimary||e.button!==0)return;
   e.preventDefault();unlock();
   if(mode==='tutorial'&&!trainingDown())return;
-  const separate=rally.jumpAt!==null;
+  const separate=airborne(rally);
   jump(rally);canvas.setPointerCapture(e.pointerId);
   pointer={id:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,lastAt:performance.now(),firstMove:null,separate};
 });
@@ -201,7 +225,7 @@ $('resume').onclick=()=>{
 };
 $('sound').onclick=()=>{soundOn=!soundOn;if(soundOn)unlock();soundIcon();};
 $('rulesOpen').addEventListener('click',clearPointer);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&screen==='play'&&mode!=='tutorial'&&!$('rulesDialog').open)dialog(false);prev=0;});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){heldCourtPointers.clear();lastCourtInput=performance.now();}if(document.hidden&&screen==='play'&&mode!=='tutorial'&&!$('rulesDialog').open)dialog(false);prev=0;});
 new ResizeObserver(()=>{if(rally)arena.draw(rally,screen==='play'&&guided<3,screen==='menu');}).observe(canvas);
 const trainingKey='block-nuki-volley.tutorial.v1';
 const lessons=[
@@ -243,6 +267,7 @@ function trainingUI(title,hint,gesture='',progress=0,advance=false){
   const spec=traceSpecs[lessons[lesson].kind];if(trainingPhase==='waitSwing'&&spec){$('trainingGesture').hidden=false;$('trainingGesture').className='trace';$('trainingHint').textContent='緑の丸から黄色の丸までなぞろう';tracePaint(spec,0);}
 }
 function trainingLesson(){
+  restartGuard=false;
   window.GameTutorial?.cue(lessons[lesson].name+'　'+lessons[lesson].hint,lesson+1,lessons.length);
   hidePoint();shownResult=false;clearPointer();trace=null;carry=0;pendingTrainingSwing=null;trainingPhase='approach';rally=newRally(lessons[lesson].pattern);rally.teachEdge=lessons[lesson].kind==='edge';
   trainingUI(lessons[lesson].name,'トスを見よう','',0);
