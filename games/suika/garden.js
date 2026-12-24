@@ -1226,10 +1226,15 @@ const goods=[
  ['rescue','🛟','お助け浮き輪',25,'この回で次にかごの外に落ちた1個を自動で回収'],
  ['clean','🧹','小粒そうじ',32,'さくらんぼといちごをまとめて消す']
 ];
-function readBag(){
+function readBag(strict=false){
+  const starter=()=>({coins:40,items:{shake:1,delete:1}});
   let raw;
-  try{raw=JSON.parse(localStorage.getItem(walletKey))}catch{}
-  if(!raw||!Number.isSafeInteger(raw.coins)||raw.coins<0)return {coins:40,items:{shake:1,delete:1}};
+  try{
+    const saved=localStorage.getItem(walletKey);
+    if(saved===null)return starter();
+    raw=JSON.parse(saved);
+    if(!raw||!Number.isSafeInteger(raw.coins)||raw.coins<0)throw new Error('Invalid wallet');
+  }catch(e){if(strict)throw e;return starter()}
   const items={};
   for(const [id] of goods)if(Number.isSafeInteger(raw.items?.[id])&&raw.items[id]>0)items[id]=raw.items[id];
   return {coins:raw.coins,items};
@@ -1242,14 +1247,23 @@ function wallet(){
   byId('startStore').textContent='ショップ　🪙 '+bag.coins;
   byId('toolFlag').textContent=(shield?'🛟 ':'')+(used?'道具使用中・共有対象外':'合体でコイン獲得');
 }
-function saveBag(){
-  try{localStorage.setItem(walletKey,JSON.stringify(bag))}catch{byId('storeWarn').hidden=false}
-  wallet();
+function refreshBag(){
+  try{bag=readBag(true);byId('storeWarn').hidden=true;return true}
+  catch{byId('storeWarn').hidden=false;return false}
+}
+// Never persist a wallet snapshot from an earlier page visit.
+function mutateBag(change){
+  if(!refreshBag())return false;
+  const next={coins:bag.coins,items:{...bag.items}};
+  if(!change(next)){wallet();return false}
+  try{localStorage.setItem(walletKey,JSON.stringify(next))}
+  catch{byId('storeWarn').hidden=false;wallet();return false}
+  bag=next;wallet();return true;
 }
 function earn(level,pair){
   if(imported||autoplay.active||window.GameTutorial?.training)return;
   const n=(pair?20:level+1)+Math.min(4,round.chain-1);
-  earned+=n;bag.coins+=n;saveBag();
+  if(mutateBag(next=>{next.coins+=n;return true}))earned+=n;
 }
 function stopTarget(){
   target='';byId('targetBar').hidden=true;byId('toolRow').hidden=false;
@@ -1259,7 +1273,7 @@ function resetTools(){
   stopTarget();wallet();
 }
 function renderShop(note=''){
-  wallet();
+  refreshBag();wallet();
   byId('shopNote').textContent=note||'合体で2〜10枚、連鎖で最大＋4枚。所持品はこのブラウザに保存。';
   const list=byId('stock');list.replaceChildren();
   for(const [id,emoji,name,price,desc] of goods){
@@ -1269,9 +1283,11 @@ function renderShop(note=''){
     const buy=document.createElement('button'), use=document.createElement('button');
     buy.textContent='🪙 '+price+' 購入';buy.disabled=bag.coins<price;
     buy.onclick=()=>{
-      if(bag.coins<price)return;
-      bag.coins-=price;bag.items[id]=(bag.items[id]||0)+1;
-      saveBag();renderShop(name+'を購入！　残り '+bag.coins+' 枚');
+      const bought=mutateBag(next=>{
+        if(next.coins<price)return false;
+        next.coins-=price;next.items[id]=(next.items[id]||0)+1;return true;
+      });
+      renderShop(bought?name+'を購入！　残り '+bag.coins+' 枚':'購入できなかったよ。コインや保存状態を確認してね。');
     };
     use.textContent='使う';use.disabled=!count||picker.open||gameOver||settling;
     use.onclick=()=>applyTool(id);
@@ -1283,41 +1299,49 @@ function openStore(){
   pointer=null;renderShop();shop.showModal();shop.scrollTop=0;
 }
 function consume(id){
-  bag.items[id]--;used=true;
-  globalThis.MiniRank?.assist();
-  saveBag();stopTarget();if(shop.open)shop.close();
+  if(!mutateBag(next=>{
+    if(!(next.items[id]>0))return false;
+    next.items[id]--;return true;
+  }))return false;
+  used=true;globalThis.MiniRank?.assist();wallet();return true;
+}
+function finishTool(){
+  stopTarget();if(shop.open)shop.close();
   setAim(currentX);updateStats();draw(0);
 }
 function applyTool(id){
-  if(!bag.items[id]||gameOver||settling||picker.open)return;
+  if(gameOver||settling||picker.open)return;
+  if(!refreshBag()||!bag.items[id])return renderShop('所持品を確認してね。');
   const all=[...fruits];
   if(!all.length&&!['swapNext','rescue'].includes(id))return renderShop('まず果物を落としてね。');
   if(id==='rescue'&&shield)return renderShop('浮き輪はすでにセット済みだよ。');
   if(id==='swapNext'&&currentLevel===nextLevel)return renderShop('手元とつぎが同じ種類だよ。');
   if(id==='clean'&&!all.some(f=>f.level<2))return renderShop('小粒の果物がないよ。');
+  let found;
   if(id==='pair'){
-    let bestDist=Infinity, found;
+    let bestDist=Infinity;
     all.forEach((a,i)=>all.slice(i+1).forEach(b=>{
       if(a.level!==b.level||(a.level===9&&mode!=='festival'))return;
       const d=Math.hypot(a.position.x-b.position.x,a.position.y-b.position.y);
       if(d<bestDist){found={a,b,left:65};bestDist=d}
     }));
     if(!found)return renderShop('合体できるペアがないよ。');
-    magnet=found;
   }
-  autoplay.stop();
   if(['delete','shrink','copy'].includes(id)){
-    target=id;pointer=null;shop.close();
+    autoplay.stop();target=id;pointer=null;shop.close();
     byId('toolRow').hidden=true;byId('targetBar').hidden=false;
     byId('targetHint').textContent=goods.find(g=>g[0]===id)[2]+' ・ 果物をタップ';
     return;
   }
+  if(!consume(id))return renderShop('所持品が変わったか、保存できなかったよ。');
+  autoplay.stop();
+  if(found)magnet=found;
   if(id==='rescue')shield=true;
   if(id==='shake')sway=66;
   if(id==='windL'||id==='windR')wind=id==='windL'?-32:32;
   if(id==='swapNext')[currentLevel,nextLevel]=[nextLevel,currentLevel];
   if(id==='clean')all.filter(f=>f.level<2).forEach(removeFruit);
-  consume(id);
+  wallet();finishTool();
 }
 function selectFruit(e){
   const r=canvas.getBoundingClientRect();
@@ -1326,12 +1350,15 @@ function selectFruit(e){
   if(!f)return;
   if(target==='shrink'&&!f.level){byId('targetHint').textContent='これ以上小さくできないよ';return}
   if(target==='copy'&&(f.level>5||f.level===currentLevel)){byId('targetHint').textContent='違う種類のもも以下を選んでね';return}
+  if(!consume(target)){
+    stopTarget();return;
+  }
   if(target==='copy')currentLevel=f.level;
   else{
     removeFruit(f);
     if(target==='shrink')addFruit(f.position.x,f.position.y,f.level-1);
   }
-  consume(target);
+  finishTool();
 }
 function toolStep(){
   if(sway||wind){
@@ -1350,6 +1377,10 @@ function toolStep(){
     }
   }
 }
+window.addEventListener('storage',e=>{
+  if(e.key!==walletKey&&e.key!==null)return;
+  if(shop.open)renderShop();else{refreshBag();wallet()}
+});
 byId('startStore').onclick=byId('bagOpen').onclick=openStore;
 byId('exitShop').onclick=()=>shop.close();
 byId('cancelTarget').onclick=stopTarget;
