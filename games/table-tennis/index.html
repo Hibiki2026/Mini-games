@@ -258,6 +258,10 @@
 @media(max-height:440px){.ttIntroInner{gap:5px}.ttIntroHead strong{font-size:16px}.ttIntroRank{padding:3px}.ttIntroRank b{font-size:26px}.ttIntroCard footer{padding:5px}.ttIntroCard footer span{margin-top:3px}.ttIntroPortrait{margin:0 6px}.ttIntroBottom button{min-height:36px;padding:4px}.ttIntroBottom{gap:3px}}
 @media(prefers-reduced-motion:reduce){#ttCareerIntro,.ttIntroCard,.ttIntroVS{animation:none}.ttIntroTimer i{animation:none}}
 
+#score{font-size:clamp(16px,2.6vmin,25px)!important;line-height:1.2;position:absolute;left:50%;top:0;transform:translateX(-50%)}
+#athleteNames{top:39px!important;font-size:11px!important;padding:3px 8px!important}
+#score[data-rally]::after{content:"  ｜ ラリー " attr(data-rally) "打";font-size:.65em;color:#a9f9dc}
+@media(min-width:700px) and (orientation:landscape){#athleteNames{top:3px!important}#score{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}}
 #serveGuide[hidden]{display:none!important}
 #serveGuide{position:absolute;z-index:1;left:50%;bottom:clamp(44px,8vh,76px);transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:11px 18px;border:2px solid #ffe27a;border-radius:16px;background:#102e3bf5;color:#fff;text-shadow:0 1px 3px #000;box-shadow:0 5px 22px #0008;pointer-events:none;text-align:left}
 #serveGuide>div{display:grid;gap:3px}#serveGuide small{font-weight:800;font-size:12px;color:#ffe27a}#serveGuide strong{font-size:clamp(18px,3.2vmin,24px);line-height:1.25}#serveGuide div>span{font-size:13px;color:#e0f1f5}
@@ -601,6 +605,22 @@ const arenaShotCtx=arenaShotCanvas.getContext('2d'),arenaShotTex=new T.CanvasTex
 arenaShotTex.colorSpace=T.SRGBColorSpace;arenaShotTex.anisotropy=arenaAnisotropy;
 const arenaShotPanel=new T.Mesh(new T.PlaneGeometry(3.00,.56),new T.MeshBasicMaterial({map:arenaShotTex,alphaTest:.5}));
 arenaShotPanel.position.set(0,-.405,-4.907);earthTrim.add(arenaShotPanel);
+// The point score and rally count occupy their own stadium strip above the speed/rotation display.
+const arenaPointCanvas=document.createElement('canvas');arenaPointCanvas.width=1024;arenaPointCanvas.height=128;
+const arenaPointCtx=arenaPointCanvas.getContext('2d'),arenaPointTex=new T.CanvasTexture(arenaPointCanvas);
+arenaPointTex.colorSpace=T.SRGBColorSpace;arenaPointTex.anisotropy=arenaAnisotropy;
+const arenaPointPanel=new T.Mesh(new T.PlaneGeometry(3.00,.29),new T.MeshBasicMaterial({map:arenaPointTex}));
+arenaPointPanel.position.set(0,.045,-4.894);earthTrim.add(arenaPointPanel);
+let pointRally=0,arenaPointKey='';
+function syncArenaPoint(){
+ const playing=active&&mode==='match',rally=!active?0:onlineActive?Math.max(0,onlineShot):pointRally;
+ const score=playing?points.join(' : '):'練習';
+ const key=score+'|'+rally;if(key===arenaPointKey)return;arenaPointKey=key;
+ const hudScore=$('score');hudScore.dataset.rally=String(rally);const g=arenaPointCtx;g.fillStyle='#112336';g.fillRect(0,0,1024,128);g.strokeStyle='#7a9bb5';g.lineWidth=4;g.strokeRect(2,2,1020,124);
+ g.textBaseline='middle';g.textAlign='center';g.fillStyle='#fff6cc';g.font='bold 63px system-ui';g.fillText(playing?'自分  '+score+'  相手':'練習',325,64,600);
+ g.fillStyle='#89efc7';g.font='bold 57px system-ui';g.fillText('ラリー '+rally+'打',837,64,333);
+ g.fillStyle='#7a9bb5';g.fillRect(650,13,3,102);arenaPointTex.needsUpdate=true;
+}
 let latestArenaShot=null,lastArenaShotKey='';
 function drawArenaShot(){
  // A value is captured only at local racket contact; points, incoming balls,
@@ -622,7 +642,7 @@ function drawArenaShot(){
  arenaShotTex.needsUpdate=true;
 }
 function updateArenaShot(speed,rpm){latestArenaShot={speed,rpm};drawArenaShot();}
-function resetArenaShot(){latestArenaShot=null;drawArenaShot();}
+function resetArenaShot(){latestArenaShot=null;pointRally=0;drawArenaShot();}
 drawArenaShot();
 const netCanvas=document.createElement('canvas');netCanvas.width=768;netCanvas.height=72;const nc=netCanvas.getContext('2d');nc.clearRect(0,0,768,72);nc.fillStyle='#8799aa';for(let x=0;x<768;x+=12)nc.fillRect(x,0,2,72);for(let y=0;y<72;y+=9)nc.fillRect(0,y,768,2);const netTexture=new T.CanvasTexture(netCanvas);netTexture.colorSpace=T.SRGBColorSpace;netTexture.anisotropy=arenaAnisotropy;const net=new T.Mesh(new T.PlaneGeometry(1.68,.152),new T.MeshBasicMaterial({map:netTexture,alphaTest:.45,side:T.DoubleSide}));net.position.y=.076;scene.add(net);
 const rubberSurface=arenaSurfaceTexture(128,128,'rubber');
@@ -860,18 +880,36 @@ function launchToss(){
  phase='toss';tossLock=.10;tossReleased=true;serveSwing=false;tossCue=false;serveInputAnchor=null;inputSamples=[];swipe.set(0,0,0);v.set(0,P.TOSS_VELOCITY,0);say('トス！',.45);hud();
 }
 function launchCpuServe(){
- phase='flight';last=1;server=1;serving=true;p.set(0,.43,-P.TOSS_START_Z);
+ pointRally=1;phase='flight';last=1;server=1;serving=true;p.set(0,.43,-P.TOSS_START_Z);
  const st=tourProfile(),sign=Math.random()<.5?-1:1;const rankedServe=worldTourActive?TableCareer.worldServe?.(st):null;
  if(rankedServe){spin.set(rankedServe.sx,rankedServe.sy,0);v.set(...rankedServe.u);}else serveVelocity(1,new T.Vector3(st?.styleId===1||tournamentActive&&tournamentStage===1?-15-cpuStrength()*12:cpuStrength()*20,sign*cpuStrength()*45,0));
  if(spaceActive)armSpace();cpuStroke={until:clock+.12,velocity:new T.Vector3(.45,0,1.35)};startTrail(1);captureIncoming(null,true);say('相手のサーブ！',.55);hud();
 }
 function clearPointBalls(){if(mode!=='machine'){looseBalls.length=0;looseMesh.count=0;}ball.visible=true;}
-function next(){if(spaceActive)hideSpaceAttack();clearPointBalls();tourRally=0;incomingShot=null;chanceBall=false;smashReady=false;endTrail();rallyRecord=[];clearResult();netRecovery=0;netRoll=0;serveSwing=false;serveInputAnchor=null;cpuPlan=null;cpuWideSide=0;cpuWideReleased=false;cpuWideReturning=false;cpuStroke=null;cpuFaceNormal.copy(cpuFront);inputSamples=[];swipe.set(0,0,0);if(!active)return;ball.visible=true;cpu.visible=mode!=='machine';feeder.visible=mode==='machine';phase='flight';spin.set(0,0,0);netTouched=false;bounces=0;cpuWait=0;serving=mode==='match'||mode==='serve';if(mode==='match'){let total=points[0]+points[1];server=(gameIndex+(points[0]>=10&&points[1]>=10?total-20:Math.floor(total/2)))%2}else server=mode==='serve'?0:1;last=server;if(serving&&server===0){phase='ready';tossLock=0;tossReleased=true;tossCue=false;p.set(0,P.TOSS_START_HEIGHT,P.TOSS_START_Z);v.set(0,0,0);player.position.set(-.10,.43,P.TOSS_START_Z+.048);player.rotation.set(0,0,0);keepPaddleAboveTable(player);target.copy(player.position);hud();return}if(serving){phase='cpuToss';p.set(0,P.TOSS_START_HEIGHT,-P.TOSS_START_Z);v.set(0,P.TOSS_VELOCITY,0);cpu.position.set(-.24,.43,-P.TOSS_START_Z-.08);cpu.rotation.set(0,0,0);hud();return}else{p.set(0,.34,-1.45);const profile=practiceProfile(challengeKind?'center':$('feed').value,++feedCount);if(mode==='machine'){if(!challengeKind&&$('feed').value==='adaptive')renderWeakness();if(profile.mean)p.y=.44;if(!profile.escape&&wantsChanceBall(challengeKind,feedCount)&&chanceReturn(profile.x*.5,.70)){profile.depth=.70;profile.x*=.5}else practiceReturn(profile);startTrail(1);beginFeedLog(profile)}else if(!launchPractice(profile)){p.set(0,.34,-1.45);spin.set(0,0,0);const t=.65;v.set(0,(.035-p.y+4.9*t*t)/t,(.75-p.z)/t)}if(mode!=='machine'){startTrail(1);captureIncoming(profile)}pointerActive=true}hud()}
+function next(){if(spaceActive)hideSpaceAttack();clearPointBalls();tourRally=0;pointRally=0;incomingShot=null;chanceBall=false;smashReady=false;endTrail();rallyRecord=[];clearResult();netRecovery=0;netRoll=0;serveSwing=false;serveInputAnchor=null;cpuPlan=null;cpuWideSide=0;cpuWideReleased=false;cpuWideReturning=false;cpuStroke=null;cpuFaceNormal.copy(cpuFront);inputSamples=[];swipe.set(0,0,0);if(!active)return;ball.visible=true;cpu.visible=mode!=='machine';feeder.visible=mode==='machine';phase='flight';spin.set(0,0,0);netTouched=false;bounces=0;cpuWait=0;serving=mode==='match'||mode==='serve';if(mode==='match'){let total=points[0]+points[1];server=(gameIndex+(points[0]>=10&&points[1]>=10?total-20:Math.floor(total/2)))%2}else server=mode==='serve'?0:1;last=server;if(serving&&server===0){phase='ready';tossLock=0;tossReleased=true;tossCue=false;p.set(0,P.TOSS_START_HEIGHT,P.TOSS_START_Z);v.set(0,0,0);player.position.set(-.10,.43,P.TOSS_START_Z+.048);player.rotation.set(0,0,0);keepPaddleAboveTable(player);target.copy(player.position);hud();return}if(serving){phase='cpuToss';p.set(0,P.TOSS_START_HEIGHT,-P.TOSS_START_Z);v.set(0,P.TOSS_VELOCITY,0);cpu.position.set(-.24,.43,-P.TOSS_START_Z-.08);cpu.rotation.set(0,0,0);hud();return}else{p.set(0,.34,-1.45);const profile=practiceProfile(challengeKind?'center':$('feed').value,++feedCount);if(mode==='machine'){if(!challengeKind&&$('feed').value==='adaptive')renderWeakness();if(profile.mean)p.y=.44;if(!profile.escape&&wantsChanceBall(challengeKind,feedCount)&&chanceReturn(profile.x*.5,.70)){profile.depth=.70;profile.x*=.5}else practiceReturn(profile);startTrail(1);beginFeedLog(profile)}else if(!launchPractice(profile)){p.set(0,.34,-1.45);spin.set(0,0,0);const t=.65;v.set(0,(.035-p.y+4.9*t*t)/t,(.75-p.z)/t)}if(mode!=='machine'){startTrail(1);captureIncoming(profile)}pointRally=1;pointerActive=true}hud()}
 let pointFlashTimer;function flashPoint(win){const el=$('pointFlash');clearTimeout(pointFlashTimer);el.hidden=false;el.textContent=win?'得点！ ＋1':'失点！ 相手＋1';el.style.fontSize='clamp(32px,7vw,64px)';el.style.border='3px solid '+(win?'#8dffca':'#ff9ca8');el.style.boxShadow='0 0 40px '+(win?'#35e89a88':'#ff405888');el.style.top='38%';el.style.background=win?'#087c70e8':'#b52e42e8';el.style.color='#fff';el.getAnimations?.().forEach(a=>a.cancel());el.animate?.([{opacity:0,transform:'translateX(-50%) scale(.8)'},{opacity:1,transform:'translateX(-50%) scale(1.08)',offset:.18},{opacity:1,transform:'translateX(-50%) scale(1)',offset:.75},{opacity:0,transform:'translateX(-50%) scale(1)'}],{duration:1050});$('score').animate?.([{color:win?'#65ffc3':'#ff8290',transform:'scale(1.15)'},{color:'#fff',transform:'scale(1)'}],{duration:650});pointFlashTimer=setTimeout(()=>el.hidden=true,1050);}
 function finish(winner,reason,letPoint=false){if(onlineActive){onlineFinish(winner,reason,letPoint);return}if(tutorial){if(tutorialHit&&tutorialPassed&&winner===0){finishShotLog(winner,reason);completeTutorialShot();return}retryTutorialBall();return}if(phase==='pause'||phase==='done')return;if(spaceActive)hideSpaceAttack();finishShotLog(winner,reason);endTrail();if(mode==='machine')retainBall();phase='pause';delay=mode==='machine'?(challengeKind ? .8 : Number($('machineInterval').value))*.72*(!challengeKind&&$('feed').value==='mean'?.35+Math.random()*.35:1):mode==='match'?1.05:$('feed').value==='fastRandom'?.18:.36;say(reason,delay);if(letPoint)return;if(mode!=='match'){if(mode!=='machine'&&winner===0)cheerCrowd(0);return}points[winner]++;flashPoint(winner===0);cheerCrowd(winner);if(tournamentActive){tourStreak=winner===0?tourStreak+1:0;tourBestStreak=Math.max(tourBestStreak,tourStreak);if(points[winner]>=10&&points[winner]>points[1-winner])say(winner===0?'マッチポイントへのチャンス！':'CPUがゲームポイント',.8);else if(tourStreak>=3)say(tourStreak+'連続得点！',.8);else if(tourRally>=8)say(tourRally+'打のロングラリー！',.8);}if(points[winner]>=11&&points[winner]-points[1-winner]>=2){games[winner]++;const final=games[winner]>=goal;$('result').dataset.win=String(winner===0);$('resultTitle').textContent=final?(winner===0?'勝利！':'敗北'):(winner===0?'ゲーム獲得！':'CPUが獲得');$('resultDetail').textContent='ポイント '+points.join(' : ')+'　｜　ゲーム '+games.join(' : ');$('result').hidden=false;if(final){phase='done';if(!worldTourActive&&!spaceActive&&!tournamentActive)saveLocal(MATCH_SAVE,null);saveLocal(LAST_MATCH,null);$('resultBack').hidden=false;if(spaceActive)finishSpace(winner);else if(worldTourActive)finishCareer(winner);else if(tournamentActive)finishTournament(winner);window.MiniQuality?.finish(points[0],winner===0);if(winner===0){awardTrophy();celebrate();}say('',0);hud();$('hint').textContent='';return}gameIndex++;points=[0,0];delay=1.8;say('',0)}saveCurrentMatch();hud()}
 function fault(reason){finish(1-last,reason)}
 // Solve the initial velocity for a real Magnus trajectory, rather than
 // adding lift after aiming (which previously made topspin fly long).
+const worldTacticsCache=new WeakMap();
+function worldTactics(st){
+ if(!st||!worldTourActive)return null;
+ if(worldTacticsCache.has(st))return worldTacticsCache.get(st);
+ const style=st.styleId, id=st.id||1, individuality=((id*73+19)%101)/100, footwork=((id*41+7)%97)/96;
+ const g=clamp((300-st.playerRank)/299,0,1),elite=clamp(st.elite||0,0,1);
+ const styles=[
+  {move:.98,depth:.95,react:.96,attack:1.16,spin:.99,placement:.92}, // power
+  {move:1.04,depth:1.14,react:1.14,attack:.79,spin:1.18,placement:1.05}, // chop
+  {move:1.14,depth:1.10,react:1.03,attack:.80,spin:.90,placement:.89}, // defense
+  {move:.94,depth:1.02,react:1.10,attack:.94,spin:1.24,placement:.97}, // spin
+  {move:1.09,depth:.91,react:.81,attack:1.17,spin:.90,placement:1.05}, // quick attack
+  {move:.98,depth:1.05,react:.96,attack:.93,spin:1.08,placement:1.22}, // tactics
+  {move:1.03,depth:1.03,react:.93,attack:1.04,spin:1.05,placement:1.08}
+ ],t=styles[style]||styles[6],weight=.52+.48*g;
+ const trait=(v)=>1+(v-1)*weight;
+ const result={style,elite,g,attack:trait(t.attack)*(.96+.08*individuality),spin:trait(t.spin)*(.94+.12*individuality),placement:trait(t.placement)*(1+.09*elite),move:trait(t.move)*(.92+.16*footwork)*(1+.10*elite),depth:trait(t.depth)*(.95+.10*individuality)*(1+.07*elite),reaction:trait(t.react)*(.91+.18*(1-footwork))*(1-.12*elite),weak:st.weak||0,tech:st.tech??0,identity:individuality};worldTacticsCache.set(st,result);return result;
+}
 function cpuStrength(){
  const st=tourProfile();
  if(rankCpu()&&st)return st.strength;
@@ -941,7 +979,7 @@ function recordPlayerShot(serve,escape,velocity){updateArenaShot(Math.round(v.le
 function settleShotLog(success,reason,landing=false){if(!loggedShot||loggedShot.row.dataset.status!=='pending')return;loggedShot.row.dataset.status=success?'ok':'miss';if(!success&&rankedChallengeMode()){challengeLast=0;showSmashBest();}recordPlayerAbility(loggedShot,success,landing);learnWeakness(loggedShot,success,landing);let label=reason;if(landing){if(success&&last===0)recordChallenge();if(tutorial&&tutorialSteps[tutorialStage].course&&last===0){const course=tutorialSteps[tutorialStage].course;tutorialPassed=success&&p.x*course>.23;tutorialFeedback=tutorialPassed?(course<0?'左':'右')+'コース成功！':'もう一度、当たる瞬間に'+(course<0?'左上':'右上')+'へ振ろう';$('tutorialText').textContent=tutorialFeedback;}const x=p.x<-.23?'左':p.x>.23?'右':'中央';const z=Math.abs(p.z)<.52?'短い':Math.abs(p.z)>1?'深い':'中間';label=x+'・'+z+(tutorial?'　着台':'　成功')}loggedShot.detail.textContent=(loggedShot.speed===null?'':loggedShot.speed+' km/h・'+(loggedShot.rpm||0)+' rpm　')+label;if(!success&&loggedShot.incoming)loggedShot.detail.textContent+=' ｜ '+incomingLabel(loggedShot.incoming);}
 function finishShotLog(winner,reason){if(last===1&&winner===1){if(mode==='machine'&&loggedShot&&loggedShot.number===feedCount){loggedShot.title.textContent=feedCount+'球目　未返球'}else{addShotLog(mode==='machine'?feedCount:++shotNumber,'未返球',null);loggedShot.incoming=incomingShot;bindLogTrail(loggedShot)}settleShotLog(false,reason);return}if(mode==='machine'&&last===1&&loggedShot){settleShotLog(true,'相手の球がアウト');return}if(loggedShot&&loggedShot.row.dataset.status==='pending')settleShotLog(winner===0,reason)}
 $('logToggle').onclick=()=>setShotLogCollapsed(!$('shotLog').classList.contains('collapsed'));
-function hit(side,velocity,cpuImpact=null){if(spaceActive&&side===0)hideSpaceAttack();if(side===0&&!tutorial){window.MiniQuality?.event('rally',1);if(Math.abs(spin.x)+Math.abs(spin.y)>15)window.MiniQuality?.event('spin',1);}if(tournamentActive){tourRally++;tourLongest=Math.max(tourLongest,tourRally);}if(tutorial&&side===0){tutorialHit=true;tutorialTimer=0;$('tutorialTitle').textContent='打球を確認中';$('tutorialText').textContent='回転をチェック！';$('tutorialArrow').hidden=true;}if(phase==='toss'&&side!==0)return;let serve=phase==='toss';
+function hit(side,velocity,cpuImpact=null){if(spaceActive&&side===0)hideSpaceAttack();if(side===0&&!tutorial){window.MiniQuality?.event('rally',1);if(Math.abs(spin.x)+Math.abs(spin.y)>15)window.MiniQuality?.event('spin',1);}if(tournamentActive){tourRally++;tourLongest=Math.max(tourLongest,tourRally);}if(tutorial&&side===0){tutorialHit=true;tutorialTimer=0;$('tutorialTitle').textContent='打球を確認中';$('tutorialText').textContent='回転をチェック！';$('tutorialArrow').hidden=true;}if(phase==='toss'&&side!==0)return;pointRally++;let serve=phase==='toss';
 const incoming=side===1?{serve:serving,speed:v.length(),sideSpeed:Math.abs(v.x),spin:spin.length(),height:p.y,x:p.x,z:p.z}:null;
 let smash=false;smashReady=false;const rising=side===0&&!serve&&p.z<1.05&&v.y>0&&p.y<.27;if(!serve&&side===0)P.pushOffPaddle(T,p,player,side);startTrail(side);last=side;bounces=0;netTouched=false;serving=serve;phase='flight';if(side===0){const shot=P.playerStroke(p,v,spin,velocity,serve,chanceBall,impactCourseAim()),{dx,dy,dominantSide,escape}=shot;smash=smashReady=shot.smash;chanceBall=false;if(spaceActive&&!serve)SpaceTour.remember(spaceHistory,{sx:-spin.x,sy:spin.y,speed:v.length()});recordPlayerShot(serve,escape,velocity);if(tutorial){const x=-spin.x,y=spin.y;tutorialPassed=tutorialSteps[tutorialStage].test(x,y,escape,dx);const label=escape>.45?(dx>0?'右横回転（外に逃げる球）':'左横回転（外に逃げる球）'):Math.abs(y)>Math.max(4,Math.abs(x))?(y>0?'右横回転':'左横回転'):x>4?'上回転':x< -4?'下回転':'ほぼ無回転';const horizontal=escape>.45?Math.sign(dx):Math.abs(y)>5?Math.sign(y):0;const opposite=(tutorialStage===3&&horizontal===-1)||(tutorialStage===4&&horizontal===1);tutorialFeedback=tutorialSteps[tutorialStage].course?'狙ったコースに入るか確認中…':opposite?'右左わかるかいw':label+'・'+rotationRPM()+' rpm';$('tutorialText').textContent=tutorialFeedback;}resetCpuObservation();if(!tutorial)say((!serve&&(smash||Math.abs(v.z)>8)?(smash?'スマッシュ！ ':'高速ドライブ！ ')+Math.round(Math.abs(v.z)*3.6)+' km/h':escape>.45?'外に逃げる横回転！':rising?'ライジング！':dominantSide?(dx>0?'右横回転':'左横回転'):dy>.12?'上回転':dy<-.12?'下回転':'フラット')+' ｜ '+(shot.destination<-.70?'左端':shot.destination>.70?'右端':shot.destination<-.23?'左コース':shot.destination>.23?'右コース':'中央コース'),.5);if(serve){target.y=.32;serveInputAnchor=null}inputSamples=[];hud();return}cpuReturnShot(incoming,cpuImpact);if(cpuImpact)finishCpuContact(cpuImpact);captureIncoming(null,serve);
  if(!(incoming?.height>=.40&&Math.abs(v.z)>8)&&!spaceAttack&&Math.abs(v.z)>8&&spin.x>20&&(mode==='match'||mode==='rally'||mode==='serve'))say('相手の高速ドライブ！ '+Math.round(Math.abs(v.z)*3.6)+' km/h',.65);
@@ -1056,13 +1094,13 @@ let cpuContactFrame=false,cpuStroke=null,cpuGripRoll=0;
 const cpuFront=new T.Vector3(0,0,1),cpuFaceNormal=cpuFront.clone(),cpuFaceQ=new T.Quaternion(),cpuRollQ=new T.Quaternion();
 const paddleBounds=new T.Box3();function keepPaddleAboveTable(g){P.keepPaddleAboveTable(g,paddleBounds)}
 const CPU_Z_LIMIT=3.15,CPU_WIDE_Z_LIMIT=4.57,CPU_WIDE_RELEASE=1.34,CPU_MOVE=[4.5,6.4,8.7],CPU_DEPTH=[5.9,8.0,10.5];
-function cpuMoveSpeed(){const st=tourProfile();return rankCpu()?st.moveSpeed:CPU_MOVE[difficulty]*(st?.move||1)}
-function cpuDepthSpeed(){const st=tourProfile();return rankCpu()?st.depthSpeed:CPU_DEPTH[difficulty]*(st?.move||1)}
+function cpuMoveSpeed(){const st=tourProfile(),t=worldTactics(st);return rankCpu()?st.moveSpeed*(t?.move||1):CPU_MOVE[difficulty]*(st?.move||1)}
+function cpuDepthSpeed(){const st=tourProfile(),t=worldTactics(st);return rankCpu()?st.depthSpeed*(t?.depth||1):CPU_DEPTH[difficulty]*(st?.move||1)}
 let cpuPlan=null,cpuObservation=null,cpuSeen=null,cpuSamples=[],cpuSampleAt=-Infinity,cpuReaction=.16,cpuPlanAt=-Infinity,cpuLearnedBounce=-1,cpuReadyDepth=-1.52,cpuWideSide=0,cpuWideReleased=false,cpuWideReturning=false;
 const cpuVisionBias=new T.Vector3(),cpuReactiveTarget=new T.Vector3();
 function resetCpuObservation(){
  cpuPlanAt=-Infinity;cpuPlan=null;cpuObservation=null;cpuSeen=null;cpuSamples=[];cpuSampleAt=-Infinity;cpuWait=0;cpuLearnedBounce=-1;cpuReadyDepth=-1.52;cpuWideSide=0;cpuWideReleased=false;cpuWideReturning=false;cpuStroke=null;cpuFaceNormal.copy(cpuFront);
- const st=tourProfile();cpuReaction=clamp((rankCpu()?st.reactionDelay:[.145,.105,.078][difficulty]*(st?.react||1))*(.9+Math.random()*.2),rankCpu()?.010:.060,.28);
+ const st=tourProfile(),traits=worldTactics(st);cpuReaction=clamp((rankCpu()?st.reactionDelay*(traits?.reaction||1):[.145,.105,.078][difficulty]*(st?.react||1))*(.9+Math.random()*.2),rankCpu()?.010:.060,.28);
  const e=rankCpu()?st.visionError:[.032,.020,.010][difficulty];cpuVisionBias.set((Math.random()*2-1)*e,(Math.random()*2-1)*e*.5,(Math.random()*2-1)*e*.6);
 }
 // Perception is a delayed snapshot of what has ALREADY happened.
@@ -1078,7 +1116,7 @@ function observeCpuBall(){
  }
  // Release already-recorded samples as soon as their actual visual delay
  // has elapsed, not only when the next sample happens to be recorded.
- const lag=Math.min(profile?profile.visionLag:[.077,.057,.042][difficulty],cpuWideSide?.014:landed?[.012,.009,.006][difficulty]:.026);let i=cpuSamples.length-1;
+ const traits=worldTactics(profile);const lag=Math.min(profile?profile.visionLag*(traits?.reaction||1):[.077,.057,.042][difficulty],cpuWideSide?.014:landed?[.012,.009,.006][difficulty]:.026);let i=cpuSamples.length-1;
  while(i>=0&&cpuSamples[i].t>clock-lag)i--;
  if(i<0)return;
  const b=cpuSamples[i];if(cpuSeen&&b.t<=cpuSeen.t)return;
@@ -1187,10 +1225,10 @@ function cpuFlightOutOfBounds(){
 function cpuCourseLimit(strength){if(spaceActive)return .68;if(worldTourActive){const rank=career.rank();return .22+.46*clamp((220-rank)/170,0,1);}return .25+.43*strength;}
 function cpuOpportunityDrive(incoming,strength){
  if(!incoming||incoming.height<.10||Math.abs(incoming.x)>1.02||incoming.z>-.16||incoming.z< -2.25)return false;
- const high=incoming.height>=.40,attackable=high?incoming.speed<13&&incoming.spin<155:incoming.speed<9.0&&incoming.sideSpeed<3.0&&incoming.spin<100;
+ const traits=worldTactics(tourProfile()),a=traits?.attack||1;const high=incoming.height>=.40,attackable=high?incoming.speed<13*a&&incoming.spin<155*a:incoming.speed<9.0*a&&incoming.sideSpeed<3.0*a&&incoming.spin<100*a;
  if(!attackable)return false;
  const lane=(cpuObservation?.opponent.x||player.position.x)>0?-1:1;
- const speed=high?15.5+strength*8.5:13.2+strength*6.8;
+ const speed=(high?15.5+strength*8.5:13.2+strength*6.8)*(traits?clamp(a*(1+.06*traits.elite),.90,1.16):1);
  const top=high?48+strength*42:85+strength*65;
  for(const [x,depth,wanted,sx] of [[lane*.58,1.18,speed,top],[lane*.36,1.20,speed*.90,top],[lane*.22,1.16,speed*.78,top+25],[0,1.15,9.4,90]]){
   const q=solveReturn(p.x,p.y,p.z,sx,0,1,clamp(x,-cpuCourseLimit(strength),cpuCourseLimit(strength)),depth,wanted);
@@ -1256,8 +1294,9 @@ function cpuReturnShot(incoming,impact){
  if(mode==='match'&&incoming&&!incoming.serve){cpuHabits.push({x:incoming.x,spin:incoming.spin,speed:incoming.speed});if(cpuHabits.length>8)cpuHabits.shift();}
  const elite=worldTourActive?(tourProfile()?.elite||0):0,threshold=elite>.45?3:4;
  const recent=cpuHabits.slice(-5),repeated=recent.length>=threshold&&recent.filter(a=>Math.abs(a.x-incoming?.x)<.35&&Math.abs(a.spin-incoming?.spin)<25&&Math.abs(a.speed-incoming?.speed)<3).length>=threshold;
- const strength=cpuStrength();
- if(mode==='match'&&Math.random()<Math.max(.012,.09-.06*strength-.020*elite)){const netMiss=Math.random()<.5;const q=solveReturn(p.x,p.y,p.z,0,0,1,0,1.05,7+strength*3);if(q){v.set(...q.u);spin.set(0,0,0);if(netMiss){v.y-=Math.max(.65,(p.y-.09)*v.z/Math.max(.2,-p.z)+v.y); }else{v.y+=.85+strength*.35;v.z*=1.12;}chanceBall=false;return;}}
+ const strength=cpuStrength(),traits=worldTactics(tourProfile());
+ const exposed=traits&&incoming&&((traits.weak&&Math.sign(incoming.x)===traits.weak&&Math.abs(incoming.x)>.38)||traits.tech===0&&incoming.spin>85||traits.tech===1&&incoming.speed>11||traits.tech===2&&incoming.height<.16||traits.tech===3&&Math.abs(incoming.sideSpeed)>3.1);
+ if(mode==='match'&&Math.random()<Math.max(.012,.09-.06*strength-.020*elite)+(exposed?.035*(1-.6*elite):0)){const netMiss=Math.random()<.5;const q=solveReturn(p.x,p.y,p.z,0,0,1,0,1.05,7+strength*3);if(q){v.set(...q.u);spin.set(0,0,0);if(netMiss){v.y-=Math.max(.65,(p.y-.09)*v.z/Math.max(.2,-p.z)+v.y); }else{v.y+=.85+strength*.35;v.z*=1.12;}chanceBall=false;return;}}
  // On a real outside contact, prefer a safe lifting return rather than trying
  // a hard drive or sharp angle from below table height.
  if(incoming&&incoming.z<0&&(Math.abs(incoming.x)>.90||incoming.z<-1.65||incoming.height<.035)){
@@ -1278,7 +1317,16 @@ function cpuReturnShot(incoming,impact){
  const pressure=cpuPressure(),st=tourProfile(),o=cpuObservation;
  if(mode==='match'&&Math.random()<(rankCpu()?.13-.105*strength:.18-.145*strength)*(1-pressure*.4)&&chanceReturn((Math.random()-.5)*.55,.72))return;
  const style=rankCpu()?st.styleId:tournamentActive?[2,1,3,4,0][tournamentStage]:-1;
- const shot=cpuShotPlan(strength,pressure,style,st?.attack??[.30,.55,.82][difficulty],p.y,Math.random,rankCpu());
+ const shot=cpuShotPlan(strength,pressure,style,traits?clamp(st.attack*traits.attack,0,1):st?.attack??[.30,.55,.82][difficulty],p.y,Math.random,rankCpu());
+ if(traits){
+  const q=Math.random(),g=TableCareer.spinProgress(strength);
+  if(!shot.drive&&style===1&&q<.67){shot.sx=-(24+110*g)*traits.spin;shot.sy*=.32;shot.speed*=.80;shot.depth=.91+Math.random()*.22;}
+  else if(!shot.drive&&style===2&&q<.63){shot.speed*=.85;shot.depth=.98+Math.random()*.17;shot.sx*=.72;shot.sy*=.55;}
+  else if(!shot.drive&&style===3&&q<.76){const side=Math.random()<.5?-1:1;shot.sy=side*(25+112*g)*traits.spin;shot.sx=(q<.38?-1:1)*(12+56*g);shot.speed*=.93;}
+  else if((style===0||style===4)&&pressure<.60&&p.y>.18&&q<(.22+.37*traits.elite)){shot.drive=true;shot.speed=(11+8*strength)*traits.attack;shot.sx=48+122*g;shot.sy*=.20;shot.depth=1.12;}
+  else if(!shot.drive&&style===5&&q<.65){shot.depth=o?.opponent.z>1.58?.38:1.13;shot.speed*=shot.depth<.5?.77:1.03;}
+  shot.speed=clamp(shot.speed,3.3,23);shot.sx=clamp(shot.sx*traits.spin,-155,188);shot.sy=clamp(shot.sy*traits.spin,-158,158);
+ }
  const defensiveBlock=rankCpu()&&o&&Math.abs(o.u.z)>6.5&&(pressure>.55||p.y<.25||Math.random()<.55-.25*strength);
  if(defensiveBlock){
   shot.drive=false;shot.speed=5.1+strength*3.0;shot.depth=.76+Math.random()*.23;
@@ -1286,7 +1334,7 @@ function cpuReturnShot(incoming,impact){
   [shot.sx,shot.sy]=TableCareer.spinVector(kind,strength,1,.76);
  }
  let destination=(Math.random()-.5)*(.55+strength*.60);
- if(o&&Math.random()<Math.min(.98,.24+strength*.66+.08*elite)){
+ if(o&&Math.random()<Math.min(.98,(.24+strength*.66+.08*elite)*(traits?.placement||1))){
   const opponent=o.opponent,course=cpuOpenCourse(opponent.x,opponent.z,0,0);
   destination=course.x;if(!shot.drive&&(Math.abs(shot.sy)<10||Math.random()<elite*.80))shot.depth=course.depth;
  }
@@ -1295,7 +1343,7 @@ function cpuReturnShot(incoming,impact){
  if(repeated&&mode==='match'&&cpuCourseLimit(strength)>.35){destination=(o?.opponent.x??player.position.x)>0?-.62:.62;shot.drive=false;shot.depth=Math.abs(o?.opponent.z??player.position.z)>1.55?.38:1.14;shot.speed=shot.depth<.5?4.2:7.8+strength*2;shot.sx=incoming.spin<18?48+strength*40:-25-strength*30;shot.sy=Math.sign(destination)*35;}
  // Actual contact offset is physical feedback, not advance knowledge of spin.
  const edge=clamp(Math.hypot(p.x-cpu.position.x,p.y-cpu.position.y)/.20,0,1);
- const uncertainty=(.035+pressure*.15+edge*.07)*(1.25-strength*.62)*(1-.17*elite);
+ const uncertainty=(.035+pressure*.15+edge*.07)*(1.25-strength*.62)*(1-.17*elite)*(traits?1/traits.placement:1);
  destination=clamp(destination+(Math.random()*2-1)*uncertainty,defensiveBlock?-.48:-.68,defensiveBlock?.48:.68);
  const courseLimit=cpuCourseLimit(strength);destination=clamp(destination,-courseLimit,courseLimit);if(courseLimit<.4){shot.depth=clamp(shot.depth,.68,1.16);shot.sy*=.45;}
  spin.set(shot.sx,shot.sy,0);
@@ -1543,7 +1591,7 @@ function buildSpaceArena(){if(spaceDecor)return;
  for(let i=0;i<14;i++){const x=-6.5+i;add(.72,.08,.8,x,-.72,-4.85,0x32416a);add(.04,1.25,.075,x,-.14,-5.18,0x6553a7);}
  for(const x of [-5,5]){add(.16,2.6,.16,x,.5,-5.25,0x4f5289);add(.23,.12,.23,x,1.78,-5.25,0xb9ebff);}
  for(const side of [-1,1]){const x=side*.77;add(1.48,.61,.10,x,-.405,-4.99,0x29354f);add(1.42,.03,.065,x,-.10,-4.93,side<0?0x65c7ec:0x8be5bb);add(.10,.13,.12,x,-.715,-4.99,0x414b71);}
- const galacticReadout=new T.Mesh(arenaShotPanel.geometry,arenaShotPanel.material);galacticReadout.position.set(0,-.405,-4.929);spaceDecor.add(galacticReadout);
+ const galacticReadout=new T.Mesh(arenaShotPanel.geometry,arenaShotPanel.material);galacticReadout.position.set(0,-.405,-4.929);spaceDecor.add(galacticReadout);const galacticPoints=new T.Mesh(arenaPointPanel.geometry,arenaPointPanel.material);galacticPoints.position.set(0,.045,-4.916);spaceDecor.add(galacticPoints);
  const m=new T.InstancedMesh(geo,matl,items.length),o=new T.Object3D(),color=new T.Color();items.forEach((e,i)=>{o.scale.set(e[0],e[1],e[2]);o.position.set(e[3],e[4],e[5]);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,color.setHex(e[6]));});m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;spaceDecor.add(m);
  const ringMaterial=new T.MeshBasicMaterial({color:0x91c8ff,side:T.DoubleSide});spaceTrim=new T.Mesh(new T.RingGeometry(4.95,5.01,48),ringMaterial);spaceTrim.rotation.x=-Math.PI/2;spaceTrim.position.y=-.755;spaceDecor.add(spaceTrim);
  spaceTableRim=new T.Group();spaceDecor.add(spaceTableRim);const rimM=new T.MeshBasicMaterial({color:0x80efff}),rim=new T.InstancedMesh(geo,rimM,4),rimPose=new T.Object3D();
@@ -2174,7 +2222,7 @@ function onlineEnsureRackets(){
  if(!finite(cpu.position)||!validRotation(cpu.quaternion)){cpu.position.set(0,.32,-1.52);cpu.rotation.set(0,0,0);}
 }
 function onlineResetPoint(s){
- clearPointBalls();resetRemoteMotion();onlineLastMotionAt=-Infinity;endTrail();incomingShot=null;chanceBall=false;smashReady=false;netRecovery=netRoll=0;serveSwing=false;serveInputAnchor=null;tossLock=0;tossReleased=true;held=false;inputSamples=[];swipe.set(0,0,0);
+ pointRally=0;clearPointBalls();resetRemoteMotion();onlineLastMotionAt=-Infinity;endTrail();incomingShot=null;chanceBall=false;smashReady=false;netRecovery=netRoll=0;serveSwing=false;serveInputAnchor=null;tossLock=0;tossReleased=true;held=false;inputSamples=[];swipe.set(0,0,0);
  onlinePoint=s.pointId;onlineShot=s.shotId;onlineElapsed=onlineAcc=0;onlineFlightScale=.72;onlinePending=null;onlineBlockedShot=-1;onlineLocalEnded=false;onlineEndLogged=false;onlineLastInput=null;onlineSent=0;
  last=s.server===onlineSide?0:1;server=last;serving=true;bounces=0;netTouched=false;spin.set(0,0,0);v.set(0,0,0);p.set(0,P.TOSS_START_HEIGHT,last===0?P.TOSS_START_Z:-P.TOSS_START_Z);ball.visible=true;clearResult();
  onlineAwaitServe=last===1;
@@ -2285,6 +2333,6 @@ if(active&&!replaying&&!feedPaused&&rawMs>4&&rawMs<150){
   const next=down?Math.max(onlineActive?.5:.65,renderRatio-(onlineActive?.12:.15)):up?Math.min(onlineActive?onlineRenderCeiling:maxRenderRatio,renderRatio+.075):renderRatio;
   if(Math.abs(next-renderRatio)>.025){renderRatio=next;renderer.setPixelRatio(renderRatio);renderAdaptAt=now;renderAverage=17.5;renderSamples=0;}
  }
-}if(tutorial&&tutorialRetryAt&&now>=tutorialRetryAt&&!feedPaused&&!replaying){tutorialRetryAt=0;$('tutorialLaunch').click()}if(onlineActive){onlineFrame(now,dt)}else if(active&&!replaying&&!feedPaused){if(tutorial&&tutorialHit){tutorialTimer+=dt;if(tutorialTimer>6)completeTutorialShot();}acc+=dt*(mode==='match'&&last===1&&phase==='flight'&&!chanceBall&&!tutorial?(Math.abs(v.z)>6.5?.72:.80):P.timeScale(phase,mode==='match'&&last===1,v.z));while(acc>=1/240&&!feedPaused){const n=P.substepCount(v);for(let i=0;i<n;i++){step(1/(240*n));trailPoint();if(cpuContactFrame)break;}if(cpuContactFrame){cpuContactFrame=false;acc=0;break;}acc-=1/240}if(notice>0&&(notice-=dt)<=0)$('msg').textContent=''}const visualBall=onlineActive&&!replaying?drawOnlineBall(dt):p;updateRallyCamera(dt);updateUmpireVisibility(now,visualBall);showOccludedRallyBall();updateHitGuides(visualBall);shadow.position.set(visualBall.x,.005,visualBall.z);shadow.visible=ball.visible&&Math.abs(visualBall.x)<.78&&Math.abs(visualBall.z)<1.39;shadow.scale.setScalar(1+visualBall.y*.4);guide.visible=active&&!onlineActive&&mode!=='match'&&phase==='flight'&&last===1&&bounces===0;if(guide.visible){let t=(v.y+Math.sqrt(Math.max(0,v.y*v.y+19.6*(p.y-.035))))/9.8;guide.position.set(p.x+v.x*t,.009,p.z+v.z*t);guide.rotation.x=-Math.PI/2;guide.visible=guide.position.z>0&&guide.position.z<1.37&&Math.abs(guide.position.x)<.76}fadeTrails(now);if(!active)crowdStart=-Infinity;if(!spaceActive)paintCrowd(now,!active||replaying);drawSpace(now);animateFeeder();drawLoose();updateReplay(dt);poseAthlete(hero,player.position,replaying);poseAthlete(rival,cpu.position,false);$("replayOpen").hidden=!active||tutorial||onlineActive&&!onlineState?.done;$("pauseNotice").hidden=!!careerIntro||!(active&&feedPaused&&!replaying&&phase!=="done");syncTossGuide();if(tutorial&&!tutorialHit&&!replaying){const q=player.position.clone().project(camera),rect=court.getBoundingClientRect();$("tutorialArrow").style.left=((q.x+1)*rect.width/2)+"px";$("tutorialArrow").style.top=((1-q.y)*rect.height/2-55)+"px";}if(active||replaying||now-lastPaint>=200){if(onlineActive&&!replaying){onlineBallSaved.copy(p);ball.position.copy(visualBall);try{renderer.render(scene,camera)}finally{ball.position.copy(onlineBallSaved)}}else renderer.render(scene,camera);lastPaint=now;}}requestAnimationFrame(frame);
+}if(tutorial&&tutorialRetryAt&&now>=tutorialRetryAt&&!feedPaused&&!replaying){tutorialRetryAt=0;$('tutorialLaunch').click()}if(onlineActive){onlineFrame(now,dt)}else if(active&&!replaying&&!feedPaused){if(tutorial&&tutorialHit){tutorialTimer+=dt;if(tutorialTimer>6)completeTutorialShot();}acc+=dt*(mode==='match'&&last===1&&phase==='flight'&&!chanceBall&&!tutorial?(Math.abs(v.z)>6.5?.72:.80):P.timeScale(phase,mode==='match'&&last===1,v.z));while(acc>=1/240&&!feedPaused){const n=P.substepCount(v);for(let i=0;i<n;i++){step(1/(240*n));trailPoint();if(cpuContactFrame)break;}if(cpuContactFrame){cpuContactFrame=false;acc=0;break;}acc-=1/240}if(notice>0&&(notice-=dt)<=0)$('msg').textContent=''}const visualBall=onlineActive&&!replaying?drawOnlineBall(dt):p;updateRallyCamera(dt);updateUmpireVisibility(now,visualBall);showOccludedRallyBall();updateHitGuides(visualBall);shadow.position.set(visualBall.x,.005,visualBall.z);shadow.visible=ball.visible&&Math.abs(visualBall.x)<.78&&Math.abs(visualBall.z)<1.39;shadow.scale.setScalar(1+visualBall.y*.4);guide.visible=active&&!onlineActive&&mode!=='match'&&phase==='flight'&&last===1&&bounces===0;if(guide.visible){let t=(v.y+Math.sqrt(Math.max(0,v.y*v.y+19.6*(p.y-.035))))/9.8;guide.position.set(p.x+v.x*t,.009,p.z+v.z*t);guide.rotation.x=-Math.PI/2;guide.visible=guide.position.z>0&&guide.position.z<1.37&&Math.abs(guide.position.x)<.76}fadeTrails(now);if(!active)crowdStart=-Infinity;if(!spaceActive)paintCrowd(now,!active||replaying);drawSpace(now);animateFeeder();drawLoose();updateReplay(dt);poseAthlete(hero,player.position,replaying);poseAthlete(rival,cpu.position,false);$("replayOpen").hidden=!active||tutorial||onlineActive&&!onlineState?.done;$("pauseNotice").hidden=!!careerIntro||!(active&&feedPaused&&!replaying&&phase!=="done");syncTossGuide();syncArenaPoint();if(tutorial&&!tutorialHit&&!replaying){const q=player.position.clone().project(camera),rect=court.getBoundingClientRect();$("tutorialArrow").style.left=((q.x+1)*rect.width/2)+"px";$("tutorialArrow").style.top=((1-q.y)*rect.height/2-55)+"px";}if(active||replaying||now-lastPaint>=200){if(onlineActive&&!replaying){onlineBallSaved.copy(p);ball.position.copy(visualBall);try{renderer.render(scene,camera)}finally{ball.position.copy(onlineBallSaved)}}else renderer.render(scene,camera);lastPaint=now;}}requestAnimationFrame(frame);
 updateCareerArena(false);restoreCareer();
 </script></html>
