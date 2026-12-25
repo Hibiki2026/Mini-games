@@ -4,6 +4,22 @@
   "format": 4,
   "history": [
     {
+      "sha": "3a2a8e61b13ae92f219d61bfecc9e490385e25c5",
+      "date": "2026-12-25T12:37:19+09:00",
+      "detail": "テトリス：軽微な修正。",
+      "fullDetail": "テトリス：得点・記録に関する実装を更新。",
+      "game": "tetris",
+      "gameName": "テトリス"
+    },
+    {
+      "sha": "16f77b4a61c81ee2b0440af39a0c07b3045b3919",
+      "date": "2026-12-25T12:37:00+09:00",
+      "detail": "テトリス：軽微な修正。",
+      "fullDetail": "テトリス：AI・CPUに関する実装を更新。",
+      "game": "tetris",
+      "gameName": "テトリス"
+    },
+    {
       "sha": "3ffe0d421d521a19cd4e7bd23ef92342258717a6",
       "date": "2026-12-25T12:32:29+09:00",
       "detail": "ミニゲーム集：軽微な修正。",
