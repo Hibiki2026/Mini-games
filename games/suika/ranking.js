@@ -10,6 +10,15 @@
   let name = '', playing = false, latest = null;
   let send, refresh;
 
+  function boardMode(board){
+    if(typeof board!=='string'||!board.startsWith('suika:'))return null;
+    const value=board.slice(6).replace(/:items$/,'');
+    return Object.hasOwn(SuikaModes,value)?value:null;
+  }
+  function boardName(board){
+    const mode=boardMode(board);
+    return mode?SuikaModes[mode].name+(board.endsWith(':items')?'（アイテムあり）':''):'スイカ';
+  }
   function normalize(value) {
     return typeof value === 'string' ? value.normalize('NFC').trim() : '';
   }
@@ -74,7 +83,7 @@
           const p = JSON.parse(localStorage.getItem(key));
           if (p?.action !== 'submit' || !/^[a-f0-9]{32}$/.test(p.id) || key !== prefix + p.id ||
               typeof p.board !== 'string' || !p.board.startsWith('suika:') ||
-              !Object.hasOwn(SuikaModes, p.board.slice(6)) ||
+              !boardMode(p.board) ||
               !Number.isSafeInteger(p.score) || p.score < 0 ||
               normalize(p.name) !== p.name || errorFor(p.name)) continue;
           pending.set(p.id, {action:'submit',id:p.id,board:p.board,name:p.name,score:p.score});
@@ -88,7 +97,7 @@
     if (latest) {
       const {id, name, board} = latest;
       const waiting = pending.has(id), busy = sending.has(board);
-      const title = name + '　・　' + SuikaModes[board.slice(6)].name;
+      const title = name + '　・　' + boardName(board);
       result.dataset.state = !waiting ? 'done' : busy ? 'sending' : 'pending';
       result.textContent = title + '\n' + (!waiting ? 'ランキングに登録しました！' :
         busy ? 'ランキングに登録中…' : '送信待ちです。接続後に再送できます。');
@@ -149,12 +158,17 @@
     latest = {action:'submit', board:round.board, name, score, id:randomId()};
     pending.set(latest.id, latest);
     try { localStorage.setItem(prefix + latest.id, JSON.stringify(latest)); } catch {}
+    if(latest.board.endsWith(':items'))refresh?.(latest.board);
     retry(latest.board);
   }
 
+  function localEntries(board){
+    if(!boardMode(board)||!board.endsWith(':items'))return [];
+    return [...pending.values()].filter(p=>p.board===board).sort((a,b)=>b.score-a.score).slice(0,20).map(({name,score})=>({name,score}));
+  }
   window.SuikaRanking = Object.freeze({
     get ready() { return !!name; },
     get nickname() { return name; },
-    begin, attach, finish, setPlaying, retryAll
+    begin, attach, finish, setPlaying, retryAll, localEntries
   });
 })();

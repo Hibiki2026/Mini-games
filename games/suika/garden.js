@@ -438,7 +438,7 @@ function finishRound(title){
   gameOver=true;
   autoplay.stop();
   globalThis.MiniRank?.finish(score);
-  if(used)byId('rankResult').textContent='道具を使ったため、今回は共有ランキング対象外です。';
+  if(used&&!globalThis.MiniRank?.itemAssist)byId('rankResult').textContent='道具を使った回のランキングは準備中です。';
   globalThis.SuikaRanking?.setPlaying(false);
   byId('gameOverTitle').textContent=title;
   byId('finalScore').textContent=score.toLocaleString('ja-JP')+' 点　🪙 +'+earned;
@@ -1543,7 +1543,7 @@ function wallet(){
   byId('purse').textContent='🪙 '+bag.coins;
   byId('shopTotal').textContent='🪙 '+bag.coins;
   byId('startStore').textContent='ショップ　🪙 '+bag.coins;
-  byId('toolFlag').textContent=(shield?'🛟 ':'')+(used?'道具使用中・共有対象外':'合体でコイン獲得');renderOwned();
+  byId('toolFlag').textContent=(shield?'🛟 ':'')+(used?'アイテムありランキング':'合体でコイン獲得');renderOwned();
 }
 function refreshBag(){
   try{bag=readBag(true);byId('storeWarn').hidden=true;return true}
@@ -1736,7 +1736,7 @@ function consume(id){
     if(!(next.items[id]>0))return false;
     next.items[id]--;return true;
   }))return false;
-  used=true;globalThis.MiniRank?.assist();wallet();return true;
+  used=true;if(globalThis.MiniRank?.itemAssist)globalThis.MiniRank.itemAssist();else globalThis.MiniRank?.assist();wallet();return true;
 }
 function finishTool(){
   stopTarget();if(shop.open)shop.close();

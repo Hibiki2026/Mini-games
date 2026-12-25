@@ -30,6 +30,8 @@
   };
   const boards = boardsByGame[game];
   if (!boards) return;
+  const itemBoard=board=>game==='suika'&&typeof board==='string'&&board.endsWith(':items');
+  if(suika)boards.push(...boards.map(([id,label])=>[id+':items',label+'（アイテムあり）']));
   const boardSet = new Set(boards.map(([board]) => board));
   const localOnly = board => game==='suika' && !suika && !['suika:normal','suika:slippery'].includes(board);
   const autoBoard = board => autoGame && boardSet.has(board) &&
@@ -40,7 +42,7 @@
   const metric = game === "board-games" ? "倒したCPUのレベル" : game === "garden-gnome" ? "飛距離" : game === "table-tennis" ? "成功した打球の速度・回転数" : "スコア";
   const careerBoard=board=>board==="table-tennis:champion"||board==="table-tennis:champion-defense";
   const formatScore = (score, board) => board==="table-tennis:champion" ? fmt.format(1000000-score)+" 試合" : board==="table-tennis:champion-defense" ? fmt.format(score)+" 連続防衛" : game === "board-games" ? "Lv. " + fmt.format(score) :
-    fmt.format(score) + (game === "garden-gnome" ? " m" : game === "table-tennis" ? (board==="table-tennis:spin"?" rpm":" km/h") : board?.endsWith(":floor") ? " 階" : "");
+    fmt.format(score) + (game === "garden-gnome" ? " m" : game === "table-tennis" ? (board==="table-tennis:spin"?" rpm":" km/h") : board?.endsWith(":floor") ? " 階" : game==="suika" ? " 点" : "");
   let endpoint;
   const configured = globalThis.MINI_GAMES_RANKING_ENDPOINT;
   if (typeof configured === "string" && /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(configured.trim())) endpoint = configured.trim();
@@ -101,9 +103,15 @@
     eligible(board) { return round?.board === board && round.eligible === true; },
     moveMode(board) { if (round && boardSet.has(board)) { round.board = board; preferred = board; syncMode(); } },
     assist() { globalThis.MiniQuality?.block();if (round) {round.eligible=false;round.blocked=true;} },
+    itemAssist() {
+      globalThis.MiniQuality?.block();
+      if (!round) return;
+      if(game!=="suika"||!suika){round.eligible=false;round.blocked=true;return;}
+      round.eligible=false;round.items=true;
+    },
     auto() { if (round && supportsBot) {globalThis.MiniQuality?.block();round.eligible=false;round.automated=true;} },
     botCheckpoint(score) {
-      if (!round?.automated || round.blocked || !validScore(score)) return;
+      if (!round?.automated || round.blocked || round.items || !validScore(score)) return;
       const key = "bot-best."+round.board;
       const previous = read(key);
       if (!validScore(previous) || score > previous) write(key,score);
@@ -115,9 +123,16 @@
       this.botCheckpoint(score);
       round = null;
       if(suika && last) {
-        preferred = last.board;
+        const assisted=!!last.items&&!last.blocked&&!last.automated;
+        const entry=assisted?{...last,board:last.board+":items",eligible:true}:last;
+        if(assisted&&boardSet.has(entry.board)&&validScore(score)){
+          const prior=read(entry.board);
+          if(!validScore(prior)||score>prior)write(entry.board,score);
+        }
+        preferred=entry.board;
         syncMode();
-        suika.finish(last, score, randomId);
+        suika.finish(entry, score, randomId);
+        if(assisted)reflect();
       }
       if(!last?.eligible)return;
       if (autoBoard(last.board) && last.name && validScore(score)) {
@@ -326,7 +341,15 @@
     const close=element("button","閉じる");close.type="button";close.className="mini-rank-btn";
     row.append(heading);if(!side)row.append(close);
     const mode=element("select");mode.setAttribute("aria-label","ランキングの種目");
-    for(const [board,label] of boards){const opt=element("option",label);opt.value=board;mode.append(opt);}
+    if(suika){
+      for(const [assisted,title] of [[false,"アイテムなし"],[true,"アイテムあり"]]){
+        const group=element("optgroup");group.label=title;
+        for(const [board,label] of boards.filter(([id])=>itemBoard(id)===assisted)){
+          const opt=element("option",label);opt.value=board;group.append(opt);
+        }
+        mode.append(group);
+      }
+    }else for(const [board,label] of boards){const opt=element("option",label);opt.value=board;mode.append(opt);}
     mode.hidden=boards.length===1;
     const guide=element("small","順位の基準："+metric+"。通常のランキング登録は手動プレイのみ。引き継ぎコードから始めた回は対象外だよ。");
     const mainStatus=element("p");mainStatus.setAttribute("role","status");
@@ -354,7 +377,7 @@
     owner.append(element("summary","管理者：AIの記録を登録"),botForm);
     form.append(nick,submit);
     if (suika) {
-      guide.textContent="プレイ終了時に自動登録。AI・練習・引き継ぎは対象外です。";
+      guide.textContent="プレイ終了時に自動登録。アイテムあり・なしは別のランキング。AI・練習・引き継ぎは対象外です。";
       const player=element("button"), pending=element("p"), retry=element("button","未送信の記録を再送");
       player.id="rankPlayer";player.type="button";player.setAttribute("aria-haspopup","dialog");
       pending.id="rankPending";pending.setAttribute("role","status");
@@ -453,11 +476,17 @@
       }else if(game==="table-tennis")heading.textContent="🏆 みんなのランキング";
       submit.disabled=busy||!endpoint||localOnly(mode.value)||!validScore(score);
       if(game==='suika'&&localOnly(mode.value)&&!validScore(score))record.textContent='手動で遊び終えると自己ベストを保存します。';
-      if(suika)record.textContent=validScore(score)?"手動の自己ベスト（端末内） "+formatScore(score)+" 点":"";
+      if(suika){
+        const assisted=itemBoard(board);
+        heading.textContent=assisted?"🏆 アイテムありランキング":"🏆 みんなのランキング";
+        guide.textContent=assisted?"アイテムを使った手動プレイの記録。AI・練習・引き継ぎは対象外。":"アイテムを使わない手動プレイの記録。AI・練習・引き継ぎは対象外。";
+        record.textContent=validScore(score)?(assisted?"アイテムあり":"アイテムなし")+"の自己ベスト（端末内） "+formatScore(score,board):"";
+        owner.hidden=assisted;
+      }
       const botScore=read("bot-best."+mode.value);
       botRecord.textContent=validScore(botScore)?"AIの自己ベスト："+formatScore(botScore):
         (game==="2048"?"新しいゲームでAIを使い、ストップすると記録が出るよ。":"新しいゲームでAIを使って遊び終えると記録が出るよ。");
-      botSubmit.disabled=busy||!endpoint||localOnly(mode.value)||!validScore(botScore);
+      botSubmit.disabled=busy||!endpoint||localOnly(mode.value)||itemBoard(mode.value)||!validScore(botScore);
       refresh.disabled=!endpointFor(board)||localOnly(mode.value);
       mode.disabled=busy;
     }
@@ -469,6 +498,16 @@
       if (board && rankingVisible()&&mode.value===board) load();
     };
     reflect=()=>{if(rankingVisible())renderRecord();};
+    function renderPendingItems(board,message){
+      list.replaceChildren();
+      const entries=suika?.localEntries?.(board)||[];
+      mainStatus.textContent=message+(entries.length?" 端末内の未送信記録：":" 端末内の未送信記録はまだありません。");
+      for(let i=0;i<entries.length;i++){
+        const entry=entries[i],li=element("li");
+        li.append(element("span",String(i+1)+"位"),element("span",entry.name),element("b",formatScore(entry.score,board)));
+        list.append(li);
+      }
+    }
     async function load(){
       const turn=++reading, board=mode.value;
       list.replaceChildren();
@@ -477,7 +516,10 @@
         return;
       }
       mainStatus.textContent=endpointFor(board)?"ランキングを読み込み中…":"共有ランキングはまだ接続されていません。";
-      if(!endpointFor(board))return;
+      if(!endpointFor(board)){
+        if(itemBoard(board))renderPendingItems(board,"共有ランキングはまだ接続されていません。");
+        return;
+      }
       try{
         const reply=await jsonp({action:"list",board});
         if(turn!==reading)return;
@@ -491,9 +533,13 @@
           list.append(li);
         }
       }catch(error){
-        if(turn===reading)mainStatus.textContent=(suika || autoGame) && ["BAD_BOARD","SETUP_REQUIRED","UNAVAILABLE"].includes(error.code)
-          ? "共有ランキングは準備中です。公開後にゲームを開き直すと再送します。"
-          : "ランキングを読み込めなかったよ。ネット接続を確かめて更新してね。";
+        if(turn===reading){
+          const unavailable=["BAD_BOARD","SETUP_REQUIRED","UNAVAILABLE"].includes(error.code);
+          if(itemBoard(board))renderPendingItems(board,unavailable?"アイテムありの共有ランキングは準備中です。":"共有ランキングに接続できません。");
+          else mainStatus.textContent=(suika || autoGame)&&unavailable
+            ?"共有ランキングは準備中です。公開後にゲームを開き直すと再送します。"
+            :"ランキングを読み込めなかったよ。ネット接続を確かめて更新してね。";
+        }
       }
     }
     mode.addEventListener("change",()=>{sentStatus.textContent="";renderRecord();load();});
@@ -547,7 +593,7 @@
       const board=mode.value, score=read("bot-best."+board);
       const key=botKey.value.trim();
       botKey.value="";
-      if(!supportsBot||!endpoint||busy||localOnly(board)||!validScore(score)||!/^[0-9a-f]{64}$/.test(key)){
+      if(!supportsBot||!endpoint||busy||localOnly(board)||itemBoard(board)||!validScore(score)||!/^[0-9a-f]{64}$/.test(key)){
         botStatus.textContent="bot登録専用コードを確認してね。";return;
       }
       const storageKey="bot-submission."+board, prior=read(storageKey);
@@ -577,6 +623,13 @@
       suika?.attach({
         async send(payload) {
           if (!endpoint || !boardSet.has(payload.board)) return false;
+          if(itemBoard(payload.board)){
+            // Read-only capability check; do not POST before GAS knows this board.
+            try{
+              const receipt=await jsonp({action:"receipt",board:payload.board,id:payload.id},3500);
+              if(receipt.found)return receipt.id===payload.id&&receipt.entry?.name===payload.name&&receipt.entry?.score===payload.score;
+            }catch{return false}
+          }
           await fireSubmission(payload);
           return verifyReceipt(payload);
         },
@@ -664,7 +717,7 @@
     const recordKeys={
       "2048":["2048_game_best_v3"],"block-blast":["blockBlastBest"],"floppy-bird":["floppyBest","floppyViews"],
       "floppy2048":["floppy2048_best","floppy2048_plays"],"garden-gnome":["gnomeBest","gnomePlays"],"pacman":[],
-      "suika":["suikaBest","suikaPlays",...(game==='suika'?boards.slice(1).map(([b])=>'suikaBest.'+b.slice(6)):[])],"tetris":["rainbowTetrisBest"],"board-games":[]
+      "suika":["suikaBest","suikaPlays",...(game==='suika'?boards.slice(1).filter(([b])=>!itemBoard(b)).map(([b])=>'suikaBest.'+b.slice(6)):[])],"tetris":["rainbowTetrisBest"],"board-games":[]
     }[game]||[];
     const recordNamespace="mini-games.transferred-personal.v1.";
     const integer=v=>Number.isSafeInteger(v)&&v>=0&&v<=1e14;
