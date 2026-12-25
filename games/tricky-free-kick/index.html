@@ -1824,9 +1824,9 @@ function recordReplayFrame(at,object,force=false){
 // One broadcast camera per replay, chosen from a shuffled set so consecutive
 // goals don't keep using the same angle. Retain the selection on screen resize.
 const REPLAY_VIEWS=[
- {id:'front',label:'ゴール正面'},{id:'frontHigh',label:'正面・高位置'},
- {id:'high',label:'ゴール正面・俯瞰'},
- {id:'low',label:'キッカー側・正面'}
+ {id:'front',label:'ボール後方'},{id:'frontHigh',label:'ボール後方・追跡'},
+ {id:'high',label:'ボール後方・ワイド'},
+ {id:'low',label:'ボール後方・低位置'}
 ];
 let cameraBag=[],lastReplayView='';
 function nextReplayView(){
@@ -1862,7 +1862,7 @@ function prepareBroadcastRail(r){
  }else{
    from=V(side*2.3,5.9,12.7+depth*.44);to=V(side*1.5,5.7,11.2);
  }
- const kick=frames[0].ball;const gap=id==='high'?7.1:id==='frontHigh'?6.4:5.8,height=id==='high'?4.0:id==='frontHigh'?3.25:2.65;from.set(kick[0]+side*.7,Math.max(3,kick[1]+height),kick[2]+gap);r.rail={from,to,wide,center,nearGoal,gap,height};
+ const kick=frames[0].ball;const gap=id==='high'?7.1:id==='frontHigh'?6.4:5.8,height=id==='high'?1.10:id==='frontHigh'?.90:.72;from.set(kick[0]+side*.7,Math.max(1.15,kick[1]+height),kick[2]+gap);r.rail={from,to,wide,center,nearGoal,gap,height};
 }
 const broadcastAim=V(),broadcastPos=V(),broadcastBall=V(),broadcastKeeper=V(),broadcastDelta=V();
 function replayCamera(){
@@ -1877,7 +1877,7 @@ function replayCamera(){
  // Do not swing around to the net or sideways when a rebound turns.
  const dz=clamp(a.ball[2]-b.ball[2],0,2),dx=b.ball[0]-a.ball[0],slant=dz>.015?clamp(dx/dz,-.30,.30):0;
  const near=smooth01(clamp((9-broadcastBall.z)/7,0,1)),gap=rail.gap+near*1.6;
- broadcastPos.set(broadcastBall.x+r.side*.65-slant*gap*.38,Math.max(2.8,broadcastBall.y+rail.height+near*.45),broadcastBall.z+gap);
+ broadcastPos.set(broadcastBall.x+r.side*.65-slant*gap*.38,Math.max(1.15,broadcastBall.y+rail.height+near*.12),broadcastBall.z+gap);
 
  // On extreme misses, keep the active ball central. Otherwise the save or
  // goalmouth is the second subject, so the keeper's full movement is visible.
@@ -1898,7 +1898,7 @@ function replayCamera(){
  }
  const bounds=new T.Box3().setFromPoints(points);
  bounds.getCenter(broadcastAim);broadcastAim.lerp(broadcastBall,rail.wide?.68:.52);
- broadcastPos.x=clamp(broadcastPos.x,-34,34);broadcastPos.z=clamp(Math.max(broadcastPos.z,broadcastBall.z+4.8),1.5,64.5);broadcastPos.y=Math.max(2.55,broadcastPos.y);
+ broadcastPos.x=clamp(broadcastPos.x,-34,34);broadcastPos.z=clamp(Math.max(broadcastPos.z,broadcastBall.z+4.8),1.5,64.5);broadcastPos.y=Math.max(1.15,broadcastPos.y);
  camera.position.copy(broadcastPos);camera.lookAt(broadcastAim);camera.updateMatrixWorld(true);
  // Fit the framing in camera space, including a comfort margin and the radius
  // of the ball. This changes only the lens, never the physics.
@@ -1910,7 +1910,7 @@ function replayCamera(){
  if(behind||tan>1.55){
    // Safe elevated wide view when a very fast deflection approaches the rail.
    const span=Math.max(8,bounds.getSize(V()).length()*1.55);
-   camera.position.copy(broadcastAim).add(V(r.side*span*.14,span*.65,span*.95));camera.lookAt(broadcastAim);camera.updateMatrixWorld(true);
+   camera.position.set(broadcastBall.x+r.side*Math.min(1.4,span*.10),Math.max(1.15,broadcastBall.y+rail.height),Math.max(broadcastBall.z+gap,broadcastAim.z+span*1.08));camera.lookAt(broadcastAim);camera.updateMatrixWorld(true);
    tan=.34;
    for(const p of points){broadcastDelta.copy(p).applyMatrix4(camera.matrixWorldInverse);const z=Math.max(.45,-broadcastDelta.z);tan=Math.max(tan,(Math.abs(broadcastDelta.y)+.18)/(z*.77),(Math.abs(broadcastDelta.x)+.18)/(z*camera.aspect*.80))}
  }
