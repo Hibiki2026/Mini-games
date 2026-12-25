@@ -1948,5 +1948,238 @@
         "url": "https://www.weather.gov/owlie/weird-weather"
       }
     ]
+  },
+  {
+    "date": "2026-12-26",
+    "slot": "am",
+    "index": 1,
+    "topicKey": "newt-limb-regrowth",
+    "category": "生き物",
+    "title": "イモリの仲間には失った脚を再生できる種類がいる",
+    "body": "北アメリカにすむイースタンニュートというイモリの仲間には、失われた脚を再び作る能力があります。スミソニアン国立動物園によると、脚だけでなく、心臓や脊髄などの組織も再生できる種類の両生類がいます。人間では同じように失った手足が生えてくるわけではありません。生き物によって、体が傷ついたときに元へ戻す力には大きな違いがあるのです。",
+    "sources": [
+      {
+        "name": "スミソニアン国立動物園",
+        "url": "https://nationalzoo.si.edu/animals/news/7-spooktacular-animal-facts-halloween"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-26",
+    "slot": "am",
+    "index": 2,
+    "topicKey": "mercury-polar-shadow-ice",
+    "category": "宇宙",
+    "title": "太陽に近い水星にも氷が残る場所がある",
+    "body": "太陽に近い水星と聞くと、どこも暑いと思うかもしれません。しかし、極に近いクレーターの一部には、太陽の光が直接当たらない場所があります。NASAの探査機メッセンジャーによる観測では、極付近の堆積物の多くが水の氷であることが確認されました。地表が暑い地域でも地下なら氷が安定して存在できる温度になる場合があります。太陽までの距離だけで温度が決まるわけではないのです。",
+    "sources": [
+      {
+        "name": "NASA",
+        "url": "https://science.nasa.gov/photojournal/buried-ice/"
+      },
+      {
+        "name": "NASA メッセンジャー探査機",
+        "url": "https://science.nasa.gov/mission/messenger/?linkId=227874176"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-26",
+    "slot": "am",
+    "index": 3,
+    "topicKey": "morgan-three-position-traffic-signal",
+    "category": "発明・歴史",
+    "title": "昔の信号機にも切り替え前の全停止の工夫があった",
+    "body": "1923年、アメリカの発明家ギャレット・モーガンは三つの状態を持つ交通信号機の特許を取得しました。それまでの停止と進行を示す装置に加えて、信号が切り替わる前にすべての方向の交通を止める状態を設けたのです。これによって次の方向の車が進む前に余裕を作ることができました。現在の黄色信号とは形が違いますが、切り替えの安全を考えた工夫だったのです。",
+    "sources": [
+      {
+        "name": "米国特許商標庁（米国議会図書館保存資料）",
+        "url": "https://webarchive-beta.loc.gov/playback-services/general/20170621124557mp_/http%3A/www.uspto.gov/about-us/news-updates/traffic-signal-patent-issued-november-20-1923"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-26",
+    "slot": "am",
+    "index": 4,
+    "topicKey": "long-jump-nearest-sand-mark",
+    "category": "スポーツ",
+    "title": "走り幅跳びでは砂場の一番近い跡を測る",
+    "body": "走り幅跳びで記録を測るときは、踏み切り板の端から砂場についた跡のうち、踏み切り板に最も近いものまでの距離を使います。例えば足が遠くまで届いても、着地したあと後ろに手をついて砂に跡を残すと、その近い跡が測定の基準になります。助走の速さや跳び上がる力に加え、着地の姿勢も記録に影響するのです。砂場に残る跡にも注目してみましょう。",
+    "sources": [
+      {
+        "name": "世界陸連",
+        "url": "https://www.worldathletics.org/en/disciplines/jumps/long-jump"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-26",
+    "slot": "am",
+    "index": 5,
+    "topicKey": "frost-vapor-ice-crystals",
+    "category": "気象",
+    "title": "霜は空気中の水分からできる",
+    "body": "冷え込んだ朝、草や車の表面に白い霜がつくことがあります。表面の温度が十分低くなると、空気中の水蒸気から小さな氷の結晶ができる場合があります。また、先についていた露が凍って霜になることもあります。英国気象庁によれば、晴れて風の弱い夜には霜が生じやすくなります。雨も雪も降っていないのに地面が白くなるのは、そこに空気中の水分が関わっているためです。",
+    "sources": [
+      {
+        "name": "英国気象庁",
+        "url": "https://www.metoffice.gov.uk/binaries/content/assets/metofficegovuk/pdf/business/sectors/how-does-frost-form.pdf#page=1"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-26",
+    "slot": "noon",
+    "index": 1,
+    "topicKey": "panda-pseudo-thumb-wrist-bone",
+    "category": "生き物",
+    "title": "パンダの親指のような部分は手首の骨からできている",
+    "body": "ジャイアントパンダやレッサーパンダは、竹をつかむために親指のような働きをする部分を持っています。これは普通の指とは違い、発達した手首の骨を利用したものです。前足で竹を押さえたり、食べる向きを変えたりするときに役立ちます。人間の手とは骨の構造が違っていても、同じように物を握るための仕組みを備えているのが面白いところです。",
+    "sources": [
+      {
+        "name": "スミソニアン国立動物園",
+        "url": "https://nationalzoo.si.edu/animals/red-panda?qt-learn_more_about_the_animal=0"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-26",
+    "slot": "noon",
+    "index": 2,
+    "topicKey": "vesta-differentiated-asteroid",
+    "category": "宇宙",
+    "title": "小惑星ベスタにも地球のような内部の層がある",
+    "body": "火星と木星の間にある小惑星ベスタは、ほかの多くの小惑星とは異なり、地殻、マントル、中心核という異なる層を持っています。NASAの探査機ドーンは2011年から2012年にかけてベスタの周りを回り、観測しました。形成されたばかりの頃に内部が熱くなって物質が溶け、重い材料が中心に集まったと考えられています。小さな天体からも太陽系の形成について調べられるのです。",
+    "sources": [
+      {
+        "name": "NASA",
+        "url": "https://science.nasa.gov/solar-system/asteroids/4-vesta/"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-26",
+    "slot": "noon",
+    "index": 3,
+    "topicKey": "ancient-glassblowing-vessels",
+    "category": "歴史・技術",
+    "title": "吹きガラスの技法は古代の食器作りを変えた",
+    "body": "ガラスを吹いて器を作る技法は紀元前70年ごろ、現在のシリアやパレスチナ周辺で発明されたとされています。メトロポリタン美術館によると、この技法は古代世界に広まり、皿や杯、瓶などを以前より簡単に大量に作れるようになりました。紀元2世紀のエジプトの家庭にも普通のガラス器が広まっていたことが遺跡から分かります。道具を作る技術が、日常生活も変えていった例です。",
+    "sources": [
+      {
+        "name": "メトロポリタン美術館",
+        "url": "https://www.metmuseum.org/art/collection/search/551172"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-26",
+    "slot": "noon",
+    "index": 4,
+    "topicKey": "javelin-head-first-landing",
+    "category": "スポーツ",
+    "title": "やり投げでは先端側が先に地面に触れる必要がある",
+    "body": "陸上のやり投げでは、やりが遠くまで飛んでも、着地の仕方によって無効になることがあります。金属製の先端側がほかの部分より先に地面に触れることが有効な試技の条件の一つだからです。さらに、決められた範囲に落下する必要があります。選手は飛距離だけではなく、空中でのやりの姿勢や着地する方向も考えて投げています。観戦するときには飛び方にも注目してみましょう。",
+    "sources": [
+      {
+        "name": "世界陸連",
+        "url": "https://worldathletics.org/download/download?filename=0400178d-ce56-43ff-aa9c-6b4433aafcea.pdf&urlslug=Competition%2520%2526%2520Technical%2520Rules%2520%25E2%2580%2593%25202020%2520Edition#page=215"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-26",
+    "slot": "noon",
+    "index": 5,
+    "topicKey": "tsunami-speed-water-depth",
+    "category": "地球科学",
+    "title": "深い海を進む津波は飛行機ほど速いことがある",
+    "body": "津波の速さは、通過する場所の水深によって変わります。深い海では時速800キロメートルを超える速さになる場合があり、大きな津波は一日もかからず海を横断することがあります。海岸近くの浅い場所に来ると速さは落ちますが、波が高くなることがあります。風によってできる普段の波とは違い、海面だけでなく海底までの水の動きが関わる現象です。",
+    "sources": [
+      {
+        "name": "米国海洋大気庁",
+        "url": "https://noaa.gov/jetstream/tsunamis/tsunami-propagation"
+      },
+      {
+        "name": "米国海洋大気庁",
+        "url": "https://www.noaa.gov/explainers/us-tsunami-warning-system"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-26",
+    "slot": "pm",
+    "index": 1,
+    "topicKey": "beaver-iron-enamel-orange",
+    "category": "生き物",
+    "title": "ビーバーの前歯は鉄を含むためオレンジ色",
+    "body": "ビーバーは木をかじる長い前歯が特徴です。その前歯がオレンジ色に見えるのは、表面のエナメル質に鉄が多く含まれているからです。歯は一生伸び続けますが、物をかじることで少しずつすり減ります。表面の硬い部分と内側のやわらかい部分では減り方が異なるため、歯は木を削りやすい形に保たれます。木を使って暮らすビーバーに適した歯なのです。",
+    "sources": [
+      {
+        "name": "スミソニアン国立動物園",
+        "url": "https://nationalzoo.si.edu/animals/news/8-facts-celebrate-international-beaver-day"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-26",
+    "slot": "pm",
+    "index": 2,
+    "topicKey": "sun-solar-system-mass",
+    "category": "宇宙",
+    "title": "太陽系の質量のほとんどは太陽が占めている",
+    "body": "太陽系には地球や木星などの惑星だけでなく、多くの衛星や小惑星もあります。しかしNASAによると、太陽系全体の質量の約99.8パーセントを太陽が占めています。太陽系が生まれた頃、ガスやちりの大部分が中心に集まって太陽となり、残った物質などから惑星が形成されました。木星のような大きな惑星をすべて合わせても、太陽の質量の大きさには及ばないのです。",
+    "sources": [
+      {
+        "name": "NASA",
+        "url": "https://science.nasa.gov/sun/facts/?linkId=229902889"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-26",
+    "slot": "pm",
+    "index": 3,
+    "topicKey": "early-maps-sea-monsters",
+    "category": "歴史・文化",
+    "title": "昔の地図には海の怪物が描かれていた",
+    "body": "16世紀や17世紀に作られた地図を眺めると、海の上に大きな怪物や不思議な魚が描かれていることがあります。米国議会図書館は、地理がまだよく知られていなかった場所や、通常なら空白になる部分にこうした絵が描かれていたと紹介しています。現代の地図ではあまり見かけない装飾ですが、当時の人々が遠い海をどのように想像していたのかを考える手掛かりにもなります。",
+    "sources": [
+      {
+        "name": "米国議会図書館",
+        "url": "https://blogs.loc.gov/maps/2016/08/imaginary-maps-in-literature-and-beyond-map-monsters/"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-26",
+    "slot": "pm",
+    "index": 4,
+    "topicKey": "otis-elevator-safety-demonstration",
+    "category": "発明",
+    "title": "エレベーターの普及につながった安全装置",
+    "body": "エリシャ・オーチスは、エレベーターそのものを初めて作った人というより、実用的な安全装置を開発した人です。つり上げるロープに異常が生じたときに、かごが落下しないようにする仕組みでした。1854年にはニューヨークの博覧会で装置を実演しています。乗り物の技術が広まるには、便利さだけでなく人々が安心して使えることも大切だったのです。",
+    "sources": [
+      {
+        "name": "スミソニアン協会",
+        "url": "https://repository.si.edu/server/api/core/bitstreams/f6bec1ed-e9e8-42a1-8966-39cf3ea55460/content#page=45"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-26",
+    "slot": "pm",
+    "index": 5,
+    "topicKey": "moon-surface-gravity-one-sixth",
+    "category": "科学",
+    "title": "月では地球の約6分の1の重さになる",
+    "body": "月の表面の重力は地球の約6分の1です。同じ物を地球と月に持っていけば、物の質量は変わりませんが、重力によって引かれる力である重さは小さくなります。NASAの月面映像で宇宙飛行士が跳ねるように歩いているのも、この小さな重力と関係しています。地球で重く感じる宇宙服も月では軽く感じられますが、質量がなくなるわけではないことに注意しましょう。",
+    "sources": [
+      {
+        "name": "NASA",
+        "url": "https://www.nasa.gov/podcasts/gravity-assist/gravity-assist-the-moon-with-sarah-noble/"
+      }
+    ]
   }
 ]
