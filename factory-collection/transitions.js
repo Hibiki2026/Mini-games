@@ -199,6 +199,7 @@ function start(key, { animate = false, origin = null } = {}) {
   }, { once: true });
   frame.src = link.href;
   stage.prepend(frame);
+  countLaunch(key);
   active.timer = setTimeout(() => {
     if (session === active && !active.isReady) status.textContent = '読み込みに時間がかかっています。「ゲーム画面だけ開く」も使えます。';
   }, 8000);
@@ -307,7 +308,6 @@ for (const [key, link] of links) {
     if (session) return;
     history.pushState({workshopLaunch:true}, '', '#play/' + key);
     start(key, {animate:true, origin:link});
-    countLaunch(key);
   });
   link.addEventListener("auxclick", event => {
     if (!event.defaultPrevented && event.button === 1) countLaunch(key);
