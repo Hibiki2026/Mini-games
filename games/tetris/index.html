@@ -78,7 +78,13 @@ body.battle-mode[data-mini-layout=tetris] #boardWrap,#cpuWrap{width:100%;margin:
 .battle-next{display:inline-flex;gap:1px;vertical-align:middle;margin-left:2px}
 .next-block{width:clamp(4px,1.3vw,9px);height:clamp(4px,1.3vw,9px);border-radius:2px}
 #battleStatus{color:#ffe1a3;font-weight:700;margin:5px auto;min-height:1.5em;font-size:14px}
-body.battle-mode #mobileControls{grid-template-columns:repeat(5,minmax(0,1fr))}
+body.battle-mode #mobileControls,body.sand-mode #mobileControls{grid-template-columns:repeat(5,minmax(0,1fr))}
+#menuScreen .menu-card{max-width:680px;padding:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#menuScreen .mode-button{margin:0;padding:12px 6px;font-size:clamp(14px,2.5vw,20px)}
+#menuScreen #battlePick{grid-column:1/-1;margin:0;padding:8px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#menuScreen #battlePick label,#battleLoadError,#menuScreen .note{grid-column:1/-1}
+#menuScreen h1{margin:6px 0 3px}
+#menuScreen .subtitle{margin-bottom:8px}
 #game:focus-visible{outline:2px solid #c7bcff;outline-offset:-2px}
 body.battle-mode #overlay h2{font-size:clamp(15px,4vw,30px)}
 body.battle-mode #overlay button{font-size:clamp(11px,2.7vw,16px);padding:8px}
@@ -107,6 +113,7 @@ body.battle-mode #overlay button{font-size:clamp(11px,2.7vw,16px);padding:8px}
     </select>
    </label>
    <button class="mode-button" onclick="startBattle()">🤖 AI対戦<small>連続消しでもおじゃまを送ろう！</small></button>
+   <button class="mode-button" onclick="startBattle('sand')">🏖️ 砂テト AI対戦<small>無色の砂を上から降らせて対戦！</small></button>
    <p id="battleLoadError" class="note" role="status" hidden>AIを読み込めなかったよ。ページを再読み込みしてね。</p>
   </div>
   <button type="button" class="mode-button" id="openOnlineTetris">オンライン対戦<small>友達を招待して、おじゃま対戦</small></button>
@@ -205,6 +212,10 @@ let normalTimer=0,elapsed=0,normalInterval=700;
 let occupancy=new Uint8Array(TOTAL);
 const SAND_STEP=1/60;
 let sandClock=0;
+let sandCPU=false,sandClears=0,sandTurn=false,sandPlayerScore=0;
+const SAND_COLORS=[1,3,5], GRAY=8;
+function sandColor(c){return c===GRAY?'#aeb4bf':COLORS[c-1]}
+
 
 try{best=Number(localStorage.getItem('rainbowTetrisBest')||0)}catch(e){}
 
@@ -227,11 +238,13 @@ function startGame(m,level){
  pointerStart=null;
  sandClock=0;
  mode=m;
+ document.body.classList.toggle('sand-mode',mode==='sand');
+ document.getElementById('battleDrop').hidden=!(battle||mode==='sand');
  document.getElementById('menuScreen').classList.remove('active');
  document.getElementById('gameScreen').classList.add('active');
 
  document.getElementById('modeName').textContent=
-  onlineTetris?.active?'オンライン対戦':battle?'🤖 AI対戦 · '+BATTLE_LEVELS[battle.level].name:
+  onlineTetris?.active?'オンライン対戦':battle?(m==='sand'?'🏖️ 砂テト AI対戦 · ':'🤖 AI対戦 · ')+BATTLE_LEVELS[battle.level].name:
   m==='sand'?'🏖️ 砂テトリス':'🧱 テトリス';
 
  document.getElementById('help').textContent=
@@ -245,7 +258,7 @@ function startGame(m,level){
 function backToMenu(){
  if(onlineTetris?.active&&!onlineTetris.leave())return;
  running=false;
- battle=null;setBattleView(false);
+ battle=null;setBattleView(false);document.body.classList.remove('sand-mode');
  if(animationId)cancelAnimationFrame(animationId);
  document.getElementById('gameScreen').classList.remove('active');
  document.getElementById('menuScreen').classList.add('active');
@@ -255,15 +268,15 @@ function restartGame(){
  if(!battle)globalThis.MiniRank?.start('tetris:'+mode);
  board=emptyBoard();
  if(battle){
-  battle={level:battle.level,cpuBoard:emptyBoard(),cpuLines:0,cpuPiece:null,timer:0,bag:[],cursor:[0,0],pending:[0,0],combo:[0,0]};
-  battleStatus(onlineTetris?.active?'2ライン以上を一度に消すと、相手におじゃま！':'2ライン同時・2回連続消しでおじゃま！');
+  battle={level:battle.level,cpuBoard:emptyBoard(),cpuLines:0,cpuPiece:null,timer:0,bag:[],cursor:[0,0],pending:[0,0],combo:[0,0],sandColors:[],cpuSand:new Uint8Array(TOTAL),cpuParticles:[],cpuOccupancy:new Uint8Array(TOTAL),cpuNextSand:null,cpuClears:0,cpuTurn:false,cpuScore:0,cpuWait:0};
+  battleStatus(mode==='sand'?'同じ色で左右をつなぐと、相手の上から無色の砂！':onlineTetris?.active?'2ライン以上を一度に消すと、相手におじゃま！':'2ライン同時・2回連続消しでおじゃま！');
   updateBattleStats();
   if(onlineTetris?.active){document.getElementById("cpuNext").replaceChildren();globalThis.MiniRank?.clear();}
   else showBattleNext(1);
  }
  sand.fill(0);
  particles=[];
- nextSandShape=null;
+ nextSandShape=null;sandClears=0;sandTurn=false;
  piece=null;
  score=0;lines=0;elapsed=0;
  normalTimer=0;normalInterval=700;
@@ -392,13 +405,13 @@ function updateBattleStats(){
   label.textContent=' · 連続'+battle.combo[side];
  }
 }
-function startBattle(){
+function startBattle(kind='normal'){
  if(!window.TetrisVersusCPU){
   document.getElementById('battleLoadError').hidden=false;
   return;
  }
  document.getElementById('battleLoadError').hidden=true;
- startGame('normal',document.getElementById('battleLevel').value);
+ startGame(kind==='sand'?'sand':'normal',document.getElementById('battleLevel').value);
 }
 function peekBattleShape(side,offset=0){
  const n=battle.cursor[side]+offset;
@@ -429,7 +442,7 @@ function showBattleNext(side){
  for(const row of shape)for(const occupied of row){
   const cell=document.createElement('span');
   cell.className='next-block';
-  if(occupied)cell.style.background=COLORS[n];
+  if(occupied)cell.style.background=mode==='sand'?sandColor(peekSandColor(side)):COLORS[n];
   next.appendChild(cell);
  }
 }
@@ -549,12 +562,18 @@ function makeParticle(x,y,color,controlled=true,boost=false){
  };
 }
 
+function peekSandColor(side){
+ const cursor=battle.cursor[side];
+ while(battle.sandColors.length<=cursor)battle.sandColors.push(SAND_COLORS[Math.floor(Math.random()*SAND_COLORS.length)]);
+ return battle.sandColors[cursor];
+}
 function spawnSand(){
  rebuildOccupancy();
 
- const n=nextSandShape??(nextSandShape=Math.floor(Math.random()*SHAPES.length));
+ const side=sandCPU?1:0;
+ const n=battle?peekBattleShape(side):nextSandShape??(nextSandShape=Math.floor(Math.random()*SHAPES.length));
  const shape=SHAPES[n];
- const color=n+1;
+ const color=battle?peekSandColor(side):SAND_COLORS[Math.floor(Math.random()*SAND_COLORS.length)];
 
  // 落下中の砂が通り過ぎるまでは、出せないことをゲームオーバーにしない。
  const candidates=[20,30,40,10,50,0,60,70,80];
@@ -584,10 +603,12 @@ function spawnSand(){
  }
 
  if(startX===null){
-  if(!particles.length)endGame();
+  if(!particles.length)endGame(sandCPU?'win':'lose');
   return;
  }
  nextSandShape=null;
+ if(battle){nextBattleShape(side);showBattleNext(side);}
+ sandTurn=true;sandClears=0;
 
  for(let by=0;by<shape.length;by++){
   for(let bx=0;bx<shape[by].length;bx++){
@@ -627,7 +648,7 @@ function moveSandCells(step){
   p.x+=moved;
   p.prevX=p.x;
  }
- if(moved)window.FirstPlay?.hit('side');
+ if(moved&&!sandCPU)window.FirstPlay?.hit('side');
  return moved;
 }
 
@@ -671,7 +692,7 @@ function sandRotate(){
    p.x=x;p.y=y;
    p.prevX=x;p.prevY=y;
   }
-  window.FirstPlay?.hit('rotate');
+  if(!sandCPU)window.FirstPlay?.hit('rotate');
   return;
  }
 }
@@ -710,7 +731,7 @@ function advanceSandPiece(distance,dt=0){
  prepareSandGroupOccupancy(group);
 
  // 序盤の通常落下は遅く、砂を消すたびに少しずつ加速する。
- const dropSpeed=group[0].boost?90:Math.min(90,45+lines*7);
+ const dropSpeed=group[0].boost?90:Math.min(65,30+lines*3);
  const speed=Math.min(dropSpeed,group[0].vy+420*dt);
  const {allowed,hit}=sandTravelLimit(group,distance??speed*dt);
  for(const p of group){
@@ -729,7 +750,7 @@ function sandHardDrop(){
 
 // 粒の物理演算
 function updateSandPhysics(dt){
- if(!particles.length){checkSandBridge();return;}
+ if(!particles.length)return;
 
  advanceSandPiece(null,dt);
  rebuildOccupancy();
@@ -738,6 +759,7 @@ function updateSandPhysics(dt){
  particles.sort((a,b)=>b.y-a.y);
 
  const next=[];
+ let settledNew=false;
  const gravity=420;
  const maxSpeed=90;
 
@@ -814,7 +836,7 @@ function updateSandPhysics(dt){
     const pos=idx(cellX,restY);
     // 動いている粒を土台にして空中で固まらないようにする。
     if(!occupancy[pos]&&(hitY===SH||occupancy[idx(cellX,hitY)]===1)){
-     sand[pos]=p.color;
+     sand[pos]=p.color;settledNew=true;
      occupancy[pos]=1;
      continue;
     }
@@ -840,21 +862,22 @@ function updateSandPhysics(dt){
 
  particles=next;
 
- checkSandBridge();
+ if(settledNew)checkSandBridge();
 }
 
 // 同じ色だけでつながった砂が左右をつないだら消す
 function checkSandBridge(){
  const seen=new Uint8Array(TOTAL);
  const queue=new Int32Array(TOTAL);
- let removed=0;
+ let removed=0,bridges=0;
+ const neutral=new Set();
 
  for(let y=0;y<SH;y++){
   for(let x=0;x<SW;x++){
    const start=idx(x,y);
    const color=sand[start];
 
-   if(!color||seen[start])continue;
+   if(!color||color===GRAY||seen[start])continue;
 
    let head=0,tail=0;
    let left=false,right=false;
@@ -887,8 +910,11 @@ function checkSandBridge(){
    }
 
    if(left&&right){
+    bridges++;
     for(let i=0;i<tail;i++){
-     sand[queue[i]]=0;
+     const pos=queue[i],cx=pos%SW,cy=Math.floor(pos/SW);
+     for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]])if(inside(cx+dx,cy+dy)&&sand[idx(cx+dx,cy+dy)]===GRAY)neutral.add(idx(cx+dx,cy+dy));
+     sand[pos]=0;
      removed++;
     }
    }
@@ -896,6 +922,8 @@ function checkSandBridge(){
  }
 
  if(removed){
+  sandClears+=bridges;
+  for(const pos of neutral)sand[pos]=0;
   // 消えた砂の上に残った粒を、空いた場所へ自然に落とす。
   for(let x=0;x<SW;x++){
    let gap=false;
@@ -909,9 +937,124 @@ function checkSandBridge(){
    }
   }
   score+=removed;
-  lines++;window.MiniQuality?.event('lines',1,{tier:removed>=150?3:1});
-  updateStats();
+  lines+=bridges;
+  if(!sandCPU){window.MiniQuality?.event('lines',bridges,{tier:removed>=150?3:1});updateStats();}
  }
+}
+
+
+// Both boards run the same granular simulator. Synchronous context switching
+// keeps the original player controls, save format and normal battle untouched.
+function withSandCPU(fn){
+ const b=battle;if(!b)return;
+ const saved=[sand,particles,occupancy,nextSandShape,score,lines,sandClears,sandTurn];
+ [sand,particles,occupancy,nextSandShape,score,lines,sandClears,sandTurn]=[b.cpuSand,b.cpuParticles,b.cpuOccupancy,b.cpuNextSand,b.cpuScore,b.cpuLines,b.cpuClears,b.cpuTurn];
+ sandCPU=true;sandPlayerScore=saved[4];
+ try{return fn();}
+ finally{
+  [b.cpuSand,b.cpuParticles,b.cpuOccupancy,b.cpuNextSand,b.cpuScore,b.cpuLines,b.cpuClears,b.cpuTurn]=[sand,particles,occupancy,nextSandShape,score,lines,sandClears,sandTurn];
+  [sand,particles,occupancy,nextSandShape,score,lines,sandClears,sandTurn]=saved;sandCPU=false;
+ }
+}
+function rainNeutral(amount){
+ // One unit = one sparse shower (80 grains, not a whole row of blocks).
+ rebuildOccupancy();
+ for(let unit=0;unit<amount;unit++){
+  for(let col=0;col<SW;col+=5){
+   for(let j=0;j<4;j++){
+    const x=col+Math.floor(Math.random()*5);
+    const y=unit*5+j;
+    if(!inside(x,y)||occupancy[idx(x,y)])continue;
+    const p=makeParticle(x,y,GRAY,false);p.vy=50;
+    particles.push(p);occupancy[idx(x,y)]=2;
+   }
+  }
+ }
+}
+function finishSandTurn(){
+ if(particles.length)return;
+ if(sandTurn){
+  sandTurn=false;
+  if(battle){
+   const side=sandCPU?1:0;
+   battle.combo[side]=sandClears?battle.combo[side]+1:0;
+   const streak=battle.combo[side];
+   let attack=sandClears?Math.min(4,sandClears+(streak>=3?1:0)):0;
+   const cancel=Math.min(attack,battle.pending[side]);
+   attack-=cancel;battle.pending[side]-=cancel;
+   battle.pending[1-side]=Math.min(12,battle.pending[1-side]+attack);
+   if(sandClears)battleStatus((sandCPU?'AI':'あなた')+'：'+sandClears+'回消し！'+(attack?' おじゃま砂＋'+attack:'')+(cancel?' 相殺 '+cancel:''));
+   if(!sandClears&&battle.pending[side]){
+    const amount=Math.min(3,battle.pending[side]);battle.pending[side]-=amount;
+    rainNeutral(amount);
+    battleStatus((sandCPU?'AI':'あなた')+'に無色の砂が降る！');
+   }
+   // update after CPU state is restored by stepSandCPU
+   if(!sandCPU)updateBattleStats();
+  }
+ }
+ if(!particles.length&&!gameOver)spawnSand();
+}
+function chooseSandX(group,level){
+ const minX=Math.min(...group.map(p=>Math.floor(p.x)));
+ const maxX=Math.max(...group.map(p=>Math.floor(p.x)));
+ const minY=Math.min(...group.map(p=>Math.floor(p.y)));
+ const bottom=Array(maxX-minX+1).fill(-1);
+ for(const p of group)bottom[Math.floor(p.x)-minX]=Math.max(bottom[Math.floor(p.x)-minX],Math.floor(p.y)-minY);
+ const heights=Array(SW).fill(SH);
+ for(let x=0;x<SW;x++)for(let y=0;y<SH;y++)if(sand[idx(x,y)]){heights[x]=y;break}
+ const color=group[0].color,weight=level==='hard'?3.5:level==='normal'?2.5:1.8;
+ let bestX=minX,best=-Infinity;
+ for(let x=0;x+bottom.length<=SW;x+=2){
+  let landing=SH;
+  for(let dx=0;dx<bottom.length;dx++)if(bottom[dx]>=0)landing=Math.min(landing,heights[x+dx]-bottom[dx]-1);
+  if(landing<minY)continue;
+  let contact=0;
+  for(let dx=-8;dx<bottom.length+8;dx++){
+   if(x+dx<0||x+dx>=SW)continue;
+   for(let y=Math.max(0,landing);y<Math.min(SH,landing+48);y+=2)if(sand[idx(x+dx,y)]===color)contact++;
+  }
+  let value=landing*1.6+contact*weight;
+  if(x===0||x+bottom.length>=SW-1)value+=12;
+  value+=Math.random()*(level==='easy'?70:level==='normal'?24:5);
+  if(value>best){best=value;bestX=x;}
+ }
+ return {dx:bestX-minX,value:best};
+}
+function planSandCPU(group,level){
+ let best=null;
+ // Explore legal rotations on the same particle coordinates, then restore
+ // the winning orientation. No placement below an obstacle is fabricated.
+ for(let i=0;i<(level==='easy'?2:4);i++){
+  const plan=chooseSandX(group,level);
+  if(!best||plan.value>best.value)best={...plan,positions:group.map(p=>[p.x,p.y])};
+  sandRotate();
+ }
+ for(let i=0;i<group.length;i++){
+  const p=group[i],[x,y]=best.positions[i];p.x=p.prevX=x;p.y=p.prevY=y;
+ }
+ return best.dx;
+}
+function stepSandCPU(ms){
+ if(!battle||gameOver)return;
+ const b=battle;
+ withSandCPU(()=>{
+  finishSandTurn();
+  if(gameOver)return;
+  const group=particles.filter(p=>p.controlled);
+  if(!group.length){b.cpuWait=0;return}
+  b.cpuWait+=ms;
+  if(b.cpuWait<BATTLE_LEVELS[b.level].wait)return;
+  // Choose a reachable landing column using the actual grain surface.
+  // Move at most 10 microcells per frame so collision remains authoritative.
+  if(b.cpuTarget===undefined){b.cpuTarget=planSandCPU(group,b.level);}
+  const dx=b.cpuTarget;
+  const moved=moveSandCells(Math.sign(dx)*Math.min(10,Math.abs(dx)));
+  b.cpuTarget-=moved;
+  if(!b.cpuTarget||!moved){sandHardDrop();b.cpuTarget=undefined;b.cpuWait=0;}
+ });
+ if(!battle.cpuParticles.some(p=>p.controlled)){b.cpuWait=0;b.cpuTarget=undefined}
+ updateBattleStats();
 }
 
 /* 操作 */
@@ -1054,22 +1197,22 @@ function drawSandGhost(){
  ctx.restore();
 }
 
-function drawSand(){
+function drawSand(targetCtx=ctx,ghost=true){
  // 固まった砂
  for(let y=0;y<SH;y++){
   for(let x=0;x<SW;x++){
    const c=sand[idx(x,y)];
    if(!c)continue;
-   ctx.fillStyle=COLORS[c-1];
-   ctx.fillRect(x*MICRO,y*MICRO,MICRO,MICRO);
+   targetCtx.fillStyle=sandColor(c);
+   targetCtx.fillRect(x*MICRO,y*MICRO,MICRO,MICRO);
   }
  }
 
- drawSandGhost();
+ if(ghost)drawSandGhost();
  // 動いている粒は小数座標で描画して滑らかに
  for(const p of particles){
-  ctx.fillStyle=COLORS[p.color-1];
-  ctx.fillRect(
+  targetCtx.fillStyle=sandColor(p.color);
+  targetCtx.fillRect(
    p.x*MICRO,
    p.y*MICRO,
    MICRO,
@@ -1095,12 +1238,13 @@ function draw(){
   drawBattle();
  }else{
   drawSand();
+  if(battle){battleCtx.fillStyle='#080d1c';battleCtx.fillRect(0,0,300,600);withSandCPU(()=>drawSand(battleCtx,false));}
  }
 }
 
 /* ゲーム進行 */
 
-function endGame(result='lose'){if(onlineTetris?.active){onlineTetris.out();return;}if(battle)window.MiniQuality?.finish(score,result==='win');
+function endGame(result='lose'){if(onlineTetris?.active){onlineTetris.out();return;}if(battle)window.MiniQuality?.finish(sandCPU?sandPlayerScore:score,result==='win');
  if(gameOver)return;
  if(!battle)globalThis.MiniRank?.finish(score);
  if(battle)battleStatus(result==='win'?'勝ち！ AIが積み上がったよ。':'負け。もう一度挑戦しよう！');
@@ -1156,8 +1300,10 @@ function loop(time){
    while(sandClock+1e-9>=SAND_STEP&&!gameOver){
     sandClock=Math.max(0,sandClock-SAND_STEP);
     updateSandPhysics(SAND_STEP);
+    if(battle&&!gameOver)withSandCPU(()=>updateSandPhysics(SAND_STEP));
    }
-   if(!gameOver&&!particles.some(p=>p.controlled))spawnSand();
+   if(!gameOver)finishSandTurn();
+   if(battle&&!gameOver)stepSandCPU(delta*1000);
   }
 
   draw();
