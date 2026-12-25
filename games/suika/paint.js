@@ -82,12 +82,17 @@ function drawGlass(){
 }
 
 function draw(dt){
-  const w=Math.round(game.clientWidth*Math.min(devicePixelRatio||1,2));
-  if(!w)return;
-  if(canvas.width!==w){canvas.width=w;canvas.height=Math.round(w*530/WIDTH);}
-  const s=w/WIDTH;
-  ctx.setTransform(s,0,0,s,0,30*s);
-  ctx.clearRect(0,-30,WIDTH,531);
+  const density=Math.min(devicePixelRatio||1,2),boardWidth=game.clientWidth;
+  if(!boardWidth)return;
+  const w=Math.round(canvas.clientWidth*density),h=Math.round(canvas.clientHeight*density);
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+  const s=boardWidth*density/WIDTH, margin=(canvas.clientWidth-boardWidth)*density/2;
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);
+  ctx.setTransform(s,0,0,s,margin,30*s);
+  for(const f of (typeof spilledFruits==="undefined"?[]:spilledFruits)){
+    ctx.save();ctx.globalAlpha=Math.min(1,Math.max(0,(1800-f.age)/300));
+    drawFruit(f.x,f.y,f.level,f.angle);ctx.restore();
+  }
   drawGlass();
   if(!gameOver && !settling && cooldown===0){
     for(const {x,level} of nextDrop()){

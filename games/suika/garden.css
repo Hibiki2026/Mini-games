@@ -36,7 +36,11 @@ h1 .fruit{width:clamp(36px,5vw,52px);filter:drop-shadow(0 3px #284e254d)}
 #progress{flex:1;font-variant-numeric:tabular-nums;text-wrap:balance}
 #progress.urgent{color:#ffdf76}
 #game{position:relative;width:min(100%,max(263px,calc((100dvh - 284px)*.79245)));aspect-ratio:420/530;touch-action:none;cursor:crosshair;margin:0 auto;-webkit-touch-callout:none}
-#physicsCanvas{display:block;width:100%;height:100%;pointer-events:none}
+/* The basket and overflow share one transparent scene. The extra paint
+   area is decorative only; game input still uses the original board. */
+#game{z-index:0;overflow:visible}
+#physicsCanvas{display:block;position:absolute;left:-12%;top:0;width:124%;height:calc(100% + 56px);pointer-events:none}
+#controls,#toolRow,#targetBar,.instructions{position:relative;z-index:1}
 #controls{display:flex;margin:0 auto 8px;justify-content:center;gap:10px;max-width:390px}
 #controls button{flex:1;font-size:18px;min-height:48px;border-radius:25px;padding:6px 10px}
 #controls #dropFruit{flex:2;font-size:20px;letter-spacing:.12em}

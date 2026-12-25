@@ -118,6 +118,7 @@ Composite.add(engine.world, walls);
 
 const fruits = new Set();
 const pendingMerges = [];
+const spilledFruits = [];
 
 let score = 0;
 let best = readCounter("suikaBest");
@@ -665,6 +666,7 @@ function mergeFruits() {
       const result=addFruit(x,y,level);
       Body.setVelocity(result,velocity);
       result.pop=230;
+      result.shakeGrace=Math.max(first.shakeGrace||0,second.shakeGrace||0);
     }
     award(level,x,y,pair);
     quietMs=0;
@@ -684,6 +686,47 @@ function mergeFruits() {
   }
 }
 
+// Only fruit present during a basket shake (and its merged descendants)
+ // receives temporary protection. Once completely outside, it is no longer a
+ // playable body: no merges, points, coins, or ranking events can follow.
+function spillFruit(fruit){
+  const {x,y}=fruit.position;
+  const side=x<CENTER?-1:1;
+  spilledFruits.push({x,y,level:fruit.level,angle:fruit.angle,
+    vx:side*Math.max(.35,Math.min(1.05,Math.abs(fruit.velocity.x)*.18)),
+    vy:Math.max(0,fruit.velocity.y),spin:side*Math.max(.045,Math.abs(fruit.angularVelocity)),age:0});
+  removeFruit(fruit);
+}
+function stepSpills(){
+  for(let i=spilledFruits.length-1;i>=0;i--){
+    const f=spilledFruits[i];
+    f.age+=STEP; f.vy+=.26*engine.gravity.y;
+    const priorY=f.y;f.x+=f.vx;f.y+=f.vy;f.angle+=f.spin;
+    // A little bounce on the visual ground, then rolling off the scene.
+    const ground=FLOOR+65-RADII[f.level];
+    if(priorY<=ground&&f.y>=ground){
+      f.y=ground;f.vy=-f.vy*.28;f.vx=Math.sign(f.vx)*Math.max(1.8,Math.abs(f.vx)*.91);
+      if(Math.abs(f.vy)<.5)f.vy=0;
+      f.spin=f.vx/RADII[f.level];
+    }
+    if(f.age>1800||f.y>FLOOR+190||f.x<-180||f.x>WIDTH+180)spilledFruits.splice(i,1);
+  }
+}
+function checkShakenSpills(){
+  for(const f of fruits){
+    if(!(f.shakeGrace>0))continue;
+    const {x,y}=f.position,r=RADII[f.level];
+    // The curved outside edge of the basket narrows toward its base.
+    const t=Math.max(0,Math.min(1,(y-RIM)/(FLOOR-RIM)));
+    const edge=35+50*t**1.65-WALL/2;
+    const exterior=y>=RIM&&((x+r<edge)||(x-r>WIDTH-edge));
+    if(exterior||y>FLOOR+WALL+8||x+r<-10||x-r>WIDTH+10)spillFruit(f);
+    else if(f.shakeGrace>1)f.shakeGrace--;
+    // At the end of the grace period an airborne fruit near the rim/wall
+    // keeps protection until safely inside, settled, or fully spilled.
+    else if((y>=RIM&&x>edge+WALL&&x<WIDTH-edge-WALL&&f.speed<.25)||(y>=RIM+r&&x-r>=edge+WALL&&x+r<=WIDTH-edge-WALL))f.shakeGrace=0;
+  }
+}
 function checkEscaped() {
   for (const fruit of fruits) {
     const { x, y } = fruit.position;
@@ -699,6 +742,7 @@ function checkEscaped() {
       : 0;
 
     if (fruit.escapedFor >= ESCAPE_DELAY) {
+      if(fruit.shakeGrace>0){spillFruit(fruit);continue}
       if(shield){removeFruit(fruit);shield=false;wallet();continue}
       finishRound('ゲームオーバー！');
       return;
@@ -715,6 +759,7 @@ function clearBoard() {
   }
 
   pendingMerges.length = 0;
+  spilledFruits.length=0;
 
   settling=false;
   settleMs=quietMs=0;
@@ -758,6 +803,7 @@ function frame(time) {
     while(accumulator>=STEP && !gameOver){
       cooldown=Math.max(0,cooldown-STEP);
       toolStep();Engine.update(engine,STEP);
+      checkShakenSpills();stepSpills();
       mergeFruits();
       checkEscaped();
       accumulator-=STEP;
@@ -1647,14 +1693,14 @@ function applyTool(id){
   autoplay.stop();
   if(found)magnet=found;
   if(id==='rescue')shield=true;
-  if(id==='shake')sway=66;
+  if(id==='shake'){sway=66;for(const f of fruits){f.shakeGrace=156;f.escapedFor=0}}
   if(id==='windL'||id==='windR')wind=id==='windL'?-32:32;
   if(id==='swapNext')[currentLevel,nextLevel]=[nextLevel,currentLevel];
   if(id==='clean')all.filter(f=>f.level<2).forEach(removeFruit);
   wallet();finishTool();
 }
 function selectFruit(e){
-  const r=canvas.getBoundingClientRect();
+  const r=game.getBoundingClientRect();
   const x=(e.clientX-r.left)*WIDTH/r.width,y=(e.clientY-r.top)*530/r.height-30;
   const f=[...fruits].find(a=>Math.hypot(x-a.position.x,y-a.position.y)<=RADII[a.level]+2);
   if(!f)return;
@@ -1674,7 +1720,7 @@ function toolStep(){
   if(sway||wind){
     const force=(sway?Math.sin(sway*Math.PI/11)*1.75:0)+Math.sign(wind)*.64;
     for(const f of fruits)Body.setVelocity(f,{x:Math.max(-8,Math.min(8,f.velocity.x+force)),y:f.velocity.y});
-    if(sway){sway--;game.style.translate=(Math.sin(sway*Math.PI/11)*Math.min(7,sway))+'px 0'}
+    if(sway){sway--;game.style.translate=sway?(Math.sin(sway*Math.PI/11)*Math.min(7,sway))+'px 0':''}
     wind-=Math.sign(wind);
   }
   if(magnet){
