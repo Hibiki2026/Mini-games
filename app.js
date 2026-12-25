@@ -49,11 +49,13 @@ function refreshCounts(){
   }
   window[callback]=result=>{
     if(request===countsRequest&&result?.ok===true&&result.counts){
-      for(const [id,badge] of countBadges){
+      const apply=(id,badge)=>{
         const n=result.counts[id];
         badge.hidden=!Number.isSafeInteger(n)||n<0;
         if(!badge.hidden)badge.textContent='閲覧 '+countFormat.format(n)+'回';
-      }
+      };
+      for(const [id,badge] of countBadges)apply(id,badge);
+      for(const badge of document.querySelectorAll('[data-game-open-count]'))apply(badge.dataset.gameOpenCount,badge);
     }
     cleanup();
   };
