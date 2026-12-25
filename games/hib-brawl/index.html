@@ -103,11 +103,257 @@ html:has(.wrap main:not(#home):not([hidden])),body:has(.wrap main:not(#home):not
 .routeTarget{background:#0d1b59aa;border:1px solid #a2efff;color:#ffe76b;padding:10px 4px;border-radius:12px;margin:8px auto;font-size:14px}
 @media(max-height:520px),(max-width:650px){.wrap #home #roadOpen{padding:5px 9px}.routeStops .secondary,.routeMatches .secondary{font-size:11px}}
 @media(max-height:375px){.wrap #home #roadOpen small{display:none}}
+/* Daily roulette presentation – shared game data and payout rules stay unchanged. */
+#modalBody:has(>.dailySpinStage){width:min(790px,100%);max-height:calc(100dvh - 34px);padding:0;border:3px solid #ecbb42;border-radius:20px;box-shadow:0 6px 0 #3c2458,0 0 0 3px #181638,0 22px 70px #071034b0;overflow:auto;background:#121b5b}
+.dailySpinStage{--gold:#ffe26c;position:relative;isolation:isolate;padding:clamp(10px,2.4vw,22px);overflow:hidden;background:repeating-conic-gradient(from 0deg at 31% 52%,#aec9ff0a 0deg 9deg,transparent 9deg 18deg),radial-gradient(ellipse at 30% 52%,#7965eb 0%,#3239a1 38%,#182769 72%,#111944);color:white;text-align:left}
+.dailySpinStage *{box-sizing:border-box}
+.spinStageHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 9px}
+.spinStageHead h2{font-size:clamp(20px,3.5vw,34px);line-height:1.06;font-weight:1000;margin:3px 0;color:white;text-shadow:0 3px 0 #170c40;-webkit-text-stroke:.35px #171544}
+.spinKicker{font-size:10px;font-weight:1000;letter-spacing:.15em;color:#ffe98d}
+.spinFree{padding:6px 10px;border-radius:7px;background:#208b59;border:2px solid #a0f4ad;box-shadow:0 3px 0 #0b443d;color:#fff;text-shadow:0 2px #10452e;font-weight:900;font-size:clamp(10px,1.5vw,13px);white-space:nowrap}
+.spinStageBody{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:center;gap:clamp(8px,2vw,21px)}
+.spinWheelFrame{container-type:inline-size;position:relative;width:min(100%,352px,49dvh);aspect-ratio:1;margin:10px auto 6px;border-radius:50%;border:3px solid #25182b;background:linear-gradient(140deg,#fff9bc 0%,#d49524 22%,#ffeb94 49%,#a55d10 76%,#ffdc65 100%);box-shadow:0 7px 0 #181942,0 10px 15px #0d134780,inset 0 0 0 2px #fef8b1}
+.spinDisk{position:absolute;inset:5%;border:2px solid #fff0a7;border-radius:50%;background:repeating-conic-gradient(from -1deg,#221440a0 0deg 1deg,#fff0a977 1deg 2deg,transparent 2deg 60deg),conic-gradient(#e84a76 0 60deg,#2488dd 60deg 120deg,#ef9730 120deg 180deg,#7449d8 180deg 240deg,#13aa85 240deg 300deg,#d87415 300deg);box-shadow:inset 0 0 0 4px #1b153d38;overflow:hidden;transform:rotate(0deg);will-change:transform}
+.spinDisk.spinning{animation:hibDailySpin 3.25s cubic-bezier(.08,.66,.12,1) forwards}
+@keyframes hibDailySpin{to{transform:rotate(var(--spinTurn))}}
+.spinDisk:after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;box-shadow:inset 0 0 16px #130d435e}
+.spinAmount{position:absolute;display:grid;justify-items:center;gap:0;transform:translate(-50%,-50%) rotate(var(--slotAngle));min-width:14%;text-align:center;color:#fff;font-weight:1000;line-height:1;text-shadow:0 2px 0 #2b1636;font-size:clamp(13px,2.3vw,25px);font-size:clamp(11px,7.5cqi,25px);z-index:1}
+.spinAmount .spinCoinIcon{width:1.05em;height:1.05em;border-radius:50%;display:grid;place-items:center;border:2px solid #9e5e0b;background:linear-gradient(135deg,#fff4a3,#f7b41f 60%,#c98108);color:#9e620b;font-size:.64em;box-shadow:inset 0 0 0 1px #ffe993,0 1px 0 #22133a}
+.spinAmount b{font-size:1em;letter-spacing:-.04em}
+.spinAmount small{font-size:.4em;letter-spacing:.08em;color:#fff3c3}
+.spinAmount.won{color:#fff7ac;text-shadow:0 1px #552706,0 0 5px #4e2708}
+.spinRimLight{position:absolute;z-index:2;width:2.7%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:#fff9b3;border:1px solid #8b5a15;box-shadow:0 0 3px #fff8a0}
+.spinRimLight:nth-of-type(3n){background:#ffef74}
+.spinCenter{position:absolute;z-index:3;inset:41%;border-radius:50%;display:grid;place-items:center;border:2px solid #855316;box-shadow:0 2px 2px #331d56,inset 0 0 0 2px #ffef9a;background:radial-gradient(circle at 35% 25%,#fffac1,#f4b728 70%,#cc8617);color:#4c3516;font-size:clamp(14px,5cqi,25px);font-weight:1000;pointer-events:none;text-shadow:0 1px #fff6a2}
+.spinPointer{position:absolute;z-index:4;left:50%;top:-5%;width:14%;height:17%;transform:translateX(-50%);background:#21163e;clip-path:polygon(0 0,100% 0,90% 45%,50% 100%,10% 45%);display:grid;place-items:center;pointer-events:none}
+.spinPointer:before{content:"";position:absolute;inset:10% 12% 13%;background:linear-gradient(130deg,#ffe976,#f69c17);clip-path:polygon(0 0,100% 0,85% 48%,50% 100%,15% 48%)}
+.spinWheelFrame[data-won=true]{box-shadow:0 7px 0 #181942,0 0 0 3px #fff38b,0 0 22px #ffe58090}
+.spinInfo{position:relative;min-width:0;display:grid;align-content:center;gap:8px;text-align:center}
+.spinHero{position:relative;isolation:isolate;background:radial-gradient(ellipse at 50% 48%,#639ceb88,transparent 67%),linear-gradient(140deg,#3a47b6,#222c84);border:2px solid #849af089;border-radius:12px;padding:3px 3px 7px}
+.spinHero canvas{display:block;width:100%;height:clamp(85px,17dvh,147px);object-fit:contain}
+.spinHeroName{font-weight:1000;font-size:clamp(13px,2vw,18px);text-shadow:0 2px #17163c}
+.spinHeroName small{display:block;font-size:10px;font-weight:bold;color:var(--heroRarity,#cce5ff);letter-spacing:.04em}
+.spinRewardPanel{min-height:83px;padding:9px 7px;background:linear-gradient(#162c71,#122252);border:2px solid #8eabf7;border-radius:10px;box-shadow:0 3px 0 #0d163d;color:white;display:grid;place-items:center;align-content:center;text-align:center}
+.spinRewardPanel[data-revealed=true]{background:radial-gradient(ellipse at 50% 0%,#a66d2a,#302457 95%);border-color:#ffdb63;box-shadow:0 3px 0 #141534,0 0 14px #ffda364d}
+.spinRewardPanel h3{font-size:clamp(14px,2.8vw,21px);font-weight:1000;margin:0;color:#fff6a8}
+.spinRewardPanel strong{font-size:clamp(25px,5vw,49px);line-height:1.04;letter-spacing:-.04em;text-shadow:0 3px #553118}
+.spinRewardPanel strong span{font-size:.35em;letter-spacing:0}
+.spinRewardPanel p{font-size:11px;margin:4px 0 0;color:#fff0b7}
+.spinPrizeInfo{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;margin:5px 0;font-size:10px;color:#e7eaff}
+.spinPrizeInfo b{color:#ffe59a}
+.spinStageFoot{display:flex;gap:8px;align-items:center;justify-content:center;margin:8px 0 0}
+#modalBody .spinStageFoot button{min-height:44px;margin:0;width:min(100%,400px);font-size:clamp(14px,2.6vw,18px);padding:8px 12px;transform:none;touch-action:manipulation}
+.spinStageFoot [hidden]{display:none!important}
+.spinCelebration{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5}
+.spinCelebration i{position:absolute;left:50%;top:36%;width:7px;height:12px;border-radius:2px;background:var(--confettiColor);opacity:0;animation:hibDailyConfetti .85s ease-out both;animation-delay:var(--delay)}
+@keyframes hibDailyConfetti{0%{opacity:0;transform:translate(0,0) rotate(0deg) scale(.4)}16%{opacity:.95}80%{opacity:.9}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--rz))}}
+#dailySpin{position:relative;overflow:hidden;background:linear-gradient(135deg,#a343c9,#4729a4);border-color:#ffdc63;box-shadow:0 4px 0 #201a4e}
+#dailySpin:disabled{background:#3e4780;border-color:#8a94bb}
+#dailySpin small{display:block;font-size:11px;color:#fff2ab}
+#dailySpin .dailyExclusive{display:inline-block;border-radius:4px;background:#ffe56c;color:#392650;padding:2px 6px;font-size:10px;font-weight:1000;margin-bottom:2px}
+.dailyStaleNotice{position:fixed;inset:0;display:grid;place-items:center;padding:20px;z-index:80;background:#0b1236d9}
+.dailyStaleNotice .noticeCard{width:min(420px,100%);border:3px solid #ffdd6b;border-radius:15px;background:#1c328a;color:white;padding:18px;text-align:center;box-shadow:0 5px 0 #0c1743}
+.dailyStaleNotice h2{font-size:21px;margin:0 0 10px;color:#ffee84}
+.dailyStaleNotice p{font-size:14px;line-height:1.55;margin:0 0 14px;color:#fff}
+.dailyStaleNotice button{width:100%;min-height:44px}
+@media(max-width:560px) and (orientation:portrait){.dailySpinStage{padding:10px}.spinStageBody{grid-template-columns:1fr;gap:6px}.spinWheelFrame{width:min(100%,276px,42dvh)}.spinInfo{grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);gap:7px}.spinHero canvas{height:61px}.spinHeroName{font-size:12px}.spinHeroName small{font-size:9px}.spinRewardPanel{min-height:80px}}
+@media(max-height:480px) and (orientation:landscape){#modalBody:has(>.dailySpinStage){max-height:calc(100dvh - 22px)}.dailySpinStage{padding:8px}.spinStageHead{margin-bottom:4px}.spinStageHead h2{font-size:22px}.spinWheelFrame{width:min(100%,46dvh);margin:5px auto 3px}.spinHero canvas{height:55px}.spinPrizeInfo{margin:2px 0}.spinStageFoot{margin-top:4px}.spinRewardPanel{min-height:56px;padding:5px}.spinInfo{gap:4px}}
+@media(prefers-reduced-motion:reduce){.spinCelebration{display:none}.spinDisk.spinning{animation:none;transform:rotate(var(--spinTurn))}}
+
+</style>
+<style id="hib-roster-v2">
+/* Hib fighter gallery — scoped to this screen. It never changes combat styling. */
+.wrap:has(#roster:not([hidden])){padding-bottom:max(8px,env(safe-area-inset-bottom));gap:7px}
+.wrap #roster:not([hidden]){display:flex;flex-direction:column;overflow:hidden;padding:0 0 6px;gap:8px;touch-action:manipulation}
+#roster .rosterHead{display:flex;justify-content:space-between;align-items:center;min-height:42px;gap:7px;margin:0}
+#roster .rosterTitle{display:flex;align-items:center;gap:10px;min-width:0}
+#roster .rosterTitle h2{margin:0;color:white;font-size:clamp(17px,2.7vw,30px);font-weight:1000;letter-spacing:.01em;text-shadow:0 3px #101a50}
+#roster .rosterTitle small{display:block;font-size:10px;letter-spacing:.15em;color:#c5dfff}
+#roster .rosterTitle .rosterCount{font-size:clamp(12px,1.65vw,17px);background:#151c60;border:2px solid #5268ce;border-radius:8px;padding:7px 10px;white-space:nowrap;box-shadow:0 3px #10164a}
+#roster .rosterCount b{color:#ffe14e}
+#roster .rosterHead .secondary{min-height:42px;padding:5px 12px;font-size:13px;white-space:nowrap}
+#roster .rosterHead #rosterListBack{display:none}
+#roster .detailWrap{flex:1;min-height:0;grid-template-columns:minmax(0,42fr) minmax(0,58fr);gap:9px;align-items:stretch}
+#roster #detail,#roster .rosterList{min-width:0;min-height:0;max-height:none;height:100%;overflow:hidden;position:relative;align-self:stretch;display:flex;flex-direction:column;gap:7px}
+#roster #detail{padding:10px;border:2px solid #17245b;border-radius:17px;background:linear-gradient(155deg,#275ec8,#192e85 65%,#17235c);box-shadow:0 4px #10164a,inset 0 1px #99ccff54;touch-action:manipulation}
+#roster .rosterList{background:linear-gradient(160deg,#1a3b9b,#183078);border:2px solid #132555;border-radius:17px;padding:9px;box-shadow:0 4px #101b56}
+#roster .rosterList .filter{display:grid;grid-template-columns:minmax(60px,1.2fr) minmax(70px,1fr) minmax(65px,.8fr) minmax(65px,.8fr);gap:5px;flex:none}
+#roster .rosterList .filter :is(input,select){width:100%;min-width:0;min-height:40px;padding:5px 7px;font-size:12px;background:#12275c;border:1px solid #729ae38f;color:white;border-radius:7px;text-overflow:ellipsis}
+#roster #cards{flex:1;min-height:0;display:grid;gap:7px;margin:0;align-items:stretch;overflow:hidden;touch-action:manipulation;grid-auto-rows:minmax(0,1fr)}
+#roster .fighter{--rare:#a8d5f6;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:2px;padding:5px 6px;border-radius:11px;border:2px solid #0c184a;background:radial-gradient(ellipse at 50% 39%,color-mix(in srgb,var(--rare) 75%,#345fc0),color-mix(in srgb,var(--rare) 28%,#253b91) 58%,#142658 90%);box-shadow:inset 0 0 0 1px #ffffff2d,0 3px #0b174b;min-width:0;position:relative;text-align:left;overflow:hidden;isolation:isolate}
+#roster .fighter::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 19px,#ffffff08 20px 22px);z-index:-1;pointer-events:none}
+#roster .fighter.sel{border-color:#fff07b;box-shadow:inset 0 0 0 1px #fff07b,0 3px #b98822}
+#roster .fighter .rare{font-size:10px;text-shadow:0 1px #14264e,1px 2px #101b45;font-weight:1000;line-height:1.1;color:var(--rare)!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:12px}
+#roster .fighter canvas{width:100%;height:100%;min-height:0;display:block;object-fit:contain;filter:drop-shadow(0 4px 3px #10194f66);pointer-events:none}
+#roster .fighter strong{font-size:clamp(12px,1.45vw,17px);line-height:1.1;color:white;text-shadow:0 2px #141c4f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#roster .fighter small{font-size:10px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:#c4dcff}
+#roster .fighter .lock{right:5px;top:4px;background:#14213bdc;padding:3px;border-radius:6px;font-size:11px;line-height:1}
+#roster .fighter .using{position:absolute;right:4px;top:4px;font-size:9px;font-weight:1000;border-radius:4px;background:#ffd746;color:#241e0b;padding:3px 4px}
+#roster .fighter[data-visible-secret="true"] canvas{opacity:.75}
+#roster .rosterPagination{flex:none;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:7px;text-align:center;min-height:42px}
+#roster .rosterPagination button{font-size:23px;font-weight:1000;line-height:1;padding:0;min-height:42px;background:linear-gradient(#466fdb,#2450af)}
+#roster #rosterPageStatus{font-size:12px;font-weight:900;color:#e8f0ff;min-width:0}
+#roster #rosterPageStatus small{display:block;font-size:10px;color:#bccffd}
+#roster .rosterEmpty{grid-column:1/-1;align-self:center;text-align:center;color:#dfe9ff;font-size:15px;line-height:1.5}
+#roster .rosterIdentity{display:flex;justify-content:space-between;align-items:center;gap:7px;flex:none;min-height:38px}
+#roster .rosterIdentity h2{font-size:clamp(20px,2.6vw,30px);line-height:1.07;margin:2px 0 0;text-shadow:0 3px #0c1747;min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#roster .rosterIdentity div:first-child{min-width:0}
+#roster .rosterIdentity .rosterKicker{font-size:11px;color:var(--rare);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#roster .rosterBadge{align-self:center;flex:none;font-size:11px;background:#0c1b51;border:1px solid #7997db;color:#fff0a5;border-radius:7px;padding:7px 9px;white-space:nowrap;text-align:center}
+#roster .rosterPreview{border-radius:13px;position:relative;min-height:0;flex:1 1 120px;display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:4px;background:radial-gradient(ellipse at 26% 44%,color-mix(in srgb,var(--rare) 72%,#4579f5),#1a3591 70%);border:1px solid #9ad7ff55;overflow:hidden}
+#roster .rosterPreview::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 27px,#fff0 28px,#ffffff0b 29px 31px);pointer-events:none}
+#roster .rosterArt{position:relative;display:grid;place-items:center;min-width:0;min-height:0;overflow:hidden}
+#roster .rosterArt::after{content:"";position:absolute;left:15%;right:15%;bottom:9%;height:12%;border:1px solid #e1f8ff9a;border-radius:50%;background:#a8fff948;box-shadow:0 4px 0 #0e318c,0 0 24px #a2dfff;z-index:0;pointer-events:none}
+#roster .rosterArt canvas{position:relative;width:100%;height:100%;max-height:100%;min-height:0;object-fit:contain;background:none;z-index:1;filter:drop-shadow(0 6px 3px #14235c7a)}
+#roster .rosterArt .rosterLockLabel{position:absolute;bottom:5px;left:6px;right:6px;text-align:center;z-index:2;font-size:10px;color:#ffec9f}
+#roster .rosterVisual{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;padding:6px 5px 5px 0;gap:1px}
+#roster .rosterVisual b{font-size:11px;color:#effaff;text-shadow:0 1px #081939}
+#roster .attackCanvas{width:100%;flex:1;min-height:0;height:auto;background:#0d2366c7;border:1px solid #b0ebff44;border-radius:8px;display:block}
+#roster .rosterVisual span{font-size:9px;color:#d1e8ff;white-space:nowrap}
+#roster .rosterStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;flex:none}
+#roster .rosterStat{position:relative;background:#101f54;border:1px solid #637bd7;border-radius:8px;padding:6px 5px;min-width:0;overflow:hidden}
+#roster .rosterStat small{display:block;color:#b9d6ff;font-size:9px;font-weight:800;line-height:1.2;white-space:nowrap}
+#roster .rosterStat b{display:block;font-size:clamp(12px,1.7vw,18px);line-height:1.18;margin:3px 0;color:white;white-space:nowrap}
+#roster .rosterStat em{font-size:9px;color:#aac9ff;font-style:normal;white-space:nowrap}
+#roster .rosterStat i{display:block;background:#0c143b;border-radius:2px;height:4px;overflow:hidden;margin-top:3px}
+#roster .rosterStat i::after{content:"";display:block;height:100%;width:var(--pct);background:linear-gradient(90deg,#43e7d1,#b8fff5);border-radius:2px}
+#roster .rosterDetailTabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;flex:none}
+#roster .rosterDetailTabs button{min-height:37px;padding:4px 5px;font-size:12px;background:#1d3b90;border:1px solid #5979d1;border-radius:7px;box-shadow:0 2px #101a54}
+#roster .rosterDetailTabs button[aria-pressed="true"]{background:linear-gradient(#fff37b,#ffce36);color:#1b2449;border-color:#edb620;box-shadow:0 2px #99751a}
+#roster .rosterPane{display:flex;flex-direction:column;gap:4px;min-width:0;flex:none}
+#roster .rosterAttackRow{display:grid;grid-template-columns:55px minmax(0,1fr);min-height:26px;align-items:center;gap:6px;background:#12275f;border-radius:6px;padding:4px 6px;font-size:12px;line-height:1.25}
+#roster .rosterAttackRow b{color:#7af1e9;font-size:10px;text-shadow:0 1px #0b1a41}
+#roster .rosterAttackRow:nth-of-type(2) b{color:#ffd85c}
+#roster .rosterAttackRow span{min-width:0;color:#fff;overflow-wrap:anywhere}
+#roster .rosterTags{display:flex;gap:4px;flex-wrap:wrap}
+#roster .rosterTags span{padding:3px 7px;border-radius:5px;background:#3c56a8;border:1px solid #8eacfc88;font-size:10px;color:#eaf2ff;line-height:1.2}
+#roster .rosterNote{color:#b9cfff;font-size:9px;line-height:1.3;margin:1px 0}
+#roster .rosterGearGroup{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#roster .rosterGearGroup h3{margin:0 0 3px;color:#cce9ff;font-size:10px}
+#roster .rosterGearGroup .choice{gap:3px}
+#roster .rosterGearGroup .choice button{min-height:36px;padding:4px;font-size:10px;background:#102b68;line-height:1.25;box-shadow:none}
+#roster .rosterGearGroup .choice button.chosen{background:#155f6d;border-color:#8af9cd;color:#e1fff1}
+#roster #detail .rosterUpgrade{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#roster #detail .rosterUpgrade button{width:100%;min-height:38px;font-size:11px;margin:0;padding:4px;background:#234caa}
+#roster #detail #buildGear{grid-column:1/-1}
+#roster #detail .rosterAction{flex:none;min-height:44px;display:grid;grid-template-columns:1fr auto;gap:7px;align-items:stretch}
+#roster #detail .rosterAction .primary,#roster #detail .rosterAction .secondary{margin:0;min-height:44px;font-size:clamp(13px,1.65vw,17px);padding:5px 7px;box-shadow:0 3px #9f7114;border-radius:9px}
+#roster #detail .rosterAction .secondary{box-shadow:0 3px #0c1746}
+#roster #detail .rosterAction .primary:disabled{opacity:.9;color:#c5d4ec;background:#263b78;border-color:#7f95d5;box-shadow:0 3px #15245c}
+#roster #detail .rosterAction .primary:not(:disabled){text-shadow:none}
+#roster #detail #rosterUnlockNote{font-size:11px;color:#ffe49c;margin:0;line-height:1.3}
+#roster #detail .rosterLockedGear{padding:8px;background:#12275f;border-radius:6px;color:#cedeff;font-size:12px;line-height:1.4}
+@media(max-width:760px),(max-height:535px){
+ #roster .detailWrap{grid-template-columns:minmax(0,1fr)}
+ #roster[data-roster-view="list"] #detail,#roster[data-roster-view="detail"] .rosterList{display:none}
+ #roster[data-roster-view="detail"] .rosterHead #rosterListBack{display:block}
+ #roster .rosterList .filter{grid-template-columns:minmax(58px,1.2fr) minmax(60px,1fr) minmax(56px,.8fr) minmax(56px,.8fr)}
+ #roster .rosterList .filter :is(input,select){font-size:11px;padding:5px}
+ #roster .rosterHead .rosterTitle h2{font-size:18px}
+ #roster .rosterHead .rosterTitle small{display:none}
+ #roster .rosterHead .rosterCount{font-size:12px;padding:6px}
+ #roster .rosterHead .secondary{min-height:40px;padding:5px 8px}
+ #roster .rosterPreview{flex-basis:100px}
+ #roster .rosterStat b{font-size:16px}
+ #roster .fighter strong{font-size:13px}
+}
+@media(max-width:420px){
+ .wrap:has(#roster:not([hidden])){padding-left:7px;padding-right:7px}
+ #roster .rosterList{padding:6px;gap:5px}
+ #roster .rosterList .filter{grid-template-columns:1fr 1fr}
+ #roster .rosterList .filter :is(input,select){min-height:36px}
+ #roster .fighter{padding:5px;gap:1px}
+ #roster #detail{padding:7px;gap:5px}
+ #roster .rosterStat b{font-size:14px}
+ #roster .rosterStat em{font-size:8px}
+ #roster .rosterStat{padding:5px 4px}
+ #roster .rosterStats{gap:3px}
+ #roster .rosterHead .rosterTitle{gap:5px}
+ #roster .rosterHead .rosterCount{padding:4px;font-size:11px}
+}
+@media(max-height:535px){
+ .wrap:has(#roster:not([hidden])){padding-top:4px;padding-left:8px;padding-right:8px;gap:5px}
+ .wrap:has(#roster:not([hidden])) .top{gap:5px}
+ .wrap:has(#roster:not([hidden])) .logo{width:28px;height:28px;font-size:18px}
+ .wrap:has(#roster:not([hidden])) .brand small{display:none}
+ .wrap:has(#roster:not([hidden])) .brand b{font-size:15px}
+ .wrap:has(#roster:not([hidden])) .nav button{padding:7px 12px;font-size:12px}
+ .wrap #roster:not([hidden]){gap:5px;padding-bottom:2px}
+ #roster .rosterHead{min-height:32px}
+ #roster .rosterHead .secondary{min-height:34px;padding:3px 9px}
+ #roster .rosterList{padding:5px;gap:4px}
+ #roster .rosterList .filter :is(input,select){min-height:34px;padding:4px 6px}
+ #roster .rosterPagination,#roster .rosterPagination button{min-height:34px}
+ #roster #cards{gap:5px}
+ #roster #detail{display:grid;grid-template-columns:minmax(0,43fr) minmax(0,57fr);grid-template-rows:auto minmax(0,1fr) auto;gap:5px;padding:6px}
+ #roster .rosterIdentity{grid-column:1;grid-row:1;min-height:32px}
+ #roster .rosterIdentity h2{font-size:17px}
+ #roster .rosterIdentity .rosterKicker{font-size:10px}
+ #roster .rosterPreview{grid-row:2/4;grid-column:1}
+ #roster .rosterPreview .rosterVisual b{font-size:10px}
+ #roster .rosterInfoDeck{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;gap:4px;min-height:0;overflow:hidden}
+ #roster #detail .rosterAction{grid-column:2;grid-row:3;min-height:36px}
+ #roster #detail .rosterAction :is(.primary,.secondary){min-height:36px;font-size:13px;padding:3px 5px}
+ #roster .rosterStats{gap:3px}
+ #roster .rosterStat{padding:3px}
+ #roster .rosterStat b{font-size:13px;margin:2px 0}
+ #roster .rosterStat small{font-size:8px}
+ #roster .rosterStat em,#roster .rosterStat i{display:none}
+ #roster .rosterDetailTabs button{min-height:28px;font-size:11px;padding:2px 4px}
+ #roster .rosterAttackRow{min-height:21px;padding:3px 4px;font-size:11px;grid-template-columns:45px minmax(0,1fr)}
+ #roster .rosterTags span{font-size:9px;padding:2px 4px}
+ #roster .rosterGearGroup .choice button{min-height:28px;font-size:10px;padding:2px}
+ #roster #detail .rosterUpgrade button{min-height:26px;font-size:10px;padding:2px}
+ #roster #detail #buildGear{grid-column:auto}
+ #roster #detail .rosterUpgrade{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #roster .rosterNote{font-size:8px}
+}
+@media(max-height:400px){
+ #roster .rosterGearGroup .choice button{font-size:9px;line-height:1.1}
+ #roster .rosterGearGroup h3{font-size:9px;margin-bottom:1px}
+ #roster .rosterPane{gap:2px}
+ #roster .rosterStats{gap:2px}
+ #roster #detail .rosterInfoDeck{gap:3px}
+ #roster .rosterDetailTabs button{min-height:25px}
+ #roster .rosterStat b{font-size:12px}
+}
+#roster .rosterInfoDeck{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0}
+#roster .detailWrap{min-height:0;grid-template-rows:minmax(0,1fr);height:auto;overflow:hidden;padding-bottom:4px}
+#roster #detail,#roster .rosterList{height:auto}
+@media(max-height:535px){#roster .rosterInfoDeck{gap:4px}}
+@media(max-height:400px){#roster .rosterInfoDeck{gap:3px}}
+#roster .fighter .lock{left:auto;bottom:auto;inset:4px 5px auto auto;line-height:1;padding:4px;font-size:10px}
+#roster .fighter .rare{font-size:11px;padding-left:1px;padding-right:20px}
+#roster .fighter strong{font-weight:1000}
+#roster #detail .rosterAction:has(>button:only-child){grid-template-columns:1fr}
+#roster .rosterList .filter input::placeholder{color:#b0c9f3}
+@media(max-height:535px){
+ #roster .rosterPagination button{min-height:38px}
+ #roster #detail .rosterAction :is(.primary,.secondary){min-height:38px}
+}
+#roster #detail{top:auto}
+#roster .rosterInfoDeck{flex:none}
+@media(max-height:680px) and (min-height:536px){
+ #roster .rosterIdentity{min-height:33px}
+ #roster .rosterIdentity h2{font-size:20px}
+ #roster #detail{gap:5px;padding:8px}
+ #roster .rosterInfoDeck{gap:4px}
+ #roster .rosterStat{padding:4px}
+ #roster .rosterStat b{margin:2px 0;font-size:14px}
+ #roster .rosterStat i{height:3px;margin-top:1px}
+ #roster .rosterDetailTabs button{min-height:32px}
+ #roster .rosterPane{gap:3px}
+ #roster .rosterAttackRow{min-height:22px;font-size:11px;padding:3px 5px}
+ #roster .rosterTags span{padding:2px 5px;font-size:9px}
+ #roster .rosterGearGroup .choice button{min-height:30px;padding:3px 2px;font-size:9px}
+ #roster #detail .rosterUpgrade button{min-height:31px}
+ #roster #detail .rosterNote{font-size:9px}
+}
 </style></head><body>
 <div id="lobby" class="wrap"><header class="top"><div class="brand"><div class="logo">✦</div><div><b>Hibブロスタ</b><small>HIB BATTLE</small></div></div><div class="wallet"><div class="pill gold">🏆 <span id="trophies">0</span></div><div class="pill gold">◉ <span id="coins">0</span></div><div class="pill cyan">◆ <span id="credits">0</span></div></div></header>
 <nav class="nav"><button data-tab="home" class="active">バトル</button><button data-tab="roster">ファイター</button><button data-tab="shop">補給所</button><button data-tab="stats">戦績・設定</button></nav>
 <main id="home"><div class="layout"><div class="hero"><div class="harbor"></div><canvas id="heroArt"></canvas><div class="heroTop"><div id="heroRole" class="eyebrow"></div><h1 id="heroName"></h1><div class="muted" id="heroRare"></div></div><div id="kitStrip"></div><button class="secondary" id="roadOpen">制覇ロード</button><button class="secondary" id="today"></button><div class="heroFoot"><div class="heroStats" id="heroStats"></div><button class="secondary" data-tab="roster">ファイター変更 ›</button></div></div><div class="panel"><button id="modeOpen" class="modeSelect" aria-label="モード選択"></button><div id="modePicker" hidden><div class="pickerHead"><h2>イベント選択</h2><button id="modeClose" class="secondary">✕</button></div><div id="mapBar"><label>ステージ <select id="mapChoice"></select></label><span id="mapInfo"></span></div><div id="modes" class="modes"></div></div><p id="modeDescription" class="modeDescription"></p><div class="field"><span>CPU難易度</span><select id="difficulty"><option value="0">初心者</option><option value="1">普通</option><option value="2">上級</option><option value="3">最強</option></select></div><div class="playrow"><button id="play" class="primary">バトル開始　›</button><button id="dailyOpen" class="secondary dailyOpen">🎁 デイリーイベント</button><button id="rankPlay" class="secondary rankPlay"></button><button id="training" class="secondary">基本操作の練習</button><button id="progressOpen" class="secondary">パス・報酬・育成</button></div></div></div><div class="panel section"><div class="sectionbar"><h2 style="margin:0">戦闘準備</h2><span id="ownedCount" class="muted"></span></div><div class="statline" id="loadout"></div></div></main>
-<main id="roster" hidden><div class="sectionbar"><h2 style="margin:0">ファイター一覧</h2><button class="secondary" data-tab="home">戻る</button></div><div class="detailWrap"><div id="detail" class="panel detail"></div><div><div class="filter"><input id="search" placeholder="名前を検索"><select id="roleFilter"><option value="">全クラス</option></select><select id="ownedFilter"><option value="">全員</option><option value="yes">解放済み</option></select></div><div id="cards" class="grid section"></div></div></div></main>
+<main id="roster" hidden data-roster-view="list"><div class="rosterHead"><div class="rosterTitle"><div><small>HIB FIGHTER GALLERY</small><h2>ファイター一覧</h2></div><div class="rosterCount" id="rosterOwned"></div></div><div style="display:flex;gap:5px"><button class="secondary" id="rosterListBack">‹ 一覧</button><button class="secondary" data-tab="home">バトルへ</button></div></div><div class="detailWrap"><div id="detail" class="panel detail"></div><div class="rosterList"><div class="filter"><input id="search" type="search" placeholder="名前・特徴" aria-label="ファイター名・攻撃特徴を検索" autocomplete="off"><select id="roleFilter" aria-label="クラス"><option value="">全クラス</option></select><select id="rarityFilter" aria-label="レア度"><option value="">全レア度</option></select><select id="ownedFilter" aria-label="解放状況"><option value="">すべて</option><option value="yes">解放済み</option><option value="no">未解放</option></select></div><div id="cards" class="grid"></div><div class="rosterPagination"><button id="rosterPrev" class="secondary" aria-label="前のページ">‹</button><div id="rosterPageStatus" aria-live="polite"></div><button id="rosterNext" class="secondary" aria-label="次のページ">›</button></div></div></div></main>
 <main id="shop" hidden><h2>補給所</h2><div class="shopGrid" id="shopCards"></div><p class="muted">ゲーム内で獲得したコイン・クレジットだけを使用します。実際のお金は不要です。</p></main>
 <main id="stats" hidden><div class="panel"><h2>戦績</h2><div class="statline" id="statsLine"></div></div><div class="panel section"><h2>設定</h2><div class="field">効果音 <button class="secondary" id="soundToggle"></button></div><div class="field">CPU難易度 <select id="diffSettings"><option value="0">初心者</option><option value="1">普通</option><option value="2">上級</option><option value="3">最強</option></select></div><button id="showHelp" class="secondary">操作チュートリアル</button></div><div class="panel section guide"><h2>操作方法</h2><p>タッチ：左側をドラッグして移動。右側をタップすると近い敵を狙い、ドラッグして離すと指定方向に攻撃。</p><p>PC：WASD / 矢印キーで移動、クリックで射撃、Spaceで自動照準、Eで必殺技、Qで補助、Rでオーバードライブ。</p><p>弾数は時間で回復。数秒間攻撃・被弾しないと体力が回復します。壁で敵弾を防ぎ、茂みで身を隠そう。</p></div></main><div class="foot">CPU対戦専用 • セーブはこの端末に保存</div></div>
 <div id="game" class="game" hidden><canvas id="battle"></canvas><div id="feed"></div><button id="emote" aria-label="ピン">🔥</button><div class="hudTop"><div class="scorebox"><small id="blueLabel">自チーム</small><span id="blueScore">0</span></div><div class="timer" id="timer">2:30</div><div class="scorebox red"><small id="redLabel">敵チーム</small><span id="redScore">0</span></div></div><div id="objective" class="objective"></div><button id="pause" class="pause" aria-label="一時停止">Ⅱ</button><div id="announcement"></div><div id="matchIntro" hidden></div><div id="deathScreen" hidden><span id="deathLabel">リスポーンまで</span><strong id="deathNumber"></strong></div><div class="stick" id="stick"><i></i></div><div class="hudBottom"><div id="hpText" class="tiny"></div><div class="hp"><i id="hpFill"></i></div><div class="ammo" id="ammo"></div></div><div class="attackPad" id="attackPad"><i>◎</i><span>攻撃</span></div><div class="aimTip">右側をタップ / 長押しドラッグ</div><div class="skillButtons"><button id="hyper"><b>✦</b><span>強化 0%</span></button><button id="gadget"><b>＋</b><span>補助 3</span></button><button id="super"><b>⚡</b><span>必殺 0%</span></button></div></div>
@@ -131,10 +377,10 @@ const modes=[
  {id:'zone',name:'ホットゾーン',icon:'⚑',sub:'エリア制圧',desc:'中央のエリアをチームで占領。先に100%に到達すれば勝利。'},
  {id:'knock',name:'ノックアウト',icon:'⚔',sub:'復活なし・2勝',desc:'3対3の復活なしバトル。相手チームを全滅させ、先に2ラウンド勝利。'}];
 const defaults={coins:200,credits:160,trophies:0,wins:0,losses:0,draws:0,played:0,selected:1,difficulty:1,owned:[1],levels:{1:1},gadgets:{},stars:{},sound:true,help:false,records:{}};
-let save;try{save={...defaults,...JSON.parse(localStorage.getItem('arena_v1')||'{}')}}catch{save={...defaults}}
+let save,arenaWritten=null;try{arenaWritten=localStorage.getItem('arena_v1');save={...defaults,...JSON.parse(arenaWritten||'{}')}}catch{save={...defaults}}
 if(!Array.isArray(save.owned)||!save.owned.includes(1))save={...defaults};
 const rankThresholds=[0,250,500,750,1000,1250,1500,2000,2500,3000,3500,4000,4500,5000,5500,6000,6750,7500,8250,9250,10250,11250];const rankNames=["ブロンズ","シルバー","ゴールド","ダイヤモンド","エリート","レジェンド","マスター","プロ"];const rankIndex=(v=save.rankScore||0)=>rankThresholds.reduce((a,n,i)=>v>=n?i:a,0);const rankName=(v=save.rankScore||0)=>{let i=rankIndex(v);return i===21?"プロ":rankNames[Math.floor(i/3)]+" "+["Ⅰ","Ⅱ","Ⅲ"][i%3]};const rankColor=()=>["#c58a56","#cbd8e8","#ffcf42","#50d9ff","#c478ff","#ff5265","#ffd75c","#ffec99"][Math.floor(rankIndex()/3)];let currentMode=0, selected=ROSTER.find(h=>h.id===save.selected&&save.owned.includes(h.id))||ROSTER[0], inspected=selected, tab='home';
-function trophyBalance(){let t={};try{t=JSON.parse(localStorage.getItem('tt.match.trophies.v1')||'{}')||{}}catch{}return Math.max(0,(Number(t.extra)||0)+(Number(t.career)||0)+(Number(t.space)||0)+(Number(save.wins)||0)-(Number(save.spentTrophies)||0))}function spendTrophies(n){if(trophyBalance()<n)return false;save.spentTrophies=(save.spentTrophies||0)+n;return true}const record=()=>{try{localStorage.setItem('arena_v1',JSON.stringify(save))}catch{}};
+function trophyBalance(){let t={};try{t=JSON.parse(localStorage.getItem('tt.match.trophies.v1')||'{}')||{}}catch{}return Math.max(0,(Number(t.extra)||0)+(Number(t.career)||0)+(Number(t.space)||0)+(Number(save.wins)||0)-(Number(save.spentTrophies)||0))}function spendTrophies(n){if(trophyBalance()<n)return false;save.spentTrophies=(save.spentTrophies||0)+n;return true}const record=()=>{try{const latest=localStorage.getItem('arena_v1');if(latest!==arenaWritten&&dailyReceipt(latest)&&dailyReceipt(latest)!==dailyReceipt(arenaWritten)){dailyStaleNotice();return false}const next=JSON.stringify(save);localStorage.setItem('arena_v1',next);arenaWritten=next;return true}catch{return false}};
 const unlocked=h=>save.owned.includes(h.id), level=h=>save.levels[h.id]||1, cost=h=>Math.ceil((unlockCosts[rarities.indexOf(h.rarity)]||0)/20);
 const hue=h=>(h.id*41+175)%360, color=h=>`hsl(${hue(h)} 68% 54%)`;
 let toastTimer;function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2200)}
@@ -230,17 +476,214 @@ function winsLeft(h){
  const goal=[0,0,3,8,16,32,50][rarities.indexOf(h.rarity)]||0
  return Math.max(0,goal-(save.wins||0))
 }
-function secret(h){return !unlocked(h)&&(winsLeft(h)>0||cost(h)>trophyBalance()+12)}function secretArt(c){c.width=150;c.height=105;let q=c.getContext('2d');q.fillStyle='#181629';q.beginPath();q.arc(75,38,25,0,Math.PI*2);q.fill();q.fillRect(50,56,50,35);q.fillStyle='#fff';q.font='bold 45px sans-serif';q.textAlign='center';q.fillText('?',75,67)}function renderCards(){const s=$('search').value.toLowerCase(),rf=$('roleFilter').value,of=$('ownedFilter').value;const r=ROSTER.filter(h=>(!s||h.name.toLowerCase().includes(s))&&(rf===''||h.role===+rf)&&(!of||unlocked(h)));$('cards').innerHTML=r.map(h=>`<button data-hero="${h.id}" class="fighter ${h.id===inspected.id?'sel':''}"><span class="rare" style="color:${rarityColor[rarities.indexOf(h.rarity)]}">${h.rarity}</span><canvas></canvas><strong>${secret(h)?'シークレット':h.name}</strong><small>${secret(h)?'？？？':roles[h.role]+' · Lv.'+level(h)}</small>${unlocked(h)?'':'<span class="lock">🔒</span>'}</button>`).join('');[...$('cards').querySelectorAll('canvas')].forEach((c,i)=>secret(r[i])?secretArt(c):portrait(c,r[i]));}
-function renderDetail(){const h=inspected,l=level(h),own=unlocked(h),upgrade=5*l;if(secret(h)){$('detail').innerHTML='<canvas id="detailArt"></canvas><h2>シークレット</h2><p>解放条件　'+(winsLeft(h)?'あと '+winsLeft(h)+' 勝 ＋ ':'')+'🏆 '+cost(h)+'</p>';secretArt($('detailArt'));return}$('detail').innerHTML=`<canvas id="detailArt"></canvas><div class="tiny" style="color:${rarityColor[rarities.indexOf(h.rarity)]}">${h.rarity} · ${roles[h.role]}</div><h2>${h.name} <span class="tiny">Lv.${l}</span></h2><div class="tiny">HP ${Math.round(displayHP(h))}　射程 ${h.range}　速度 ${h.speed}</div><div class="abilities"><div class="ability"><label>通常攻撃</label>${h.attack}</div><div class="ability"><label>必殺技</label>${h.super}</div><div class="ability"><label>補助技を選ぶ</label><div class="choice">${h.gadgets.map((g,i)=>`<button data-gadget="${i}" class="${(save.gadgets[h.id]||0)===i?'chosen':''}">${g}</button>`).join('')}</div></div><div class="ability"><label>常時特性を選ぶ</label><div class="choice">${h.stars.map((g,i)=>`<button data-star="${i}" class="${(save.stars[h.id]||0)===i?'chosen':''}">${g}</button>`).join('')}</div></div></div>${own?`<button id="selectHero" class="primary" ${h.id===selected.id?'disabled':''}>${h.id===selected.id?'選択中':'このファイターを使う'}</button><button id="upgradeHero" class="secondary" ${l===11||trophyBalance()<upgrade?'disabled':''}>${l===11?'最大レベル':'強化　🏆 '+upgrade}</button>`:`<button id="unlockHero" class="primary" ${trophyBalance()<cost(h)?'disabled':''}>解放　🏆 ${cost(h)}</button>`}`;portrait($('detailArt'),h);if(own&&l<11)$('detail').insertAdjacentHTML('beforeend','<button id="coinPower" class="secondary" '+(save.coins<l*120?'disabled':'')+'>コインで強化　◉ '+(l*120)+'</button>');if(own)$('detail').insertAdjacentHTML('beforeend','<button id="buildGear" class="secondary">ギア・強化チップ・衣装</button>');if(!own)$('detailArt').insertAdjacentHTML('afterend','<div class="detailLock">🔒 未解放</div>');}
+function secret(h){return !unlocked(h)&&(winsLeft(h)>0||cost(h)>trophyBalance()+12)}function secretArt(c){c.width=150;c.height=105;let q=c.getContext('2d');q.fillStyle='#181629';q.beginPath();q.arc(75,38,25,0,Math.PI*2);q.fill();q.fillRect(50,56,50,35);q.fillStyle='#fff';q.font='bold 45px sans-serif';q.textAlign='center';q.fillText('?',75,67)}/* Fighter gallery. Every preview reads the actual attack config instead of guessed ratings. */
+let rosterPage=0,rosterPageCount=1,rosterRows=0,rosterCols=0,rosterDetailTab='weapon',rosterSize=9;
+const rosterEsc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rosterNumber=n=>Math.round(n).toLocaleString('ja-JP');
+function rosterAttack(h){
+ const c=attackConfigs[h.id]||{},n=c.melee?1:(c.n||1),r=c.range||h.range,l=level(h);
+ // The combat engine treats melee as one sector hit, even for entries with n/burst flags.
+ const dmg=damageBase({star:'',kit:[],h,l,cubes:0,player:true})*(c.melee&&c.n?1.15:1);
+ const per=dmg/(n>1?Math.pow(n,.83):1),tags=[];
+ function tag(flag,text){if(flag)tags.push(text)}
+ if(c.melee){tags.push('近接範囲');tag(c.wallPass,'壁越し');}
+ else{tag(c.lob,'山なり');tag(c.homing,'誘導');tag(c.bounce,'反射 ×'+c.bounce);tag(c.return,'往復');tag(c.pierce,'貫通');tag(c.chain,'連鎖');tag(c.split,'分裂');if(c.burst&&n>1)tags.push(n+'連射');else if(n>1)tags.push(n+'発同時');if(!c.lob&&!c.homing&&!c.bounce&&!c.return&&!c.pierce&&!c.split&&!c.chain&&n===1)tags.push('直線弾');}
+ tag(c.blast&&!c.melee,'爆風');tag(c.burn,'燃焼');tag(c.slow,'スロー');tag(c.stun,'スタン');tag(c.confuse,'混乱');tag(c.knock>0,'押し出す');tag(c.knock<0,'引き寄せ');tag(c.heal&&!c.melee,'味方回復');tag(c.shield,'発射時防御');tag(c.distance,'距離で威力変化');tag(c.charge,'満弾時に威力増');tag(c.stack,'重ねて威力増');tag(c.random,'威力変動');tag(c.wallPass&&!c.melee,'壁を通過');tag(c.leave==='burn','燃焼ゾーン');tag(c.leave==='heal','回復ゾーン');tag(c.leave==='slow','減速ゾーン');tag(c.leave==='trap','罠');tag(c.leave==='wall','障害物');
+ const type=c.melee?'扇状の近接攻撃':c.lob?'着地地点に攻撃':c.homing?'自動追尾弾':c.bounce?'反射弾':c.return?'戻ってくる弾':c.burst&&n>1?'連続発射':n>1?'拡散・同時射撃':c.pierce?'貫通射撃':c.split?'分裂弾':c.chain?'連鎖弾':'直線射撃';
+ return {c,n,r,l,dmg,per,total:per*n,tags,type};
+}
+function rosterImpactLabel(a){return a.c.lob?'爆風・基準':a.c.melee?'近接・基準':a.n>1?'1弾あたり':'1発・基準'}
+function rosterDisplayDamage(a){return a.c.lob?a.per*.8:a.per}
+function rosterAttackSVG(a){
+ const c=a.c,r=a.r,n=a.n,x0=18,y0=43,x1=Math.min(145,x0+r/13*125),dx=x1-x0;
+ const p=[],line=(x1,y1,x2,y2,stroke='#91fbe9',dash='')=>'<path d="M'+x1+' '+y1+' L'+x2+' '+y2+'" stroke="'+stroke+'" stroke-width="2.2" stroke-linecap="round" '+(dash?'stroke-dasharray="'+dash+'"':'')+' fill="none"/>';
+ const dot=(x,y,size=3,fill='#fff7b1')=>'<circle cx="'+x+'" cy="'+y+'" r="'+size+'" fill="'+fill+'" stroke="#172b6c" stroke-width="1"/>';
+ for(let i=1;i<=4;i++){const x=x0+125*i/4;p.push(line(x,7,x,73,'#2c4c8c','2 4'))}
+ p.push(line(x0,43,146,43,'#4267a7','3 4'));
+ if(c.melee){const w=Math.min(34,dx*1.16);p.push('<path d="M18 43 L'+x1+' '+(y0-w)+' A'+Math.max(12,dx*1.3)+' '+Math.max(12,dx*1.3)+' 0 0 1 '+x1+' '+(y0+w)+' Z" fill="#7df6c552" stroke="#9ffff1" stroke-width="1.6"/>')}
+ else if(c.lob){p.push('<path d="M18 43 Q'+(x0+dx*.5)+' -9 '+x1+' 43" fill="none" stroke="#d2ffe6" stroke-width="2" stroke-dasharray="4 3"/>');p.push('<ellipse cx="'+x1+'" cy="43" rx="'+Math.min(17,(c.blast||45)/5)+'" ry="'+Math.min(14,(c.blast||45)/6)+'" fill="#ffbc5070" stroke="#fff0ad" stroke-width="2"/>')}
+ else if(c.bounce){const mx=x0+dx*.56,my=12;p.push(line(x0,y0,mx,my));p.push(line(mx,my,x1,67));p.push(line(mx-14,my,mx+14,my,'#f9ca7d'));p.push(dot(x1,67));}
+ else if(c.return){p.push('<path d="M18 43 Q'+(x0+dx*.75)+' 9 '+x1+' 43 Q'+(x0+dx*.75)+' 70 22 49" fill="none" stroke="#a0fff0" stroke-width="2" stroke-dasharray="5 2"/>');p.push(dot(x1,43));}
+ else if(c.homing){for(let i=0;i<Math.min(n,5);i++){const d=(i-(Math.min(n,5)-1)/2)*6;p.push('<path d="M18 43 Q'+(x0+dx*.7)+' '+(18+d)+' '+x1+' '+(43+d*.45)+'" fill="none" stroke="#a3fff0" stroke-width="1.7"/>');p.push(dot(x1,43+d*.45,2.8));}}
+ else if(c.burst&&n>1){p.push(line(x0,43,x1,43));for(let i=1;i<=n;i++)p.push(dot(x0+dx*i/n,43,3));}
+ else if(n>1){const w=Math.min(34,Math.max(2,dx*Math.tan((n-1)*(c.spread||0)/2)));for(let i=0;i<n;i++){const y=y0-w+i*2*w/(n-1);p.push(line(x0,y0,x1,y));p.push(dot(x1,y,2.7));}}
+ else{p.push(line(x0,43,x1,43));p.push(dot(x1,43,Math.max(3,Math.min(6,(c.rad||7)/2))));if(c.pierce||c.chain){p.push('<circle cx="'+(x0+dx*.57)+'" cy="43" r="5" fill="#e58d9a77" stroke="#ffc2cf"/>')}}
+ if(c.split&&!c.melee){p.push(line(x1,43,Math.min(150,x1+16),28,'#ffd97e'));p.push(line(x1,43,Math.min(150,x1+16),58,'#ffd97e'))}
+ if(c.blast&&!c.lob&&!c.melee){p.push('<circle cx="'+x1+'" cy="43" r="'+Math.min(15,c.blast/5)+'" fill="#ffc34a33" stroke="#ffc34a" stroke-dasharray="3 2"/>')}
+ p.push('<circle cx="18" cy="43" r="8" fill="#2343a7" stroke="#c4fffd" stroke-width="2"/><path d="M16 40 L22 43 L16 46" fill="#ecfffb"/>');
+ p.push('<text x="18" y="82" fill="#aec8f6" font-size="7">0</text><text x="79" y="82" fill="#aec8f6" font-size="7">6.5</text><text x="135" y="82" fill="#aec8f6" font-size="7">13</text>');
+ return '<svg class="attackCanvas" viewBox="0 0 154 85" role="img" aria-label="'+rosterEsc(a.type)+'・基準射程 '+r+'マス" preserveAspectRatio="xMidYMid meet">'+p.join('')+'</svg>'
+}
+function rosterStat(name,value,sub,pct){return '<div class="rosterStat"><small>'+name+'</small><b>'+value+'</b><em>'+sub+'</em><i style="--pct:'+clamp(pct,0,100)+'%"></i></div>'}
+function rosterMatches(){
+ const q=$('search').value.normalize('NFKC').toLowerCase().trim(),rf=$('roleFilter').value,rar=$('rarityFilter').value,of=$('ownedFilter').value;
+ return ROSTER.filter(h=>{
+  if(rf!==''&&h.role!==+rf||rar!==''&&rarities.indexOf(h.rarity)!==+rar||of==='yes'&&!unlocked(h)||of==='no'&&unlocked(h))return false;
+  const a=rosterAttack(h);let words=[secret(h)?'シークレット':h.name,h.rarity,roles[h.role],h.attack,a.type,...a.tags].join(' ').normalize('NFKC').toLowerCase();
+  return !q||words.includes(q)
+ })
+}
+function rosterLayout(){
+ const g=$('cards'),w=g.clientWidth,H=g.clientHeight;
+ if(w<20||H<20)return false;
+ const compact=window.innerHeight<=535,col=Math.max(2,Math.min(6,Math.floor((w+7)/(compact?104:112)))),row=Math.max(1,Math.min(window.innerHeight<840?3:4,Math.floor((H+7)/(compact?91:119))));
+ if(row===rosterRows&&col===rosterCols)return false;
+ rosterRows=row;rosterCols=col;rosterSize=row*col;g.style.gridTemplateColumns='repeat('+col+',minmax(0,1fr))';g.style.gridTemplateRows='repeat('+row+',minmax(0,1fr))';return true;
+}
+function renderCards(){
+ const g=$('cards');if(!g)return;
+ rosterLayout();
+ const matched=rosterMatches();rosterPageCount=Math.max(1,Math.ceil(matched.length/rosterSize));rosterPage=Math.min(rosterPage,rosterPageCount-1);
+ const from=rosterPage*rosterSize,r=matched.slice(from,from+rosterSize);
+ $('rosterOwned').innerHTML='<b>'+ROSTER.filter(unlocked).length+'</b> / '+ROSTER.length+' 解放';
+ $('rosterPrev').disabled=rosterPage===0;$('rosterNext').disabled=rosterPage+1>=rosterPageCount;
+ $('rosterPageStatus').innerHTML=rosterPage+1+' / '+rosterPageCount+' ページ<small>'+ (matched.length?from+1+'–'+(from+r.length)+' / '+matched.length+' 人':'0 人')+'</small>';
+ g.innerHTML=r.length?r.map(h=>{
+  const hidden=secret(h),own=unlocked(h),a=rosterAttack(h),name=hidden?'シークレット':h.name;
+  return '<button data-hero="'+h.id+'" data-visible-secret="'+hidden+'" aria-label="'+rosterEsc(name+' '+h.rarity+' '+a.type+(own?' 解放済み':' 未解放'))+'" aria-pressed="'+(h.id===inspected.id)+'" class="fighter '+(h.id===inspected.id?'sel':'')+'" style="--rare:'+rarityColor[rarities.indexOf(h.rarity)]+'"><span class="rare">'+h.rarity+'</span><canvas></canvas><strong>'+rosterEsc(name)+'</strong><small>'+rosterEsc(a.type)+(own?' · Lv.'+level(h):'')+'</small>'+(h.id===selected.id?'<span class="using">使用中</span>':!own?'<span class="lock">🔒</span>':'')+'</button>'
+ }).join(''):'<div class="rosterEmpty">ファイターが見つかりません。<br><small>検索や絞り込み条件を変更してね。</small></div>';
+ [...g.querySelectorAll('canvas')].forEach((c,i)=>secret(r[i])?secretArt(c):portrait(c,r[i]));
+}
+function renderDetail(){
+ const h=inspected,l=level(h),a=rosterAttack(h),own=unlocked(h),hide=secret(h),name=hide?'シークレット':h.name,up=5*l,rare=rarityColor[rarities.indexOf(h.rarity)];
+ const hp=own?displayHP(h):h.hp,damage=rosterDisplayDamage(a);
+ const stats=rosterStat('体力',rosterNumber(hp),own?'現在のLv':'Lv.1',hp/9200*100)+rosterStat('射程',a.r+'<small style="display:inline"> マス</small>','基準',a.r/13*100)+rosterStat('ダメージ',rosterNumber(damage),rosterImpactLabel(a),damage/2200*100)+rosterStat('装填',h.reload+'<small style="display:inline"> 秒</small>','1弾・基準',100/h.reload/1.2);
+ const info=(a.n>1?' · '+a.n+'発':a.c.melee?' · 1回判定':'');
+ const weapon='<div class="rosterPane"><div class="rosterAttackRow"><b>通常攻撃</b><span>'+rosterEsc(h.attack)+'</span></div><div class="rosterAttackRow"><b>必殺技</b><span>'+rosterEsc(h.super)+'</span></div><div class="rosterTags">'+a.tags.map(t=>'<span>'+rosterEsc(t)+'</span>').join('')+'</div><p class="rosterNote">'+(a.n>1?'全発の基準合計 '+rosterNumber(a.total)+(a.c.lob?'（直撃換算）':'')+'・':'')+'弾数3 · 移動速度 '+h.speed+(a.c.melee?'':' · 弾速 '+((a.c.speed||480)/TILE).toFixed(1)+'マス/秒')+(a.c.burst&&a.n>1?' · 0.09秒間隔':'')+' · ダメージと装填は特性・装備・状態による補正前。</p></div>';
+ const gadget=(arr,key,current)=>arr.map((g,i)=>'<button data-'+key+'="'+i+'" class="'+(current===i?'chosen':'')+'" aria-pressed="'+(current===i)+'">'+rosterEsc(g)+'</button>').join('');
+ const gear=own?'<div class="rosterPane"><div class="rosterGearGroup"><div><h3>補助技を選択</h3><div class="choice">'+gadget(h.gadgets,'gadget',save.gadgets[h.id]||0)+'</div></div><div><h3>常時特性を選択</h3><div class="choice">'+gadget(h.stars,'star',save.stars[h.id]||0)+'</div></div></div><div class="rosterUpgrade"><button id="upgradeHero" class="secondary" '+(l===11||trophyBalance()<up?'disabled':'')+'>'+(l===11?'最大Lv':'強化 🏆 '+up)+'</button>'+(l<11?'<button id="coinPower" class="secondary" '+(save.coins<l*120?'disabled':'')+'>強化 ◉ '+(l*120)+'</button>':'')+'<button id="buildGear" class="secondary">ギア・チップ・衣装</button></div></div>':'<div class="rosterPane"><div class="rosterLockedGear">解放後に強化、補助技・常時特性の選択、衣装変更ができるよ。</div></div>';
+ const action=own?(h.id===selected.id?'<button id="selectHero" class="primary" disabled>使用中のファイター</button><button data-tab="home" class="secondary">バトルへ ›</button>':'<button id="selectHero" class="primary">このファイターを使う ›</button><button data-tab="home" class="secondary">バトルへ</button>'):'<button id="unlockHero" class="primary" '+((winsLeft(h)>0||trophyBalance()<cost(h))?'disabled':'')+'>解放 🏆 '+cost(h)+(winsLeft(h)>0?' ・あと '+winsLeft(h)+' 勝':'')+'</button>';
+ $('detail').style.setProperty('--rare',rare);
+ $('detail').innerHTML='<div class="rosterIdentity"><div><div class="rosterKicker">'+rosterEsc(h.rarity)+' ・ '+rosterEsc(roles[h.role])+'</div><h2>'+rosterEsc(name)+'</h2></div><div class="rosterBadge">'+(own?'Lv. '+l+(h.id===selected.id?' · 使用中':''):'🔒 未解放')+'</div></div><div class="rosterPreview"><div class="rosterArt"><canvas id="detailArt"></canvas>'+(hide?'<span class="rosterLockLabel">姿は解放までシークレット</span>':'')+'</div><div class="rosterVisual"><b>'+rosterEsc(a.type)+'</b>'+rosterAttackSVG(a)+'<span>基準射程 '+a.r+'マス'+info+'</span></div></div><div class="rosterInfoDeck">'+stats.replace(/^/,'<div class="rosterStats">')+'</div><div class="rosterDetailTabs"><button data-roster-pane="weapon" aria-pressed="'+(rosterDetailTab==='weapon')+'">武器・特徴</button><button data-roster-pane="gear" aria-pressed="'+(rosterDetailTab==='gear')+'">育成・装備</button></div>'+(rosterDetailTab==='weapon'?weapon:gear)+(!own?'<p id="rosterUnlockNote">'+(winsLeft(h)?'あと '+winsLeft(h)+' 勝で候補解放 ・ ':'')+'所持 🏆 '+trophyBalance()+' / 必要 '+cost(h)+'</p>':'')+'</div><div class="rosterAction">'+action+'</div>';
+ let art=$('detailArt');if(hide)secretArt(art);else{art.width=art.height=270;let ctx=art.getContext('2d');ctx.imageSmoothingQuality='high';sprite(ctx,h,135,132,256,1,own)}
+}
+function rosterFilterChanged(){rosterPage=0;renderCards()}
+function rosterPreview(h){
+ inspected=h;rosterDetailTab='weapon';$('roster').dataset.rosterView='detail';renderDetail();renderCards();
+}
+function rosterOpen(){
+ inspected=selected;rosterDetailTab='weapon';$('roster').dataset.rosterView='list';rosterPage=0;
+ renderDetail();renderCards();requestAnimationFrame(()=>{if(tab==='roster')renderCards()});
+}
+function rosterBind(){
+ rarities.forEach((r,i)=>$('rarityFilter').insertAdjacentHTML('beforeend','<option value="'+i+'">'+r+'</option>'));
+ for(const id of ['search','roleFilter','ownedFilter','rarityFilter'])$(id).addEventListener('input',rosterFilterChanged);
+ $('rosterPrev').onclick=()=>{if(rosterPage>0){rosterPage--;renderCards()}};
+ $('rosterNext').onclick=()=>{if(rosterPage+1<rosterPageCount){rosterPage++;renderCards()}};
+ $('rosterListBack').onclick=()=>{$('roster').dataset.rosterView='list';requestAnimationFrame(renderCards)};
+ $('detail').addEventListener('click',e=>{const b=e.target.closest('[data-roster-pane]');if(!b)return;rosterDetailTab=b.dataset.rosterPane;renderDetail()});
+ if(typeof ResizeObserver!=='undefined'){new ResizeObserver(()=>{if(tab==='roster'&&rosterLayout())renderCards()}).observe($('cards'))}
+ let x=null;
+ $('cards').addEventListener('touchstart',e=>{if(e.touches.length===1)x=e.touches[0].clientX;else x=null},{passive:true});
+ $('cards').addEventListener('touchend',e=>{if(x===null||!e.changedTouches.length)return;const dx=e.changedTouches[0].clientX-x;x=null;if(Math.abs(dx)<55)return;const next=clamp(rosterPage+(dx<0?1:-1),0,rosterPageCount-1);if(next!==rosterPage){e.preventDefault();rosterPage=next;renderCards()}},{passive:false});
+ $('cards').addEventListener('touchcancel',()=>{x=null},{passive:true})
+}
+
 function renderShop(){let next=ROSTER.filter(h=>!unlocked(h)&&!secret(h)).sort((a,b)=>cost(a)-cost(b)).slice(0,4);$('shopCards').innerHTML=(next.length?next.map(h=>`<div class="panel"><canvas width="150" height="105" data-shopart="${h.id}" style="width:100%;height:110px"></canvas><h2>${h.name}</h2><p>${h.rarity} · ${roles[h.role]}</p><button class="primary" data-buy="${h.id}" ${trophyBalance()<cost(h)?'disabled':''}>🏆 ${cost(h)} で解放</button></div>`).join(''):'<div class="panel">'+(ROSTER.every(unlocked)?'全ファイター解放済み！':'勝利とトロフィーを集めると新しい候補が登場！')+'</div>');bonusShop();document.querySelectorAll('[data-shopart]').forEach(c=>portrait(c,ROSTER[+c.dataset.shopart-1]));}
-$('modeOpen').onclick=()=>$('modePicker').hidden=false;$('modeClose').onclick=()=>$('modePicker').hidden=true;function jstNow(){let d=new Date(Date.now()+9*3600000);return {day:d.toISOString().slice(0,10),hour:d.getUTCHours(),weekday:d.getUTCDay()}}function dailyState(){let d=jstNow();if(!save.daily||save.daily.day!==d.day){save.daily={day:d.day,login:false,spin:false,wins:0,claimed:0,gift:false};record()}return save.daily}function refreshDailyBadge(){let d=dailyState(),n=jstNow(),b=$("dailyOpen");if(b)b.textContent="🎁 デイリーイベント"+(!d.login||!d.spin||d.wins>d.claimed||(!d.gift&&n.hour>=17)?"　●":"")}function dailyMenu(){let d=dailyState(),n=jstNow(),gift=n.hour>=17;modal(`<h2>🎉 デイリーイベント</h2><p>${n.day}　日本時間・毎日0時更新</p><div class="dailyCards"><button id="dailyLogin" class="secondary" ${d.login?"disabled":""}>🎁 ログインボーナス<br>${d.login?"受取済み":"100コイン"}</button><button id="dailySpin" class="secondary" ${d.spin?"disabled":""}>🎡 無料ルーレット<br>${d.spin?"本日終了":"1回無料"}</button><button id="dailyWins" class="secondary" ${d.wins<=d.claimed?"disabled":""}>🏆 デイリー勝利 ${d.wins}/6<br>${d.wins>d.claimed?"報酬を受け取る":"1勝ごとに50コイン"}</button><button id="dailyGift" class="secondary" ${!gift||d.gift?"disabled":""}>🎊 夕方プレゼント<br>${d.gift?"受取済み":gift?"150コイン":"17:00から"}</button></div><p>毎週土・日曜日は夕方プレゼントが2倍！</p><button id="dailyClose" class="primary">戻る</button>`);const claim=(k,v)=>{if(d[k])return;d[k]=true;save.coins+=v;record();refreshWallet();refreshDailyBadge();dailyMenu();toast("+"+v+" コイン獲得！")};$("dailyLogin").onclick=()=>claim("login",100);$("dailyGift").onclick=()=>{if(jstNow().hour>=17)claim("gift",[0,6].includes(jstNow().weekday)?300:150)};$("dailyWins").onclick=()=>{let v=(d.wins-d.claimed)*50;d.claimed=d.wins;save.coins+=v;record();refreshWallet();refreshDailyBadge();dailyMenu();toast("+"+v+" コイン獲得！")};$("dailySpin").onclick=()=>{if(d.spin)return;let prizes=[50,75,100,125,200,300],i=Math.floor(Math.random()*6);d.spin=true;save.coins+=prizes[i];record();refreshWallet();refreshDailyBadge();modal(`<h2>無料ルーレット</h2><div class="wheelPointer">▼</div><div class="dailyWheel" style="--turn:${1800+360-(i*60+30)}deg">${prizes.map((v,j)=>`<span style="--a:${j*60+30}deg">${v}</span>`).join("")}</div><h2 class="wheelResult">🎉 ${prizes[i]} コイン獲得！</h2><p>各賞品の確率は1/6</p><button id="wheelBack" class="primary">戻る</button>`);$("wheelBack").onclick=dailyMenu};$("dailyClose").onclick=closeModal}function update(){refreshWallet();renderHome();if(tab==='roster'){renderDetail();renderCards()}if(tab==='shop')renderShop()}
-function showTab(t){tab=t;for(const n of ['home','roster','shop','stats'])$(n).hidden=n!==t;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));if(t==='roster'){renderDetail();renderCards()}if(t==='shop')renderShop();window.scrollTo(0,0)}
+$('modeOpen').onclick=()=>$('modePicker').hidden=false;$('modeClose').onclick=()=>$('modePicker').hidden=true;function jstNow(){let d=new Date(Date.now()+9*3600000);return {day:d.toISOString().slice(0,10),hour:d.getUTCHours(),weekday:d.getUTCDay()}}function dailyState(){let d=jstNow();if(!save.daily||save.daily.day!==d.day){save.daily={day:d.day,login:false,spin:false,wins:0,claimed:0,gift:false};record()}return save.daily}function refreshDailyBadge(){let d=dailyState(),n=jstNow(),b=$("dailyOpen");if(b)b.textContent="🎁 デイリーイベント"+(!d.login||!d.spin||d.wins>d.claimed||(!d.gift&&n.hour>=17)?"　●":"")}const DAILY_COIN_PRIZES=Object.freeze([50,75,100,125,200,300]);
+let dailySpinLaunching=false;
+
+// In browsers lacking Web Locks, an IndexedDB read/write transaction serializes
+// the same tiny, local-only claim across tabs. The DB stores no gameplay data.
+function dailySpinExclusive(job){
+ if(navigator.locks?.request)return navigator.locks.request('hib-brawl-daily-spin-v1',{mode:'exclusive'},job);
+ return new Promise((resolve,reject)=>{
+  if(!globalThis.indexedDB){reject(new Error('LOCK_UNAVAILABLE'));return}
+  let request;try{request=indexedDB.open('hib-brawl-daily-lock-v1',1)}catch(e){reject(e);return}
+  request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('claims'))request.result.createObjectStore('claims')};
+  request.onerror=()=>reject(request.error||new Error('LOCK_UNAVAILABLE'));
+  request.onblocked=()=>reject(new Error('LOCK_UNAVAILABLE'));
+  request.onsuccess=()=>{
+   const db=request.result;let tx,out;
+   try{tx=db.transaction('claims','readwrite')}catch(e){db.close();reject(e);return}
+   const gate=tx.objectStore('claims').get('daily');
+   gate.onsuccess=()=>{try{out=job()}catch(e){try{tx.abort()}catch(_){};reject(e)}};
+   tx.oncomplete=()=>{db.close();resolve(out)};
+   tx.onabort=tx.onerror=()=>{db.close();reject(tx.error||new Error('LOCK_UNAVAILABLE'))};
+  };
+ });
+}
+function dailyReceipt(raw){try{return JSON.parse(raw||'{}')?.dailySpinReceipt?.day||''}catch{return ''}}
+function dailyStaleNotice(){
+ if($('dailyStaleNotice'))return;
+ const wrap=document.createElement('div');wrap.id='dailyStaleNotice';wrap.className='dailyStaleNotice';wrap.setAttribute('role','alertdialog');wrap.setAttribute('aria-modal','true');wrap.setAttribute('aria-labelledby','staleDailyTitle');
+ wrap.innerHTML='<div class="noticeCard"><h2 id="staleDailyTitle">最新のデータがあります</h2><p>別の画面で保存データが更新されました。この画面から上書きすると記録が消えるため保存を停止しています。再読み込みして続けてね。</p><button class="primary" id="dailyReload">再読み込み</button></div>';
+ document.body.append(wrap);$('dailyReload').onclick=()=>location.reload();$('dailyReload').focus({preventScroll:true});
+}
+function claimDailyCoin(){
+ const n=jstNow(),raw=localStorage.getItem('arena_v1');
+ const latest=JSON.parse(raw||'{}');
+ // Never spin twice or rewrite a newer tab’s wallet/progress.
+ if(raw!==arenaWritten)return {state:'stale'};
+ if(latest.daily?.day===n.day&&latest.daily.spin||latest.dailySpinReceipt?.day===n.day)return {state:'already'};
+ const d=dailyState();
+ if(d.spin||save.dailySpinReceipt?.day===n.day)return {state:'already'};
+ const i=Math.floor(Math.random()*DAILY_COIN_PRIZES.length),amount=DAILY_COIN_PRIZES[i];
+ const oldCoins=save.coins,oldSpin=d.spin,oldReward=d.spinReward,oldReceipt=save.dailySpinReceipt;
+ // Commit the one daily reward before animation; reload/skip cannot award again.
+ d.spin=true;d.spinReward=amount;save.dailySpinReceipt={day:n.day,amount};
+ save.coins+=amount;
+ if(!record()){
+  save.coins=oldCoins;d.spin=oldSpin;
+  if(oldReward===undefined)delete d.spinReward;else d.spinReward=oldReward;
+  if(oldReceipt===undefined)delete save.dailySpinReceipt;else save.dailySpinReceipt=oldReceipt;
+  throw new Error('SAVE_FAILED');
+ }
+ return {state:'ok',i,amount};
+}
+function showDailyCoinWheel(i){
+ const prizes=DAILY_COIN_PRIZES,amount=prizes[i],turn=1800+360-(i*60+30),hero=selected;
+ const positions=prizes.map((v,j)=>{let a=j*60+30,rad=a*Math.PI/180,x=50+34*Math.sin(rad),y=50-34*Math.cos(rad);return '<span class="spinAmount" data-slot="'+j+'" style="left:'+x.toFixed(2)+'%;top:'+y.toFixed(2)+'%;--slotAngle:'+a+'deg"><i class="spinCoinIcon" aria-hidden="true">★</i><b>'+v+'</b><small>コイン</small></span>'}).join('');
+ const lights=Array.from({length:24},(_,j)=>{let rad=j*Math.PI/12;return '<i class="spinRimLight" aria-hidden="true" style="left:'+(50+47.5*Math.sin(rad)).toFixed(2)+'%;top:'+(50-47.5*Math.cos(rad)).toFixed(2)+'%"></i>'}).join('');
+ modal('<section class="dailySpinStage" id="dailySpinStage" aria-label="デイリー無料ルーレット"><header class="spinStageHead"><div><div class="spinKicker">デイリー報酬</div><h2>コインルーレット</h2></div><span class="spinFree">1日1回・無料</span></header><div class="spinStageBody"><div><div class="spinWheelFrame" id="spinWheelFrame" aria-hidden="true"><div class="spinDisk" id="spinDisk" style="--spinTurn:'+turn+'deg">'+positions+'</div>'+lights+'<div class="spinCenter">★</div><div class="spinPointer"></div></div><div class="spinPrizeInfo">6つの賞品が<b>各1/6</b>の確率</div></div><div class="spinInfo"><div class="spinHero" style="--heroRarity:'+rarityColor[rarities.indexOf(hero.rarity)]+'"><canvas id="spinHero" aria-label="選択中のキャラクター"></canvas><div class="spinHeroName">'+hero.name+'<small>'+hero.rarity+'　・　応援キャラ</small></div></div><div class="spinRewardPanel" id="spinReward" role="status" aria-live="polite"><h3>抽選中…</h3><p>ルーレットが止まるまで待ってね</p></div></div></div><footer class="spinStageFoot"><button id="spinSkip" class="secondary">演出をスキップ　››</button><button id="wheelBack" class="primary" hidden>受取完了　デイリーへ</button></footer><div class="spinCelebration" id="spinCelebration" aria-hidden="true"></div></section>');
+ const stage=$('dailySpinStage'),disk=$('spinDisk'),frame=$('spinWheelFrame'),reward=$('spinReward'),art=$('spinHero'),skip=$('spinSkip'),back=$('wheelBack');
+ const paintHero=()=>{if(art.isConnected)portrait(art,hero,true)};
+ paintHero();if(!crew.naturalWidth&&!crew.complete)crew.addEventListener('load',paintHero,{once:true});
+ let done=false,timer;
+ function reveal(){
+  if(done)return;done=true;clearTimeout(timer);disk.classList.remove('spinning');disk.style.transform='rotate('+turn+'deg)';
+  refreshWallet();refreshDailyBadge();
+  if(!stage.isConnected)return;
+  disk.querySelector('[data-slot="'+i+'"]').classList.add('won');frame.dataset.won='true';reward.dataset.revealed='true';
+  reward.innerHTML='<h3>'+(amount===300?'最高額！':'コイン獲得！')+'</h3><strong>+'+amount+' <span>コイン</span></strong><p>すでに所持コインに追加済み</p>';
+  skip.hidden=true;back.hidden=false;
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   const colors=['#ffdd5b','#7ff4f9','#f7a2eb','#fff6c5','#b6e383'];
+   const confetti=Array.from({length:18},(_,j)=>{let a=(j*137.5-90)*Math.PI/180,r=75+(j%5)*27;return '<i style="--confettiColor:'+colors[j%colors.length]+';--dx:'+Math.round(Math.cos(a)*r)+'px;--dy:'+Math.round(Math.sin(a)*r+65)+'px;--rz:'+((j%2?1:-1)*(90+j*17))+'deg;--delay:'+(j%4)*35+'ms"></i>'}).join('');
+   $('spinCelebration').innerHTML=confetti;
+  }
+  back.focus({preventScroll:true});
+ }
+ skip.onclick=reveal;back.onclick=()=>{reveal();dailyMenu()};disk.addEventListener('animationend',reveal,{once:true});
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)reveal();
+ else{requestAnimationFrame(()=>{if(!done)disk.classList.add('spinning')});timer=setTimeout(reveal,3420)}
+}
+async function launchDailyCoinWheel(){
+ if(dailySpinLaunching)return;
+ dailySpinLaunching=true;
+ const button=$('dailySpin'),close=$('dailyClose');
+ if(button)button.disabled=true;if(close)close.disabled=true;
+ try{
+  const res=await dailySpinExclusive(claimDailyCoin);
+  if(res.state==='stale'){dailyStaleNotice();return}
+  if(res.state==='already'){dailyMenu();toast('本日のルーレットは受取済みです。');return}
+  refreshDailyBadge();showDailyCoinWheel(res.i);
+ }catch(e){
+  dailyMenu();if(!$('dailyStaleNotice'))toast('保存できませんでした。もう一度試してね。');
+ }finally{
+  dailySpinLaunching=false;
+  if(close?.isConnected)close.disabled=false;
+ }
+}
+
+function dailyMenu(){let d=dailyState(),n=jstNow(),gift=n.hour>=17;modal(`<h2>🎉 デイリーイベント</h2><p>${n.day}　日本時間・毎日0時更新</p><div class="dailyCards"><button id="dailyLogin" class="secondary" ${d.login?"disabled":""}>🎁 ログインボーナス<br>${d.login?"受取済み":"100コイン"}</button><button id="dailySpin" class="secondary" ${d.spin?"disabled":""}><span class="dailyExclusive">毎日1回</span><br>コインルーレット<small>${d.spin?(DAILY_COIN_PRIZES.includes(d.spinReward)?d.spinReward+"コイン受取済み":"本日終了"):"最大300コイン・無料"}</small></button><button id="dailyWins" class="secondary" ${d.wins<=d.claimed?"disabled":""}>🏆 デイリー勝利 ${d.wins}/6<br>${d.wins>d.claimed?"報酬を受け取る":"1勝ごとに50コイン"}</button><button id="dailyGift" class="secondary" ${!gift||d.gift?"disabled":""}>🎊 夕方プレゼント<br>${d.gift?"受取済み":gift?"150コイン":"17:00から"}</button></div><p>毎週土・日曜日は夕方プレゼントが2倍！</p><button id="dailyClose" class="primary">戻る</button>`);const claim=(k,v)=>{if(d[k])return;d[k]=true;save.coins+=v;record();refreshWallet();refreshDailyBadge();dailyMenu();toast("+"+v+" コイン獲得！")};$("dailyLogin").onclick=()=>claim("login",100);$("dailyGift").onclick=()=>{if(jstNow().hour>=17)claim("gift",[0,6].includes(jstNow().weekday)?300:150)};$("dailyWins").onclick=()=>{let v=(d.wins-d.claimed)*50;d.claimed=d.wins;save.coins+=v;record();refreshWallet();refreshDailyBadge();dailyMenu();toast("+"+v+" コイン獲得！")};$("dailySpin").onclick=launchDailyCoinWheel;$("dailyClose").onclick=closeModal}function update(){refreshWallet();renderHome();if(tab==='roster'){renderDetail();renderCards()}if(tab==='shop')renderShop()}
+function showTab(t){tab=t;for(const n of ['home','roster','shop','stats'])$(n).hidden=n!==t;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));if(t==='roster')rosterOpen();if(t==='shop')renderShop();window.scrollTo(0,0)}
 function buy(h){if(unlocked(h)||winsLeft(h)>0||trophyBalance()<cost(h))return;if(!spendTrophies(cost(h)))return;save.owned.push(h.id);save.levels[h.id]=1;record();update();toast(h.name+' 解放！');tone(760,.2)}
 roles.forEach((r,i)=>$('roleFilter').insertAdjacentHTML('beforeend',`<option value="${i}">${r}</option>`));
-for(const id of ['search','roleFilter','ownedFilter'])$(id).addEventListener('input',renderCards);
+rosterBind();
 for(const id of ['difficulty','diffSettings'])$(id).onchange=e=>{save.difficulty=+e.target.value;record();refreshWallet()};
 $('soundToggle').onclick=()=>{save.sound=!save.sound;record();refreshWallet();tone()};
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.tab){showTab(d.tab);return}if(d.mode!==undefined){currentMode=+d.mode;save.mode=currentMode;record();$('modePicker').hidden=true;renderHome();return}if(d.hero){inspected=ROSTER[+d.hero-1];renderDetail();renderCards();return}if(d.buy){buy(ROSTER[+d.buy-1]);return}if(d.gadget!==undefined||d.star!==undefined){if(d.gadget!==undefined)save.gadgets[inspected.id]=+d.gadget;else save.stars[inspected.id]=+d.star;record();renderDetail();return}switch(b.id){case 'coinPower':{const lv=level(inspected);if(unlocked(inspected)&&lv<11&&save.coins>=120*lv){save.coins-=120*lv;save.levels[inspected.id]=lv+1;record();update();tone(650,.18)}break}case 'buildGear':equipmentMenu(inspected);break;case 'selectHero':selected=inspected;save.selected=selected.id;record();update();toast('選択しました');break;case 'upgradeHero':{let l=level(inspected);if(l<11&&trophyBalance()>=l*5){spendTrophies(l*5);save.levels[inspected.id]=l+1;record();update();tone(650,.2)}break}case 'unlockHero':buy(inspected);break;case 'testHero':start(true,inspected);break;case 'play':if(!save.help)showHelp(true);else start(false,selected);break;case 'dailyOpen':dailyMenu();break;case 'rankPlay':rankMenu();break;case 'training':start(true,selected);break;case 'showHelp':showHelp(false);break}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.tab){showTab(d.tab);return}if(d.mode!==undefined){currentMode=+d.mode;save.mode=currentMode;record();$('modePicker').hidden=true;renderHome();return}if(d.hero){rosterPreview(ROSTER[+d.hero-1]);return}if(d.buy){buy(ROSTER[+d.buy-1]);return}if(d.gadget!==undefined||d.star!==undefined){if(d.gadget!==undefined)save.gadgets[inspected.id]=+d.gadget;else save.stars[inspected.id]=+d.star;record();renderDetail();return}switch(b.id){case 'coinPower':{const lv=level(inspected);if(unlocked(inspected)&&lv<11&&save.coins>=120*lv){save.coins-=120*lv;save.levels[inspected.id]=lv+1;record();update();tone(650,.18)}break}case 'buildGear':equipmentMenu(inspected);break;case 'selectHero':selected=inspected;save.selected=selected.id;record();update();toast('選択しました');break;case 'upgradeHero':{let l=level(inspected);if(l<11&&trophyBalance()>=l*5){spendTrophies(l*5);save.levels[inspected.id]=l+1;record();update();tone(650,.2)}break}case 'unlockHero':buy(inspected);break;case 'testHero':start(true,inspected);break;case 'play':if(!save.help)showHelp(true);else start(false,selected);break;case 'dailyOpen':dailyMenu();break;case 'rankPlay':rankMenu();break;case 'training':start(true,selected);break;case 'showHelp':showHelp(false);break}});
 function showHelp(startAfter){modal(`<div class="resultBig">🎮</div><h2>操作を覚えよう</h2><p>左側をドラッグ：移動<br>右側をタップ：自動照準<br>右側を引いて離す：方向指定<br>敵に攻撃を当てて必殺技を充電。<br>必殺もドラッグで方向指定。指を元の位置に戻すとキャンセル。<br>補助技は1試合3回まで使える。</p><button class="primary" id="demo">練習で実際に操作</button><button class="secondary" id="skipHelp">${startAfter?'スキップして対戦':'閉じる'}</button><label style="display:block;margin-top:14px;font-size:13px"><input id="hideHelp" type="checkbox" checked> 次回から表示しない</label>`);
  const finish=()=>{save.help=$('hideHelp').checked;record();closeModal()};$('demo').onclick=()=>{finish();start(true,selected)};$('skipHelp').onclick=()=>{finish();if(startAfter)start(false,selected)};}
 const attackConfigs={"1":{"n":5,"spread":0.16,"range":6.6,"speed":513},"2":{"homing":true,"speed":220,"rad":11,"range":7},"3":{"n":3,"burst":true,"chain":1,"range":7,"speed":502},"4":{"melee":true,"spread":0.7,"range":2.5},"5":{"speed":300,"range":13},"6":{"n":2,"burst":true,"melee":true,"range":2.5},"7":{"lob":true,"blast":68,"range":7,"speed":542},"8":{"pierce":3,"heal":true,"range":7.5,"speed":529},"9":{"melee":true,"range":2.5},"10":{"chain":3,"range":9,"speed":548},"11":{"lob":true,"blast":83,"range":12,"speed":588},"12":{"lob":true,"blast":72,"range":13,"speed":622},"13":{"n":2,"burst":true,"range":7,"speed":529},"14":{"bounce":3,"range":7,"speed":504},"15":{"range":4,"knock":-30,"speed":504},"16":{"leave":"burn","blast":45,"range":9,"speed":544},"17":{"return":true,"range":7,"speed":544,"pierce":3},"18":{"melee":true,"knock":40,"range":2.5},"19":{"shield":true,"range":7.5,"speed":512},"20":{"leave":"trap","lob":true,"blast":45,"range":9,"speed":559},"21":{"burn":true,"leave":"slow","range":9,"speed":563},"22":{"n":2,"burst":true,"melee":true,"range":2.5},"23":{"charge":true,"speed":700,"range":10.5},"24":{"heal":true,"range":7.5,"speed":554},"25":{"melee":true,"stun":true,"range":2.5},"26":{"melee":true,"knock":28,"range":2.5},"27":{"homing":true,"speed":460,"range":10.5},"28":{"speed":880,"range":10.5},"29":{"n":2,"burst":true,"melee":true,"range":2.5},"30":{"slow":true,"range":9,"speed":540},"31":{"lob":true,"blast":90,"rad":13,"range":12,"speed":626},"32":{"n":3,"burst":true,"speed":630,"range":10.5},"33":{"knock":58,"range":9,"speed":535},"34":{"speed":490,"range":7},"35":{"n":5,"burst":true,"speed":650,"range":10.5},"36":{"lob":true,"blast":70,"range":5,"speed":498},"37":{"split":true,"range":7,"speed":550},"38":{"melee":true,"spread":0.7,"range":2.5},"39":{"distance":true,"speed":630,"range":10.5},"40":{"pierce":3,"heal":true,"range":10.5,"speed":581},"41":{"melee":true,"shield":true,"range":2.5},"42":{"n":3,"burst":true,"range":2.8,"melee":true},"43":{"homing":true,"blast":50,"speed":400,"range":12},"44":{"speed":750,"pierce":1,"range":10.5},"45":{"heal":true,"leave":"heal","range":7.5,"speed":531},"46":{"wallPass":true,"melee":true,"range":2.5},"47":{"split":true,"range":9,"speed":580},"48":{"burn":true,"blast":40,"range":2.5,"speed":484},"49":{"melee":true,"spread":0.8,"range":2.5},"50":{"n":2,"burst":true,"melee":true,"range":2.5},"51":{"chain":2,"range":7,"speed":506},"52":{"knock":-42,"range":9,"speed":561},"53":{"heal":true,"boost":true,"range":7.5,"speed":535},"54":{"leave":"trap","slow":true,"range":9,"speed":546},"55":{"leave":"wall","range":9,"speed":552},"56":{"heal":true,"range":7.5,"speed":546},"57":{"stun":true,"range":9,"speed":565},"58":{"slow":true,"range":9,"speed":578},"59":{"slow":true,"range":7.5,"speed":510},"60":{"burn":true,"melee":true,"range":2.5},"61":{"n":3,"burst":true,"melee":true,"range":2.5},"62":{"wallPass":true,"range":7,"speed":525},"63":{"charge":true,"distance":true,"range":10.5,"speed":564},"64":{"rad":11,"slow":true,"range":9,"speed":584},"65":{"melee":true,"shield":true,"range":2.5},"66":{"speed":550,"range":7.5},"67":{"n":3,"spread":0.18,"knock":25,"range":7,"speed":508},"68":{"confuse":true,"range":9,"speed":542},"69":{"n":3,"spread":0.18,"range":7.5,"speed":516},"70":{"melee":true,"range":3.1,"spread":0.6},"71":{"split":true,"heal":true,"range":9,"speed":567},"72":{"n":3,"spread":0.16,"range":2.5,"speed":487},"73":{"n":2,"spread":0.13,"range":2.5,"speed":453},"74":{"slow":true,"range":3.1,"speed":449},"75":{"n":3,"spread":0.13,"range":7,"speed":523},"76":{"burn":true,"stack":true,"range":7,"speed":510},"77":{"lob":true,"blast":74,"confuse":true,"range":12,"speed":628},"78":{"n":2,"burst":true,"melee":true,"range":2.5},"79":{"chain":2,"range":9,"speed":531},"80":{"blast":48,"range":7,"speed":548},"81":{"pierce":3,"range":7.5,"speed":550},"82":{"n":3,"spread":0.15,"range":2.5,"speed":472},"83":{"distance":true,"range":7,"speed":512},"84":{"leave":"wall","range":9,"speed":550},"85":{"melee":true,"slow":true,"range":2.5},"86":{"n":2,"spread":0.08,"range":7.5,"speed":514},"87":{"n":4,"burst":true,"range":7,"speed":531},"88":{"range":4.5,"pierce":1,"speed":499},"89":{"melee":true,"range":2.5},"90":{"n":3,"burst":true,"range":7.5,"speed":533},"91":{"n":3,"spread":0.19,"slow":true,"range":9,"speed":569},"92":{"n":3,"burst":true,"melee":true,"range":2.5},"93":{"blast":60,"slow":true,"range":9,"speed":533},"94":{"slow":true,"split":true,"range":9,"speed":571},"95":{"bounce":4,"blast":40,"range":12,"speed":609},"96":{"n":3,"burst":true,"homing":true,"range":2.5,"speed":478},"97":{"n":3,"burst":true,"range":2.5,"speed":474},"98":{"n":2,"spread":0.12,"range":9,"speed":582},"99":{"n":4,"burst":true,"burn":true,"range":3.6,"speed":495},"100":{"melee":true,"stun":true,"range":2.5},"101":{"pierce":2,"rad":12,"speed":350,"knock":18,"range":7},"102":{"lob":true,"blast":65,"range":13,"speed":607},"103":{"n":2,"burst":true,"melee":true,"range":2.5},"104":{"random":true,"range":7.5,"speed":552},"105":{"melee":true,"knock":30,"rad":15,"range":2.5},"106":{"melee":true,"charge":true,"range":2.5},"107":{"pierce":3,"speed":580,"range":10.5},"108":{"pierce":2,"melee":true,"range":2.5},"109":{"bounce":3,"speed":660,"range":12},"110":{"return":true,"n":2,"spread":0.23,"pierce":3,"range":5.5,"speed":478},"111":{"split":true,"burn":true,"speed":410,"range":8}};
