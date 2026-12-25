@@ -109,15 +109,28 @@ const SuikaAutoplay = (() => {
     return best;
   }
 
-  const speedProfiles={
-    slowest:{pause:1750,settle:1450,aim:300},
-    slow:{pause:1250,settle:1050,aim:220},
-    normal:{pause:870,settle:760,aim:140},
-    quick:{pause:520,settle:410,aim:85},
-    fast:{pause:230,settle:140,aim:35},
-    fastest:{pause:0,settle:0,aim:0}
-  };
-  function create({ startButton, stopButton, status, getState, aim, drop, bounds, getSpeed=()=>"normal" }) {
+  // The former six speeds occupy 1–15; 16–20 are faster AI-only drop intervals.
+  const legacySpeeds={slowest:1,slow:4,normal:7,quick:10,fast:13,fastest:15};
+  function normalizeSpeed(value){
+    if(Object.hasOwn(legacySpeeds,value))return legacySpeeds[value];
+    const n=Number(value);
+    return value!==null&&value!==''&&Number.isFinite(n)?clamp(Math.round(n),1,20):7;
+  }
+  const anchors=[
+    [1,1750,1450,300],[4,1250,1050,220],[7,870,760,140],
+    [10,520,410,85],[13,230,140,35],[15,0,0,0],[20,0,0,0]
+  ];
+  function profileFor(value){
+    const n=normalizeSpeed(value),i=anchors.findIndex(p=>p[0]>=n);
+    const b=anchors[Math.max(0,i)],a=anchors[Math.max(0,i-1)],f=b[0]===a[0]?0:(n-a[0])/(b[0]-a[0]);
+    const interp=k=>Math.round(a[k]+(b[k]-a[k])*f);
+    return {pause:interp(1),settle:interp(2),aim:interp(3)};
+  }
+  function dropDelay(base,value){
+    const speed=normalizeSpeed(value);
+    return speed<=15?base:Math.max(60,Math.round(base*(1-.8*(speed-15)/5)));
+  }
+  function create({ startButton, stopButton, status, getState, aim, drop, bounds, getSpeed=()=>7,onStop=()=>{} }) {
     let active = false;
     let planned = false;
     let at = 0;
@@ -128,6 +141,7 @@ const SuikaAutoplay = (() => {
     }
 
     function stop(reason = "停止中") {
+      if(active)onStop();
       active = false;
       planned = false;
       startButton.disabled = false;
@@ -140,7 +154,7 @@ const SuikaAutoplay = (() => {
       active = true;
       planned = false;
       at = performance.now();
-      previousSpeed=getSpeed();
+      previousSpeed=normalizeSpeed(getSpeed());
       startButton.disabled = true;
       stopButton.disabled = false;
       setStatus("自動プレイ中");
@@ -154,7 +168,7 @@ const SuikaAutoplay = (() => {
         stop("ゲームオーバーで停止しました");
         return;
       }
-      const speed=getSpeed(),profile=speedProfiles[speed]||speedProfiles.normal;
+      const speed=normalizeSpeed(getSpeed()),profile=profileFor(speed);
       if(speed!==previousSpeed){
         previousSpeed=speed;
         // A setting change cancels the delay from the old speed immediately,
@@ -180,5 +194,5 @@ const SuikaAutoplay = (() => {
     return { tick, stop, get active() { return active; } };
   }
 
-  return { choose, create };
+  return { choose, create, normalizeSpeed, dropDelay };
 })();

@@ -129,27 +129,38 @@ let currentLevel = randomLevel();
 let nextLevel = randomLevel();
 let currentX = CENTER;
 
-let cooldown = 0;
+let cooldown = 0, manualCooldown = 0;
 let gameOver = false;
 let issuedCode = "";
 
 let lastFrame;
 let accumulator = 0;
 
-const autoSpeed=document.createElement('select');autoSpeed.id='suikaAutoSpeed';autoSpeed.setAttribute('aria-label','AIの速度');
-const autoSpeedLabel=document.createElement('label');autoSpeedLabel.textContent='AIの速度　';
-for(const [value,label] of [['slowest','1　じっくり'],['slow','2　ゆっくり'],['normal','3　標準'],['quick','4　速い'],['fast','5　かなり速い'],['fastest','6　最速']]){
-  const option=document.createElement('option');option.value=value;option.textContent=label;autoSpeed.append(option);
+const autoSpeed=document.createElement('input');autoSpeed.type='range';autoSpeed.id='suikaAutoSpeed';autoSpeed.min='1';autoSpeed.max='20';autoSpeed.step='1';autoSpeed.setAttribute('aria-label','AIの速度');
+const autoSpeedLabel=document.createElement('label');autoSpeedLabel.htmlFor=autoSpeed.id;autoSpeedLabel.className='suika-speed-label';autoSpeedLabel.textContent='AIの速度';
+const speedReadout=document.createElement('output');speedReadout.setAttribute('for',autoSpeed.id);speedReadout.id='suikaSpeedValue';autoSpeedLabel.append(speedReadout);
+const speedScale=document.createElement('div');speedScale.id='suikaSpeedScale';speedScale.setAttribute('aria-hidden','true');
+for(const n of [1,5,10,15,20]){const tick=document.createElement('span');tick.textContent=n;tick.style.left=((n-1)/19*100)+'%';speedScale.append(tick)}
+autoSpeed.value='7';
+try{autoSpeed.value=String(SuikaAutoplay.normalizeSpeed(localStorage.getItem('suika.ai.speed.v2')??localStorage.getItem('suika.ai.speed.v1')))}catch{}
+function displayAutoSpeed(save=false){
+  const n=SuikaAutoplay.normalizeSpeed(autoSpeed.value);
+  const caption=n>=16?'超高速':n===15?'従来の最速':n>=11?'高速':n>=6?'標準':'ゆっくり';
+  speedReadout.textContent=n+' / 20　'+caption;
+  autoSpeed.setAttribute('aria-valuetext',n+'段階、'+caption);
+  autoSpeed.style.setProperty('--speed-fill',((n-1)/19*100)+'%');
+  if(save){try{localStorage.setItem('suika.ai.speed.v2',String(n))}catch{}}
 }
-try{const saved=localStorage.getItem('suika.ai.speed.v1');if([...autoSpeed.options].some(o=>o.value===saved))autoSpeed.value=saved;else autoSpeed.value='normal'}catch{autoSpeed.value='normal'}
-autoSpeed.addEventListener('change',()=>{try{localStorage.setItem('suika.ai.speed.v1',autoSpeed.value)}catch{}});
-autoSpeedLabel.append(autoSpeed);byId('suikaAutoStart').before(autoSpeedLabel);
-const autoSpeedTip=document.createElement('small');autoSpeedTip.textContent='最速でも通常の落下間隔・物理演算を維持。';autoSpeedLabel.after(autoSpeedTip);
+autoSpeed.addEventListener('input',()=>displayAutoSpeed(true));displayAutoSpeed();
+const speedEnds=document.createElement('div');speedEnds.className='suika-speed-ends';speedEnds.innerHTML='<span>ゆっくり</span><span>超高速</span>';
+byId('suikaAutoStart').before(autoSpeedLabel,autoSpeed,speedScale,speedEnds);
+const autoSpeedTip=document.createElement('small');autoSpeedTip.textContent='16以上はAI専用の高速落下。手動の速度と物理演算は変わらないよ。';speedEnds.after(autoSpeedTip);
 const autoplay = SuikaAutoplay.create({
   startButton: byId("suikaAutoStart"),
   stopButton: byId("suikaAutoStop"),
   status: byId("suikaAutoStatus"),
   getSpeed:()=>autoSpeed.value,
+  onStop:()=>{cooldown=Math.max(cooldown,manualCooldown)},
   bounds: {
     left: bowlPath[0].x, right: bowlPath.at(-1).x,
     floorInset: bowlPath[12].x - bowlPath[0].x,
@@ -603,7 +614,8 @@ function dropFruit() {
     round.twinNext=randomLevel();
   }
   setAim(currentX); // Preserve the horizontal aim, clamped for the new fruit(s).
-  cooldown = mode==='rush'?190:DROP_DELAY;
+  manualCooldown=mode==='rush'?190:DROP_DELAY;
+  cooldown=autoplay.active?SuikaAutoplay.dropDelay(manualCooldown,autoSpeed.value):manualCooldown;
   dropButton.disabled = false;
   byId('swap').disabled=true;
 
@@ -766,7 +778,7 @@ function clearBoard() {
   effects.length=0;
   pointer=null;
   gameOver = false;
-  cooldown = 0;
+  cooldown = manualCooldown = 0;
   accumulator = 0;
   issuedCode = "";
 
@@ -802,6 +814,7 @@ function frame(time) {
     accumulator+=Math.min(dt,STEP*5);
     while(accumulator>=STEP && !gameOver){
       cooldown=Math.max(0,cooldown-STEP);
+      manualCooldown=Math.max(0,manualCooldown-STEP);
       toolStep();Engine.update(engine,STEP);
       checkShakenSpills();stepSpills();
       mergeFruits();
@@ -1118,7 +1131,7 @@ function loadSave() {
   globalThis.SuikaRanking?.setPlaying(counted);
   currentLevel = data.currentLevel;
   nextLevel = data.nextLevel;
-  cooldown = data.cooldown;
+  cooldown = manualCooldown = data.cooldown;
 
   dropButton.disabled = false;
   byId('swap').disabled=cooldown>0;
@@ -1399,7 +1412,14 @@ const quickStyle=document.createElement('style');quickStyle.textContent=`
 #ownedTools .use-tool{background:#186b51;color:white;font-weight:800;border:1px solid #114b38}
 #ownedTools .detail-tool{background:#fff;color:#215346;border:1px solid #c6a96e}
 #ownedTools .tool-count{display:block;font-size:12px}
-#suikaAuto label{display:block;margin:6px 0}#suikaAutoSpeed{padding:7px;min-height:36px;border-radius:8px;font:inherit;max-width:100%}#suikaAuto>small{display:block;margin:4px 0 8px}
+#suikaAuto .suika-speed-label{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:8px 0 0;font-weight:800;font-size:13px}
+#suikaSpeedValue{color:#ffe58a;font-size:12px;text-align:right}
+#suikaAutoSpeed{display:block;width:100%;height:42px;margin:0;padding:0;min-height:42px;accent-color:#f6cf60;touch-action:pan-y;cursor:pointer;box-sizing:border-box}
+#suikaSpeedScale{position:relative;height:23px;margin:0 9px;font-size:10px;color:#e1f7ee}
+#suikaSpeedScale span{position:absolute;transform:translateX(-50%);text-align:center;white-space:nowrap}
+#suikaSpeedScale span::before{content:"";display:block;background:currentColor;width:1px;height:5px;margin:0 auto 2px}
+.suika-speed-ends{display:flex;justify-content:space-between;font-size:10px;color:#bddbd1;margin:2px 0 6px}
+#suikaAuto>small{display:block;margin:4px 0 8px}
 #ownedToolsNav{display:flex;gap:3px;align-items:center;justify-content:center;font-size:12px;white-space:nowrap}
 #ownedToolsNav[hidden]{display:none}
 #ownedToolsNav button{min-height:34px;min-width:30px;padding:3px 5px;background:#fff;color:#215346}
