@@ -6,6 +6,14 @@ html.collection-loading #collection-loading-screen{display:flex}
 .collection-loading-spinner{width:42px;height:42px;border:3px solid #66f2ce35;border-top-color:#66f2ce;border-radius:50%;animation:collection-spin .8s linear infinite}
 @keyframes collection-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.collection-loading-spinner{animation:none;border-color:#66f2ce99;border-top-color:#66f2ce}}
+
+/* Public chat entry is part of the lobby, never the game toolbar. */
+#mini-open-chat{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 20px;margin:0 0 22px;padding:13px 16px;border:1px solid #527e79;border-radius:14px;background:linear-gradient(125deg,#122f39,#15223a);color:#eaf6ff}
+#mini-open-chat .chat-caption{flex:1 1 220px;min-width:0;font-size:12px;line-height:1.55;color:#bdd0dc;overflow-wrap:anywhere}
+#mini-open-chat .chat-caption strong{display:block;font-size:15px;color:#d9fff7;margin:0 0 3px}
+#mini-open-chat a{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:10px 18px;border-radius:10px;background:#66f2ce;color:#092b2b;font:800 15px/1.3 system-ui,sans-serif;text-decoration:none;white-space:nowrap;touch-action:manipulation}
+#mini-open-chat a:hover{background:#a0ffe7}#mini-open-chat a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(max-width:480px){#mini-open-chat{padding:12px;gap:10px}#mini-open-chat a{width:100%}}
 </style><link rel="stylesheet" href="style.css?v=siteRefresh1"><link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml"><link rel="icon" href="assets/icons/icon-32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="assets/icons/icon-180.png" sizes="180x180"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="MINI GAMES"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="stylesheet" href="updates.css?v=3"><link rel="stylesheet" href="cross-promo.css?v=railWidth4"><link rel="stylesheet" href="./announcements.css?v=notice2">
 <script defer src="./announcements.js?v=1"></script>
 <script defer src="https://linkbase-admin-message.onrender.com/maintenance.js?v=1" data-site="mini"></script>
@@ -21,6 +29,7 @@ html.collection-loading #collection-loading-screen{display:flex}
   </section>
   <div class="linkbase-feedback-entry"><a href="https://linkbase-admin-message.onrender.com/?source=mini">✉ バグ&amp;意見箱 <span aria-hidden="true">↗</span></a><a href="terms.html#mini" style="margin-inline-start:8px;margin-block:4px">利用規約 <span aria-hidden="true">↗</span></a></div>
 </div>
+<aside id="mini-open-chat" aria-label="公開オープンチャット"><div class="chat-caption" id="mini-open-chat-note"><strong>みんなでゲームの話をしよう</strong>名前と投稿は公開されます。個人情報は書かないでね。オンライン・既読は端末数の目安。通報はチャット内から。</div><a href="https://script.google.com/macros/s/AKfycbx65kL6Fe4Q-3ovMdglOvOUlFOGMZO5QMoFyQnVo82vP8PjmYpS4sHuhePXQGZ4XRr9sA/exec?room=mini" aria-describedby="mini-open-chat-note"><span aria-hidden="true">💬</span> オープンチャット <span aria-hidden="true">↗</span></a></aside>
 <div id="folder-home">
   <h2 class="shelf-title">ジャンルから選ぶ</h2>
   <nav id="genres" aria-label="ジャンル"></nav>
