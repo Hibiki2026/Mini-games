@@ -112,8 +112,8 @@
       body[data-mini-layout] .mini-game-sidebar{display:none}
       body[data-mini-layout]:not(.puzzle-battle) #puzzleTools{display:block;position:fixed;top:4px;left:6px;z-index:10002;margin:0;padding:4px 7px;min-height:34px;max-width:42vw;border:0;border-radius:9px;font:bold 12px system-ui;color:white;background:#293c65}
       body[data-mini-layout]:not(.puzzle-battle) .mini-game-sidebar.puzzle-open{display:block;position:fixed;inset:42px 6px 6px;width:auto;max-height:none;z-index:10001;margin:0;touch-action:pan-y;overflow:auto}
-      body[data-mini-layout] > #game-tutorial{position:fixed!important;top:4px!important;left:auto!important;right:calc(102px + 8px)!important;bottom:auto!important;min-height:34px!important;font-size:11px!important;padding:5px 6px!important}
-      body[data-mini-layout] > #game-report{position:fixed!important;top:4px!important;right:6px!important;left:auto!important;bottom:auto!important;min-height:34px!important;font-size:11px!important;padding:5px 6px!important}
+      body[data-mini-layout] > #game-tutorial{position:fixed!important;top:4px!important;left:auto!important;right:106px!important;bottom:auto!important;height:34px!important;min-height:34px!important;width:94px!important;font-size:11px!important;padding:5px 6px!important}
+      body[data-mini-layout] > #game-report{position:fixed!important;top:4px!important;right:6px!important;left:auto!important;bottom:auto!important;height:34px!important;min-height:34px!important;width:94px!important;font-size:11px!important;padding:5px 6px!important}
       body[data-mini-layout=suika] #wheelDock{display:none}
       body[data-mini-layout=suika] #wheelSmall{display:flex;align-items:center;justify-content:center;font-size:13px}
     }
