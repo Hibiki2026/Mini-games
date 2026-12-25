@@ -4,6 +4,36 @@
   "format": 4,
   "history": [
     {
+      "sha": "3ffe0d421d521a19cd4e7bd23ef92342258717a6",
+      "date": "2026-12-25T12:32:29+09:00",
+      "detail": "ミニゲーム集：軽微な修正。",
+      "game": null,
+      "gameName": null
+    },
+    {
+      "sha": "c0ccb18050ec2a5513d3b1f7ea537fb7d3858009",
+      "date": "2026-12-25T12:32:21+09:00",
+      "detail": "スイカゲーム：軽微な修正。",
+      "fullDetail": "スイカゲーム：ゲーム本体の実装を更新。",
+      "game": "suika",
+      "gameName": "スイカゲーム"
+    },
+    {
+      "sha": "58c327834dba0f3342b3c2e8471ede63e0511d87",
+      "date": "2026-12-25T12:31:55+09:00",
+      "detail": "卓球：軽微な修正。",
+      "fullDetail": "卓球：ゲーム本体の実装を更新。",
+      "game": "table-tennis",
+      "gameName": "卓球"
+    },
+    {
+      "sha": "b334c3462c94cc3efc770047cf818460becf4cdf",
+      "date": "2026-12-25T12:31:39+09:00",
+      "detail": "ミニゲーム集：軽微な修正。",
+      "game": null,
+      "gameName": null
+    },
+    {
       "sha": "db35db65e77d3bb2175a92ccb10b38a9e63b6fac",
       "date": "2026-12-25T11:46:01+09:00",
       "detail": "フリーキック：軽微な修正。",
