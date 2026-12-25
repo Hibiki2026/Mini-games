@@ -109,10 +109,19 @@ const SuikaAutoplay = (() => {
     return best;
   }
 
-  function create({ startButton, stopButton, status, getState, aim, drop, bounds }) {
+  const speedProfiles={
+    slowest:{pause:1750,settle:1450,aim:300},
+    slow:{pause:1250,settle:1050,aim:220},
+    normal:{pause:870,settle:760,aim:140},
+    quick:{pause:520,settle:410,aim:85},
+    fast:{pause:230,settle:140,aim:35},
+    fastest:{pause:0,settle:0,aim:0}
+  };
+  function create({ startButton, stopButton, status, getState, aim, drop, bounds, getSpeed=()=>"normal" }) {
     let active = false;
     let planned = false;
     let at = 0;
+    let previousSpeed=null;
 
     function setStatus(text) {
       status.textContent = text;
@@ -131,6 +140,7 @@ const SuikaAutoplay = (() => {
       active = true;
       planned = false;
       at = performance.now();
+      previousSpeed=getSpeed();
       startButton.disabled = true;
       stopButton.disabled = false;
       setStatus("自動プレイ中");
@@ -144,20 +154,27 @@ const SuikaAutoplay = (() => {
         stop("ゲームオーバーで停止しました");
         return;
       }
+      const speed=getSpeed(),profile=speedProfiles[speed]||speedProfiles.normal;
+      if(speed!==previousSpeed){
+        previousSpeed=speed;
+        // A setting change cancels the delay from the old speed immediately,
+        // but preserves the cooldown and the already-planned aim.
+        at=now+(planned?profile.aim:profile.pause);
+      }
       if (state.cooldown > 0 || now < at) return;
       if (planned) {
         // Use the exact same drop as manual play; physics, score and saves
         // all remain owned by the game.
         drop();
         planned = false;
-        at = now + 870;
+        at = now + profile.pause;
         return;
       }
       const moving = state.fruits.some(f => f.speed > 1.15 && f.y < bounds.floor);
-      if (moving && now < at + 760) return;
+      if (moving && now < at + profile.settle) return;
       aim(choose(state.fruits, state.current, state.next, bounds));
       planned = true;
-      at = now + 140;
+      at = now + profile.aim;
     }
 
     return { tick, stop, get active() { return active; } };

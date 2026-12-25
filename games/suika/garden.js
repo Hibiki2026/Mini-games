@@ -135,10 +135,20 @@ let issuedCode = "";
 let lastFrame;
 let accumulator = 0;
 
+const autoSpeed=document.createElement('select');autoSpeed.id='suikaAutoSpeed';autoSpeed.setAttribute('aria-label','AIの速度');
+const autoSpeedLabel=document.createElement('label');autoSpeedLabel.textContent='AIの速度　';
+for(const [value,label] of [['slowest','1　じっくり'],['slow','2　ゆっくり'],['normal','3　標準'],['quick','4　速い'],['fast','5　かなり速い'],['fastest','6　最速']]){
+  const option=document.createElement('option');option.value=value;option.textContent=label;autoSpeed.append(option);
+}
+try{const saved=localStorage.getItem('suika.ai.speed.v1');if([...autoSpeed.options].some(o=>o.value===saved))autoSpeed.value=saved;else autoSpeed.value='normal'}catch{autoSpeed.value='normal'}
+autoSpeed.addEventListener('change',()=>{try{localStorage.setItem('suika.ai.speed.v1',autoSpeed.value)}catch{}});
+autoSpeedLabel.append(autoSpeed);byId('suikaAutoStart').before(autoSpeedLabel);
+const autoSpeedTip=document.createElement('small');autoSpeedTip.textContent='最速でも通常の落下間隔・物理演算を維持。';autoSpeedLabel.after(autoSpeedTip);
 const autoplay = SuikaAutoplay.create({
   startButton: byId("suikaAutoStart"),
   stopButton: byId("suikaAutoStop"),
   status: byId("suikaAutoStatus"),
+  getSpeed:()=>autoSpeed.value,
   bounds: {
     left: bowlPath[0].x, right: bowlPath.at(-1).x,
     floorInset: bowlPath[12].x - bowlPath[0].x,
@@ -586,12 +596,12 @@ function dropFruit() {
 
   currentLevel = nextLevel;
   nextLevel = randomLevel();
-  currentX = CENTER;
 
   if(mode==='twin'){
     round.twin=round.twinNext;
     round.twinNext=randomLevel();
   }
+  setAim(currentX); // Preserve the horizontal aim, clamped for the new fruit(s).
   cooldown = mode==='rush'?190:DROP_DELAY;
   dropButton.disabled = false;
   byId('swap').disabled=true;
@@ -1279,8 +1289,43 @@ const goods=[
  ['rescue','🛟','お助け浮き輪',25,'この回で次にかごの外に落ちた1個を自動で回収'],
  ['clean','🧹','小粒そうじ',32,'さくらんぼといちごをまとめて消す']
 ];
+// Hand-authored fallback illustrations. The raster image-generation service
+// is currently unavailable; the illustrations are intentionally replaceable.
+const itemArt={
+ shake:'<path d="M28 59Q64 37 100 59L92 101H36Z" fill="url(#gold)" stroke="#704a1a" stroke-width="4"/><path d="M43 59Q42 21 65 21Q88 21 86 59" fill="none" stroke="#bd8234" stroke-width="8"/><path d="M34 72H94M37 84H91M45 60L47 100M58 60L59 100M72 60L71 100M85 60L82 100" stroke="#986424" stroke-width="3"/><path d="M19 42Q7 60 19 79M109 42Q121 60 109 79" fill="none" stroke="#efa745" stroke-width="5" stroke-linecap="round"/>',
+ delete:'<path d="M29 101L79 43" stroke="#563b86" stroke-width="15" stroke-linecap="round"/><path d="M29 101L79 43" stroke="#bca9fa" stroke-width="7" stroke-linecap="round"/><path d="M87 14L95 34L116 39L99 54L102 77L83 66L63 76L67 54L51 38L73 34Z" fill="url(#gold)" stroke="#c58820" stroke-width="3"/><circle cx="34" cy="37" r="6" fill="#eab9ff"/>',
+ shrink:'<circle cx="64" cy="64" r="42" fill="#92dff0" fill-opacity=".6" stroke="#42a8cd" stroke-width="5"/><circle cx="64" cy="76" r="21" fill="url(#orange)"/><path d="M63 57Q68 44 80 51Q76 63 63 57" fill="#5aa854"/><path d="M31 51Q36 32 51 28" fill="none" stroke="white" stroke-width="7" stroke-linecap="round"/><circle cx="105" cy="23" r="8" fill="#b9f0f6" stroke="#64b6d3" stroke-width="2"/>',
+ pair:'<path d="M24 36V69Q24 106 64 106Q104 106 104 69V36" fill="none" stroke="#773934" stroke-width="25"/><path d="M24 36V69Q24 106 64 106" stroke="#f25955" stroke-width="19" fill="none"/><path d="M64 106Q104 106 104 69V36" stroke="#358ac7" stroke-width="19" fill="none"/><path d="M13 29H35V49H13ZM93 29H115V49H93Z" fill="#eef0ef"/><path d="M52 34Q65 8 79 34" fill="none" stroke="#568444" stroke-width="4"/><circle cx="50" cy="39" r="13" fill="#e94b57"/><circle cx="78" cy="39" r="13" fill="#cb3642"/>',
+ windL:'<path d="M109 42H39Q21 42 21 28Q21 16 35 16" fill="none" stroke="#55b7eb" stroke-width="10" stroke-linecap="round"/><path d="M116 65H22L38 50M22 65L38 80" fill="none" stroke="#358ac7" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M94 92H48Q35 92 35 106" stroke="#9cdaee" stroke-width="8" fill="none" stroke-linecap="round"/>',
+ windR:'<path d="M20 43H88Q106 43 106 27Q106 17 92 17" fill="none" stroke="#92c66a" stroke-width="10" stroke-linecap="round"/><path d="M12 66H106L90 51M106 66L90 81" fill="none" stroke="#4caa5e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 95Q64 70 82 96Q62 116 40 95" fill="#73bc5a" stroke="#377d42" stroke-width="3"/>',
+ copy:'<path d="M64 80L54 114H74L64 80" fill="url(#gold)" stroke="#aa7933" stroke-width="4"/><ellipse cx="64" cy="46" rx="37" ry="39" fill="url(#gold)" stroke="#a4772f" stroke-width="4"/><ellipse cx="64" cy="46" rx="28" ry="30" fill="#aee3e9" stroke="#e3b75f" stroke-width="3"/><path d="M45 49Q50 29 63 25" stroke="#f7ffff" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="71" cy="54" r="10" fill="#fc9e42"/>',
+ swapNext:'<circle cx="46" cy="65" r="20" fill="url(#orange)"/><circle cx="84" cy="65" r="19" fill="#8bc664" stroke="#4a9052" stroke-width="3"/><path d="M26 44Q50 2 95 31L106 40M106 40L90 42M106 40L102 23" fill="none" stroke="#459c66" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M102 86Q78 122 33 97L22 88M22 88L39 86M22 88L27 105" fill="none" stroke="#d59c32" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>',
+ rescue:'<circle cx="64" cy="64" r="43" stroke="#d95e36" stroke-width="25" fill="none"/><circle cx="64" cy="64" r="43" stroke="#fff4de" stroke-width="23" stroke-dasharray="19 43" fill="none"/><path d="M28 28Q21 64 30 98M98 28Q110 64 98 98" fill="none" stroke="#a84d31" stroke-width="4" stroke-linecap="round"/>',
+ clean:'<path d="M85 16L60 82" stroke="#955b31" stroke-width="10" stroke-linecap="round"/><path d="M43 57L75 69L80 114L19 90Z" fill="url(#gold)" stroke="#b98032" stroke-width="4"/><path d="M47 68L28 92M57 72L43 100M66 77L59 107" stroke="#a97931" stroke-width="3"/><circle cx="99" cy="98" r="11" fill="#e74e51"/><path d="M99 87L105 76" stroke="#52894d" stroke-width="4"/>'
+};
+function artUrl(id){
+  const body=itemArt[id];if(!body)return '';
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffdc88"/><stop offset="1" stop-color="#c88b37"/></linearGradient><radialGradient id="orange" cx=".25" cy=".2" r=".85"><stop stop-color="#ffd289"/><stop offset="1" stop-color="#f28a2e"/></radialGradient></defs><ellipse cx="64" cy="117" rx="39" ry="6" fill="#604f3a" opacity=".14"/>${body}</svg>`;
+  return 'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg);
+}
+function artImage(id,className='item-art'){
+  const img=document.createElement('img');img.className=className;img.src=artUrl(id);img.alt='';img.draggable=false;return img;
+}
+function validReceipt(raw){
+  if(!raw||typeof raw.id!=='string'||!/^SG-[A-Z0-9-]{5,60}$/.test(raw.id)||!Number.isFinite(raw.at)||!Array.isArray(raw.lines)||raw.lines.length>10)return null;
+  const lines=[];
+  for(const row of raw.lines){
+    const item=goods.find(g=>g[0]===row.id);
+    if(!item||!Number.isSafeInteger(row.quantity)||row.quantity<1||row.quantity>99||row.price!==item[3])return null;
+    lines.push({id:row.id,quantity:row.quantity,price:row.price});
+  }
+  const subtotal=lines.reduce((n,r)=>n+r.quantity*r.price,0);
+  const quantity=lines.reduce((n,r)=>n+r.quantity,0),rate=quantity>=20?15:quantity>=10?10:quantity>=5?5:0;
+  if(raw.rate!==rate||raw.discount!==Math.floor(subtotal*rate/100)||raw.subtotal!==subtotal||!Number.isSafeInteger(raw.discount)||raw.discount<0||raw.discount>subtotal||raw.total!==subtotal-raw.discount||!Number.isSafeInteger(raw.balance)||raw.balance<0)return null;
+  return {id:raw.id,at:raw.at,lines,subtotal,discount:raw.discount,total:raw.total,balance:raw.balance,rate:raw.rate};
+}
 function readBag(strict=false){
-  const starter=()=>({coins:40,items:{shake:1,delete:1}});
+  const starter=()=>({coins:40,items:{shake:1,delete:1},receipts:[]});
   let raw;
   try{
     const saved=localStorage.getItem(walletKey);
@@ -1290,39 +1335,102 @@ function readBag(strict=false){
   }catch(e){if(strict)throw e;return starter()}
   const items={};
   for(const [id] of goods)if(Number.isSafeInteger(raw.items?.[id])&&raw.items[id]>0)items[id]=raw.items[id];
-  return {coins:raw.coins,items};
+  const receipts=Array.isArray(raw.receipts)?raw.receipts.map(validReceipt).filter(Boolean).slice(-12):[];
+  return {coins:raw.coins,items,receipts};
 }
 let bag=readBag(), earned=0, used=false, imported=false, shield=false, target='', sway=0, wind=0, magnet=null, starting=true;
 const shop=byId('gardenShop');
 const quick=document.createElement('div');quick.id='ownedTools';quick.setAttribute('aria-label','所持アイテム');
-byId('toolRow').append(quick);
-byId('bagOpen').replaceChildren(document.createTextNode('🧺 ショップ '),byId('purse'));
+const shelfNav=document.createElement('div');shelfNav.id='ownedToolsNav';shelfNav.hidden=true;
+byId('toolRow').append(shelfNav,quick);
+byId('bagOpen').replaceChildren(document.createTextNode('ショップ '),byId('purse'));
 const quickStyle=document.createElement('style');quickStyle.textContent=`
-#ownedTools{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;width:auto;max-width:100%;align-items:center}
+#ownedTools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,510px);gap:6px;align-items:stretch}
 #ownedTools[hidden]{display:none}
-#ownedTools button{min-height:36px;padding:4px 8px;background:#fff5d6;color:#20574a;border:1px solid #d9b776;border-radius:10px;font-size:12px;line-height:1.15;white-space:nowrap}
-#ownedTools button{min-width:36px}
-#ownedTools.compact button{min-width:34px;padding:4px 3px;font-size:12px}
-#ownedTools button:focus-visible{outline:2px solid #137a68;outline-offset:2px}
-#ownedTools .empty{font-size:12px;color:#546a52}
+#ownedTools article{min-width:0;display:grid;grid-template-columns:39px minmax(0,1fr) 44px;align-items:center;gap:3px;padding:3px;background:#fff6df;border:1px solid #e2c486;border-radius:13px}
+#ownedTools .item-art{width:39px;height:39px;object-fit:contain}
+#ownedTools button{min-height:44px;padding:5px 4px;border-radius:9px;font-size:12px;line-height:1.15;white-space:normal;box-shadow:none}
+#ownedTools .use-tool{background:#186b51;color:white;font-weight:800;border:1px solid #114b38}
+#ownedTools .detail-tool{background:#fff;color:#215346;border:1px solid #c6a96e}
+#ownedTools .tool-count{display:block;font-size:12px}
+#suikaAuto label{display:block;margin:6px 0}#suikaAutoSpeed{padding:7px;min-height:36px;border-radius:8px;font:inherit;max-width:100%}#suikaAuto>small{display:block;margin:4px 0 8px}
+#ownedToolsNav{display:flex;gap:3px;align-items:center;justify-content:center;font-size:12px;white-space:nowrap}
+#ownedToolsNav[hidden]{display:none}
+#ownedToolsNav button{min-height:34px;min-width:30px;padding:3px 5px;background:#fff;color:#215346}
+#ownedTools .item-name{display:block;font-size:11px;font-weight:700;line-height:1.1;overflow-wrap:anywhere}
+#ownedTools .empty{grid-column:1/-1;font-size:12px;color:#546a52}
 #toolFlag[role=status]{overflow-wrap:anywhere}
 #dropFruit[data-holding]{filter:brightness(.88)}
 #toolRow[hidden],#targetBar[hidden]{display:none!important}
+#gardenShop{width:min(92vw,800px);max-height:min(90dvh,760px)}
+#stock article{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center}
+#stock .item-art{width:64px;height:64px;grid-row:span 2}
+#stock .shop-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+#stock .quantity{display:inline-flex;align-items:center;gap:5px}
+#stock .quantity button,.cart-lines button{min-width:44px;min-height:44px;padding:4px 8px}
+#stock button,.shop-tabs button,.cart-lines button,.detail-card button{min-height:44px}
+#stock .cart-add{background:#1b7056;color:white;flex:1;font-weight:800}
+.shop-tabs{display:flex;gap:7px;flex-wrap:wrap;padding:8px 0;justify-content:space-between}
+.shop-tabs button{background:#1b7056;color:white}
+#gardenShop .cart-panel[hidden],#gardenShop #stock[hidden]{display:none!important}
+.cart-lines article{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 0;border-bottom:1px solid #e4d7b5}
+.cart-lines .item-art{width:42px;height:42px}
+.cart-lines .line-total{margin-left:auto;font-weight:800}
+.cart-summary{margin:12px 0;padding:12px;background:#fff5d9;border-radius:12px;display:grid;grid-template-columns:1fr auto;gap:7px}
+.cart-summary b{text-align:right}.cart-summary .discount{color:#207c43}
+.cart-total{font-size:20px;color:#176448}
+#shopCheckout{min-height:50px;width:100%;background:#196d50;color:white;font-size:17px;font-weight:850}
+.detail-card{width:min(88vw,420px);max-height:88dvh;overflow:auto;text-align:center}
+.detail-card .item-art{width:140px;height:140px;background:#fff9e9;border-radius:24px;border:1px solid #e7d8b3;display:block;margin:8px auto}
+.detail-card button{margin:5px}
+.receipt-paper{background:#fffdf5;color:#332e25;max-width:340px;margin:10px auto;padding:18px;font:14px/1.55 ui-monospace,monospace;border:1px solid #ddd0b1;box-shadow:0 6px 15px #57482b24;text-align:left}
+.receipt-paper h3,.receipt-paper .receipt-logo{text-align:center;margin:3px 0}
+.receipt-paper .receipt-logo{font-size:22px;font-weight:800}
+.receipt-paper hr{border:0;border-top:1px dashed #a18e68;margin:9px 0}
+.receipt-paper .receipt-line{display:flex;justify-content:space-between;gap:8px}
+.receipt-paper .receipt-line strong{text-align:right;white-space:nowrap}
+.receipt-paper .receipt-discount{color:#197746}
+.receipt-paper .receipt-end{text-align:center;margin:14px 0 0}
+@media(max-width:430px){#ownedTools article{grid-template-columns:30px minmax(0,1fr) 40px}#ownedTools .item-art{width:30px;height:30px}#stock article{grid-template-columns:54px minmax(0,1fr)}#stock .item-art{width:54px;height:54px}}
 `;document.head.append(quickStyle);
 byId('toolFlag').setAttribute('role','status');
-let quickSnapshot='';
-function renderOwned(){
+const detailDialog=document.createElement('dialog');detailDialog.id='itemDetail';detailDialog.className='basket detail-card';document.body.append(detailDialog);
+let quickSnapshot='',shelfPage=0;
+function renderOwned(force=false){
   const snapshot=goods.map(([id])=>bag.items[id]||0).join(',');
-  if(snapshot===quickSnapshot)return;
-  quickSnapshot=snapshot;quick.replaceChildren();
-  const compact=goods.filter(([id])=>bag.items[id]>0).length>4;quick.classList.toggle("compact",compact);
-  for(const [id,emoji,name] of goods){
-    const count=bag.items[id]||0;if(!count)continue;
-    const btn=document.createElement('button');btn.type='button';btn.textContent=emoji+' '+(compact?'':name+' ')+'×'+count;btn.title=name+'を使う';
-    btn.dataset.tool=id;btn.setAttribute('aria-label',name+' '+count+'個、使う');
-    btn.onclick=()=>{stopDropHold();applyTool(id)};quick.append(btn);
+  if(!force&&snapshot===quickSnapshot)return;
+  quickSnapshot=snapshot;quick.replaceChildren();shelfNav.replaceChildren();shelfNav.hidden=true;
+  const owned=goods.filter(([id])=>bag.items[id]>0),pages=Math.max(1,Math.ceil(owned.length/2));
+  shelfPage=Math.min(shelfPage,pages-1);
+  for(const [id,,name] of owned.slice(shelfPage*2,shelfPage*2+2)){
+    const count=bag.items[id];
+    const card=document.createElement('article'),btn=document.createElement('button'),detail=document.createElement('button');
+    btn.type=detail.type='button';btn.className='use-tool';btn.dataset.tool=id;btn.innerHTML='<span class="item-name">'+name+'</span><span class="tool-count">使う ×'+count+'</span>';btn.title=name+'を使う';
+    btn.setAttribute('aria-label',name+' '+count+'個、使う');btn.onclick=()=>{stopDropHold();applyTool(id)};
+    detail.className='detail-tool';detail.textContent='詳細';detail.setAttribute('aria-label',name+'の詳細');detail.onclick=()=>showItemDetail(id);
+    card.title=name;card.append(artImage(id),btn,detail);quick.append(card);
   }
-  if(!quick.childElementCount){const note=document.createElement('small');note.className='empty';note.textContent='所持アイテムなし';quick.append(note);}
+  if(pages>1){const nav=shelfNav;nav.className='shelf-pages';nav.hidden=false;
+    const prev=document.createElement('button'),next=document.createElement('button'),label=document.createElement('span');
+    prev.type=next.type='button';prev.textContent='◀';next.textContent='▶';prev.disabled=shelfPage===0;next.disabled=shelfPage===pages-1;
+    prev.onclick=()=>{shelfPage--;renderOwned(true)};next.onclick=()=>{shelfPage++;renderOwned(true)};
+    label.textContent=(shelfPage+1)+' / '+pages;nav.append(prev,label,next);
+  }
+  if(!owned.length){const note=document.createElement('small');note.className='empty';note.textContent='所持アイテムなし';quick.append(note);}
+}
+function showItemDetail(id){
+  const item=goods.find(g=>g[0]===id);if(!item)return;
+  stopDropHold();pointer=null;refreshBag();wallet();
+  const [, ,name,price,desc]=item;
+  detailDialog.replaceChildren();const title=document.createElement('h2');title.textContent=name;
+  const description=document.createElement('p');description.textContent=desc+'。';
+  const info=document.createElement('p');info.textContent='価格：'+price+' コイン　／　所持：'+(bag.items[id]||0)+' 個';
+  const hint=document.createElement('small');hint.textContent='使用した回は共有ランキング対象外となるよ。';
+  const close=document.createElement('button');close.type='button';close.textContent='閉じる';close.onclick=()=>detailDialog.close();
+  const use=document.createElement('button');use.type='button';use.textContent='使う';use.disabled=!(bag.items[id]>0)||starting||picker.open||gameOver||settling;
+  use.onclick=()=>{detailDialog.close();applyTool(id)};
+  detailDialog.append(title,artImage(id),description,info,hint,document.createElement('br'),close,use);
+  if(!detailDialog.open)detailDialog.showModal();
 }
 function toolNotice(note){if(shop.open)renderShop(note);else{refreshBag();wallet();byId('toolFlag').textContent=note}}
 
@@ -1339,7 +1447,7 @@ function refreshBag(){
 // Never persist a wallet snapshot from an earlier page visit.
 function mutateBag(change){
   if(!refreshBag())return false;
-  const next={coins:bag.coins,items:{...bag.items}};
+  const next={coins:bag.coins,items:{...bag.items},receipts:[...bag.receipts]};
   if(!change(next)){wallet();return false}
   try{localStorage.setItem(walletKey,JSON.stringify(next))}
   catch{byId('storeWarn').hidden=false;wallet();return false}
@@ -1357,31 +1465,147 @@ function resetTools(){
   earned=0;used=imported=shield=false;sway=wind=0;magnet=null;
   stopTarget();wallet();
 }
+// The cart changes no wallet data until a successful checkout. A checkout
+// writes both the inventory and receipt in the same localStorage record.
+const cart=new Map(),draftAmounts=new Map();
+let cartBusy=false,shopView='catalog',shownReceipt=null,checkoutId=null;
+const shopTabs=document.createElement('nav');shopTabs.className='shop-tabs';
+const catalogButton=document.createElement('button'),cartButton=document.createElement('button'),lastReceiptButton=document.createElement('button');
+catalogButton.type=cartButton.type=lastReceiptButton.type='button';
+catalogButton.textContent='商品一覧';cartButton.id='openCart';lastReceiptButton.textContent='前回のレシート';
+catalogButton.onclick=()=>{if(!cartBusy){shopView='catalog';renderShop()}};
+cartButton.onclick=()=>{if(!cartBusy){shopView='cart';renderShop()}};
+lastReceiptButton.onclick=()=>{if(!cartBusy&&refreshBag()&&bag.receipts.length){shownReceipt=bag.receipts.at(-1);shopView='receipt';renderShop()}};
+shopTabs.append(catalogButton,cartButton,lastReceiptButton);
+byId('stock').before(shopTabs);
+const cartPanel=document.createElement('section');cartPanel.id='cartPanel';cartPanel.className='cart-panel';byId('stock').after(cartPanel);
+function totals(rows=cart){
+  const lines=goods.filter(g=>rows.get(g[0])>0).map(g=>({id:g[0],price:g[3],quantity:rows.get(g[0])}));
+  const quantity=lines.reduce((n,r)=>n+r.quantity,0),subtotal=lines.reduce((n,r)=>n+r.price*r.quantity,0);
+  const rate=quantity>=20?15:quantity>=10?10:quantity>=5?5:0;
+  const discount=Math.floor(subtotal*rate/100);
+  return {lines,quantity,subtotal,rate,discount,total:subtotal-discount};
+}
+function addCount(id,delta){
+  if(cartBusy)return;
+  const q=Math.min(99,Math.max(0,(cart.get(id)||0)+delta));
+  if(q)cart.set(id,q);else cart.delete(id);
+  checkoutId=null;renderShop();
+}
+function shopBtn(label,action){
+  const btn=document.createElement('button');btn.type='button';btn.textContent=label;btn.disabled=cartBusy;btn.onclick=action;return btn;
+}
+function renderReceipt(receipt){
+  const paper=document.createElement('article');paper.className='receipt-paper';
+  const add=(tag,txt,className)=>{const el=document.createElement(tag);el.textContent=txt;if(className)el.className=className;paper.append(el);return el};
+  const line=(label,value,cls)=>{const el=document.createElement('div');el.className='receipt-line '+(cls||'');const left=document.createElement('span'),right=document.createElement('strong');left.textContent=label;right.textContent=value;el.append(left,right);paper.append(el)};
+  add('div','SUIKA GARDEN','receipt-logo');add('h3','お買い上げレシート');
+  add('div','決済日時 '+new Date(receipt.at).toLocaleString('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}));add('div','伝票番号 '+receipt.id);add('hr','');
+  for(const r of receipt.lines){const item=goods.find(g=>g[0]===r.id);line(item[2]+' ×'+r.quantity,(r.price*r.quantity).toLocaleString('ja-JP')+' C');add('small','単価 '+r.price+' C')}
+  add('hr','');line('小計',receipt.subtotal+' C');line('まとめ買い割引 '+receipt.rate+'%', '−'+receipt.discount+' C','receipt-discount');line('お支払い合計',receipt.total+' C');line('決済方法','ゲーム内コイン');line('お支払い後残高',receipt.balance+' C');add('hr','');add('p','お買い上げありがとうございます！','receipt-end');
+  cartPanel.append(paper,shopBtn('商品一覧に戻る',()=>{shopView='catalog';renderShop()}));
+}
+function renderCart(){
+  const heading=document.createElement('h3');heading.textContent='ショッピングカート';cartPanel.append(heading);
+  const t=totals();const lines=document.createElement('div');lines.className='cart-lines';
+  if(!t.quantity){const empty=document.createElement('p');empty.textContent='カートは空だよ。商品一覧から追加してね。';lines.append(empty)}
+  for(const row of t.lines){
+    const item=goods.find(g=>g[0]===row.id),line=document.createElement('article');
+    const label=document.createElement('strong');label.textContent=item[2]+'　'+row.price+' C';
+    const minus=shopBtn('−',()=>addCount(row.id,-1)),plus=shopBtn('＋',()=>addCount(row.id,1));plus.disabled=cartBusy||row.quantity>=99;
+    const q=document.createElement('b');q.textContent=row.quantity+' 個';const del=shopBtn('削除',()=>addCount(row.id,-row.quantity));const price=document.createElement('span');price.className='line-total';price.textContent=row.price*row.quantity+' C';
+    line.append(artImage(row.id),label,minus,q,plus,del,price);lines.append(line);
+  }
+  cartPanel.append(lines);
+  const summary=document.createElement('div');summary.className='cart-summary';
+  const add=(label,value,cls='')=>{const a=document.createElement('span'),b=document.createElement('b');a.textContent=label;b.textContent=value;a.className=b.className=cls;summary.append(a,b)};
+  add('個数',t.quantity+' 個');add('小計',t.subtotal+' C');add('まとめ買い割引 '+t.rate+'%', '−'+t.discount+' C','discount');add('決済合計',t.total+' C','cart-total');add('現在の残高',bag.coins+' C');add('決済後の残高',Math.max(0,bag.coins-t.total)+' C');
+  cartPanel.append(summary);const tier=document.createElement('p');tier.textContent='5個以上 5%OFF　10個以上 10%OFF　20個以上 15%OFF（全商品合計・端数切捨て）';cartPanel.append(tier);
+  const checkout=shopBtn(cartBusy?'決済中…':'決済する',checkoutCart);checkout.id='shopCheckout';checkout.disabled=cartBusy||!t.quantity||bag.coins<t.total||!!window.GameTutorial?.training;cartPanel.append(checkout);
+  if(bag.coins<t.total){const warn=document.createElement('p');warn.textContent='コインが '+(t.total-bag.coins)+' 枚足りないよ。';cartPanel.append(warn)}
+}
+let checkoutDb;
+function checkoutLock(fn){
+  // All tabs in this origin use the same exclusive checkout lock.
+  if(navigator.locks?.request)return navigator.locks.request('suika.wallet.checkout.v1',{mode:'exclusive'},fn);
+  // An older Safari can serialize checkouts with a single IndexedDB readwrite
+  // transaction; no wallet is mutated if locking storage is unavailable.
+  if(!window.indexedDB)return Promise.reject(new Error('決済ロックが使えない'));
+  if(!checkoutDb)checkoutDb=new Promise((resolve,reject)=>{
+    const req=indexedDB.open('suika-wallet-lock-v1',1);
+    req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('lock'))req.result.createObjectStore('lock')};
+    req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(new Error('決済ロックが開けない'));
+  });
+  return checkoutDb.then(db=>new Promise((resolve,reject)=>{
+    const tx=db.transaction('lock','readwrite'),store=tx.objectStore('lock'),req=store.get('checkout');
+    let result,done=false;
+    req.onsuccess=()=>{try{result=fn();done=true;store.put(Date.now(),'checkout')}catch(e){try{tx.abort()}catch{}reject(e)}};
+    req.onerror=()=>reject(req.error);
+    tx.oncomplete=()=>resolve(result);
+    tx.onabort=()=>{if(done)resolve(result);else reject(tx.error||new Error('決済中断'))};
+  }));
+}
+async function checkoutCart(){
+  if(cartBusy||window.GameTutorial?.training)return;
+  const t=totals();if(!t.quantity)return;
+  // Keep the ID for retries. The receipt lives in the same saved wallet as the
+  // new balance and items, so the exact same transaction is never charged twice.
+  checkoutId ||= 'SG-'+Date.now().toString(36).toUpperCase()+'-'+Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
+  const id=checkoutId;cartBusy=true;renderShop('残高を確認して決済中…');
+  let note='';
+  try{
+    const receipt=await checkoutLock(()=>{
+      if(!refreshBag())throw new Error('保存データを読み込めませんでした。');
+      const previous=bag.receipts.find(r=>r.id===id);if(previous)return previous;
+      if(bag.coins<t.total)throw new Error('コインが不足しました。残高を確認してね。');
+      const receipt={id,at:Date.now(),lines:t.lines,subtotal:t.subtotal,rate:t.rate,discount:t.discount,total:t.total,balance:bag.coins-t.total};
+      let committed=false;
+      const ok=mutateBag(next=>{
+        // Re-read within mutateBag, never reuse a stale wallet snapshot.
+        const prior=next.receipts.find(r=>r.id===id);if(prior){receipt.balance=prior.balance;return false}
+        if(next.coins<t.total)return false;
+        if(t.lines.some(r=>!Number.isSafeInteger((next.items[r.id]||0)+r.quantity)))return false;
+        next.coins-=t.total;receipt.balance=next.coins;
+        for(const row of t.lines)next.items[row.id]=(next.items[row.id]||0)+row.quantity;
+        next.receipts=[...next.receipts,receipt].slice(-12);committed=true;return true;
+      });
+      const stored=bag.receipts.find(r=>r.id===id);
+      if(!ok&&!stored)throw new Error('残高または保存状態が変わりました。決済されていないことを確認してね。');
+      if(!stored&&!committed)throw new Error('決済できませんでした。');
+      return stored||receipt;
+    });
+    shownReceipt=receipt;cart.clear();draftAmounts.clear();checkoutId=null;shopView='receipt';note='決済が完了しました！';
+  }catch(e){note=e?.message||'決済できませんでした。';}
+  finally{cartBusy=false;renderShop(note);}
+}
 function renderShop(note=''){
   refreshBag();wallet();
-  byId('shopNote').textContent=note||'合体で1〜3枚、スイカ同士の大収穫で8枚、連鎖で最大＋1枚。所持品はこのブラウザに保存。';
-  const list=byId('stock');list.replaceChildren();
-  for(const [id,emoji,name,price,desc] of goods){
-    const count=bag.items[id]||0;
-    const card=document.createElement('article');
-    card.innerHTML='<strong>'+emoji+' '+name+'</strong><small>所持 '+count+'</small><p>'+desc+'</p>';
-    const buy=document.createElement('button'), use=document.createElement('button');
-    buy.textContent='🪙 '+price+' 購入';buy.disabled=bag.coins<price;
-    buy.onclick=()=>{
-      const bought=mutateBag(next=>{
-        if(next.coins<price)return false;
-        next.coins-=price;next.items[id]=(next.items[id]||0)+1;return true;
-      });
-      renderShop(bought?name+'を購入！　残り '+bag.coins+' 枚':'購入できなかったよ。コインや保存状態を確認してね。');
-    };
-    use.textContent='使う';use.disabled=!count||picker.open||gameOver||settling;
-    use.onclick=()=>applyTool(id);
-    card.append(buy,use);list.append(card);
+  byId('shopNote').textContent=note||'まとめ買いでお得！ 5個で5%、10個で10%、20個で15%割引。コインは決済時だけ減るよ。';
+  const t=totals();cartButton.textContent='カートの中を見る（'+t.quantity+'個）';catalogButton.disabled=cartBusy;cartButton.disabled=cartBusy;lastReceiptButton.disabled=cartBusy||!bag.receipts.length;
+  const list=byId('stock');list.hidden=shopView!=='catalog';cartPanel.hidden=shopView==='catalog';cartPanel.replaceChildren();
+  if(shopView==='cart'){renderCart();return}
+  if(shopView==='receipt'&&shownReceipt){renderReceipt(shownReceipt);return}
+  list.replaceChildren();
+  for(const [id,,name,price,desc] of goods){
+    const count=bag.items[id]||0,q=draftAmounts.get(id)||1;
+    const card=document.createElement('article');card.append(artImage(id));
+    const title=document.createElement('strong');title.textContent=name+'　'+price+' C';const owned=document.createElement('small');owned.textContent='所持 '+count+' 個';
+    const description=document.createElement('p');description.textContent=desc;
+    const actions=document.createElement('div');actions.className='shop-actions';
+    const qty=document.createElement('span');qty.className='quantity';
+    const amount=document.createElement('b');amount.textContent=q+' 個';
+    const update=delta=>{const n=Math.max(1,Math.min(99,(draftAmounts.get(id)||1)+delta));draftAmounts.set(id,n);amount.textContent=n+' 個';minus.disabled=n<=1;plus.disabled=n>=99};
+    const minus=shopBtn('−',()=>update(-1)),plus=shopBtn('＋',()=>update(1));minus.disabled=q<=1;plus.disabled=q>=99;
+    minus.setAttribute('aria-label',name+' の追加個数を減らす');plus.setAttribute('aria-label',name+' の追加個数を増やす');qty.append(minus,amount,plus);
+    const add=shopBtn('カートに入れる',()=>{const n=draftAmounts.get(id)||1;if((cart.get(id)||0)+n>99){renderShop('同じ商品はカートに99個まで入れられるよ。');return}cart.set(id,(cart.get(id)||0)+n);checkoutId=null;renderShop(name+' を '+n+'個 カートに追加！')});add.className='cart-add';
+    const detail=shopBtn('詳細',()=>showItemDetail(id));
+    const use=shopBtn('使う',()=>applyTool(id));use.disabled=!count||picker.open||gameOver||settling||starting;
+    actions.append(qty,add,detail,use);card.append(title,owned,description,actions);list.append(card);
   }
 }
 function openStore(){
   if(window.GameTutorial?.training)return;
-  stopDropHold();pointer=null;renderShop();shop.showModal();shop.scrollTop=0;
+  stopDropHold();pointer=null;shopView='catalog';renderShop();shop.showModal();shop.scrollTop=0;
 }
 function consume(id){
   if(!mutateBag(next=>{
@@ -1468,7 +1692,8 @@ window.addEventListener('storage',e=>{
   if(shop.open)renderShop();else{refreshBag();wallet()}
 });
 byId('startStore').onclick=byId('bagOpen').onclick=openStore;
-byId('exitShop').onclick=()=>shop.close();
+byId('exitShop').onclick=()=>{if(!cartBusy)shop.close()};
+shop.addEventListener('cancel',e=>{if(cartBusy)e.preventDefault()});
 byId('cancelTarget').onclick=stopTarget;
 picker.addEventListener('cancel',e=>{if(starting)e.preventDefault()});
 window.addEventListener('keydown',e=>{if(target&&e.key==='Escape')stopTarget()});
