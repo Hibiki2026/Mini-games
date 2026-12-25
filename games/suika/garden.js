@@ -51,9 +51,9 @@ const FRUITS = [
 ];
 
 // A single radius table controls both collision bodies and drawing.
-// The narrowest inner width is 238: two watermelons occupy 224.
-// The final merge increases radius by only 56/51 (about 10%).
-const RADII = [12, 15, 19, 23, 28, 33, 39, 45, 51, 56];
+// The narrowest inner width is 238: two watermelons occupy 236.
+// The final merge increases radius by only 59/51 (about 16%).
+const RADII = [12, 15, 19, 23, 28, 33, 39, 45, 51, 59];
 const FRUIT_NAMES = [
   "さくらんぼ", "いちご", "ぶどう", "みかん", "レモン",
   "もも", "パイナップル", "ココナッツ", "メロン", "スイカ"
@@ -591,7 +591,7 @@ function dropFruit() {
     round.twinNext=randomLevel();
   }
   cooldown = mode==='rush'?190:DROP_DELAY;
-  dropButton.disabled = true;
+  dropButton.disabled = dropHold===null;
   byId('swap').disabled=true;
 
   updateStats();
@@ -695,6 +695,7 @@ function checkEscaped() {
 }
 
 function clearBoard() {
+  stopDropHold();
   resetTools();game.style.translate="";
   autoplay.stop();
   for (const fruit of fruits) {
@@ -751,15 +752,20 @@ function frame(time) {
     }
     tickRules(dt);
     const locked=cooldown>0||settling;
-    if(dropButton.disabled!==locked)dropButton.disabled=locked;
+    if(dropHold!==null&&(settling||gameOver||autoplay.active||starting||target))stopDropHold();
+    if(dropHold!==null&&time>=dropRepeatAt&&canAct()&&!autoplay.active){
+      dropFruit();dropRepeatAt=time+130;
+    }
+    const dropLocked=settling||(cooldown>0&&dropHold===null);
+    if(dropButton.disabled!==dropLocked)dropButton.disabled=dropLocked;
     if(byId('swap').disabled!==locked)byId('swap').disabled=locked;
     if(!settling&&!gameOver)autoplay.tick(time);
   }
   if(!paused && !gameOver)draw(dt);
   requestAnimationFrame(frame);
 }
-document.addEventListener('visibilitychange',()=>{lastFrame=undefined;pointer=null;});
-new MutationObserver(()=>{lastFrame=undefined;pointer=null;}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
+document.addEventListener('visibilitychange',()=>{lastFrame=undefined;pointer=null;stopDropHold();});
+new MutationObserver(()=>{lastFrame=undefined;pointer=null;stopDropHold();}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
 
 function notifySave(text, error = false) {
   const status = byId("saveStatus");
@@ -1104,10 +1110,32 @@ byId("moveRight").addEventListener(
   () => { if (!autoplay.active) move(1); }
 );
 
-dropButton.addEventListener(
-  "click",
-  () => { if (!autoplay.active) dropFruit(); }
-);
+// Touch and mouse hold repeat only after the normal cooldown has elapsed.
+// Keep the button enabled during the held pointer so release/cancel is not lost.
+let dropHold=null,dropRepeatAt=0,lastDropPointer=-Infinity;
+function stopDropHold(e){
+  if(e&&'pointerId'in e&&e.pointerId!==dropHold)return;
+  const id=dropHold;dropHold=null;dropRepeatAt=0;if(id!==null)lastDropPointer=performance.now();
+  dropButton.removeAttribute('data-holding');
+  if(id!==null){try{if(dropButton.hasPointerCapture(id))dropButton.releasePointerCapture(id)}catch{}}
+}
+dropButton.style.touchAction='none';
+dropButton.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0||dropHold!==null||autoplay.active||!canAct())return;
+  e.preventDefault();dropHold=e.pointerId;lastDropPointer=performance.now();dropRepeatAt=lastDropPointer+330;
+  try{dropButton.setPointerCapture(e.pointerId)}catch{}
+  dropButton.setAttribute('data-holding','');
+  dropFruit();dropButton.disabled=false;
+});
+window.addEventListener('pointerup',e=>{if(e.pointerId===dropHold){lastDropPointer=performance.now();stopDropHold(e)}},true);
+window.addEventListener('pointercancel',stopDropHold,true);
+dropButton.addEventListener('lostpointercapture',stopDropHold);
+window.addEventListener('blur',()=>stopDropHold());
+dropButton.addEventListener('click',e=>{
+  // Pointer events already handled this gesture; keyboard/accessibility clicks remain single.
+  if(e.detail>0&&performance.now()-lastDropPointer<900)return;
+  if(!autoplay.active)dropFruit();
+});
 
 byId("makeSave").addEventListener(
   "click",
@@ -1241,11 +1269,43 @@ function readBag(strict=false){
 }
 let bag=readBag(), earned=0, used=false, imported=false, shield=false, target='', sway=0, wind=0, magnet=null, starting=true;
 const shop=byId('gardenShop');
+const quick=document.createElement('div');quick.id='ownedTools';quick.setAttribute('aria-label','所持アイテム');
+byId('toolRow').append(quick);
+byId('bagOpen').replaceChildren(document.createTextNode('🧺 ショップ '),byId('purse'));
+const quickStyle=document.createElement('style');quickStyle.textContent=`
+#ownedTools{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;width:auto;max-width:100%;align-items:center}
+#ownedTools[hidden]{display:none}
+#ownedTools button{min-height:36px;padding:4px 8px;background:#fff5d6;color:#20574a;border:1px solid #d9b776;border-radius:10px;font-size:12px;line-height:1.15;white-space:nowrap}
+#ownedTools button{min-width:36px}
+#ownedTools.compact button{min-width:34px;padding:4px 3px;font-size:12px}
+#ownedTools button:focus-visible{outline:2px solid #137a68;outline-offset:2px}
+#ownedTools .empty{font-size:12px;color:#546a52}
+#toolFlag[role=status]{overflow-wrap:anywhere}
+#dropFruit[data-holding]{filter:brightness(.88)}
+#toolRow[hidden],#targetBar[hidden]{display:none!important}
+`;document.head.append(quickStyle);
+byId('toolFlag').setAttribute('role','status');
+let quickSnapshot='';
+function renderOwned(){
+  const snapshot=goods.map(([id])=>bag.items[id]||0).join(',');
+  if(snapshot===quickSnapshot)return;
+  quickSnapshot=snapshot;quick.replaceChildren();
+  const compact=goods.filter(([id])=>bag.items[id]>0).length>4;quick.classList.toggle("compact",compact);
+  for(const [id,emoji,name] of goods){
+    const count=bag.items[id]||0;if(!count)continue;
+    const btn=document.createElement('button');btn.type='button';btn.textContent=emoji+' '+(compact?'':name+' ')+'×'+count;btn.title=name+'を使う';
+    btn.dataset.tool=id;btn.setAttribute('aria-label',name+' '+count+'個、使う');
+    btn.onclick=()=>{stopDropHold();applyTool(id)};quick.append(btn);
+  }
+  if(!quick.childElementCount){const note=document.createElement('small');note.className='empty';note.textContent='所持アイテムなし';quick.append(note);}
+}
+function toolNotice(note){if(shop.open)renderShop(note);else{refreshBag();wallet();byId('toolFlag').textContent=note}}
+
 function wallet(){
   byId('purse').textContent='🪙 '+bag.coins;
   byId('shopTotal').textContent='🪙 '+bag.coins;
   byId('startStore').textContent='ショップ　🪙 '+bag.coins;
-  byId('toolFlag').textContent=(shield?'🛟 ':'')+(used?'道具使用中・共有対象外':'合体でコイン獲得');
+  byId('toolFlag').textContent=(shield?'🛟 ':'')+(used?'道具使用中・共有対象外':'合体でコイン獲得');renderOwned();
 }
 function refreshBag(){
   try{bag=readBag(true);byId('storeWarn').hidden=true;return true}
@@ -1262,7 +1322,7 @@ function mutateBag(change){
 }
 function earn(level,pair){
   if(imported||autoplay.active||window.GameTutorial?.training)return;
-  const n=(pair?20:level+1)+Math.min(4,round.chain-1);
+  const n=(pair?8:Math.max(1,Math.floor((level+1)/3)))+Math.min(1,Math.max(0,round.chain-1));
   if(mutateBag(next=>{next.coins+=n;return true}))earned+=n;
 }
 function stopTarget(){
@@ -1274,7 +1334,7 @@ function resetTools(){
 }
 function renderShop(note=''){
   refreshBag();wallet();
-  byId('shopNote').textContent=note||'合体で2〜10枚、連鎖で最大＋4枚。所持品はこのブラウザに保存。';
+  byId('shopNote').textContent=note||'合体で1〜3枚、スイカ同士の大収穫で8枚、連鎖で最大＋1枚。所持品はこのブラウザに保存。';
   const list=byId('stock');list.replaceChildren();
   for(const [id,emoji,name,price,desc] of goods){
     const count=bag.items[id]||0;
@@ -1296,7 +1356,7 @@ function renderShop(note=''){
 }
 function openStore(){
   if(window.GameTutorial?.training)return;
-  pointer=null;renderShop();shop.showModal();shop.scrollTop=0;
+  stopDropHold();pointer=null;renderShop();shop.showModal();shop.scrollTop=0;
 }
 function consume(id){
   if(!mutateBag(next=>{
@@ -1310,13 +1370,14 @@ function finishTool(){
   setAim(currentX);updateStats();draw(0);
 }
 function applyTool(id){
-  if(gameOver||settling||picker.open)return;
-  if(!refreshBag()||!bag.items[id])return renderShop('所持品を確認してね。');
+  if(window.GameTutorial?.training||gameOver||settling||starting||picker.open||target||(!shop.open&&document.querySelector('dialog[open]')))return;
+  stopDropHold();
+  if(!refreshBag()||!bag.items[id])return toolNotice('所持品を確認してね。');
   const all=[...fruits];
-  if(!all.length&&!['swapNext','rescue'].includes(id))return renderShop('まず果物を落としてね。');
-  if(id==='rescue'&&shield)return renderShop('浮き輪はすでにセット済みだよ。');
-  if(id==='swapNext'&&currentLevel===nextLevel)return renderShop('手元とつぎが同じ種類だよ。');
-  if(id==='clean'&&!all.some(f=>f.level<2))return renderShop('小粒の果物がないよ。');
+  if(!all.length&&!['swapNext','rescue'].includes(id))return toolNotice('まず果物を落としてね。');
+  if(id==='rescue'&&shield)return toolNotice('浮き輪はすでにセット済みだよ。');
+  if(id==='swapNext'&&currentLevel===nextLevel)return toolNotice('手元とつぎが同じ種類だよ。');
+  if(id==='clean'&&!all.some(f=>f.level<2))return toolNotice('小粒の果物がないよ。');
   let found;
   if(id==='pair'){
     let bestDist=Infinity;
@@ -1325,15 +1386,15 @@ function applyTool(id){
       const d=Math.hypot(a.position.x-b.position.x,a.position.y-b.position.y);
       if(d<bestDist){found={a,b,left:65};bestDist=d}
     }));
-    if(!found)return renderShop('合体できるペアがないよ。');
+    if(!found)return toolNotice('合体できるペアがないよ。');
   }
   if(['delete','shrink','copy'].includes(id)){
-    autoplay.stop();target=id;pointer=null;shop.close();
+    autoplay.stop();target=id;pointer=null;if(shop.open)shop.close();
     byId('toolRow').hidden=true;byId('targetBar').hidden=false;
     byId('targetHint').textContent=goods.find(g=>g[0]===id)[2]+' ・ 果物をタップ';
     return;
   }
-  if(!consume(id))return renderShop('所持品が変わったか、保存できなかったよ。');
+  if(!consume(id))return toolNotice('所持品が変わったか、保存できなかったよ。');
   autoplay.stop();
   if(found)magnet=found;
   if(id==='rescue')shield=true;
