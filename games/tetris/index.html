@@ -1038,6 +1038,7 @@ function planSandCPU(group,level){
 function stepSandCPU(ms){
  if(!battle||gameOver)return;
  const b=battle;
+ const statsBefore=[b.cpuLines,...b.pending,...b.combo].join(',');
  withSandCPU(()=>{
   finishSandTurn();
   if(gameOver)return;
@@ -1054,7 +1055,7 @@ function stepSandCPU(ms){
   if(!b.cpuTarget||!moved){sandHardDrop();b.cpuTarget=undefined;b.cpuWait=0;}
  });
  if(!battle.cpuParticles.some(p=>p.controlled)){b.cpuWait=0;b.cpuTarget=undefined}
- updateBattleStats();
+ if(statsBefore!==[b.cpuLines,...b.pending,...b.combo].join(','))updateBattleStats();
 }
 
 /* 操作 */
