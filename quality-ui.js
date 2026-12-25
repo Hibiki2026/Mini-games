@@ -1,4 +1,7 @@
 (function(){'use strict';
+if(!document.getElementById('game-selection-guard')){
+  const guardStyle=document.createElement('style');guardStyle.id='game-selection-guard';guardStyle.textContent="/* Keep touch/drag play free of the browser's blue text and tap overlays. Editable and explicitly copyable text stays selectable. */\nhtml,body,body *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent!important}\nbody :is(input:not([type]),input:is([type=\"text\"],[type=\"search\"],[type=\"email\"],[type=\"url\"],[type=\"tel\"],[type=\"password\"],[type=\"number\"]),textarea,[contenteditable=\"\"],[contenteditable=\"true\"],[contenteditable=\"plaintext-only\"],[contenteditable=\"\"] *,[contenteditable=\"true\"] *,[contenteditable=\"plaintext-only\"] *,pre,pre *,code,code *,[data-copyable],[data-copyable] *,.copyable,.copyable *,.code-area,.transfer-code){-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}\n";(document.head||document.documentElement).append(guardStyle);
+}
 if(window.MiniQuality)return;
 let humanReady=false,guard=()=>true,automated=false,session=false,roundEligible=false,lastFx=0,audio,canvas,ctx,raf=0,particles=[];
 const training=()=>window.GameTutorial?.training===true;
