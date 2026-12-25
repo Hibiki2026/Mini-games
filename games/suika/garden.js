@@ -408,6 +408,7 @@ function award(level,x,y,pair){
 
 function finishRound(title){
   if(gameOver)return;
+  stopDropHold();
   gameOver=true;
   autoplay.stop();
   globalThis.MiniRank?.finish(score);
@@ -445,7 +446,8 @@ function tickRules(dt){
   if(mode==='rush'||mode==='fever'||settling)updateProgress();
 }
 
-function canAct(){return !target && !starting && globalThis.SuikaRanking?.ready !== false && !gameOver && !settling && cooldown===0 && !document.hidden && !document.querySelector('dialog[open]');}
+function canBeginDrop(){return !target && !starting && globalThis.SuikaRanking?.ready !== false && !gameOver && !settling && !document.hidden && !document.querySelector('dialog[open]');}
+function canAct(){return canBeginDrop()&&cooldown===0;}
 function openPicker(){
   stopTarget();
   if(message.open)message.close();
@@ -591,7 +593,7 @@ function dropFruit() {
     round.twinNext=randomLevel();
   }
   cooldown = mode==='rush'?190:DROP_DELAY;
-  dropButton.disabled = dropHold===null;
+  dropButton.disabled = false;
   byId('swap').disabled=true;
 
   updateStats();
@@ -752,11 +754,11 @@ function frame(time) {
     }
     tickRules(dt);
     const locked=cooldown>0||settling;
-    if(dropHold!==null&&(settling||gameOver||autoplay.active||starting||target))stopDropHold();
-    if(dropHold!==null&&time>=dropRepeatAt&&canAct()&&!autoplay.active){
-      dropFruit();dropRepeatAt=time+130;
+    if(dropHold!==null&&(!canBeginDrop()||autoplay.active))stopDropHold();
+    if(dropHold!==null&&time>=dropHold.next&&canAct()&&!autoplay.active){
+      repeatDrop(time);
     }
-    const dropLocked=settling||(cooldown>0&&dropHold===null);
+    const dropLocked=settling;
     if(dropButton.disabled!==dropLocked)dropButton.disabled=dropLocked;
     if(byId('swap').disabled!==locked)byId('swap').disabled=locked;
     if(!settling&&!gameOver)autoplay.tick(time);
@@ -1062,7 +1064,7 @@ function loadSave() {
   nextLevel = data.nextLevel;
   cooldown = data.cooldown;
 
-  dropButton.disabled = cooldown > 0;
+  dropButton.disabled = false;
   byId('swap').disabled=cooldown>0;
 
   setAim(data.currentX);
@@ -1110,31 +1112,60 @@ byId("moveRight").addEventListener(
   () => { if (!autoplay.active) move(1); }
 );
 
-// Touch and mouse hold repeat only after the normal cooldown has elapsed.
-// Keep the button enabled during the held pointer so release/cancel is not lost.
-let dropHold=null,dropRepeatAt=0,lastDropPointer=-Infinity;
+// All falling gestures share one owner and the existing cooldown.
+// Board drags remain aim-only until stationary (or released).
+const HOLD_DELAY=330;
+let dropHold=null,lastDropPointer=-Infinity;
 function stopDropHold(e){
-  if(e&&'pointerId'in e&&e.pointerId!==dropHold)return;
-  const id=dropHold;dropHold=null;dropRepeatAt=0;if(id!==null)lastDropPointer=performance.now();
-  dropButton.removeAttribute('data-holding');
-  if(id!==null){try{if(dropButton.hasPointerCapture(id))dropButton.releasePointerCapture(id)}catch{}}
+  const held=dropHold;if(!held)return;
+  if(e&&'pointerId'in e&&e.pointerId!==held.pointerId)return;
+  if(e&&e.type==='keyup'&&held.key!==e.code&&held.key!==e.key)return;
+  dropHold=null;dropButton.removeAttribute('data-holding');
+  if(held.source==='button')lastDropPointer=performance.now();
+  if(held.source==='board')pointer=null;
+  if(held.element&&held.pointerId!==undefined){
+    try{if(held.element.hasPointerCapture(held.pointerId))held.element.releasePointerCapture(held.pointerId)}catch{}
+  }
+}
+function repeatDrop(time){
+  if(!dropHold||!canAct()||autoplay.active)return;
+  if(dropHold.source==='board')setAim(dropHold.aim);
+  dropFruit();dropHold.dropped=true;dropHold.next=time+130;
+}
+function beginDropHold(source,{pointerId,key,element,aim,x,y}={}){
+  if(dropHold||autoplay.active||!canBeginDrop())return false;
+  const now=performance.now();
+  dropHold={source,pointerId,key,element,aim,x,y,dropped:false,next:now+HOLD_DELAY};
+  if(element&&pointerId!==undefined){try{element.setPointerCapture(pointerId)}catch{}}
+  dropButton.setAttribute('data-holding','');
+  if(source!=='board'&&canAct()){
+    repeatDrop(now);dropHold.next=now+HOLD_DELAY;
+  }
+  return true;
 }
 dropButton.style.touchAction='none';
 dropButton.addEventListener('pointerdown',e=>{
-  if(!e.isPrimary||e.button!==0||dropHold!==null||autoplay.active||!canAct())return;
-  e.preventDefault();dropHold=e.pointerId;lastDropPointer=performance.now();dropRepeatAt=lastDropPointer+330;
-  try{dropButton.setPointerCapture(e.pointerId)}catch{}
-  dropButton.setAttribute('data-holding','');
-  dropFruit();dropButton.disabled=false;
+  if(!e.isPrimary||e.button!==0)return;
+  if(beginDropHold('button',{pointerId:e.pointerId,element:dropButton})){
+    e.preventDefault();lastDropPointer=performance.now();
+  }
 });
-window.addEventListener('pointerup',e=>{if(e.pointerId===dropHold){lastDropPointer=performance.now();stopDropHold(e)}},true);
+window.addEventListener('pointerup',e=>{
+  if(dropHold?.source==='button'&&e.pointerId===dropHold.pointerId)stopDropHold(e);
+},true);
 window.addEventListener('pointercancel',stopDropHold,true);
 dropButton.addEventListener('lostpointercapture',stopDropHold);
 window.addEventListener('blur',()=>stopDropHold());
+document.addEventListener('focusin',e=>{
+  const held=dropHold;if(!held||held.source!=='key')return;
+  if(e.target instanceof Element&&(e.target.closest('input,select,textarea,[contenteditable],aside,dialog')||
+     (held.key!=='ArrowDown'&&e.target!==dropButton)))stopDropHold();
+});
 dropButton.addEventListener('click',e=>{
-  // Pointer events already handled this gesture; keyboard/accessibility clicks remain single.
+  // Pointer/physical keyboard gestures are already handled. Programmatic or
+  // assistive-technology activation remains an ordinary single drop.
   if(e.detail>0&&performance.now()-lastDropPointer<900)return;
-  if(!autoplay.active)dropFruit();
+  if(!dropHold&&!autoplay.active)dropFruit();
 });
 
 byId("makeSave").addEventListener(
@@ -1174,70 +1205,64 @@ function aimFromPointer(event) {
 }
 
 let pointer=null;
+function boardAim(event){
+  const rect=game.getBoundingClientRect();
+  return (event.clientX-rect.left)*WIDTH/rect.width;
+}
 game.addEventListener('pointerdown',event=>{
   if(target){event.preventDefault();if(event.isPrimary)selectFruit(event);return}
-  if(autoplay.active||!canAct()||!event.isPrimary||event.button!==0)return;
-  pointer=event.pointerId;
-  game.setPointerCapture(pointer);
-  aimFromPointer(event);
+  if(!event.isPrimary||event.button!==0)return;
+  const aim=boardAim(event);
+  if(!beginDropHold('board',{pointerId:event.pointerId,element:game,aim,x:event.clientX,y:event.clientY}))return;
+  event.preventDefault();pointer=event.pointerId;setAim(aim);
 });
 game.addEventListener('pointermove',event=>{
-  if(!autoplay.active&&canAct()&&(event.pointerId===pointer||event.pointerType==='mouse'))aimFromPointer(event);
+  if(autoplay.active)return;
+  const held=dropHold;
+  if(held?.source==='board'&&event.pointerId===held.pointerId){
+    held.aim=boardAim(event);setAim(held.aim);
+    if(Math.hypot(event.clientX-held.x,event.clientY-held.y)>6){
+      held.x=event.clientX;held.y=event.clientY;
+      held.next=performance.now()+HOLD_DELAY;
+    }
+    return;
+  }
+  if(!held&&event.pointerType==='mouse'&&canAct())aimFromPointer(event);
 });
 game.addEventListener('pointerup',event=>{
-  if(event.pointerId!==pointer)return;
-  pointer=null;
-  if(autoplay.active||!canAct())return;
-  aimFromPointer(event);
-  dropFruit();
+  const held=dropHold;
+  if(held?.source!=='board'||event.pointerId!==held.pointerId)return;
+  const short=!held.dropped;
+  if(short&&canAct()&&!autoplay.active){setAim(boardAim(event));dropFruit()}
+  stopDropHold(event);
 });
-for(const name of ['pointercancel','lostpointercapture']){
-  game.addEventListener(name,event=>{if(event.pointerId===pointer)pointer=null;});
+game.addEventListener('lostpointercapture',stopDropHold);
+
+function ignoreGameKey(event){
+  return event.isComposing||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||
+    (event.target instanceof Element&&event.target.closest('input,select,textarea,[contenteditable],aside,dialog'));
 }
-
-window.addEventListener(
-  "keydown",
-  event => {
-    if (
-      !canAct() ||
-      autoplay.active ||
-      event.isComposing ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey ||
-      (
-        event.target instanceof Element &&
-        event.target.closest(
-          "input, select, textarea, [contenteditable], aside, dialog"
-        )
-      )
-    ) {
-      return;
-    }
-
-    switch (event.key) {
-      case "ArrowLeft":
-        move(-1);
-        break;
-
-      case "ArrowRight":
-        move(1);
-        break;
-
-      case "ArrowDown":
-        if (!event.repeat) {
-          dropFruit();
-        }
-        break;
-
-      default:
-        return;
-    }
-
+window.addEventListener('keydown',event=>{
+  if(ignoreGameKey(event))return;
+  const key=event.code||event.key;
+  const isDrop=event.key==='ArrowDown'||(event.target===dropButton&&(key==='Space'||event.key===' '||event.key==='Enter'));
+  if(isDrop){
+    if(!canBeginDrop()||autoplay.active)return;
     event.preventDefault();
+    if(!event.repeat)beginDropHold('key',{key});
+    return;
   }
-);
+  if(!canAct()||autoplay.active)return;
+  if(event.key==='ArrowLeft')move(-1);
+  else if(event.key==='ArrowRight')move(1);
+  else return;
+  event.preventDefault();
+});
+window.addEventListener('keyup',event=>{
+  if(dropHold?.source==='key'&&(dropHold.key===event.code||dropHold.key===event.key)){
+    event.preventDefault();stopDropHold(event);
+  }
+},true);
 
 
 // Inventory is device-local and deliberately separate from shareable board codes.
