@@ -1204,12 +1204,17 @@ addEventListener('DOMContentLoaded',()=>window.FirstPlay?.track(()=>{
   const result=moveOn(cpu,chosen.index,chosen.r,chosen.c);renderCpu();$("bbCpuStatus").textContent=result.n?result.n+"ライン消去！ +"+result.gain:"ブロックを配置";
   if(stuck(cpu))finish("player","AIが置けなくなった！");
  }
- function tick(){
-  const now=performance.now(),elapsed=Math.max(0,now-last);last=now;
-  if(!active||paused)return;
+ function advanceClock(now){
+  const elapsed=Math.max(0,now-last);last=now;
   remain=Math.max(0,remain-elapsed);const sec=Math.ceil(remain/1000);$("bbClock").textContent=Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");
-  if(!remain){finish(player.score===cpu.score?"draw":player.score>cpu.score?"player":"cpu","タイムアップ！");return}
-  if(now>=nextCpu){nextCpu=now+speeds[level];cpuMove()}
+  if(!remain){finish(player.score===cpu.score?"draw":player.score>cpu.score?"player":"cpu","タイムアップ！");return false}
+  return true;
+ }
+ function tick(){
+  if(!active||paused)return;
+  if(!advanceClock(performance.now()))return;
+  // CPUの次の手番も、経過した対戦時間だけで進める。
+  if(remain<=nextCpu){nextCpu=remain-speeds[level];cpuMove()}
  }
  function finish(winner,reason){
   active=false;clearInterval(timer);timer=null;clearDrag();renderPlayer();
@@ -1225,13 +1230,16 @@ addEventListener('DOMContentLoaded',()=>window.FirstPlay?.track(()=>{
   $("autoStart").disabled=true;$("modeMenu").style.display="none";$("gameArea").style.display="none";
   document.body.classList.add("bb-versus");arena.hidden=false;$("bbEnd").hidden=true;
   seed=(Date.now()>>>0)||1;stream=[];player=fresh();cpu=fresh();level=$("bbDifficulty").value;
-  remain=90000;paused=false;active=true;last=performance.now();nextCpu=last+speeds[level];
+  remain=90000;paused=false;active=true;last=performance.now();nextCpu=remain-speeds[level];
   $("bbClock").textContent="1:30";$("bbPause").disabled=false;$("bbPause").textContent="⏸ 一時停止";
   $("bbStatus").textContent="ブロックをドラッグして置こう！";$("bbCpuStatus").textContent="考え中";
   renderPlayer();renderCpu();timer=setInterval(tick,100);
  }
  function pause(){
-  if(!active)return;paused=!paused;clearDrag();renderPlayer();last=performance.now();nextCpu=last+speeds[level];
+  if(!active)return;
+  const now=performance.now();
+  if(!paused&&!advanceClock(now))return;
+  paused=!paused;last=now;clearDrag();renderPlayer();
   $("bbPause").textContent=paused?"▶ 再開":"⏸ 一時停止";$("bbStatus").textContent=paused?"一時停止中":"ブロックを置こう！";
  }
  function back(){stop();arena.hidden=true;document.body.classList.remove("bb-versus");$("modeMenu").style.display="block";}
