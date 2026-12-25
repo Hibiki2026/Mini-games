@@ -1111,9 +1111,9 @@ addEventListener('DOMContentLoaded',()=>window.FirstPlay?.track(()=>{
  function draw(index){
   while(stream.length<=index){
    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-   const shape=SHAPES[seed%SHAPES.length].map(p=>[...p]);
+   const shape=SHAPES[(seed>>>16)%SHAPES.length].map(p=>[...p]);
    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-   stream.push({shape,color:COLORS[seed%COLORS.length]});
+   stream.push({shape,color:COLORS[(seed>>>16)%COLORS.length]});
   }
   return stream[index];
  }
