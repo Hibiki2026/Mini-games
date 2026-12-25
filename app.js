@@ -29,7 +29,7 @@ const games=[
 {id:'block-blast',name:'Block Blast',category:'puzzle',color:'#3d8e7655',description:'形を見極めて配置。縦と横の列をそろえよう。'},
 {id:'2048',name:'2048',category:'puzzle',color:'#b0813255',description:'同じ数字を重ねて、2048の先へ。'}];
 const $=id=>document.getElementById(id);
-const countsEndpoint="https://script.google.com/macros/s/AKfycbxK3ktF9PhvQqpI8_k9oI_3R3SQb_ivi7qeg1H4J_DC032NMctEbEQteke3EopA7azQDQ/exec";
+const countsEndpoint="https://script.google.com/macros/s/AKfycbzBgXPQmLzWdmkvpZohYKoLe-QURBgyLHOzMxnotfznjXxlljnWqkrxEvNhS0ZBTPHR/exec";
 const countBadges=new Map();
 const countFormat=new Intl.NumberFormat('ja-JP');
 let countsRequest=0;
