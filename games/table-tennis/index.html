@@ -260,8 +260,10 @@
 
 #score{font-size:clamp(16px,2.6vmin,25px)!important;line-height:1.2;position:absolute;left:50%;top:0;transform:translateX(-50%)}
 #athleteNames{top:39px!important;font-size:11px!important;padding:3px 8px!important}
-#score[data-rally]::after{content:"  ｜ ラリー " attr(data-rally) "打";font-size:.65em;color:#a9f9dc}
-@media(min-width:700px) and (orientation:landscape){#athleteNames{top:3px!important}#score{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}}
+#score[data-rally]::after{content:"  ・  ラリー " attr(data-rally) "打";font-size:.72em;color:#c6d6e3}
+#score{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+@media(min-width:600px){#athleteNames{top:6px!important}}
+@media(max-width:599px){#athleteNames{top:49px!important}}
 #serveGuide[hidden]{display:none!important}
 #serveGuide{position:absolute;z-index:1;left:50%;bottom:clamp(44px,8vh,76px);transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:11px 18px;border:2px solid #ffe27a;border-radius:16px;background:#102e3bf5;color:#fff;text-shadow:0 1px 3px #000;box-shadow:0 5px 22px #0008;pointer-events:none;text-align:left}
 #serveGuide>div{display:grid;gap:3px}#serveGuide small{font-weight:800;font-size:12px;color:#ffe27a}#serveGuide strong{font-size:clamp(18px,3.2vmin,24px);line-height:1.25}#serveGuide div>span{font-size:13px;color:#e0f1f5}
@@ -310,7 +312,7 @@ import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.modul
 import * as P from './physics.mjs?v=15';
 const $=id=>document.getElementById(id), court=$('court'), scene=new T.Scene();scene.background=new T.Color(0xc8d1da);scene.fog=new T.Fog(0xc8d1da,19,42);
 const camera=new T.PerspectiveCamera(43,1,.05,50);camera.position.set(0,1.95,4.55);camera.lookAt(0,.28,.15);
-const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance',alpha:false});const deviceRenderLimit=Math.min(devicePixelRatio||1,1.65);let maxRenderRatio=Math.min(deviceRenderLimit,1.25),renderRatio=maxRenderRatio,renderAverage=16.7,renderSamples=0,renderAdaptAt=0,lastPaint=0,onlineRenderMode=false,onlineRenderCeiling=1;renderer.setPixelRatio(renderRatio);court.append(renderer.domElement);renderer.outputColorSpace=T.SRGBColorSpace;
+const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false});const deviceRenderLimit=Math.min(devicePixelRatio||1,1.85);let maxRenderRatio=Math.min(deviceRenderLimit,1.5),renderRatio=maxRenderRatio,renderAverage=16.7,renderSamples=0,renderAdaptAt=0,lastPaint=0,onlineRenderMode=false,onlineRenderCeiling=1;renderer.setPixelRatio(renderRatio);court.append(renderer.domElement);renderer.outputColorSpace=T.SRGBColorSpace;
 const arenaHemi=new T.HemisphereLight(0xffffff,0x52677c,2);scene.add(arenaHemi);const sun=new T.DirectionalLight(0xffffff,2);sun.position.set(-3,7,4);scene.add(sun);
 const mat=(c)=>new T.MeshStandardMaterial({color:c,roughness:.65});function box(w,h,d,x,y,z,c){const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);scene.add(m);return m}
 // Static indoor arena: shared geometries/materials and instanced details.
@@ -600,26 +602,36 @@ function updateUmpireVisibility(now,visualBall){
  if(blocked)umpireHiddenUntil=now+160;
  umpireGroup.visible=now>=umpireHiddenUntil;
 }
-const arenaShotCanvas=document.createElement('canvas');arenaShotCanvas.width=1024;arenaShotCanvas.height=256;
-const arenaShotCtx=arenaShotCanvas.getContext('2d'),arenaShotTex=new T.CanvasTexture(arenaShotCanvas);arenaShotCtx.scale(1,256/224);
+const arenaShotCanvas=document.createElement('canvas');arenaShotCanvas.width=2048;arenaShotCanvas.height=512;
+const arenaShotCtx=arenaShotCanvas.getContext('2d'),arenaShotTex=new T.CanvasTexture(arenaShotCanvas);arenaShotCtx.scale(2,512/224);
 arenaShotTex.colorSpace=T.SRGBColorSpace;arenaShotTex.anisotropy=arenaAnisotropy;
 const arenaShotPanel=new T.Mesh(new T.PlaneGeometry(3.00,.56),new T.MeshBasicMaterial({map:arenaShotTex,alphaTest:.5}));
 arenaShotPanel.position.set(0,-.405,-4.907);earthTrim.add(arenaShotPanel);
 // The point score and rally count occupy their own stadium strip above the speed/rotation display.
-const arenaPointCanvas=document.createElement('canvas');arenaPointCanvas.width=1024;arenaPointCanvas.height=128;
+const arenaPointCanvas=document.createElement('canvas');arenaPointCanvas.width=2048;arenaPointCanvas.height=320;
 const arenaPointCtx=arenaPointCanvas.getContext('2d'),arenaPointTex=new T.CanvasTexture(arenaPointCanvas);
-arenaPointTex.colorSpace=T.SRGBColorSpace;arenaPointTex.anisotropy=arenaAnisotropy;
-const arenaPointPanel=new T.Mesh(new T.PlaneGeometry(3.00,.29),new T.MeshBasicMaterial({map:arenaPointTex}));
-arenaPointPanel.position.set(0,.045,-4.894);earthTrim.add(arenaPointPanel);
+arenaPointTex.colorSpace=T.SRGBColorSpace;arenaPointTex.anisotropy=arenaAnisotropy;arenaPointCtx.scale(2,2);
+const arenaPointPanel=new T.Mesh(new T.PlaneGeometry(3.00,.46),new T.MeshBasicMaterial({map:arenaPointTex}));
+arenaPointPanel.position.set(0,.13,-4.894);earthTrim.add(arenaPointPanel);
 let pointRally=0,arenaPointKey='';
 function syncArenaPoint(){
- const playing=active&&mode==='match',rally=!active?0:onlineActive?Math.max(0,onlineShot):pointRally;
+ const playing=active&&(mode==='match'||onlineActive),rally=!active?0:onlineActive?Math.max(0,onlineShot):pointRally;
  const score=playing?points.join(' : '):'練習';
  const key=score+'|'+rally;if(key===arenaPointKey)return;arenaPointKey=key;
- const hudScore=$('score');hudScore.dataset.rally=String(rally);const g=arenaPointCtx;g.fillStyle='#112336';g.fillRect(0,0,1024,128);g.strokeStyle='#7a9bb5';g.lineWidth=4;g.strokeRect(2,2,1020,124);
- g.textBaseline='middle';g.textAlign='center';g.fillStyle='#fff6cc';g.font='bold 63px system-ui';g.fillText(playing?'自分  '+score+'  相手':'練習',325,64,600);
- g.fillStyle='#89efc7';g.font='bold 57px system-ui';g.fillText('ラリー '+rally+'打',837,64,333);
- g.fillStyle='#7a9bb5';g.fillRect(650,13,3,102);arenaPointTex.needsUpdate=true;
+ const hudScore=$('score');hudScore.dataset.rally=String(rally);
+ const g=arenaPointCtx;g.clearRect(0,0,1024,160);g.fillStyle='#101a29';g.fillRect(0,0,1024,160);
+ g.strokeStyle='#496078';g.lineWidth=4;g.strokeRect(2,2,1020,156);
+ const tiles=playing?[
+  [18,314,'自分',points[0],'#69cbff'],
+  [346,314,'相手',points[1],'#ff957f'],
+  [674,332,'ラリー（打）',rally,'#e3edf7']
+ ]:[[18,642,'練習中','—','#69cbff'],[674,332,'ラリー（打）',rally,'#e3edf7']];
+ for(const [x,w,label,value,accent] of tiles){
+  g.fillStyle='#1d2a3c';g.fillRect(x,9,w,142);g.fillStyle=accent;g.fillRect(x,9,w,5);
+  g.textBaseline='middle';g.textAlign='center';g.fillStyle='#d6e2ed';g.font='800 38px system-ui';g.fillText(label,x+w/2,38,w-16);
+  g.fillStyle=accent;g.font='800 88px system-ui';g.fillText(String(value),x+w/2,105,w-24);
+ }
+ arenaPointTex.needsUpdate=true;
 }
 let latestArenaShot=null,lastArenaShotKey='';
 function drawArenaShot(){
@@ -634,9 +646,9 @@ function drawArenaShot(){
  ]){
   const w=492,grad=g.createLinearGradient(0,0,0,224);grad.addColorStop(0,'#182d43');grad.addColorStop(1,'#0b1727');
   g.fillStyle=grad;g.fillRect(x,0,w,224);g.strokeStyle='#456074';g.lineWidth=3;g.strokeRect(x+2,2,w-4,220);
-  g.fillStyle=accent;g.fillRect(x+15,10,w-30,5);
-  g.textBaseline='middle';g.textAlign='center';g.fillStyle='#dcebf4';g.font='bold 38px system-ui';g.fillText(label,x+w/2,48,w-24);
-  g.fillStyle=accent;g.font='bold 112px ui-monospace,monospace';g.fillText(value==null?'—':String(value),x+w/2,132,w-28);
+  g.fillStyle=accent;g.fillRect(x+15,10,w-30,7);
+  g.textBaseline='middle';g.textAlign='center';g.fillStyle='#dcebf4';g.font='800 45px system-ui';g.fillText(label,x+w/2,48,w-24);
+  g.fillStyle=accent;g.font='800 116px system-ui';g.fillText(value==null?'—':String(value),x+w/2,132,w-28);
   g.fillStyle='#dcebf4';g.font='bold 32px system-ui';g.fillText(unit,x+w/2,201);
  }
  arenaShotTex.needsUpdate=true;
@@ -773,11 +785,11 @@ function updateRallyCamera(dt){
 }
 function resize(){
   const w=Math.max(1,court.clientWidth),h=Math.max(1,court.clientHeight),a=w/h;
-  maxRenderRatio=Math.max(.65,Math.min(deviceRenderLimit,Math.sqrt(1900000/(w*h))));
+  maxRenderRatio=Math.max(.65,Math.min(deviceRenderLimit,Math.sqrt(2250000/(w*h))));
   onlineRenderCeiling=Math.min(1,maxRenderRatio,Math.max(.55,Math.sqrt(720000/(w*h))));
   if(!onlineRenderMode&&renderRatio>maxRenderRatio){renderRatio=maxRenderRatio;renderer.setPixelRatio(renderRatio);}
   if(onlineRenderMode&&renderRatio>onlineRenderCeiling){renderRatio=onlineRenderCeiling;renderer.setPixelRatio(renderRatio);}
-  renderer.setSize(w,h,false);camera.aspect=a;
+  renderer.setSize(w,h,false);camera.aspect=a;arenaPointPanel.scale.x=w<600?1.23:1;
   // Portrait uses more depth on screen. Landscape uses a low, tighter view.
   // Keep the base camera pose fixed, widening the view only when a real ball would leave it.
   const portraitMix=clamp((1.318-a)/(.798),0,1);
@@ -862,7 +874,7 @@ function updateHitGuides(ballPosition){
 function say(s,t=.8){$('msg').textContent=s;notice=t}
 function syncTossGuide(){const show=active&&phase==='ready'&&!feedPaused&&!replaying&&!careerIntro&&!tutorial;const card=$('serveGuide');if(card.hidden===show)card.hidden=!show;}
 function serveHint(){if(phase==='ready')return '画面を1回タップしてトス';if(phase==='toss')return v.y>0?'トス上昇中… 落ちてきたら振る':'落ちてきた球をスワイプ！';if(phase==='cpuToss')return '相手がトスしています';return null;}
-function hud(){if(onlineActive){$('tourBanner').hidden=true;$('score').textContent=points.join(' : ');$('modeLabel').textContent='オンライン対戦';$('hint').textContent=serveHint()||(phase==='idle'?'相手のサーブを待っています':'当たる瞬間に狙う場所へ振る ｜ 手前へ引くと低く');return}const banner=$('tourBanner');banner.hidden=!active||(!tournamentActive&&!worldTourActive);if(!banner.hidden){const st=tourProfile();banner.textContent=st.city+' ｜ '+st.opponent+'　連続 '+tourStreak+'点 ／ ラリー '+tourRally+'打';} $('score').textContent=mode==='match'?points[0]+' : '+points[1]:mode==='machine'?machineHits+' / '+feedCount:'練習';$('modeLabel').textContent=mode==='match'?(tournamentActive?'第'+(tournamentStage+1)+'戦 '+stages[tournamentStage].name+' ｜ '+stages[tournamentStage].opponent+'CPU ｜ 第'+(gameIndex+1)+'ゲーム ｜ ':'')+'ゲーム '+games[0]+' : '+games[1]:(challengeKind?CHALLENGES[challengeKind].label:({rally:'ラリー',serve:'サーブ',machine:'球出し'})[mode]);if(spaceActive)$('modeLabel').textContent='宇宙 '+spaceState.standing+'位 ｜ '+$('modeLabel').textContent;$('hint').textContent=serveHint()||'当たる瞬間に狙う場所へ振る ｜ 手前へ引くと低く'}
+function hud(){if(onlineActive){$('tourBanner').hidden=true;$('score').textContent=points.join(' : ');$('modeLabel').textContent='オンライン対戦';$('hint').textContent=serveHint()||(phase==='idle'?'相手のサーブを待っています':'当たる瞬間に狙う場所へ振る ｜ 手前へ引くと低く');return}const banner=$('tourBanner');banner.hidden=!active||(!tournamentActive&&!worldTourActive);if(!banner.hidden){const st=tourProfile();banner.textContent=st.city+' ｜ '+st.opponent+(worldTourActive?'':'　連続 '+tourStreak+'点 ／ ラリー '+tourRally+'打');} $('score').textContent=mode==='match'?points[0]+' : '+points[1]:mode==='machine'?machineHits+' / '+feedCount:'練習';$('modeLabel').textContent=mode==='match'?(tournamentActive?'第'+(tournamentStage+1)+'戦 '+stages[tournamentStage].name+' ｜ '+stages[tournamentStage].opponent+'CPU ｜ 第'+(gameIndex+1)+'ゲーム ｜ ':'')+'ゲーム '+games[0]+' : '+games[1]:(challengeKind?CHALLENGES[challengeKind].label:({rally:'ラリー',serve:'サーブ',machine:'球出し'})[mode]);if(spaceActive)$('modeLabel').textContent='宇宙 '+spaceState.standing+'位 ｜ '+$('modeLabel').textContent;$('hint').textContent=serveHint()||'当たる瞬間に狙う場所へ振る ｜ 手前へ引くと低く'}
 // Lower the real blade, not an invisible hitbox, when a reachable low ball approaches.
 function lowReceiveStance(){if(phase!=='flight'||last!==1||v.z<=0||bounces<(serving?2:1)||p.z<=0)return 0;const t=clamp((target.z-.04-p.z)/Math.max(.1,v.z),0,.16);const y=p.y+v.y*t-4.9*t*t;const dx=Math.abs(p.x+v.x*t-target.x);return clamp((.26-y)/.16,0,1)*clamp(1-Math.max(0,dx-.18)/.32,0,1)*clamp(1-Math.max(0,Math.abs(p.z-target.z)-.22)/.55,0,1)}
 function serveVelocity(side,desiredSpin=null){P.serveShot(p,v,spin,side,desiredSpin)}
@@ -1591,7 +1603,7 @@ function buildSpaceArena(){if(spaceDecor)return;
  for(let i=0;i<14;i++){const x=-6.5+i;add(.72,.08,.8,x,-.72,-4.85,0x32416a);add(.04,1.25,.075,x,-.14,-5.18,0x6553a7);}
  for(const x of [-5,5]){add(.16,2.6,.16,x,.5,-5.25,0x4f5289);add(.23,.12,.23,x,1.78,-5.25,0xb9ebff);}
  for(const side of [-1,1]){const x=side*.77;add(1.48,.61,.10,x,-.405,-4.99,0x29354f);add(1.42,.03,.065,x,-.10,-4.93,side<0?0x65c7ec:0x8be5bb);add(.10,.13,.12,x,-.715,-4.99,0x414b71);}
- const galacticReadout=new T.Mesh(arenaShotPanel.geometry,arenaShotPanel.material);galacticReadout.position.set(0,-.405,-4.929);spaceDecor.add(galacticReadout);const galacticPoints=new T.Mesh(arenaPointPanel.geometry,arenaPointPanel.material);galacticPoints.position.set(0,.045,-4.916);spaceDecor.add(galacticPoints);
+ const galacticReadout=new T.Mesh(arenaShotPanel.geometry,arenaShotPanel.material);galacticReadout.position.set(0,-.405,-4.929);spaceDecor.add(galacticReadout);const galacticPoints=new T.Mesh(arenaPointPanel.geometry,arenaPointPanel.material);galacticPoints.position.set(0,.13,-4.916);spaceDecor.add(galacticPoints);
  const m=new T.InstancedMesh(geo,matl,items.length),o=new T.Object3D(),color=new T.Color();items.forEach((e,i)=>{o.scale.set(e[0],e[1],e[2]);o.position.set(e[3],e[4],e[5]);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,color.setHex(e[6]));});m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;spaceDecor.add(m);
  const ringMaterial=new T.MeshBasicMaterial({color:0x91c8ff,side:T.DoubleSide});spaceTrim=new T.Mesh(new T.RingGeometry(4.95,5.01,48),ringMaterial);spaceTrim.rotation.x=-Math.PI/2;spaceTrim.position.y=-.755;spaceDecor.add(spaceTrim);
  spaceTableRim=new T.Group();spaceDecor.add(spaceTableRim);const rimM=new T.MeshBasicMaterial({color:0x80efff}),rim=new T.InstancedMesh(geo,rimM,4),rimPose=new T.Object3D();
@@ -2325,7 +2337,7 @@ function onlineFrame(now,dt){
   if($('modeLabel').textContent!==label)$('modeLabel').textContent=label;
  }
 }
-setInterval(refreshWaitingNotices,30000);refreshWaitingNotices();$('playerCardOpen').onclick=openPlayerCard;$('onlineMatch').onclick=()=>{quickInvite=null;openOnlineLobby()};$('onlineNameForm').onsubmit=submitOnlineLobby;$('onlineAccept').onclick=()=>replyLobby(true);$('onlineDecline').onclick=()=>replyLobby(false);$('onlineInviteCancel').onclick=cancelLobbyInvite;$('onlineCancel').onclick=()=>onlineLeave();$('start').addEventListener('click',()=>{if(onlineWaiting||onlineSocket||!$('onlineLobby').hidden)onlineLeave()},true);$('tutorialOpen').addEventListener('click',()=>{if(onlineWaiting||onlineSocket||!$('onlineLobby').hidden)onlineLeave()},true);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(onlineWaiting||onlineActive)&&onlineFailures<3)onlineConnect()});addEventListener('pagehide',()=>{clearTimeout(onlineReconnect);if(onlineSocket){const ws=onlineSocket;onlineSocket=null;ws.close()}});addEventListener('pageshow',()=>{if(!document.hidden&&onlineWaiting&&!onlineSocket){onlineFailures=0;onlineConnect()}});let then=performance.now(),acc=0;function frame(now){requestAnimationFrame(frame);const rawMs=now-then;let dt=Math.max(0,Math.min(onlineActive?.08:.05,rawMs/1000));then=now;if(document.hidden)return;if(onlineRenderMode!==onlineActive){onlineRenderMode=onlineActive;renderRatio=onlineActive?onlineRenderCeiling:Math.min(1.25,maxRenderRatio);renderer.setPixelRatio(renderRatio);renderAverage=16.7;renderSamples=0;renderAdaptAt=now;}
+setInterval(refreshWaitingNotices,30000);refreshWaitingNotices();$('playerCardOpen').onclick=openPlayerCard;$('onlineMatch').onclick=()=>{quickInvite=null;openOnlineLobby()};$('onlineNameForm').onsubmit=submitOnlineLobby;$('onlineAccept').onclick=()=>replyLobby(true);$('onlineDecline').onclick=()=>replyLobby(false);$('onlineInviteCancel').onclick=cancelLobbyInvite;$('onlineCancel').onclick=()=>onlineLeave();$('start').addEventListener('click',()=>{if(onlineWaiting||onlineSocket||!$('onlineLobby').hidden)onlineLeave()},true);$('tutorialOpen').addEventListener('click',()=>{if(onlineWaiting||onlineSocket||!$('onlineLobby').hidden)onlineLeave()},true);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(onlineWaiting||onlineActive)&&onlineFailures<3)onlineConnect()});addEventListener('pagehide',()=>{clearTimeout(onlineReconnect);if(onlineSocket){const ws=onlineSocket;onlineSocket=null;ws.close()}});addEventListener('pageshow',()=>{if(!document.hidden&&onlineWaiting&&!onlineSocket){onlineFailures=0;onlineConnect()}});let then=performance.now(),acc=0;function frame(now){requestAnimationFrame(frame);const rawMs=now-then;let dt=Math.max(0,Math.min(onlineActive?.08:.05,rawMs/1000));then=now;if(document.hidden)return;if(onlineRenderMode!==onlineActive){onlineRenderMode=onlineActive;renderRatio=onlineActive?onlineRenderCeiling:Math.min(1.5,maxRenderRatio);renderer.setPixelRatio(renderRatio);renderAverage=16.7;renderSamples=0;renderAdaptAt=now;}
 if(active&&!replaying&&!feedPaused&&rawMs>4&&rawMs<150){
  renderAverage=renderAverage*(onlineActive?.9:.96)+rawMs*(onlineActive?.1:.04);renderSamples++;
  const down=renderAverage>(onlineActive?20.5:19.5),up=!onlineActive&&renderAverage<17.2;
