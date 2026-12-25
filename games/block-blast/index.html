@@ -899,13 +899,8 @@ function endDrag(e){
 window.addEventListener("pointermove",moveDrag,{passive:false});
 window.addEventListener("pointerup",endDrag);
 
-window.addEventListener("pointercancel",()=>{
- if(drag){
-  drag=null;
-  ghost.hidden=true;
-  clearPreview();
-  render();
- }
+window.addEventListener("pointercancel",e=>{
+ if(drag&&e.pointerId===drag.id)cancelDrag();
 });
 
 document.addEventListener("visibilitychange",()=>{if(document.hidden)cancelDrag()});
