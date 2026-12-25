@@ -28,6 +28,9 @@ cp factory-collection/game-report.js "$dist/"
 node scripts/add-game-reports.cjs "$dist"
 cp quality-ui.js "$dist/"
 node scripts/add-quality.cjs "$dist"
+# Prevent accidental native selection in the lobby and every direct game URL.
+cp factory-collection/game-selection.css "$dist/"
+node factory-collection/add-game-selection.cjs "$dist"
 # Supply the exact Three.js version SCRAP WORKS already uses via a local URL.
 base=https://raw.githubusercontent.com/mrdoob/three.js/r160
 target="$dist/games/scrap-works"

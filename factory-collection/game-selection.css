@@ -1,0 +1,17 @@
+/* Keep drag-play from selecting page text or opening iPad's long-press menu. */
+:where(html, body, body *) {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Text editing and explicitly copyable material keep normal selection and callouts. */
+:where(input, textarea, select, pre, code, [contenteditable]:not([contenteditable="false"]), [data-selectable], [data-copyable]),
+:where(input, textarea, select, pre, code, [contenteditable]:not([contenteditable="false"]), [data-selectable], [data-copyable]) * {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default !important;
+}
+img:not([draggable="true"]) {
+  -webkit-user-drag: none;
+}
