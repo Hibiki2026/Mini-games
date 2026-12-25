@@ -46,19 +46,20 @@ function drawBursts(dt){
   }
 }
 
-function drawFruit(x,y,level,angle=0,pop=0){
+function drawFruit(x,y,level,angle=0,pop=0,context){
+  const painter=context||ctx;
   const radius=RADII[level];
-  ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+  painter.save();painter.translate(x,y);painter.rotate(angle);
   if(pop>0&&!reduced.matches){
-    const s=1+.18*Math.sin(Math.PI*pop/230);ctx.scale(s,s);
+    const s=1+.18*Math.sin(Math.PI*pop/230);painter.scale(s,s);
   }
   if(fruitArt.naturalWidth){
-    ctx.drawImage(fruitArt,192*(level%5),192*Math.floor(level/5),192,192,-radius*1.1,-radius*1.18,radius*2.2,radius*2.2);
+    painter.drawImage(fruitArt,192*(level%5),192*Math.floor(level/5),192,192,-radius*1.1,-radius*1.18,radius*2.2,radius*2.2);
   }else{
-    ctx.fillStyle='#ffefc8';ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.fill();
-    ctx.font=radius*1.5+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(FRUITS[level],0,0);
+    painter.fillStyle='#ffefc8';painter.beginPath();painter.arc(0,0,radius,0,Math.PI*2);painter.fill();
+    painter.font=radius*1.5+'px system-ui';painter.textAlign='center';painter.textBaseline='middle';painter.fillText(FRUITS[level],0,0);
   }
-  ctx.restore();
+  painter.restore();
 }
 
 function drawGlass(){
@@ -89,10 +90,6 @@ function draw(dt){
   const s=boardWidth*density/WIDTH, margin=(canvas.clientWidth-boardWidth)*density/2;
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);
   ctx.setTransform(s,0,0,s,margin,30*s);
-  for(const f of (typeof spilledFruits==="undefined"?[]:spilledFruits)){
-    ctx.save();ctx.globalAlpha=Math.min(1,Math.max(0,(1800-f.age)/300));
-    drawFruit(f.x,f.y,f.level,f.angle);ctx.restore();
-  }
   drawGlass();
   if(!gameOver && !settling && cooldown===0){
     for(const {x,level} of nextDrop()){
@@ -109,4 +106,20 @@ function draw(dt){
     drawFruit(fruit.position.x,fruit.position.y,fruit.level,fruit.angle,fruit.pop);
   }
   drawBursts(dt);
+  if(typeof spillCanvas!=='undefined'){
+    spillCanvas.hidden=!spilledFruits.length;
+    if(spillCanvas.hidden)return;
+    // Independently positioned above the controls, even during basket shake.
+    const rect=game.getBoundingClientRect(),extra=rect.width*.3;
+    spillCanvas.style.left=(rect.left-extra)+'px';spillCanvas.style.top=rect.top+'px';
+    spillCanvas.style.width=(rect.width+extra*2)+'px';spillCanvas.style.height=(rect.height+110)+'px';
+    const sw=Math.round(spillCanvas.clientWidth*density),sh=Math.round(spillCanvas.clientHeight*density);
+    if(spillCanvas.width!==sw||spillCanvas.height!==sh){spillCanvas.width=sw;spillCanvas.height=sh;}
+    spillCtx.setTransform(1,0,0,1,0,0);spillCtx.clearRect(0,0,sw,sh);
+    spillCtx.setTransform(s,0,0,s,(spillCanvas.clientWidth-boardWidth)*density/2,30*s);
+    for(const f of spilledFruits){
+      spillCtx.save();spillCtx.globalAlpha=Math.min(1,Math.max(0,(1800-f.age)/300));
+      drawFruit(f.x,f.y,f.level,f.angle,0,spillCtx);spillCtx.restore();
+    }
+  }
 }

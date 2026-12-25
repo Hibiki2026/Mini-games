@@ -18,6 +18,10 @@ const byId = id => document.getElementById(id);
 const game = byId("game");
 const canvas = byId("physicsCanvas");
 const ctx = canvas.getContext("2d");
+const spillCanvas=document.createElement('canvas');
+spillCanvas.id='spillCanvas';spillCanvas.setAttribute('aria-hidden','true');
+spillCanvas.hidden=true;document.body.append(spillCanvas);
+const spillCtx=spillCanvas.getContext('2d');
 const picker = byId("picker");
 let mode = 'normal';
 let round = freshRound();
@@ -709,15 +713,31 @@ function spillFruit(fruit){
     vy:Math.max(0,fruit.velocity.y),spin:side*Math.max(.045,Math.abs(fruit.angularVelocity)),age:0});
   removeFruit(fruit);
 }
+let spillPlatforms=[];
+function measureSpillPlatforms(){
+  if(!spilledFruits.length){spillPlatforms=[];return}
+  const r=game.getBoundingClientRect(),scale=WIDTH/r.width;
+  if(!Number.isFinite(scale)){spillPlatforms=[];return}
+  spillPlatforms=[...byId('controls').querySelectorAll('button:not([hidden])')].map(btn=>btn.getBoundingClientRect()).filter(b=>b.width&&b.height).map(b=>({left:(b.left-r.left)*scale,right:(b.right-r.left)*scale,top:(b.top-r.top)*scale-30}));
+}
 function stepSpills(){
   for(let i=spilledFruits.length-1;i>=0;i--){
     const f=spilledFruits[i];
     f.age+=STEP; f.vy+=.26*engine.gravity.y;
     const priorY=f.y;f.x+=f.vx;f.y+=f.vy;f.angle+=f.spin;
     // A little bounce on the visual ground, then rolling off the scene.
-    const ground=FLOOR+65-RADII[f.level];
-    if(priorY<=ground&&f.y>=ground){
-      f.y=ground;f.vy=-f.vy*.28;f.vx=Math.sign(f.vx)*Math.max(1.8,Math.abs(f.vx)*.91);
+    const radius=RADII[f.level];
+    let ground=FLOOR+65-radius,hitButton=false;
+    if(f.vy>=0){
+      for(const b of spillPlatforms){
+        const top=b.top-radius;
+        if(f.x+radius*.65<b.left||f.x-radius*.65>b.right||priorY>top+.7||f.y<top)continue;
+        if(top<ground){ground=top;hitButton=true}
+      }
+    }
+    if(priorY<=ground+.7&&f.y>=ground&&f.vy>=0){
+      f.y=ground;f.vy=-f.vy*(hitButton?.38:.28);f.vx=Math.sign(f.vx)*Math.max(hitButton?2.05:1.8,Math.abs(f.vx)*.91);
+      if(hitButton)f.buttonBounces=(f.buttonBounces||0)+1;
       if(Math.abs(f.vy)<.5)f.vy=0;
       f.spin=f.vx/RADII[f.level];
     }
@@ -811,6 +831,7 @@ function frame(time) {
   const dt=paused||gameOver?0:Math.max(0,time-(lastFrame??time));
   lastFrame=time;
   if(!paused && !gameOver){
+    measureSpillPlatforms();
     accumulator+=Math.min(dt,STEP*5);
     while(accumulator>=STEP && !gameOver){
       cooldown=Math.max(0,cooldown-STEP);
@@ -1404,9 +1425,9 @@ const shelfNav=document.createElement('div');shelfNav.id='ownedToolsNav';shelfNa
 byId('toolRow').append(shelfNav,quick);
 byId('bagOpen').replaceChildren(document.createTextNode('ショップ '),byId('purse'));
 const quickStyle=document.createElement('style');quickStyle.textContent=`
-#ownedTools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,510px);gap:6px;align-items:stretch}
+#ownedTools{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 6px)/2);width:min(100%,510px);gap:6px;align-items:stretch;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain}#ownedTools::-webkit-scrollbar{display:none}
 #ownedTools[hidden]{display:none}
-#ownedTools article{min-width:0;display:grid;grid-template-columns:39px minmax(0,1fr) 44px;align-items:center;gap:3px;padding:3px;background:#fff6df;border:1px solid #e2c486;border-radius:13px}
+#ownedTools article{scroll-snap-align:start;min-width:0;display:grid;grid-template-columns:39px minmax(0,1fr) 44px;align-items:center;gap:3px;padding:3px;background:#fff6df;border:1px solid #e2c486;border-radius:13px}
 #ownedTools .item-art{width:39px;height:39px;object-fit:contain}
 #ownedTools button{min-height:44px;padding:5px 4px;border-radius:9px;font-size:12px;line-height:1.15;white-space:normal;box-shadow:none}
 #ownedTools .use-tool{background:#186b51;color:white;font-weight:800;border:1px solid #114b38}
@@ -1420,8 +1441,8 @@ const quickStyle=document.createElement('style');quickStyle.textContent=`
 #suikaSpeedScale span::before{content:"";display:block;background:currentColor;width:1px;height:5px;margin:0 auto 2px}
 .suika-speed-ends{display:flex;justify-content:space-between;font-size:10px;color:#bddbd1;margin:2px 0 6px}
 #suikaAuto>small{display:block;margin:4px 0 8px}
-#ownedToolsNav{display:flex;gap:3px;align-items:center;justify-content:center;font-size:12px;white-space:nowrap}
-#ownedToolsNav[hidden]{display:none}
+#ownedToolsNav{display:flex;gap:4px;align-items:center;justify-content:center;font-size:12px;white-space:nowrap}
+#ownedToolsNav[hidden]{display:none}#ownedToolsNav .swipe-hint{margin-left:2px;color:#52725d}@media(max-width:600px){#ownedToolsNav .swipe-hint{display:none}#ownedToolsNav{gap:2px}}
 #ownedToolsNav button{min-height:34px;min-width:30px;padding:3px 5px;background:#fff;color:#215346}
 #ownedTools .item-name{display:block;font-size:11px;font-weight:700;line-height:1.1;overflow-wrap:anywhere}
 #ownedTools .empty{grid-column:1/-1;font-size:12px;color:#546a52}
@@ -1436,6 +1457,13 @@ const quickStyle=document.createElement('style');quickStyle.textContent=`
 #stock .quantity button,.cart-lines button{min-width:44px;min-height:44px;padding:4px 8px}
 #stock button,.shop-tabs button,.cart-lines button,.detail-card button{min-height:44px}
 #stock .cart-add{background:#1b7056;color:white;flex:1;font-weight:800}
+#stock .product-info{display:grid;gap:5px;min-width:0;text-align:left}
+#stock .product-info p{grid-column:auto;font-size:13px;line-height:1.5;color:#435c49}
+#stock .product-info .cart-count{display:inline-block;padding:4px 7px;background:#e6f3d8;border:1px solid #a6cc7b;border-radius:8px;color:#285b2a;font-weight:850;width:max-content;max-width:100%}
+#stock .add-feedback{grid-column:1/-1;font-size:13px;color:#146340;font-weight:850;min-height:18px}
+#stock article[data-cart-added],#openCart[data-cart-added]{animation:cart-confirm .45s ease-out}
+@keyframes cart-confirm{0%{box-shadow:0 0 0 2px #39b36c}50%{box-shadow:0 0 0 5px #39b36c55}100%{box-shadow:none}}
+@media(prefers-reduced-motion:reduce){#stock article[data-cart-added],#openCart[data-cart-added]{animation:none}}
 .shop-tabs{display:flex;gap:7px;flex-wrap:wrap;padding:8px 0;justify-content:space-between}
 .shop-tabs button{background:#1b7056;color:white}
 #gardenShop .cart-panel[hidden],#gardenShop #stock[hidden]{display:none!important}
@@ -1461,14 +1489,22 @@ const quickStyle=document.createElement('style');quickStyle.textContent=`
 `;document.head.append(quickStyle);
 byId('toolFlag').setAttribute('role','status');
 const detailDialog=document.createElement('dialog');detailDialog.id='itemDetail';detailDialog.className='basket detail-card';document.body.append(detailDialog);
-let quickSnapshot='',shelfPage=0;
+let quickSnapshot='';
+function syncShelfArrows(){
+  const prev=shelfNav.querySelector('[data-dir="-1"]'),next=shelfNav.querySelector('[data-dir="1"]');
+  if(!prev||!next)return;
+  prev.disabled=quick.scrollLeft<2;
+  next.disabled=quick.scrollLeft>=quick.scrollWidth-quick.clientWidth-2;
+}
+quick.addEventListener('scroll',syncShelfArrows,{passive:true});
+window.addEventListener('resize',syncShelfArrows);
 function renderOwned(force=false){
   const snapshot=goods.map(([id])=>bag.items[id]||0).join(',');
   if(!force&&snapshot===quickSnapshot)return;
+  const retained=quick.scrollLeft;
   quickSnapshot=snapshot;quick.replaceChildren();shelfNav.replaceChildren();shelfNav.hidden=true;
-  const owned=goods.filter(([id])=>bag.items[id]>0),pages=Math.max(1,Math.ceil(owned.length/2));
-  shelfPage=Math.min(shelfPage,pages-1);
-  for(const [id,,name] of owned.slice(shelfPage*2,shelfPage*2+2)){
+  const owned=goods.filter(([id])=>bag.items[id]>0);
+  for(const [id,,name] of owned){
     const count=bag.items[id];
     const card=document.createElement('article'),btn=document.createElement('button'),detail=document.createElement('button');
     btn.type=detail.type='button';btn.className='use-tool';btn.dataset.tool=id;btn.innerHTML='<span class="item-name">'+name+'</span><span class="tool-count">使う ×'+count+'</span>';btn.title=name+'を使う';
@@ -1476,11 +1512,14 @@ function renderOwned(force=false){
     detail.className='detail-tool';detail.textContent='詳細';detail.setAttribute('aria-label',name+'の詳細');detail.onclick=()=>showItemDetail(id);
     card.title=name;card.append(artImage(id),btn,detail);quick.append(card);
   }
-  if(pages>1){const nav=shelfNav;nav.className='shelf-pages';nav.hidden=false;
+  if(owned.length>2){const nav=shelfNav;nav.className='shelf-nav';nav.hidden=false;
     const prev=document.createElement('button'),next=document.createElement('button'),label=document.createElement('span');
-    prev.type=next.type='button';prev.textContent='◀';next.textContent='▶';prev.disabled=shelfPage===0;next.disabled=shelfPage===pages-1;
-    prev.onclick=()=>{shelfPage--;renderOwned(true)};next.onclick=()=>{shelfPage++;renderOwned(true)};
-    label.textContent=(shelfPage+1)+' / '+pages;nav.append(prev,label,next);
+    prev.type=next.type='button';prev.textContent='◀';next.textContent='▶';prev.dataset.dir='-1';next.dataset.dir='1';
+    prev.setAttribute('aria-label','前のアイテムへ');next.setAttribute('aria-label','次のアイテムへ');
+    const move=direction=>quick.scrollBy({left:direction*(quick.firstElementChild?.getBoundingClientRect().width+6||quick.clientWidth/2),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+    prev.onclick=()=>move(-1);next.onclick=()=>move(1);
+    label.textContent='所持'+owned.length+'種';label.setAttribute('aria-label','所持 '+owned.length+' 種類、横にスワイプ');const hint=document.createElement('small');hint.className='swipe-hint';hint.textContent='横スワイプ';label.append(hint);nav.append(prev,label,next);
+    quick.scrollLeft=retained;requestAnimationFrame(syncShelfArrows);
   }
   if(!owned.length){const note=document.createElement('small');note.className='empty';note.textContent='所持アイテムなし';quick.append(note);}
 }
@@ -1644,10 +1683,16 @@ async function checkoutCart(){
   }catch(e){note=e?.message||'決済できませんでした。';}
   finally{cartBusy=false;renderShop(note);}
 }
+function cartLabel(){
+  const t=totals();cartButton.textContent='カートの中を見る（'+t.quantity+'個）';
+}
+function pulseCart(element){
+  element.removeAttribute('data-cart-added');void element.offsetWidth;element.setAttribute('data-cart-added','');
+}
 function renderShop(note=''){
   refreshBag();wallet();
   byId('shopNote').textContent=note||'まとめ買いでお得！ 5個で5%、10個で10%、20個で15%割引。コインは決済時だけ減るよ。';
-  const t=totals();cartButton.textContent='カートの中を見る（'+t.quantity+'個）';catalogButton.disabled=cartBusy;cartButton.disabled=cartBusy;lastReceiptButton.disabled=cartBusy||!bag.receipts.length;
+  cartLabel();catalogButton.disabled=cartBusy;cartButton.disabled=cartBusy;lastReceiptButton.disabled=cartBusy||!bag.receipts.length;
   const list=byId('stock');list.hidden=shopView!=='catalog';cartPanel.hidden=shopView==='catalog';cartPanel.replaceChildren();
   if(shopView==='cart'){renderCart();return}
   if(shopView==='receipt'&&shownReceipt){renderReceipt(shownReceipt);return}
@@ -1656,17 +1701,30 @@ function renderShop(note=''){
     const count=bag.items[id]||0,q=draftAmounts.get(id)||1;
     const card=document.createElement('article');card.append(artImage(id));
     const title=document.createElement('strong');title.textContent=name+'　'+price+' C';const owned=document.createElement('small');owned.textContent='所持 '+count+' 個';
-    const description=document.createElement('p');description.textContent=desc;
+    const description=document.createElement('p');description.textContent=desc+'。';
+    const info=document.createElement('div');info.className='product-info';
+    const cartCount=document.createElement('span');cartCount.className='cart-count';cartCount.textContent='カート内 '+(cart.get(id)||0)+' 個';
+    const feedback=document.createElement('div');feedback.className='add-feedback';feedback.setAttribute('role','status');
+    info.append(title,description,owned,cartCount);
     const actions=document.createElement('div');actions.className='shop-actions';
     const qty=document.createElement('span');qty.className='quantity';
     const amount=document.createElement('b');amount.textContent=q+' 個';
     const update=delta=>{const n=Math.max(1,Math.min(99,(draftAmounts.get(id)||1)+delta));draftAmounts.set(id,n);amount.textContent=n+' 個';minus.disabled=n<=1;plus.disabled=n>=99};
     const minus=shopBtn('−',()=>update(-1)),plus=shopBtn('＋',()=>update(1));minus.disabled=q<=1;plus.disabled=q>=99;
     minus.setAttribute('aria-label',name+' の追加個数を減らす');plus.setAttribute('aria-label',name+' の追加個数を増やす');qty.append(minus,amount,plus);
-    const add=shopBtn('カートに入れる',()=>{const n=draftAmounts.get(id)||1;if((cart.get(id)||0)+n>99){renderShop('同じ商品はカートに99個まで入れられるよ。');return}cart.set(id,(cart.get(id)||0)+n);checkoutId=null;renderShop(name+' を '+n+'個 カートに追加！')});add.className='cart-add';
+    const add=shopBtn('カートに入れる',()=>{
+      const n=draftAmounts.get(id)||1,total=(cart.get(id)||0)+n;
+      if(cartBusy)return;
+      if(total>99){feedback.textContent='同じ商品はカートに99個まで入れられるよ。';return}
+      cart.set(id,total);checkoutId=null;cartLabel();
+      cartCount.textContent='カート内 '+total+' 個';
+      feedback.textContent='✓ '+n+'個追加しました！ カート内 '+total+'個';
+      byId('shopNote').textContent=name+' を '+n+'個 カートに追加！';
+      pulseCart(card);pulseCart(cartButton);
+    });add.className='cart-add';
     const detail=shopBtn('詳細',()=>showItemDetail(id));
     const use=shopBtn('使う',()=>applyTool(id));use.disabled=!count||picker.open||gameOver||settling||starting;
-    actions.append(qty,add,detail,use);card.append(title,owned,description,actions);list.append(card);
+    actions.append(qty,add,detail,use);card.append(info,actions,feedback);list.append(card);
   }
 }
 function openStore(){
@@ -1774,3 +1832,4 @@ draw(0);
 wallet();
 if(!window.GameTutorial?.training){byId('back').hidden=true;openPicker()}else starting=false;
 requestAnimationFrame(frame);
+
