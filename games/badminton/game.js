@@ -20,7 +20,7 @@ let mode='intro',phase='',step=0,points=[0,0],games=[0,0],difficulty=1,ball,flig
 const form=GameForm.create(),competitive=()=>['quick','match','cup','space','online'].includes(mode);
 const p={x:0,z:3.6},cpu={x:0,z:-3.5};let swing=0,enemySwing=0,ready=false,anticipation=0,underhand=false;
 function tone(smash){if(!audio)return;let o=audio.createOscillator(),g=audio.createGain();o.type=smash?'sawtooth':'triangle';o.frequency.setValueAtTime(smash?610:400,audio.currentTime);o.frequency.exponentialRampToValueAtTime(80,audio.currentTime+.085);g.gain.setValueAtTime(.11,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.09);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.1)}
-function notice(main='',sub=''){$('result').classList.remove('msScore','msFinal');$('result').style.color=main.startsWith('あなた')?'#ffdf7a':main.startsWith('相手')?'#ff9a81':'white';$('result').textContent=main;if(sub){let s=document.createElement('small');s.textContent=sub;$('result').append(s)}}
+function notice(main='',sub=''){$('result').classList.remove('msScore','msFinal','lineJudge','lineReversal');$('result').style.color=main.startsWith('あなた')?'#ffdf7a':main.startsWith('相手')?'#ff9a81':'white';$('result').textContent=main;if(sub){let s=document.createElement('small');s.textContent=sub;$('result').append(s)}}
 const practiceDialog=$('practiceDialog');
 const pauseDialog=$('paused');
 // Keep only the most recent impact and the in-flight samples from this rally.
@@ -38,6 +38,19 @@ reviewCSS.textContent=`
 #reviewButton{position:fixed;right:max(9px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 54px);z-index:12;background:#081e35f7;color:white;border:1px solid #83eee6;min-height:43px;font:bold 13px system-ui;padding:6px 11px;box-shadow:0 3px 10px #001c3688}
 #reviewButton:before{content:'▶';color:#85ffcb;margin-right:6px}
 #reviewButton[data-armed]:before{content:'●';color:#ffcb60}
+#reviewButton[data-challenge]{background:#906015;color:#fff9d9;border:2px solid #ffe378;box-shadow:0 0 16px #ffe37899}
+#reviewButton[data-challenge]:before{content:'⚑';color:#ffe378}
+#result.lineJudge:not(:empty){top:36%;font-style:normal;letter-spacing:0;font-size:clamp(26px,6vmin,48px);color:#fff!important;background:linear-gradient(90deg,transparent,#06142af5 20% 80%,transparent);text-shadow:0 3px 8px #041326}
+#result.lineJudge[data-line='IN']{border-block:2px solid #7aefb1}#result.lineJudge[data-line='OUT']{border-block:2px solid #ff9586}
+#result .lineVerdict{display:block;font:800 clamp(13px,2.6vmin,20px)/1.25 system-ui;color:#fff;margin:0 auto 4px;padding:3px 12px;width:fit-content;border-radius:8px;background:#263e59}
+#result .lineVerdict[data-line='IN']{background:#126b49}#result .lineVerdict[data-line='OUT']{background:#a64242}
+#result.lineReversal:not(:empty){border-block:3px solid #ffd76c;background:linear-gradient(105deg,transparent,#6e4b0eeb 22%,#102440fb 78%,transparent)!important;color:#fff5b4!important;font-size:clamp(24px,5.7vmin,65px)!important}
+#result.lineReversal .lineVerdict{background:#ad731a;color:#fff4c5}
+#lineReview output .reviewChange{display:block;color:#ffe27e;font:1000 clamp(21px,4.5vmin,52px)/1.2 system-ui;margin-bottom:6px}
+#lineReview output .reviewPair{display:block;font:1000 clamp(30px,7vmin,72px)/1.1 system-ui}
+#lineReview output .reviewOriginal{color:#aabbcf;text-decoration:line-through}
+#lineReview output .reviewFinal{color:#fff6ca}
+#lineReview output{max-width:92vw;box-sizing:border-box}
 #lineReview[open]{position:fixed;inset:0;width:100%;height:100%;max-height:none;max-width:none;margin:0;border:0;border-radius:0;padding:0;overflow:hidden;background:#04252a;color:white;font:800 14px system-ui}
 #lineReview canvas{width:100%;height:100%}
 #lineReview header,#lineReview footer,#lineReview output{position:absolute;left:0;right:0;text-align:center}
@@ -59,7 +72,9 @@ let lastImpact=null,armed=false,clip=null,videoTime=0,playing=false,pausedNetwor
 function reviewControl(){
   reviewButton.hidden=!competitive()&&mode!=='practice'&&!(mode==='menu'&&lastImpact);
   reviewButton.toggleAttribute('data-armed',armed);
-  reviewButton.textContent=armed?'次の着地で再生':mode==='menu'?'直前の判定':'ビデオ判定';
+  const pending=!!lastImpact?.call?.pending&&!lastImpact.call.final;
+  reviewButton.toggleAttribute('data-challenge',pending);
+  reviewButton.textContent=pending?'判定にチャレンジ！':armed?'次の着地で再生':mode==='menu'?'直前の判定':'ビデオ判定';
 }
 function reviewShortcut(parent){
   if(!parent||parent.querySelector('.recheck'))return;
@@ -71,14 +86,18 @@ function openReview(requester){
   requester=typeof requester==='string'?requester:'あなた';
   if(review.open)return;
   if(!lastImpact){armed=!armed;reviewControl();return}
+  // A replay requested before the line judge speaks is not a challenge.
+  if(competitive()&&lastImpact.call&&!lastImpact.call.pending&&!lastImpact.call.final){
+    lastImpact.call.autoReplay=!lastImpact.call.autoReplay;armed=lastImpact.call.autoReplay;reviewControl();return;
+  }
   gesture=null;clip=lastImpact;
   const c=clip.call;
-  if(c&&!c.final){
+  if(requester!=='再生'&&c?.pending&&!c.final){
     c.requester=requester;
     c.reviewed=true;
   }
-  review.querySelector('header b').textContent=c?.requester?c.requester+'の判定要求':'LINE REVIEW';
-  exitMS.textContent=c&&!c.final?'判定を確定':'戻る';
+  review.querySelector('header b').textContent=c?.requester?c.requester+'の判定要求':'着地のスロー再生';
+  exitMS.textContent=c?.pending&&c.reviewed&&!c.final?'判定を確定':'戻る';
   pausedNetwork=mode==='online'&&!pauseDialog.open;
   if(pausedNetwork)badmintonNet.pause(true);
   review.showModal();
@@ -86,11 +105,11 @@ function openReview(requester){
 }
 function closeReview(){
   if(!review.open)return;
-  if(clip.call&&!clip.call.final&&videoTime<3350){impactMS.onclick();return}
+  if(clip.call?.pending&&clip.call.reviewed&&!clip.call.final&&videoTime<3350){impactMS.onclick();return}
   review.close();gesture=null;last=performance.now();
   if(pausedNetwork)badmintonNet.pause(false);
   pausedNetwork=playing=false;
-  if(clip.call?.pending&&!clip.call.final)finishCall(clip);
+  if(clip.call?.pending&&clip.call.reviewed&&!clip.call.final)finishCall(clip);
 }
 reviewButton.onclick=openReview;
 review.oncancel=e=>{e.preventDefault();closeReview()};
@@ -107,13 +126,14 @@ function captureImpact(){
   lastImpact={x,z,frames,time:contactTime,net:!!flight.net,body:flight.collision==='body',tilt:flight.tilt,side:flight.side};
   if(mode!=='online'&&competitive()&&!flight.net&&!flight.collision){
     const gap=Math.abs(Math.max(Math.abs(x)-2.615,Math.abs(z)-6.725));
-    if(gap<=.08){
+    if(gap<=.12){
       const actual=outside(x,z);
-      const initial=Math.random()<.5*(1-(gap/.08)**2)?!actual:actual;
+      // More genuine close calls; mistakes drop off sharply away from the line.
+      const initial=Math.random()<.68*(1-(gap/.12)**1.5)?!actual:actual;
       lastImpact.call={initial,actual,gap};
     }
   }
-  if(armed){armed=false;reviewControl();openReview()}
+  if(armed){armed=false;reviewControl();if(lastImpact.call)lastImpact.call.autoReplay=true;else openReview('再生')}
 }
 let reviewW=0,reviewH=0,reviewDone=false;
 function renderReview(){
@@ -126,7 +146,7 @@ function renderReview(){
   }
   rc.setTransform(d,0,0,d,0,0);
   seek.value=videoTime;
-  if(clip.call&&!clip.call.final)exitMS.textContent=videoTime<3350?"結果を見る":"判定を確定";
+  if(clip.call?.pending&&clip.call.reviewed&&!clip.call.final)exitMS.textContent=videoTime<3350?"結果を見る":"判定を確定";
   const smooth=v=>(v=clamp(v,0,1),v*v*(3-2*v));
   const sec=videoTime/1000,zoom=smooth((sec-1.98)/1.74);
   const dt=sec<1.5?(sec-1.5)*.23-.05:(sec-2)*.10;
@@ -222,9 +242,13 @@ function renderReview(){
     const mm=Math.abs(gap)*1000;
     const detail=body||net?'ライン判定の対象外':(lateral?'サイドライン':'バックライン')+'　'+(mm<.0001?'ライン上':(out?'外へ ':'内へ ')+(mm<1?'1 mm未満':mm<100?mm.toFixed(1)+' mm':(mm/10).toFixed(1)+' cm'));
     const c=clip.call;
-    const verdict=c?.reviewed?(c.initial===out?'判定どおり':'判定変更　'+(c.initial?'OUT':'IN')+' → '+title):'';
-    const locked=c?.final&&!c.reviewed&&c.initial!==out;
-    const html=title+'<small>'+detail+'</small>'+(locked?'<small>要求なし　線審の'+(c.initial?'OUT':'IN')+'で確定済み</small>':'')+(verdict?'<small>'+verdict+'　／　'+((out?1-side:side)?'相手':'あなた')+'の得点</small>':'');
+    const changed=c?.reviewed&&c.initial!==out;
+    const reviewed=c?.reviewed;
+    const locked=c?.final&&!reviewed;
+    const winner=(out?1-side:side)?'相手':'あなた';
+    const call=title+(title==='IN'?'（セーフ）':title==='OUT'?'（アウト）':'');
+    const verdict=reviewed?(changed?'<span class="reviewChange">判定変更！</span><span class="reviewPair"><span class="reviewOriginal">'+(c.initial?'OUT':'IN')+'</span> → <span class="reviewFinal">'+title+'</span></span>':'<span class="reviewChange">判定維持</span>'+call):call;
+    const html=verdict+'<small>'+detail+'</small>'+(locked?'<small>要求なし：線審の '+(c.initial?'OUT':'IN')+' で得点確定済み</small>':'')+(reviewed?'<small>確定判定　'+winner+'の得点</small>':'');
     if(callMS.innerHTML!==html)callMS.innerHTML=html;
     callMS.style.color=out||net||body?'#ffab8f':'#adffb5';
   }else callMS.textContent='';
@@ -531,7 +555,20 @@ function flashMS(winner,final=false,end=false){
   const el=$('result'),win=winner===0;
   const title=final?(end?(win?'🏆 あなたの勝利！':'あなたの敗北'):(win?'ゲーム獲得！':'相手がゲーム獲得')):(win?'あなたの得点　+1':'相手の得点　+1');
   const tally=final&&mode==='match'&&$('sets').selectedIndex?'　ゲーム '+games.join(' – '):'';
-  notice(title,'あなた　'+points.join('  –  ')+'　相手'+tally);
+  const signal=!final&&flight?.lineSignal,changed=!!signal&&flight.reversed;
+  const tallyText='あなた　'+points.join('  –  ')+'　相手'+tally;
+  if(changed){
+    notice('判定変更！　'+(signal.initial?'OUT':'IN')+' → '+(signal.out?'OUT':'IN'),title+'　｜　'+tallyText);
+    el.classList.add('lineReversal');
+  }else{
+    notice(title,tallyText);
+    if(signal){
+      const badge=document.createElement('span');
+      badge.className='lineVerdict';badge.dataset.line=signal.out?'OUT':'IN';
+      badge.textContent='線審：'+(signal.out?'OUT（アウト）':'IN（セーフ）');
+      el.prepend(badge);
+    }
+  }
   el.classList.add('msScore');el.classList.toggle('msFinal',final);
   el.dataset.label=end?(win?'VICTORY':'DEFEAT'):'GAME';
   el.style.setProperty('--side',win?(final?'#996412':'#005fb7'):'#ab2541');
@@ -873,9 +910,10 @@ function attackChance(skill,style){
 }
 // Choose the target before launch. Leave contact, net and line calls to physics.
 function lineAttempt(type,x,z,skill){
-  const base=type==='クリア'?.32:type==='ドロップ'?.16:.13;
+  const matchCall=competitive()&&mode!=='online';
+  const base=matchCall?(type==='クリア'?.43:type==='ドロップ'?.23:.18):(type==='クリア'?.32:type==='ドロップ'?.16:.13);
   if(Math.random()>base*(.5+skill.accuracy*.7))return [x,z];
-  const offset=(Math.random()<.21-.1*skill.accuracy?1:-1)*rand(.002,.046);
+  const offset=(Math.random()<(matchCall?.22:.21)-.1*skill.accuracy?1:-1)*rand(.002,matchCall?.070:.046);
   if(type==='クリア'&&Math.random()<.76)return [clamp(x,-2.55,2.55),6.725+offset];
   return [(x<0?-1:1)*(2.615+offset),Math.min(z,6.61)];
 }
@@ -1321,25 +1359,29 @@ function settle(dt){
 function finishCall(impact){
   const c=impact.call;
   if(c.final||impact!==lastImpact)return;
-  c.final=true;
+  c.final=true;armed=false;
   reviewControl();
   notice();
   flight.reversed=c.reviewed&&c.initial!==c.actual;
   scoreLanding(c.reviewed?c.actual:c.initial);
+  // A queued replay is read-only after the unchallenged score is settled.
+  if(c.autoReplay&&!c.reviewed)openReview('再生');
 }
 function awaitChallenge(impact){
   const c=impact.call;
-  c.pending=true;
+  c.pending=true;armed=false;
   if(c.reviewed)return finishCall(impact);
   const cpuLost=(c.initial?1-impact.side:impact.side)===0;
   flight.speaker=cpuLost?0:1;
   flight.taunt=clock;
   flight.pose=Math.floor(Math.random()*4);
   flight.jibe=quip('boast');
-  const challenge=cpuLost&&Math.random()<.83-9*c.gap;
-  notice('線審　'+(c.initial?'OUT':'IN'),challenge?'相手がビデオ判定を要求':cpuLost?'あなたの得点予定':'不服なら「ビデオ判定」');
-  if(!cpuLost)reviewButton.textContent='ビデオ判定を要求';
-  later(challenge?.95:cpuLost?1.05:2.5,()=>{
+  flight.lineSignal={out:c.initial,initial:c.initial,at:clock};
+  const challenge=cpuLost&&Math.random()<.79-.48*(c.gap/.12);
+  notice('線審：'+(c.initial?'OUT（アウト）':'IN（セーフ）'),challenge?'相手がチャレンジを要求！':cpuLost?'あなたの得点予定　｜　仮判定':'相手の得点予定　｜　不服ならチャレンジ！');
+  $('result').classList.add('lineJudge');$('result').dataset.line=c.initial?'OUT':'IN';
+  reviewControl();
+  later(challenge?1.05:cpuLost?1.5:3.6,()=>{
     if(c.final||impact!==lastImpact)return;
     if(challenge)openReview('相手');
     else finishCall(impact);
@@ -1363,6 +1405,9 @@ function landing(){
 }
 function scoreLanding(fault){
   if(flight.leave&&!fault)flight.regret=clock;
+  if(competitive()&&mode!=='online'&&!flight.net&&!flight.collision){
+    flight.lineSignal={out:fault,initial:lastImpact?.call?.initial??fault,at:clock};
+  }
   const winner=fault?1-flight.side:flight.side;
   award(winner,flight.side?'あなたが拾えず':'相手が拾えず',fault);
 }
@@ -1769,8 +1814,16 @@ function drawUmpire(){
   line([-.17,-2.04],[-.1,-1.8],'#96bfd4',.13);
   line([-.1,-1.8],[.27,-1.77],'#e4a378',.09);
   line([.12,-2.06],[.31,-1.99],'#fcffff',.13);
+  const call=flight?.lineSignal,calling=!!call&&phase==='wait'&&clock-call.at<(flight.reversed?2.65:3.65);
   const raise=signal?(retrieval.winner===0?-1.75:-2.36):-1.83;
-  line([.31,-1.99],[signal?.76:.44,raise],'#ffc79d',.103);
+  if(calling&&call.out){
+    // OUT: both arms visibly stretched sideways.
+    line([.31,-1.99],[.8,-1.99],'#ffc79d',.103);
+    line([-.23,-1.99],[-.78,-1.99],'#ffc79d',.103);
+  }else if(calling){
+    // IN: point down towards the court and line.
+    line([.31,-1.99],[.69,-1.52],'#ffc79d',.103);
+  }else line([.31,-1.99],[signal?.76:.44,raise],'#ffc79d',.103);
   oval(.005,-2.34,.173,.197,'#f4b889');
   oval(-.035,-2.44,.186,.13,'#111a32');
   line([-.18,-2.43],[.21,-2.43],'#1a3457',.068);
