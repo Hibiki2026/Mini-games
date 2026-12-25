@@ -4,6 +4,22 @@
   "format": 4,
   "history": [
     {
+      "sha": "75181b6ee7415ba0f4c49e956e793da633c238f3",
+      "date": "2026-12-25T11:44:16+09:00",
+      "detail": "フリーキック：軽微な修正。",
+      "fullDetail": "フリーキック：ゲーム本体の実装を更新。",
+      "game": "tricky-free-kick",
+      "gameName": "フリーキック"
+    },
+    {
+      "sha": "4dec8c53095d20da9bf9e9047a1b4eb5814e3a90",
+      "date": "2026-12-25T11:44:11+09:00",
+      "detail": "フリーキック：軽微な修正。",
+      "fullDetail": "フリーキック：ゲーム内の動き・当たり判定に関する実装を更新。",
+      "game": "tricky-free-kick",
+      "gameName": "フリーキック"
+    },
+    {
       "sha": "4a3de89708f8f3113c9e4a3ca3c3bba01b0c2a9c",
       "date": "2026-12-25T10:29:44+09:00",
       "detail": "ブロックブラスト：軽微な修正。",
