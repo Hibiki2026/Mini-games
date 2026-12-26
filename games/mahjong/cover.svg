@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
+ <defs>
+  <linearGradient id="sky" x2=".2" y2="1">
+   <stop stop-color="#071d29"/><stop offset=".43" stop-color="#12515a"/><stop offset=".73" stop-color="#599987"/><stop offset="1" stop-color="#092735"/>
+  </linearGradient>
+  <radialGradient id="halo"><stop stop-color="#ffdd86" stop-opacity=".53"/><stop offset="1" stop-color="#ecad63" stop-opacity="0"/></radialGradient>
+  <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff6cf"/><stop offset=".6" stop-color="#ffd887"/><stop offset="1" stop-color="#e5914e"/></linearGradient>
+  <linearGradient id="gold" x2=".1" y2="1"><stop stop-color="#fff9ce"/><stop offset=".73" stop-color="#ffda88"/><stop offset="1" stop-color="#dc9f54"/></linearGradient>
+  <linearGradient id="ivory" x2=".35" y2="1"><stop stop-color="#fffdf0"/><stop offset=".5" stop-color="#fffbe5"/><stop offset="1" stop-color="#e5d3ad"/></linearGradient>
+  <linearGradient id="edge"><stop stop-color="#bb8544"/><stop offset=".14" stop-color="#efd49b"/><stop offset=".82" stop-color="#d9a367"/><stop offset="1" stop-color="#94552c"/></linearGradient>
+  <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#21574b"/><stop offset="1" stop-color="#031b22"/></linearGradient>
+  <pattern id="wave" width="46" height="23" patternUnits="userSpaceOnUse">
+   <path d="M0 23a23 23 0 0 1 46 0M5 23a18 18 0 0 1 36 0M10 23a13 13 0 0 1 26 0" fill="none" stroke="#e5cc81" stroke-width="1"/>
+  </pattern>
+  <g id="tile">
+   <rect y="18" width="123" height="168" rx="13" fill="#06382f" stroke="#001e22" stroke-width="2"/>
+   <rect y="9" width="123" height="168" rx="13" fill="url(#edge)"/>
+   <rect width="123" height="168" rx="13" fill="url(#ivory)" stroke="#fff5da" stroke-width="2"/>
+   <path d="M3 153V13Q3 3 14 3H109" stroke="#fff" stroke-width="3" fill="none"/>
+  </g>
+  <g id="pip">
+   <circle r="18" fill="currentColor"/><circle r="13.8" stroke="#fff2cb" fill="none" stroke-width="1.6"/>
+   <circle r="8.8" stroke="#fff3da" stroke-dasharray="2.8 4.1" fill="none" stroke-width="6.1"/><circle r="3" fill="#faf2d0"/>
+  </g>
+  <path id="petal" d="M0 0Q-4-12 8-18L10-15L13-17Q15-6 0 0" fill="#ffc199"/>
+  <g id="flower" fill="#ffb296">
+   <use href="#petal"/><use href="#petal" transform="rotate(72)"/><use href="#petal" transform="rotate(144)"/><use href="#petal" transform="rotate(216)"/><use href="#petal" transform="rotate(288)"/><circle r="5" fill="#b94432"/><circle r="2.4" fill="#ffec97"/>
+  </g>
+  <path id="bird" d="M0 0q10-2 18 5q5-10 16-11q-9 4-15 16Q11 3 0 0"/>
+ </defs>
+ <path fill="url(#sky)" d="M0 0H800V450H0Z"/>
+ <circle cx="600" cy="154" r="252" fill="url(#halo)"/>
+ <circle cx="600" cy="154" r="116" fill="url(#sun)"/>
+ <circle cx="600" cy="154" r="124" fill="none" stroke="#ffe7a0" opacity=".62"/>
+ <g fill="#fff1bf" opacity=".68">
+  <path d="M372 132q65-9 117-7q13-14 49-8l45 4l-25 4l56 2l-49 5Zm229-39l55-6l41 1l12-5l70 9Z"/>
+  <path d="M494 158l109-3l-33 5Zm138-16l81-4l-9-7l96 6v6Z"/>
+ </g>
+ <g fill="#0d3740"><use href="#bird" x="437" y="77"/><use href="#bird" transform="translate(481 61) scale(.7)"/><use href="#bird" transform="translate(468 105) scale(.48)"/></g>
+ <path fill="#377572" d="M0 235l54-33 98 28 60-26 80 29 56-25 14 2 43-18 12 3 82-30 99 69 47 5 23-16 65-13 67-43v180H0Z"/>
+ <path fill="#1f5a5d" d="M0 251l68-23 62 39 24-11 61 21 139-15 66 14 68-50 87-12 92 14 57-14 76-43v178H0Z"/>
+ <path fill="#e9c380" opacity=".48" d="M0 296l65 1 61-8 97 8 39-13 77 6 129-15 199 20 133-15v62H0Z"/>
+ <path fill="#113b40" d="M0 225l68 37 59 14 74 34 186-29 90 23 97-26 158-9 68-36v124H0Z"/>
+ <path fill="#072832" d="M0 288l96 29 139-6 88 13 86-16 108 17 283-58v92H0Z"/>
+ <path fill="url(#floor)" d="M0 335H800V450H0Z"/>
+ <path stroke="#b59458" d="M0 335H800"/>
+ <path fill="url(#wave)" opacity=".12" d="M0 351H800V450H0Z"/>
+ <g fill="#051f26"><path d="M800 0v67l-58-35-70 4-32 19 26-23-92-4 111-2 53-5-47-21Z"/><path d="M800 0v107l-24-48-30-12 35 7-12-54Z"/></g>
+ <g><use href="#flower" transform="translate(648 27) scale(.75)"/><use href="#flower" transform="translate(720 37) scale(.57)"/><use href="#flower" x="767" y="42"/><use href="#flower" x="694" y="12"/><use href="#flower" transform="translate(733 4) scale(.7)"/><use href="#flower" transform="translate(790 68) scale(.72)"/></g>
+ <g font-family="YuMincho,Yu Mincho,Hiragino Mincho ProN,Noto Serif CJK JP,serif" fill="url(#gold)" font-weight="bold">
+  <text x="51" y="244" font-size="151" letter-spacing="2" stroke="#092d34" stroke-width="9" paint-order="stroke">麻雀</text>
+  <rect x="350" y="116" width="32" height="59" rx="5" fill="#be412d" stroke="#ffb781" stroke-width="1.6" transform="rotate(5 365 140)"/>
+  <g fill="#ffedce" font-size="22" transform="rotate(5 365 140)"><text x="355" y="141">四</text><text x="355" y="166">人</text></g>
+  <path d="M57 91h96m107 0h96" stroke="#fadc91" stroke-width="1.2"/>
+  <text x="159" y="98" font-size="19" letter-spacing="5">リーチ</text>
+  <text x="78" y="299" font-family="Georgia,serif" font-size="19" letter-spacing="10" fill="#fcdf9e">M A H J O N G</text>
+ </g>
+ <ellipse cx="582" cy="382" rx="206" ry="24" fill="#001619" opacity=".75"/>
+ <g transform="translate(397 212) rotate(-15 60 85)"><use href="#tile"/>
+  <g color="#153b61"><use href="#pip" x="33" y="38"/><use href="#pip" x="90" y="38"/><use href="#pip" x="33" y="129"/><use href="#pip" x="90" y="129"/></g>
+  <use href="#pip" x="61" y="83" color="#af3029"/>
+ </g>
+ <g transform="translate(642 187) rotate(13 60 85)"><use href="#tile"/>
+  <g font-family="YuMincho,Hiragino Mincho ProN,Noto Serif CJK JP,serif" text-anchor="middle" font-weight="900"><text x="61" y="73" font-size="78" fill="#101f36">五</text><text x="61" y="143" font-size="72" fill="#ad2722">萬</text></g>
+ </g>
+ <g transform="translate(512 176) rotate(-3 62 85) scale(1.15)"><use href="#tile"/>
+  <path fill="#b72116" fill-rule="evenodd" d="M51 15L74 20L71 53L94 51L101 45L114 57L108 65L104 109L91 113L91 101L70 103L68 146L60 155L55 143L55 104L31 108L30 116L18 109L12 51L29 56L54 54ZM31 96L55 93V65L28 68ZM70 92L92 89L94 62L70 64Z"/>
+ </g>
+ <use href="#petal" transform="translate(382 317) rotate(-85)"/><use href="#petal" transform="translate(292 374) rotate(24)"/><use href="#petal" transform="translate(676 124) rotate(65) scale(.65)"/>
+ <use href="#petal" transform="translate(465 409) rotate(48) scale(.8)"/><use href="#flower" transform="translate(684 393) scale(.77)"/>
+ <path fill="#051c22" d="M0 363l62 46 152 17-115-3 28 27H0Z"/>
+ <use href="#flower" x="55" y="393"/><use href="#flower" transform="translate(85 422) scale(1.23)"/><use href="#flower" transform="translate(136 420) scale(.75)"/>
+</svg>

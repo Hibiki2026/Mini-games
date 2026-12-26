@@ -18,6 +18,7 @@ const games=[
 {id:'shogi',name:'将棋',category:'board',color:'#ad803e55',src:'games/board-games/index.html?game=shogi',description:'木の駒を動かし、持ち駒を使ってCPUの王を詰ませよう。'},
 {id:'othello',name:'オセロ',category:'board',color:'#23835b55',src:'games/board-games/index.html?game=othello',description:'黒と白の石を挟んで裏返す。CPUとの読み合いに挑戦。'},
 {id:'chess',name:'チェス',category:'board',color:'#8396bf55',src:'games/board-games/index.html?game=chess',description:'キングを守りながら、相手をチェックメイト。'},
+{id:'mahjong',addedAt:'2026-12-26T11:29:00+09:00',name:'麻雀',category:'board',color:'#16705c77',src:'games/mahjong/index.html?v=1',cover:'games/mahjong/cover.svg',description:'CPU3人とリーチ麻雀。一局戦・東風戦・半荘戦に、待ち牌表示と打牌ヒントも。'},
 {id:'suika',name:'スイカガーデン',src:'games/suika/index.html?v=garden1',coverRevision:'?v=garden1',category:'puzzle',color:'#467f4155',description:'果物を合体！ 90秒ラッシュ、ツインドロップ、スイカ祭りなど全10モード。'},
 {id:'collapse-tower',addedAt:'2026-12-06T22:54:11+09:00',name:'崩壊寸前タワー',category:'action',color:'#f7a85f55',thumbnail:'assets/thumbnails/collapse-tower.svg',description:'ブロックを積み上げる物理タワー。弱い風と少しずつ加速する落下タイミングに挑戦。'},
 {id:'sway-fruit',addedAt:'2026-12-05T19:46:55+09:00',name:'横揺れフルーツ',category:'puzzle',color:'#36a9a955',thumbnail:'assets/thumbnails/sway-fruit.svg',description:'船の傾きを利用して果物を合体。海に落とさずスイカを作ろう。'},
@@ -114,7 +115,7 @@ for(const g of games){
     else cover.removeAttribute('src');
   });
   const revision=g.coverRevision||(g.id==='quarry-rush'?'?v=grid2':isNewCover?'?v=workshop-covers1':'');
-  cover.src=g.id==='marioh'?g.thumbnail:'assets/arcade-covers/'+g.id+'.webp'+revision;
+  cover.src=g.cover||(g.id==='marioh'?g.thumbnail:'assets/arcade-covers/'+g.id+'.webp'+revision);
   b.addEventListener('pointerdown',()=>{
     if(!reduceMotion.matches)window.miniArcadeEntrance?.preloadEntrance(g.id);
   },{passive:true});
