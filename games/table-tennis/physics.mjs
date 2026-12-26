@@ -783,15 +783,46 @@ function edgePickup(target,p,v,incoming,bounces,serving,recent,dt){
  }
  return {x:clamp(x,-2.45,2.45),z:clamp(z,PLAYER_NEAR_NET,2.45),height:clamp(py,-.46,.39),low:0};
 }
-// Practice-only collision layer for the existing instanced retained-ball mesh.
-// The game owns the original retained list; this layer follows its rendered
-// positions and takes over only balls displaced by an actual contact. No new
-// mesh per ball, no all-pairs scan of the hundreds of balls on the floor.
+// Practice-only retained-ball physics. Use the existing instanced mesh;
+// only tabletop/near-table balls enter a small 2D spatial grid. Floor balls
+// are never included in the collision broad phase.
 const retainedScenes=new WeakMap(),activePracticeBall=new WeakMap();
 const onPracticeTable=q=>Math.abs(q.x)<=.797&&Math.abs(q.z)<=1.405&&q.y>=.022&&q.y<=.16;
 const nearPracticeTable=q=>Math.abs(q.x)<1.10&&Math.abs(q.z)<1.68&&q.y>=-.035&&q.y<.44;
+const RET_DIAM=2*BALL_RADIUS,RET_CELL=.14,RET_NX=18,RET_NZ=26,RET_X0=-1.26,RET_Z0=-1.82;
 function clearRetainedState(state){
  state.tracks.length=0;state.table.length=0;state.moving.clear();state.lastCount=0;state.sinceDraw=0;
+ state.tableEpoch++;state.gridDirty=true;
+}
+function capRetainedVelocity(u){
+ const speed=Math.hypot(u.x,u.y,u.z);if(speed>8.5)u.multiplyScalar(8.5/speed);
+}
+function addRetainedTable(state,item){
+ if(item.tableEpoch===state.tableEpoch)return;
+ item.tableEpoch=state.tableEpoch;state.table.push(item);state.gridDirty=true;
+}
+function rebuildRetainedGrid(state){
+ if(!state.gridDirty)return;
+ for(const i of state.usedCells)state.cells[i].length=0;
+ state.usedCells.length=0;
+ for(const item of state.table){
+  const q=item.q;if(!nearPracticeTable(q))continue;
+  const ix=Math.floor((q.x-RET_X0)/RET_CELL),iz=Math.floor((q.z-RET_Z0)/RET_CELL);
+  if(ix<0||ix>=RET_NX||iz<0||iz>=RET_NZ)continue;
+  const index=ix+iz*RET_NX,bucket=state.cells[index];
+  if(!bucket.length)state.usedCells.push(index);bucket.push(item);
+ }
+ state.gridDirty=false;
+}
+function queryRetained(state,minX,maxX,minZ,maxZ,fn){
+ if(maxX<RET_X0||minX>RET_X0+RET_NX*RET_CELL||maxZ<RET_Z0||minZ>RET_Z0+RET_NZ*RET_CELL)return;
+ rebuildRetainedGrid(state);
+ const x0=clamp(Math.floor((minX-RET_X0)/RET_CELL),0,RET_NX-1),x1=clamp(Math.floor((maxX-RET_X0)/RET_CELL),0,RET_NX-1);
+ const z0=clamp(Math.floor((minZ-RET_Z0)/RET_CELL),0,RET_NZ-1),z1=clamp(Math.floor((maxZ-RET_Z0)/RET_CELL),0,RET_NZ-1);
+ for(let iz=z0;iz<=z1;iz++)for(let ix=x0;ix<=x1;ix++){
+  const bucket=state.cells[ix+iz*RET_NX];
+  for(let i=0;i<bucket.length;i++)if(fn(bucket[i])===true)return;
+ }
 }
 function findRetainedState(T,bat,p){
  if(!igClubLocalPlay()||!['machine','rally','serve','challenge'].includes(igElement('mode')?.value))return null;
@@ -803,65 +834,75 @@ function findRetainedState(T,bat,p){
   if(!mesh&&node.isInstancedMesh&&size?.radius===BALL_RADIUS&&size.widthSegments===12&&size.heightSegments===8&&node.instanceMatrix?.array?.length===600*16)mesh=node;
  });
  if(!mesh)return null;
- const state={mesh,tracks:[],table:[],moving:new Set(),lastCount:0,sinceDraw:0,drawDt:0,scratch:new T.Matrix4(),previous:new T.Vector3(),previousRotation:new T.Quaternion(),T};
+ const state={mesh,tracks:[],table:[],moving:new Set(),lastCount:0,sinceDraw:0,drawDt:0,
+  tableEpoch:0,serial:0,stepStamp:0,pairStamp:0,pairCursor:0,gridDirty:true,
+  cells:Array.from({length:RET_NX*RET_NZ},()=>[]),usedCells:[],pairActive:[],
+  scratch:new T.Matrix4(),previous:new T.Vector3(),previousRotation:new T.Quaternion(),T};
  const write=mesh.setMatrixAt.bind(mesh);
  mesh.setMatrixAt=function(index,matrix){
   const e=matrix.elements,x=e[12],y=e[13],z=e[14];
   if(index===0){
    if(mesh.count<state.lastCount)clearRetainedState(state);
-   // The original 600-ball list discards its oldest element. Detect that
-   // shift from the incoming source coordinates so owned balls keep IDs.
+   // At the 600-ball cap, the source discards its first ball. Preserve IDs
+   // when the remaining source positions demonstrate that shift.
    if(mesh.count===600&&state.lastCount===600&&state.tracks[0]&&state.tracks[1]){
     const a=state.tracks[0].raw,b=state.tracks[1].raw;
     if(Math.hypot(x-a.x,y-a.y,z-a.z)>.10&&Math.hypot(x-b.x,y-b.y,z-b.z)<.025){
      const removed=state.tracks.shift();state.moving.delete(removed);
     }
    }
-   state.table.length=0;state.drawDt=state.sinceDraw;state.sinceDraw=0;
+   state.table.length=0;state.tableEpoch++;state.gridDirty=true;
+   state.drawDt=state.sinceDraw;state.sinceDraw=0;
   }
   let item=state.tracks[index];
-  if(!item){item={raw:new T.Vector3(x,y,z),q:new T.Vector3(x,y,z),u:new T.Vector3(),owned:false,above:false};state.tracks[index]=item;}
+  if(!item){item={raw:new T.Vector3(x,y,z),q:new T.Vector3(x,y,z),u:new T.Vector3(),
+   id:++state.serial,samples:0,tableEpoch:-1,owned:false,above:false,integrated:-1,pairTag:-1};state.tracks[index]=item;}
   if(!item.owned){
    const dx=x-item.raw.x,dy=y-item.raw.y,dz=z-item.raw.z,travel=Math.hypot(dx,dy,dz);
-   // The existing renderer supplies the true movement of untouched balls.
-   // Carry that momentum into the collision when one gets struck.
-   if(state.drawDt>.001&&travel<.32)item.u.set(dx/state.drawDt,dy/state.drawDt,dz/state.drawDt);
-   else if(travel>.32)item.u.set(0,0,0);
+   if(state.drawDt>.001&&travel<.32){item.u.set(dx/state.drawDt,dy/state.drawDt,dz/state.drawDt);capRetainedVelocity(item.u);}
+   else if(travel>=.32)item.u.set(0,0,0);
    item.q.set(x,y,z);
   }
-  item.raw.set(x,y,z);
+  item.raw.set(x,y,z);item.samples++;
+  // Take over all retained tabletop balls once two source samples reveal
+  // their momentum, not only balls hit by the player. This allows untouched
+  // rolling balls to collide with each other as well.
+  if(!item.owned&&item.samples>=2&&onPracticeTable(item.q))wakeRetained(state,item);
   if(item.owned){
    const out=state.scratch.copy(matrix);out.elements[12]=item.q.x;out.elements[13]=item.q.y;out.elements[14]=item.q.z;write(index,out);
   }else write(index,matrix);
-  if(item.owned?nearPracticeTable(item.q):onPracticeTable(item.q))state.table.push(item);
+  if(item.owned?nearPracticeTable(item.q):onPracticeTable(item.q))addRetainedTable(state,item);
   if(index===mesh.count-1){state.tracks.length=mesh.count;state.lastCount=mesh.count;}
  };
  retainedScenes.set(root,state);
  return state;
 }
 function wakeRetained(state,item){
- if(!item.owned){item.owned=true;item.above=item.q.y>=.025;}
+ if(!item.owned){item.owned=true;item.above=item.q.y>=.022;}
  state.moving.add(item);
- if(!state.table.includes(item)&&nearPracticeTable(item.q))state.table.push(item);
+ if(nearPracticeTable(item.q))addRetainedTable(state,item);
 }
-function sweptSphereTime(ax,ay,az,bx,by,bz,item){
- const x=ax-item.q.x,y=ay-item.q.y,z=az-item.q.z,dx=bx-ax,dy=by-ay,dz=bz-az,r=BALL_RADIUS*2;
- const aa=dx*dx+dy*dy+dz*dz,bb=x*dx+y*dy+z*dz,c=x*x+y*y+z*z-r*r;
+function sphereTime(x,y,z,dx,dy,dz){
+ const aa=dx*dx+dy*dy+dz*dz,bb=x*dx+y*dy+z*dz,c=x*x+y*y+z*z-RET_DIAM*RET_DIAM;
  if(bb>=0||aa<1e-14)return null;
  if(c<=0)return 0;
  const disc=bb*bb-aa*c;if(disc<0)return null;
  const t=(-bb-Math.sqrt(disc))/aa;return t>=0&&t<=1?t:null;
 }
-// Resolve a swept equal-mass collision without changing either ball's
-// identity. The retained sphere is woken and physically rolls/bounces away.
+function sweptSphereTime(ax,ay,az,bx,by,bz,item){
+ return sphereTime(ax-item.q.x,ay-item.q.y,az-item.q.z,bx-ax,by-ay,bz-az);
+}
+// Active flight versus nearby retained balls; continuous collision so a fast
+// smash cannot pass through a sphere even between fixed physics steps.
 function retainedCollision(state,p,v,ax,ay,az,dt,exclude=null){
- if(!state?.table.length)return false;
+ if(!state?.table.length||Math.min(ay,p.y)>.53||Math.max(ay,p.y)<-.12)return false;
  let best=null,time=2;
- for(const item of state.table){
-  if(item===exclude||!nearPracticeTable(item.q))continue;
+ const pad=RET_DIAM+.012;
+ queryRetained(state,Math.min(ax,p.x)-pad,Math.max(ax,p.x)+pad,Math.min(az,p.z)-pad,Math.max(az,p.z)+pad,item=>{
+  if(item===exclude||!nearPracticeTable(item.q))return;
   const t=sweptSphereTime(ax,ay,az,p.x,p.y,p.z,item);
   if(t!==null&&t<time){best=item;time=t;}
- }
+ });
  if(!best)return false;
  const x=lerp(ax,p.x,time),y=lerp(ay,p.y,time),z=lerp(az,p.z,time);
  let nx=x-best.q.x,ny=y-best.q.y,nz=z-best.q.z;
@@ -872,31 +913,124 @@ function retainedCollision(state,p,v,ax,ay,az,dt,exclude=null){
  wakeRetained(state,best);
  const impulse=-.86*relative;
  v.x+=nx*impulse;v.y+=ny*impulse;v.z+=nz*impulse;
- u.x-=nx*impulse;u.y-=ny*impulse;u.z-=nz*impulse;
+ u.x-=nx*impulse;u.y-=ny*impulse;u.z-=nz*impulse;capRetainedVelocity(u);
  if(best.q.y<=BALL_RADIUS+.002&&u.y<0)u.y=0;
- p.set(best.q.x+nx*(2*BALL_RADIUS+.001),best.q.y+ny*(2*BALL_RADIUS+.001),best.q.z+nz*(2*BALL_RADIUS+.001));
- const left=dt*(1-time);p.addScaledVector(v,left);
+ p.set(best.q.x+nx*(RET_DIAM+.001),best.q.y+ny*(RET_DIAM+.001),best.q.z+nz*(RET_DIAM+.001));
+ p.addScaledVector(v,dt*(1-time));
  return true;
+}
+function retainedFloor(q){return Math.abs(q.x)<3.4&&Math.abs(q.z)<4.6?-.731:-.755;}
+function constrainRetained(item,dt,drag=true){
+ const q=item.q,u=item.u;
+ const atTable=item.above&&Math.abs(q.x)<=.782&&Math.abs(q.z)<=1.39;
+ const floor=atTable?BALL_RADIUS:retainedFloor(q);
+ if(!atTable&&q.y<BALL_RADIUS)item.above=false;
+ if(q.y<=floor){
+  q.y=floor;
+  if(u.y<-.55)u.y=-u.y*(atTable ? .55 : .40);
+  else if(u.y<0)u.y=0;
+  if(drag){const f=Math.exp(-dt*(atTable?1.85:4.0));u.x*=f;u.z*=f;}
+ }
+ return floor;
+}
+// Symmetric equal-mass sphere collision. Both bodies receive the impulse;
+// 3D separation prevents balls from remaining buried in a dense group.
+// A swept relative test also catches high-speed glancing collisions.
+function solveRetainedPair(state,a,b,dt,allowSweep){
+ const q=a.q,r=b.q,u=a.u,w=b.u;
+ let dx=q.x-r.x,dy=q.y-r.y,dz=q.z-r.z,dist=Math.hypot(dx,dy,dz),sweep=null;
+ if(dist>RET_DIAM+.00025){
+  if(!allowSweep||a.ccdStamp===state.stepStamp||b.ccdStamp===state.stepStamp)return false;
+  const ax=a.integrated===state.stepStamp?a.oldX:q.x,ay=a.integrated===state.stepStamp?a.oldY:q.y,az=a.integrated===state.stepStamp?a.oldZ:q.z;
+  const bx=b.integrated===state.stepStamp?b.oldX:r.x,by=b.integrated===state.stepStamp?b.oldY:r.y,bz=b.integrated===state.stepStamp?b.oldZ:r.z;
+  const t=sphereTime(ax-bx,ay-by,az-bz,(q.x-ax)-(r.x-bx),(q.y-ay)-(r.y-by),(q.z-az)-(r.z-bz));
+  if(t===null)return false;
+  const x=lerp(ax,q.x,t),y=lerp(ay,q.y,t),z=lerp(az,q.z,t),xx=lerp(bx,r.x,t),yy=lerp(by,r.y,t),zz=lerp(bz,r.z,t);
+  dx=x-xx;dy=y-yy;dz=z-zz;dist=Math.hypot(dx,dy,dz);
+  sweep={x,y,z,xx,yy,zz,t};
+ }
+ let nx,ny,nz;
+ if(dist<1e-7){
+  // Deterministic horizontal separation for exactly coincident centres.
+  const angle=((a.id*97+b.id*173)%360)*Math.PI/180;nx=Math.cos(angle);ny=0;nz=Math.sin(angle);
+ }else{nx=dx/dist;ny=dy/dist;nz=dz/dist;}
+ const relative=(u.x-w.x)*nx+(u.y-w.y)*ny+(u.z-w.z)*nz;
+ const penetration=RET_DIAM-dist;
+ if(relative>=-.001&&penetration<.00035)return false;
+ if(sweep&&relative>=-.001)return false;
+ wakeRetained(state,a);wakeRetained(state,b);
+ if(sweep){
+  q.set(sweep.x,sweep.y,sweep.z);r.set(sweep.xx,sweep.yy,sweep.zz);
+ }
+ if(relative<-.001){
+  const j=-.86*relative;u.x+=nx*j;u.y+=ny*j;u.z+=nz*j;w.x-=nx*j;w.y-=ny*j;w.z-=nz*j;
+  capRetainedVelocity(u);capRetainedVelocity(w);
+ }
+ if(penetration>.00025){
+  const move=(penetration-.00015)*.5;
+  q.x+=nx*move;q.y+=ny*move;q.z+=nz*move;r.x-=nx*move;r.y-=ny*move;r.z-=nz*move;
+  if(penetration>.0015){a.needsSeparation=true;b.needsSeparation=true;}
+ }
+ if(sweep){
+  const left=dt*(1-sweep.t);
+  q.addScaledVector(u,left);r.addScaledVector(w,left);
+ }
+ constrainRetained(a,0,false);constrainRetained(b,0,false);
+ a.ccdStamp=state.stepStamp;b.ccdStamp=state.stepStamp;
+ return true;
+}
+function solveRetainedContacts(state,dt){
+ if(!state.table.length||!state.moving.size)return;
+ let budget=Math.min(7800,Math.max(900,state.table.length*30));
+ // Only moving/new or disturbed balls query adjacent cells. Sleeping balls
+ // enter a chain when a neighbour hits them. At most three local passes.
+ for(let pass=0;pass<3;pass++){
+  rebuildRetainedGrid(state);
+  const active=state.pairActive;active.length=0;const tag=++state.pairStamp;
+  for(const item of state.moving)if(nearPracticeTable(item.q)){item.pairTag=tag;active.push(item);}
+  if(!active.length)break;
+  let changed=false;
+  const start=state.pairCursor%active.length;let processed=0;
+  for(let k=0;k<active.length&&budget>0;k++){
+   const a=active[(start+k)%active.length];processed++;
+   const q=a.q,pad=RET_DIAM+.065;
+   queryRetained(state,q.x-pad,q.x+pad,q.z-pad,q.z+pad,b=>{
+    if(--budget<0)return true;
+    if(a===b||!nearPracticeTable(b.q)||(b.pairTag===tag&&b.id<a.id))return;
+    if(solveRetainedPair(state,a,b,dt,pass===0))changed=true;
+   });
+  }
+  state.pairCursor=start+processed+1;
+  if(changed)state.gridDirty=true;
+  if(!changed||budget<=0)break;
+ }
 }
 function stepRetained(state,dt){
  if(!state)return;
  state.sinceDraw+=dt;
  if(state.mesh.count===0){if(state.lastCount)clearRetainedState(state);return;}
+ state.stepStamp++;
+ for(const item of state.moving){
+  const q=item.q,u=item.u,near=nearPracticeTable(q);
+  item.oldX=q.x;item.oldY=q.y;item.oldZ=q.z;item.integrated=state.stepStamp;item.needsSeparation=false;
+  u.y-=9.8*dt;q.addScaledVector(u,dt);
+  // Reuse the same arena barrier dimensions for balls swept off the table.
+  if(q.y>-.77&&q.y<-.065){
+   if(Math.abs(q.z)<4.48&&Math.abs(q.x)>3.58&&Math.abs(item.oldX)<=3.58){
+    const side=Math.sign(q.x);q.x=side*3.58;u.x=-side*Math.abs(u.x)*.52;u.z*=.84;
+   }
+   if(Math.abs(q.x)<3.62&&item.oldZ>=-4.88&&q.z< -4.88){q.z=-4.88;u.z=Math.abs(u.z)*.52;u.x*=.84;}
+  }
+  if(Math.abs(q.x)>8.75){const side=Math.sign(q.x);q.x=side*8.75;if(side*u.x>0)u.x*=-.48;}
+  if(Math.abs(q.z)>10.64){const side=Math.sign(q.z);q.z=side*10.64;if(side*u.z>0)u.z*=-.48;}
+  constrainRetained(item,dt);
+  if(near||nearPracticeTable(q))state.gridDirty=true;
+ }
+ solveRetainedContacts(state,dt);
  for(const item of state.moving){
   const q=item.q,u=item.u;
-  const x=q.x,y=q.y,z=q.z;
-  u.y-=9.8*dt;q.addScaledVector(u,dt);
-  if(item.above&&nearPracticeTable(q))retainedCollision(state,q,u,x,y,z,dt,item);
-  const atTable=item.above&&Math.abs(q.x)<=.782&&Math.abs(q.z)<=1.39;
-  const floor=atTable?BALL_RADIUS:-.731;
-  if(!atTable&&q.y<BALL_RADIUS)item.above=false;
-  if(q.y<=floor){
-   q.y=floor;
-   if(Math.abs(u.y)>.55)u.y=-u.y*(atTable ? .55 : .40);
-   else u.y=0;
-   const f=Math.exp(-dt*(atTable?2.4:4.0));u.x*=f;u.z*=f;
-   if(u.y===0&&Math.hypot(u.x,u.z)<.025){u.set(0,0,0);state.moving.delete(item);}
-  }
+  const floor=item.above&&Math.abs(q.x)<=.782&&Math.abs(q.z)<=1.39?BALL_RADIUS:retainedFloor(q);
+  if(!item.needsSeparation&&q.y<=floor+.0004&&Math.abs(u.y)<.025&&Math.hypot(u.x,u.z)<.022){u.set(0,0,0);state.moving.delete(item);}
  }
 }
 function practiceRetainedBegin(T,bat,p,phase,dt){
@@ -907,18 +1041,40 @@ function practiceRetainedBegin(T,bat,p,phase,dt){
  state.previous.copy(bat.position);state.previousRotation.copy(bat.quaternion);
  return state;
 }
+// During a deliberate sweep close to retained balls, lower the real paddle
+// and turn its handle sideways so it can actually reach the table surface.
+// Don't steal control while receiving an incoming live shot near the paddle.
+function practiceSweepPose(state,bat,target,p,phase,incoming,recent){
+ if(!state?.table.length||!recent||phase==='toss'||phase==='ready'||phase==='cpuToss'||target.z>1.49||target.z<.10||Math.abs(target.x)>1.03)return false;
+ if(phase==='flight'&&incoming&&p.z>0&&Math.abs(p.x-target.x)<.48&&Math.abs(p.z-target.z)<.65&&p.y>-.1)return false;
+ const a=bat.position,dx=target.x-a.x,dz=target.z-a.z,dd=dx*dx+dz*dz;
+ if(dd<.00015)return false;
+ let close=false;
+ queryRetained(state,Math.min(a.x,target.x)-.3,Math.max(a.x,target.x)+.3,Math.min(a.z,target.z)-.3,Math.max(a.z,target.z)+.3,item=>{
+  if(close||!onPracticeTable(item.q))return;
+  const q=item.q,t=clamp(((q.x-a.x)*dx+(q.z-a.z)*dz)/dd,0,1);
+  if(Math.hypot(q.x-(a.x+dx*t),q.z-(a.z+dz*t))<.29)close=true;
+ });
+ return close;
+}
 function practiceRetainedPaddle(state,bat,dt){
  if(!state?.table.length)return;
- const a=state.previous,b=bat.position,dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,movement=Math.hypot(dx,dy,dz);
+ const a=state.previous,b=bat.position,dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,movement=Math.hypot(dx,dy,dz),planar=Math.hypot(dx,dz);
  if(movement<.0007)return;
- const speed=Math.min(5.5,movement/Math.max(dt,.001)),k=speed/movement;
- for(const item of state.table){
-  if(!nearPracticeTable(item.q)||Math.abs(item.q.x-b.x)>.41+Math.abs(dx)||Math.abs(item.q.z-b.z)>.15+Math.abs(dz)||Math.abs(item.q.y-b.y)>.37+Math.abs(dy))continue;
-  if(!contact(state.T,a,b,item.q,item.q,bat.quaternion,0,false,state.previousRotation))continue;
+ const speed=Math.min(7.0,movement/Math.max(dt,.001)),k=speed/movement;
+ // Sweep the real face against every nearby sphere, not just the first hit.
+ queryRetained(state,Math.min(a.x,b.x)-.32,Math.max(a.x,b.x)+.32,Math.min(a.z,b.z)-.32,Math.max(a.z,b.z)+.32,item=>{
+  if(!nearPracticeTable(item.q)||Math.abs(item.q.y-b.y)>.37+Math.abs(dy))return;
+  if(!contact(state.T,a,b,item.q,item.q,bat.quaternion,0,false,state.previousRotation))return;
   wakeRetained(state,item);
-  item.u.x=dx*k*.8;item.u.z=dz*k*.8;
-  item.u.y=clamp(Math.max(0,dy*k*.55)+.08,0,1.6);
- }
+  if(planar>.0004){
+   const nx=dx/planar,nz=dz/planar,along=item.u.x*nx+item.u.z*nz;
+   const push=Math.max(0,Math.min(6.3,planar*k*.94)-along);
+   item.u.x+=nx*push;item.u.z+=nz*push;
+  }
+  item.u.y=Math.max(item.u.y,clamp(Math.max(0,dy*k*.55)+.045,0,1.5));
+  capRetainedVelocity(item.u);
+ });
 }
 export function humanPaddleStep(T,bat,target,p,v,phase,incoming,bounces,serving,swing,recent,dt,bounds,spin=null){
  // The player paddle is already attached to the arena scene at this point.
@@ -928,17 +1084,25 @@ export function humanPaddleStep(T,bat,target,p,v,phase,incoming,bounces,serving,
  const flight=phase==='flight';
  if(flight){target.z=clamp(target.z,PLAYER_NEAR_NET,2.45);target.y=clamp(Number.isFinite(target.y)?target.y:bladeHeight(target.z),PLAYER_LOWEST,bladeHeight(target.z));}
  const pickup=flight?edgePickup(target,p,v,incoming,bounces,serving,recent,dt):null;
- const receive=pickup||(flight?receiveHeight(target,p,v,incoming,bounces,serving,spin):{height:target.y,low:0});
+ const normalReceive=pickup||(flight?receiveHeight(target,p,v,incoming,bounces,serving,spin):{height:target.y,low:0});
+ const sweeping=!pickup&&practiceSweepPose(retained,bat,target,p,phase,incoming,recent);
+ const receive=sweeping?{height:Math.min(normalReceive.height,.205),low:1}:normalReceive;
  const follow=1-Math.exp(-dt*(pickup?155:130));
  bat.position.x=lerp(bat.position.x,pickup?pickup.x:target.x,follow);bat.position.z=lerp(bat.position.z,pickup?pickup.z:target.z,follow);
- if(phase==='toss')bat.position.y=lerp(bat.position.y,target.y,follow);
- else {const yDelta=(receive.height-bat.position.y)*(1-Math.exp(-dt*(pickup?52:24)));const speed=pickup?7.0:receive.height<.12||bat.position.y<.12?4.0:2.2;bat.position.y+=clamp(yDelta,-speed*dt,speed*dt);}
+ if(phase==='toss'&&!sweeping)bat.position.y=lerp(bat.position.y,target.y,follow);
+ else {const yDelta=(receive.height-bat.position.y)*(1-Math.exp(-dt*(pickup||sweeping?52:24)));const speed=pickup||sweeping?7.0:receive.height<.12||bat.position.y<.12?4.0:2.2;bat.position.y+=clamp(yDelta,-speed*dt,speed*dt);}
  const low=receive.low;
- const yaw=clamp(recent?swing.x*.10:0,-.42,.42)*(1-low*.65)*(pickup ? .25 : 1),pitch=clamp(recent?swing.y*.07:0,-.28,.28)*(1-low*.85)*(pickup ? .25 : 1);
- bat.rotation.y+=(yaw-bat.rotation.y)*Math.min(1,dt*22);
- bat.rotation.x+=(pitch-bat.rotation.x)*Math.min(1,dt*22);
- const crouch=flight&&!pickup?Math.max(frontStance(bat.position.z),low):0;
- bat.rotation.z+=(1.56*crouch-bat.rotation.z)*Math.min(1,dt*(pickup?85:flight?45:85));
+ let yaw=clamp(recent?swing.x*.10:0,-.42,.42)*(1-low*.65)*(pickup ? .25 : 1),pitch=clamp(recent?swing.y*.07:0,-.28,.28)*(1-low*.85)*(pickup ? .25 : 1);
+ if(sweeping){
+  // Move the wide face, not its thin side edge, through the row of balls.
+  yaw=Math.atan2(target.x-bat.position.x,target.z-bat.position.z);
+  if(yaw>Math.PI/2)yaw-=Math.PI;else if(yaw< -Math.PI/2)yaw+=Math.PI;
+  pitch=0;
+ }
+ bat.rotation.y+=(yaw-bat.rotation.y)*Math.min(1,dt*(sweeping?90:22));
+ bat.rotation.x+=(pitch-bat.rotation.x)*Math.min(1,dt*(sweeping?90:22));
+ const crouch=sweeping?1:flight&&!pickup?Math.max(frontStance(bat.position.z),low):0;
+ bat.rotation.z+=(1.56*crouch-bat.rotation.z)*Math.min(1,dt*(pickup||sweeping?85:flight?45:85));
  keepPaddleAboveTable(bat,bounds);
  if(flight&&bat.position.z<.45){bounds.setFromObject(bat);if(bounds.min.z<.025){bat.position.z+=.025-bounds.min.z;bat.updateMatrixWorld(true)}}
  practiceRetainedPaddle(retained,bat,dt);
