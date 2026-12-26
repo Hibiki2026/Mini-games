@@ -16,7 +16,7 @@ function lessonGuide(){
   if(mode!=='lesson'||phase!=='fly'||flight.side!==1)return false;
   return ready||(lessons[step].receive&&ball.z>-.9);
 }
-let mode='intro',phase='',step=0,points=[0,0],games=[0,0],difficulty=1,ball,flight,elapsed=0,clock=0,wait=0,after,gesture,deep=.5,aim,trail=[],audio,marks=[],introTime=0;
+let mode='menu',phase='',step=0,points=[0,0],games=[0,0],difficulty=1,ball,flight,elapsed=0,clock=0,wait=0,after,gesture,deep=.5,aim,trail=[],audio,marks=[];
 const form=GameForm.create(),competitive=()=>['quick','match','cup','space','online'].includes(mode);
 const p={x:0,z:3.6},cpu={x:0,z:-3.5};
 let rallyHits=0, rallyTime=0, stadiumBoard=null, stadiumCaption="", scorePulse=null;
@@ -1021,7 +1021,7 @@ function chaseShuttle(old,dt){
 function status(){
   reviewControl();
   $('result').classList.toggle('matchPoint',competitive());
-  $('pause').hidden=mode==='menu'||mode==='intro';
+  $('pause').hidden=mode==='menu';
   $('settings').hidden=mode!=='practice';
   const board=$('score');
   board.classList.toggle('stadium-score',competitive());
@@ -1062,7 +1062,7 @@ if(m==='cup'){
 }
 cpu.look=competitorLook(m==='online'?String(badmintonNet.opponent):cupRival);
 $('panel').hidden=true;$('back').hidden=false;$('back').textContent=m==='lesson'?'スキップ':'メニュー';$('hint').hidden=m==='practice';feed()}
-$('back').onclick=()=>mode==='lesson'?finishLesson():mode==='intro'?boot():menu();
+$('back').onclick=()=>mode==='lesson'?finishLesson():menu();
 for(const [id,m] of [['again','lesson'],['quick','quick'],['match','match']])$(id).onclick=()=>m==='lesson'?start(m):introMS(m);
 function boot(){if(window.GameTutorial?.training)start('lesson');else menu()}
 function later(seconds,fn){phase='wait';wait=seconds;after=fn}
@@ -1486,7 +1486,7 @@ function swipeType(dy,ms){
 }
 function strike(dx,dy,ms,buffered=false,lane=null){
 if((mode==='online'&&badmintonNet.paused)||pauseDialog.open||practiceDialog.open||
-  mode==='intro'||mode==='menu'||$('onlineResult')||Math.hypot(dx,dy)<6)return;
+  mode==='menu'||$('onlineResult')||Math.hypot(dx,dy)<6)return;
 const guided=mode==='lesson'||mode==='practice';
 if(mode==='lesson'&&phase==='leap'&&flight.side===1)return miss('早かった');
 if(phase!=='fly'||flight.side!==1||!ready||!canReach(p,ball,1.36)){
@@ -1626,7 +1626,7 @@ canvas.onpointerup=e=>{
 };
 canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(gesture?.id===e.pointerId)gesture=null};
 addEventListener('blur',()=>gesture=null);
-function update(dt){clock+=dt;swing=Math.max(0,swing-dt);enemySwing=Math.max(0,enemySwing-dt);if(mode==='intro'){introTime+=dt;let t=introTime;if(t<1.25){p.contact={x:0,y:1,z:4};swing=Math.max(0,.28-t);ball={x:0,z:4-10*t/1.25,y:1+3*Math.sin(Math.PI*t/1.25)};move(cpu,0,-6,3,dt)}else if(t<1.95){let k=(t-1.25)/.7;ball={x:0,z:-6+10*k,y:1+2*Math.sin(Math.PI*k)};cpu.contact={x:0,y:1,z:-6};enemySwing=Math.max(0,.28-.7*k)}else{let k=Math.min(1,(t-1.95)/.85);p.contact={x:0,y:1.6,z:4};swing=Math.max(0,.28-.85*k);ball={x:1.5*k,z:4-5*k,y:1.6*(1-k)+1.4*Math.sin(Math.PI*k)}}if(t>2.95)boot();return}
+function update(dt){clock+=dt;swing=Math.max(0,swing-dt);enemySwing=Math.max(0,enemySwing-dt);
 if(phase==='leap'){
   elapsed+=dt;
   const t=Math.min(1,elapsed/.21);
@@ -2609,7 +2609,7 @@ function draw(){
     oval(...proj(ball.x,0,ball.z),r*1.5,r*.56,'#001126b0');
   }
   showCourse();
-  if(competitive()||mode==='intro'||(mode==='lesson'&&(step===1||step===2||lessons[step]?.receive)))player(cpu,false);
+  if(competitive()||(mode==='lesson'&&(step===1||step===2||lessons[step]?.receive)))player(cpu,false);
   if(burst&&clock-burst.start<1){
     for(let i=0;i<10;i++){
       const age=clock-burst.start-i*.065;
@@ -2669,11 +2669,10 @@ function frame(now){
   }
   requestAnimationFrame(frame);
 }
-$('hint').textContent='奥へクリア → 手前へドロップ';
-$('back').textContent='すぐ始める';
+
 if(window.GameTutorial?.training)window.GameTutorial.follow(()=>{
   if(!lessonGuide()||!H||lessons[step].course)return;
   const dy=unit()*lessons[step].swipe/H;
   return [canvas,[.77,.64,.77,.64+dy],'drag','shot'+step];
 });
-if(window.GameTutorial?.training)boot();status();requestAnimationFrame(frame);
+boot();requestAnimationFrame(frame);
