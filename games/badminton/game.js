@@ -981,17 +981,24 @@ function chaseShuttle(old,dt){
     return;
   }
   const attack=ball.y>(cpuRun?1.98:2.08)&&Math.random()<attackChance(skill,style);
-  if(attack&&(difficulty<=2||spaceMode()&&planet===0)){
-    // Early opponents smash close to the receiver, with a wider angle later.
-    const width=[.32,.54,.85][difficulty]??.85;
-    shot('スマッシュ',clamp(p.x+rand(-width,width),-2.5,2.5),clamp(p.z+rand(.45,1.15),3.6,6.48),1);
+  const progress=clamp(Math.max(...points)/(mode==='match'?20:6)+.12*(games[0]+games[1]),0,1);
+  const danger=clamp(.12*difficulty+progress*(.45+.06*difficulty)+Math.min(.15,.03*cpuRun),0,1);
+  const open=Math.abs(p.x)<.16?(Math.random()<.5?-1:1):-Math.sign(p.x);
+  if(attack){
+    const width=.32+.16*difficulty;
+    const body=clamp(p.x+rand(-width,width),-2.42,2.42);
+    const push=Math.random()<.15+.7*danger?danger:danger*.18;
+    const x=body+(open*rand(2.05,2.65)-body)*push;
+    const depth=clamp(p.z+rand(.45,1.15),3.6,6.48);
+    const z=depth+((p.z>3.9?rand(2.7,3.6):rand(5.3,6.38))-depth)*push;
+    shot('スマッシュ',x,z,1);
     return;
   }
-  const aimAway=Math.random()<skill.accuracy;
+  const aimAway=Math.random()<skill.accuracy*(.58+.42*danger);
   const clear=style==='前後に揺さぶる型'?p.z<3.5:aimAway?p.z<3.4:Math.random()<.5;
-  const type=attack?'スマッシュ':clear?'クリア':'ドロップ';
-  const x=aimAway?(p.x>0?-1:1)*rand(1.4,2.44):rand(-2.9,2.9);
-  const z=attack?rand(3.1,5.5):clear?rand(4.9,aimAway?6.4:7.1):rand(.94,1.95);
+  const type=clear?'クリア':'ドロップ';
+  const x=aimAway?open*rand(.72+danger,1.64+.91*danger):rand(-2.9,2.9);
+  const z=clear?rand(4.85+danger,aimAway?6.55:7.1):rand(1.33-.52*danger,2.18-.6*danger);
   const spread=.19+.49*(1-skill.accuracy)+.18*Math.hypot(cpu.x-ball.x,cpu.z-ball.z);
   const [tx,tz]=lineAttempt(type,clamp(x+rand(-spread,spread),-3.5,3.5),z+rand(-spread,spread),skill);
   shot(type,tx,tz,1);
@@ -1444,6 +1451,15 @@ function scoreLanding(fault){
 function shot(type,x,z,side,block=false){const hitter=side?cpu:p;hitter.contact=racketFace(hitter,ball,side?1.02:1.36);let T=type==='スマッシュ'?(ball.y>=jumpHeight?.45:.51):type==='クリア'?1.85:1.20;// A smash from the back line must travel farther to reach the same target.
 if(type==='スマッシュ'&&(mode==='practice'||ball.y>=jumpHeight))T+=Math.max(0,Math.abs(ball.z)-3.6)*.077;
 if(type==='スマッシュ'&&competitive()){if(side===0)window.MiniQuality?.event('smash',1);form.skill(side,clock);T/=form.power(side,clock);status();}let from={...ball};if(type==='ドロップ'&&from.y<1.2)T+=.32;if(side&&competitive()&&mode!=='online')T*=opponents[difficulty].tempo;
+// A short downward stroke from deep court needs a shallower descent to clear the tape.
+if(!side&&type==='スマッシュ'&&mode!=='lesson'){
+  const fraction=from.z/(from.z-z);
+  while(T<.86){
+    const t=-Math.log1p(fraction*Math.expm1(-1.45*T))/1.45;
+    if(from.y*(1-t/T)+5*t*(T-t)>=1.59)break;
+    T+=.016;
+  }
+}
 if(block)T=clamp(1.05+.065*Math.abs(from.z),1.1,1.36);
 if(side&&competitive()&&mode!=='online')cpuRun=type==='スマッシュ'?cpuRun+1:0;
 launch(from,x,z,T,side,type);
@@ -1491,14 +1507,14 @@ if(down&&!smash){
   return;
 }
 if(guided&&!freePractice()&&desired()!==type){p.contact={miss:true,dir:dx<0?-1:1,y:down?2.1:1};swing=.28;miss(down&&!high?'球が低い':desired()==='スマッシュ'?'鋭く振り下ろす':desired()==='クリア'?'短すぎた':'短く払う');return}
-let x=clamp(dx/u*8,-3.5,3.5),z=shotDepth(dy);
+let x=aimX(dx,dy,lane),z=shotDepth(dy);
 if(mode==='lesson'&&lessons[step].course){
   if((lane??x)<.68)return miss('もう少し右へ');
   if((lane??x)>3.1)return miss('右に行きすぎ');
 }
 if(lane!==null){
-  const spread=aimSpread(lane);
-  x=clamp(lane+(Math.random()-Math.random())*spread,-3.5,3.5);
+  const spread=aimSpread(x)*(smash?.46:1);
+  x=clamp(x+(Math.random()-Math.random())*spread,-3.5,3.5);
 }
 if(freePractice()){
   aim=practiceTarget(type);
@@ -1532,9 +1548,19 @@ function aimSpread(x){
   const run=clamp((clock-(p.lastRun??-10))/.24,0,1);
   return .035+.21*(1-run)+.14*clamp((Math.abs(x)-2.1)/.5,0,1);
 }
+function aimX(dx,dy,lane){
+  const raw=lane??dx/unit()*8;
+  if(dy<=cutDistance()||mode==='lesson')return clamp(raw,-3.5,3.5);
+  const a=Math.abs(raw);
+  return Math.sign(raw)*Math.min(3.5,a<1.68?a*1.42:2.3856+(a-1.68)*.24);
+}
 function shotDepth(dy){
   const length=Math.max(0,-dy/unit());
-  if(dy>cutDistance())return -3.8;
+  if(dy>cutDistance()){
+    if(mode==='lesson')return -3.8;
+    const d=dy/unit();
+    return -clamp(3.8+(d-.15)*(d<.15?16:14),2.1,7.05);
+  }
   const z=-dy>clearDistance()?-4.4-Math.max(.155,length)*5:-.72-length*4;
   return z< -6.7?-6.7-2.1*Math.tanh((-z-6.7)/2.1):z;
 }
@@ -1557,7 +1583,7 @@ function showCourse(){
   }
   if(!g)return;
   const [dx,dy,ms,,lane]=resolveStroke(g,g.cx,g.cy,performance.now());
-  const x=lane??clamp(dx/unit()*8,-3.5,3.5);
+  const x=aimX(dx,dy,lane);
   const z=lesson?-1.15:shotDepth(dy);
   const [cx,cy]=proj(x,0,z),r=10+(aimSpread(x)+.065)*S/(18-z);
   const color=outside(x,z)?'#ff8070':g.locked?'#ffdf67':'#77fff1';
