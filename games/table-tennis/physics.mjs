@@ -413,6 +413,21 @@ export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false,cour
   // Recalculate aim at EACH candidate depth so its projected direction
   // stays aligned with the actual swipe, including difficult recoveries.
   const aimAt=d=>explicitCourse?courseAt(d):destination;
+  // A physically intercepted edge can be scooped back from table height.
+  // Try the player's direction first; a same-side safe lane is the fallback
+  // if crossing the near sidewall before gaining height would be impossible.
+  if(igClubLocalPlay()&&edgeRecovery.has(p)&&p.y<.16){
+   let lift=null;
+   for(const d of [clamp(depth,.45,1.08),.82,1.14]){
+    const requested=clamp(aimAt(d),-.72,.72),nearSide=Math.sign(p.x||1)*.68;
+    for(const lane of [requested,lerp(requested,nearSide,.55),nearSide]){
+     const q=solveOrdinaryReturn(p.x,p.y,p.z,0,0,-1,lane,d,clamp(speed,3.0,5.2),false,true);
+     if(q){lift={q,lane};break;}
+    }
+    if(lift)break;
+   }
+   if(lift){spin.set(0,0,0);v.set(...lift.q.u);edgeRecovery.delete(p);momentSlow.delete(p);return {dx,dy,dominantSide,escape:0,smash:false,destination:lift.lane};}
+  }
   if(isLowCut){
    // A stronger cut can travel deeper instead of gaining a tall, near-vertical arc.
    // Try a few legal depths with a low net window while preserving swipe direction.
@@ -594,19 +609,20 @@ export function advanceToss(p,v,dt){
 // Shared instant slow motion for real edge/net-in contacts in every local
 // mode, including the custom SpaceTour trajectory. No on-screen announcement.
 // Preserve the actual velocity, spin, rules and normal paddle input.
-const momentSlow=new WeakMap(),liveFlightDirection=new WeakMap();
+const momentSlow=new WeakMap(),liveFlightDirection=new WeakMap(),edgeRecovery=new WeakMap();
 const SPECIAL_SLOW_DURATION=.30,SPECIAL_SLOW_FACTOR=.67;
-function startMomentSlow(p){
- if(igClubLocalPlay())momentSlow.set(p,{remaining:SPECIAL_SLOW_DURATION,x:p.x,y:p.y,z:p.z,incoming:liveFlightDirection.get(p)});
+function startMomentSlow(p,playerEdge=false){
+ if(igClubLocalPlay())momentSlow.set(p,{remaining:playerEdge ? .46 : SPECIAL_SLOW_DURATION,factor:playerEdge ? .46 : SPECIAL_SLOW_FACTOR,x:p.x,y:p.y,z:p.z,incoming:liveFlightDirection.get(p)});
 }
 function observeMomentFlight(p,phase,incoming){
  if(!igClubOffline)return;
  if(phase!=='flight'||!igClubLocalPlay()){
-  momentSlow.delete(p);liveFlightDirection.delete(p);return;
+  momentSlow.delete(p);edgeRecovery.delete(p);liveFlightDirection.delete(p);return;
  }
  const moment=momentSlow.get(p);
  // A returned ball/new point must never inherit the previous contact effect.
  if(moment&&moment.incoming!==undefined&&moment.incoming!==incoming)momentSlow.delete(p);
+ if(!incoming)edgeRecovery.delete(p);
  liveFlightDirection.set(p,incoming);
 }
 function momentStep(p,dt){
@@ -618,7 +634,7 @@ function momentStep(p,dt){
  const slowed=Math.min(dt,moment.remaining);
  moment.remaining-=slowed;
  if(moment.remaining<=1e-9)momentSlow.delete(p);
- return dt-slowed*(1-SPECIAL_SLOW_FACTOR);
+ return dt-slowed*(1-moment.factor);
 }
 function rememberMomentPosition(p){
  const moment=momentSlow.get(p);
@@ -645,9 +661,11 @@ function installSpaceMomentSlow(){
 installSpaceMomentSlow();
 export function advanceFlight(p,v,spin,dt){
  dt=momentStep(p,dt);
+ const retained=activePracticeBall.get(p),oldX=p.x,oldY=p.y,oldZ=p.z;
  // Same arithmetic, order and decay as the original normal game.
  const x=spin.y*v.z-spin.z*v.y,y=spin.z*v.x-spin.x*v.z,z=spin.x*v.y-spin.y*v.x;
  v.x+=x*.022*dt;v.y+=y*.022*dt;v.z+=z*.022*dt;v.y-=9.8*dt;p.addScaledVector(v,dt);spin.multiplyScalar(Math.exp(-dt*.12));
+ if(retained)retainedCollision(retained,p,v,oldX,oldY,oldZ,dt);
  rememberMomentPosition(p);
 }
 export function bounceVelocity(v,spin){
@@ -686,7 +704,15 @@ export function resolveTableImpact(p,v,spin,impact){
  const {nx,ny,nz}=impact,d=v.x*nx+v.y*ny+v.z*nz;
  if(d<0){const impulse=-1.56*d;v.x=(v.x+impulse*nx)*.90;v.y=(v.y+impulse*ny)*.90;v.z=(v.z+impulse*nz)*.90;}
  // Move just outside the solid top edge, not up onto the flat face.
- p.x+=nx*.001;p.y+=ny*.001;p.z+=nz*.001;spin.multiplyScalar(.78);startMomentSlow(p);
+ p.x+=nx*.001;p.y+=ny*.001;p.z+=nz*.001;spin.multiplyScalar(.78);
+ const playerEdge=igClubLocalPlay()&&impact.z>0&&liveFlightDirection.get(p)===true;
+ if(playerEdge){
+  // A sharp edge still drops and escapes outwards, but dissipates enough
+  // energy at contact to leave the receiving player a genuine chance.
+  v.x=clamp(v.x,-2.8,2.8);v.y=Math.max(v.y,-.75);v.z=clamp(v.z,-3.0,5.4);
+  edgeRecovery.set(p,{nx,nz,age:0,engaged:false});
+ }
+ startMomentSlow(p,playerEdge);
 }
 
 export function netImpact(old,p,v,spin){
@@ -729,25 +755,193 @@ export function receiveHeight(target,p,v,incoming,bounces,serving,spin=null){
  const down=outside?clamp(normal-y-.045,0,normal-PLAYER_LOWEST)*weight:Math.min(Math.max(0,normal-.194),.12)*low;
  return {height:clamp(normal+up-down,minHeight,normal+.27),low};
 }
+// Only an observed legal incoming edge can enable the pickup aid. The
+// player still has to steer towards its real position; no automatic hit or
+// extra hitbox. A low paddle is moved outside the solid table before lowering.
+function edgePickup(target,p,v,incoming,bounces,serving,recent,dt){
+ const edge=edgeRecovery.get(p);
+ if(!edge||!igClubLocalPlay()||!incoming||bounces<(serving?2:1)||p.z<=0)return null;
+ edge.age+=dt;
+ if(edge.age>.90||p.y<-.68||Math.abs(p.x)>2.45||p.z>2.65){edgeRecovery.delete(p);return null;}
+ const lead=.008,px=p.x+v.x*lead,py=p.y+v.y*lead-4.9*lead*lead,pz=p.z+v.z*lead;
+ const side=Math.sign(edge.nx||px),sideEdge=Math.abs(edge.nx)>.15;
+ const dx=Math.abs(px-target.x),dz=Math.abs(pz-target.z);
+ // A portrait screen restricts lateral drag. A clear move to the correct
+ // side counts as aiming; pointing at the middle/wrong side does not.
+ const sideIntent=sideEdge&&target.x*side>.22&&dx<1.02;
+ const aiming=(dx<.43||sideIntent)&&dz<(edge.engaged ? .94 : .78);
+ if(!aiming){edge.engaged=false;return null;}
+ if(!recent&&!edge.engaged&&!(dx<.27&&dz<.36))return null;
+ edge.engaged=true;
+ let x=clamp(px,target.x-.88,target.x+.88),z=clamp(pz+.022,target.z-.78,target.z+.78);
+ if(py<.15){
+  const canSide=sideEdge&&Math.abs(px)>.74,canEnd=pz>1.33;
+  // The centre is far enough outside for the real .18 m blade to clear the
+  // tabletop, while its inner edge can still meet a glancing ball.
+  if(canSide)x=side*Math.max(.955,Math.abs(x));
+  else if(canEnd)z=Math.max(1.58,z);
+ }
+ return {x:clamp(x,-2.45,2.45),z:clamp(z,PLAYER_NEAR_NET,2.45),height:clamp(py,-.46,.39),low:0};
+}
+// Practice-only collision layer for the existing instanced retained-ball mesh.
+// The game owns the original retained list; this layer follows its rendered
+// positions and takes over only balls displaced by an actual contact. No new
+// mesh per ball, no all-pairs scan of the hundreds of balls on the floor.
+const retainedScenes=new WeakMap(),activePracticeBall=new WeakMap();
+const onPracticeTable=q=>Math.abs(q.x)<=.797&&Math.abs(q.z)<=1.405&&q.y>=.022&&q.y<=.16;
+const nearPracticeTable=q=>Math.abs(q.x)<1.10&&Math.abs(q.z)<1.68&&q.y>=-.035&&q.y<.44;
+function clearRetainedState(state){
+ state.tracks.length=0;state.table.length=0;state.moving.clear();state.lastCount=0;state.sinceDraw=0;
+}
+function findRetainedState(T,bat,p){
+ if(!igClubLocalPlay()||!['machine','rally','serve','challenge'].includes(igElement('mode')?.value))return null;
+ const root=bat?.parent;if(!root?.isScene||!T?.Matrix4||!T?.Vector3)return null;
+ if(retainedScenes.has(root))return retainedScenes.get(root);
+ let mesh=null;
+ root.traverse(node=>{
+  const size=node.geometry?.parameters;
+  if(!mesh&&node.isInstancedMesh&&size?.radius===BALL_RADIUS&&size.widthSegments===12&&size.heightSegments===8&&node.instanceMatrix?.array?.length===600*16)mesh=node;
+ });
+ if(!mesh)return null;
+ const state={mesh,tracks:[],table:[],moving:new Set(),lastCount:0,sinceDraw:0,drawDt:0,scratch:new T.Matrix4(),previous:new T.Vector3(),previousRotation:new T.Quaternion(),T};
+ const write=mesh.setMatrixAt.bind(mesh);
+ mesh.setMatrixAt=function(index,matrix){
+  const e=matrix.elements,x=e[12],y=e[13],z=e[14];
+  if(index===0){
+   if(mesh.count<state.lastCount)clearRetainedState(state);
+   // The original 600-ball list discards its oldest element. Detect that
+   // shift from the incoming source coordinates so owned balls keep IDs.
+   if(mesh.count===600&&state.lastCount===600&&state.tracks[0]&&state.tracks[1]){
+    const a=state.tracks[0].raw,b=state.tracks[1].raw;
+    if(Math.hypot(x-a.x,y-a.y,z-a.z)>.10&&Math.hypot(x-b.x,y-b.y,z-b.z)<.025){
+     const removed=state.tracks.shift();state.moving.delete(removed);
+    }
+   }
+   state.table.length=0;state.drawDt=state.sinceDraw;state.sinceDraw=0;
+  }
+  let item=state.tracks[index];
+  if(!item){item={raw:new T.Vector3(x,y,z),q:new T.Vector3(x,y,z),u:new T.Vector3(),owned:false,above:false};state.tracks[index]=item;}
+  if(!item.owned){
+   const dx=x-item.raw.x,dy=y-item.raw.y,dz=z-item.raw.z,travel=Math.hypot(dx,dy,dz);
+   // The existing renderer supplies the true movement of untouched balls.
+   // Carry that momentum into the collision when one gets struck.
+   if(state.drawDt>.001&&travel<.32)item.u.set(dx/state.drawDt,dy/state.drawDt,dz/state.drawDt);
+   else if(travel>.32)item.u.set(0,0,0);
+   item.q.set(x,y,z);
+  }
+  item.raw.set(x,y,z);
+  if(item.owned){
+   const out=state.scratch.copy(matrix);out.elements[12]=item.q.x;out.elements[13]=item.q.y;out.elements[14]=item.q.z;write(index,out);
+  }else write(index,matrix);
+  if(item.owned?nearPracticeTable(item.q):onPracticeTable(item.q))state.table.push(item);
+  if(index===mesh.count-1){state.tracks.length=mesh.count;state.lastCount=mesh.count;}
+ };
+ retainedScenes.set(root,state);
+ return state;
+}
+function wakeRetained(state,item){
+ if(!item.owned){item.owned=true;item.above=item.q.y>=.025;}
+ state.moving.add(item);
+ if(!state.table.includes(item)&&nearPracticeTable(item.q))state.table.push(item);
+}
+function sweptSphereTime(ax,ay,az,bx,by,bz,item){
+ const x=ax-item.q.x,y=ay-item.q.y,z=az-item.q.z,dx=bx-ax,dy=by-ay,dz=bz-az,r=BALL_RADIUS*2;
+ const aa=dx*dx+dy*dy+dz*dz,bb=x*dx+y*dy+z*dz,c=x*x+y*y+z*z-r*r;
+ if(bb>=0||aa<1e-14)return null;
+ if(c<=0)return 0;
+ const disc=bb*bb-aa*c;if(disc<0)return null;
+ const t=(-bb-Math.sqrt(disc))/aa;return t>=0&&t<=1?t:null;
+}
+// Resolve a swept equal-mass collision without changing either ball's
+// identity. The retained sphere is woken and physically rolls/bounces away.
+function retainedCollision(state,p,v,ax,ay,az,dt,exclude=null){
+ if(!state?.table.length)return false;
+ let best=null,time=2;
+ for(const item of state.table){
+  if(item===exclude||!nearPracticeTable(item.q))continue;
+  const t=sweptSphereTime(ax,ay,az,p.x,p.y,p.z,item);
+  if(t!==null&&t<time){best=item;time=t;}
+ }
+ if(!best)return false;
+ const x=lerp(ax,p.x,time),y=lerp(ay,p.y,time),z=lerp(az,p.z,time);
+ let nx=x-best.q.x,ny=y-best.q.y,nz=z-best.q.z;
+ const n=Math.hypot(nx,ny,nz);if(n<1e-8)return false;
+ nx/=n;ny/=n;nz/=n;
+ const u=best.u,relative=(v.x-u.x)*nx+(v.y-u.y)*ny+(v.z-u.z)*nz;
+ if(relative>=-.001)return false;
+ wakeRetained(state,best);
+ const impulse=-.86*relative;
+ v.x+=nx*impulse;v.y+=ny*impulse;v.z+=nz*impulse;
+ u.x-=nx*impulse;u.y-=ny*impulse;u.z-=nz*impulse;
+ if(best.q.y<=BALL_RADIUS+.002&&u.y<0)u.y=0;
+ p.set(best.q.x+nx*(2*BALL_RADIUS+.001),best.q.y+ny*(2*BALL_RADIUS+.001),best.q.z+nz*(2*BALL_RADIUS+.001));
+ const left=dt*(1-time);p.addScaledVector(v,left);
+ return true;
+}
+function stepRetained(state,dt){
+ if(!state)return;
+ state.sinceDraw+=dt;
+ if(state.mesh.count===0){if(state.lastCount)clearRetainedState(state);return;}
+ for(const item of state.moving){
+  const q=item.q,u=item.u;
+  const x=q.x,y=q.y,z=q.z;
+  u.y-=9.8*dt;q.addScaledVector(u,dt);
+  if(item.above&&nearPracticeTable(q))retainedCollision(state,q,u,x,y,z,dt,item);
+  const atTable=item.above&&Math.abs(q.x)<=.782&&Math.abs(q.z)<=1.39;
+  const floor=atTable?BALL_RADIUS:-.731;
+  if(!atTable&&q.y<BALL_RADIUS)item.above=false;
+  if(q.y<=floor){
+   q.y=floor;
+   if(Math.abs(u.y)>.55)u.y=-u.y*(atTable ? .55 : .40);
+   else u.y=0;
+   const f=Math.exp(-dt*(atTable?2.4:4.0));u.x*=f;u.z*=f;
+   if(u.y===0&&Math.hypot(u.x,u.z)<.025){u.set(0,0,0);state.moving.delete(item);}
+  }
+ }
+}
+function practiceRetainedBegin(T,bat,p,phase,dt){
+ const state=findRetainedState(T,bat,p);
+ if(!state){activePracticeBall.delete(p);return null;}
+ stepRetained(state,dt);
+ if(phase==='flight')activePracticeBall.set(p,state);else activePracticeBall.delete(p);
+ state.previous.copy(bat.position);state.previousRotation.copy(bat.quaternion);
+ return state;
+}
+function practiceRetainedPaddle(state,bat,dt){
+ if(!state?.table.length)return;
+ const a=state.previous,b=bat.position,dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,movement=Math.hypot(dx,dy,dz);
+ if(movement<.0007)return;
+ const speed=Math.min(5.5,movement/Math.max(dt,.001)),k=speed/movement;
+ for(const item of state.table){
+  if(!nearPracticeTable(item.q)||Math.abs(item.q.x-b.x)>.41+Math.abs(dx)||Math.abs(item.q.z-b.z)>.15+Math.abs(dz)||Math.abs(item.q.y-b.y)>.37+Math.abs(dy))continue;
+  if(!contact(state.T,a,b,item.q,item.q,bat.quaternion,0,false,state.previousRotation))continue;
+  wakeRetained(state,item);
+  item.u.x=dx*k*.8;item.u.z=dz*k*.8;
+  item.u.y=clamp(Math.max(0,dy*k*.55)+.08,0,1.6);
+ }
+}
 export function humanPaddleStep(T,bat,target,p,v,phase,incoming,bounces,serving,swing,recent,dt,bounds,spin=null){
  // The player paddle is already attached to the arena scene at this point.
  if(igClubOffline)enhanceIgArenaPointBoard(T,bat);
  if(igClubOffline){observeMomentFlight(p,phase,incoming);updateTapServeAssist(bat,target,p,v,phase);}
+ const retained=practiceRetainedBegin(T,bat,p,phase,dt);
  const flight=phase==='flight';
  if(flight){target.z=clamp(target.z,PLAYER_NEAR_NET,2.45);target.y=clamp(Number.isFinite(target.y)?target.y:bladeHeight(target.z),PLAYER_LOWEST,bladeHeight(target.z));}
- const receive=flight?receiveHeight(target,p,v,incoming,bounces,serving,spin):{height:target.y,low:0};
- const follow=1-Math.exp(-dt*130);
- bat.position.x=lerp(bat.position.x,target.x,follow);bat.position.z=lerp(bat.position.z,target.z,follow);
+ const pickup=flight?edgePickup(target,p,v,incoming,bounces,serving,recent,dt):null;
+ const receive=pickup||(flight?receiveHeight(target,p,v,incoming,bounces,serving,spin):{height:target.y,low:0});
+ const follow=1-Math.exp(-dt*(pickup?155:130));
+ bat.position.x=lerp(bat.position.x,pickup?pickup.x:target.x,follow);bat.position.z=lerp(bat.position.z,pickup?pickup.z:target.z,follow);
  if(phase==='toss')bat.position.y=lerp(bat.position.y,target.y,follow);
- else {const yDelta=(receive.height-bat.position.y)*(1-Math.exp(-dt*24));const speed=receive.height<.12||bat.position.y<.12?4.0:2.2;bat.position.y+=clamp(yDelta,-speed*dt,speed*dt);}
+ else {const yDelta=(receive.height-bat.position.y)*(1-Math.exp(-dt*(pickup?52:24)));const speed=pickup?7.0:receive.height<.12||bat.position.y<.12?4.0:2.2;bat.position.y+=clamp(yDelta,-speed*dt,speed*dt);}
  const low=receive.low;
- const yaw=clamp(recent?swing.x*.10:0,-.42,.42)*(1-low*.65),pitch=clamp(recent?swing.y*.07:0,-.28,.28)*(1-low*.85);
+ const yaw=clamp(recent?swing.x*.10:0,-.42,.42)*(1-low*.65)*(pickup ? .25 : 1),pitch=clamp(recent?swing.y*.07:0,-.28,.28)*(1-low*.85)*(pickup ? .25 : 1);
  bat.rotation.y+=(yaw-bat.rotation.y)*Math.min(1,dt*22);
  bat.rotation.x+=(pitch-bat.rotation.x)*Math.min(1,dt*22);
- const crouch=flight?Math.max(frontStance(bat.position.z),low):0;
- bat.rotation.z+=(1.56*crouch-bat.rotation.z)*Math.min(1,dt*(flight?45:85));
+ const crouch=flight&&!pickup?Math.max(frontStance(bat.position.z),low):0;
+ bat.rotation.z+=(1.56*crouch-bat.rotation.z)*Math.min(1,dt*(pickup?85:flight?45:85));
  keepPaddleAboveTable(bat,bounds);
  if(flight&&bat.position.z<.45){bounds.setFromObject(bat);if(bounds.min.z<.025){bat.position.z+=.025-bounds.min.z;bat.updateMatrixWorld(true)}}
+ practiceRetainedPaddle(retained,bat,dt);
 }
 
 // Trace an entire unobstructed flight from the same exact hit state used by the browser.
