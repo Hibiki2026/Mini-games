@@ -3,6 +3,55 @@ export const PHYSICS_VERSION=12;
 // Local offline edition only: keep online and other deployments identical.
 const igClubOffline=globalThis.location?.hostname==='hibiki-mini-games-lite.onrender.com';
 const igClubLocalPlay=()=>igClubOffline&&globalThis.document?.getElementById('modeLabel')?.textContent!=='オンライン対戦';
+
+ // The stadium board remains, but the match HUD must be readable at any camera
+ // distance. This view is scoped to the offline edition and never changes points.
+function installIgMatchScore(){
+ const d=globalThis.document;
+ if(!igClubOffline||!d?.createElement||!d.head||d.getElementById('tt-ig-match-score-style'))return;
+ const score=d.getElementById('score'),menu=d.getElementById('menu'),mode=d.getElementById('modeLabel');
+ if(!score||!menu||!mode||typeof globalThis.MutationObserver!=='function')return;
+ const style=d.createElement('style');
+ style.id='tt-ig-match-score-style';
+ style.textContent=`
+ #hud #score[data-ig-match-score]{
+  position:absolute;top:clamp(20px,3.2vh,30px);left:50%;transform:translateX(-50%);
+  width:max-content;min-width:clamp(116px,21vw,196px);height:auto;box-sizing:border-box;
+  clip-path:none;overflow:visible;display:block;z-index:2;pointer-events:none;
+  color:#fff;background:linear-gradient(110deg,#102d45f5,#112235f5 48%,#39232cf5);
+  border:2px solid #a6c9e8;border-radius:12px;box-shadow:0 4px 18px #0009;
+  padding:5px 12px 6px;text-align:center;font-variant-numeric:tabular-nums;
+  font-size:clamp(34px,6.5vmin,60px)!important;font-weight:900;line-height:1.04;
+  text-shadow:0 2px 3px #0009;
+ }
+ #hud #score[data-ig-match-score]::before{
+  content:"自分　　　相手";display:block;font-size:clamp(10px,1.6vmin,15px);
+  font-weight:800;color:#dceeff;line-height:1.3;white-space:nowrap;
+ }
+ #hud #score[data-ig-match-score][data-rally]::after{
+  content:"ラリー " attr(data-rally) "打";display:block;font-size:clamp(10px,1.5vmin,14px);
+  line-height:1.25;color:#d6e6f3;font-weight:700;margin-top:2px;
+ }
+ body:has(#score[data-ig-match-score]) #athleteNames{top:4px!important;max-width:55vw;overflow:hidden;text-overflow:ellipsis}
+ @media(max-width:600px){#hud #score[data-ig-match-score]{top:22px;min-width:116px;padding:4px 10px 5px}}
+ @media(max-height:500px){
+  #hud #score[data-ig-match-score]{top:19px;padding:3px 10px 4px;line-height:1;font-size:clamp(30px,7.8vmin,42px)!important}
+  body:has(#score[data-ig-match-score]) #speedHud:not([hidden]){top:max(16%,105px)!important}
+ }
+ `;
+ d.head.appendChild(style);
+ const refresh=()=>score.toggleAttribute('data-ig-match-score',Boolean(menu.hidden&&igClubLocalPlay()&&/^\s*\d+\s*:\s*\d+\s*$/.test(score.textContent??'')));
+ const observer=new globalThis.MutationObserver(refresh);
+ observer.observe(score,{subtree:true,childList:true,characterData:true});
+ observer.observe(mode,{subtree:true,childList:true,characterData:true});
+ observer.observe(menu,{attributes:true,attributeFilter:['hidden']});
+ refresh();
+}
+if(igClubOffline&&globalThis.document){
+ if(globalThis.document.readyState==='loading'&&typeof globalThis.document.addEventListener==='function')globalThis.document.addEventListener('DOMContentLoaded',installIgMatchScore,{once:true});
+ else installIgMatchScore();
+}
+
 // Rendered dimensions in metres; shared by both clients and the referee.
 export const BLADE_RADIUS=.18,BLADE_HALF_THICKNESS=.011,BALL_RADIUS=.035;
 export const TABLE_RESTITUTION=.75, PLAYER_NEAR_NET=.13;
@@ -163,6 +212,9 @@ export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false,cour
  const isLowCut=igClubLocalPlay()&&top<-.12&&escape<.25;
  if(isLowCut)smash=false;
  spin.set(clamp(top*27,-45,45)*dir,clamp(lateral*38,-70,70),0);
+ // Brush strength stays continuous instead of every medium/hard chop having
+ // the same saturated rotation. Stronger backspin checks the ball on landing.
+ if(isLowCut&&!serve)spin.x=clamp(70*(1-Math.exp(-Math.max(0,-top)*.38-back*.045)),4,70);
  if(!isLowCut&&!serve&&!smash&&escape<.25&&forward>2.5)spin.x=dir*Math.max(Math.abs(spin.x),35+forward*7);
  if(escape>0){spin.x*=1-escape*.85;spin.y=lerp(spin.y,-Math.sign(velocity.x)*(78+Math.max(0,sideSpeed-2)*2.2),escape)}
  if(serve){
@@ -183,24 +235,38 @@ export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false,cour
   if(isLowCut){
    // A stronger cut can travel deeper instead of gaining a tall, near-vertical arc.
    // Try a few legal depths with a low net window while preserving swipe direction.
-   const cutEffort=smooth01((Math.max(back,-top*1.25,forward*.55)-.15)/9);
-   const cutDepth=lerp(.34,1.17,cutEffort);
-   const cutSpeed=clamp(base+cutDrive+Math.min(3.8,drive*.20)+sideDrive*.35,base,8.5);
-   const depths=[cutDepth,clamp(cutDepth+.22,.32,PLAYER_AIM_END),clamp(cutDepth-.20,.32,PLAYER_AIM_END),1.26];
+   const cutEffort=smooth01((Math.max(back,-top*1.25,forward*.55)-.15)/12);
+   const rotation=clamp(spin.x/70,0,1);
+   // Soft touch = short, hard stroke = deeper. At the same power, a
+   // heavier brush keeps the placement a little shorter.
+   const cutDepth=clamp(.27+.96*cutEffort-.14*rotation,.20,1.12);
+   const cutSpeed=clamp(base+cutDrive+Math.min(2.8,drive*.16)+sideDrive*.30,base,7.6);
+   const cutAimAt=d=>clamp(aimAt(d),-.735,.735);
+   const depths=[cutDepth,clamp(cutDepth-.10,.20,1.20),clamp(cutDepth+.10,.20,1.20),clamp(cutDepth+.19,.20,1.20)];
    let cut=null;
-   for(const scale of [1,.75,.45]){
+   for(const scale of [1,.80,.55]){
     for(const d of new Set(depths)){
-     const q=solveReturn(p.x,p.y,p.z,spin.x*scale,spin.y*scale,dir,aimAt(d),d,cutSpeed,false,true,[.245,.325],true);
+     const q=solveReturn(p.x,p.y,p.z,spin.x*scale,spin.y*scale,dir,cutAimAt(d),d,cutSpeed,false,true,[.245,.33],true);
      if(!q)continue;
-     const score=q.cost+Math.abs(d-cutDepth)*2.1+(1-scale)*3;
+     // Keep the chosen length first; do not send every shot to the far line
+     // just to shave a few centimetres from its arc.
+     const score=q.cost+Math.abs(d-cutDepth)*26+(1-scale)*4;
      if(!cut||score<cut.score)cut={q,d,scale,score};
     }
-    // Preserve the chosen backspin whenever there is a legal low trajectory.
     if(cut)break;
+   }
+   // Difficult low/wide contacts can use a slightly higher legal clearance,
+   // but still attempt the requested short/middle/deep placement.
+   if(!cut){
+    for(const d of new Set([cutDepth,clamp(cutDepth+.16,.20,1.20),.82])){
+     const q=solveReturn(p.x,p.y,p.z,spin.x*.45,spin.y*.45,dir,cutAimAt(d),d,Math.min(cutSpeed,5),false,true,[.235,.39],true);
+     if(!q)continue;const score=q.cost+Math.abs(d-cutDepth)*26;
+     if(!cut||score<cut.score)cut={q,d,scale:.45,score};
+    }
    }
    if(cut){
     spin.multiplyScalar(cut.scale);
-    destination=aimAt(cut.d);v.set(...cut.q.u);
+    destination=cutAimAt(cut.d);v.set(...cut.q.u);
     return {dx,dy,dominantSide,escape,smash,destination};
    }
    // An unusually low or wide contact may need extra lift; keep the ordinary
