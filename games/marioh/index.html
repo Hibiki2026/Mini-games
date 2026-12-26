@@ -795,9 +795,12 @@ function duel(dt){
  break
  }
  b.x=L+u;b.y=h
- if(b.lock)return
- if(Math.abs(x-b.x)<1.13&&y<=b.y+1.84&&y+1.22>b.y){
- if(w<0&&y>=b.y+1.32){
+ const touching=Math.abs(x-b.x)<1.13&&y<=b.y+1.84&&y+1.22>b.y
+ const stomp=touching&&w<0&&y>=b.y+1.32
+ // A short rebound can land before contact protection expires.
+ if(b.lock&&!(i===4&&stomp))return
+ if(touching){
+ if(stomp){
  b.hp--;b.safeLanding=i===4&&b.hp>0;b.lock=.68;w=10.6;y=peak=b.y+1.86;ground=false;hops=0
  if(!b.hp&&i===5&&!b.revived){b.revived=true;b.hp=1;tease(['残り０。誰が十進法って言った？','今のはリハーサル。本番、あと一発。','王様の残機、税金で買い足しました。'])}
  else if(!b.hp){b.phase='out';b.clock=0;b.hazards=[];w=v=peak=y=0;ground=true;buffer=0}
@@ -853,7 +856,7 @@ function bossArt(){
  if(b.lock)c.globalAlpha=.55
  if(i===2&&b.mist)sparks(9,36,'#fff5ff')
  monster(i,0,0)
- rect(-60,-104,120,27,'#201838');label(chiefs[i],0,-86,15)
+ if(i!==4){rect(-60,-104,120,27,'#201838');label(chiefs[i],0,-86,15)}
  for(let n=0;n<b.hp;n++)rect(-10*b.hp+n*20,-76,17,4,'#ff5166')
  c.restore()
  if(i===3&&b.age%3>1.6&&b.age%3<2.48)rect((b.base+b.target)*32-13,-195,26,195,'#ff304c66')
@@ -2220,6 +2223,11 @@ function draw(ms){
  ending(W,H)
  requestAnimationFrame(draw)
  return
+ }
+ if(mode==='run'&&boss?.i===4&&boss.phase==='fight'){
+ const top=Math.max(56,H*.15)
+ rect(W/2-85,top,170,32,'#201838')
+ label((boss.lock?'成功！':'')+'あと'+boss.hp+'回踏む',W/2,top+22,17,'#ffe580')
  }
  if(!boss?.clock&&t<until&&['run','film','loot'].includes(mode))shout(W,H,u,base)
  let msg=t>=until&&t<1.8?maps[level][0]:''
