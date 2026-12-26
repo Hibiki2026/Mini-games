@@ -194,7 +194,7 @@ function anchorArt(a,selected,active,i){
  if(selected&&!active){ctx.font='800 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#091a2cba';round(a.x-36,a.y+31,72,19,9);ctx.fill();ctx.fillStyle=c;ctx.fillText('接続できる',a.x,a.y+44);ctx.textAlign='left';}}
 }
 function padArt(b){
- const {x,y,w,h}=b;ctx.save();ctx.translate(x,y);ctx.rotate(b.angle||0);round(0,0,w,h,5);ctx.fillStyle=gradientLine(0,0,0,h,[[0,'#ffe9a8'],[.25,'#e4ac37'],[.53,'#b67821'],[1,'#483721']]);ctx.fill();ctx.strokeStyle='#f9d56e';ctx.lineWidth=1.8;ctx.stroke();
+ const {x,y,w,h}=b;ctx.save();ctx.translate(x,y);ctx.rotate(b.angle||0);round(0,0,w,h,0);ctx.fillStyle=gradientLine(0,0,0,h,[[0,'#ffe9a8'],[.25,'#e4ac37'],[.53,'#b67821'],[1,'#483721']]);ctx.fill();ctx.strokeStyle='#f9d56e';ctx.lineWidth=1.8;ctx.stroke();
  line(8,3,w-8,3,'#fff3c4',2);line(6,h-3,w-6,h-3,'#fff0a43b',1.5);
  ctx.save();ctx.beginPath();ctx.rect(5,7,w-10,h-12);ctx.clip();ctx.fillStyle='#3f3225';for(let xx=-12;xx<w;xx+=32){shape(ctx,[[xx,7],[xx+10,7],[xx+3,h-5],[xx-7,h-5]],'#654821');}ctx.restore();
  for(const px of [8,w-8])circle(px,h*.6,2.2,'#f7de8f');ctx.restore();
