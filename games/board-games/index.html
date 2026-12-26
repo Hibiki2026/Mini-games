@@ -41,7 +41,7 @@ button,select{font:inherit}button{border:0;border-radius:12px;padding:11px 17px;
 </section>
 <section id="rules" class="screen"><div class="topbar"><h2 id="rulesTitle">ルール説明</h2><button class="secondary" onclick="goMenu()">メニューへ戻る</button></div><div class="panel"><div id="rulesText"></div><div class="actions"><button onclick="chooseGame(currentGame)">このゲームを始める</button></div></div></section>
 <section id="settings" class="screen"><div class="topbar"><h2 id="settingsTitle">対戦設定</h2><button class="secondary" onclick="goMenu()">メニューへ戻る</button></div><div class="panel settings">
- <div class="field"><label>CPUの強さ（レベル1～20）</label><div id="levels" class="level-grid"></div></div>
+ <div class="field"><label>CPUの強さ</label><div id="levels" class="level-grid"></div></div>
  <div class="field"><label>先攻・後攻</label><div class="choices" id="turnChoices"><button data-v="first" class="selected">先攻</button><button data-v="second">後攻</button></div></div>
  <div class="field" id="colorField"><label>石の色</label><div class="choices" id="colorChoices"><button data-v="black" class="selected">黒</button><button data-v="white">白</button></div></div>
  <p class="cpu-level-guide">CPU 1〜4：入門 · 5〜8：初級 · 9〜12：中級 · 13〜16：上級 · 17〜20：最上級。独自の20段階です。</p><p class="hint" id="settingHint">レベルが高いほどCPUが強くなります。</p><div class="actions"><button class="secondary" onclick="goMenu()">戻る</button><button onclick="startGame()">対局開始！</button><button class="secondary" onclick="chooseSpectator(currentGame)">観戦モード</button></div>
@@ -85,6 +85,9 @@ const gameInfo={
 };
 let spectating=false, spectatorLevels=[5,5];
 
+function maxBoardLevel(kind){return kind==='shogi'?31:20}
+function levelLabel(n){return n===31?'最強':'レベル '+n}
+let shogiStyles=[0,0];
 function chooseSpectator(kind){
  currentGame=kind;
  const info=gameInfo[kind];
@@ -92,10 +95,10 @@ function chooseSpectator(kind){
  ['first','second'].forEach((prefix,index)=>{
   $(prefix+'AiLabel').textContent=info.sides[index]+'のAI';
   const select=$(prefix+'AiLevel');
-  if(!select.options.length){
-   for(let n=1;n<=20;n++)select.add(new Option('レベル '+n,String(n)));
+  select.replaceChildren();{
+   for(let n=1;n<=maxBoardLevel(kind);n++)select.add(new Option(levelLabel(n),String(n)));
   }
-  select.value=String(spectatorLevels[index]);
+  select.value=String(Math.min(maxBoardLevel(kind),spectatorLevels[index]));
  });
  screen('spectatorSettings');
 }
@@ -106,7 +109,7 @@ function startSpectatorGame(){
 }
 function sideIndex(side){return side===gameInfo[currentGame].first?0:1}
 function currentSide(){return currentGame==='chess'?game.turn():game.turn}
-function aiLabel(index){return gameInfo[currentGame].sides[index]+' AI Lv.'+spectatorLevels[index]}
+function aiLabel(index){return gameInfo[currentGame].sides[index]+' AI '+levelLabel(spectatorLevels[index])}
 function activeLevel(){return spectating?spectatorLevels[sideIndex(currentSide())]:level}
 function screen(id){
  clearShogiPromotion();
@@ -115,7 +118,7 @@ function screen(id){
  document.documentElement.dataset.reportGame=gameInfo[currentGame].name;
  screens.forEach(x=>$(x).classList.toggle('active',x===id))}
 function goMenu(){spectating=false;window.BoardCpu?.cancel();othelloAnimating=false;flipSquares={};runId++;window.clearBoardResult?.();thinking=false;screen('menu')}
-function chooseGame(g){globalThis.MiniRank?.select(g);spectating=false;runId++;window.clearBoardResult?.();currentGame=g;screen('settings');$('settingsTitle').textContent=({shogi:'将棋の設定',othello:'オセロの設定',chess:'チェスの設定'})[g];$('colorField').style.display=g==='othello'?'block':'none';$('settingHint').textContent=g==='shogi'?'先手は下側、後手は上側です。':g==='othello'?'黒が先攻です。白を選ぶとCPUが黒になります。':'白が先攻です。';$('levels').innerHTML='';for(let i=1;i<=20;i++){let b=document.createElement('button');b.textContent=i;b.className=i===level?'selected':'';b.onclick=()=>{level=i;[...$('levels').children].forEach(x=>x.classList.toggle('selected',+x.textContent===i))};$('levels').append(b)}}
+function chooseGame(g){globalThis.MiniRank?.select(g);spectating=false;runId++;window.clearBoardResult?.();currentGame=g;screen('settings');$('settingsTitle').textContent=({shogi:'将棋の設定',othello:'オセロの設定',chess:'チェスの設定'})[g];$('colorField').style.display=g==='othello'?'block':'none';$('settingHint').textContent=g==='shogi'?'先手は下側、後手は上側です。':g==='othello'?'黒が先攻です。白を選ぶとCPUが黒になります。':'白が先攻です。';$('levels').innerHTML='';level=Math.min(level,maxBoardLevel(g));document.querySelector('.cpu-level-guide').textContent=g==='shogi'?'レベル1〜30と最強モード':'レベル1〜20';for(let i=1;i<=maxBoardLevel(g);i++){let b=document.createElement('button');b.textContent=i===31?'最強':i;b.className=i===level?'selected':'';b.onclick=()=>{level=i;[...$('levels').children].forEach(x=>x.classList.toggle('selected',x===b))};$('levels').append(b)}}
 $('turnChoices').addEventListener('click',e=>{let b=e.target.closest('button[data-v]');if(!b)return;first=b.dataset.v;if(currentGame==='othello'){othelloColor=first==='first'?'black':'white';[...$('colorChoices').children].forEach(x=>x.classList.toggle('selected',x.dataset.v===othelloColor))}[...$('turnChoices').children].forEach(x=>x.classList.toggle('selected',x===b))});
 $('colorChoices').addEventListener('click',e=>{let b=e.target.closest('button[data-v]');if(!b)return;othelloColor=b.dataset.v;first=othelloColor==='black'?'first':'second';[...$('turnChoices').children].forEach(x=>x.classList.toggle('selected',x.dataset.v===first));[...$('colorChoices').children].forEach(x=>x.classList.toggle('selected',x===b))});
 function showRules(g){currentGame=g;let data={
@@ -124,6 +127,7 @@ function showRules(g){currentGame=g;let data={
  chess:['チェスのルール',['白が先攻です。駒ごとに動き方が違います。●が表示された場所へ動かせます。','キングが攻撃されるとチェック。逃げ道がなくなるとチェックメイトで負けです。','ポーンは前に1マス（初回は2マスも可）、斜め前に相手の駒を取ります。最後の段に着くとクイーンなどに昇格します。','アンパッサン：相手のポーンが初期位置から2マス進んで真横に来たとき、直後の1手だけ、通過したマスへ斜め前に進んでそのポーンを取れます。','ナイトはL字、ビショップは斜め、ルークは縦横、クイーンは全方向、キングは1マス動きます。'] ]
  };$('rulesTitle').textContent=data[g][0]+'のルール';$('rulesText').innerHTML='<ul>'+data[g][1].map(x=>'<li style="margin:12px 0;line-height:1.7">'+x+'</li>').join('')+'</ul>';screen('rules')}
 function startGame(){
+ shogiStyles=[Math.floor(Math.random()*4),Math.floor(Math.random()*4)];
  clearShogiPromotion();
  runId++;
  window.BoardCpu?.cancel();
@@ -139,7 +143,7 @@ function startGame(){
  if(!spectating)globalThis.ArcadeScore?.start('level-'+level);
  history=[snapshot()];
  if(spectating&&currentGame==='shogi')resetShogiRepetition();
- $('playTitle').textContent=gameInfo[currentGame].name+(spectating?' · 観戦モード':' · CPU レベル'+level);
+ $('playTitle').textContent=gameInfo[currentGame].name+(spectating?' · 観戦モード':' · CPU '+levelLabel(level));
  $('play').classList.toggle('spectating',spectating);
  $('undoButton').hidden=spectating;
  screen('play');render();
@@ -350,7 +354,7 @@ async function cpuMove(){
  thinking=true;
  const id=runId,kind=currentGame,difficulty=activeLevel();
  $('turnStatus').textContent=(spectating?aiLabel(sideIndex(currentSide())):'CPU')+'が考えています…';
- let move=await window.BoardCpu.choose({kind,level:difficulty,state:kind==='chess'?game.fen():clone(game)});
+ let move=await window.BoardCpu.choose({kind,level:difficulty,style:shogiStyles[sideIndex(currentSide())],state:kind==='chess'?game.fen():clone(game)});
  if(id!==runId)return;
  const legal=kind==='shogi'?sLegalMoves(game):kind==='othello'?oMoves(game):game.moves({verbose:true});
  const match=legal.find(m=>{
@@ -375,7 +379,7 @@ async function cpuMove(){
  pushHistory();selected=null;legalTargets=[];render();
  if(!endCheck()&&cpuTurn())scheduleCpu(650);
 }
-</script><script src="cpu-client.js?v=ranked1"></script><script src="board-effects.js?v=spectator1"></script></body></html>
+</script><script src="cpu-client.js?v=shogi30"></script><script src="board-effects.js?v=spectator1"></script></body></html>
 
 
 
