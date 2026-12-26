@@ -398,7 +398,17 @@
       retry.id="rankRetry";retry.type="button";retry.hidden=true;
       d.append(row,mode,player,guide,pending,retry,refresh,mainStatus,list,record);
     } else d.append(row,mode,guide,refresh,mainStatus,list,record,form,privacy,sentStatus);
-    if(supportsBot)d.append(owner);
+    if(supportsBot){
+      if(game==="floppy2048"&&side){
+        // Keep administrator registration before the potentially long leaderboard.
+        owner.className="floppy-bot-panel";
+        owner.querySelector("summary").textContent="🤖 Bot登録（管理者）";
+        d.insertBefore(owner,guide);
+        owner.addEventListener("toggle",()=>{
+          if(owner.open&&!owner.hidden)requestAnimationFrame(()=>botSubmit.scrollIntoView({block:"nearest",inline:"nearest"}));
+        });
+      }else d.append(owner);
+    }
     const autoName=element("button"), queueStatus=element("p"), retryAuto=element("button","未送信の記録を再送");
     if (autoGame) {
       const saved=cleanName(read(profileKey));
@@ -556,7 +566,7 @@
         }
       }
     }
-    mode.addEventListener("change",()=>{sentStatus.textContent="";renderRecord();load();});
+    mode.addEventListener("change",()=>{sentStatus.textContent="";if(game==="floppy2048"&&side)side.scrollTop=0;renderRecord();load();});
     refresh.addEventListener("click",()=>{suika?.retryAll();if(autoGame)flushQueue();load();});
     const automaticSubmissionBlocked=board=>localOnly(board)||autoBoard(board);
     form.addEventListener("submit",async e=>{
@@ -632,7 +642,7 @@
     });
     syncMode=()=>{
       if(!side||busy||mode.value===preferred)return;
-      mode.value=preferred;sentStatus.textContent="";renderRecord();if(rankingVisible())load();
+      mode.value=preferred;sentStatus.textContent="";if(game==="floppy2048"&&side&&rankingVisible())side.scrollTop=0;renderRecord();if(rankingVisible())load();
     };
     if(side){
       side.addEventListener("mini-ranking-shown",()=>{renderRecord();load();});

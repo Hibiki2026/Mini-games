@@ -24,7 +24,7 @@ const games=[
 {id:'sway-fruit',addedAt:'2026-12-05T19:46:55+09:00',name:'横揺れフルーツ',category:'puzzle',color:'#36a9a955',thumbnail:'assets/thumbnails/sway-fruit.svg',description:'船の傾きを利用して果物を合体。海に落とさずスイカを作ろう。'},
 {id:'garden-gnome',name:'Garden Gnome',category:'action',color:'#8d4dc055',description:'タイミングを合わせてノームを飛ばす、庭の大冒険。'},
 {id:'pacman',name:'Pacman',category:'action',color:'#d2ad2455',description:'迷路を駆け抜け、ゴーストをかわしてドットを集めよう。'},
-{id:'floppy2048',src:'games/floppy2048/index.html?v=smallhard1',name:'Floppy 2048',category:'action',color:'#bf6c3155',description:'空を飛ぶ2048。タイミングと数字に挑戦。'},
+{id:'floppy2048',src:'games/floppy2048/index.html?v=botpanel1',name:'Floppy 2048',category:'action',color:'#bf6c3155',description:'空を飛ぶ2048。タイミングと数字に挑戦。'},
 {id:'floppy-bird',name:'Floppy Bird',src:'games/floppy-bird/index.html?v=pip1',coverRevision:'?v=pip1',category:'action',color:'#3485a355',description:'タップで羽ばたいて、障害物のすき間を進もう。'},
 {id:'tetris',name:'Tetris',category:'puzzle',color:'#794dd255',description:'ブロックを回転させて、ラインを消そう。'},
 {id:'block-blast',name:'Block Blast',category:'puzzle',color:'#3d8e7655',description:'形を見極めて配置。縦と横の列をそろえよう。'},
