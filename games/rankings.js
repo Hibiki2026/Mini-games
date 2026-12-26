@@ -228,6 +228,20 @@
     }
     return false;
   }
+  async function verifyBotReceipt(payload) {
+    for (const delay of [0,350,900,1800]) {
+      if(delay) await sleep(delay);
+      try {
+        const receipt=await jsonp({action:"receipt",board:payload.board,id:payload.id,attempt:payload.attempt},3500);
+        if(receipt.id!==payload.id)continue;
+        if(receipt.botError==="BOT_MISMATCH"&&receipt.attempt===payload.attempt)return "incorrect";
+        if(receipt.found&&receipt.entry?.name==="bot"&&receipt.entry?.score===payload.score)return "saved";
+      }catch(error){
+        if(navigator.onLine===false||error.code==="BAD_BOARD")return "unconfirmed";
+      }
+    }
+    return "unconfirmed";
+  }
   function pendingFor(key) {
     const payload=read(queueKey+key);
     return payload?.action==="submit" && autoBoard(payload.board) &&
@@ -367,7 +381,7 @@
     const owner = element("details");
     const botForm = element("form");
     const botKey = element("input");
-    botKey.type="password";botKey.maxLength=64;botKey.autocomplete="off";
+    botKey.type="password";botKey.maxLength=128;botKey.autocomplete="off";
     botKey.placeholder="bot登録専用コード";botKey.setAttribute("aria-label","bot登録専用コード");
     botKey.required=true;
     const botRecord=element("p");
@@ -593,22 +607,27 @@
       const board=mode.value, score=read("bot-best."+board);
       const key=botKey.value.trim();
       botKey.value="";
-      if(!supportsBot||!endpoint||busy||localOnly(board)||itemBoard(board)||!validScore(score)||!/^[0-9a-f]{64}$/.test(key)){
-        botStatus.textContent="bot登録専用コードを確認してね。";return;
+      if(busy)return;
+      if(!supportsBot||!endpoint||localOnly(board)||itemBoard(board)||!validScore(score)){
+        botStatus.textContent="登録できるAI記録がありません。";return;
       }
+      if(!key){botStatus.textContent="ボットコードを入力してね。";return;}
+      if(!/^[\x21-\x7e]{8,128}$/.test(key)){botStatus.textContent="ボットコードが違います。";return;}
       const storageKey="bot-submission."+board, prior=read(storageKey);
       if(prior?.score===score&&prior?.done){botStatus.textContent="この記録は登録済みだよ。";return;}
       const id=prior?.score===score&&/^[a-f0-9]{32}$/.test(prior?.id)?prior.id:randomId();
-      const payload={action:"submitBot",board,id,name:"bot",score,key};
+      const payload={action:"submitBot",board,id,name:"bot",score,key,attempt:randomId()};
       write(storageKey,{id,score});
       busy=true;renderRecord();botStatus.textContent="登録を確認中…";
       try{
         await fireSubmission(payload);
-        if(await verifyReceipt(payload)){
+        const result=await verifyBotReceipt(payload);
+        if(result==="saved"){
           write(storageKey,{id,score,done:true});
           botStatus.textContent="名前「bot」で登録したよ。";
           if(rankingVisible()&&mode.value===board)load();
-        }else botStatus.textContent="登録を確認できなかったよ。専用コードとネット接続を確認してね。";
+        }else if(result==="incorrect")botStatus.textContent="ボットコードが違います。";
+        else botStatus.textContent="登録の確認ができませんでした。通信状態を確認してもう一度試してね。";
       }finally{busy=false;renderRecord();}
     });
     syncMode=()=>{
