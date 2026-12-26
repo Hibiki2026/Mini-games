@@ -7,10 +7,46 @@ function sMoves(g,x,y){let q=g.board[y][x];if(!q||q.s!==g.turn)return[];let f=q.
  let out=[];for(let [dx,dy] of dirs){let sliding=p==='飛'||p==='角'||p==='香'||(p==='龍'&&(dx===0||dy===0))||(p==='馬'&&dx!==0&&dy!==0);let nx=x+dx,ny=y+dy;while(sInside(nx,ny)){let t=g.board[ny][nx];if(!t||t.s!==q.s)out.push([nx,ny]);if(t||!sliding)break;nx+=dx;ny+=dy}}return out}
 function sAllMoves(g,side){let out=[];for(let y=0;y<9;y++)for(let x=0;x<9;x++)if(g.board[y][x]?.s===side)for(let [nx,ny] of sMoves({...g,turn:side},x,y))out.push({from:[x,y],to:[nx,ny]});let h=g.hands[side];for(let p of Object.keys(h))if(h[p]>0)for(let y=0;y<9;y++)for(let x=0;x<9;x++)if(!g.board[y][x]){let remaining=side==='b'?y:8-y;if((['歩','香'].includes(p)&&remaining===0)||(p==='桂'&&remaining<=1))continue;if(p==='歩'&&g.board.some(row=>row[x]?.s===side&&row[x]?.p==='歩'))continue;out.push({drop:p,to:[x,y]});}return out}
 function sPromote(p){return ({歩:'と',香:'成香',桂:'成桂',銀:'成銀',飛:'龍',角:'馬'})[p]||p}
-function sApply(g,m){let n=clone(g),side=n.turn;if(m.drop){n.hands[side][m.drop]--;n.board[m.to[1]][m.to[0]]={p:m.drop,s:side};}else{let [x,y]=m.from,[a,b]=m.to,pc=n.board[y][x],cap=n.board[b][a];if(cap){let cp=cap.p;let un={'と':'歩','成香':'香','成桂':'桂','成銀':'銀','龍':'飛','馬':'角'}[cp]||cp;n.hands[side][un]=(n.hands[side][un]||0)+1}n.board[y][x]=null;if(sCanPromote(pc,y,b)&&(sMustPromote(pc,b)||m.promote!==false))pc.p=sPromote(pc.p);n.board[b][a]=pc;}n.turn=side==='b'?'w':'b';return n}
+function sApply(g,m){let side=g.turn,n={...g,board:g.board.map(row=>row.slice()),hands:{...g.hands,[side]:{...g.hands[side]}}};if(m.drop){n.hands[side][m.drop]--;n.board[m.to[1]][m.to[0]]={p:m.drop,s:side};}else{let [x,y]=m.from,[a,b]=m.to,pc={...n.board[y][x]},cap=n.board[b][a];if(cap){let cp=cap.p;let un={'と':'歩','成香':'香','成桂':'桂','成銀':'銀','龍':'飛','馬':'角'}[cp]||cp;n.hands[side][un]=(n.hands[side][un]||0)+1}n.board[y][x]=null;if(sCanPromote(pc,y,b)&&(sMustPromote(pc,b)||m.promote!==false))pc.p=sPromote(pc.p);n.board[b][a]=pc;}n.turn=side==='b'?'w':'b';return n}
 function sCanPromote(pc,fromY,toY){return ['歩','香','桂','銀','飛','角'].includes(pc.p)&&(pc.s==='b'?fromY<=2||toY<=2:fromY>=6||toY>=6)}
 function sMustPromote(pc,y){const remaining=pc.s==='b'?y:8-y;return (['歩','香'].includes(pc.p)&&remaining===0)||(pc.p==='桂'&&remaining<=1)}
-function sLegal(g,m){if(g.board[m.to[1]][m.to[0]]?.p==='王')return false;let n=sApply(g,m);let king;for(let y=0;y<9;y++)for(let x=0;x<9;x++)if(n.board[y][x]?.p==='王'&&n.board[y][x].s===g.turn)king=[x,y];if(!king)return true;let opp=n.turn;for(let y=0;y<9;y++)for(let x=0;x<9;x++)if(n.board[y][x]?.s===opp&&sMoves({...n,turn:opp},x,y).some(([a,b])=>a===king[0]&&b===king[1]))return false;return true}
+function attacked(board,x,y,side){
+ const forward=side==='b'?-1:1;
+ for(const dx of [-1,1]){
+  const knight=board[y-2*forward]?.[x+dx];
+  if(knight?.s===side&&knight.p==='桂')return true;
+ }
+ for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+  if(!dx&&!dy)continue;
+  for(let step=1;;step++){
+   const ax=x-dx*step,ay=y-dy*step;
+   if(!sInside(ax,ay))break;
+   const piece=board[ay][ax];if(!piece)continue;
+   if(piece.s===side){
+    const p=piece.p,diagonal=!!(dx&&dy);
+    if(diagonal?['角','馬'].includes(p):['飛','龍'].includes(p))return true;
+    if(!dx&&dy===forward&&p==='香')return true;
+    if(step===1){
+     if(['王','龍','馬'].includes(p))return true;
+     if(p==='銀'&&(diagonal||dy===forward))return true;
+     if(['金','と','成銀','成香','成桂'].includes(p)&&!(diagonal&&dy===-forward))return true;
+     if(p==='歩'&&!dx&&dy===forward)return true;
+    }
+   }
+   break;
+  }
+ }
+ return false;
+}
+function sLegal(g,m){
+ if(g.board[m.to[1]][m.to[0]]?.p==='王')return false;
+ const next=sApply(g,m);
+ for(let y=0;y<9;y++)for(let x=0;x<9;x++){
+  const p=next.board[y][x];
+  if(p?.p==='王'&&p.s===g.turn)return !attacked(next.board,x,y,next.turn);
+ }
+ return true;
+}
 function sLegalMoves(g,side=g.turn){return sAllMoves(g,side).filter(m=>sLegal({...g,turn:side},m))}
 function initialOthello(){let b=Array.from({length:8},()=>Array(8).fill('.'));b[3][3]='W';b[4][4]='W';b[3][4]='B';b[4][3]='B';return {board:b,turn:'B',over:false,passed:false}}
 const odirs=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
@@ -21,10 +57,16 @@ function oPlay(g,m){let n=clone(g);n.board[m.y][m.x]=g.turn;for(let [x,y] of m.f
 /* Iterative deepening with a fixed-side evaluation; no color/sign inversion. */
 const CPU_MATE=1000000;
 function cpuSettings(level){level=Math.max(1,Math.min(20,Number(level)||5));return {level,ms:Math.round(35+level*level*4),depth:level<4?1:level<8?2:level<12?3:level<16?4:level<19?5:6,noise:level<=3?(4-level)*100:level<=6?(7-level)*12:0};}
-function cpuChoose(kind,state,level,ChessType){const cfg=cpuSettings(level),deadline=Date.now()+cfg.ms;let nodes=0,reached=0;const timeout={};const check=()=>{nodes++;if(Date.now()>=deadline)throw timeout;};let root,best;
+function cpuChoose(kind,state,level,ChessType,style=0){const cfg=cpuSettings(level);if(kind==="shogi"&&level>20){cfg.ms=1800+(Math.min(level,31)-20)*430;cfg.depth=8;}const deadline=Date.now()+cfg.ms;let nodes=0,reached=0;const timeout={};const check=()=>{nodes++;if(Date.now()>=deadline)throw timeout;};let root,best;
 const SVAL={王:20000,飛:1000,角:900,金:600,銀:500,桂:320,香:300,歩:100,と:610,成銀:610,成桂:610,成香:610,龍:1300,馬:1200};
 const OWEIGHT=[[130,-35,25,10,10,25,-35,130],[-35,-65,-5,-5,-5,-5,-65,-35],[25,-5,15,4,4,15,-5,25],[10,-5,4,2,2,4,-5,10],[10,-5,4,2,2,4,-5,10],[25,-5,15,4,4,15,-5,25],[-35,-65,-5,-5,-5,-5,-65,-35],[130,-35,25,10,10,25,-35,130]];
-function sEval(g){let value=0;for(let y=0;y<9;y++)for(let x=0;x<9;x++){const p=g.board[y][x];if(!p)continue;const advanced=p.s==='b'?8-y:y;let bonus=p.p==='王'?-Math.abs(x-4)*2:advanced*(p.p==='歩'?5:2)+(4-Math.abs(x-4))*3;if(p.p==='王'){let shelter=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if((dx||dy)&&g.board[y+dy]?.[x+dx]?.s===p.s)shelter+=7;bonus+=shelter;}value+=(p.s===root?1:-1)*((SVAL[p.p]||100)+bonus);}for(const side of ['b','w'])for(const [p,n]of Object.entries(g.hands[side]))value+=(side===root?1:-1)*(SVAL[p]||100)*n*.9;return value;}
+function sEval(g){let value=0;for(let y=0;y<9;y++)for(let x=0;x<9;x++){const p=g.board[y][x];if(!p)continue;const advanced=p.s==='b'?8-y:y;let bonus=p.p==='王'?-Math.abs(x-4)*2:advanced*(p.p==='歩'?5:2)+(4-Math.abs(x-4))*3;if(p.s===root && advanced<=5){
+ const file=p.s==='b'?x:8-x;
+ const rookFile=[7,5,3,2][style%4];
+ if(p.p==='飛')bonus+=24-4*Math.abs(file-rookFile);
+ if(p.p==='歩'&&file===rookFile)bonus+=advanced*10;
+ if(p.p==='王')bonus+=14-3*Math.abs(file-(rookFile>=5?2:6));
+}if(p.p==='王'){let shelter=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if((dx||dy)&&g.board[y+dy]?.[x+dx]?.s===p.s)shelter+=7;bonus+=shelter;}value+=(p.s===root?1:-1)*((SVAL[p.p]||100)+bonus);}for(const side of ['b','w'])for(const [p,n]of Object.entries(g.hands[side]))value+=(side===root?1:-1)*(SVAL[p]||100)*n*.9;return value;}
 function oEval(g){let value=0,mine=0,other=0,frontierMine=0,frontierOther=0,empty=0;for(let y=0;y<8;y++)for(let x=0;x<8;x++){const p=g.board[y][x];if(p==='.') {empty++;continue;}const ours=p===root;value+=(ours?1:-1)*OWEIGHT[y][x];if(ours)mine++;else other++;if(odirs.some(([dx,dy])=>g.board[y+dy]?.[x+dx]==='.')){if(ours)frontierMine++;else frontierOther++;}}
  if(g.over)return mine===other?0:(mine>other?CPU_MATE:-CPU_MATE)+(mine-other)*100;
  const opp=root==='B'?'W':'B';value+=(oMoves(g,root).length-oMoves(g,opp).length)*12+(frontierOther-frontierMine)*7+(mine-other)*(empty<14?12:empty<30?1:-2);
@@ -50,4 +92,4 @@ function search(depth,alpha,beta,ply){check();if(game.in_checkmate())return -CPU
 let moves=order(game.moves({verbose:true}));if(!moves.length)return {move:null,nodes,depth:0};best=moves[0];for(let depth=1;depth<=cfg.depth;depth++){game=new ChessType(fen);try{let top=-Infinity,choice=best,alpha=-Infinity;for(const m of moves){check();game.move(m);let score=-search(depth-1,-Infinity,-alpha,1);game.undo();if(cfg.noise)score+=(Math.random()-.5)*cfg.noise;if(score>top){top=score;choice=m;}alpha=Math.max(alpha,top);}best=choice;reached=depth;moves=[best,...moves.filter(m=>m.san!==best.san)];if(top>CPU_MATE/2)break;}catch(e){if(e!==timeout)throw e;break;}}
 return {move:{from:best.from,to:best.to,promotion:best.promotion||'q'},nodes,depth:reached};}
 
-self.onmessage=e=>{try{const d=e.data;if(d.kind==='chess'&&typeof Chess==='undefined')importScripts('chess.js');self.postMessage({result:cpuChoose(d.kind,d.state,d.level,typeof Chess==='undefined'?null:Chess)});}catch(error){self.postMessage({error:String(error.message||error)});}};
+self.onmessage=e=>{try{const d=e.data;if(d.kind==='chess'&&typeof Chess==='undefined')importScripts('chess.js');self.postMessage({result:cpuChoose(d.kind,d.state,d.level,typeof Chess==='undefined'?null:Chess,d.style)});}catch(error){self.postMessage({error:String(error.message||error)});}};
