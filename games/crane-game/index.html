@@ -166,8 +166,8 @@ function bridgeJoints(radius,reach){
 // The render arms use precisely these poses. The motor stops each arm at the first
 // actual swept segment contact with the oriented prize or cylindrical support.
 const BRIDGE_OPEN=1.36,BRIDGE_REACH=.83,BRIDGE_CLOSED=.16;
-let bridgePose=[{r:BRIDGE_OPEN,h:BRIDGE_REACH},{r:BRIDGE_OPEN,h:BRIDGE_REACH}],bridgeMotorAccum=0,bridgeDownBlocked=0;
-function resetBridgeMotor(){bridgePose=[{r:BRIDGE_OPEN,h:BRIDGE_REACH},{r:BRIDGE_OPEN,h:BRIDGE_REACH}];bridgeMotorAccum=0;bridgeDownBlocked=0;}
+let bridgeContactImpulse=[0,0,0,0];let bridgePose=[{r:BRIDGE_OPEN,h:BRIDGE_REACH},{r:BRIDGE_OPEN,h:BRIDGE_REACH}],bridgeMotorAccum=0,bridgeDownBlocked=0;
+function resetBridgeMotor(){bridgeContactImpulse=[0,0,0,0];bridgePose=[{r:BRIDGE_OPEN,h:BRIDGE_REACH},{r:BRIDGE_OPEN,h:BRIDGE_REACH}];bridgeMotorAccum=0;bridgeDownBlocked=0;}
 function bridgeArmPoints(i,pose,headY){
   const p=bridgeJoints(pose.r,pose.h),sign=i===0?1:-1;
   return [p.root,p.elbow,p.contact,p.tip].map(v=>new T.Vector3(x,headY+v.y,z+sign*v.z));
@@ -207,7 +207,7 @@ function bridgeArmHit(i,pose,headY){
   for(let j=2;j>=0;j--){
     const pad=j===2?.065:j===1?.075:.064;
     for(const [o,body] of bodies){
-      if(body.position.y<.65||Math.abs(body.position.x-x)>o.userData.width*.83+.2||Math.abs(body.position.z-z)>2.6)continue;
+      if((body.position.y<.65&&bridgeSurface(body)?.top<.88)||Math.abs(body.position.x-x)>o.userData.width*.83+.2||Math.abs(body.position.z-z)>2.6)continue;
       const collision=bridgeBoxSegment(p[j],p[j+1],o,body,pad);
       if(collision)return collision;
     }
@@ -215,12 +215,18 @@ function bridgeArmHit(i,pose,headY){
   }
   return null;
 }
-function bridgePress(hit,drive,strength){
+function bridgePress(hit,drive,strength,finger){
   if(!hit?.body||drive.dot(hit.normal)>.15)return;
   const body=hit.body,dot=drive.dot(hit.normal);
   const leverage=Math.abs(hit.point.z),vertical=drive.y<-.5;
   const edgeBoost=vertical&&hit.normal.y>.4?T.MathUtils.clamp((leverage-.38)/.29,0,1)*30:0;
-  const pressure=(strength+edgeBoost)*1.55*Math.max(.52,-dot);
+  // Separate vertical and lateral motor clutches limit sustained load per arm/stroke.
+  // The force is still applied only at an actual OBB contact; no prize displacement,
+  // success counter or forced loss is used. Fixed 120 Hz keeps fast taps equivalent.
+  let pressure=(strength+edgeBoost)*1.25*Math.max(.52,-dot);
+  const motor=finger*2+(vertical?0:1),maxImpulse=station==='wide'?(vertical?.70:2.60):(vertical?1.0:4.0);
+  pressure=Math.min(pressure,Math.max(0,(maxImpulse-bridgeContactImpulse[motor])*120));
+  bridgeContactImpulse[motor]+=pressure/120;if(pressure<=0)return;
   // Friction of a driven fingertip against the top/edge: only exists at real contact.
   const tangent=drive.clone().addScaledVector(hit.normal,-dot).multiplyScalar(pressure*.80);
   const force=hit.normal.clone().multiplyScalar(-pressure).add(tangent);
@@ -229,7 +235,7 @@ function bridgePress(hit,drive,strength){
 function bridgeHeadFloor(){
   let limit=1.32;
   for(const [o,body] of bodies){
-    const s=bridgeSurface(body);if(!s||body.position.y<.7)continue;
+    const s=bridgeSurface(body);if(!s||s.top<.88)continue;
     // The body itself is .5 wide; it must not touch the box independently of the fingers.
     if(Math.abs(body.position.x-x)<s.ex+.28&&Math.abs(body.position.z-z)<s.ez+.28)limit=Math.max(limit,s.top+.18);
     if(Math.abs(body.position.x-x)<s.ex+.13&&Math.abs(body.position.z-z)<s.ez+BRIDGE_OPEN)limit=Math.max(limit,s.top+.32);
@@ -240,8 +246,8 @@ function bridgeAim(){
   if(mode!=='bridge'||state!=='ready'){bridgeAimGuide.visible=false;return;}
   let support=1.14,side=false;
   for(const b of bodies.values()){
-    const s=bridgeSurface(b);if(!s||s.top<1||Math.abs(b.position.x-x)>s.ex+.09||Math.abs(b.position.z-z)>s.ez+.12)continue;
-    support=Math.max(support,s.top);const offset=Math.abs(b.position.z-z);side=side||(offset>=.12&&offset<=s.ez+.02);
+    const s=bridgeSurface(b);if(!s||s.top<.88||Math.abs(b.position.x-x)>s.ex+.09||Math.abs(b.position.z-z)>s.ez+.12)continue;
+    support=Math.max(support,s.top);const offset=Math.abs(b.position.z-z);const tilted=Math.abs(b.quaternion.x)>.17||Math.abs(b.quaternion.z)>.17;const near=station==='wide'?.33:.36,far=station==='wide'?.43:.52;side=side||(offset>=Math.min(near,s.ez*.58)&&offset<=Math.min(tilted?far+.10:far,s.ez+.02));
   }
   bridgeAimGuide.visible=true;bridgeAimGuide.position.set(x,support+.028,z);bridgeAimGuide.material.color.set(side?0xffd277:0x93bad2);
 }
@@ -275,7 +281,7 @@ function bridgeMoveArm(i,wantedR,wantedH,driveForce){
     let safe=0,blocked=1;
     for(let j=0;j<5;j++){const f=(safe+blocked)*.5;if(bridgeArmHit(i,{...pose,[axis]:current+delta*f},y))blocked=f;else safe=f}
     pose={...pose,[axis]:current+delta*safe};
-    if(driveForce)bridgePress(hit,axis==='r'?new T.Vector3(0,0,Math.sign(delta)*sign):new T.Vector3(0,-Math.sign(delta),0),axis==='r'?24:17);
+    if(driveForce)bridgePress(hit,axis==='r'?new T.Vector3(0,0,Math.sign(delta)*sign):new T.Vector3(0,-Math.sign(delta),0),axis==='r'?24:17,i);
   }
   bridgePose[i]=pose;
 }
@@ -287,7 +293,7 @@ function stepBridgeMotor(step){
     // On contact the entire descending head stops. Its open fingers do not
     // retract, shorten or adjust until the actual close phase.
     if(Math.abs(y-limit)<.003||bridgeDownBlocked>.10){state='bridgePause';clock=0}
-    for(const hit of hits)if(hit)bridgePress(hit,new T.Vector3(0,-1,0),10);
+    hits.forEach((hit,i)=>{if(hit)bridgePress(hit,new T.Vector3(0,-1,0),10,i)});
   }else if(state==='bridgePause'){
     if(clock>.48){state='grip';clock=0}
   }else if(state==='grip'){
@@ -519,7 +525,7 @@ function normalCompound(o,b,size,center){
  o.userData.com=com;o.userData.boundsFromCOM=center.clone().sub(o.position).sub(com)
 }
 function attachBody(o){let saved=o.rotation.y;o.rotation.y=0;o.updateMatrixWorld(true);let bounds=new T.Box3().setFromObject(o),size=bounds.getSize(new T.Vector3()),h=size.y/2;let center=bounds.getCenter(new T.Vector3());o.rotation.y=saved;const type=o.userData.type, rigid=mode==='normal'&&(type>=10||type===5||type===7), ballPrize=type===10;
- const baseMass=mode==='bridge'?.28:mode==='sweet'?([.014,.021,.011][type-8]||.016):([.12,.095,.14,.11,.15,.18,.085,.18,.014,.021,.025,.28,.18,.20,.22][type]||.14);
+ const baseMass=mode==='bridge'?.60:mode==='sweet'?([.014,.021,.011][type-8]||.016):([.12,.095,.14,.11,.15,.18,.085,.18,.014,.021,.025,.28,.18,.20,.22][type]||.14);
  const mass=baseMass*(station==='giant'?2.8:1);
  const b=new C.Body({mass,linearDamping:mode==='sweet'?.06:rigid?.055:.24,angularDamping:mode==='sweet'?.16:ballPrize?.08:rigid?.17:.38,allowSleep:mode!=='sweet',material:mode==='bridge'?bridgeBoxMaterial:mode==='sweet'?sweetCandySurface:ballPrize?normalBallMaterial:rigid?normalRigidMaterial:normalPrizeMaterial});
  b.prizeMass=mass;
@@ -534,7 +540,7 @@ function attachBody(o){let saved=o.rotation.y;o.rotation.y=0;o.updateMatrixWorld
  };o.userData.h=h;o.userData.size=size;o.userData.width=Math.max(size.x,size.z);bodies.set(o,b);world.addBody(b)}
 function sync(o,b){o.quaternion.copy(b.quaternion);let off=(o.userData.com?o.userData.com.clone().negate():new T.Vector3(0,-o.userData.h,0)).applyQuaternion(o.quaternion);o.position.set(b.position.x+off.x,b.position.y+off.y,b.position.z+off.z)}
 function kinematic(b,on){b.type=on?C.Body.KINEMATIC:C.Body.DYNAMIC;b.mass=on?0:b.prizeMass;b.updateMassProperties();b.velocity.setZero();b.angularVelocity.setZero();b.wakeUp()}
-let mode='normal',items=[],counts={},equipment=new T.Group(),falling=[],pushPlate=null,turntable=null;scene.add(equipment);const rules={normal:'アームを合わせてぬいぐるみを取ろう',bridge:'「上から」で箱の端を狙おう。目印が黄色の位置で押すと、片側から箱を動かせるよ。',sweet:'回転台のお菓子をすくい、押し出し台へ運ぼう'};colors.push(0xff667b,0x8e513a,0x55cce2,0x36b4b6);function candyModel(t){let g=new T.Group(),m=mat(colors[t]);if(t===8){ball(g,0,.14,0,.16,.13,.13,m);for(let s of [-1,1]){let o=mesh(g,new T.ConeGeometry(.11,.16,12),m,s*.21,.14,0);o.rotation.z=s*Math.PI/2}}else if(t===9){box(g,.34,.12,.22,0,.08,0,m);for(let j=0;j<3;j++)box(g,.09,.02,.18,(j-1)*.1,.15,0,white)}else ball(g,0,.16,0,.16,.16,.16,m);return g}
+let mode='normal',items=[],counts={},equipment=new T.Group(),falling=[],pushPlate=null,turntable=null;scene.add(equipment);const rules={normal:'アームを合わせてぬいぐるみを取ろう',bridge:'「上から」で箱の端を狙おう。黄色の目印を狙って、片側ずつ何手かに分けて箱をずらそう。',sweet:'回転台のお菓子をすくい、押し出し台へ運ぼう'};colors.push(0xff667b,0x8e513a,0x55cce2,0x36b4b6);function candyModel(t){let g=new T.Group(),m=mat(colors[t]);if(t===8){ball(g,0,.14,0,.16,.13,.13,m);for(let s of [-1,1]){let o=mesh(g,new T.ConeGeometry(.11,.16,12),m,s*.21,.14,0);o.rotation.z=s*Math.PI/2}}else if(t===9){box(g,.34,.12,.22,0,.08,0,m);for(let j=0;j<3;j++)box(g,.09,.02,.18,(j-1)*.1,.15,0,white)}else ball(g,0,.16,0,.16,.16,.16,m);return g}
 const candyModels=new Map(),candyMatrices=[];
 let candyBatches=null;
 function candy(t){
@@ -571,7 +577,7 @@ function updateCandyBatches(){
 }
 function disposePrize(o){if(o.userData.type>=8&&o.userData.type<=10&&!o.userData.uniquePrize)return;const shared=new Set([pink,metal,dark,white,black]);o.traverse(p=>{p.geometry?.dispose();if(p.material&&!shared.has(p.material))p.material.dispose();});}
 function releaseEquipment(){sweetSupplyLamp=null;sweetSupplyTarget=0;const shared=new Set([pink,metal,dark,white,black]);equipment.traverse(p=>{p.userData.sweetHopperTexture?.dispose();p.geometry?.dispose();if(p.material&&!shared.has(p.material))p.material.dispose();});equipment.clear();tubeVisuals=[];}
-function bridgePrize(){let g=new T.Group();box(g,1.05,.48,1.42,0,.24,0,mat(0x36b4b6));box(g,1.06,.08,1.43,0,.49,0,white);box(g,.28,.5,1.44,0,.24,0,pink);return g}function addItem(g,t,x,y,z){g.position.set(x,y,z);g.userData.type=t;scene.add(g);items.push(g);return g}let prizeFlashUntil=0,prizeFlashName='';
+function bridgePrize(){let g=new T.Group();box(g,1.05,.48,1.42,0,.24,0,mat(0x36b4b6));box(g,1.06,.08,1.43,0,.49,0,white);box(g,.28,.5,1.44,0,.24,0,pink);if(station==='wide')g.scale.z=1.16;return g}function addItem(g,t,x,y,z){g.position.set(x,y,z);g.userData.type=t;scene.add(g);items.push(g);return g}let prizeFlashUntil=0,prizeFlashName='';
 function latestCollection(){
  try{const v=JSON.parse(localStorage.getItem('prize-lab-v1')||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch{return null}
 }

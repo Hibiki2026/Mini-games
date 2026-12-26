@@ -199,6 +199,7 @@ const LEVELS={
 };
 
 const config=()=>LEVELS[selectedLevel];
+const allowsSmaller=()=>selectedLevel==="easy"||selectedLevel==="normal"||selectedLevel==="hard";
 
 best=Number(localStorage.getItem("floppy2048_best")||0);
 plays=Number(localStorage.getItem("floppy2048_plays")||0);
@@ -317,7 +318,7 @@ function showMenu(){
    </button>
    <button class="levelBtn hard" data-level="hard">
     <b>🟠 難しい</b>
-    <small>隙間はギリギリ。速めにスタートして加速！</small>
+    <small>隙間はギリギリ。速めにスタートして加速！ 小さい数字はセーフ。</small>
    </button>
    <button class="levelBtn extreme" data-level="extreme">
     <b>💀 ゲキムズ</b>
@@ -638,7 +639,7 @@ function update(dt){
     flash=10;
 
    }else if(
-    (selectedLevel==="easy"||selectedLevel==="normal")&&
+    allowsSmaller()&&
     b.value<player.value
    ){
     b.done=true;
@@ -706,7 +707,7 @@ function loop(now){
   autoFlightDelay-=dt;
   if(autoFlightDelay<=0){
    autoFlightDelay=3;
-   const allowSmall=selectedLevel==="easy"||selectedLevel==="normal";
+   const allowSmall=allowsSmaller();
    if(floppyFlightAI.choose(player,blocks,speed,H,allowSmall,dt))flap();
   }
  }
