@@ -147,7 +147,7 @@ function startGame(){
  $('play').classList.toggle('spectating',spectating);
  $('undoButton').hidden=spectating;
  screen('play');render();
- if(cpuTurn())scheduleCpu(450);
+ if(cpuTurn())scheduleCpu(currentGame==='shogi'?50:450);
 }
 function clone(x){return JSON.parse(JSON.stringify(x))}
 function snapshot(){return currentGame==='chess'?game.fen():clone(game)}
@@ -174,7 +174,24 @@ function recordShogiPosition(){
  }
 }
 function pushHistory(){if(spectating){if(currentGame==='shogi')recordShogiPosition();return}history.push(snapshot());if(history.length>300)history.shift()}
-function undoMove(){if(spectating||pendingShogiPromotion)return;globalThis.ArcadeScore?.invalidate();if(thinking||othelloAnimating||history.length<2)return;if(currentGame==='chess'&&!game.undo())return;runId++;(globalThis.MiniQuality?.block(),globalThis.MiniRank?.assist());flipSquares={};window.clearBoardResult?.();history.pop();if(currentGame!=='chess')restore(history[history.length-1]);selected=null;legalTargets=[];lastMove=null;render()}
+function undoShogiMove(){
+ if(spectating||pendingShogiPromotion)return;
+ let target=history.length-2;
+ while(target>=0&&history[target].turn!==humanSide())target--;
+ if(target<0)return;
+ runId++;
+ window.BoardCpu?.cancel();
+ thinking=false;
+ globalThis.ArcadeScore?.invalidate();
+ globalThis.MiniQuality?.block();
+ globalThis.MiniRank?.assist();
+ history.length=target+1;
+ restore(history[target]);
+ selected=null;legalTargets=[];lastMove=null;
+ window.clearBoardResult?.();
+ render();
+}
+function undoMove(){if(currentGame==='shogi')return undoShogiMove();if(spectating||pendingShogiPromotion)return;globalThis.ArcadeScore?.invalidate();if(thinking||othelloAnimating||history.length<2)return;if(currentGame==='chess'&&!game.undo())return;runId++;(globalThis.MiniQuality?.block(),globalThis.MiniRank?.assist());flipSquares={};window.clearBoardResult?.();history.pop();if(currentGame!=='chess')restore(history[history.length-1]);selected=null;legalTargets=[];lastMove=null;render()}
 function restartGame(){startGame()}
 function humanSide(){return first==='first'?(currentGame==='chess'?'w':currentGame==='shogi'?'b':'black'):(currentGame==='chess'?'b':currentGame==='shogi'?'w':'white')}
 function cpuTurn(){if(spectating)return true;if(currentGame==='shogi')return game.turn!==humanSide();if(currentGame==='othello')return game.turn!==(othelloColor==='black'?'B':'W');return game.turn()!==humanSide()}
@@ -283,7 +300,7 @@ function chooseShogiPromotion(promote){
  if(pending.run!==runId||pending.position!==game||currentGame!=='shogi'||cpuTurn()||game.over)return;
  commitShogiMove({...pending.move,promote});
 }
-function commitShogiMove(m){window.FirstPlay?.hit('move');let to=$('board').children[m.to[1]*9+m.to[0]],captured=game.board[m.to[1]][m.to[0]],captureRect=captured?to.getBoundingClientRect():null,capturingSide=game.turn;game=sApply(game,m);pushHistory();selected=null;legalTargets=[];render();if(captured){requestAnimationFrame(()=>{let hand=$('hands').querySelector('[data-hand-side="'+capturingSide+'"]');if(hand)animateCaptureRects(captureRect,hand.getBoundingClientRect(),captured.p)})}endCheck();if(!game.over&&cpuTurn())scheduleCpu(350)}
+function commitShogiMove(m){window.FirstPlay?.hit('move');let to=$('board').children[m.to[1]*9+m.to[0]],captured=game.board[m.to[1]][m.to[0]],captureRect=captured?to.getBoundingClientRect():null,capturingSide=game.turn;game=sApply(game,m);pushHistory();selected=null;legalTargets=[];render();if(captured){requestAnimationFrame(()=>{let hand=$('hands').querySelector('[data-hand-side="'+capturingSide+'"]');if(hand)animateCaptureRects(captureRect,hand.getBoundingClientRect(),captured.p)})}endCheck();if(!game.over&&cpuTurn())scheduleCpu(50)}
 function renderShogi(){let b=$('board');b.className='board shogi-board';b.innerHTML='';for(let y=0;y<9;y++)for(let x=0;x<9;x++){let q=game.board[y][x],el=document.createElement('div');el.className='square'+(selected?.from?.[0]===x&&selected?.from?.[1]===y?' selected-square':'');if(spectating&&lastMove?.includes(y*9+x))el.classList.add('last-move');el.onclick=()=>shogiClick(x,y);if(q){let p=document.createElement('span');p.className='piece'+(['と','成銀','成桂','成香','龍','馬'].includes(q.p)?' promoted':'');p.textContent=q.p;if(q.s==='w')p.classList.add('opponent');el.append(p)}if(legalTargets.some(m=>m.to[0]===x&&m.to[1]===y)){let d=document.createElement('i');d.className=q?'capture-dot':'dot';el.append(d)}b.append(el)}let h=$('hands');h.innerHTML='';for(let side of ['w','b']){let box=document.createElement('div');box.className='captured';box.dataset.handSide=side;box.innerHTML='<h3>'+(side==='b'?'先手':'後手')+'の持ち駒</h3>'; let row=document.createElement('div');row.className='hand';for(let p of S_PIECES.slice(1).reverse()){let c=game.hands[side][p]||0;if(c){let bt=document.createElement('button');bt.textContent=p+' ×'+c;bt.disabled=side!==game.turn||cpuTurn();bt.onclick=()=>{if(pendingShogiPromotion)return;selected={drop:p};legalTargets=sLegalMoves(game).filter(m=>m.drop===p);renderShogi()};row.append(bt)}}box.append(row);h.append(box)}}
 function shogiAI(){let moves=sLegalMoves(game);if(!moves.length){game.over='詰みまたは合法手なし。';return null}let vals={王:10000,飛:950,角:850,金:600,銀:500,桂:320,香:280,歩:100,龍:1100,馬:1000};let best=null,bestScore=-Infinity;for(let m of moves){let n=sApply(game,m),score=Math.random()*Math.max(1,21-level)*15;if(m.drop)score-=vals[m.drop]*.03;else{let c=game.board[m.to[1]][m.to[0]];if(c)score+=vals[c.p]||0;let p=game.board[m.from[1]][m.from[0]].p;score+=(vals[p]||0)*.01}if(score>bestScore){bestScore=score;best=m}}return best}
 // OTHELLO
@@ -379,7 +396,7 @@ async function cpuMove(){
  pushHistory();selected=null;legalTargets=[];render();
  if(!endCheck()&&cpuTurn())scheduleCpu(650);
 }
-</script><script src="cpu-client.js?v=shogi30"></script><script src="board-effects.js?v=spectator1"></script></body></html>
+</script><script src="cpu-client.js?v=shogi-fast1"></script><script src="board-effects.js?v=spectator1"></script></body></html>
 
 
 
