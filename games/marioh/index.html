@@ -775,7 +775,7 @@ function duel(dt){
  break
  case 4:
  u=9+2*Math.sin(a*1.7);h=.42+.42*Math.cos(a*2)
- for(let d of [-1,1])add('gear',u+4.3*d*Math.cos(a*2),1.7+1.48*d*Math.sin(a*2),.44)
+ for(let d of [-1,1])add('gear',u+d*(3.2+1.15*Math.cos(a*2)),1.7+1.48*d*Math.sin(a*2),.44)
  break
  case 5:
  u=9+3.3*Math.sin(a*1.95);h=Math.max(0,Math.sin(a*3.6))
@@ -787,7 +787,7 @@ function duel(dt){
  if(b.lock)return
  if(Math.abs(x-b.x)<1.13&&y<=b.y+1.84&&y+1.22>b.y){
  if(w<0&&y>=b.y+1.32){
- b.hp--;b.lock=.68;w=10.6;y=peak=b.y+1.86;ground=false;hops=0
+ b.hp--;b.safeLanding=i===4&&b.hp>0;b.lock=.68;w=10.6;y=peak=b.y+1.86;ground=false;hops=0
  if(!b.hp&&i===5&&!b.revived){b.revived=true;b.hp=1;tease(['残り０。誰が十進法って言った？','今のはリハーサル。本番、あと一発。','王様の残機、税金で買い足しました。'])}
  else if(!b.hp){b.phase='out';b.clock=0;b.hazards=[];w=v=peak=y=0;ground=true;buffer=0}
  return
@@ -1217,7 +1217,7 @@ function courseTick(dt){
  if(age>=0){first();if(ground&&r<18)fx.push=-Math.sign(v)*Math.min(Math.abs(v),5.9)}
  break
  case 24:
- if(age>=0){first();if(ground&&r>6&&r<18){w=11;ground=false}}
+ if(age>=0){first();if(ground&&r>6&&r<18&&!(buffer>0&&rest<=0)){w=11;ground=false;grace=0}}
  break
  case 25:
  if(age>=0){first();fx.rock={a:12+4*Math.sin(age*3),h:6-6*(age%1)**2}}
@@ -2104,6 +2104,7 @@ function step(dt){
  if(w>0&&y+1.22<=b.h-b.d&&ny+1.22>=b.h-b.d)return lose('死亡','ブロックに頭突きした。\n硬かったのはブロックのほうだった。',24)
  if(w<=0&&y>=b.h&&ny<=b.h){
  let drop=peak-b.h
+ if(boss?.safeLanding){boss.safeLanding=false;drop=0}
  if(drop>6.65)return lose('死亡','高すぎる場所から落下。\n着地音だけは立派だった。',25)
  if(drop>5.25||(hurt&&drop>3.65))return lose('自主帰宅','「足、痛い。もうお家帰りたい。」\nまり雄は冒険をやめた。',26)
  if(drop>3.65){hurt=true;tease(takeLine('ankle',['足首「労基ってここから近い？」','グキッ！ 足首、先に引退。','足だけ残業拒否してます。','足首から有休申請きたで。','今ので歩き方に個性出たな。']));update()}
