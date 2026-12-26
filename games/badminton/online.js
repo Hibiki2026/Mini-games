@@ -257,7 +257,7 @@ const badmintonNet=(()=>{
       if(performance.now()-s.seen>16000)return fail(s,'対戦相手との接続が切れました。');
       send(s,{type:'ping'});
     },2500);
-    dialog.close();start('online');
+    dialog.close();start('online',s.match.room);
     for(const msg of s.early||[])receive(s,msg);
   }
   function receive(s,m){
