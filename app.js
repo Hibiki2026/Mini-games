@@ -73,25 +73,29 @@ function recordGameOpen(id){
     .catch(()=>{}); // 記録先が使えなくてもプレイは続ける。
 }
 
-let current=null,returnFocus=null,stopEntrance=null,returningToLobby=false;
-const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
-
-function cancelEntrance(){
-  stopEntrance?.();
-  stopEntrance=null;
+let current=null,returnFocus=null,returningToLobby=false;
+let waitingFrame=null, loadingTimer, loadingLimit;
+function clearGameLoading(){
+  clearTimeout(loadingTimer);
+  clearTimeout(loadingLimit);
+  waitingFrame=null;
+  $('game-loading')?.remove();
 }
-function launchEntrance(game,stage){
-  if(document.hidden||reduceMotion.matches)return;
-  try{
-    stopEntrance=window.miniArcadeEntrance?.playEntrance(game.id,stage,game.name,false)??null;
-    // The tap that dismisses an intro must not also play the first move.
-    const overlay=stage.querySelector('.arcade-entrance');
-    if(overlay&&stopEntrance){
-      overlay.style.pointerEvents='auto';
-      overlay.style.touchAction='manipulation';
-      overlay.addEventListener('click',cancelEntrance,{once:true});
-    }
-  }catch(error){cancelEntrance();}
+function watchGameLoad(frame){
+  clearGameLoading();
+  if(frame.dataset.loaded==='yes')return;
+  waitingFrame=frame;
+  loadingTimer=setTimeout(()=>{
+    if(waitingFrame!==frame||frame.hidden||!frame.isConnected)return;
+    const status=document.createElement('div');
+    status.id='game-loading';
+    status.setAttribute('role','status');
+    status.textContent='NOW LOADING…';
+    status.style.cssText='position:absolute;inset:0;display:grid;place-items:center;background:#080b12;color:#e9fff9;font:700 17px system-ui;letter-spacing:.12em;z-index:3';
+    $('stage').append(status);
+    // Never obstruct a playable game indefinitely if a secondary resource stalls.
+    loadingLimit=setTimeout(clearGameLoading,12000);
+  },180);
 }
 
 for(const g of games){
@@ -116,9 +120,6 @@ for(const g of games){
   });
   const revision=g.coverRevision||(g.id==='quarry-rush'?'?v=grid2':isNewCover?'?v=workshop-covers1':'');
   cover.src=g.cover||(g.id==='marioh'?g.thumbnail:'assets/arcade-covers/'+g.id+'.webp'+revision);
-  b.addEventListener('pointerdown',()=>{
-    if(!reduceMotion.matches)window.miniArcadeEntrance?.preloadEntrance(g.id);
-  },{passive:true});
   b.onclick=()=>{
     returnFocus=b;
     lastScroll=window.scrollY;
@@ -212,7 +213,8 @@ function createGameFrame(game,hidden=false){
   frame.allow='fullscreen; autoplay';
   frame.setAttribute('allowfullscreen','');
   frame.hidden=hidden;
-  frame.onload=()=>{if(current?.id===game.id&&!frame.hidden)frame.contentWindow?.focus();};
+  frame.onerror=()=>{if(waitingFrame===frame)clearGameLoading()};
+  frame.onload=()=>{frame.dataset.loaded="yes";if(waitingFrame===frame)clearGameLoading();if(current?.id===game.id&&!frame.hidden)frame.contentWindow?.focus();};
   $('stage').append(frame);
   return frame;
 }
@@ -220,7 +222,7 @@ function route(){
   const game=games.find(g=>g.id===location.hash.slice(1));
   if(game && game.id===current?.id)return;
   const wasPlaying=!!current;
-  cancelEntrance();
+  clearGameLoading();
   if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});
   const stage=$('stage');
   let frame=null;
@@ -246,7 +248,7 @@ function route(){
   if(resumed)frame.contentWindow?.GameTutorial?.open(false);
   $('gameTitle').textContent=game.name;
   recordGameOpen(game.id);
-  if(game.id!=='marioh')launchEntrance(game,stage);
+  watchGameLoad(frame);
 }
 // Return via a real document reload, not by only hiding the game iframe.
 $('back').onclick=()=>{
@@ -260,7 +262,7 @@ $('back').onclick=()=>{
   // The existing service worker recognizes this one-use cache buster and
   // revalidates the lobby online, falling back to its offline cache if needed.
   next.searchParams.set('_site_refresh',String(Date.now()));
-  cancelEntrance();
+  clearGameLoading();
   document.documentElement.classList.add('collection-loading');
   $('back').disabled=true;
   let replaced=false,navigated=false;
@@ -280,16 +282,16 @@ $('back').onclick=()=>{
     try{Promise.resolve(document.exitFullscreen()).catch(()=>{}).then(afterExit);}catch{afterExit();}
   }else afterExit();
 };
-$('reload').onclick=()=>{if(confirm('ゲームを再起動しますか？未保存の進行は失われます。')){cancelEntrance();const frame=Array.from($('stage').querySelectorAll('iframe')).find(f=>!f.hidden&&f.dataset.gameId===current?.id);if(frame)frame.src=frame.src}};$('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('player').requestFullscreen)await $('player').requestFullscreen();else $('fullscreen').textContent='このブラウザでは非対応'}catch{$('fullscreen').textContent='全画面にできません'}};addEventListener('hashchange',route);
+$('reload').onclick=()=>{if(confirm('ゲームを再起動しますか？未保存の進行は失われます。')){clearGameLoading();const frame=Array.from($('stage').querySelectorAll('iframe')).find(f=>!f.hidden&&f.dataset.gameId===current?.id);if(frame){delete frame.dataset.loaded;watchGameLoad(frame);frame.src=frame.src}}};$('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('player').requestFullscreen)await $('player').requestFullscreen();else $('fullscreen').textContent='このブラウザでは非対応'}catch{$('fullscreen').textContent='全画面にできません'}};addEventListener('hashchange',route);
 // Only route outer-frame arrow keys while Tetris is the active game.
 addEventListener('keydown',e=>{
   if(current?.id!=='tetris'||e.defaultPrevented)return;
   const frame=$('stage').querySelector('iframe[data-game-id="tetris"]:not([hidden])');
   try{frame?.contentWindow?.handleTetrisHubKey?.(e);}catch(error){}
 },{passive:false});
-addEventListener('pagehide',cancelEntrance);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelEntrance();});
-reduceMotion.addEventListener?.('change',()=>{if(reduceMotion.matches)cancelEntrance();});
+addEventListener('pagehide',clearGameLoading);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearGameLoading();});
+
 route();
 if(!current&&history.state?.collectionReturn){
   const scroll=Math.max(0,Number(history.state.scroll)||0);
