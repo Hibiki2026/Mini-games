@@ -3,6 +3,134 @@ export const PHYSICS_VERSION=12;
 // Local offline edition only: keep online and other deployments identical.
 const igClubOffline=globalThis.location?.hostname==='hibiki-mini-games-lite.onrender.com';
 const igClubLocalPlay=()=>igClubOffline&&globalThis.document?.getElementById('modeLabel')?.textContent!=='オンライン対戦';
+const igElement=id=>globalThis.document?.getElementById(id);
+ // Tap-only serve assistance is an input aid, not a score or collision shortcut.
+ // It performs one gentle court swipe through the game's normal input and
+ // swept-racket contact path. Any real second touch or swing takes priority.
+const ASSIST_POINTER=2147481001;
+let assistCourt=null,assistPhase='idle',assistBall=null,assistLastStep=-Infinity,assistTap=null,assistRun=null;
+function assistScreenActive(){
+ return igClubLocalPlay()&&igElement('menu')?.hidden===true&&
+  igElement('pauseNotice')?.hidden!==false&&igElement('result')?.hidden!==false&&
+  igElement('tutorialUI')?.hidden!==false&&igElement('replayControls')?.hidden!==false&&
+  !globalThis.document?.hidden;
+}
+function dispatchAssistPointer(type,run,x=run.x,y=run.y){
+ if(!assistCourt||typeof globalThis.PointerEvent!=='function')return;
+ assistCourt.dispatchEvent(new globalThis.PointerEvent(type,{
+  bubbles:true,cancelable:true,pointerId:ASSIST_POINTER,isPrimary:true,pointerType:'touch',
+  button:type==='pointermove'?-1:0,buttons:type==='pointerup'?0:1,
+  pressure:type==='pointerup'?0:.5,clientX:x,clientY:y
+ }));
+}
+function endAssistGesture(){
+ const run=assistRun;assistRun=null;
+ if(run)dispatchAssistPointer('pointerup',run,run.x,run.lastY??run.y);
+}
+function realServeDown(event){
+ if(!event.isTrusted||!event.isPrimary||event.button!==0)return;
+ // Let real input interrupt a synthetic touch before the game sees it.
+ if(assistRun)endAssistGesture();
+ const waiting=assistPhase==='toss'&&waitingRetoss?.p===assistBall&&waitingRetoss?.v.y===0;
+ if(!assistScreenActive()||performance.now()-assistLastStep>260||
+    (assistPhase!=='ready'&&!waiting)){
+  assistTap=null;return;
+ }
+ assistTap={id:event.pointerId,x:event.clientX,y:event.clientY,at:performance.now(),released:false};
+}
+function realServeMove(event){
+ if(!event.isTrusted||!assistTap||assistTap.released||event.pointerId!==assistTap.id)return;
+ if(Math.hypot(event.clientX-assistTap.x,event.clientY-assistTap.y)>7)assistTap=null;
+}
+function realServeUp(event){
+ if(!event.isTrusted||!assistTap||event.pointerId!==assistTap.id)return;
+ if(event.type==='pointercancel'||performance.now()-assistTap.at>450||
+    Math.hypot(event.clientX-assistTap.x,event.clientY-assistTap.y)>7){assistTap=null;return;}
+ assistTap.released=true;
+}
+function installTapServeAssist(){
+ if(!igClubOffline||typeof globalThis.PointerEvent!=='function'||typeof globalThis.addEventListener!=='function')return;
+ const court=igElement('court');if(!court||court===assistCourt)return;
+ if(assistCourt)assistCourt.removeEventListener('pointerdown',realServeDown,true);
+ assistCourt=court;
+ court.addEventListener('pointerdown',realServeDown,{capture:true,passive:true});
+ globalThis.addEventListener('pointermove',realServeMove,{capture:true,passive:true});
+ globalThis.addEventListener('pointerup',realServeUp,{capture:true,passive:true});
+ globalThis.addEventListener('pointercancel',realServeUp,{capture:true,passive:true});
+ globalThis.addEventListener('blur',()=>{assistTap=null;endAssistGesture()});
+ const guide=igElement('serveGuide')?.querySelector('div>span');
+ if(guide)guide.textContent='タップだけならやさしいサーブ。振れば自由に打てる';
+}
+function updateTapServeAssist(bat,target,p,v,phase){
+ if(!igClubOffline)return;
+ if(!assistCourt)installTapServeAssist();
+ if(!assistCourt)return;
+ const was=assistPhase;assistPhase=phase;assistBall=p;assistLastStep=performance.now();
+ if(!assistScreenActive()){
+  assistTap=null;endAssistGesture();return;
+ }
+ if(phase!=='toss'){
+  endAssistGesture();
+  if(phase!=='ready'||was==='toss')assistTap=null;
+  return;
+ }
+ if(v.y===0&&waitingRetoss?.p===p){
+  if(assistRun){endAssistGesture();assistTap=null;}
+  return;
+ }
+ if(!assistRun&&assistTap?.released&&v.y<0&&p.y<=.68&&p.y>.40){
+  const r=assistCourt.getBoundingClientRect();
+  if(r.width<1||r.height<1){assistTap=null;return;}
+  const run={ball:p,x:r.left+r.width*.5,y:r.top+r.height*.58,
+   distance:clamp(r.height*.065,20,48),lastY:r.top+r.height*.58,lastMove:-Infinity,at:assistLastStep,hit:false};
+  assistRun=run;assistTap=null;
+  target.set(p.x,.43,p.z+.105);
+  dispatchAssistPointer('pointerdown',run);
+ }
+ const run=assistRun;
+ if(!run)return;
+ if(run.ball!==p||run.hit||p.y<.20||assistLastStep-run.at>800){
+  endAssistGesture();return;
+ }
+ // Move the real paddle through a short, controlled stroke. Keep the face
+ // behind the descending ball until the normal colliding portion of the swing.
+ const progress=clamp((.68-p.y)/.23,0,1),y=run.y-run.distance*progress;
+ if(assistLastStep-run.lastMove>=5&&Math.abs(y-run.lastY)>=1.0){
+  dispatchAssistPointer('pointermove',run,run.x,y);run.lastY=y;run.lastMove=assistLastStep;
+ }
+ const swingPhase=smooth01((.56-p.y)/.15);
+ target.set(p.x,.43,p.z+lerp(.105,.025,swingPhase));
+}
+function useTapAssistShot(p,v,spin,serve){
+ if(!serve||!assistRun||assistRun.ball!==p||assistRun.hit||!igClubLocalPlay())return false;
+ assistRun.hit=true;
+ // Use the ordinary legal two-bounce solver with zero spin and low power,
+ // and leave all point, sound, rally and record handling to the game's hit().
+ spin.set(0,0,0);serveShot(p,v,spin,0,null,3.35,0,true);
+ return true;
+}
+
+const specialPracticeTypes=Object.freeze({igEdge:'エッジボール',igNetIn:'ネットイン'});
+function installSpecialPracticeOptions(){
+ if(!igClubOffline)return;
+ const select=igElement('feed'),d=globalThis.document;
+ if(!select||!d?.createElement)return;
+ for(const [value,label] of Object.entries(specialPracticeTypes)){
+  if([...select.options].some(o=>o.value===value))continue;
+  const option=d.createElement('option');option.value=value;option.textContent=label;select.appendChild(option);
+ }
+}
+if(igClubOffline&&globalThis.document){
+ if(globalThis.document.readyState==='loading'&&typeof globalThis.document.addEventListener==='function')globalThis.document.addEventListener('DOMContentLoaded',installSpecialPracticeOptions,{once:true});
+ else installSpecialPracticeOptions();
+}
+function selectedSpecialPractice(dir,chance,playerControl){
+ if(dir!==1||chance||playerControl||!igClubLocalPlay())return null;
+ const mode=igElement('mode')?.value,kind=igElement('feed')?.value;
+ if(!['machine','rally','serve'].includes(mode)||igElement('menu')?.hidden!==true||igElement('tutorialUI')?.hidden===false)return null;
+ return Object.hasOwn(specialPracticeTypes,kind)?kind:null;
+}
+
 
 // One-time venue presentation: enlarge the actual point board mesh, not the HUD.
 // The point canvas remains owned by the match and is updated exactly as before.
@@ -76,6 +204,14 @@ export function solveServe(x,y,z,sx,sy,side,wantedSpeed=null,destination=null,lo
  }return best;
 }
 export function solveReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance=false,playerControl=false,netBand=null,lowCut=false){
+ const special=selectedSpecialPractice(dir,chance,playerControl);
+ if(special&&z<-.12&&!netBand){
+  const result=solveSpecialPracticeReturn(special,x,y,z,sx,sy,destX,wantedSpeed);
+  if(result)return result;
+ }
+ return solveOrdinaryReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance,playerControl,netBand,lowCut);
+}
+function solveOrdinaryReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance=false,playerControl=false,netBand=null,lowCut=false){
  const dt=1/(240*Math.max(1,Math.min(8,Math.ceil(wantedSpeed/6)))),decay=Math.exp(-dt*.12);
  // A low ball behind or beside the table can legitimately be lifted back
  // above it. Never validate a trajectory that cuts through the table edge.
@@ -105,6 +241,52 @@ export function solveReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance=false
   const cost=lowCut?Math.abs(Math.abs(u[2])-wantedSpeed)*2.2+Math.abs(trial.net-.267)*28+Math.max(0,trial.peak-Math.max(y,.32))*27+Math.max(0,apex-.25)*18:ordinaryCost;
   if(!best||cost<best.cost)best={u,cost,net:trial.net,apex,peak:trial.peak,landing:trial.q,verticalAcceleration:-sx*u[2]*.022-9.8};
  }return best;
+}
+
+ // Validate each special feed against the same real collision functions used
+ // in a rally. A nominal endpoint at the edge/net is not sufficient.
+function practiceVector(x,y,z){
+ return {x,y,z,set(a,b,c){this.x=a;this.y=b;this.z=c;return this},
+  addScaledVector(o,n){return this.set(this.x+o.x*n,this.y+o.y*n,this.z+o.z*n)},
+  multiplyScalar(n){return this.set(this.x*n,this.y*n,this.z*n)},length(){return Math.hypot(this.x,this.y,this.z)}};
+}
+function validateSpecialPractice(kind,x,y,z,sx,sy,u){
+ const p=practiceVector(x,y,z),v=practiceVector(...u),spin=practiceVector(sx,sy,0);
+ let didNetIn=false;
+ for(let frame=0;frame<720;frame++){
+  const n=substepCount(v),dt=1/(240*n);
+  for(let k=0;k<n;k++){
+   const old={x:p.x,y:p.y,z:p.z};advanceFlight(p,v,spin,dt);
+   const net=netImpact(old,p,v,spin);
+   if(net==='fall')return false;
+   if(net==='in')didNetIn=true;
+   const bounce=tableImpact(old,p,v);
+   if(bounce)return bounce.z>0&&(kind==='igEdge'?bounce.kind==='edge'&&!didNetIn:didNetIn&&bounce.kind==='face');
+   if(outOfBounds(p))return false;
+  }
+ }
+ return false;
+}
+export function solveSpecialPracticeReturn(kind,x,y,z,sx,sy,destX,wantedSpeed){
+ if(kind!=='igEdge'&&kind!=='igNetIn')return null;
+ const side=destX<0?-1:1,pace=clamp(wantedSpeed,3.1,5.8);
+ if(kind==='igEdge'){
+  for(const depth of [.68,.46,.91,1.12]){
+   for(const offset of [.014,.009,.020,.026]){
+    const q=solveOrdinaryReturn(x,y,z,sx,sy,1,side*(.7625+offset),depth,pace,false,false);
+    if(q&&validateSpecialPractice(kind,x,y,z,sx,sy,q.u))return q;
+   }
+  }
+ }else{
+  const lane=clamp(destX,-.38,.38);
+  for(const depth of [.66,.90,.47,1.10,.34]){
+   for(const band of [[.176,.1845],[.1735,.186]]){
+    const q=solveOrdinaryReturn(x,y,z,sx,sy,1,lane,depth,pace,false,false,band);
+    if(q&&validateSpecialPractice(kind,x,y,z,sx,sy,q.u))return q;
+   }
+  }
+ }
+ return null;
 }
 export function wideBrush(dx,dz){const strength=Math.max(0,Math.min(1,(Math.abs(dx)-.16)/1.3));const lateral=Math.abs(dx)/(Math.abs(dx)+Math.abs(dz)*1.15+.04);return strength*Math.max(0,Math.min(1,(lateral-.48)/.32))}
 // Course is an angle, independent of stroke speed and camera perspective.
@@ -171,6 +353,7 @@ export function serveShot(p,v,spin,side,desiredSpin=null,wantedSpeed=null,destin
 // Gesture speed decides the launch energy. Moving across the rubber brushes
 // the ball rather than striking it squarely, but is never a fixed-speed shot.
 export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false,courseAim=null){
+ if(useTapAssistShot(p,v,spin,serve))return {dx:0,dy:0,dominantSide:false,escape:0,smash:false,destination:0};
  const dir=-1,forward=clamp(-velocity.z,0,22),sideSpeed=clamp(Math.abs(velocity.x),0,22),back=clamp(velocity.z,0,22);
  let smash=!serve&&(chanceBall?p.y>=.30&&forward>=1.8:p.y>=.40&&forward>3.5);
  const dx=clamp(velocity.x,-4,4),dy=clamp(velocity.y,-4,4),effort=clamp((forward+sideSpeed*.12)/5,0,1);
@@ -400,10 +583,27 @@ export function advanceToss(p,v,dt){
   showRetossHint('タップでトス ↑');
  }
 }
+// Briefly ease the actual ball motion on a real net-in or rounded edge hit.
+// Store the effect on that ball only; new points and all online play stay normal.
+const momentSlow=new WeakMap();
+const SPECIAL_SLOW_DURATION=.30,SPECIAL_SLOW_FACTOR=.67;
+function startMomentSlow(p){
+ if(igClubLocalPlay())momentSlow.set(p,{remaining:SPECIAL_SLOW_DURATION,x:p.x,y:p.y,z:p.z});
+}
 export function advanceFlight(p,v,spin,dt){
+ const moment=momentSlow.get(p);
+ if(moment){
+  if(!igClubLocalPlay()||Math.hypot(p.x-moment.x,p.y-moment.y,p.z-moment.z)>.38){momentSlow.delete(p);}
+  else{
+   const slowed=Math.min(dt,moment.remaining);
+   moment.remaining-=slowed;dt-=slowed*(1-SPECIAL_SLOW_FACTOR);
+   if(moment.remaining<=0)momentSlow.delete(p);
+  }
+ }
  // Same arithmetic, order and decay as the original normal game.
  const x=spin.y*v.z-spin.z*v.y,y=spin.z*v.x-spin.x*v.z,z=spin.x*v.y-spin.y*v.x;
  v.x+=x*.022*dt;v.y+=y*.022*dt;v.z+=z*.022*dt;v.y-=9.8*dt;p.addScaledVector(v,dt);spin.multiplyScalar(Math.exp(-dt*.12));
+ if(momentSlow.has(p)){moment.x=p.x;moment.y=p.y;moment.z=p.z;}
 }
 export function bounceVelocity(v,spin){
  v.y=-v.y*TABLE_RESTITUTION;v.z+=Math.sign(v.z)*clamp(spin.x*Math.sign(v.z)*.022,-.65,.65);v.x+=spin.y*Math.sign(v.z)*.012;
@@ -441,13 +641,13 @@ export function resolveTableImpact(p,v,spin,impact){
  const {nx,ny,nz}=impact,d=v.x*nx+v.y*ny+v.z*nz;
  if(d<0){const impulse=-1.56*d;v.x=(v.x+impulse*nx)*.90;v.y=(v.y+impulse*ny)*.90;v.z=(v.z+impulse*nz)*.90;}
  // Move just outside the solid top edge, not up onto the flat face.
- p.x+=nx*.001;p.y+=ny*.001;p.z+=nz*.001;spin.multiplyScalar(.78);
+ p.x+=nx*.001;p.y+=ny*.001;p.z+=nz*.001;spin.multiplyScalar(.78);startMomentSlow(p);
 }
 
 export function netImpact(old,p,v,spin){
  if(old.z*p.z<=0&&old.z!==p.z){let t=old.z/(old.z-p.z),y=old.y+(p.y-old.y)*t,x=old.x+(p.x-old.x)*t;if(Math.abs(x)<.86&&y<.187&&y>-.04){
  const dir=Math.sign(v.z),speed=Math.abs(v.z),clearance=y+Math.max(0,v.y)*.012+Math.min(.008,speed*.0015);
- if(clearance>=.177&&y>=.172){p.set(x,Math.max(.188,y),dir*.043);v.z=dir*clamp(speed*.25,.28,1.45);v.y=clamp(v.y*.28,-.15,.48);v.x*=.45;spin.multiplyScalar(.45);return 'in';}
+ if(clearance>=.177&&y>=.172){p.set(x,Math.max(.188,y),dir*.043);v.z=dir*clamp(speed*.25,.28,1.45);v.y=clamp(v.y*.28,-.15,.48);v.x*=.45;spin.multiplyScalar(.45);startMomentSlow(p);return 'in';}
  p.set(x,Math.max(.045,y),-dir*.045);v.set(v.x*.18,Math.max(0,v.y*.12),-dir*clamp(speed*.13,.18,.75));spin.multiplyScalar(.15);return 'fall';
  }}return null;
 }
@@ -487,6 +687,7 @@ export function receiveHeight(target,p,v,incoming,bounces,serving,spin=null){
 export function humanPaddleStep(T,bat,target,p,v,phase,incoming,bounces,serving,swing,recent,dt,bounds,spin=null){
  // The player paddle is already attached to the arena scene at this point.
  if(igClubOffline)enhanceIgArenaPointBoard(T,bat);
+ if(igClubOffline)updateTapServeAssist(bat,target,p,v,phase);
  const flight=phase==='flight';
  if(flight){target.z=clamp(target.z,PLAYER_NEAR_NET,2.45);target.y=clamp(Number.isFinite(target.y)?target.y:bladeHeight(target.z),PLAYER_LOWEST,bladeHeight(target.z));}
  const receive=flight?receiveHeight(target,p,v,incoming,bounces,serving,spin):{height:target.y,low:0};
