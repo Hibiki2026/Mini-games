@@ -57,7 +57,11 @@ function oPlay(g,m){let n=clone(g);n.board[m.y][m.x]=g.turn;for(let [x,y] of m.f
 /* Iterative deepening with a fixed-side evaluation; no color/sign inversion. */
 const CPU_MATE=1000000;
 function cpuSettings(level){level=Math.max(1,Math.min(20,Number(level)||5));return {level,ms:Math.round(35+level*level*4),depth:level<4?1:level<8?2:level<12?3:level<16?4:level<19?5:6,noise:level<=3?(4-level)*100:level<=6?(7-level)*12:0};}
-function cpuChoose(kind,state,level,ChessType,style=0){const cfg=cpuSettings(level);if(kind==="shogi"&&level>20){cfg.ms=1800+(Math.min(level,31)-20)*430;cfg.depth=8;}const deadline=Date.now()+cfg.ms;let nodes=0,reached=0;const timeout={};const check=()=>{nodes++;if(Date.now()>=deadline)throw timeout;};let root,best;
+function cpuChoose(kind,state,level,ChessType,style=0){const cfg=cpuSettings(level);if(kind==="shogi"){
+ const strength=Math.max(1,Math.min(31,Number(level)||5));
+ cfg.ms=Math.round(25+0.8*strength*strength);
+ if(strength>20)cfg.depth=8;
+}const deadline=Date.now()+cfg.ms;let nodes=0,reached=0;const timeout={};const check=()=>{nodes++;if(Date.now()>=deadline)throw timeout;};let root,best;
 const SVAL={王:20000,飛:1000,角:900,金:600,銀:500,桂:320,香:300,歩:100,と:610,成銀:610,成桂:610,成香:610,龍:1300,馬:1200};
 const OWEIGHT=[[130,-35,25,10,10,25,-35,130],[-35,-65,-5,-5,-5,-5,-65,-35],[25,-5,15,4,4,15,-5,25],[10,-5,4,2,2,4,-5,10],[10,-5,4,2,2,4,-5,10],[25,-5,15,4,4,15,-5,25],[-35,-65,-5,-5,-5,-5,-65,-35],[130,-35,25,10,10,25,-35,130]];
 function sEval(g){let value=0;for(let y=0;y<9;y++)for(let x=0;x<9;x++){const p=g.board[y][x];if(!p)continue;const advanced=p.s==='b'?8-y:y;let bonus=p.p==='王'?-Math.abs(x-4)*2:advanced*(p.p==='歩'?5:2)+(4-Math.abs(x-4))*3;if(p.s===root && advanced<=5){
