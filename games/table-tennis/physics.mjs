@@ -4,54 +4,44 @@ export const PHYSICS_VERSION=12;
 const igClubOffline=globalThis.location?.hostname==='hibiki-mini-games-lite.onrender.com';
 const igClubLocalPlay=()=>igClubOffline&&globalThis.document?.getElementById('modeLabel')?.textContent!=='オンライン対戦';
 
- // The stadium board remains, but the match HUD must be readable at any camera
- // distance. This view is scoped to the offline edition and never changes points.
-function installIgMatchScore(){
- const d=globalThis.document;
- if(!igClubOffline||!d?.createElement||!d.head||d.getElementById('tt-ig-match-score-style'))return;
- const score=d.getElementById('score'),menu=d.getElementById('menu'),mode=d.getElementById('modeLabel');
- if(!score||!menu||!mode||typeof globalThis.MutationObserver!=='function')return;
- const style=d.createElement('style');
- style.id='tt-ig-match-score-style';
- style.textContent=`
- #hud #score[data-ig-match-score]{
-  position:absolute;top:clamp(20px,3.2vh,30px);left:50%;transform:translateX(-50%);
-  width:max-content;min-width:clamp(116px,21vw,196px);height:auto;box-sizing:border-box;
-  clip-path:none;overflow:visible;display:block;z-index:2;pointer-events:none;
-  color:#fff;background:linear-gradient(110deg,#102d45f5,#112235f5 48%,#39232cf5);
-  border:2px solid #a6c9e8;border-radius:12px;box-shadow:0 4px 18px #0009;
-  padding:5px 12px 6px;text-align:center;font-variant-numeric:tabular-nums;
-  font-size:clamp(34px,6.5vmin,60px)!important;font-weight:900;line-height:1.04;
-  text-shadow:0 2px 3px #0009;
- }
- #hud #score[data-ig-match-score]::before{
-  content:"自分　　　相手";display:block;font-size:clamp(10px,1.6vmin,15px);
-  font-weight:800;color:#dceeff;line-height:1.3;white-space:nowrap;
- }
- #hud #score[data-ig-match-score][data-rally]::after{
-  content:"ラリー " attr(data-rally) "打";display:block;font-size:clamp(10px,1.5vmin,14px);
-  line-height:1.25;color:#d6e6f3;font-weight:700;margin-top:2px;
- }
- body:has(#score[data-ig-match-score]) #athleteNames{top:4px!important;max-width:55vw;overflow:hidden;text-overflow:ellipsis}
- @media(max-width:600px){#hud #score[data-ig-match-score]{top:22px;min-width:116px;padding:4px 10px 5px}}
- @media(max-height:500px){
-  #hud #score[data-ig-match-score]{top:19px;padding:3px 10px 4px;line-height:1;font-size:clamp(30px,7.8vmin,42px)!important}
-  body:has(#score[data-ig-match-score]) #speedHud:not([hidden]){top:max(16%,105px)!important}
- }
- `;
- d.head.appendChild(style);
- const refresh=()=>score.toggleAttribute('data-ig-match-score',Boolean(menu.hidden&&igClubLocalPlay()&&/^\s*\d+\s*:\s*\d+\s*$/.test(score.textContent??'')));
- const observer=new globalThis.MutationObserver(refresh);
- observer.observe(score,{subtree:true,childList:true,characterData:true});
- observer.observe(mode,{subtree:true,childList:true,characterData:true});
- observer.observe(menu,{attributes:true,attributeFilter:['hidden']});
- refresh();
+// One-time venue presentation: enlarge the actual point board mesh, not the HUD.
+// The point canvas remains owned by the match and is updated exactly as before.
+const enhancedScoreScenes=new WeakSet();
+export function enhanceIgArenaPointBoard(T,bat){
+ if(!igClubOffline)return false;
+ const root=bat?.parent;
+ if(!root?.isScene||enhancedScoreScenes.has(root)||!igClubLocalPlay())return false;
+ let board=null;
+ root.traverse(node=>{
+  if(board||!node.isMesh||!node.material?.map)return;
+  const size=node.geometry?.parameters,image=node.material.map.image;
+  // The 2048x320 point canvas at the far wall is distinct from the speed,
+  // sponsor, venue and photo textures. Never resize those other objects.
+  if(size&&Math.abs(size.width-3)<.001&&Math.abs(size.height-.46)<.001&&
+     image?.width===2048&&image?.height===320&&Math.abs(node.position.z+4.894)<.5&&
+     Math.abs(node.position.x)<.1)board=node;
+ });
+ enhancedScoreScenes.add(root);
+ if(!board)return false;
+ const previous=board.geometry;
+ // Keep it within the normal camera's upper edge in landscape and portrait.
+ // Change geometry rather than scale.x, which the game's resize handler owns.
+ board.geometry=new T.PlaneGeometry(5.10,.72);
+ previous.dispose();
+ board.position.y=.245;
+ board.name='arena-point-scoreboard';
+ board.material.fog=false;
+ board.material.toneMapped=false;
+ board.material.needsUpdate=true;
+ // A quiet, matte surround separates the live digits from busy spectators
+ // and banners. Just one additional static plane; no per-frame rendering work.
+ const backplate=new T.Mesh(new T.PlaneGeometry(5.46,.82),
+  new T.MeshBasicMaterial({color:0x07111c,fog:false,toneMapped:false}));
+ backplate.name='arena-point-scoreboard-surround';
+ backplate.position.set(0,0,-.025);
+ board.add(backplate);
+ return true;
 }
-if(igClubOffline&&globalThis.document){
- if(globalThis.document.readyState==='loading'&&typeof globalThis.document.addEventListener==='function')globalThis.document.addEventListener('DOMContentLoaded',installIgMatchScore,{once:true});
- else installIgMatchScore();
-}
-
 // Rendered dimensions in metres; shared by both clients and the referee.
 export const BLADE_RADIUS=.18,BLADE_HALF_THICKNESS=.011,BALL_RADIUS=.035;
 export const TABLE_RESTITUTION=.75, PLAYER_NEAR_NET=.13;
@@ -495,6 +485,8 @@ export function receiveHeight(target,p,v,incoming,bounces,serving,spin=null){
  return {height:clamp(normal+up-down,minHeight,normal+.27),low};
 }
 export function humanPaddleStep(T,bat,target,p,v,phase,incoming,bounces,serving,swing,recent,dt,bounds,spin=null){
+ // The player paddle is already attached to the arena scene at this point.
+ if(igClubOffline)enhanceIgArenaPointBoard(T,bat);
  const flight=phase==='flight';
  if(flight){target.z=clamp(target.z,PLAYER_NEAR_NET,2.45);target.y=clamp(Number.isFinite(target.y)?target.y:bladeHeight(target.z),PLAYER_LOWEST,bladeHeight(target.z));}
  const receive=flight?receiveHeight(target,p,v,incoming,bounces,serving,spin):{height:target.y,low:0};
