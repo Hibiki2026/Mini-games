@@ -24,3 +24,5 @@ assert n==1
 Path('rescue-library/index.html').write_text(s)
 PY
 test -s rescue-library/index.html
+python3 inject-site-gate.py rescue-library
+test -s rescue-library/site-gate-v6.js
