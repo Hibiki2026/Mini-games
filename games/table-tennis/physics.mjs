@@ -58,8 +58,6 @@ function installTapServeAssist(){
  globalThis.addEventListener('pointerup',realServeUp,{capture:true,passive:true});
  globalThis.addEventListener('pointercancel',realServeUp,{capture:true,passive:true});
  globalThis.addEventListener('blur',()=>{assistTap=null;endAssistGesture()});
- const guide=igElement('serveGuide')?.querySelector('div>span');
- if(guide)guide.textContent='タップだけならやさしいサーブ。振れば自由に打てる';
 }
 function updateTapServeAssist(bat,target,p,v,phase){
  if(!igClubOffline)return;
@@ -110,6 +108,15 @@ function useTapAssistShot(p,v,spin,serve){
  return true;
 }
 
+// The assist is deliberately silent. Only the toss action is labelled.
+function simplifyTossGuide(){
+ const guide=igElement('serveGuide');
+ if(!guide)return;
+ const action=guide.querySelector?.('strong'),subtitle=guide.querySelector?.('div>span'),heading=guide.querySelector?.('small');
+ if(action)action.textContent='タップでトス';
+ if(subtitle){subtitle.textContent='';subtitle.hidden=true;}
+ if(heading){heading.textContent='';heading.hidden=true;}
+}
 const specialPracticeTypes=Object.freeze({igEdge:'エッジボール',igNetIn:'ネットイン'});
 function installSpecialPracticeOptions(){
  if(!igClubOffline)return;
@@ -121,8 +128,9 @@ function installSpecialPracticeOptions(){
  }
 }
 if(igClubOffline&&globalThis.document){
- if(globalThis.document.readyState==='loading'&&typeof globalThis.document.addEventListener==='function')globalThis.document.addEventListener('DOMContentLoaded',installSpecialPracticeOptions,{once:true});
- else installSpecialPracticeOptions();
+ const setup=()=>{simplifyTossGuide();installSpecialPracticeOptions();};
+ if(globalThis.document.readyState==='loading'&&typeof globalThis.document.addEventListener==='function')globalThis.document.addEventListener('DOMContentLoaded',setup,{once:true});
+ else setup();
 }
 function selectedSpecialPractice(dir,chance,playerControl){
  if(dir!==1||chance||playerControl||!igClubLocalPlay())return null;
@@ -558,7 +566,7 @@ export function advanceToss(p,v,dt){
     retossFlightCues.add(p);
     showRetossHint('トス上昇中… 落ちてきたら振る');
    }else if(retry.lastStep>=retry.nextHintAt){
-    showRetossHint('タップでトス ↑');
+    showRetossHint('タップでトス');
     retry.nextHintAt=retry.lastStep+150;
    }
    return;
@@ -580,30 +588,67 @@ export function advanceToss(p,v,dt){
   tossRecoveries.set(p,state);
   waitingRetoss=state;
   bindRetossInput();
-  showRetossHint('タップでトス ↑');
+  showRetossHint('タップでトス');
  }
 }
-// Briefly ease the actual ball motion on a real net-in or rounded edge hit.
-// Store the effect on that ball only; new points and all online play stay normal.
-const momentSlow=new WeakMap();
+// Shared instant slow motion for real edge/net-in contacts in every local
+// mode, including the custom SpaceTour trajectory. No on-screen announcement.
+// Preserve the actual velocity, spin, rules and normal paddle input.
+const momentSlow=new WeakMap(),liveFlightDirection=new WeakMap();
 const SPECIAL_SLOW_DURATION=.30,SPECIAL_SLOW_FACTOR=.67;
 function startMomentSlow(p){
- if(igClubLocalPlay())momentSlow.set(p,{remaining:SPECIAL_SLOW_DURATION,x:p.x,y:p.y,z:p.z});
+ if(igClubLocalPlay())momentSlow.set(p,{remaining:SPECIAL_SLOW_DURATION,x:p.x,y:p.y,z:p.z,incoming:liveFlightDirection.get(p)});
 }
-export function advanceFlight(p,v,spin,dt){
- const moment=momentSlow.get(p);
- if(moment){
-  if(!igClubLocalPlay()||Math.hypot(p.x-moment.x,p.y-moment.y,p.z-moment.z)>.38){momentSlow.delete(p);}
-  else{
-   const slowed=Math.min(dt,moment.remaining);
-   moment.remaining-=slowed;dt-=slowed*(1-SPECIAL_SLOW_FACTOR);
-   if(moment.remaining<=0)momentSlow.delete(p);
-  }
+function observeMomentFlight(p,phase,incoming){
+ if(!igClubOffline)return;
+ if(phase!=='flight'||!igClubLocalPlay()){
+  momentSlow.delete(p);liveFlightDirection.delete(p);return;
  }
+ const moment=momentSlow.get(p);
+ // A returned ball/new point must never inherit the previous contact effect.
+ if(moment&&moment.incoming!==undefined&&moment.incoming!==incoming)momentSlow.delete(p);
+ liveFlightDirection.set(p,incoming);
+}
+function momentStep(p,dt){
+ const moment=momentSlow.get(p);
+ if(!moment)return dt;
+ if(!igClubLocalPlay()||Math.hypot(p.x-moment.x,p.y-moment.y,p.z-moment.z)>.38){
+  momentSlow.delete(p);return dt;
+ }
+ const slowed=Math.min(dt,moment.remaining);
+ moment.remaining-=slowed;
+ if(moment.remaining<=1e-9)momentSlow.delete(p);
+ return dt-slowed*(1-SPECIAL_SLOW_FACTOR);
+}
+function rememberMomentPosition(p){
+ const moment=momentSlow.get(p);
+ if(moment){moment.x=p.x;moment.y=p.y;moment.z=p.z;}
+}
+// The space tournament has its own analytic flight after a legal bounce.
+// Adapt that public trajectory API as well, without changing its powers,
+// path geometry or ordinary flight fallback. The classic script is loaded
+// before this ES module; its frozen API is copied, not mutated.
+function installSpaceMomentSlow(){
+ if(!igClubOffline)return;
+ const api=globalThis.SpaceTour;
+ if(typeof api?.step!=='function')return;
+ const normalStep=api.step;
+ globalThis.SpaceTour=Object.freeze({...api,step(a,p,v,dt){
+  // An expired custom flight returns to advanceFlight in the same step.
+  // Only consume the effect if this special trajectory really handles it.
+  if(!a?.flight||a.flight.t>=a.flight.duration)return normalStep(a,p,v,dt);
+  const result=normalStep(a,p,v,momentStep(p,dt));
+  if(result?.handled)rememberMomentPosition(p);
+  return result;
+ }});
+}
+installSpaceMomentSlow();
+export function advanceFlight(p,v,spin,dt){
+ dt=momentStep(p,dt);
  // Same arithmetic, order and decay as the original normal game.
  const x=spin.y*v.z-spin.z*v.y,y=spin.z*v.x-spin.x*v.z,z=spin.x*v.y-spin.y*v.x;
  v.x+=x*.022*dt;v.y+=y*.022*dt;v.z+=z*.022*dt;v.y-=9.8*dt;p.addScaledVector(v,dt);spin.multiplyScalar(Math.exp(-dt*.12));
- if(momentSlow.has(p)){moment.x=p.x;moment.y=p.y;moment.z=p.z;}
+ rememberMomentPosition(p);
 }
 export function bounceVelocity(v,spin){
  v.y=-v.y*TABLE_RESTITUTION;v.z+=Math.sign(v.z)*clamp(spin.x*Math.sign(v.z)*.022,-.65,.65);v.x+=spin.y*Math.sign(v.z)*.012;
@@ -687,7 +732,7 @@ export function receiveHeight(target,p,v,incoming,bounces,serving,spin=null){
 export function humanPaddleStep(T,bat,target,p,v,phase,incoming,bounces,serving,swing,recent,dt,bounds,spin=null){
  // The player paddle is already attached to the arena scene at this point.
  if(igClubOffline)enhanceIgArenaPointBoard(T,bat);
- if(igClubOffline)updateTapServeAssist(bat,target,p,v,phase);
+ if(igClubOffline){observeMomentFlight(p,phase,incoming);updateTapServeAssist(bat,target,p,v,phase);}
  const flight=phase==='flight';
  if(flight){target.z=clamp(target.z,PLAYER_NEAR_NET,2.45);target.y=clamp(Number.isFinite(target.y)?target.y:bladeHeight(target.z),PLAYER_LOWEST,bladeHeight(target.z));}
  const receive=flight?receiveHeight(target,p,v,incoming,bounces,serving,spin):{height:target.y,low:0};
