@@ -2,7 +2,7 @@
 // Cache only public static files. Saved games remain in browser storage.
 const ROOT=self.registration.scope;
 const PREFIX='mini-games-2048:'+ROOT+':';
-const CACHE=PREFIX+'offline-v25-direct28';
+const CACHE=PREFIX+'offline-v24-direct28';
 const required=['site-gate-v6.js?v=1','games/puzzle-fit.js?v=1','index.html','app.js?v=direct28','app.js?v=launch3','app.js?v=volleyCopy1','app.js?v=garden1','app.js?v=hibBrawl1','app.js?v=returnReload1','app.js?v=unifiedCounts1','app.js?v=mahjong1','style.css?v=feedback2','style.css?v=siteRefresh1','site-refresh.js?v=1','game-report.js?v=feedback2','game-report.js?v=lesson2','tutorial-mode.js?v=3','first-play.js?v=3','games/2048/index.html','games/game-sidebar.css?v=2','games/rankings.js?v=lesson2','games/ranking-config.js?v=1','games/ranking-config.js?v=unified1','manifest.webmanifest'];
 // Only the ad-free Lite site changes its thumbnail preload policy.
 const liteCovers=new URL(ROOT).hostname==='hibiki-mini-games-lite.onrender.com';
