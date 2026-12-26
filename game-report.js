@@ -1,6 +1,7 @@
 // Shared by the collection toolbar and the stand-alone games.
 (() => {
   'use strict';
+  if(location.hostname==='hibiki-mini-games-lite.onrender.com'&&!window.hlSiteGate&&!document.querySelector('script[src*="site-gate-v6.js"]')){const ownGate=document.createElement('script');ownGate.src='/site-gate-v6.js?v=1';(document.head||document.documentElement).append(ownGate)}
   if(!window.SiteMaintenance&&!document.querySelector('script[data-site="mini"]')){const gate=document.createElement('script');gate.src='https://linkbase-admin-message.onrender.com/maintenance.js?v=1';gate.dataset.site='mini';document.head.append(gate);}
 
   if(window.GameTutorial?.training)return;
