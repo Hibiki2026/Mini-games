@@ -162,6 +162,8 @@ html,body{overscroll-behavior:none;overflow:hidden;-webkit-tap-highlight-color:t
 #app #mobility-panel #reset:after{content:none}
 #app #extra-stats{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:9px 0}
 #app #extra-stats b{font-size:13px}
+#app #toll-summary:not([hidden]){background:#e1f5ec;color:#165d49;border-radius:12px;padding:10px 12px;margin:8px 0;display:flex;flex-wrap:wrap;justify-content:space-between;font-size:13px;gap:4px}
+#view .toll-note{position:absolute;z-index:2;pointer-events:none;white-space:nowrap;font:bold 13px system-ui;padding:4px 9px;border-radius:14px;color:#fff;background:#00664fea;box-shadow:0 2px 5px #10312433}
 #app #budget{font-size:13px;background:#153f39;color:white;display:grid;gap:6px;padding:12px;border-radius:12px;margin:8px 0}
 #budget div{display:flex;justify-content:space-between;gap:8px}
 #budget div:last-child{border-top:1px solid #ffffff33;padding-top:6px;color:#a2f3d2}
@@ -280,7 +282,7 @@ function terrainHeight(x,z,mode=S.terrain){return S.terrainVersion===2?Math.max(
 function terrainKind(x,z,mode=S.terrain){if(S.terrainVersion!==2)return legacyTerrainKind(x,z,mode);const h=newTerrain(x,z,mode);return h<0?'water':h>.20?'mountain':'land'}
 function terrainBuildable(x,z){return terrainKind(x,z)==='land'}
 function validLot(x,z){return Number.isInteger(x)&&Number.isInteger(z)&&Math.abs(x)<WORLD_EDGE&&Math.abs(z)<WORLD_EDGE}
-function fresh(){return {version:1,terrain:'flat',mapChosen:false,terrainVersion:2,money:9000,pop:0,xp:0,time:600,weather:0,tick:0,claimed:[],zones:[],zoneAuto:true,freeRoads:[],roadAnchor:null,railTracks:[],railStations:[],stationSizes:{},stationSites:{},railPassengers:0,railRevenue:0,crossingRules:[],cells:[],sound:true,savedAt:Date.now()}}
+function fresh(){return {version:1,terrain:'flat',mapChosen:false,terrainVersion:2,money:9000,tollYen:0,tollCount:0,pop:0,xp:0,time:600,weather:0,tick:0,claimed:[],zones:[],zoneAuto:true,freeRoads:[],roadAnchor:null,railTracks:[],railStations:[],stationSizes:{},stationSites:{},railPassengers:0,railRevenue:0,crossingRules:[],cells:[],sound:true,savedAt:Date.now()}}
 function lotSize(t){return ['tower','office','school','hospital','mall','stadium','landmark','dome','tokyoTower'].includes(t)?2:1}
 function footprint(x,z,size=1){const a=[];for(let Z=z;Z<z+size;Z++)for(let X=x;X<x+size;X++)a.push({x:X,z:Z,k:key(X,Z)});return a}
 function rootKey(k){return cells.get(k)?.owner||k}
@@ -307,7 +309,8 @@ function floorPrice(c){
  const n=c.l===1?highBase(c):2;
  return Math.round(D[c.t][1]*(n-c.trimmed+1)/n)-Math.round(D[c.t][1]*(n-c.trimmed)/n);
 }
-function valid(s){if(!s||s.version!==1||!Array.isArray(s.cells)||s.cells.length>CELL_CAP||!['money','pop','xp','time','tick','savedAt'].every(k=>Number.isFinite(s[k])&&s[k]>=0&&s[k]<=1e15))return null;const seen=new Set();for(const c of s.cells){if(!c||!Object.prototype.hasOwnProperty.call(D,c.t)||!Number.isInteger(c.x)||!Number.isInteger(c.z)||!validLot(c.x,c.z)||!Number.isInteger(c.l)||c.l<1||c.l>buildingLimit(c.t)||seen.has(key(c.x,c.z)))return null;if(c.owner||!highBase(c)||!Number.isInteger(c.trimmed)||c.trimmed<1||c.trimmed>=(c.l===1?highBase(c):2))delete c.trimmed;if(!Number.isFinite(c.paid)||c.paid<0||c.paid>1e9)delete c.paid;if(c.t==='house'&&(!Number.isInteger(c.style)||c.style<0||c.style>=10))delete c.style;seen.add(key(c.x,c.z))}s.cells=validateFootprints(s.cells);s.claimed=Array.isArray(s.claimed)?milestones.filter(n=>s.claimed.includes(n)):[];s.weather=Number.isInteger(s.weather)?clamp(s.weather,0,3):0;s.sound=s.sound!==false;s.zones=validZones(s.zones);s.zoneAuto=s.zoneAuto!==false;s.freeRoads=validFreeRoads(s.freeRoads);s.railTracks=validRails(s.railTracks);s.railStations=validStations(s.railStations);s.stationSizes=validStationSizes(s.stationSizes,s.railStations);s.stationSites=validStationSites(s.stationSites,s.railStations,s.stationSizes);s.crossingRules=validCrossingRules(s.crossingRules);s.railPassengers=clamp(Number(s.railPassengers)||0,0,1e12);s.railRevenue=clamp(Number(s.railRevenue)||0,0,1e12);s.transit=validTransit(s.transit);s.terrain=['flat','river','coast','mountain'].includes(s.terrain)?s.terrain:'flat';s.terrainVersion=s.terrainVersion===2?2:1;
+function valid(s){if(!s||s.version!==1||!Array.isArray(s.cells)||s.cells.length>CELL_CAP||!['money','pop','xp','time','tick','savedAt'].every(k=>Number.isFinite(s[k])&&s[k]>=0&&s[k]<=1e15))return null;const seen=new Set();for(const c of s.cells){if(!c||!Object.prototype.hasOwnProperty.call(D,c.t)||!Number.isInteger(c.x)||!Number.isInteger(c.z)||!validLot(c.x,c.z)||!Number.isInteger(c.l)||c.l<1||c.l>buildingLimit(c.t)||seen.has(key(c.x,c.z)))return null;if(c.owner||!highBase(c)||!Number.isInteger(c.trimmed)||c.trimmed<1||c.trimmed>=(c.l===1?highBase(c):2))delete c.trimmed;if(!Number.isFinite(c.paid)||c.paid<0||c.paid>1e9)delete c.paid;if(c.t==='house'&&(!Number.isInteger(c.style)||c.style<0||c.style>=10))delete c.style;seen.add(key(c.x,c.z))}s.cells=validateFootprints(s.cells);s.claimed=Array.isArray(s.claimed)?milestones.filter(n=>s.claimed.includes(n)):[];s.weather=Number.isInteger(s.weather)?clamp(s.weather,0,3):0;s.sound=s.sound!==false;s.zones=validZones(s.zones);s.zoneAuto=s.zoneAuto!==false;s.freeRoads=validFreeRoads(s.freeRoads);s.railTracks=validRails(s.railTracks);s.railStations=validStations(s.railStations);s.stationSizes=validStationSizes(s.stationSizes,s.railStations);s.stationSites=validStationSites(s.stationSites,s.railStations,s.stationSizes);s.crossingRules=validCrossingRules(s.crossingRules);s.railPassengers=clamp(Number(s.railPassengers)||0,0,1e12);s.railRevenue=clamp(Number(s.railRevenue)||0,0,1e12);for(const k of ['tollCount','tollYen'])if(!Number.isSafeInteger(s[k])||s[k]<0)s[k]=0;
+ s.transit=validTransit(s.transit);s.terrain=['flat','river','coast','mountain'].includes(s.terrain)?s.terrain:'flat';s.terrainVersion=s.terrainVersion===2?2:1;
  s.roadAnchor=Array.isArray(s.roadAnchor)&&s.roadAnchor.length===2&&s.roadAnchor.every(n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<=WORLD_EDGE)?s.roadAnchor:null;
  return s}
 function roadLen(r){return Math.hypot(r[2]-r[0],r[3]-r[1])}
@@ -753,7 +756,29 @@ function highRiseModel(c){
  for(let side=0;side<4;side++){const ang=side*Math.PI/2,dx=Math.sin(ang),dz=Math.cos(ang),depth=side%2?(office?.677:.617):(office?.612:.582),f=(color,x,y,z,w,h,d,em=false)=>b(color,x*dz+z*dx,y,z*dz-x*dx,w,h,d,ang,em);for(let col=0;col<5;col++)f(office?0x28516b:0x557c91,(col-2)*.205,(base+top)/2,depth,.139,top-base-.025,.016);for(let i=0;i<floors;i++){const y=base+(i+.5)*fh,lit=((c.x*17+c.z*31+i*13+side*7)&7);if(lit<4)f(lit===0?0xffdda0:0x88bed5,(lit%5-2)*.205,y,depth+.014,.127,fh*.63,.009,lit===0);f(office?0xa3bac5:0xe5e7df,0,base+i*fh,depth+.022,office?1.25:1.19,.030,.049);if(!office&&i%2===0){f(0xc1c8c2,0,base+i*fh+.042,depth+.071,1.18,.035,.13);f(0x7193a2,0,base+i*fh+.095,depth+.137,1.12,.065,.015)}}}
  front(0x36667b,0,.19,.724,.53,.25,.028,true);front(0xe3e7e2,0,.345,.777,.80,.065,.31);for(const x of [-.32,.32])front(0x83969a,x,.18,.85,.065,.28,.065);for(const x of [-.68,.68]){front(0xa8aca0,x,.085,.84,.23,.10,.20);front(0x4e9459,x,.19,.84,.18,.17,.17)}b(office?0x819fac:0xb8c7c9,0,top+.055,0,1.40,.11,1.32);b(0x899ba4,-.26,top+.25,-.15,.49,.33,.43);b(0xa4b3b8,.33,top+.18,.20,.35,.18,.32);b(0x657b88,0,top+.43,-.20,.029,.55,.029);b(0xe65343,0,top+.72,-.20,.065,.055,.065,0,true);return a;
 }
-function modelSingle(c){const d=D[c.t],col=d[8],a=[],p=(...v)=>a.push(piece(...v));if(c.t==='road'){p(box,0x697681,0,.025,0,.76,.05,.76);for(const [dx,dz] of dirs)if(cells.get(key(c.x+dx,c.z+dz))?.t==='road'){p(box,0x697681,dx*.43,.025,dz*.43,dx?.15:.76,.05,dz?.15:.76);p(box,0xf7e7a4,dx*.28,.056,dz*.28,dx?.28:.045,.008,dz?.28:.045)}return a}
+// Pre-grid saves can store a street as individual lots instead of edges.
+// Draw two half-spans per link so that removal still targets one original lot.
+const oldDecks=new Map();
+function oldStreetParts(c){
+ const h=waterLift(c.x,c.z),links=dirs.filter(([dx,dz])=>cells.get(key(c.x+dx,c.z+dz))?.t==='road');
+ if(!links.length||!h&&!links.some(([dx,dz])=>waterLift(c.x+dx,c.z+dz)))return null;
+ const parts=[],id=key(c.x,c.z),spans=[];
+ oldDecks.set(id,spans);
+ for(const [dx,dz] of links){
+  const rise=(waterLift(c.x+dx,c.z+dz)-h)*.5,length=Math.hypot(.5,rise),angle=-Math.atan2(dz,dx);
+  const add=(color,y,side,w,H,D)=>parts.push({...piece(box,color,dx*.25-dz*side,PAVEMENT+h+rise/2+y,dz*.25+dx*side,w,H,D,angle),grade:Math.atan2(rise,.5)});
+  add(0x697681,-.034,0,length+.006,.068,.76);add(0xfff7ce,.003,0,length*.45,.005,.03);
+  if(h>.08&&links.length<=2)for(const s of [-1,1])if(!links.some(([x,z])=>x===-dz*s&&z===dx*s)){
+   add(0x236787,-.065,s*.36,length,.115,.04);add(0xe5e5da,.03,s*.36,length,.06,.033);
+  }
+  const pt=(t,s)=>({x:c.x+dx*t*.5-dz*s,y:PAVEMENT+h+rise*t,z:c.z+dz*t*.5+dx*s});
+  spans.push({p:pt(0,0),left:pt(0,-.38),right:pt(0,.38),endL:pt(1,-.38),endR:pt(1,.38)});
+ }
+ if(h>.22)parts.push(piece(box,0xaeb0a2,0,h/2,0,.25,h,.25));
+ return parts;
+}
+
+function modelSingle(c){const d=D[c.t],col=d[8],a=[],p=(...v)=>a.push(piece(...v));if(c.t==='road'){const span=oldStreetParts(c);if(span)return span;p(box,0x697681,0,.025,0,.76,.05,.76);for(const [dx,dz] of dirs)if(cells.get(key(c.x+dx,c.z+dz))?.t==='road'){p(box,0x697681,dx*.43,.025,dz*.43,dx?.15:.76,.05,dz?.15:.76);p(box,0xf7e7a4,dx*.28,.056,dz*.28,dx?.28:.045,.008,dz?.28:.045)}return a}
 const same=(dx,dz)=>{const n=cells.get(key(c.x+dx,c.z+dz));return n?.t===c.t&&(!n.owner||n.owner!==key(c.x,c.z))?n:null};
 const east=same(1,0),west=same(-1,0),south=same(0,1),north=same(0,-1);
 const attached=east||west||south||north;
@@ -971,12 +996,12 @@ function followTerrain(){
  sun.position.set(x+20,35,z+15);sun.target.position.set(x,0,z);
 }
 let buildingPickCells=new Map(),roadPickParts=new Map(),railPickIndices=new Map(),curvePickCells=new Map();
-function rebuild(){buildingPickCells.clear();const groups=new Map();for(const [k,c] of cells)for(const p of model(c)){const id=p.g.uuid+':'+!!p.em;if(!groups.has(id))groups.set(id,{p,items:[]});groups.get(id).items.push({c,p,k})}
+function rebuild(){oldDecks.clear();refreshWater();buildingPickCells.clear();const groups=new Map();for(const [k,c] of cells)for(const p of model(c)){const id=p.g.uuid+':'+!!p.em;if(!groups.has(id))groups.set(id,{p,items:[]});groups.get(id).items.push({c,p,k})}
 for(const b of batches.values()){buildings.remove(b.mesh);b.mesh.dispose()}batches.clear();
 for(const [id,b] of groups){const m=new T.InstancedMesh(b.p.g,mat(0xffffff,b.p.em),b.items.length);m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;buildings.add(m);batches.set(id,{mesh:m,items:b.items});b.items.forEach((item,i)=>{m.setColorAt(i,paintColor.setHex(item.p.c));item.pickMesh=m;item.pickIndex=i;if(!buildingPickCells.has(item.k))buildingPickCells.set(item.k,[]);buildingPickCells.get(item.k).push(item)})}updateInstances(performance.now());
 followTerrain();
-drawFreeRoads();syncBuiltRoadOverpasses();syncRailCrossings();lastCrossPaint=-Infinity;updateCrossControls();if(railDirty)rebuildRail();syncRoadSignals();sceneryStamp='';refreshDistrict(Math.floor(target.x/8)*8,Math.floor(target.z/8)*8);rebuildMobility();rebuildTraffic();drawCrossingStructures();drawZones();dirty=false}
-function updateInstances(now){renderer.shadowMap.needsUpdate=true;for(const b of batches.values()){b.items.forEach(({c,p,k},i)=>{let s=1;const start=animations.get(k);if(start!==undefined){const t=clamp((now-start)/450,0,1);s=t===1?1:Math.max(.1,1+Math.sin(t*Math.PI*2.5)*(1-t)*.33);}dummy.position.set(c.x+p.x,p.y*s,c.z+p.z);dummy.rotation.set(0,p.ry,0);dummy.scale.set(p.sx,p.sy*s,p.sz);dummy.updateMatrix();b.mesh.setMatrixAt(i,dummy.matrix)});b.mesh.instanceMatrix.needsUpdate=true}for(const [k,start] of animations)if(now-start>=450)animations.delete(k)}
+drawFreeRoads();syncBuiltRoadOverpasses();lastCrossPaint=-Infinity;updateCrossControls();if(railDirty)rebuildRail();syncRoadSignals();sceneryStamp='';refreshDistrict(Math.floor(target.x/8)*8,Math.floor(target.z/8)*8);rebuildMobility();rebuildTraffic();drawCrossingStructures();drawZones();dirty=false}
+function updateInstances(now){renderer.shadowMap.needsUpdate=true;for(const b of batches.values()){b.items.forEach(({c,p,k},i)=>{let s=1;const start=animations.get(k);if(start!==undefined){const t=clamp((now-start)/450,0,1);s=t===1?1:Math.max(.1,1+Math.sin(t*Math.PI*2.5)*(1-t)*.33);}dummy.position.set(c.x+p.x,p.y*s,c.z+p.z);dummy.rotation.set(0,p.ry,p.grade||0,'YXZ');dummy.scale.set(p.sx,p.sy*s,p.sz);dummy.updateMatrix();b.mesh.setMatrixAt(i,dummy.matrix)});b.mesh.instanceMatrix.needsUpdate=true}for(const [k,start] of animations)if(now-start>=450)animations.delete(k)}
 const trafficWhite=mat(0xffffff),trafficGlow=new T.MeshBasicMaterial({color:0xffffff});
 const actorBall=new T.SphereGeometry(.5,8,6),actorWheel=new T.CylinderGeometry(.5,.5,1,10);
 const actorBake=new T.Object3D(),actorMatrix=new T.Matrix4(),actorTint=new T.Color();
@@ -1106,7 +1131,7 @@ function walkPerson(a,dt){
   a.life.step(S.time,dt);const moving=a.life.visible;
   a.m.scale.setScalar(moving?1:0);a.m.rotation.y=a.life.yaw;
   a.gait+=moving?dt*13:0;a.swing=moving?Math.sin(a.gait)*.45:0;
-  a.m.position.set(a.life.position.x,.103+Math.abs(Math.sin(a.gait))*.009,a.life.position.z);return;
+  a.m.position.set(a.life.position.x,.103+waterLift(a.life.position.x,a.life.position.z)+Math.abs(Math.sin(a.gait))*.009,a.life.position.z);return;
  }
  if(a.parkRoute){walkParkVisitor(a,dt);return}
  a.t+=dt*.64;
@@ -1122,7 +1147,7 @@ function walkPerson(a,dt){
 // per visible frame, including the pitch transition over shoulders and crests.
 const ridePose=new T.Object3D();
 function vehicleMatrix(m,half,track,clearance,base){
- const {x,y,z}=m.position,yaw=m.rotation.y,expected=PAVEMENT+y-base;
+ const {x,y,z}=m.position,yaw=m.rotation.y,expected=PAVEMENT+y-base+waterLift(x,z);
  const spans=deckTiles.size&&deckTiles.get(key(Math.round(x),Math.round(z)));
  if(!spans||!m.scale.x){m.updateMatrix();return m.matrix}
  const sn=Math.sin(yaw),cs=Math.cos(yaw);
@@ -1342,7 +1367,7 @@ function roadCar(a,dt){
  }
  const p=roadEnd(a.i,a.forward,false),q=roadEnd(a.i,a.forward,true);
  const pose=lanePose(p,q,a.lanePrev,a.laneNext.point,a.t);
- if(r[4]==='highway'&&roadLen(r)>.85){
+ if(r[4]==='highway'&&roadLen(r)>.85&&!mergeAt(pose.x,pose.z,pose.y-.13,1.45,true)){
   const ahead=movers.some(b=>b!==a&&!b.parked&&b.free&&b.i===a.i&&b.forward===a.forward&&(b.t-a.t)*roadLen(r)>.35&&(b.t-a.t)*roadLen(r)<2.5);
   const clear=!movers.some(b=>b!==a&&!b.parked&&b.free&&b.i===a.i&&b.forward===a.forward&&(b.pass||0)>.4&&Math.abs(b.t-a.t)*roadLen(r)<1.5);
   a.pass=(a.pass||0)+((ahead&&clear?1:0)-(a.pass||0))*Math.min(1,dt*1.8);
@@ -1381,7 +1406,7 @@ function blockedTraffic(a,b,x=actorPose(a).position.x,z=actorPose(a).position.z)
 }
 function addTrafficCar(a){
  (a.commute?commuteCar:a.free?roadCar:legacyCar)(a,0);
- if(signalInside(a.m.position.x,a.m.position.z,a.m.position.y,a.m.rotation.y)||movers.some(b=>(b.car||b.free)&&blockedTraffic(a,b))||[...busVehicles,...freightVehicles].some(b=>!b.serviceUnplaced&&blockedTraffic(a,b)))return false;
+ if(mergeAt(a.m.position.x,a.m.position.z,a.m.position.y-.13,MERGE_RADIUS,true)||signalInside(a.m.position.x,a.m.position.z,a.m.position.y,a.m.rotation.y)||movers.some(b=>(b.car||b.free)&&blockedTraffic(a,b))||[...busVehicles,...freightVehicles].some(b=>!b.serviceUnplaced&&blockedTraffic(a,b)))return false;
  a.parts??=carVisual(a.visualId||0);movers.push(a);return true;
 }
 function makeTrafficIndex(actors){
@@ -1399,13 +1424,16 @@ function trafficStep(a,others,dt,index=null){if(a.parked)return;
  const midX=(x+p.x)/2,midZ=(z+p.z)/2,wide=(p.x-x)**2+(p.z-z)**2>.015;
  const edge=a.commute?streetEdgeIndices.get(streetPair(commuteNodeAt(a,ci),commuteNodeAt(a,ci+cd))):a.free?i:null;
  if(edge!==undefined&&edge!==null){const h=trafficHeat.get(edge)||{n:0,b:0};h.n++;trafficHeat.set(edge,h)}
- const actors=others,redSignal=signalBlocksMove(x,z,p.x,p.z,p.y,yaw,actorHalf(a),a,actors),railStop=gateBlocksMove(x,z,p.x,p.z,p.y),collision=(index?index.near(x,z,p.x,p.z):actors).some(b=>b!==a&&(blockedTraffic(a,b)||(wide&&blockedTraffic(a,b,midX,midZ))));
+ const actors=others,redSignal=signalBlocksMove(x,z,p.x,p.z,p.y,yaw,actorHalf(a),a,actors),railStop=gateBlocksMove(x,z,p.x,p.z,p.y),nearby=index?index.near(x,z,p.x,p.z):actors,collision=enteringMerge(a,x,z,p,actors)||nearby.some(b=>b!==a&&(blockedTraffic(a,b)||(wide&&blockedTraffic(a,b,midX,midZ))));
  if(redSignal||railStop||collision){
   const delay=railStop||collision?1:.35;trafficBlocked+=delay;if(edge!==undefined&&edge!==null){const h=trafficHeat.get(edge)||{n:0,b:0};h.b+=delay;trafficHeat.set(edge,h)}
   Object.assign(a,{t,i,forward,rampMove,rampCool,c,next,prev,ci,ct,cd,wait,lanePrev,laneNext,legacyNext,pass});
   if(rampMove)rampMove.time=rampTime;
   p.set(x,y,z);a.m.rotation.y=yaw;a.m.rotation.x=pitch;
- }else if(a.commute&&arrivals)S.transit.commuters=Math.min(1e12,S.transit.commuters+arrivals);
+ }else{
+  a.mergeWait=null;collectPassage(x,y,z,p);
+  if(a.commute&&arrivals)S.transit.commuters=Math.min(1e12,S.transit.commuters+arrivals);
+ }
  index?.update(a);
 }
 function move(dt){
@@ -1513,9 +1541,10 @@ const actions=make('city-options','',more,'div');actions.className='panel-button
 actions.append($('city-speed'),$('sound'),$('traffic-toggle'));
 $('traffic-toggle').textContent='渋滞表示';
 const budget=make('budget','',more,'div');
+const tollSummary=make('toll-summary','<span></span><b></b>',more,'div');
 const saveRow=make('save-row','',more,'div');saveRow.className='panel-buttons';
 saveRow.append($('saveBtn'),$('save'));make('practice','建設ガイド',saveRow);saveRow.append($('reset'));
-head.after(saveRow,actions,budget,extra,$('city-demand'));
+head.after(saveRow,actions,budget,tollSummary,extra,$('city-demand'));
 const orbitRow=make('orbit-row','',more,'div');orbitRow.className='panel-buttons';
 orbitRow.append($('rotate-left'),$('rotate-right'),$('orbit'));
 $('rotate-left').textContent='↶ 左回転';$('rotate-right').textContent='↷ 右回転';
@@ -1563,6 +1592,7 @@ function syncDock(){
  $('build-help').hidden=!contextual||!!prop;
  $('speed-toggle').textContent=citySpeed?'×'+citySpeed:'Ⅱ';
  if(!more.hidden){
+  showTollTotal();
   const rows=[['税収・事業収入 / 分',stats.gross],['維持費 / 分',-stats.maintenance],['純収入 / 分',stats.income]];
   budget.innerHTML=rows.map(([label,v])=>'<div>'+label+'<b>'+yen(v*60)+'</b></div>').join('');
   for(const id of statOrder){const item=statBox(id);if((getComputedStyle(item).display==='none'||item.querySelector('b').scrollWidth>item.querySelector('b').clientWidth)&&!extra.querySelector('[data-copy="'+id+'"]')){const copy=item.cloneNode(true);copy.dataset.copy=id;copy.querySelector('b').removeAttribute('id');extra.prepend(copy)}}
@@ -1943,7 +1973,7 @@ const expressDashes=layer(box,new T.MeshBasicMaterial({color:0xffffff}),ROAD_CAP
 
 const trafficOverlay=layer(box,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.82,depthWrite:false}),ROAD_CAP,5);
 $('traffic-toggle').onclick=()=>{trafficHeatVisible=!trafficHeatVisible;$('traffic-toggle').classList.toggle('active',trafficHeatVisible);drawTrafficHeat()};
-function drawTrafficHeat(){let n=0;if(trafficHeatVisible)for(const [i,h] of trafficHeat){const r=freeRoads[i];if(!r||h.n<2)continue;const f=h.b/Math.max(1,h.n);placeRoadBox(trafficOverlay,n++,r,.115+(roadElevation(i,0)+roadElevation(i,1))/2,.61,f>.45?0xe74c3c:f>.17?0xf0ae39:0x46c77c,roadElevation(i,1)-roadElevation(i,0),.009)}updateLayer(trafficOverlay,n)}
+function drawTrafficHeat(){let n=0;if(trafficHeatVisible)for(const [i,h] of trafficHeat){const r=freeRoads[i];if(!r||h.n<2)continue;const f=h.b/Math.max(1,h.n);placeRoadBox(trafficOverlay,n++,r,.115+bridgeMid(r)+(roadElevation(i,0)+roadElevation(i,1))/2,.61,f>.45?0xe74c3c:f>.17?0xf0ae39:0x46c77c,bridgeRise(r)+roadElevation(i,1)-roadElevation(i,0),.009)}updateLayer(trafficOverlay,n)}
 const highwayRibbon=new T.Mesh(new T.BufferGeometry(),new T.MeshStandardMaterial({vertexColors:true,roughness:.85,side:T.DoubleSide}));highwayRibbon.receiveShadow=true;scene.add(highwayRibbon);
 const roadPiers=layer(box,mat(0xaeb0a2),ROAD_CAP,0);
 const roadPart=new T.Object3D();
@@ -1978,12 +2008,126 @@ function actualRoadJunction(a,b){
 }
 // The road grid stores heights above a common datum. Build one continuous deck
 // for highways and ramps, including the first flat span at each landing.
+// Derived terrain only. Never write a bridge height into a saved road, a
+// rail route, or the junction IDs. Old saves get the same bridges on load.
+let waterHeights=new Map(),shoreStamp='',shoreRoads=null;
+const shoreKernel=[];
+for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
+ const t=1-Math.hypot(i,j)/3;
+ shoreKernel.push([i,j,.56*t*t*(3-2*t)]);
+}
+function scanWater(pieces,map,seen){
+ if(S.terrain!=='river'&&S.terrain!=='coast')return;
+ for(const r of pieces){
+  const n=Math.max(1,Math.ceil(roadLen(r)*4));
+  for(let k=0;k<=n;k++){
+   const x=Math.round(r[0]+(r[2]-r[0])*k/n),z=Math.round(r[1]+(r[3]-r[1])*k/n),id=key(x,z);
+   if(seen.has(id))continue;seen.add(id);
+   if(terrainKind(x,z)!=='water')continue;
+   for(const [dx,dz,h] of shoreKernel){
+    const tile=key(x+dx,z+dz);
+    if((map.get(tile)||0)<h)map.set(tile,h);
+   }
+  }
+ }
+}
+function refreshWater(){
+ const stamp=S.terrain+'/'+S.terrainVersion;
+ const legacy=[];
+ if(S.terrain==='river'||S.terrain==='coast')for(const c of cells.values())if(c.t==='road')legacy.push([c.x,c.z,c.x,c.z]);
+ if(!legacy.length&&!oldDecks.size&&shoreRoads===freeRoads&&shoreStamp===stamp&&!railDirty)return;
+ shoreRoads=freeRoads;shoreStamp=stamp;
+ const seen=new Set(),map=new Map();
+ scanWater(freeRoads,map,seen);scanWater(railTracks.values(),map,seen);scanWater(legacy,map,seen);
+ if(waterHeights.size||map.size){deckRoadRef=null;signalRoadRef=null}
+ waterHeights=map;
+}
+function waterLift(x,z,map=waterHeights){
+ if(!map.size)return 0;
+ const i=Math.floor(x),j=Math.floor(z),u=x-i,v=z-j;
+ return (1-v)*((1-u)*(map.get(key(i,j))||0)+u*(map.get(key(i+1,j))||0))
+       +v*((1-u)*(map.get(key(i,j+1))||0)+u*(map.get(key(i+1,j+1))||0));
+}
+function previewWater(route){
+ const map=new Map();scanWater(route,map,new Set());
+ return {wet:map.size>0,at:(x,z)=>Math.max(waterLift(x,z),waterLift(x,z,map))};
+}
+function bridgeRise(r){return waterLift(r[2],r[3])-waterLift(r[0],r[1])}
+function bridgeMid(r){return (waterLift(r[0],r[1])+waterLift(r[2],r[3]))*.5}
+
 let deckRoadRef=null;
 const PAVEMENT=.0595,deckPieces=new Map(),deckTiles=new Map(),deckNodes=new Map();
+// Index actual connections, including intersections built from very short
+// curve samples. Roads merely crossing at different levels never share a node.
+const mergeTiles=new Map();
+function indexMerges(){
+ mergeTiles.clear();
+ for(const arms of deckNodes.values()){
+  if(arms.length<3)continue;
+  const {x,z,h}=arms[0];
+  // A shallow fork shares pavement for longer than a right-angle T.
+  let radius=MERGE_RADIUS;
+  for(let a=0;a<arms.length;a++)for(let b=0;b<a;b++){
+   const u=arms[a],v=arms[b],dot=u.dx*v.dx+u.dz*v.dz;
+   const halfSin=Math.sqrt(Math.max(.02,(1-dot)*.5));
+   radius=Math.max(radius,Math.min(2.65,.44/halfSin+.15));
+  }
+  const joint={x,z,h,radius};
+  roadBuckets([x,z,x,z],Math.max(2.1,radius+.6),(_,__,k)=>{
+   let bucket=mergeTiles.get(k);if(!bucket)mergeTiles.set(k,bucket=[]);bucket.push(joint);
+  });
+ }
+}
+function mergeAt(x,z,h,radius,highOnly=false){
+ if(!mergeTiles.size)return null;
+ const near=mergeTiles.get(key(Math.round(x),Math.round(z)));
+ if(!near)return null;
+ let best=null,d2=highOnly?Infinity:radius*radius;
+ for(const j of near){
+  if(highOnly&&j.h<.15)continue;
+  const d=(j.x-x)**2+(j.z-z)**2;
+  if(d>=d2||highOnly&&d>=j.radius**2||Math.abs(j.h-h)>.16+.48*Math.sqrt(d))continue;
+  best=j;d2=d;
+ }
+ return best;
+}
+function guardOpening(i,p,q,side,half,h){
+ const x=(p.x+q.x+side*half*(p.nx+q.nx))/2,z=(p.z+q.z+side*half*(p.nz+q.nz))/2;
+ const near=mergeAt(x,z,h,1.45);
+ if(!near)return false;
+ // Test the guardrail itself, on each side independently. Keep the outside
+ // rail continuous across a T. Ignore the collinear continuation of this arm.
+ const r=freeRoads[i],dx=r[2]-r[0],dz=r[3]-r[1];
+ for(const k of topology().bucket.get(key(Math.round(x),Math.round(z)))||[]){
+  const v=freeRoads[k];if(i===k||!v)continue;
+  const sx=v[2]-v[0],sz=v[3]-v[1],u=((x-v[0])*sx+(z-v[1])*sz)/(sx*sx+sz*sz);
+  const dist=pointRoadDistance(x,z,v);
+  if(dist>kindOf(v).width/2-.018||Math.abs(roadPointHeight(v,x,z)-h)>.17)continue;
+  if(dist<.345||u>=-.01&&u<=1.01&&Math.abs(dx*(v[3]-v[1])-dz*(v[2]-v[0]))>.24*roadLen(r)*roadLen(v))return true;
+ }
+ return false;
+}
+// Give the car inside an unsignalled elevated merge room to finish its turn.
+// Test live positions so deletion, a parked car or rebuilding cannot leave a lock.
+const MERGE_RADIUS=.78;
+function enteringMerge(a,x,z,p,actors){
+ const j=mergeAt(p.x,p.z,p.y-.13,MERGE_RADIUS,true);
+ if(!j||(x-j.x)**2+(z-j.z)**2<j.radius**2)return false;
+ if(a.mergeWait!==j||a.mergeSeen<trafficTurn-1){a.mergeWait=j;a.mergeSince=trafficTurn}
+ a.mergeSeen=trafficTurn;
+ return actors.some(b=>{
+  if(b===a||b.parked||b.serviceUnplaced)return false;
+  const q=actorPose(b).position;
+  // A car that has been waiting at this approach gets the next gap.
+  if(b.mergeWait===j&&b.mergeSeen>=trafficTurn-1&&b.mergeSince<a.mergeSince)return true;
+  return Math.abs(q.y-.13-j.h)<.46&&(q.x-j.x)**2+(q.z-j.z)**2<j.radius**2;
+ });
+}
+
 function surfaceGraph(){
  deckNodes.clear();deckPieces.clear();deckTiles.clear();
  const ensure=(x,z,h)=>{const id=roadNodeId(x,z,h);if(!deckNodes.has(id))deckNodes.set(id,[]);return deckNodes.get(id)};
- const raised=r=>r[4]==='highway'||r[5]>0||r[6]>0;
+ const raised=r=>r[4]==='highway'||r[5]>0||r[6]>0||bridgeMid(r)>0;
  for(const r of freeRoads)if(raised(r))for(const j of [0,1])ensure(r[j*2],r[j*2+1],storedRoadHeight(r,j));
  if(!deckNodes.size)return;
  freeRoads.forEach((r,i)=>{
@@ -2029,24 +2173,61 @@ function drawDecks(){
   const len=roadLen(r),dx=(r[2]-r[0])/len,dz=(r[3]-r[1])/len,upper=r[4]==='highway';
   const a=deckJoint(i,r,0,dx,dz,len),b=deckJoint(i,r,1,dx,dz,len);
   const {width,color}=kindOf(r),w=width/2,spans=[];
+  const waterGates=bridgeMid(r)&&gateCount?railCrossNear((a.x+b.x)/2,(a.z+b.z)/2,1.46).filter(g=>g.mode==='gate'&&Math.abs(g.roadY-h0)<.2):[];
   const section=t=>{
    const f=t*t*(3-2*t);
+   let pad=0;
+   for(const g of waterGates){
+    const d=Math.hypot(a.x+dx*t*len-g.x,a.z+dz*t*len);
+    pad=Math.max(pad,.080*clamp((.86-d)/.52,0,1));
+   }
    return {x:a.x+dx*t*len,z:a.z+dz*t*len,nx:a.nx+(b.nx-a.nx)*t,nz:a.nz+(b.nz-a.nz)*t,
-    y:PAVEMENT+h0+(h1-h0)*f+len*t*(1-t)*((1-t)*a.slope-t*b.slope)};
+    y:PAVEMENT+pad+waterLift(a.x+dx*t*len,a.z+dz*t*len)+h0+(h1-h0)*f+len*t*(1-t)*((1-t)*a.slope-t*b.slope)};
   };
-  const count=h0===h1?1:Math.max(1,Math.ceil(len*5));
+  const wet=bridgeMid(r)>0;
+  const nearMerge=mergeAt((a.x+b.x)/2,(a.z+b.z)/2,(h0+h1)/2,1.55);
+  const count=nearMerge?Math.ceil(len*14):!wet&&h0===h1?1:Math.max(1,Math.ceil(len*5));
   if(!last||last[2]!==r[0]||last[3]!==r[1]||last[4]!==r[4])phase=0;
   const period=upper?.68:.58,mark=upper?.29:.23,ink=upper?0xf9cd61:0xf7efe0;
   let p=section(0);
   const start=coords.length/3;
+  // Close a convex outside corner with a bevel between the two edge
+  // normals. No circular caps or cross-lane barriers at the branch mouth.
+  for(const joint of [a,b])if(joint.junction){
+   const arms=deckNodes.get(roadNodeId(joint.x,joint.z,joint.h));
+   if(arms[0].i!==i)continue;
+   const rays=arms.map(e=>Math.atan2(e.dz,e.dx)).sort((a,b)=>a-b);
+   const center={...joint,y:PAVEMENT+joint.h+waterLift(joint.x,joint.z)};
+   const rim=t=>({...center,nx:Math.cos(t),nz:Math.sin(t)});
+   for(let k=0;k<rays.length;k++){
+    const u=rays[k],v=rays[k+1]??rays[0]+2*Math.PI;
+    if(v-u<Math.PI+.01)continue;
+    const s=rim(u+Math.PI/2),t=rim(v-Math.PI/2);
+    const corner=(p,h=0)=>point(p,w,h);
+    face(center,corner(s),corner(t),center,color);
+    face(corner(s),corner(t),corner(t,-.065),corner(s,-.065),0x4b5562);
+    if(center.y>PAVEMENT+.055){
+     const h=wet?.076:.055;
+     face(corner(s),corner(t),corner(t,h),corner(s,h),0xa6b8c3);
+     face(corner(s,h),corner(t,h),point(t,w-.029,h),point(s,w-.029,h),0xd4dfe0);
+    }
+   }
+  }
   for(let j=1;j<=count;j++){
    const q=section(j/count),left=point(p,-w),right=point(p,w),endL=point(q,-w),endR=point(q,w);
+   const crossing=waterGates.some(g=>Math.hypot((p.x+q.x)*.5-g.x,(p.z+q.z)*.5-g.z)<.50/Math.max(.42,g.angle));
    face(left,right,endR,endL,color);
    spans.push({left,right,endL,endR,p,q});
    for(const s of [-1,1]){
-    face(point(p,w*s),point(q,w*s),point(q,w*s,-.065),point(p,w*s,-.065),0x4b5562);
-    if(Math.max(p.y,q.y)>PAVEMENT+.055&&!a.junction&&!b.junction){
-     const h=.055,inside=s*(w-.029),outside=s*w,c=0xa6b8c3;
+    const girder=wet&&Math.min(p.y,q.y)>.21;
+    const depth=girder?.155:.065;
+    face(point(p,w*s),point(q,w*s),point(q,w*s,-depth),point(p,w*s,-depth),girder?0x236787:0x4b5562);
+    if(girder){
+     const wall=(h1,h2,c)=>face(point(p,(w+.003)*s,h1),point(q,(w+.003)*s,h1),point(q,(w+.003)*s,h2),point(p,(w+.003)*s,h2),c);
+     wall(-.018,-.043,0xb9d2dd);wall(-.13,-.155,0x194563);
+    }
+    if(!crossing&&Math.max(p.y,q.y)>PAVEMENT+.055&&(!nearMerge||!guardOpening(i,p,q,s,w,h0+(h1-h0)*(j-.5)/count))){
+     const h=wet?.076:.055,inside=s*(w-.029),outside=s*w,c=wet?0xe9e7d4:0xa6b8c3;
      face(point(p,inside),point(q,inside),point(q,inside,h),point(p,inside,h),c);
      face(point(p,outside),point(q,outside),point(q,outside,h),point(p,outside,h),c);
      face(point(p,inside,h),point(q,inside,h),point(q,outside,h),point(p,outside,h),0xd4dfe0);
@@ -2056,6 +2237,7 @@ function drawDecks(){
    const d=len/count;
    for(let offset=-phase;offset<d;offset+=period){
     const lo=Math.max(0,offset),hi=Math.min(d,offset+mark);if(hi-lo<.001)continue;
+    if(crossing||nearMerge&&mergeAt(p.x+dx*(lo+hi)/2,p.z+dz*(lo+hi)/2,h0+(h1-h0)*(j-.5)/count,.50))continue;
     const line=t=>({x:p.x+dx*t,z:p.z+dz*t,nx:-dz,nz:dx,y:p.y+(q.y-p.y)*t/d+.003});
     const u=line(lo),v=line(hi),half=upper?.020:.015;
     face(point(u,-half),point(u,half),point(v,half),point(v,-half),ink);
@@ -2068,6 +2250,13 @@ function drawDecks(){
   last=r;deckPieces.set(i,{start,end:coords.length/3,spans});
   roadBuckets(r,1.3,(x,z,k)=>{let arr=deckTiles.get(k);if(!arr)deckTiles.set(k,arr=[]);arr.push(...spans)});
  });
+ for(const [id,spans] of oldDecks){
+  const [x,z]=id.split(',').map(Number);
+  roadBuckets([x,z,x,z],1.4,(_,__,k)=>{
+   if(!deckTiles.has(k))deckTiles.set(k,[]);
+   deckTiles.get(k).push(...spans);
+  });
+ }
  const geo=new T.BufferGeometry();
  geo.setAttribute('position',new T.Float32BufferAttribute(coords,3));
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
@@ -2103,7 +2292,7 @@ function collectTolls(){
   const x=edge.x+d*edge.dx,z=edge.z+d*edge.dz;
   if(tollSpecs.some(g=>Math.hypot(g.x-x,g.z-z)<.86))return;
   const spans=deckPieces.get(edge.i)?.spans;
-  const y=deckHeight(spans||[],x,z,PAVEMENT+edge.h+d*edge.slope);
+  const lift=waterLift(x,z),y=deckHeight(spans||[],x,z,PAVEMENT+edge.h+d*edge.slope+lift)-lift;
   tollSpecs.push({x,z,y,yaw:Math.atan2(edge.dx,edge.dz)});
  }
  function gateOn(path,fromFoot){
@@ -2153,15 +2342,16 @@ function roadElevation(i,u){
 function drawFreeRoads(){
  roadPickParts.clear();highwayProfile=[];
  freeRoads.forEach((r,i)=>{if(r[4]==='highway')highwayProfile[i]=[storedRoadHeight(r,0),storedRoadHeight(r,1)]});
+ syncRailCrossings();
  if(deckRoadRef!==freeRoads){
-  surfaceGraph();drawDecks();deckRoadRef=freeRoads;
+  surfaceGraph();indexMerges();drawDecks();deckRoadRef=freeRoads;
  }
  collectTolls();rebuildTolls();
  let n=0,flatCount=0,capCount=0,dashes=0,piers=0,phase=0,last=null,nextPier=.85;
  for(const r of freeRoads){
   const picks=[];roadPickParts.set(n,picks);
   const {width,color}=kindOf(r),len=roadLen(r),upper=r[4]==='highway';
-  const h0=roadElevation(n,0),h1=roadElevation(n,1),dy=h1-h0,elevated=Math.max(h0,h1)>.06;
+  const h0=roadElevation(n,0),h1=roadElevation(n,1),dy=h1-h0,wet=bridgeMid(r)>0,elevated=Math.max(h0,h1)>.06||wet;
   const continuous=last&&kindOf(last)===kindOf(r)&&Math.hypot(last[2]-r[0],last[3]-r[1])<.03;
   if(!continuous){phase=0;nextPier=.85}
   const yaw=-Math.atan2(r[3]-r[1],r[2]-r[0]),deck=deckPieces.has(n);
@@ -2186,10 +2376,10 @@ function drawFreeRoads(){
    for(;nextPier<len;nextPier+=1.30){
     const u=nextPier/len;
     const px=r[0]+(r[2]-r[0])*u,pz=r[1]+(r[3]-r[1])*u;
-    const h=deckHeight(deckPieces.get(n).spans,px,pz,PAVEMENT+h0+(h1-h0)*u)-.045;
-    if(h<.40||piers>=ROAD_CAP||roadsNearSegment([px,pz,px,pz]).some(e=>e.r!==r&&pointRoadDistance(px,pz,e.r)<.62&&(e.index<0?0:roadPointHeight(e.r,px,pz))<h-.4)||railsNearSegment([px,pz,px,pz]).some(e=>pointRoadDistance(px,pz,e.r)<.46))continue;
+    const h=deckHeight(deckPieces.get(n).spans,px,pz,PAVEMENT+h0+(h1-h0)*u+waterLift(px,pz))-.045;
+    if(h<(wet?.24:.40)||piers>=ROAD_CAP||roadsNearSegment([px,pz,px,pz]).some(e=>e.r!==r&&pointRoadDistance(px,pz,e.r)<.62&&(e.index<0?0:roadPointHeight(e.r,px,pz))+waterLift(px,pz)<h-.4)||railsNearSegment([px,pz,px,pz]).some(e=>pointRoadDistance(px,pz,e.r)<.46))continue;
     roadPart.position.set(r[0]+(r[2]-r[0])*u,h/2,r[1]+(r[3]-r[1])*u);
-    roadPart.rotation.set(0,yaw,0);roadPart.scale.set(.22,h,.28);
+    roadPart.rotation.set(0,yaw,0);roadPart.scale.set(.22,h,wet?.46:.28);
     roadPart.updateMatrix();picks.push([roadPiers,piers]);roadPiers.setMatrixAt(piers++,roadPart.matrix);
    }
    nextPier-=len;
@@ -2199,11 +2389,59 @@ function drawFreeRoads(){
  updateLayer(roadMesh,flatCount);updateLayer(roadCaps,capCount);updateLayer(expressDashes,dashes);
  updateLayer(roadPiers,piers);
 }
+// Tolls are one-time receipts, never part of passive or offline income.
+const TOLL_YEN=1000,tollTiles=new Map(),tollNotes=[],notePos=new T.Vector3();
+function showTollTotal(){
+ tollSummary.hidden=!tollGates.length&&!S.tollCount;
+ tollSummary.children[0].textContent='通行料　1台 '+fmt(TOLL_YEN)+'円';
+ tollSummary.children[1].textContent='累計 '+fmt(S.tollCount)+'台　'+fmt(S.tollYen)+'円';
+}
+function noteToll(g){
+ let n=tollNotes.find(t=>t.g===g&&t.life>0)||tollNotes.find(t=>t.life<=0);
+ if(!n){
+  if(tollNotes.length>=8)return;
+  const label=document.createElement('span');label.className='toll-note';view.append(label);
+  n={label};tollNotes.push(n);
+ }
+ n.value=n.g===g&&n.life>0?n.value+TOLL_YEN:TOLL_YEN;
+ n.life=1.05;n.g=g;n.label.textContent='＋'+fmt(n.value)+'円';
+}
+function paintTolls(dt){
+ for(const n of tollNotes){
+  if(n.life<=0)continue;
+  n.life-=dt;
+  const v=notePos.copy(n.g.g.position);v.y+=.73;v.project(camera);
+  n.label.hidden=n.life<=0||Math.abs(v.z)>1||Math.abs(v.x)>.97||Math.abs(v.y)>.96;
+  if(n.life<=0)n.g=null;
+  if(n.label.hidden)continue;
+  const css=n.label.style;css.left=(v.x+1)*50+'%';css.top=(1-v.y)*50+'%';
+  css.transform='translate(-50%,'+(-25+18*n.life)+'px)';css.opacity=Math.min(1,n.life*4);
+ }
+}
+// The vehicle has already cleared collision checks. Intersect its swept
+// centre with the finite gate line. Approaching, waiting and spawning pay zero.
+function collectPassage(x,y,z,p){
+ if(!tollTiles.size)return;
+ const near=tollTiles.get(key(Math.round(x),Math.round(z)));if(!near)return;
+ for(const g of near){
+  const dx=x-g.x,dz=z-g.z,u=g.sn,v=g.cs,before=dx*u+dz*v,after=(p.x-g.x)*u+(p.z-g.z)*v;
+  if(!(before<0&&after>=0||before>0&&after<=0))continue;
+  const t=before/(before-after),offset=(dx+(p.x-x)*t)*v-(dz+(p.z-z)*t)*u;
+  if(Math.abs(offset)>.36||Math.abs(y+(p.y-y)*t-g.y-.07)>.16)continue;
+  if(Math.abs(after-before)<.48*Math.hypot(p.x-x,p.z-z))continue;
+  S.money=Math.min(1e12,Math.round((S.money+TOLL_YEN/100000)*1e5)/1e5);
+  S.tollCount++;S.tollYen+=TOLL_YEN;
+  $('money').textContent=yen(S.money);if(!more.hidden)showTollTotal();noteToll(g);
+ }
+}
+
 function rebuildTolls(){
+ tollTiles.clear();
+ for(const n of tollNotes){n.label.hidden=true;n.life=0;n.g=null}
  for(const gate of tollGates)for(const lane of gate.lanes)lane.lamp.material.dispose();tollGroup.clear();tollGates=[];
  const part=(parent,color,x,y,z,w,h,d)=>{const m=new T.Mesh(box,mat(color));m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m};
  for(const spec of tollSpecs){
-  const g=new T.Group();g.position.set(spec.x,spec.y,spec.z);g.rotation.y=spec.yaw;tollGroup.add(g);
+  const g=new T.Group();g.position.set(spec.x,spec.y+waterLift(spec.x,spec.z),spec.z);g.rotation.y=spec.yaw;tollGroup.add(g);
   // Narrow central booth and edge pillars preserve both traffic lanes.
   part(g,0xe6e8df,0,.13,0,.071,.24,.21);
   part(g,0x4c879e,0,.16,.108,.068,.095,.012);
@@ -2224,16 +2462,29 @@ function rebuildTolls(){
    lamp.material=new T.MeshBasicMaterial({color:0xe34b38});
    lanes.push({side,pivot,lamp,open:0});
   }
-  tollGates.push({...spec,g,lanes});
+  const gate={...spec,g,lanes,sn:Math.sin(spec.yaw),cs:Math.cos(spec.yaw)};
+  tollGates.push(gate);
+  roadBuckets([spec.x,spec.z,spec.x,spec.z],1.7,(_,__,id)=>{
+   if(!tollTiles.has(id))tollTiles.set(id,[]);
+   tollTiles.get(id).push(gate);
+  });
  }
 }
 function animateTolls(dt,cars){
  if(!tollGates.length)return;
- const actors=cars.concat(busVehicles,freightVehicles);
+ for(const g of tollGates)for(const lane of g.lanes)lane.near=false;
+ for(const list of [cars,busVehicles,freightVehicles])for(const a of list){
+  if(a.serviceUnplaced)continue;
+  const p=actorPose(a).position;
+  const gates=tollTiles.get(key(Math.round(p.x),Math.round(p.z)));if(!gates)continue;
+  for(const g of gates){
+   const dx=p.x-g.x,dz=p.z-g.z,across=dx*g.cs-dz*g.sn,along=dx*g.sn+dz*g.cs;
+   if(Math.abs(p.y-g.y)<.6&&Math.abs(Math.abs(across)-.21)<.205&&Math.abs(along)<.95)g.lanes[across<0?0:1].near=true;
+  }
+ }
  for(const gate of tollGates){
-  const sn=Math.sin(gate.yaw),cs=Math.cos(gate.yaw);
   for(const lane of gate.lanes){
-   const near=actors.some(a=>{if(a.serviceUnplaced)return false;const p=actorPose(a).position,dx=p.x-gate.x,dz=p.z-gate.z,across=dx*cs-dz*sn,along=dx*sn+dz*cs;return Math.abs(p.y-gate.y)<.6&&Math.abs(across-lane.side*.21)<.205&&Math.abs(along)<.95});
+   const near=lane.near;
    lane.open=clamp(lane.open+dt*(near?3.2:-1.7),0,1);
    const eased=lane.open*lane.open*(3-2*lane.open);lane.pivot.rotation.z=-lane.side*eased*Math.PI*.48;
    lane.lamp.material.color.setHex(lane.open>.78?0x42e77e:0xe34b38);
@@ -2241,9 +2492,10 @@ function animateTolls(dt,cars){
  }
 }
 function tollSpeed(a){
- let speed=1;const p=a.m.position;
- for(const gate of tollGates){const dx=p.x-gate.x,dz=p.z-gate.z;if(Math.abs(dx)>1.1||Math.abs(dz)>1.1||Math.abs(p.y-gate.y)>.6)continue;
-  const sn=Math.sin(gate.yaw),cs=Math.cos(gate.yaw),across=dx*cs-dz*sn,along=dx*sn+dz*cs,heading=Math.sin(a.m.rotation.y)*sn+Math.cos(a.m.rotation.y)*cs;
+ if(!tollTiles.size)return 1;
+ let speed=1;const m=actorPose(a),p=m.position;
+ for(const gate of tollTiles.get(key(Math.round(p.x),Math.round(p.z)))||[]){const dx=p.x-gate.x,dz=p.z-gate.z;if(Math.abs(dx)>1.1||Math.abs(dz)>1.1||Math.abs(p.y-gate.y)>.6)continue;
+  const sn=gate.sn,cs=gate.cs,across=dx*cs-dz*sn,along=dx*sn+dz*cs,heading=Math.sin(m.rotation.y)*sn+Math.cos(m.rotation.y)*cs;
   if(Math.abs(across)>.44||Math.abs(heading)<.55||along*heading>.32)continue;
   const lane=gate.lanes[across<0?0:1];speed=Math.min(speed,Math.abs(along)<.39&&lane.open<.82?0:.38);
  }
@@ -2256,7 +2508,7 @@ function drawZones(){
 }
 let stroke=null,roadPreviewDirty=false,roadTapAnchor=null;
 function cancelStroke(){clearModelPreview();eraseOutline.visible=false;$('view').dataset.dragging='false';gridAnchorMesh.count=0;stroke=null;roadPreviewDirty=false;strokeMesh.count=0;traceGreen.count=0;traceRed.count=0;traceTip.count=0;clearPreviewCrossings();$('road-preview').hidden=true}
-function showGridAnchor(){if(!roadTapAnchor)return;const p=roadTapAnchor.first;tileTint(gridAnchorMesh,0,p.x,p.z,0xffd74d,.13+(p.h||0),.8);updateLayer(gridAnchorMesh,1)}
+function showGridAnchor(){if(!roadTapAnchor)return;const p=roadTapAnchor.first;tileTint(gridAnchorMesh,0,p.x,p.z,0xffd74d,.13+waterLift(p.x,p.z)+(p.h||0),.8);updateLayer(gridAnchorMesh,1)}
 function railOccupies(x,z){return dirs.some(([dx,dz])=>railTracks.has(edgeKey(x,z,x+dx,z+dz)))}
 function gridBlocked(x,z){const c=cells.get(key(x,z)),p=stationLots().get(key(x,z));return !validLot(x,z)||!!c&&c.t!=='road'||!!p&&!p.track}
 function gridPath(a,b,vertical=false,edgeAllowed=()=>true){
@@ -2455,7 +2707,7 @@ function snapRoadPoint(raw,e){
  const ids=topology().bucket.get(key(Math.round(at.x),Math.round(at.z)))||[];
  for(const i of ids){
   const r=freeRoads[i],p=nearestRoadPoint(at.x,at.z,r);
-  if(hit?.kind==='road'&&Math.abs(roadPointHeight(r,p.x,p.z)+.06-at.y)>.28)continue;
+  if(hit?.kind==='road'&&Math.abs(roadPointHeight(r,p.x,p.z)+waterLift(p.x,p.z)+.06-at.y)>.28)continue;
   if(hit?.kind!=='road'&&roadPointHeight(r,p.x,p.z)>.14)continue;
   // Snap near an existing sample to avoid leaving an undriveable sliver.
   for(const u of [0,2])if(Math.hypot(p.x-r[u],p.z-r[u+1])<Math.min(.18,roadLen(r)*.36)){p.x=r[u];p.z=r[u+1];break}
@@ -2513,7 +2765,7 @@ function curveStroke(e,raw){
  const end=st.last=snapRoadPoint(raw,e);
  if(Math.hypot(st.first.x-end.x,st.first.z-end.z)>.28){st.hasDragged=true;$('view').dataset.dragging='true'}
  let samples=st.twoTap?[st.first,end]:[...st.samples,end];
- if(!st.twoTap&&(st.first.h>.01||end.h>.01)){
+ if(!st.twoTap&&(st.first.h>.01||end.h>.01||waterLift(st.first.x,st.first.z)>.01||waterLift(end.x,end.z)>.01)){
   const start=st.samples[0],last=st.samples.at(-1),len=last.d+Math.hypot(raw.x-last.x,raw.z-last.z);
   const sx=st.first.x-start.x,sz=st.first.z-start.z,ex=end.x-raw.x,ez=end.z-raw.z;
   samples=len<.17?[st.first,end]:st.samples.map(v=>{
@@ -2526,22 +2778,27 @@ function curveStroke(e,raw){
  const plan=gridPlan(st),bad=plan.bad.length>0,route=plan.route||[];
  const mesh=bad?traceRed:traceGreen;
  updateLayer(bad?traceGreen:traceRed,0);updateLayer(strokeMesh,0);
- const n=Math.min(route.length,STROKE_CAP);
+ const n=Math.min(route.length,STROKE_CAP),water=previewWater(route);
  for(let i=0;i<n;i++){
-  const r=route[i],a=storedRoadHeight(r,0),b=storedRoadHeight(r,1);
+  const r=route[i],a=storedRoadHeight(r,0)+water.at(r[0],r[1]),b=storedRoadHeight(r,1)+water.at(r[2],r[3]);
   placeRoadBox(mesh,i,r,.14+(a+b)/2,kindOf(r).width,bad?0xf04b43:Math.max(a,b)>.05?0x308ffd:0x24b778,b-a,.035);
  }
  updateLayer(mesh,n);
- tileTint(traceTip,0,end.x,end.z,bad?0xf04b43:0xffdf6e,.17+(end.h||storedRoadHeight(route.at(-1)||[],1)),.45);
+ tileTint(traceTip,0,end.x,end.z,bad?0xf04b43:0xffdf6e,.17+water.at(end.x,end.z)+(end.h||storedRoadHeight(route.at(-1)||[],1)),.45);
  updateLayer(traceTip,1);
  const tag=$('road-preview');tag.hidden=false;tag.toggleAttribute('data-blocked',bad);
  tag.textContent=bad?plan.reason||'ここには建設できません':!n?'始点を選択':!plan.chosen.length?'接続済み':
-  (plan.ramp?'合流ランプ · ':plan.bridges?.length?'立体交差 · ':end.attached||st.first.attached?'接続 · ':'')+yen(plan.cost);
+  (water.wet?'道路橋 · ':'')+(plan.ramp?'合流ランプ · ':plan.bridges?.length?'立体交差 · ':end.attached||st.first.attached?'接続 · ':'')+yen(plan.cost);
  updatePreviewCrossings(st,plan);
 }
 
 function gridStroke(e,skipPreview=false){
- const raw=groundPoint(e);if(!raw)return;if(stroke.mode==='road'&&roadShape==='curve'){stroke.curve=true;curveStroke(e,raw);return}const q={x:Math.floor(raw.x+.5),z:Math.floor(raw.z+.5)};if(!validLot(q.x,q.z))return;
+ let raw=groundPoint(e);if(!raw)return;if(stroke.mode==='road'&&roadShape==='curve'){stroke.curve=true;curveStroke(e,raw);return}
+ if(waterHeights.size&&!skipPreview){
+  const hit=pickActualObject(e,stroke.mode==='rail'?'rail':'auto');
+  if(hit?.kind===(stroke.mode==='rail'?'track':'road')&&waterLift(hit.point.x,hit.point.z)>.03)raw=hit.point;
+ }
+ const q={x:Math.floor(raw.x+.5),z:Math.floor(raw.z+.5)};if(!validLot(q.x,q.z))return;
  if(!stroke.first)stroke.first=q;
  const old=stroke.last;stroke.last=q;if(q.x!==stroke.first.x||q.z!==stroke.first.z){stroke.hasDragged=true;$('view').dataset.dragging='true'}const first=stroke.first,mode=stroke.mode,cache=new Map(),allowed=(a,b)=>{const id=edgeKey(...a,...b);if(!cache.has(id))cache.set(id,routeCrossAllowed([...a,...b,stroke.road],mode,first,q,railCrossChoice,roadCrossChoice));return cache.get(id)};
  if((roadShape==='trace'||roadShape==='curve')&&!stroke.twoTap){
@@ -2552,12 +2809,15 @@ function gridStroke(e,skipPreview=false){
  if(skipPreview){stroke.traceDirty=true;return}
  if(old&&old.x===q.x&&old.z===q.z&&!stroke.twoTap&&stroke.previewed&&!stroke.traceDirty)return;stroke.previewed=true;stroke.traceDirty=false;
  const plan=gridPlan(stroke),valid=!!stroke.path&&!plan.bad.length,tag=$('road-preview');
- const pts=stroke.path||[[q.x,q.z]],badTiles=new Set();for(const r of plan.bad){badTiles.add(key(r[0],r[1]));badTiles.add(key(r[2],r[3]))}let n=0;
- for(const [x,z] of pts)tileTint(strokeMesh,n++,x,z,!stroke.path||badTiles.has(key(x,z))?0xff4949:stroke.mode==='rail'?0x45bbf5:0x42ed75,.13,.84);
+ const water=previewWater(plan.route||[]),pts=stroke.path||[[q.x,q.z]],badTiles=new Set();for(const r of plan.bad){badTiles.add(key(r[0],r[1]));badTiles.add(key(r[2],r[3]))}let n=0;
+ for(const [x,z] of pts)tileTint(strokeMesh,n++,x,z,!stroke.path||badTiles.has(key(x,z))?0xff4949:stroke.mode==='rail'?0x45bbf5:0x42ed75,.13+water.at(x,z),.84);
  updateLayer(strokeMesh,n);
- const good=(plan.route||[]).filter(r=>!plan.bad.includes(r)).slice(0,STROKE_CAP);good.forEach((r,i)=>placeRoadBox(traceGreen,i,r,.17+(stroke.mode==='road'?storedRoadHeight(r,.5):0),stroke.mode==='rail'?.43:.68,stroke.mode==='rail'||roadHasGrade(r)?0x258fd3:0x28a965,stroke.mode==='road'?storedRoadHeight(r,1)-storedRoadHeight(r,0):0,.028));updateLayer(traceGreen,good.length);
+ const good=(plan.route||[]).filter(r=>!plan.bad.includes(r)).slice(0,STROKE_CAP);good.forEach((r,i)=>{
+  const a=water.at(r[0],r[1]),b=water.at(r[2],r[3]);
+  placeRoadBox(traceGreen,i,r,.17+(a+b)/2+(stroke.mode==='road'?storedRoadHeight(r,.5):0),stroke.mode==='rail'?.43:.68,stroke.mode==='rail'||roadHasGrade(r)||a+b>0?0x258fd3:0x28a965,b-a+(stroke.mode==='road'?storedRoadHeight(r,1)-storedRoadHeight(r,0):0),.028)
+ });updateLayer(traceGreen,good.length);
  const red=plan.bad.slice(0,STROKE_CAP);red.forEach((r,i)=>placeRoadBox(traceRed,i,r,.19,stroke.mode==='rail'?.46:.72,0xea4d43,0,.03));updateLayer(traceRed,red.length);
- tag.hidden=false;tag.textContent=!valid?(plan.reason||'赤いマスは建設不可・戻ると修正できます'):pts.length===1?(stroke.hasDragged?'選択解除済み・離してキャンセル':'始点：なぞるか、次の地点をタップ'):pts.length+'マス · '+yen(plan.cost)+(plan.crossings?.length?' · '+plan.crossings.filter(v=>v[2]==='gate').length+'踏切／'+plan.crossings.filter(v=>v[2]==='bridge').length+'立体交差':'')+(plan.bridges?.length?' · 道路立体交差 '+plan.bridges.length+'か所':'')+(plan.switches?.length?' · 自動分岐器 '+plan.switches.length+'か所':'')+(pts.some(p=>terrainKind(...p)!=='land')?' · 橋／トンネル自動施工':'')+' · 戻ると選択解除／離すと建設';tag.toggleAttribute('data-blocked',!valid);updatePreviewCrossings(stroke,plan);
+ tag.hidden=false;tag.textContent=!valid?(plan.reason||'赤いマスは建設不可・戻ると修正できます'):pts.length===1?(stroke.hasDragged?'選択解除済み・離してキャンセル':'始点：なぞるか、次の地点をタップ'):pts.length+'マス · '+yen(plan.cost)+(plan.crossings?.length?' · '+plan.crossings.filter(v=>v[2]==='gate').length+'踏切／'+plan.crossings.filter(v=>v[2]==='bridge').length+'立体交差':'')+(plan.bridges?.length?' · 道路立体交差 '+plan.bridges.length+'か所':'')+(plan.switches?.length?' · 自動分岐器 '+plan.switches.length+'か所':'')+(water.wet?mode==='rail'?' · 鉄道橋':' · 道路橋':pts.some(p=>terrainKind(...p)==='mountain')?' · トンネル':'')+' · 戻ると選択解除／離すと建設';tag.toggleAttribute('data-blocked',!valid);updatePreviewCrossings(stroke,plan);
 }
 function commitGrid(st){
  gridAnchorMesh.count=0;
@@ -2786,7 +3046,14 @@ function cellOnObject(hit,c){
 }
 function buildPoint(e,type,st){
  const choice=st?.buildChoice||buildSurfaceChoice;
- if(choice==='ground'&&stackLimit(type)||type==='station'){if(st)st.buildSurface='ground';return point(e)}
+ if(choice==='ground'&&stackLimit(type)||type==='station'){
+  if(st)st.buildSurface='ground';
+  if(type==='station'&&waterHeights.size){
+   const hit=pickActualObject(e,'rail');
+   if(hit?.kind==='track')return {x:Math.round(hit.point.x),z:Math.round(hit.point.z)};
+  }
+  return point(e)
+ }
  if(st?.buildSurface==='ground')return point(e);
  // Select the visible model rather than the ground hidden behind its roof.
  const hit=pickActualObject(e,'building'),c=hit?.kind==='building'?rootCell(hit.id):null;
@@ -2987,7 +3254,7 @@ function pickActualObject(e,target=eraseTarget){
   }
  }
  if(pickAllowed('rail',target)){
-  for(const id of tracks){const p=railPickIndices.get(id);if(!p)continue;instance(railBallast,p.i,{kind:'track',id});instance(railSteel,p.i*2,{kind:'track',id});instance(railSteel,p.i*2+1,{kind:'track',id});if(p.pi>=0)instance(railPiers,p.pi,{kind:'track',id})}
+  for(const id of tracks){const p=railPickIndices.get(id);if(!p)continue;instance(railBallast,p.i,{kind:'track',id});instance(railSteel,p.i*2,{kind:'track',id});instance(railSteel,p.i*2+1,{kind:'track',id});if(p.pi>=0)instance(railPiers,p.pi,{kind:'track',id});for(const j of p.steel||[])instance(railBridgeMesh,j,{kind:'track',id})}
   for(const g of railVisual.children){const id=g.userData.eraseStation,rid=g.userData.eraseTrack;if(!id&&!rid)continue;const k=id||rid.split('|')[0];if(!keys.has(k))continue;take(eraseRay.intersectObject(g,true),id?{kind:'station',id}:{kind:'track',id:rid})}
  }
  if(pickAllowed('street',target))for(const g of busStopVisual.children){const id=g.userData.eraseStop;if(!id)continue;if(!keys.has(key(Math.round(g.position.x),Math.round(g.position.z))))continue;take(eraseRay.intersectObject(g,true),{kind:'stop',id})}
@@ -3010,7 +3277,7 @@ function highlightErasedObject(obj){
   const deck=deckPieces.get(obj.id);if(deck)for(let v=deck.start;v<deck.end;v++)eraseBounds.expandByPoint(erasePos.fromBufferAttribute(highwayRibbon.geometry.attributes.position,v));
   for(const [m,i] of roadPickParts.get(obj.id)||[])add(m,i)
  }
- else if(obj.kind==='track'){const p=railPickIndices.get(obj.id);if(p)add(railBallast,p.i)}
+ else if(obj.kind==='track'){const p=railPickIndices.get(obj.id);if(p){add(railBallast,p.i);for(const j of p.steel||[])add(railBridgeMesh,j)}}
  else if(obj.kind==='station'||obj.kind==='stop'){const list=obj.kind==='station'?railVisual.children:busStopVisual.children,g=list.find(v=>v.userData.eraseStation===obj.id||v.userData.eraseStop===obj.id);if(g)eraseBounds.setFromObject(g)}
  if(obj.kind==='building'&&!eraseBounds.isEmpty()){
   const c=rootCell(obj.id),step=lowerFloor(c);
@@ -3040,7 +3307,7 @@ function eraseStroke(e){
  for(const k of plan.tiles){if(n>=ZONE_STROKE_CAP*ZONE_STROKE_CAP)break;if(stationLots().has(k)&&plan.stations.has(stationLots().get(k).id)){const [x,z]=k.split(',').map(Number);tileTint(strokeMesh,n++,x,z,0xff5353,.21,.92)}}
  for(const k of plan.buildings){if(n>=ZONE_STROKE_CAP*ZONE_STROKE_CAP)break;const c=cells.get(k),master=rootCell(k);if(c&&c.t!=='road')tileTint(strokeMesh,n++,c.x,c.z,0xff5353,buildingHeight(master||c)+.11,.88)}
  updateLayer(strokeMesh,n);n=0;
- for(const i of plan.roads){if(n>=STROKE_CAP)break;const r=freeRoads[i];placeRoadBox(traceRed,n++,r,.18+roadElevation(i,.5),kindOf(r).width,0xff4433,roadElevation(i,1)-roadElevation(i,0),.045)}
+ for(const i of plan.roads){if(n>=STROKE_CAP)break;const r=freeRoads[i];placeRoadBox(traceRed,n++,r,.18+bridgeMid(r)+roadElevation(i,.5),kindOf(r).width,0xff4433,bridgeRise(r)+roadElevation(i,1)-roadElevation(i,0),.045)}
  for(const id of plan.tracks){if(n>=STROKE_CAP)break;const r=railTracks.get(id);if(r)placeRoadBox(traceRed,n++,r,.20+(railNodeHeight(key(r[0],r[1]))+railNodeHeight(key(r[2],r[3])))/2,.49,0xff4433,railNodeHeight(key(r[2],r[3]))-railNodeHeight(key(r[0],r[1])),.035)}
  updateLayer(traceRed,n);
  const tag=$('road-preview');tag.hidden=false;tag.textContent=plan.count?(stroke.hasDragged?'範囲 '+stroke.path.length+'マス · ':'直接選択 · ')+eraseCaption(plan)+' · 返金 '+yen(plan.refund)+' · 離すと確定':'撤去対象なし';tag.toggleAttribute('data-blocked',!plan.count);
@@ -3310,7 +3577,7 @@ function tick(){const old=level();if(trafficSamples){trafficFlow=clamp(trafficFl
 const dayColor=new T.Color(0xaedbed),nightColor=new T.Color(0x172d52);function atmosphere(dt){const hour=S.time/60,light=clamp(Math.sin((hour-6)/24*Math.PI*2)*1.4+.24,.08,1);scene.background.copy(nightColor).lerp(dayColor,light*(S.weather===1?.7:1));scene.background.r+=district*.017*(1-light);scene.fog.near=55-district*3;scene.fog.color.copy(scene.background);hemi.intensity=.35+light*1.65;sun.intensity=light*2;for(const [k,m] of materials)if(k.endsWith(':true'))m.emissiveIntensity=(1-light)*(1.1+district*.28);weather.visible=S.weather>=2;weatherMat.size=S.weather===3?.12:.045;if(weather.visible){for(let i=0;i<180;i++){weatherPos[i*3+1]-=dt*(S.weather===3?1:8);if(weatherPos[i*3+1]<0){weatherPos[i*3]=target.x+(Math.random()-.5)*distance;weatherPos[i*3+1]=12;weatherPos[i*3+2]=target.z+(Math.random()-.5)*distance}}weatherGeo.attributes.position.needsUpdate=true}$('clock').textContent=String(Math.floor(hour)).padStart(2,'0')+':'+String(Math.floor(S.time%60)).padStart(2,'0')+' '+['☀','☁','雨','雪'][S.weather]}
 let last=performance.now(),acc=0,raf=0,hiddenAt=0,stopped=false,contextLost=false,frames=0,qualityTime=last;
 let citySpeed=1;for(const b of document.querySelectorAll('[data-speed]'))b.onclick=()=>{citySpeed=Number(b.dataset.speed);for(const v of document.querySelectorAll('[data-speed]'))v.classList.toggle('active',v===b)};
-function frame(now){if(stopped)return;const dt=clamp((now-last)/1000,0,.1);last=now;cameraFrame(dt);followTerrain();acc+=dt*citySpeed;for(let i=0;acc>=1&&i<4;i++){acc-=1;tick()}if(dirty)rebuild();else if(animations.size)updateInstances(now);updateRoadSignals(dt*citySpeed);updateRailCrossings(dt*citySpeed);move(dt*citySpeed);moveTrains(dt*citySpeed);fx(dt);atmosphere(dt*citySpeed);if(now>messageUntil&&messageUntil){$('notice').textContent='';messageUntil=0}if(roadPreviewDirty)showTrace();animateCivic(now);guidePath();paintCrossMarkers(now);renderer.render(scene,camera);frames++;if(now-qualityTime>5000){if(frames/(now-qualityTime)*1000<35&&renderer.getPixelRatio()>1){renderer.setPixelRatio(1);resize()}frames=0;qualityTime=now}raf=requestAnimationFrame(frame)}
+function frame(now){if(stopped)return;const dt=clamp((now-last)/1000,0,.1);last=now;cameraFrame(dt);followTerrain();acc+=dt*citySpeed;for(let i=0;acc>=1&&i<4;i++){acc-=1;tick()}if(dirty)rebuild();else if(animations.size)updateInstances(now);updateRoadSignals(dt*citySpeed);updateRailCrossings(dt*citySpeed);move(dt*citySpeed);moveTrains(dt*citySpeed);paintTolls(dt);fx(dt);atmosphere(dt*citySpeed);if(now>messageUntil&&messageUntil){$('notice').textContent='';messageUntil=0}if(roadPreviewDirty)showTrace();animateCivic(now);guidePath();paintCrossMarkers(now);renderer.render(scene,camera);frames++;if(now-qualityTime>5000){if(frames/(now-qualityTime)*1000<35&&renderer.getPixelRatio()>1){renderer.setPixelRatio(1);resize()}frames=0;qualityTime=now}raf=requestAnimationFrame(frame)}
 document.addEventListener('visibilitychange',()=>{clearInput();if(document.hidden){hiddenAt=Date.now();save();cancelAnimationFrame(raf);stopped=true}else if(stopped&&!contextLost){const elapsed=clamp((Date.now()-hiddenAt)/1000,0,28800);if(elapsed>1){S.money=Math.min(1e12,S.money+awayEarnings(elapsed));const before=S.money;growth(Math.min(elapsed,300));S.money=before;stats=calculate();save()}stopped=false;last=performance.now();qualityTime=last;frames=0;raf=requestAnimationFrame(frame)}});
 window.addEventListener('pagehide',()=>{save();clearInput()});canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();save();contextLost=true;stopped=true;cancelAnimationFrame(raf);fail('3D描画が停止しました。再読み込みで保存済みの街に戻れます。')});window.addEventListener('pageshow',e=>{if(e.persisted){last=performance.now();clearInput()}});
 
@@ -3341,7 +3608,7 @@ function stationLayout(x,z,size='small',site=null){
  for(let i=0;i<l.center.length;i++){
   const p=l.center[i],links=railNeighbors(p.x,p.z);
   if(i&&!railTracks.has(edgeKey(l.center[i-1].x,l.center[i-1].z,p.x,p.z)))return null;
-  if(l.spec.tiles>1&&(links.some(([u,v])=>u*l.dz-v*l.dx!==0)||Math.abs(railNodeHeight(p.k)-railNodeHeight(key(x,z)))>.045||railCrossNear(p.x,p.z,.72).length))return null
+  if(l.spec.tiles>1&&(links.some(([u,v])=>u*l.dz-v*l.dx!==0)||Math.abs(railNodeHeight(p.k)-railNodeHeight(key(x,z))-(railStations.has(key(x,z))?waterLift(p.x,p.z)-waterLift(x,z):0))>.045||railCrossNear(p.x,p.z,.72).length))return null
  }
  return l;
 }
@@ -3447,6 +3714,45 @@ function curvedRailPose(route,position,inbound=false){
  if(R&&id!==after&&t>1-R)return railCurvePoint(id,next,after,(t-1+R)/(2*R));
  return null
 }
+// These girders are batched with the curve geometry. Each part keeps its
+// owning track so touching the steelwork selects the actual span.
+const railBridgeParts=[];
+let railBridgeMesh=null;
+function spanSteel(id,a,b,bend=false){
+ if(!waterHeights.size)return;
+ const lift=waterLift((a.x+b.x)*.5,(a.z+b.z)*.5);
+ if(lift<.07)return;
+ const low=Math.min(a.h,b.h),open=railCrossNear((a.x+b.x)*.5,(a.z+b.z)*.5,1.08).some(g=>g.mode==='gate');
+ const part=(u,v,side,y,Y,w,h,color)=>{
+  const x=a.x+a.nx*side,z=a.z+a.nz*side,dx=b.x+b.nx*side-x,dz=b.z+b.nz*side-z;
+  const lo=a.h+(b.h-a.h)*u+y,hi=a.h+(b.h-a.h)*v+Y;
+  railBridgeParts.push({id,r:[x+dx*u,z+dz*u,x+dx*v,z+dz*v],y:(lo+hi)/2,rise:hi-lo,w,h,color});
+ };
+ part(0,1,0,-.004,-.004,.61,.073,0x606c77);
+ for(const s of [-.275,.275]){
+  part(0,1,s,-.026,-.026,.055,.13,0xa44936);
+  part(0,1,s,.049,.049,.074,.028,0xf1ba59);
+  if(open||low<.23)continue;
+  const top=.316;
+  part(0,1,s,top,top,.038,.04,0xd15b43);
+  if(bend)continue;
+  part(0,.012,s,.049,top,.039,.032,0xc34838);
+  part(.988,1,s,top,.049,.039,.032,0xc34838);
+  for(let j=0;j<4;j++)part(j/4,(j+1)/4,s,j%2?top:.057,j%2?.057:top,.023,.029,0xcf553f);
+ }
+}
+function paintRailSteel(){
+ railBridgeMesh=null;
+ if(!railBridgeParts.length)return;
+ const m=railBridgeMesh=new T.InstancedMesh(box,mat(0xffffff),railBridgeParts.length);
+ m.frustumCulled=false;railCurveVisual.add(m);
+ railBridgeParts.forEach((p,i)=>{
+  placeRoadBox(m,i,p.r,p.y,p.w,p.color,p.rise,p.h,.009);
+  const track=railPickIndices.get(p.id);if(track)(track.steel??=[]).push(i);
+ });
+ updateLayer(m,railBridgeParts.length);railBridgeParts.length=0;
+}
+
 function drawRailBends(){
  curvePickCells.clear();for(const m of railCurveVisual.children)m.dispose?.();railCurveVisual.clear();const ballast=[],steel=[],sleepers=[];
  for(const [id,r] of railBends){const links=railGraph.get(id)||[];
@@ -3454,6 +3760,7 @@ function drawRailBends(){
    const points=Array.from({length:9},(_,k)=>railCurvePoint(links[i],id,links[j],k/8));
    for(let k=1;k<points.length;k++){
     const a=points[k-1],b=points[k],y=(a.h+b.h)/2,rise=b.h-a.h;const edge=k<=4?links[i]:links[j],rid=edgeKey(...id.split(',').map(Number),...edge.split(',').map(Number));if(!curvePickCells.has(id))curvePickCells.set(id,[]);curvePickCells.get(id).push({i:ballast.length,id:rid});ballast.push({r:[a.x,a.z,b.x,b.z],y:y+.066,rise,w:.47,h:.065});
+    spanSteel(rid,a,b,true);
     for(const sign of [-1,1])steel.push({r:[a.x+a.nx*.14*sign,a.z+a.nz*.14*sign,b.x+b.nx*.14*sign,b.z+b.nz*.14*sign],y:y+.12,rise,w:.029,h:.044});
     if(k%2===0){const p=points[k];sleepers.push({r:[p.x-p.nx*.22,p.z-p.nz*.22,p.x+p.nx*.22,p.z+p.nz*.22],y:p.h+.096,rise:0,w:.066,h:.025})}
    }
@@ -3539,17 +3846,18 @@ function rebuildRail(){
  migrateStationSites();
  const oldStops=railStopData;for(const a of railTrains)for(const [id,n] of a.cargo){const d=oldStops.get(id);if(d)d.waiting+=n}
  railVisual.clear();trainVisual.clear();railTrains=[];railGraph=makeRailGraph();railBends=calcRailBends(railGraph);railStopData=new Map();railCoverage.clear();railServiceInfo.clear();autoRailServices=[];
- let i=0,j=0,k=0,pi=0;railPickIndices.clear();
+ let i=0,j=0,k=0,pi=0;railPickIndices.clear();railBridgeParts.length=0;
  for(const v of railTracks.values()){railPickIndices.set(edgeKey(...v),{i,pi:-1});const [x,z,X,Z]=v,dx=X-x,dz=Z-z,nx=-dz,nz=dx,h0=railNodeHeight(key(x,z)),h1=railNodeHeight(key(X,Z)),mid=(h0+h1)/2,rise=h1-h0,lo=railBends.get(key(x,z))||0,hi=1-(railBends.get(key(X,Z))||0),a=x+dx*lo,b=z+dz*lo,c=x+dx*hi,d=z+dz*hi,y=h0+rise*(lo+hi)/2,H=rise*(hi-lo);
+  spanSteel(edgeKey(...v),{x:a,z:b,h:h0+rise*lo,nx,nz},{x:c,z:d,h:h0+rise*hi,nx,nz});
   placeRoadBox(railBallast,i++,[a,b,c,d],.066+y,.47,null,H,.065);
   for(const side of [-1,1])placeRoadBox(railSteel,j++,[a+nx*.14*side,b+nz*.14*side,c+nx*.14*side,d+nz*.14*side],.12+y,.029,null,H,.044,.02);
   const count=Math.max(1,Math.ceil((hi-lo)*5));for(let t=0;t<count;t++){const u=lo+(hi-lo)*(t+.5)/count,cx=x+dx*u,cz=z+dz*u;placeRoadBox(railSleepers,k++,[cx-nx*.22,cz-nz*.22,cx+nx*.22,cz+nz*.22],.096+h0+rise*u,.066,null,0,.025,0)}
   // Put supports beside, not in, a road crossing.
   if(mid>.27&&!railCrossNear((x+X)/2,(z+Z)/2,.78).length&&pi<RAIL_CAP){
-   roadPart.position.set((x+X)/2,mid/2,(z+Z)/2);roadPart.rotation.set(0,0,0);roadPart.scale.set(.20,mid,.20);roadPart.updateMatrix();railPickIndices.get(edgeKey(...v)).pi=pi;railPiers.setMatrixAt(pi++,roadPart.matrix)
+   roadPart.position.set((x+X)/2,mid/2,(z+Z)/2);roadPart.rotation.set(0,-Math.atan2(dz,dx),0);roadPart.scale.set(.20,mid,bridgeMid(v)>.07?.40:.20);roadPart.updateMatrix();railPickIndices.get(edgeKey(...v)).pi=pi;railPiers.setMatrixAt(pi++,roadPart.matrix)
   }
  }
- updateLayer(railBallast,i);updateLayer(railSteel,j);updateLayer(railSleepers,k);updateLayer(railPiers,pi);drawRailBends();
+ updateLayer(railBallast,i);updateLayer(railSteel,j);updateLayer(railSleepers,k);updateLayer(railPiers,pi);drawRailBends();paintRailSteel();
  for(const [id,neighbors] of railGraph)if(neighbors.length===1){const [x,z]=id.split(',').map(Number),[X,Z]=neighbors[0].split(',').map(Number);drawRailBuffer(x,z,x-X,z-Z,railNodeHeight(id))}
  for(const [id,[x,z]] of railStations){const n=railNeighbors(x,z);if(!stationTrack(n))continue;
   const size=stationSize(id),spec=stationSpec(id),layout=stationFootprint(x,z,size);if(!layout)continue;
@@ -3742,7 +4050,7 @@ function commuteLanePose(a){
 }
 function commuteCar(a,dt){
  let arrived=0;if(a.wait>0)a.wait=Math.max(0,a.wait-dt);
- else {let remaining=dt*.94;for(let guard=0;remaining>0&&guard<12;guard++){
+ else {let remaining=dt*.94*tollSpeed(a);for(let guard=0;remaining>0&&guard<12;guard++){
   const p=streetNodes.get(commuteNodeAt(a,a.ci)),q=streetNodes.get(commuteNodeAt(a,a.ci+a.cd));if(!p||!q)break;
   const len=Math.max(.02,Math.hypot(q.x-p.x,q.z-p.z)),gap=(1-a.ct)*len;
   if(remaining<gap){a.ct+=remaining/len;break}
@@ -3878,17 +4186,17 @@ function positionService(v){
  v.serviceUnplaced=false;v.model.visible=true;applyLanePose(v.model,p)
 }
 function stepService(v,dt,loop){
- if(v.serviceUnplaced){const p=serviceLanePose(v);if(!p)return false;const candidate={model:{position:p,rotation:{y:p.yaw}},type:v.type};if(signalInside(p.x,p.z,p.y,p.yaw,actorHalf(v))||signalActors().some(a=>a!==v&&blockedTraffic(candidate,a)))return false;positionService(v)}
+ if(v.serviceUnplaced){const p=serviceLanePose(v);if(!p)return false;const candidate={model:{position:p,rotation:{y:p.yaw}},type:v.type};if(mergeAt(p.x,p.z,p.y-.13,MERGE_RADIUS,true)||signalInside(p.x,p.z,p.y,p.yaw,actorHalf(v))||signalActors().some(a=>a!==v&&blockedTraffic(candidate,a)))return false;positionService(v)}
  if(v.dwell>0){v.dwell=Math.max(0,v.dwell-dt);return false}
  if(v.type==='bus'&&v.service.visits.has(v.index)&&v.t===0&&v.lastVisit!==v.index){v.lastVisit=v.index;busArrive(v,v.service.visits.get(v.index));return false}
- let remaining=dt*(v.type==='bus'?.95:1.15);for(let guard=0;remaining>0&&guard<12;guard++){
+ let remaining=dt*(v.type==='bus'?.95:1.15)*tollSpeed(v);for(let guard=0;remaining>0&&guard<12;guard++){
   if(!loop&&v.index>=v.route.length-1)return true;
   const a=streetNodes.get(v.route[v.index]),b=streetNodes.get(v.route[(v.index+1)%v.route.length]);if(!a||!b)return true;
   const len=Math.max(.01,Math.hypot(b.x-a.x,b.z-a.z)),gap=(1-v.t)*len,t=Math.min(1,v.t+remaining/len),p=serviceLanePose(v,v.index,t),old=v.model.position,yaw=v.model.rotation.y;
   if(!p)break;
-  if(gateBlocksMove(old.x,old.z,p.x,p.z,p.y)||signalBlocksMove(old.x,old.z,p.x,p.z,p.y,yaw,actorHalf(v),v,signalActors()))break;
+  if(enteringMerge(v,old.x,old.z,p,signalActors())||gateBlocksMove(old.x,old.z,p.x,p.z,p.y)||signalBlocksMove(old.x,old.z,p.x,p.z,p.y,yaw,actorHalf(v),v,signalActors()))break;
   const candidate={model:{position:p,rotation:{y:p.yaw}},type:v.type};if(signalActors().some(a=>a!==v&&blockedTraffic(candidate,a)))break;
-  applyLanePose(v.model,p);
+  v.mergeWait=null;collectPassage(old.x,old.y,old.z,p);applyLanePose(v.model,p);
   if(remaining<gap){v.t=t;remaining=0}else{remaining-=gap;v.t=0;v.index=(v.index+1)%v.route.length;v.lastVisit=-1;if(!loop&&v.index===v.route.length-1)return true;if(loop&&v.service.visits.has(v.index)){v.lastVisit=v.index;busArrive(v,v.service.visits.get(v.index));break}}
  }return false;
 }
@@ -3956,7 +4264,7 @@ function refreshDistrict(cx,cz){
  }
  const occupied=new Set();
  for(let i=0;i<freeRoads.length&&counts.get(lights)<400;i++){
-  const r=freeRoads[i];if(!stats.active.has(i)||r[4]==='highway'||storedRoadHeight(r,.5)>.08)continue;
+  const r=freeRoads[i];if(!stats.active.has(i)||r[4]==='highway'||storedRoadHeight(r,.5)>.08||bridgeMid(r)>.01)continue;
   const x=(r[0]+r[2])/2,z=(r[1]+r[3])/2;if(Math.abs(x-cx)>38||Math.abs(z-cz)>38)continue;
   const ix=Math.round(x),iz=Math.round(z),v=seed(ix,iz),id=key(ix,iz);
   if(occupied.has(id)||v%5>stage||roadSignalNear(x,z,.88).length)continue;
@@ -3973,7 +4281,7 @@ function refreshDistrict(cx,cz){
   for(const a of g.arms){
    for(let j=-2;j<=2;j++){
     const x=g.x+a.x*.48-a.z*j*.125,z=g.z+a.z*.48+a.x*j*.125;
-    piece(walkPaint,0xffffff,x,.075,z,.145,.009,.062,Math.atan2(-a.z,a.x));
+    piece(walkPaint,0xffffff,x,.075+waterLift(x,z),z,.145,.009,.062,Math.atan2(-a.z,a.x));
    }
   }
  }
@@ -3994,15 +4302,10 @@ function updateLandscape(cx,cz){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();landscapeHills.geometry.dispose();landscapeHills.geometry=g;
 }
 function drawCrossingStructures(){
- crossingVisual.clear();if(S.terrain==='flat')return;
+ crossingVisual.clear();if(S.terrain!=='mountain')return;
  const used=new Set();let count=0;
  function draw(r,rail,index){
   if(count>=400)return;const [x,z,X,Z]=r,dx=X-x,dz=Z-z,len=roadLen(r),a=terrainKind(x,z),b=terrainKind(X,Z),mid=terrainKind((x+X)/2,(z+Z)/2);if(mid==='land'&&a===b)return;
-  if(mid==='water'){
-   const g=new T.Group();g.position.set((x+X)/2,(rail?.055:.035)+(rail?0:(roadElevation(index,0)+roadElevation(index,1))/2),(z+Z)/2);g.rotation.y=Math.atan2(dx,dz);crossingVisual.add(g);const w=rail?.52:.76;
-   railPart(g,0xb3bfc0,0,-.018,0,w,.07,len+.014);
-   for(const side of [-1,1]){railPart(g,0xc7d9dd,side*w*.47,.045,0,.045,.10,len+.018);railPart(g,0x728b94,side*w*.46,.108,0,.028,.026,len+.018)}count++;
-  }
   if((a==='mountain')!==(b==='mountain')){
    const px=a==='mountain'?X:x,pz=a==='mountain'?Z:z,k=key(Math.round(px),Math.round(pz))+':'+rail;if(used.has(k))return;used.add(k);
    const g=new T.Group();g.position.set(px,.02,pz);g.rotation.y=Math.atan2(a==='mountain'?-dx:dx,a==='mountain'?-dz:dz);crossingVisual.add(g);const w=rail?.60:.86;
@@ -4031,7 +4334,12 @@ function computeRailBridgeHeights(graph,crossings){
    const t=clamp(1-Math.max(0,d-plateau)/run,0,1),h=deck*t*t*(3-2*t);if(h>(heights.get(id)||0))heights.set(id,h);
    for(const n of graph.get(id)||[])seed(n,d+1);
   }
- }return heights;
+ }
+ for(const id of graph.keys()){
+  const h=waterHeights.get(id);
+  if(h)heights.set(id,(heights.get(id)||0)+h);
+ }
+ return heights;
 }
 function makeRailCrossingMap(){
  const found=new Map();
@@ -4052,9 +4360,10 @@ function syncRailCrossings(){
  const next=[...found.values()],heights=computeRailBridgeHeights(makeRailGraph(),next);
  const heightStamp=[...heights].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,h])=>k+':'+h.toFixed(4)).join('|');
  if(heightStamp!==railHeightStamp){railHeightStamp=heightStamp;railNodeHeights=heights;railDirty=true}else railNodeHeights=heights;
- for(const g of next){const h=Math.max(...g.railHits.map(v=>railNodeHeight(key(v.r[0],v.r[1]))*(1-v.u)+railNodeHeight(key(v.r[2],v.r[3]))*v.u));g.railY=h;g.mode=g.rule==='bridge'||h-g.roadY>.58||g.roadY-h>.58?'bridge':'gate'}
- const stamp=next.map(g=>g.id+':'+g.mode+':'+g.rule+':'+g.yaw.toFixed(3)+':'+g.roadY.toFixed(3)+':'+g.railY.toFixed(3)).join('|');
+ for(const g of next){const h=Math.max(...g.railHits.map(v=>railNodeHeight(key(v.r[0],v.r[1]))*(1-v.u)+railNodeHeight(key(v.r[2],v.r[3]))*v.u));g.railY=h;g.surface=g.roadY+waterLift(g.x,g.z);g.mode=g.rule==='bridge'||Math.abs(h-g.surface)>.58?'bridge':'gate'}
+ const stamp=next.map(g=>g.id+':'+g.mode+':'+g.rule+':'+g.yaw.toFixed(3)+':'+g.surface.toFixed(3)+':'+g.railY.toFixed(3)).join('|');
  if(stamp===railCrossStamp)return;
+ if(waterHeights.size)deckRoadRef=null;
  railCrossStamp=stamp;
  const previous=new Map(liveRailCrossings.map(g=>[g.id,g]));
  for(const g of liveRailCrossings)for(const l of g.lamps)l.material.dispose();
@@ -4067,7 +4376,7 @@ function syncRailCrossings(){
  }
 }
 function drawLevelGate(g){
- const root=new T.Group();root.position.set(g.x,g.roadY+.055,g.z);root.rotation.y=g.yaw;railCrossVisual.add(root);
+ const root=new T.Group();root.position.set(g.x,g.surface+.055,g.z);root.rotation.y=g.yaw;railCrossVisual.add(root);
  // A short road deck over the rails; barriers stand at the two approach sides.
  railPart(root,0x666f76,0,.060,0,.76,.026,.43);
  for(const side of [-1,1]){
@@ -4103,7 +4412,7 @@ function updateRailCrossings(dt){
   // Predict a train's approach as well as the position of every carriage.
   for(let d=-(a.coaches.length-1)*.63-.35;d<=2.85;d+=.26){
    const u=a.i+a.t+d,p=railPose(a.route,u),h=railHeightAt(a.route,u);
-   for(const g of railCrossNear(p.x,p.z,.46))if(g.mode==='gate'&&Math.abs(h-g.roadY)<.55)wanted.add(g.id)
+   for(const g of railCrossNear(p.x,p.z,.46))if(g.mode==='gate'&&Math.abs(h-g.surface)<.55)wanted.add(g.id)
   }
  }
  for(const g of liveRailCrossings){
@@ -4122,7 +4431,7 @@ function limitTrainForCrossing(a,advance){
  for(let d=.10;d<=advance+.80;d+=.10){
   const p=railPose(a.route,base+d);
   for(const g of railCrossNear(p.x,p.z,.22)){
-   if(g.mode!=='gate'||Math.hypot(p0.x-g.x,p0.z-g.z)<.34||Math.abs(railHeightAt(a.route,base+d)-g.roadY)>.55)continue;
+   if(g.mode!=='gate'||Math.hypot(p0.x-g.x,p0.z-g.z)<.34||Math.abs(railHeightAt(a.route,base+d)-g.surface)>.55)continue;
    if(g.progress<.94||gateOccupied(g))allowed=Math.min(allowed,Math.max(0,d-.62));
   }
  }return allowed;
@@ -4202,7 +4511,7 @@ function paintCrossMarkers(now){
  const view=$('view'),w=view.clientWidth||1,h=view.clientHeight||1;
  if(!active){for(const el of crossMarkerEls.values())el.hidden=true;return}
  if(now-lastCrossPaint<45)return;lastCrossPaint=now;
- const live=liveRailCrossings.map(g=>({id:'e:'+g.id,source:g.id,x:g.x,z:g.z,y:Math.max(g.roadY,g.railY)+.30,kind:g.mode,label:g.mode==='bridge'?'高架':g.closed?'踏切・閉鎖':'踏切・通行可',preview:false}));
+ const live=liveRailCrossings.map(g=>({id:'e:'+g.id,source:g.id,x:g.x,z:g.z,y:Math.max(g.surface,g.railY)+.30,kind:g.mode,label:g.mode==='bridge'?'高架':g.closed?'踏切・閉鎖':'踏切・通行可',preview:false}));
  const shown=new Set(),positions=[],previewSet=new Set(previewCrossings.map(p=>p.id.slice(2))),records=[...previewCrossings,...live.filter(g=>!previewSet.has(g.source)),...builtRoadOverpasses.filter(g=>!previewSet.has(g.source))];
  records.sort((a,b)=>Number(b.preview)-Number(a.preview)||Math.hypot(a.x-target.x,a.z-target.z)-Math.hypot(b.x-target.x,b.z-target.z));
  const host=$('cross-markers');
@@ -4275,7 +4584,7 @@ function signalMesh(geo,material,count){
  const m=new T.InstancedMesh(geo,material,Math.max(1,count));m.count=count;m.frustumCulled=false;signalVisual.add(m);signalMeshes.push(m);return m;
 }
 function signalPart(mesh,index,x,y,z,w,h,d,yaw,color){
- roadPart.position.set(x,y,z);roadPart.rotation.set(0,yaw,0);roadPart.scale.set(w,h,d);roadPart.updateMatrix();mesh.setMatrixAt(index,roadPart.matrix);mesh.setColorAt(index,paintColor.setHex(color));
+ roadPart.position.set(x,y+waterLift(x,z),z);roadPart.rotation.set(0,yaw,0);roadPart.scale.set(w,h,d);roadPart.updateMatrix();mesh.setMatrixAt(index,roadPart.matrix);mesh.setColorAt(index,paintColor.setHex(color));
 }
 function syncRoadSignals(){
  const legacy=[...cells.values()].filter(c=>c.t==='road').map(c=>[c.x,c.z]),stamp=legacy.map(p=>p.join(',')).sort().join('|');
