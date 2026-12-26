@@ -95,6 +95,17 @@ footer button{padding:0;flex-shrink:0;display:grid;place-items:center}
 .red #reason{margin:.25em auto;font-size:clamp(17px,3vw,24px)}
 .red #oathBox:not([hidden]){justify-content:center;padding:8px 16px;width:fit-content}
 @media(max-height:520px){.red main{padding:6px 14px}.red h1{font-size:23px}.red #go{margin:2px}}
+/* Keep touch controls inside the actual narrow game iframe when side chat is docked. */
+@media(max-width:310px){
+ footer{display:grid;grid-template-columns:minmax(44px,1fr) minmax(44px,1fr) minmax(58px,1.35fr);gap:6px;padding-left:max(4px,env(safe-area-inset-left));padding-right:max(4px,env(safe-area-inset-right));}
+ footer button,footer button:last-child{width:100%;min-width:0;margin:0;font-size:clamp(14px,7vw,21px)}
+ footer button:last-child{font-size:clamp(12px,5vw,17px)}
+ footer button::after{inset:-2px}
+}
+@media(max-width:165px){
+ footer{grid-template-columns:minmax(44px,1fr) minmax(44px,1fr)}
+ footer button:last-child{grid-column:1/-1}
+}
 </style>
 
 <canvas id="scene"></canvas><header><span id="info"></span><span id="health"></span><div><button onclick="pause.onclick();if(mode==='pause')resetMenu()">リセット</button> <button id="pause">Ⅱ</button></div></header>
