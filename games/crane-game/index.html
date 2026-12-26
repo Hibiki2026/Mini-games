@@ -1,18 +1,59 @@
-<!doctype html><html lang="ja"><script src="/site-gate-v6.js?v=1"></script><meta charset="utf-8"><script src="../../quality-ui.js?v=3" data-game="crane-game"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>クレーンハブ</title><script src="../../tutorial-mode.js?v=3" data-game="crane-game"></script><script defer src="../../game-report.js?v=feedback2" data-source="mini"></script><script defer src="../../first-play.js?v=3" data-game="crane-game"></script><style>*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}body{margin:0;background:#101522;color:#fff;font:15px system-ui}main{display:grid;grid-template-columns:1fr minmax(220px,27%);height:100dvh}#view{position:relative;min-height:0;touch-action:none}canvas{display:block;width:100%;height:100%;touch-action:none}aside{padding:16px;overflow:auto;background:#1b2436}button{background:#344664;color:white;border:1px solid #667b9d;border-radius:12px;padding:12px;min-width:44px;touch-action:none;font:inherit}button:active{background:#7589b8}#drop{background:#e95386;width:100%;font-weight:bold;margin:12px 0}.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;text-align:center}.pad button{font-size:22px}#status{position:absolute;top:12px;left:12px;background:#101522cc;padding:10px;border-radius:9px;pointer-events:none}small{color:#bac9e4}#collection{line-height:1.8}@media(max-width:650px){main{grid-template-columns:1fr;grid-template-rows:55% 45%}aside{padding:8px}.pad button{padding:4px}h2{margin:4px 0}}</style><main><div id="view"><div id="status">読み込み中…</div></div><aside><h2>クレーンハブ</h2><small>修正版 12/8 · R20</small><div id="modes"><button data-mode="normal">通常</button> <button data-mode="bridge">橋渡し</button> <button data-mode="sweet">スイートランド</button></div><p><a href="room.html" style="color:#bdf2df">獲得景品の3D展示室</a></p><label>台の種類 <select id="station"><option value="normal">3本爪・山積み</option><option value="two">2本爪・低い平置き</option><option value="giant">大型ぬいぐるみ</option><option value="figures">フィギュア・模型</option><option value="bridge">橋渡し</option><option value="wide">幅広橋渡し</option><option value="sweet">回転すくい＋プッシャー</option><option value="takoyaki">穴プレート・ボール台</option><option value="elastic">弾性支持の橋渡し（架空）</option><option value="still">固定皿すくい＋プッシャー（架空）</option></select></label><p id="rule"></p><small>ドラッグで視点変更・ピンチ/ホイールでズーム</small><p>クレーン操作</p><div class="pad"><span></span><button data-dir="0,-1">↑</button><span></span><button data-dir="-1,0">←</button><button data-dir="0,1">↓</button><button data-dir="1,0">→</button></div><button id="drop">アームを降ろす</button><div><button id="front">正面</button> <button id="side">側面</button> <button id="top">上から</button></div><p><button id="refill">景品を補充</button></p><h3>獲得コレクション</h3><div id="collection"></div><small>矢印 / WASD・スペースでも操作可能。無料で何度でも挑戦。</small></aside></main><script>window.craneBoot=false;function craneFailure(){if(!window.craneBoot){document.getElementById('status').textContent='3Dの起動に失敗しました。通信環境・WebGLを確認して再読み込みしてください。';}}window.addEventListener('error',craneFailure,true);window.addEventListener('unhandledrejection',craneFailure);setTimeout(craneFailure,15000);</script><script type="module">
+<!doctype html><html lang="ja"><script src="/site-gate-v6.js?v=1"></script><meta charset="utf-8"><script src="../../quality-ui.js?v=3" data-game="crane-game"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>クレーンハブ</title><script src="../../tutorial-mode.js?v=3" data-game="crane-game"></script><script defer src="../../game-report.js?v=feedback2" data-source="mini"></script><script defer src="../../first-play.js?v=3" data-game="crane-game"></script><style>*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}body{margin:0;background:#101522;color:#fff;font:15px system-ui}main{display:grid;grid-template-columns:1fr minmax(220px,27%);height:100dvh}#view{position:relative;min-height:0;touch-action:none}canvas{display:block;width:100%;height:100%;touch-action:none}aside{padding:16px;overflow:auto;background:#1b2436}button{background:#344664;color:white;border:1px solid #667b9d;border-radius:12px;padding:12px;min-width:44px;touch-action:none;font:inherit}button:active{background:#7589b8}#drop{background:#e95386;width:100%;font-weight:bold;margin:12px 0}.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;text-align:center}.pad button{font-size:22px}#status{position:absolute;top:12px;left:12px;background:#101522cc;padding:10px;border-radius:9px;pointer-events:none}small{color:#bac9e4}#collection{line-height:1.8}@media(max-width:650px), (max-width:820px) and (orientation:portrait){main{grid-template-columns:1fr;grid-template-rows:55% 45%}aside{padding:8px}.pad button{padding:4px}h2{margin:4px 0}}/* Bright arcade cabinet, simple controls, and responsive play surface. */
+:root{--ink:#15314c;--paper:#f3f7fb;--muted:#567089;color-scheme:light}
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;background:#e6edf5;color:var(--ink);overflow:hidden;font-family:system-ui,-apple-system,sans-serif}
+main{grid-template-columns:minmax(0,1fr) minmax(250px,29%);height:100dvh;gap:0}
+#view{min-width:0;min-height:0;position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 20%,#33556c,#12263d);touch-action:none}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+aside{padding:12px min(16px,2vw);overflow:auto;overscroll-behavior:contain;background:linear-gradient(160deg,#fcfdff,#e4edf7);box-shadow:-4px 0 20px #10284324;border-left:1px solid #fff;display:flex;flex-direction:column;gap:9px}
+aside>*{flex-shrink:0}
+aside h2{font-size:clamp(20px,2.5vw,27px);margin:0;font-weight:950;letter-spacing:-.04em;color:#18334e}
+aside small{color:var(--muted);font-size:11px;font-weight:650}
+.eyebrow{font-size:10px;font-weight:900;letter-spacing:.17em;color:#987149;margin-bottom:1px}
+.version{font-size:10px;color:#607489;white-space:nowrap}
+#modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+button,select{font:inherit;color:#203b58;font-weight:750;background:linear-gradient(150deg,#fff,#dde8f4);border:1px solid #a9bfd5;border-radius:11px;padding:8px 9px;min-height:44px;min-width:44px;box-shadow:0 2px 4px #26445615;touch-action:manipulation;cursor:pointer}
+button:active{filter:brightness(.93);background:#d2e0ef}
+button:disabled{cursor:default;opacity:.62}
+button[data-mode]{padding:6px 2px;font-size:clamp(11px,1.05vw,13px);min-width:0}
+button[data-mode][aria-pressed=true]{color:#fff;border-color:#b93575;background:linear-gradient(140deg,#e95f9f,#ad3b78)!important;box-shadow:0 2px 5px #ae397138}
+.station{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:850;color:#557086}
+#station{width:100%;font-size:13px;min-height:38px;background:#fff;padding:6px 8px}
+#rule{font-size:12px;color:#31536e;font-weight:650;margin:0;line-height:1.4;background:#fff9;border-radius:10px;padding:7px 8px;min-height:33px}
+.control-section{display:grid;grid-template-columns:1fr;gap:6px}
+.control-label{font-size:11px;letter-spacing:.08em;color:#557086;font-weight:900;display:block}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;max-width:252px;width:100%;margin:auto}
+.pad button{font-size:22px;line-height:1;min-width:44px;height:46px;padding:4px;touch-action:none;background:linear-gradient(155deg,#f9fcff,#cee0ef);color:#274866}
+#drop{background:linear-gradient(145deg,#ed79ac,#cf478c 75%);color:#fff;border:1px solid #b8387b;border-radius:14px;font-size:15px;min-height:52px;font-weight:900;margin:3px 0 0;box-shadow:0 3px 0 #a82e6e,0 5px 10px #ac41752d}
+#drop:disabled{background:#a9b5c5;border-color:#8998ab;box-shadow:none;color:#fff;opacity:.9}
+.camera-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.camera-actions button{min-height:38px;padding:5px 2px;font-size:12px;min-width:0}
+.utility-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#refill{font-size:12px;min-height:40px;flex:1;padding:7px}
+.room-link{flex:1;min-width:100px;min-height:40px;display:grid;place-items:center;padding:7px 6px;background:#edfdf9;border:1px solid #8ccabe;border-radius:10px;text-decoration:none;color:#247161;font-size:11px;font-weight:850}
+details{background:#fff;border:1px solid #d3e1ec;border-radius:12px;padding:8px;font-size:12px}
+summary{font-size:12px;font-weight:850;cursor:pointer;color:#365c77}
+#collection{font-size:12px;line-height:1.75;color:#4b647e;margin-top:6px;overflow-wrap:anywhere}
+#status{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:auto;background:#0f243cd9;color:#fff;max-width:calc(100% - 20px);border:1px solid #b9e6ff5e;border-radius:13px;padding:9px 13px;box-shadow:0 4px 16px #06111f55;font-size:clamp(12px,1.6vw,15px);font-weight:800;pointer-events:none;z-index:2}
+#prize-toast{position:absolute;left:50%;top:20%;transform:translateX(-50%);width:max-content;max-width:90%;background:linear-gradient(140deg,#fff4be,#ffcf80);border:1px solid #fff7d8;color:#69432b;border-radius:18px;padding:10px 15px;box-shadow:0 5px 22px #241c2f80;font-size:clamp(16px,3vw,25px);font-weight:950;text-align:center;pointer-events:none;z-index:2}
+#prize-toast[hidden]{display:none}
+@media(max-width:650px), (max-width:820px) and (orientation:portrait){main{grid-template-columns:1fr;grid-template-rows:minmax(0,56%) minmax(0,44%)}aside{padding:7px 8px;gap:5px}.control-section{display:grid;grid-template-columns:1.1fr 1fr;gap:7px;align-items:center}.control-label{grid-column:1/-1;font-size:9px}.pad{gap:3px}.pad button{min-width:39px;height:40px;min-height:40px;font-size:21px}#drop{margin:0;height:100%;min-height:48px;font-size:14px}.camera-actions button{min-height:35px;padding:4px}.station{display:grid;grid-template-columns:56px minmax(0,1fr);align-items:center;gap:3px}#station{min-height:32px}#rule{padding:4px;font-size:10px;min-height:0}aside h2{font-size:18px}.version{font-size:9px}#modes button{min-height:34px;font-size:12px}aside small{font-size:10px}details{padding:5px}.utility-row button,.room-link{min-height:35px}.eyebrow{display:none}}
+@media(max-width:350px){main{grid-template-rows:51% 49%}.pad button{min-width:33px;min-height:36px;height:36px}#drop{font-size:12px}#modes button{min-height:33px;font-size:11px}.camera-actions button{font-size:10px}.utility-row{gap:4px}}
+
+</style><main><div id="view"><div id="status">読み込み中…</div><div id="prize-toast" hidden>景品獲得！</div></div><aside><div><div class="eyebrow">HIB &amp; LINK · PRIZE ARCADE</div><h2>クレーンハブ <span class="version">リニューアル</span></h2></div><div id="modes"><button data-mode="normal">通常</button> <button data-mode="bridge">橋渡し</button> <button data-mode="sweet">スイートランド</button></div><label class="station">台の種類 <select id="station"><option value="normal">3本爪・山積み</option><option value="two">2本爪・低い平置き</option><option value="giant">大型ぬいぐるみ</option><option value="figures">フィギュア・模型</option><option value="bridge">橋渡し</option><option value="wide">幅広橋渡し</option><option value="sweet">回転すくい＋プッシャー</option><option value="takoyaki">穴プレート・ボール台</option><option value="elastic">弾性支持の橋渡し（架空）</option><option value="still">固定皿すくい＋プッシャー（架空）</option></select></label><p id="rule"></p><div class="control-section"><span class="control-label">クレーン操作</span><div class="pad"><span></span><button data-dir="0,-1">↑</button><span></span><button data-dir="-1,0">←</button><button data-dir="0,1">↓</button><button data-dir="1,0">→</button></div><button id="drop">アームを降ろす</button></div><div class="camera-actions"><button id="front">正面</button><button id="side">側面</button><button id="top">上から</button></div><div class="utility-row"><button id="refill">景品を補充</button><a class="room-link" href="room.html">景品の3D展示室</a></div><details><summary>獲得コレクション</summary><div id="collection"></div></details><small>長押しで移動・ドラッグで視点・ピンチでズーム。PCは矢印 / WASD・スペース。</small></aside></main><script>window.craneBoot=false;function craneFailure(){if(!window.craneBoot){document.getElementById('status').textContent='3Dの起動に失敗しました。通信環境・WebGLを確認して再読み込みしてください。';}}window.addEventListener('error',craneFailure,true);window.addEventListener('unhandledrejection',craneFailure);setTimeout(craneFailure,15000);</script><script type="module">
 import * as T from '../deep-clean/vendor/three.module.js';
 import * as C from './vendor/cannon-es.js';
 const world=new C.World({gravity:new C.Vec3(0,-9.81,0)});world.solver.iterations=18;world.allowSleep=true;world.defaultContactMaterial.friction=.48;world.defaultContactMaterial.restitution=.04;
-const el=id=>document.getElementById(id), view=el('view'), scene=new T.Scene();scene.background=new T.Color(0x202a40);const camera=new T.PerspectiveCamera(43,1,.1,100),renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;view.prepend(renderer.domElement);
-scene.add(new T.HemisphereLight(0xfff6ff,0x68758e,2.4));const light=new T.DirectionalLight(0xffffff,3);light.position.set(4,9,6);light.castShadow=true;light.shadow.mapSize.set(1024,1024);scene.add(light);
-const mat=(c,r=.6,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});const pink=mat(0xf35c9c),metal=mat(0xb8c7d8,.24,.8),dark=mat(0x26334b),white=mat(0xfff5ed),black=mat(0x202034);
+const el=id=>document.getElementById(id), view=el('view'), scene=new T.Scene();scene.background=new T.Color(0x6488a0);const camera=new T.PerspectiveCamera(43,1,.1,100),renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;view.prepend(renderer.domElement);
+scene.add(new T.HemisphereLight(0xfff6eb,0x92b2ca,2.0));const light=new T.DirectionalLight(0xfff5e1,2.6);light.position.set(4,9,6);light.castShadow=true;light.shadow.mapSize.set(768,768);scene.add(light);
+const mat=(c,r=.6,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});const pink=mat(0xf35c9c),metal=mat(0xaec9d8,.30,.37),dark=mat(0x26334b),white=mat(0xfff5ed),black=mat(0x202034);
 function mesh(parent,geo,material,x,y,z){let o=new T.Mesh(geo,material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 const box=(p,w,h,d,x,y,z,m)=>mesh(p,new T.BoxGeometry(w,h,d),m,x,y,z);
 const ball=(p,x,y,z,sx,sy,sz,m)=>{let o=mesh(p,new T.SphereGeometry(1,24,16),m,x,y,z);o.scale.set(sx,sy,sz);return o};
 const cyl=(p,r1,r2,h,x,y,z,m)=>mesh(p,new T.CylinderGeometry(r1,r2,h,24),m,x,y,z);
-const cabinetBase=box(scene,7,.3,5.5,0,-1.65,0,pink);const floorA=box(scene,6.5,.16,3.55,0,0,-.725,dark),floorB=box(scene,4.95,.16,1.45,.775,0,1.775,dark);box(scene,7,.15,.1,0,-1.4,2.7,pink);box(scene,.15,1.4,5.5,3.4,-.85,0,pink);box(scene,.15,1.4,5.5,-3.4,-.85,0,pink);box(scene,7,.3,5.5,0,4.65,0,pink);
+const cabinetBase=box(scene,7,.3,5.5,0,-1.65,0,pink);const floorA=box(scene,6.5,.16,3.55,0,0,-.725,dark),floorB=box(scene,4.95,.16,1.45,.775,0,1.775,dark);box(scene,7,.15,.1,0,-1.4,2.7,pink);box(scene,.15,1.4,5.5,3.4,-.85,0,pink);box(scene,.15,1.4,5.5,-3.4,-.85,0,pink);const cabinetRoof=box(scene,7,.3,5.5,0,4.65,0,pink);
 for(let x of [-3.4,3.4])for(let z of [-2.65,2.65])box(scene,.17,4.6,.17,x,2.3,z,metal);
-const glass=new T.MeshPhysicalMaterial({color:0xb7e5ff,transparent:true,opacity:.09,roughness:.1,depthWrite:false,side:T.DoubleSide});for(let z of [-2.65,2.65])box(scene,6.7,4.4,.025,0,2.3,z,glass);for(let x of [-3.4,3.4])box(scene,.025,4.4,5.2,x,2.3,0,glass);
-const standardChute=new T.Group();scene.add(standardChute);const chute=box(standardChute,1.5,.13,1.9,-2.45,-.87,1.9,mat(0x35cbb9));chute.rotation.x=.45;box(standardChute,1.55,.16,.85,-2.45,-1.45,2.9,metal);for(let s of [-1,1])box(standardChute,.08,1.3,1.8,-2.45+s*.75,-.65,1.9,metal);for(let x of [-3.15,-1.75])box(standardChute,.08,.45,1.5,x,.3,1.75,metal);box(standardChute,1.4,.45,.08,-2.45,.3,1,metal);
+const glass=new T.MeshBasicMaterial({color:0xc2f2ff,transparent:true,opacity:.035,depthWrite:false,side:T.DoubleSide});for(let z of [-2.65,2.65]){const g=box(scene,6.7,4.4,.025,0,2.3,z,glass);g.castShadow=g.receiveShadow=false}for(let x of [-3.4,3.4]){const g=box(scene,.025,4.4,5.2,x,2.3,0,glass);g.castShadow=g.receiveShadow=false}
+const standardChute=new T.Group();scene.add(standardChute);const chute=box(standardChute,1.78,.13,2.05,-2.39,-.87,1.83,mat(0x35cbb9));chute.rotation.x=.45;box(standardChute,1.80,.16,.85,-2.39,-1.45,2.9,metal);for(let s of [-1,1])box(standardChute,.08,1.3,2.05,-2.39+s*.90,-.65,1.83,metal);for(let x of [-3.25,-1.53])box(standardChute,.08,.45,1.70,x,.3,1.67,metal);box(standardChute,1.72,.45,.08,-2.39,.3,.85,metal);
 const rail=box(scene,6.5,.13,.15,0,4.35,0,metal),head=new T.Group();scene.add(head);box(head,.6,.25,.6,0,0,0,dark);
 const claw=new T.Group();scene.add(claw);cyl(claw,.25,.25,.2,0,0,0,metal);let arms=[];for(let i=0;i<3;i++){let pivot=new T.Group();claw.add(pivot);let upper=box(pivot,.095,1,.11,0,0,0,metal),lower=box(pivot,.095,1,.11,0,0,0,metal),tip=box(pivot,.10,1,.12,0,0,0,metal),joint=ball(pivot,0,0,0,.075,.075,.075,dark);arms.push({pivot,upper,lower,tip,joint})}
 function link(o,a,b){let v=b.clone().sub(a);o.position.copy(a).addScaledVector(v,.5);o.scale.y=v.length();o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize())}
@@ -79,14 +120,7 @@ function normalArmJoints(radius,reach,open){
 }
 function drawGrip(open){
   if(mode==='bridge'){drawBridge(open);return;}
-  if(mode!=='normal')return;
-  for(const [i,arm] of arms.entries()){
-    const {root,elbow,contact,tip}=normalArmJoints(gripRadii[i],gripReach,open);
-    link(arm.upper,root,elbow);
-    link(arm.lower,elbow,contact);
-    link(arm.tip,contact,tip);
-    arm.joint.position.copy(elbow);
-  }
+  if(mode==='normal')drawNormalParts();
 }
 function normalContactTilt(dt){
   let tx=0,tz=0;
@@ -118,106 +152,209 @@ function normalContactTilt(dt){
 }
 function bridgeSurface(b){const o=[...bodies].find(p=>p[1]===b)?.[0];if(!o)return null;const q=new T.Quaternion(b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w),s=o.userData.size;const extent=(axis)=>{let v=axis.clone().applyQuaternion(q.clone().invert());return Math.abs(v.x)*s.x/2+Math.abs(v.y)*s.y/2+Math.abs(v.z)*s.z/2};return {top:b.position.y+extent(new T.Vector3(0,1,0)),bottom:b.position.y-extent(new T.Vector3(0,1,0)),ex:extent(new T.Vector3(1,0,0)),ez:extent(new T.Vector3(0,0,1))}}
 function bridgeJoints(radius,reach){
-  // Fixed links: only the bend angle changes when a claw meets the box.
   const upper=.79,lower=.85,root=new T.Vector3(0,-.06,.17);
   const contact=new T.Vector3(0,-reach+.12,Math.min(radius+.025,1.58));
   const dy=contact.y-root.y,dz=contact.z-root.z,d=Math.hypot(dy,dz);
   const dirY=dy/d,dirZ=dz/d,span=Math.min(d,upper+lower-.001);
   contact.set(0,root.y+dirY*span,root.z+dirZ*span);
-  const along=(upper*upper+span*span-lower*lower)/(2*span);
-  const bend=Math.sqrt(Math.max(0,upper*upper-along*along));
+  const along=(upper*upper+span*span-lower*lower)/(2*span),bend=Math.sqrt(Math.max(0,upper*upper-along*along));
   const elbow=new T.Vector3(0,root.y+dirY*along+dirZ*bend,root.z+dirZ*along-dirY*bend);
-  const angle=.15;
-  const tip=new T.Vector3(0,contact.y-.125*Math.cos(angle),contact.z-.125*Math.sin(angle));
+  const tip=new T.Vector3(0,contact.y-.125*Math.cos(.15),contact.z-.125*Math.sin(.15));
   return {root,elbow,contact,tip};
+}
+// The render arms use precisely these poses. The motor stops each arm at the first
+// actual swept segment contact with the oriented prize or cylindrical support.
+const BRIDGE_OPEN=1.36,BRIDGE_REACH=.83,BRIDGE_CLOSED=.16;
+let bridgePose=[{r:BRIDGE_OPEN,h:BRIDGE_REACH},{r:BRIDGE_OPEN,h:BRIDGE_REACH}],bridgeMotorAccum=0,bridgeDownBlocked=0;
+function resetBridgeMotor(){bridgePose=[{r:BRIDGE_OPEN,h:BRIDGE_REACH},{r:BRIDGE_OPEN,h:BRIDGE_REACH}];bridgeMotorAccum=0;bridgeDownBlocked=0;}
+function bridgeArmPoints(i,pose,headY){
+  const p=bridgeJoints(pose.r,pose.h),sign=i===0?1:-1;
+  return [p.root,p.elbow,p.contact,p.tip].map(v=>new T.Vector3(x,headY+v.y,z+sign*v.z));
+}
+function bridgeBoxSegment(a,b,o,body,pad){
+  const q=prizeInverse(body),center=new T.Vector3(body.position.x,body.position.y,body.position.z),size=o.userData.size;
+  const u=a.clone().sub(center).applyQuaternion(q),v=b.clone().sub(a).applyQuaternion(q);
+  let enter=0,leave=1,hitAxis='y',hitSign=1;
+  for(const axis of ['x','y','z']){
+    const h=size[axis]*.5+pad,from=u[axis],d=v[axis];
+    if(Math.abs(d)<1e-7){if(Math.abs(from)>h)return null;continue}
+    const t0=(-h-from)/d,t1=(h-from)/d,near=Math.min(t0,t1),far=Math.max(t0,t1);
+    if(near>enter){enter=near;hitAxis=axis;hitSign=d>0?-1:1}
+    leave=Math.min(leave,far);if(enter>leave)return null;
+  }
+  if(enter>1||leave<0)return null;
+  const local=u.addScaledVector(v,Math.max(0,enter));
+  if(enter<=1e-7){let best=Infinity;for(const axis of ['x','y','z']){const room=size[axis]*.5+pad-Math.abs(local[axis]);if(room<best){best=room;hitAxis=axis;hitSign=Math.sign(local[axis])||1;}}}
+  const normal=new T.Vector3();normal[hitAxis]=hitSign;
+  for(const axis of ['x','y','z'])local[axis]=T.MathUtils.clamp(local[axis],-size[axis]*.5,size[axis]*.5);
+  local[hitAxis]=hitSign*size[hitAxis]*.5;
+  const forward=q.clone().invert();
+  return {body,point:local.applyQuaternion(forward),normal:normal.applyQuaternion(forward),part:'box'};
+}
+function bridgeBarSegment(a,b,pad){
+  if(x<-2-pad||x>2.9+pad)return false;
+  for(let i=0;i<2;i++){
+    const bz=(i?1:-1)*bridgeGap(),by=station==='elastic'&&tubeBodies[i]?tubeBodies[i].position.y:1.02;
+    const ay=a.y-by,az=a.z-bz,dy=b.y-a.y,dz=b.z-a.z;
+    const t=T.MathUtils.clamp(-(ay*dy+az*dz)/(dy*dy+dz*dz||1),0,1);
+    if(Math.hypot(ay+t*dy,az+t*dz)<bridgeRadius()+pad)return true;
+  }
+  return false;
+}
+function bridgeArmHit(i,pose,headY){
+  const p=bridgeArmPoints(i,pose,headY);
+  for(let j=2;j>=0;j--){
+    const pad=j===2?.065:j===1?.075:.064;
+    for(const [o,body] of bodies){
+      if(body.position.y<.65||Math.abs(body.position.x-x)>o.userData.width*.83+.2||Math.abs(body.position.z-z)>2.6)continue;
+      const collision=bridgeBoxSegment(p[j],p[j+1],o,body,pad);
+      if(collision)return collision;
+    }
+    if(bridgeBarSegment(p[j],p[j+1],pad))return {part:'bar'};
+  }
+  return null;
+}
+function bridgePress(hit,drive,strength){
+  if(!hit?.body||drive.dot(hit.normal)>.15)return;
+  const body=hit.body,dot=drive.dot(hit.normal);
+  const leverage=Math.abs(hit.point.z),vertical=drive.y<-.5;
+  const edgeBoost=vertical&&hit.normal.y>.4?T.MathUtils.clamp((leverage-.38)/.29,0,1)*30:0;
+  const pressure=(strength+edgeBoost)*Math.max(.52,-dot);
+  // Friction of a driven fingertip against the top/edge: only exists at real contact.
+  const tangent=drive.clone().addScaledVector(hit.normal,-dot).multiplyScalar(pressure*.80);
+  const force=hit.normal.clone().multiplyScalar(-pressure).add(tangent);
+  body.wakeUp();body.applyForce(new C.Vec3(force.x,force.y,force.z),new C.Vec3(hit.point.x,hit.point.y,hit.point.z));
+}
+function bridgeHeadFloor(){
+  let limit=1.32;
+  for(const [o,body] of bodies){
+    const s=bridgeSurface(body);if(!s||body.position.y<.7)continue;
+    // The body itself is .5 wide; it must not touch the box independently of the fingers.
+    if(Math.abs(body.position.x-x)<s.ex+.28&&Math.abs(body.position.z-z)<s.ez+.28)limit=Math.max(limit,s.top+.18);
+    if(Math.abs(body.position.x-x)<s.ex+.13&&Math.abs(body.position.z-z)<s.ez+BRIDGE_OPEN)limit=Math.max(limit,s.top+.32);
+  }
+  return limit;
 }
 function bridgeAim(){
   if(mode!=='bridge'||state!=='ready'){bridgeAimGuide.visible=false;return;}
   let support=1.14,side=false;
   for(const b of bodies.values()){
-    const s=bridgeSurface(b);
-    if(!s||s.top<1||Math.abs(b.position.x-x)>s.ex+.09||Math.abs(b.position.z-z)>s.ez+.12)continue;
-    support=Math.max(support,s.top);
-    const offset=Math.abs(b.position.z-z);
-    side=side||(offset>=.09&&offset<=.59);
+    const s=bridgeSurface(b);if(!s||s.top<1||Math.abs(b.position.x-x)>s.ex+.09||Math.abs(b.position.z-z)>s.ez+.12)continue;
+    support=Math.max(support,s.top);const offset=Math.abs(b.position.z-z);side=side||(offset>=.12&&offset<=s.ez+.02);
   }
-  bridgeAimGuide.visible=true;
-  bridgeAimGuide.position.set(x,support+.028,z);
-  bridgeAimGuide.material.color.set(side?0xffd277:0x93bad2);
+  bridgeAimGuide.visible=true;bridgeAimGuide.position.set(x,support+.028,z);bridgeAimGuide.material.color.set(side?0xffd277:0x93bad2);
 }
-function bridgeTipFace(o,b,sign){
-  // Cast from the outside along this claw's real closing direction onto the oriented box.
-  const q=prizeInverse(b),size=o.userData.size;
-  const height=y-bridgeReach+.045;
-  const start=new T.Vector3(x-b.position.x,height-b.position.y,z+sign*1.58-b.position.z).applyQuaternion(q);
-  const ray=new T.Vector3(0,0,-sign).applyQuaternion(q);
-  let enter=0,leave=1.58;
-  for(const axis of ['x','y','z']){
-    const half=size[axis]*.5,pos=start[axis],dir=ray[axis];
-    if(Math.abs(dir)<1e-6){if(Math.abs(pos)>half)return null;continue;}
-    const a=(-half-pos)/dir,b=(half-pos)/dir;
-    enter=Math.max(enter,Math.min(a,b));leave=Math.min(leave,Math.max(a,b));
-    if(enter>leave)return null;
-  }
-  const radius=1.58-enter;
-  if(radius<.12||radius>1.46)return null;
-  return {radius,height,faceZ:z+sign*radius};
-}
-function drawBridge(open){
+function drawBridge(){
   for(let i=0;i<2;i++){
-    const arm=arms[i],sign=i===0?1:-1,wanted=.055+open*1.31;
-    let contactBody=null,face=null;
-    for(const [o,b] of bodies){
-      const hit=bridgeTipFace(o,b,sign);
-      if(hit&&(!face||hit.radius>face.radius)){face=hit;contactBody=b;}
-    }
-    const stop=face?face.radius+.056:0,r=Math.max(wanted,stop,.16);
-    const joints=bridgeJoints(r,bridgeReach);
+    const arm=arms[i],pose=bridgePose[i],joints=bridgeJoints(pose.r,pose.h);
     link(arm.upper,joints.root,joints.elbow);link(arm.lower,joints.elbow,joints.contact);
     link(arm.tip,joints.contact,joints.tip);arm.joint.position.copy(joints.elbow);
-    if(state==='grip'&&face&&wanted<stop&&bridgePrev[i]!==null&&open>0){
-      const b=contactBody,offset=z-b.position.z;
-      if(Math.abs(offset)<.075||sign===Math.sign(offset)){
-        const push=Math.min(.48,Math.max(0,bridgePrev[i]-wanted)*39);
-        if(push>0){
-          b.wakeUp();
-          b.applyImpulse(new C.Vec3(0,-push*.07,-sign*push),
-            new C.Vec3(x-b.position.x,face.height-b.position.y,face.faceZ-b.position.z));
-        }
+  }
+}
+function bridgeMoveArm(i,wantedR,wantedH,driveForce){
+  let pose=bridgePose[i],sign=i===0?1:-1;
+  // A moving prize can push an already-stopped finger outward. Back off to a free
+  // configuration instead of embedding the rendered link into the moving box.
+  if(bridgeArmHit(i,pose,y)){
+    outer:for(let k=1;k<=42;k++){
+      for(let r of [Math.min(BRIDGE_OPEN,pose.r+k*.025),pose.r]){
+        const p={r,h:Math.max(.28,pose.h-k*.015)};
+        if(!bridgeArmHit(i,p,y)){pose=p;break outer}
       }
     }
-    bridgePrev[i]=wanted;
   }
+  // Independent horizontal and vertical degrees of freedom. A blocked horizontal
+  // path never prevents the other arm advancing; a top hit stops downward reach.
+  for(const axis of ['h','r']){
+    const goal=axis==='r'?wantedR:wantedH,current=pose[axis],delta=T.MathUtils.clamp(goal-current,axis==='r'?-.018:-.012,axis==='r'?.018:.012);
+    if(Math.abs(delta)<1e-6)continue;
+    const test={...pose,[axis]:current+delta},hit=bridgeArmHit(i,test,y);
+    if(!hit){pose=test;continue}
+    // Find the last collision-free pose to within about one millimetre.
+    let safe=0,blocked=1;
+    for(let j=0;j<5;j++){const f=(safe+blocked)*.5;if(bridgeArmHit(i,{...pose,[axis]:current+delta*f},y))blocked=f;else safe=f}
+    pose={...pose,[axis]:current+delta*safe};
+    if(driveForce)bridgePress(hit,axis==='r'?new T.Vector3(0,0,Math.sign(delta)*sign):new T.Vector3(0,-Math.sign(delta),0),axis==='r'?24:17);
+  }
+  bridgePose[i]=pose;
+}
+function stepBridgeMotor(step){
+  if(state==='down'){
+    const next=Math.max(bridgeHeadFloor(),y-1.5*step),poses=[],contacts=[];
+    for(let i=0;i<2;i++){
+      const current=bridgePose[i];let nextPose=current,hit=bridgeArmHit(i,nextPose,next);
+      if(hit){contacts.push(hit);for(let k=1;k<=12;k++){const test={r:current.r,h:Math.max(.28,current.h-k*.01)};if(!bridgeArmHit(i,test,next)){nextPose=test;hit=null;break}}}
+      poses[i]=hit?null:nextPose;
+    }
+    if(poses.every(Boolean)){y=next;bridgePose=poses;bridgeDownBlocked=0}else bridgeDownBlocked+=step;
+    // A brief actual contact stop, never an instant close merely because something touches.
+    if((next>=y-.0001&&Math.abs(y-bridgeHeadFloor())<.003)||bridgeDownBlocked>.10){state='bridgePause';clock=0;}
+    for(const hit of contacts)bridgePress(hit,new T.Vector3(0,-1,0),10);
+  }else if(state==='bridgePause'){
+    for(let i=0;i<2;i++)bridgeMoveArm(i,BRIDGE_OPEN,BRIDGE_REACH,true);
+    if(clock>.48){state='grip';clock=0}
+  }else if(state==='grip'){
+    const t=T.MathUtils.clamp(clock/1.50,0,1),goal=T.MathUtils.lerp(BRIDGE_OPEN,BRIDGE_CLOSED,t);
+    for(let i=0;i<2;i++)bridgeMoveArm(i,goal,BRIDGE_REACH,true);
+    if(clock>1.84){state='up';clock=0}
+  }else if(state==='up'){
+    // Open the contacting finger a little as it lifts, maintaining clearance.
+    y=Math.min(3.75,y+step*1.55);
+    for(let i=0;i<2;i++)bridgeMoveArm(i,BRIDGE_CLOSED,BRIDGE_REACH,false);
+    if(y>=3.75){state='release';clock=0}
+  }else if(state==='release'){
+    for(let i=0;i<2;i++)bridgeMoveArm(i,BRIDGE_OPEN,BRIDGE_REACH,false);
+    if(clock>1.20){state='ready';gripTarget=null;resetBridgeMotor();el('drop').disabled=false}
+  }
+}
+// A fallen prize on an inclined low-friction chute must not sleep before the payout lip.
+function bridgeChuteStep(){
+  for(const b of bodies.values()){
+    if(b.position.y>.45||b.position.z>1.8||b.position.y<-2.8)continue;
+    const lip=bridgeSurface(b);if(!lip)continue;
+    const rampTop=-1.08-Math.tan(.46)*(b.position.z+.20)+.07;
+    if(lip.bottom>rampTop+.25)continue;
+    b.wakeUp();
+    // Keep gravity active on the polished slope; no motor or position changes on the prize.
+  }
+}
+function advanceBridge(dt){
+  clock-=dt;machineTime-=dt;bridgeMotorAccum=Math.min(.075,bridgeMotorAccum+dt);
+  const step=1/120;
+  while(bridgeMotorAccum+1e-9>=step){bridgeMotorAccum-=step;clock+=step;machineTime+=step;stepBridgeMotor(step);bridgeChuteStep();stepWorld(step)}
 }
 
 const cable=cyl(scene,.025,.025,1,0,0,0,dark);
 const bridgeAimGuide=mesh(scene,new T.TorusGeometry(.19,.025,8,24),new T.MeshBasicMaterial({color:0x93bad2,transparent:true,opacity:.88}),0,0,0);bridgeAimGuide.rotation.x=-Math.PI/2;bridgeAimGuide.visible=false;
 const tray={x:.93,z:-.36,r:2.06,y:.23,height:.17};
-const scoopX=tray.x,scoopParkZ=2.08,scoopFrontZ=.80,scoopDumpZ=.43;
-const scoopYaw=Math.PI,scoopHomeY=1.82,scoopApproachY=.420,scoopSweepY=.356,scoopCarryY=1.56;
-const scoopEntryTilt=.062,scoopCarryTilt=-.27,scoopDumpTilt=1.16;
+const scoopX=tray.x,scoopParkZ=2.08,scoopFrontZ=.27,scoopDumpZ=.49;
+const scoopYaw=Math.PI,scoopHomeY=1.82,scoopApproachY=.433,scoopSweepY=.353,scoopCarryY=1.36;
+const scoopEntryTilt=.026,scoopCarryTilt=-.34,scoopDumpTilt=1.18;
 const scoopParts=[
-  [.84,.070,.50,0,0,-.07,0],
-  [.84,.022,.22,0,-.014,.285,.20],
-  [.84,.24,.07,0,.122,-.295,0],
-  [.052,.15,.60,-.410,.075,0,0],
-  [.052,.15,.60,.410,.075,0,0]
+  [1.08,.062,.70,0,0,-.09,0],
+  [1.08,.025,.20,0,-.018,.35,.18],
+  [1.08,.31,.065,0,.15,-.43,0],
+  [.059,.24,.80,-.526,.12,-.025,0],
+  [.059,.24,.80,.526,.12,-.025,0]
 ];
 function sweetIntake(add){
   // The rotating dish stays round. Only the approach slot in the fixed rim is open.
   for(let i=0;i<32;i++){
-    if((i>=7&&i<=9)||(i>=17&&i<=19))continue;
+    if((i>=6&&i<=10)||(i>=17&&i<=19))continue;
     const a=i*Math.PI/16,r=tray.r+.045;
     add(.435,.27,.09,tray.x+Math.cos(a)*r,.448,tray.z+Math.sin(a)*r,0,-Math.PI/2-a);
   }
-  add(1.04,.083,.53,tray.x,.25,1.87,-.075,0);
-  for(const side of [-1,1])add(.08,.25,.51,tray.x+.55*side,.42,1.87,0,0);
-  add(1.04,.09,.07,tray.x,.31,2.105,0,0);
+  add(1.32,.083,.53,tray.x,.25,1.87,-.035,0);
+  for(const side of [-1,1])add(.08,.25,.51,tray.x+.70*side,.42,1.87,0,0);
+  add(1.32,.09,.07,tray.x,.31,2.105,0,0);
 }
 const phase=(time,length)=>{const t=T.MathUtils.clamp(time/length,0,1);return t*t*(3-2*t);};
-const sweetGuideSpecs=[[-3.02,-.73,-3.02,.54],[-1.29,-.73,-1.29,.54]];
+const sweetGuideSpecs=[[-3.04,-1.0,-3.04,1.04],[-1.26,-1.0,-1.26,1.04]];
 function sweetGuides(add){for(const [x1,z1,x2,z2] of sweetGuideSpecs)add(.09,.44,Math.hypot(x2-x1,z2-z1)+.08,(x1+x2)/2,.86,(z1+z2)/2,Math.atan2(x2-x1,z2-z1));}
-const sweetCandySurface=new C.Material('sweet-candy'),sweetTrackSurface=new C.Material('sweet-track'),sweetWinSurface=new C.Material('sweet-win');
+const sweetCandySurface=new C.Material('sweet-candy'),sweetTrackSurface=new C.Material('sweet-track'),sweetWinSurface=new C.Material('sweet-win'),sweetScoopSurface=new C.Material('sweet-scoop'),sweetTraySurface=new C.Material('sweet-tray');
+world.addContactMaterial(new C.ContactMaterial(sweetCandySurface,sweetCandySurface,{friction:.27,restitution:0}));
+world.addContactMaterial(new C.ContactMaterial(sweetCandySurface,sweetScoopSurface,{friction:.64,restitution:0}));
+world.addContactMaterial(new C.ContactMaterial(sweetCandySurface,sweetTraySurface,{friction:.44,restitution:0}));
 world.addContactMaterial(new C.ContactMaterial(sweetCandySurface,sweetTrackSurface,{friction:0,restitution:0}));
 world.addContactMaterial(new C.ContactMaterial(sweetCandySurface,sweetWinSurface,{friction:.14,restitution:.03}));
 const sweetBin={x:-2.15,width:1.73,front:3.41,start:2.86,y:-1.12};
@@ -229,7 +366,7 @@ function sweetTracks(add){
   add(run,.22,.095,midX,midY+.1,z-w/2,0,roll,'rail');
   add(run,.090,.083,midX,midY+.038,z+w/2,0,roll,'rail');
   // The pink win chute begins beneath the shelf lip and passes the cabinet front.
-  const from=1.05,to=2.95,top=.40,landing=-1.09;
+  const from=1.04,to=2.95,top=.68,landing=-1.09;
   const pitch=Math.atan2(top-landing,to-from),len=Math.hypot(to-from,top-landing);
   const mx=sweetBin.x,my=(top+landing)/2,mz=(from+to)/2;
   add(sweetBin.width,.12,len,mx,my-.075,mz,pitch,0,'win');
@@ -238,7 +375,7 @@ function sweetTracks(add){
     add(.079,.37,len+.06,x,my+.12,mz,pitch,0,'rail');
     add(.079,.28,.63,x,sweetBin.y+.12,3.16,0,0,'rail');
     // Connect the upper ledge guards to the widened payout chute.
-    add(.082,.37,.58,x,.59,.84,0,0,'rail');
+    add(.082,.37,.32,x,.67,1.07,0,0,'rail');
   }
   add(sweetBin.width,.12,.63,mx,sweetBin.y-.06,3.16,0,0,'bin');
   add(sweetBin.width,.24,.085,mx,sweetBin.y+.12,sweetBin.front,0,0,'rail');
@@ -246,20 +383,23 @@ function sweetTracks(add){
 const sweetTrackColors={return:0x4ba993,win:0xd85b98,rail:0xbdcfe1,bin:0x9f527e};
 function sweetPrizeArrived(b){
   const {x,y,z}=b.position;
-  const inside=Math.abs(x-sweetBin.x)<sweetBin.width/2&&z>sweetBin.start&&z<sweetBin.front+.035&&y<sweetBin.y+.23&&y>sweetBin.y-.17;
+  if(Math.abs(x-sweetBin.x)<.89&&z> -1.05&&z<1.04&&y>.70&&y<1.30)b.sweetOnShelf=true;
+  if(b.sweetOnShelf&&Math.abs(x-sweetBin.x)<.94&&z>=1.04&&y<.83)b.sweetPastLip=true;
+  const inside=b.sweetPastLip&&Math.abs(x-sweetBin.x)<sweetBin.width/2&&z>sweetBin.start&&z<sweetBin.front+.035&&y<sweetBin.y+.23&&y>sweetBin.y-.17;
   if(!inside){b.sweetBinAt=null;return false}
   b.sweetBinAt??=machineTime;
   return machineTime-b.sweetBinAt>=.54;
 }
 const names=['くま','うさぎ','ペンギン','ねこ','恐竜','ロボット','ドーナツ','プレゼント','キャンディ','チョコ','ボール','ギフト箱','宇宙飛行士','ミニカー','王冠'];const colors=[0xc68d62,0xf8b5da,0x446c9c,0xffc36b,0x70c88c,0xa2b5cb,0xf5a6c7,0x8466e8];
-function prize(type){let g=new T.Group(),m=mat(colors[type%8]); if(type===12){ball(g,0,.8,0,.29,.29,.29,white);box(g,.38,.38,.42,0,.78,.12,dark);box(g,.42,.45,.3,0,.37,0,white);for(const a of [-1,1]){box(g,.15,.32,.18,a*.14,.12,0,metal);box(g,.13,.3,.15,a*.30,.4,0,white)}}else if(type===13){box(g,.8,.22,.4,0,.22,0,m);box(g,.4,.22,.37,0,.43,0,metal);for(const a of [-1,1])for(const b of [-1,1]){let w=cyl(g,.13,.13,.10,a*.26,.13,b*.23,black);w.rotation.x=Math.PI/2}}else if(type===14){cyl(g,.35,.28,.16,0,.1,0,mat(0xffcc44));for(let j=0;j<5;j++){let a=j*Math.PI*2/5;cyl(g,.02,.09,.38,Math.cos(a)*.27,.34,Math.sin(a)*.27,mat(0xffcc44));ball(g,Math.cos(a)*.27,.55,Math.sin(a)*.27,.05,.05,.05,pink)}}else if(type===6){let o=mesh(g,new T.TorusGeometry(.31,.15,16,36),m,0,.2,0);o.rotation.x=Math.PI/2;for(let j=0;j<14;j++){let a=j*2.399;ball(g,Math.cos(a)*.32,.34,Math.sin(a)*.32,.035,.025,.055,mat(colors[j%8]))}}else if(type===7){box(g,.68,.66,.68,0,.35,0,m);box(g,.12,.68,.69,0,.35,0,white);box(g,.69,.68,.12,0,.35,0,white);for(let s of [-1,1])ball(g,s*.15,.72,0,.18,.08,.1,white)}else if(type===5){box(g,.54,.48,.38,0,.32,0,m);box(g,.57,.38,.42,0,.79,0,metal);for(let s of [-1,1]){box(g,.12,.35,.13,s*.36,.35,0,metal);box(g,.12,.12,.04,s*.13,.82,.23,pink);box(g,.17,.16,.23,s*.14,.08,0,dark)}cyl(g,.025,.025,.22,0,1.06,0,metal);ball(g,0,1.18,0,.07,.07,.07,pink)}else{ball(g,0,.32,0,.30,.32,.25,m);ball(g,0,.69,0,.32,.29,.28,m);for(let s of [-1,1]){ball(g,s*.22,.12,.16,.14,.14,.18,m);ball(g,s*.31,.36,0,.12,.22,.14,m);if(type!==2){let ear=ball(g,s*.22,.91,0,.13,type===1?.31:.14,.11,m);ear.rotation.z=s*-.25;if(type===1)ball(g,s*.22,.96,.09,.07,.2,.035,pink)}ball(g,s*.115,.73,.25,.045,.055,.035,black);ball(g,s*.105,.75,.279,.013,.015,.012,white)}ball(g,0,.32,.19,.19,.22,.09,white);ball(g,0,.61,.26,.13,.09,.07,type===2?mat(0xffa133):white);ball(g,0,.65,.31,.045,.035,.025,black);if(type===4)for(let j=0;j<4;j++)ball(g,0,.25+j*.15,-.24,.08,.09,.12,pink)}return g}
+function prize(type){let g=new T.Group(),m=mat(colors[type%8]);if(type<5){m.roughness=.9;m.bumpMap=clothTex;m.bumpScale=.018} if(type===12){ball(g,0,.8,0,.29,.29,.29,white);box(g,.38,.38,.42,0,.78,.12,dark);box(g,.42,.45,.3,0,.37,0,white);for(const a of [-1,1]){box(g,.15,.32,.18,a*.14,.12,0,metal);box(g,.13,.3,.15,a*.30,.4,0,white)}}else if(type===13){box(g,.8,.22,.4,0,.22,0,m);box(g,.4,.22,.37,0,.43,0,metal);for(const a of [-1,1])for(const b of [-1,1]){let w=cyl(g,.13,.13,.10,a*.26,.13,b*.23,black);w.rotation.x=Math.PI/2}}else if(type===14){cyl(g,.35,.28,.16,0,.1,0,mat(0xffcc44));for(let j=0;j<5;j++){let a=j*Math.PI*2/5;cyl(g,.02,.09,.38,Math.cos(a)*.27,.34,Math.sin(a)*.27,mat(0xffcc44));ball(g,Math.cos(a)*.27,.55,Math.sin(a)*.27,.05,.05,.05,pink)}}else if(type===6){let o=mesh(g,new T.TorusGeometry(.31,.15,16,36),m,0,.2,0);o.rotation.x=Math.PI/2;for(let j=0;j<14;j++){let a=j*2.399;ball(g,Math.cos(a)*.32,.34,Math.sin(a)*.32,.035,.025,.055,mat(colors[j%8]))}}else if(type===7){box(g,.68,.66,.68,0,.35,0,m);box(g,.12,.68,.69,0,.35,0,white);box(g,.69,.68,.12,0,.35,0,white);for(let s of [-1,1])ball(g,s*.15,.72,0,.18,.08,.1,white)}else if(type===5){box(g,.54,.48,.38,0,.32,0,m);box(g,.57,.38,.42,0,.79,0,metal);for(let s of [-1,1]){box(g,.12,.35,.13,s*.36,.35,0,metal);box(g,.12,.12,.04,s*.13,.82,.23,pink);box(g,.17,.16,.23,s*.14,.08,0,dark)}cyl(g,.025,.025,.22,0,1.06,0,metal);ball(g,0,1.18,0,.07,.07,.07,pink)}else{ball(g,0,.32,0,.30,.32,.25,m);ball(g,0,.69,0,.32,.29,.28,m);for(let s of [-1,1]){ball(g,s*.22,.12,.16,.14,.14,.18,m);ball(g,s*.31,.36,0,.12,.22,.14,m);if(type!==2){let ear=ball(g,s*.22,.91,0,.13,type===1?.31:.14,.11,m);ear.rotation.z=s*-.25;if(type===1)ball(g,s*.22,.96,.09,.07,.2,.035,pink)}ball(g,s*.115,.73,.25,.045,.055,.035,black);ball(g,s*.105,.75,.279,.013,.015,.012,white)}ball(g,0,.32,.19,.19,.22,.09,white);ball(g,0,.61,.26,.13,.09,.07,type===2?mat(0xffa133):white);ball(g,0,.65,.31,.045,.035,.025,black);if(type===4)for(let j=0;j<4;j++)ball(g,0,.25+j*.15,-.24,.08,.09,.12,pink)}return g}
 const bodies=new Map(),fixtures=[];function collider(w,h,d,x,y,z,rx=0,kin=false){let b=new C.Body({mass:0,type:kin?C.Body.KINEMATIC:C.Body.STATIC,shape:new C.Box(new C.Vec3(w/2,h/2,d/2))});b.position.set(x,y,z);b.quaternion.setFromEuler(rx,0,0);world.addBody(b);fixtures.push(b);return b}
 function clearPhysics(){for(let b of bodies.values())world.removeBody(b);bodies.clear();for(let b of fixtures)world.removeBody(b);fixtures.length=0}
 let machineTime=0,bridgeLimit=1.4,normalStarted=false,bridgeReach=.85,bridgeClosed=[.65,.65],bridgePrev=[null,null],bridgeClock=0;let scoopCollider=null,sweetAccum=0,scoopPhysicalTilt=0;let pusherBody=null,tableBody=null,scoop=null,scoopLoad=[],scoopBodies=[],scoopAngle=0;
-const bridgeChuteMaterial=new C.Material({friction:.025,restitution:0});
+const bridgeChuteMaterial=new C.Material({friction:0,restitution:0});
 const bridgeBoxMaterial=new C.Material({friction:.55,restitution:0});
-function buildPhysics(){clearPhysics();tubeBodies=[];basicAccum=0;scoopCollider=null;sweetAccum=0;scoopPhysicalTilt=0;machineTime=0;pusherBody=null;tableBody=null;if(mode!=='bridge'){collider(6.5,.16,3.55,0,0,-.725);if(mode==='sweet')collider(4.52,.16,1.45,.99,0,1.775);else collider(4.95,.16,1.45,.775,0,1.775);}else{collider(6.5,.14,.98,0,-2.14,2.10);const ramp=collider(6.5,.12,4.85,0,-1.08,-.20,.46);ramp.material=bridgeChuteMaterial;collider(6.5,.32,.12,0,-1.96,2.59);}if(station==='takoyaki')holeBoard((w,h,d,x,y,z)=>collider(w,h,d,x,y,z));if(mode==='normal'){collider(1.5,.13,1.9,-2.45,-.87,1.9,.45);collider(1.55,.16,.85,-2.45,-1.45,2.9);for(let s of [-1,1])collider(.1,1.3,1.8,-2.45+s*.75,-.65,1.9)}for(let s of [-1,1])collider(.12,5,5.3,s*3.3,.5,0);collider(6.6,3,.12,0,1.5,-2.55);collider(4.95,2,.1,.775,1,2.5);if(mode==='bridge'){for(let z of [-bridgeGap(),bridgeGap()]){let b=new C.Body({mass:station==='elastic'?5:0,material:station==='elastic'?tubeMaterial:null,shape:new C.Cylinder(bridgeRadius(),bridgeRadius(),4.9,20)});b.quaternion.setFromEuler(0,0,Math.PI/2);b.position.set(.45,1.02,z);if(station==='elastic'){b.tubeZ=z;tubeBodies.push(b);}world.addBody(b);fixtures.push(b)}}if(mode==='sweet'){sweetTracks((w,h,d,x,y,z,rx,rz,kind)=>{const b=collider(w,h,d,x,y,z);b.quaternion.setFromEuler(rx,0,rz);if(kind==='return')b.material=sweetTrackSurface;else if(kind==='win')b.material=sweetWinSurface;});scoopCollider=new C.Body({mass:0,type:C.Body.KINEMATIC});for(const [w,h,d,x,y,z,rx] of scoopParts){const q=new C.Quaternion();q.setFromEuler(rx,0,0);scoopCollider.addShape(new C.Box(new C.Vec3(w/2,h/2,d/2)),new C.Vec3(x,y,z),q);}scoopCollider.position.set(scoopX,scoopHomeY,scoopParkZ);scoopCollider.quaternion.setFromEuler(0,scoopYaw,0);world.addBody(scoopCollider);fixtures.push(scoopCollider);sweetIntake((w,h,d,x,y,z,rx,ry)=>{const b=collider(w,h,d,x,y,z);b.quaternion.setFromEuler(rx,ry,0,'YXZ');});tableBody=new C.Body({mass:0,type:C.Body.KINEMATIC,shape:new C.Cylinder(tray.r,tray.r,tray.height,64)});tableBody.position.set(tray.x,tray.y,tray.z);tableBody.angularVelocity.y=.32;world.addBody(tableBody);fixtures.push(tableBody);collider(1.7,.16,1.48,-2.15,.65,-.16);collider(1.7,.14,.62,-2.15,.43,.88);pusherBody=collider(1.55,.25,.35,-2.15,.85,-.75,0,true);sweetGuides((w,h,d,x,y,z,angle)=>{const b=collider(w,h,d,x,y,z);b.quaternion.setFromEuler(0,angle,0);})}}
-function attachBody(o){let saved=o.rotation.y;o.rotation.y=0;o.updateMatrixWorld(true);let bounds=new T.Box3().setFromObject(o),size=bounds.getSize(new T.Vector3()),h=size.y/2;let center=bounds.getCenter(new T.Vector3());o.rotation.y=saved;let b=new C.Body({mass:mode==='bridge'?.65:mode==='sweet'?.035:.22,linearDamping:.16,angularDamping:.35,allowSleep:mode!=='sweet',material:mode==='bridge'?bridgeBoxMaterial:mode==='sweet'?sweetCandySurface:null});if(o.userData.type===10)b.addShape(new C.Sphere(Math.min(size.x,size.y,size.z)/2));else if(mode==='normal'&&o.userData.type<5){b.addShape(new C.Sphere(.26*o.scale.x),new C.Vec3(0,-h+.3*o.scale.y,0));b.addShape(new C.Sphere(.27*o.scale.x),new C.Vec3(0,-h+.69*o.scale.y,0))}else b.addShape(new C.Box(new C.Vec3(size.x/2,h,size.z/2)));b.position.set(o.position.x,center.y,o.position.z);b.quaternion.setFromEuler(o.userData.tiltX||0,o.rotation.y,o.userData.tiltZ||0);o.userData.h=h;o.userData.size=size;o.userData.width=Math.max(size.x,size.z);bodies.set(o,b);world.addBody(b)}
+const bridgeRailMaterial=new C.Material({friction:.0012,restitution:0});
+function buildPhysics(){clearPhysics();tubeBodies=[];basicAccum=0;scoopCollider=null;sweetAccum=0;scoopPhysicalTilt=0;machineTime=0;pusherBody=null;tableBody=null;if(mode!=='bridge'){if(mode==='normal')collider(6.5,.16,3.35,0,0,-.825);else collider(6.5,.16,3.55,0,0,-.725);if(mode==='sweet')collider(4.52,.16,1.45,.99,0,1.775);else collider(4.70,.16,1.65,.90,0,1.675);}else{collider(6.5,.14,.98,0,-2.14,2.10);const ramp=collider(6.5,.12,4.85,0,-1.08,-.20,.46);ramp.material=bridgeChuteMaterial;collider(6.5,.32,.12,0,-1.96,2.59);}if(station==='takoyaki')holeBoard((w,h,d,x,y,z)=>collider(w,h,d,x,y,z));if(mode==='normal'){collider(1.78,.13,2.05,-2.39,-.87,1.83,.45);collider(1.80,.16,.85,-2.39,-1.45,2.9);for(let s of [-1,1])collider(.10,1.3,2.05,-2.39+s*.90,-.65,1.83)}for(let s of [-1,1])collider(.12,5,5.3,s*3.3,.5,0);collider(6.6,3,.12,0,1.5,-2.55);if(mode==='normal')collider(4.70,2,.1,.90,1,2.5);else collider(4.95,2,.1,.775,1,2.5);if(mode==='bridge'){for(let z of [-bridgeGap(),bridgeGap()]){let b=new C.Body({mass:station==='elastic'?5:0,material:station==='elastic'?tubeMaterial:bridgeRailMaterial,shape:new C.Cylinder(bridgeRadius(),bridgeRadius(),4.9,20)});b.quaternion.setFromEuler(0,0,Math.PI/2);b.position.set(.45,1.02,z);if(station==='elastic'){b.tubeZ=z;tubeBodies.push(b);}world.addBody(b);fixtures.push(b)}}if(mode==='sweet'){sweetTracks((w,h,d,x,y,z,rx,rz,kind)=>{const b=collider(w,h,d,x,y,z);b.quaternion.setFromEuler(rx,0,rz);if(kind==='return')b.material=sweetTrackSurface;else if(kind==='win')b.material=sweetWinSurface;});scoopCollider=new C.Body({mass:0,type:C.Body.KINEMATIC,material:sweetScoopSurface});for(const [w,h,d,x,y,z,rx] of scoopParts){const q=new C.Quaternion();q.setFromEuler(rx,0,0);scoopCollider.addShape(new C.Box(new C.Vec3(w/2,h/2,d/2)),new C.Vec3(x,y,z),q);}scoopCollider.position.set(scoopX,scoopHomeY,scoopParkZ);scoopCollider.quaternion.setFromEuler(0,scoopYaw,0);world.addBody(scoopCollider);fixtures.push(scoopCollider);sweetIntake((w,h,d,x,y,z,rx,ry)=>{const b=collider(w,h,d,x,y,z);b.quaternion.setFromEuler(rx,ry,0,'YXZ');});tableBody=new C.Body({mass:0,type:C.Body.KINEMATIC,shape:new C.Cylinder(tray.r,tray.r,tray.height,64),material:sweetTraySurface});tableBody.position.set(tray.x,tray.y,tray.z);tableBody.angularVelocity.y=.32;world.addBody(tableBody);fixtures.push(tableBody);collider(1.72,.13,2.12,-2.15,.665,-.02);pusherBody=collider(1.64,.31,.30,-2.15,.885,-.83,0,true);sweetGuides((w,h,d,x,y,z,angle)=>{const b=collider(w,h,d,x,y,z);b.quaternion.setFromEuler(0,angle,0);})}}
+function attachBody(o){let saved=o.rotation.y;o.rotation.y=0;o.updateMatrixWorld(true);let bounds=new T.Box3().setFromObject(o),size=bounds.getSize(new T.Vector3()),h=size.y/2;let center=bounds.getCenter(new T.Vector3());o.rotation.y=saved;let b=new C.Body({mass:mode==='bridge'?.65:mode==='sweet'?.035:.22,linearDamping:.16,angularDamping:.35,allowSleep:mode!=='sweet',material:mode==='bridge'?bridgeBoxMaterial:mode==='sweet'?sweetCandySurface:normalPrizeMaterial});if(o.userData.type===10)b.addShape(new C.Sphere(Math.min(size.x,size.y,size.z)/2));else if(mode==='normal'&&o.userData.type<5){for(const part of o.children){if(!(part.geometry instanceof T.SphereGeometry))continue;const rx=part.scale.x*o.scale.x,ry=part.scale.y*o.scale.y,rz=part.scale.z*o.scale.z;if(Math.max(rx,ry,rz)<.11)continue;const rad=Math.min(rx,rz,ry);if(rad<.065)continue;const off=new C.Vec3(part.position.x*o.scale.x,part.position.y*o.scale.y-h,part.position.z*o.scale.z);b.addShape(new C.Sphere(rad),off);if(ry>rad*1.55){b.addShape(new C.Sphere(rad),new C.Vec3(off.x,off.y+Math.min(ry-rad,rad),off.z));b.addShape(new C.Sphere(rad),new C.Vec3(off.x,off.y-Math.min(ry-rad,rad),off.z))}}if(!b.shapes.length)b.addShape(new C.Sphere(Math.min(size.x,size.z,size.y)/2))}else b.addShape(new C.Box(new C.Vec3(size.x/2,h,size.z/2)));b.position.set(o.position.x,center.y,o.position.z);b.quaternion.setFromEuler(o.userData.tiltX||0,o.rotation.y,o.userData.tiltZ||0);o.userData.h=h;o.userData.size=size;o.userData.width=Math.max(size.x,size.z);bodies.set(o,b);world.addBody(b)}
 function sync(o,b){o.quaternion.copy(b.quaternion);let off=new T.Vector3(0,-o.userData.h,0).applyQuaternion(o.quaternion);o.position.set(b.position.x+off.x,b.position.y+off.y,b.position.z+off.z)}
 function kinematic(b,on){b.type=on?C.Body.KINEMATIC:C.Body.DYNAMIC;b.mass=on?0:(mode==='sweet'?.035:mode==='bridge'?.65:.22);b.updateMassProperties();b.velocity.setZero();b.angularVelocity.setZero();b.wakeUp()}
 let mode='normal',items=[],counts={},equipment=new T.Group(),falling=[],pushPlate=null,turntable=null;scene.add(equipment);const rules={normal:'アームを合わせてぬいぐるみを取ろう',bridge:'「上から」で箱の端を狙おう。目印が黄色の位置で押すと、片側から箱を動かせるよ。',sweet:'回転台のお菓子をすくい、押し出し台へ運ぼう'};colors.push(0xff667b,0x8e513a,0x55cce2,0x36b4b6);function candyModel(t){let g=new T.Group(),m=mat(colors[t]);if(t===8){ball(g,0,.14,0,.16,.13,.13,m);for(let s of [-1,1]){let o=mesh(g,new T.ConeGeometry(.11,.16,12),m,s*.21,.14,0);o.rotation.z=s*Math.PI/2}}else if(t===9){box(g,.34,.12,.22,0,.08,0,m);for(let j=0;j<3;j++)box(g,.09,.02,.18,(j-1)*.1,.15,0,white)}else ball(g,0,.16,0,.16,.16,.16,m);return g}
@@ -299,34 +439,297 @@ function updateCandyBatches(){
 }
 function disposePrize(o){if(o.userData.type>=8&&o.userData.type<=10&&!o.userData.uniquePrize)return;const shared=new Set([pink,metal,dark,white,black]);o.traverse(p=>{p.geometry?.dispose();if(p.material&&!shared.has(p.material))p.material.dispose();});}
 function releaseEquipment(){const shared=new Set([pink,metal,dark,white,black]);equipment.traverse(p=>{p.geometry?.dispose();if(p.material&&!shared.has(p.material))p.material.dispose();});equipment.clear();tubeVisuals=[];}
-function bridgePrize(){let g=new T.Group();box(g,1.05,.48,1.42,0,.24,0,mat(0x36b4b6));box(g,1.06,.08,1.43,0,.49,0,white);box(g,.28,.5,1.44,0,.24,0,pink);return g}function addItem(g,t,x,y,z){g.position.set(x,y,z);g.userData.type=t;scene.add(g);items.push(g);return g}function award(o){window.MiniQuality?.event('prize',1,{tier:mode==='bridge'?3:2});window.MiniQuality?.event(mode==='bridge'?'bridge':mode==='sweet'?'sweet':'success',1);if(o===held)releaseGrip();let i=o.userData.type;counts[i]=(counts[i]||0)+1;try{localStorage.setItem('prize-lab-v1',JSON.stringify(counts))}catch{}collection();scene.remove(o);disposePrize(o);let b=bodies.get(o);if(b)world.removeBody(b);bodies.delete(o);items=items.filter(v=>v!==o)}let station='normal';const clawCount=()=>station==='two'?2:3,bridgeGap=()=>station==='wide'?.65:station==='elastic'?.60:.54,bridgeRadius=()=>station==='elastic'?.16:.095;let tubeBodies=[],tubeVisuals=[],basicAccum=0;
-const tubeMaterial=new C.Material('elastic-support');world.addContactMaterial(new C.ContactMaterial(tubeMaterial,bridgeBoxMaterial,{friction:.8,restitution:.18}));
+function bridgePrize(){let g=new T.Group();box(g,1.05,.48,1.42,0,.24,0,mat(0x36b4b6));box(g,1.06,.08,1.43,0,.49,0,white);box(g,.28,.5,1.44,0,.24,0,pink);return g}function addItem(g,t,x,y,z){g.position.set(x,y,z);g.userData.type=t;scene.add(g);items.push(g);return g}let prizeFlashUntil=0,prizeFlashName='';
+function latestCollection(){
+ try{const v=JSON.parse(localStorage.getItem('prize-lab-v1')||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch{return null}
+}
+function recordPrizeIncrement(i){
+ let applied=false;
+ const apply=()=>{if(applied)return;applied=true;const latest=latestCollection()||counts;const n=Number(latest[i]);latest[i]=(Number.isSafeInteger(n)&&n>=0?n:0)+1;counts=latest;try{localStorage.setItem('prize-lab-v1',JSON.stringify(counts))}catch{}collection()};
+ if(navigator.locks?.request)navigator.locks.request('prize-lab-v1-collection',{mode:'exclusive'},apply).catch(()=>{if(!applied)apply()});else apply()
+}
+function award(o){
+ if(!o||o.userData.awarded||!bodies.has(o))return;
+ o.userData.awarded=true;window.MiniQuality?.event('prize',1,{tier:mode==='bridge'?3:2});window.MiniQuality?.event(mode==='bridge'?'bridge':mode==='sweet'?'sweet':'success',1);
+ if(o===held)releaseGrip();const i=o.userData.type;prizeFlashName=names[i]||'景品';prizeFlashUntil=performance.now()+1600;if(mode==='normal')normalOutcome='景品獲得！';recordPrizeIncrement(i);
+ scene.remove(o);disposePrize(o);const b=bodies.get(o);if(b)world.removeBody(b);bodies.delete(o);items=items.filter(v=>v!==o);if(eligiblePrize===o)eligiblePrize=null;
+}
+let station='normal';const clawCount=()=>station==='two'?2:3,bridgeGap=()=>station==='wide'?.65:station==='elastic'?.60:.54,bridgeRadius=()=>station==='elastic'?.16:.095;let tubeBodies=[],tubeVisuals=[],basicAccum=0;
+const tubeMaterial=new C.Material({friction:.003,restitution:.18});world.addContactMaterial(new C.ContactMaterial(tubeMaterial,bridgeBoxMaterial,{friction:.30,restitution:.18}));
 function holeBoard(add){for(const v of [-.7,-.23,.23,.7]){add(.11,.1,1.5,-2.45+v,.14,1.72,0x7c9999);add(1.5,.1,.11,-2.45,.14,1.72+v,0x7c9999);}for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)if(i||j)add(.37,.1,.37,-2.45+i*.465,-.10,1.72+j*.465,0xd58a98);}
 function stepWorld(dt){for(const b of tubeBodies){b.position.x=.45;b.position.z=b.tubeZ;b.velocity.x=b.velocity.z=0;b.angularVelocity.setZero();b.force.y+=800*(1.02-b.position.y)-32*b.velocity.y;}world.step(dt);for(let i=0;i<tubeBodies.length;i++)if(tubeVisuals[i])tubeVisuals[i].position.y=tubeBodies[i].position.y;}
 
-function setup(m){if(state!=='ready')return;station=m;m=['wide','elastic'].includes(m)?'bridge':m==='still'?'sweet':['two','giant','figures','takoyaki'].includes(m)?'normal':m;mode=m;window.FirstPlay?.crane(mode);normalTiltX=normalTiltZ=0;claw.rotation.set(0,0,0);cabinetBase.position.y=m==='bridge'?-2.38:-1.65;world.defaultContactMaterial.friction=m==='bridge'?.20:.48;floorA.visible=floorB.visible=m!=='bridge';standardChute.visible=m!=='sweet';floorB.scale.x=m==='sweet'?4.52/4.95:1;floorB.position.x=m==='sweet'?.99:.775;if(candyBatches){for(const batch of candyBatches.values())for(const m of batch)m.dispose();candyBatches=null;}releaseEquipment();releaseGrip();gripTarget=null;gripReach=.95;gripRadii=[.42,.42,.42];claw.scale.setScalar(1);x=0;z=0;y=3.75;pushPlate=null;turntable=null;scoop=null;scoopLoad=[];scoopBodies=[];for(let [i,o] of arms.entries()){o.pivot.visible=m!=='sweet'&&(m!=='bridge'||i<2)&&(m!=='normal'||i<clawCount());o.pivot.rotation.y=i*(m==='bridge'?Math.PI:Math.PI*2/clawCount())}el('rule').textContent=rules[m];el('drop').textContent=m==='sweet'?'すくう':m==='bridge'?'アームを降ろす・押す':'アームを降ろす';for(let b of document.querySelectorAll('[data-mode]'))b.style.background=b.dataset.mode===m?'#e95386':'';if(m==='bridge'){let catchTray=box(equipment,6.5,.12,4.85,0,-1.08,-.20,dark);catchTray.rotation.x=.46;for(let i=0;i<9;i++){const lane=-2.82+i*.705;box(catchTray,.028,.018,4.62,lane,.069,0,metal)}box(equipment,6.5,.14,.98,0,-2.14,2.10,metal);box(equipment,6.5,.32,.12,0,-1.96,2.59,metal);for(let z of [-bridgeGap(),bridgeGap()]){let bar=cyl(equipment,bridgeRadius(),bridgeRadius(),4.9,.45,1.02,z,station==='elastic'?mat(0x9a7dc0):metal);bar.rotation.z=Math.PI/2;if(station==='elastic')tubeVisuals.push(bar);}for(let x of [-2,2.9])for(let z of [-bridgeGap(),bridgeGap()])box(equipment,.14,1,.14,x,.5,z,metal)}if(m==='sweet'){const mats=Object.fromEntries(Object.entries(sweetTrackColors).map(([k,c])=>[k,mat(c,k==='rail'?.28:.47,k==='rail'?.32:.04)]));sweetTracks((w,h,d,x,y,z,rx,rz,kind)=>box(equipment,w,h,d,x,y,z,mats[kind]).rotation.set(rx,0,rz));turntable=mesh(equipment,new T.CylinderGeometry(tray.r,tray.r,tray.height,64),mat(0x8268c9),tray.x,tray.y,tray.z);const stripe=mat(0xb9a9ef);for(const radius of [1.28,1.96]){const ring=mesh(turntable,new T.RingGeometry(radius-.012,radius+.012,64),stripe,0,tray.height/2+.002,0);ring.rotation.x=-Math.PI/2;}sweetIntake((w,h,d,x,y,z,rx,ry)=>{box(equipment,w,h,d,x,y,z,metal).rotation.set(rx,ry,0,'YXZ');});box(equipment,1.7,.16,1.48,-2.15,.65,-.16,metal);box(equipment,1.7,.14,.62,-2.15,.43,.88,metal);pushPlate=box(equipment,1.55,.25,.35,-2.15,.84,-.75,pink);sweetGuides((w,h,d,x,y,z,angle)=>{const edge=box(equipment,w,h,d,x,y,z,metal);edge.rotation.y=angle;});scoop=new T.Group();equipment.add(scoop);for(const [w,h,d,x,y,z,rx] of scoopParts)box(scoop,w,h,d,x,y,z,metal).rotation.x=rx;box(scoop,.11,1.2,.11,0,.65,-.22,metal);scoop.position.set(scoopX,scoopHomeY,scoopParkZ);scoop.rotation.set(0,scoopYaw,0,'YXZ')}claw.visible=m!=='sweet';head.visible=m!=='sweet';rail.visible=m!=='sweet';cable.visible=m!=='sweet';document.querySelector('.pad').style.display=m==='sweet'?'none':'grid';if(m==='sweet'){yaw=.26;pitch=.59;dist=12.9;}el('rule').textContent=m==='sweet'?'「すくう」→「落とす」。奥に落ちたお菓子は緑の坂から円盤へ。手前はピンクの坂を転がって獲得。':rules[m];if(station==='takoyaki'){holeBoard((w,h,d,x,y,z,c)=>box(equipment,w,h,d,x,y,z,mat(c)));const ring=mesh(equipment,new T.TorusGeometry(.18,.025,8,24),mat(0x65f3a4),-2.45,.205,1.72);ring.rotation.x=Math.PI/2;el('rule').textContent='ボールをつかんで穴プレートへ。中央の緑の穴だけが獲得口につながる。';}if(station==='elastic')el('rule').textContent='架空の弾性支持台。チューブが荷重で沈み、戻る力を利用して箱をずらす。';refill()} try{counts=JSON.parse(localStorage.getItem('prize-lab-v1')||'{}')}catch{}function collection(){el('collection').textContent=names.map((n,i)=>n+' × '+(counts[i]||0)).join('　');}collection();
-function refill(){if(state!=='ready')return;normalStarted=false;eligiblePrize=null;releaseGrip();gripTarget=null;items.forEach(o=>{scene.remove(o);disposePrize(o);});items=[];falling=[];buildPhysics();if(scoop){scoop.position.set(scoopX,scoopHomeY,scoopParkZ);scoop.rotation.set(0,scoopYaw,0,'YXZ')}if(mode==='bridge'){for(let j=0;j<2;j++)addItem(bridgePrize(),11,-.65+j*1.7,1.14,0)}else if(mode==='sweet'){
+function setup(m){if(state!=='ready'){el('station').value=station;return;}station=m;el('station').value=station;m=['wide','elastic'].includes(m)?'bridge':m==='still'?'sweet':['two','giant','figures','takoyaki'].includes(m)?'normal':m;mode=m;window.FirstPlay?.crane(mode);normalTiltX=normalTiltZ=0;normalAimGuide.visible=false;claw.rotation.set(0,0,0);cabinetBase.position.y=m==='bridge'?-2.38:-1.65;world.defaultContactMaterial.friction=m==='bridge'?.20:.48;floorA.visible=floorB.visible=m!=='bridge';standardChute.visible=m==='normal';floorA.scale.z=m==='normal'?3.35/3.55:1;floorA.position.z=m==='normal'?-.825:-.725;floorB.scale.x=m==='sweet'?4.52/4.95:m==='normal'?4.70/4.95:1;floorB.scale.z=m==='normal'?1.65/1.45:1;floorB.position.x=m==='sweet'?.99:m==='normal'?.90:.775;floorB.position.z=m==='normal'?1.675:1.775;if(candyBatches){for(const batch of candyBatches.values())for(const m of batch)m.dispose();candyBatches=null;}releaseEquipment();releaseGrip();gripTarget=null;gripReach=.95;gripRadii=[.42,.42,.42];claw.scale.setScalar(1);x=0;z=0;y=3.75;pushPlate=null;turntable=null;scoop=null;scoopLoad=[];scoopBodies=[];for(let [i,o] of arms.entries()){o.pivot.visible=m!=='sweet'&&(m!=='bridge'||i<2)&&(m!=='normal'||i<clawCount());o.pivot.rotation.y=i*(m==='bridge'?Math.PI:Math.PI*2/clawCount())}el('rule').textContent=rules[m];el('drop').textContent=m==='sweet'?'すくう':m==='bridge'?'アームを降ろす・押す':'アームを降ろす';for(let b of document.querySelectorAll('[data-mode]')){b.style.background='';b.setAttribute('aria-pressed',String(b.dataset.mode===m))}if(m==='bridge'){let catchTray=box(equipment,6.5,.12,4.85,0,-1.08,-.20,dark);catchTray.rotation.x=.46;for(let i=0;i<9;i++){const lane=-2.82+i*.705;box(catchTray,.028,.018,4.62,lane,.069,0,metal)}box(equipment,6.5,.14,.98,0,-2.14,2.10,metal);box(equipment,6.5,.32,.12,0,-1.96,2.59,metal);for(let z of [-bridgeGap(),bridgeGap()]){let bar=cyl(equipment,bridgeRadius(),bridgeRadius(),4.9,.45,1.02,z,station==='elastic'?mat(0x9a7dc0):metal);bar.rotation.z=Math.PI/2;if(station==='elastic')tubeVisuals.push(bar);}for(let x of [-2,2.9])for(let z of [-bridgeGap(),bridgeGap()])box(equipment,.14,1,.14,x,.5,z,metal)}if(m==='sweet'){const mats=Object.fromEntries(Object.entries(sweetTrackColors).map(([k,c])=>[k,mat(c,k==='rail'?.28:.47,k==='rail'?.32:.04)]));sweetTracks((w,h,d,x,y,z,rx,rz,kind)=>box(equipment,w,h,d,x,y,z,mats[kind]).rotation.set(rx,0,rz));turntable=mesh(equipment,new T.CylinderGeometry(tray.r,tray.r,tray.height,64),mat(0x8268c9),tray.x,tray.y,tray.z);const stripe=mat(0xb9a9ef);for(const radius of [1.28,1.96]){const ring=mesh(turntable,new T.RingGeometry(radius-.012,radius+.012,64),stripe,0,tray.height/2+.002,0);ring.rotation.x=-Math.PI/2;}sweetIntake((w,h,d,x,y,z,rx,ry)=>{box(equipment,w,h,d,x,y,z,metal).rotation.set(rx,ry,0,'YXZ');});box(equipment,1.72,.13,2.12,-2.15,.665,-.02,metal);pushPlate=box(equipment,1.64,.31,.30,-2.15,.885,-.83,pink);sweetGuides((w,h,d,x,y,z,angle)=>{const edge=box(equipment,w,h,d,x,y,z,metal);edge.rotation.y=angle;});scoop=new T.Group();equipment.add(scoop);for(const [w,h,d,x,y,z,rx] of scoopParts)box(scoop,w,h,d,x,y,z,metal).rotation.x=rx;box(scoop,.11,1.2,.11,0,.65,-.22,metal);scoop.position.set(scoopX,scoopHomeY,scoopParkZ);scoop.rotation.set(0,scoopYaw,0,'YXZ')}claw.visible=m!=='sweet';head.visible=m!=='sweet';rail.visible=m!=='sweet';cable.visible=m!=='sweet';document.querySelector('.pad').style.display=m==='sweet'?'none':'grid';el('drop').style.gridColumn=m==='sweet'?'1/-1':'';cabinetRoof.visible=m!=='sweet';if(m==='sweet'){yaw=.18;pitch=.69;dist=11.2;}el('rule').textContent=m==='sweet'?'「すくう」→「落とす」。奥に落ちたお菓子は緑の坂から円盤へ。手前はピンクの坂を転がって獲得。':rules[m];if(station==='takoyaki'){holeBoard((w,h,d,x,y,z,c)=>box(equipment,w,h,d,x,y,z,mat(c)));const ring=mesh(equipment,new T.TorusGeometry(.18,.025,8,24),mat(0x65f3a4),-2.45,.205,1.72);ring.rotation.x=Math.PI/2;el('rule').textContent='ボールをつかんで穴プレートへ。中央の緑の穴だけが獲得口につながる。';}if(station==='elastic')el('rule').textContent='架空の弾性支持台。チューブが荷重で沈み、戻る力を利用して箱をずらす。';refill()} try{counts=JSON.parse(localStorage.getItem('prize-lab-v1')||'{}')}catch{}function collection(){el('collection').textContent=names.map((n,i)=>n+' × '+(counts[i]||0)).join('　');}collection();addEventListener('storage',e=>{if(e.key==='prize-lab-v1'||e.key===null){counts=latestCollection()||counts;collection()}});
+function refill(){if(state!=='ready')return;normalStarted=false;eligiblePrize=null;releaseGrip();gripTarget=null;items.forEach(o=>{scene.remove(o);disposePrize(o);});items=[];falling=[];buildPhysics();if(scoop){scoop.position.set(scoopX,scoopHomeY,scoopParkZ);scoop.rotation.set(0,scoopYaw,0,'YXZ')}if(mode==='bridge'){resetBridgeMotor();for(let j=0;j<2;j++)addItem(bridgePrize(),11,-.65+j*1.7,1.14,0)}else if(mode==='sweet'){
   let n=0;
-  function tableCandy(x,y,z){
-    const t=8+n++%3,o=addItem(candy(t),t,tray.x+x,y,tray.z+z);
-    o.scale.setScalar(.66);
-    o.rotation.y=Math.random()*Math.PI*2;
+  function tableCandy(x,z){const t=8+n++%3,o=addItem(candy(t),t,tray.x+x,.322,tray.z+z);o.scale.setScalar(.64);o.rotation.y=Math.random()*Math.PI*2;}
+  // Staggered single layer; candy widths fit the measured spacing.
+  const spacing=.40;
+  for(let row=-5;row<=5;row++)for(let col=-5;col<=5;col++){const x=(col+(row%2?0.5:0))*spacing,z=row*spacing*.866;if(Math.hypot(x,z)<1.80)tableCandy(x,z);}
+  // A front row waits beyond the pusher maximum reach. New deliveries must contact it.
+  for(let j=0;j<4;j++){const o=addItem(candy(8+j%3),8+j%3,-2.74+j*.39,.744,.81);o.scale.setScalar(.72);o.rotation.y=j*.12;}
+}else{for(let j=0;j<(station==='giant'?3:station==='takoyaki'?9:station==='two'?12:23);j++){let x,z;do{x=-2.55+Math.random()*5.1;z=-1.8+Math.random()*3.5}while(x<-1.0&&z>-.05);const t=station==='takoyaki'?10:station==='figures'?12+j%3:j%8;let o=addItem(station==='takoyaki'?candyModel(t):prize(t),t,x,.22+j*(station==='two'?.02:.13),z);if(station==='takoyaki')o.userData.uniquePrize=true;if(station==='giant')o.scale.setScalar(1.5);o.rotation.y=Math.random()*6.28;o.userData.tiltX=(Math.random()-.5)*1.7;o.userData.tiltZ=(Math.random()-.5)*1.7}}for(let o of items)attachBody(o);if(tableBody)tableBody.angularVelocity.setZero();if(pusherBody)pusherBody.velocity.setZero();if(mode==='normal'){const guards=[collider(1.65,5,.12,-2.45,2.5,.85),collider(.12,5,1.65,-1.62,2.5,1.65)];for(let j=0;j<360;j++)stepWorld(1/120);let moved=0;for(let [o,b] of bodies){if(b.position.y<.16||(b.position.x<-1.45&&b.position.z>.65)){b.position.set(-.65+Math.random()*2.9,1.7+Math.random()*.5+moved*.15,-1.35+Math.random()*.8);b.quaternion.setFromEuler(0,Math.random()*6.28,0);b.velocity.setZero();b.angularVelocity.setZero();b.wakeUp();moved++}}if(moved)for(let j=0;j<300;j++)stepWorld(1/120);for(let g of guards){world.removeBody(g);fixtures.splice(fixtures.indexOf(g),1)}for(let [o,b] of bodies){b.velocity.setZero();b.angularVelocity.setZero();b.sleep()}}else{for(let j=0;j<180;j++)stepWorld(1/120)}for(let [o,b] of bodies)sync(o,b);if(mode==='sweet')refreshCandyBatches();if(mode==='normal')normalBuildColliders()}let state='ready',x=0,z=0,y=3.75,held=null,clock=0,startX=0,startZ=0;
+// Normal crane: move rigid finger colliders and their visible meshes together
+// on the physics clock, close independently on contact, and support only a
+// prize that is genuinely pinched. No teleporting or passive prize awards.
+const normalFingerMaterial=new C.Material({friction:1.05,restitution:0});
+const normalPrizeMaterial=new C.Material({friction:.74,restitution:.01});
+const normalChuteMaterial=new C.Material({friction:.085,restitution:.01});
+world.addContactMaterial(new C.ContactMaterial(normalFingerMaterial,normalPrizeMaterial,{friction:1.36,restitution:0,contactEquationStiffness:7e6,frictionEquationStiffness:4e6,contactEquationRelaxation:3}));
+world.addContactMaterial(new C.ContactMaterial(normalChuteMaterial,normalPrizeMaterial,{friction:.07,restitution:.01}));
+let normalColliders=[],normalArmOpen=[1,1,1],normalTouch=new Map(),normalBlocked=[false,false,false],normalContactCount=0,normalCycle=0,normalOutcome='',normalAimGuide=null,normalSupportTime=0,normalReadyAt=0,normalReturnX=-2.45,normalReturnZ=1.75,normalStablePinch=0;
+function normalKin(w,h,d,material=normalFingerMaterial){
+ const b=new C.Body({mass:0,type:C.Body.KINEMATIC,material,collisionFilterGroup:2,collisionFilterMask:1});
+ b.addShape(new C.Box(new C.Vec3(w/2,h/2,d/2)));b.allowSleep=false;
+ world.addBody(b);fixtures.push(b);return b
+}
+function normalBuildColliders(){
+ normalColliders=[];normalTouch=new Map();normalArmOpen=[1,1,1];normalBlocked=[false,false,false];normalContactCount=0;normalOutcome='';
+ // The front lip is real, so unheld prizes cannot roll into the prize chute.
+ for(const xx of [-3.25,-1.53])collider(.08,.45,1.70,xx,.3,1.67);
+ collider(1.72,.45,.08,-2.39,.3,.85);
+ for(const f of fixtures)if(f.position.y<-.55&&f.position.x<-1.65)f.material=normalChuteMaterial;
+ for(let i=0;i<clawCount();i++){
+  const a=arms[i],parts=[['upper',.095,normalArmUpper,.11],['lower',.095,normalArmLower,.11],['tip',.10,normalArmFinger,.12]];
+  for(const [part,w,h,d] of parts)normalColliders.push({finger:i,part,mesh:a[part],body:normalKin(w,h,d),last:new T.Vector3(),q:new T.Quaternion(),init:false})
+ }
+ const casing=claw.children[0];normalColliders.push({finger:-1,part:'housing',mesh:casing,body:normalKin(.50,.20,.50),last:new T.Vector3(),q:new T.Quaternion(),init:false});
+ claw.position.set(x,y,z);drawNormalParts();syncNormalColliders(1/120,true);
+}
+function drawNormalParts(){
+ if(mode!=='normal')return;
+ for(let i=0;i<clawCount();i++){
+  const arm=arms[i],j=normalArmJoints(gripRadii[i],gripReach,normalArmOpen[i]);
+  link(arm.upper,j.root,j.elbow);link(arm.lower,j.elbow,j.contact);link(arm.tip,j.contact,j.tip);arm.joint.position.copy(j.elbow)
+ }
+}
+const normalTmpV=new T.Vector3(),normalTmpQ=new T.Quaternion(),normalDiffQ=new T.Quaternion();
+function syncNormalColliders(dt,instant=false){
+ claw.updateMatrixWorld(true);
+ for(const c of normalColliders){
+  c.mesh.getWorldPosition(normalTmpV);c.mesh.getWorldQuaternion(normalTmpQ);
+  if(instant||!c.init){c.body.position.set(normalTmpV.x,normalTmpV.y,normalTmpV.z);c.body.quaternion.set(normalTmpQ.x,normalTmpQ.y,normalTmpQ.z,normalTmpQ.w);c.body.velocity.setZero();c.body.angularVelocity.setZero();c.init=true}
+  else{
+   // Arrive at the same pose at the end of this step, rather than teleporting
+   // through the contact solver. Angular velocity is derived from the delta.
+   c.body.position.set(c.last.x,c.last.y,c.last.z);c.body.quaternion.set(c.q.x,c.q.y,c.q.z,c.q.w);
+   c.body.velocity.set((normalTmpV.x-c.last.x)/dt,(normalTmpV.y-c.last.y)/dt,(normalTmpV.z-c.last.z)/dt);
+   normalDiffQ.copy(normalTmpQ).multiply(c.q.clone().invert()).normalize();if(normalDiffQ.w<0){normalDiffQ.x*=-1;normalDiffQ.y*=-1;normalDiffQ.z*=-1;normalDiffQ.w*=-1}
+   const angle=2*Math.acos(T.MathUtils.clamp(normalDiffQ.w,-1,1)),div=Math.sqrt(Math.max(0,1-normalDiffQ.w*normalDiffQ.w));
+   if(div<1e-5||angle<1e-5)c.body.angularVelocity.setZero();else c.body.angularVelocity.set(normalDiffQ.x/div*angle/dt,normalDiffQ.y/div*angle/dt,normalDiffQ.z/div*angle/dt);
   }
-  // The same 123 sweets cover the wider dish, mostly in a single low layer.
-  for(const [y,rings] of [
-    [.34,[[0,1],[.31,6],[.67,13],[1.02,20],[1.38,27],[1.78,34]]],
-    [.56,[[0,1],[.52,7],[1.22,14]]]
-  ]){
-    for(const [radius,total] of rings)for(let j=0;j<total;j++){
-      const a=(j+y)*Math.PI*2/total;
-      tableCandy(Math.cos(a)*radius,y,Math.sin(a)*radius);
-    }
+  c.last.copy(normalTmpV);c.q.copy(normalTmpQ);c.body.aabbNeedsUpdate=true
+ }
+}
+function finishNormalColliders(){
+ for(const c of normalColliders){c.body.position.set(c.last.x,c.last.y,c.last.z);c.body.quaternion.set(c.q.x,c.q.y,c.q.z,c.q.w);c.body.aabbNeedsUpdate=true}
+}
+function normalContacts(){
+ const map=new Map(),targetBodies=new Map([...bodies].map(([o,b])=>[b,o]));
+ const colliderMap=new Map(normalColliders.map(c=>[c.body,c]));
+ for(const contact of world.contacts){
+  const ca=colliderMap.get(contact.bi),cb=colliderMap.get(contact.bj),c=ca||cb;
+  if(!c||c.finger<0||c.part==='upper')continue;
+  const o=targetBodies.get(ca?contact.bj:contact.bi);if(!o)continue;
+  if(!map.has(o))map.set(o,new Set());map.get(o).add(c.finger)
+ }
+ return map
+}
+function normalTarget(){
+ // Prefer the top exposed prize whose centre/footprint is actually under
+ // the fingers. A buried prize cannot be selected through the pile.
+ let best=null,bestScore=-Infinity;
+ for(const [o,b] of bodies){
+  if(b.position.y<.08)continue;const s=bridgeSurface(b);if(!s)continue;
+  const dx=Math.abs(b.position.x-x),dz=Math.abs(b.position.z-z),d=Math.hypot(dx,dz);
+  if(dx>s.ex+.12||dz>s.ez+.12||d>Math.min(.72,o.userData.width*.63+.08))continue;
+  const score=s.top*1.25-d*.8;if(score>bestScore){best=o;bestScore=score}
+ }
+ return best
+}
+// Radial ray on the actual primitive shapes of a prize, in the oriented body.
+function normalRaySurface(b,height,angle){
+ const bodyQ=new T.Quaternion(b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w),inv=bodyQ.clone().invert();
+ const origin=new T.Vector3(x-b.position.x,height-b.position.y,z-b.position.z).applyQuaternion(inv);
+ const dir=new T.Vector3(Math.sin(angle),0,Math.cos(angle)).applyQuaternion(inv);let far=-1;
+ for(let j=0;j<b.shapes.length;j++){
+  const shape=b.shapes[j],off=b.shapeOffsets[j],sq=b.shapeOrientations[j],q=new T.Quaternion(sq.x,sq.y,sq.z,sq.w).invert();
+  const o=origin.clone().sub(new T.Vector3(off.x,off.y,off.z)).applyQuaternion(q),d=dir.clone().applyQuaternion(q);
+  if(shape.radius!==undefined&&shape instanceof C.Sphere){
+   const dot=o.dot(d),disc=dot*dot-(o.lengthSq()-shape.radius*shape.radius);if(disc>=0)far=Math.max(far,-dot+Math.sqrt(disc));
+  }else if(shape.halfExtents){
+   let enter=0,leave=Infinity;const h=shape.halfExtents;for(const axis of ['x','y','z']){
+    if(Math.abs(d[axis])<1e-7){if(Math.abs(o[axis])>h[axis]){leave=-1;break}}
+    else{const a=(-h[axis]-o[axis])/d[axis],k=(h[axis]-o[axis])/d[axis];enter=Math.max(enter,Math.min(a,k));leave=Math.min(leave,Math.max(a,k))}
+   }if(leave>=enter&&leave>0)far=Math.max(far,leave)
   }
-  for(let j=0;j<6;j++)addItem(candy(8+j%3),8+j%3,-2.65+(j%3)*.48,.76,.18+Math.floor(j/3)*.48)}else{for(let j=0;j<(station==='giant'?3:station==='takoyaki'?9:station==='two'?12:23);j++){let x,z;do{x=-2.55+Math.random()*5.1;z=-1.8+Math.random()*3.5}while(x<-1.0&&z>-.05);const t=station==='takoyaki'?10:station==='figures'?12+j%3:j%8;let o=addItem(station==='takoyaki'?candyModel(t):prize(t),t,x,.22+j*(station==='two'?.02:.13),z);if(station==='takoyaki')o.userData.uniquePrize=true;if(station==='giant')o.scale.setScalar(1.5);o.rotation.y=Math.random()*6.28;o.userData.tiltX=(Math.random()-.5)*1.7;o.userData.tiltZ=(Math.random()-.5)*1.7}}for(let o of items)attachBody(o);if(tableBody)tableBody.angularVelocity.setZero();if(pusherBody)pusherBody.velocity.setZero();if(mode==='normal'){const guards=[collider(1.65,5,.12,-2.45,2.5,.85),collider(.12,5,1.65,-1.62,2.5,1.65)];for(let j=0;j<480;j++)stepWorld(1/120);for(let g of guards){world.removeBody(g);fixtures.splice(fixtures.indexOf(g),1)}for(let [o,b] of bodies){if(b.position.y<.16||(b.position.x<-1.45&&b.position.z>.65)){b.position.set(-.65+Math.random()*2.9,1.7+Math.random()*.5,-1.35+Math.random()*.8);b.quaternion.setFromEuler(0,Math.random()*6.28,0)}b.velocity.setZero();b.angularVelocity.setZero();b.sleep()}}else{for(let j=0;j<180;j++)stepWorld(1/120)}for(let [o,b] of bodies)sync(o,b);if(mode==='sweet')refreshCandyBatches()}let state='ready',x=0,z=0,y=3.75,held=null,clock=0,startX=0,startZ=0;setup('normal');el('station').onchange=e=>setup(e.target.value);el('refill').onclick=refill;for(let b of document.querySelectorAll('[data-mode]'))b.onclick=()=>setup(b.dataset.mode);
-let yaw=.45,pitch=.24,dist=13;function cameraUpdate(){camera.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,1.35+Math.sin(pitch)*dist,Math.cos(yaw)*Math.cos(pitch)*dist);camera.lookAt(0,1.35,0)}el('front').onclick=()=>{yaw=0;pitch=.12};el('side').onclick=()=>{yaw=Math.PI/2;pitch=.12};el('top').onclick=()=>{pitch=1.48;window.FirstPlay?.hit('top');};
+ }
+ return far
+}
+function normalFit(o){
+ const b=bodies.get(o),size=o.userData.size,s=bridgeSurface(b);
+ gripReach=T.MathUtils.clamp(size.y*.50+.45,.66,1.2);
+ // The middle of the body is the pinch plane, not the tip of the head.
+ const targetHeight=b.position.y+.065;
+ gripRadii=arms.map((_,i)=>{
+  const far=normalRaySurface(b,targetHeight,i*Math.PI*2/clawCount());
+  // Closed fingertip radius follows the physical contour. Slight inward
+  // pressure is stopped by the actual contact solver independently per arm.
+  return T.MathUtils.clamp(far>0?far-.055:.12,.12,1.04)
+ });
+ return Math.max(b.position.y+gripReach,s.top+.25)
+}
+let normalLimit=1.0;
+function normalBegin(){
+ if(state!=='ready')return;normalStarted=true;eligiblePrize=null;releaseGrip();
+ gripTarget=normalTarget();gripQuality=0;gripElapsed=0;gripSlipAt=Infinity;lostPinchTime=0;normalSupportTime=0;normalContactCount=0;normalStablePinch=0;normalOutcome='';normalCycle++;
+ normalArmOpen=[1,1,1];normalTouch=new Map();normalBlocked=[false,false,false];gripReach=.93;gripRadii=[.18,.18,.18];
+ normalLimit=gripTarget?normalFit(gripTarget):gripReach+.22;
+ // An exposed neighbour directly under the housing must also stop descent.
+ for(const [o,b] of bodies){const s=bridgeSurface(b);if(!s)continue;if(Math.abs(b.position.x-x)<s.ex+.17&&Math.abs(b.position.z-z)<s.ez+.17)normalLimit=Math.max(normalLimit,s.top+.22)}
+ state='down';clock=0;el('drop').disabled=true;window.FirstPlay?.hit('drop');
+}
+function normalFaceCount(o){return o?(normalTouch.get(o)?.size||0):0}
+// Closest distance to the prize's actual collision primitives. A tiny
+// surface tolerance covers contact solver jitter; it does not grab a distant
+// object. This also allows the servo to keep individual fingers seated.
+function normalNearFingers(o,b){
+ const out=new Set(normalTouch.get(o)||[]),inv=prizeInverse(b);
+ for(const c of normalColliders){
+  if(c.finger<0||c.part==='upper'||out.has(c.finger))continue;
+  const axis=new T.Vector3(0,1,0).applyQuaternion(c.q),half=(c.part==='tip'?normalArmFinger:normalArmLower)/2;
+  for(const v of [-1,-.67,-.33,0,.33,.67,1]){
+   const local=c.last.clone().addScaledVector(axis,half*v).sub(new T.Vector3(b.position.x,b.position.y,b.position.z)).applyQuaternion(inv);
+   let best=Infinity;
+   for(let i=0;i<b.shapes.length;i++){
+    const f=b.shapes[i],off=b.shapeOffsets[i],sq=b.shapeOrientations[i],pos=local.clone().sub(new T.Vector3(off.x,off.y,off.z)).applyQuaternion(new T.Quaternion(sq.x,sq.y,sq.z,sq.w).invert());
+    let d=Infinity;if(f instanceof C.Sphere)d=pos.length()-f.radius;
+    else if(f.halfExtents){const q=new T.Vector3(Math.abs(pos.x)-f.halfExtents.x,Math.abs(pos.y)-f.halfExtents.y,Math.abs(pos.z)-f.halfExtents.z);d=Math.hypot(Math.max(0,q.x),Math.max(0,q.y),Math.max(0,q.z))+Math.min(0,Math.max(q.x,q.y,q.z))}
+    best=Math.min(best,d)
+   }
+   if(best<=.082&&best>=-.095){out.add(c.finger);break}
+  }
+ }
+ return out
+}
+function normalHeldSupport(dt){
+ if(!held)return;const o=held,b=bodies.get(o);if(!b){eligiblePrize=null;releaseGrip();return}
+ const actual=normalFaceCount(o),near=normalNearFingers(o,b);if(actual>=1)normalSupportTime=machineTime;const count=(actual>=1||machineTime-normalSupportTime<.045)?near.size:0;normalContactCount=count;gripElapsed+=dt;
+ if(count<2)lostPinchTime+=dt;else lostPinchTime=0;
+ // Contact flicker gets two or three simulation ticks; if the fingers really
+ // lose contact the prize is released, not moved along a hidden animation.
+ const dx=x+gripOffset.x-b.position.x,dy=y+gripOffset.y-b.position.y,dz=z+gripOffset.z-b.position.z;
+ if(lostPinchTime>.145||Math.hypot(dx,dy,dz)>.32){eligiblePrize=null;normalOutcome='滑り落ちた！';releaseGrip();return}
+ if(count<2)return;
+ const m=b.mass,clamp=T.MathUtils.clamp,quality=gripQuality;
+ const lift=state==='up'&&y<3.749?1.35:0,travel=state==='return'&&clock<2.65;
+ const f=travel?Math.min(clock/2.65,1):0,der=travel?6*f*(1-f)/2.65:0;
+ const vx=travel?(normalReturnX-startX)*der:0,vz=travel?(normalReturnZ-startZ)*der:0;
+ // Support is a bounded friction-like force, enabled ONLY with real
+ // collision contacts on two different fingers. Shallow/off-centre holds
+ // cannot overcome gravity and slide as the fingers rise.
+ const power=quality>.72?1:quality>.50?.72:.31;
+ const base=quality>.72?9.81:quality>.50?7.1:3.2;
+ b.wakeUp();
+ if(quality>.72){b.torque.x-=b.angularVelocity.x*m*.72;b.torque.y-=b.angularVelocity.y*m*.52;b.torque.z-=b.angularVelocity.z*m*.72}
+ b.applyForce(new C.Vec3(
+  m*clamp((dx*135+(vx-b.velocity.x)*23)*power,-24,24),
+  m*clamp(base+(dy*145+(lift-b.velocity.y)*25)*power,-8,quality>.72?34:quality>.50?13:5.5),
+  m*clamp((dz*135+(vz-b.velocity.z)*23)*power,-24,24)
+ ));
+}
+function normalTryGrip(){
+ const b=gripTarget&&bodies.get(gripTarget),count=normalFaceCount(gripTarget);
+ if(!b||count<2)return false;
+ const d=Math.hypot(b.position.x-x,b.position.z-z),width=gripTarget.userData.width;
+ const quality=T.MathUtils.clamp(1-d/Math.max(.28,width*.72),0,1)*(.84+.16*count/clawCount());
+ if(d>=Math.min(.52,width*.66)||quality<=.24)return false;
+ held=gripTarget;eligiblePrize=held;gripQuality=quality;gripOffset.set(b.position.x-x,b.position.y-y,b.position.z-z);gripElapsed=0;lostPinchTime=0;normalSupportTime=machineTime;b.wakeUp();state='up';clock=0;return true
+}
+function stepNormal(dt){
+
+ if(state==='ready'){
+  const oldX=x,oldZ=z;x=T.MathUtils.clamp(x+(dir[0]+(+keys.has('d'))-(+keys.has('a')))*dt*2,-2.75,2.75);z=T.MathUtils.clamp(z+(dir[1]+(+keys.has('s'))-(+keys.has('w')))*dt*2,-2,2);y=3.75;
+  if(x!==oldX||z!==oldZ)window.FirstPlay?.hit('move');
+  normalArmOpen=[1,1,1]
+ }else if(state==='down'){
+  y=Math.max(normalLimit,y-1.45*dt);
+  if(y<=normalLimit+1e-6){state='normalPause';clock=0}
+ }else if(state==='normalPause'){
+  if(clock>=.23){state='grip';clock=0}
+ }else if(state==='grip'){
+  const candidates=normalTouch.get(gripTarget);
+  // A finger that contacts the target stops closing independently. If the
+  // contact slips it can resume progress, just like a real moving claw.
+  for(let i=0;i<clawCount();i++){
+   if(candidates?.has(i))normalBlocked[i]=true;
+   if(!candidates?.has(i))normalBlocked[i]=false;
+   if(!normalBlocked[i])normalArmOpen[i]=Math.max(0,normalArmOpen[i]-dt*1.10);else normalArmOpen[i]=Math.max(0,normalArmOpen[i]-dt*.11);
+  }
+  if((candidates?.size||0)>=2)normalStablePinch+=dt;else normalStablePinch=0;
+  if(clock>=.48&&normalStablePinch>=.052&&normalTryGrip()){}
+  else if(clock>=1.08){state='normalCheck';clock=0}
+ }else if(state==='normalCheck'){
+  if(normalTryGrip()){}
+  else if(clock>=.075){normalOutcome='空振り！';state='up';clock=0}
+ }else if(state==='up'){
+  y=Math.min(3.75,y+1.35*dt);
+  if(y>=3.75){state='return';clock=0;startX=x;startZ=z;normalReturnX=-2.39-(held?T.MathUtils.clamp(gripOffset.x,-.27,.27):0);normalReturnZ=1.72-(held?T.MathUtils.clamp(gripOffset.z,-.23,.23):0)}
+ }else if(state==='return'){
+  const t=Math.min(clock/2.65,1),u=t*t*(3-2*t);x=T.MathUtils.lerp(startX,normalReturnX,u);z=T.MathUtils.lerp(startZ,normalReturnZ,u);
+  if(t===1){state='release';clock=0;releaseGrip()}
+ }else if(state==='release'){
+  for(let i=0;i<clawCount();i++)normalArmOpen[i]=Math.min(1,normalArmOpen[i]+dt*2.1);
+  if(clock>=2.65){if(eligiblePrize&&bodies.has(eligiblePrize)&&!normalOutcome)normalOutcome='もう少し！';state='ready';gripTarget=null;gripReach=.95;gripRadii=[.42,.42,.42];normalArmOpen=[1,1,1];el('drop').disabled=false}
+ }
+ if(held&&gripQuality>.60){const b=bodies.get(held);if(b){const touched=normalNearFingers(held,b);for(let i=0;i<clawCount();i++)if(!touched.has(i)){normalArmOpen[i]=Math.max(0,normalArmOpen[i]-dt*1.10);if(normalArmOpen[i]===0)gripRadii[i]=Math.max(.11,gripRadii[i]-dt*.085)}}}
+ let tx=0,tz=0;if(state==='down'||state==='grip'&&clock<.35||state==='normalPause'){const side=new Set();for(const v of normalTouch.values())for(const i of v)side.add(i);for(const i of side){const a=i*Math.PI*2/clawCount();tx+=Math.cos(a)*.13;tz-=Math.sin(a)*.13}}const sm=1-Math.exp(-dt*9);normalTiltX=T.MathUtils.lerp(normalTiltX,tx,sm);normalTiltZ=T.MathUtils.lerp(normalTiltZ,tz,sm);
+ claw.position.set(x,y,z);claw.rotation.set(normalTiltX,0,normalTiltZ,'YXZ');drawNormalParts();syncNormalColliders(dt);
+ if(held)normalHeldSupport(dt);
+ if(normalStarted){stepWorld(dt);normalTouch=normalContacts();finishNormalColliders()}
+ else{finishNormalColliders();}
+ if(mode==='normal'&&state==='ready'){normalAimGuide.visible=true;normalAimGuide.position.set(x,.105,z);const aim=normalTarget();const b=aim&&bodies.get(aim);if(b){const s=bridgeSurface(b);normalAimGuide.position.y=s.top+.04;normalAimGuide.material.color.set(0x70f0c0)}else normalAimGuide.material.color.set(0xc6d9fa)}
+ else normalAimGuide.visible=false;
+}
+normalAimGuide=mesh(scene,new T.TorusGeometry(.21,.016,8,36),new T.MeshBasicMaterial({color:0xc6d9fa,transparent:true,opacity:.82,depthWrite:false}),0,0,0);normalAimGuide.rotation.x=-Math.PI/2;normalAimGuide.visible=false;
+
+// Original mesh toys are retained, with a brighter, readable arcade cabinet.
+// All textures are generated once locally; no additional network assets.
+const clothCanvas=document.createElement('canvas');clothCanvas.width=clothCanvas.height=96;const clothCtx=clothCanvas.getContext('2d');
+const clothData=clothCtx.createImageData(96,96);
+for(let i=0;i<96*96;i++){const k=Math.sin(i*52.183)*43758.5453,v=194+Math.floor((k-Math.floor(k))*50);clothData.data[i*4]=clothData.data[i*4+1]=clothData.data[i*4+2]=v;clothData.data[i*4+3]=255}
+clothCtx.putImageData(clothData,0,0);const clothTex=new T.CanvasTexture(clothCanvas);clothTex.wrapS=clothTex.wrapT=T.RepeatWrapping;clothTex.repeat.set(3,3);
+function signTexture(line,sub,w=512,h=128){
+ const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,w,h);
+ gr.addColorStop(0,'#1a365a');gr.addColorStop(.5,'#345f7d');gr.addColorStop(1,'#1e345c');g.fillStyle=gr;g.fillRect(0,0,w,h);
+ g.strokeStyle='#e5dc9e';g.lineWidth=3;g.strokeRect(7,7,w-14,h-14);g.fillStyle='#e8fff3';g.font='900 39px system-ui';g.textAlign='center';g.fillText(line,w/2,h*.51);g.font='750 16px system-ui';g.fillStyle='#b9f3df';g.fillText(sub,w/2,h*.77);
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t
+}
+const arcadeDecor=new T.Group(),marquee=new T.Group();scene.add(arcadeDecor,marquee);
+const warmWhite=mat(0xe7eff7,.45,.12),navy=mat(0x28455f,.49,.25),chrome=mat(0xbfd5df,.36,.45),lightMint=new T.MeshBasicMaterial({color:0x8cf9dd}),lightPink=new T.MeshBasicMaterial({color:0xffabd5});
+// Metal kick plate and illuminated fascia at the base. Parent all lower
+// adornments to cabinetBase, so bridge mode's lower cabinet still aligns.
+cabinetBase.material=navy;
+box(cabinetBase,6.80,.20,5.28,0,.12,0,warmWhite);
+for(const side of [-1,1]){box(cabinetBase,6.88,.055,.055,0,.18,side*2.69,lightMint);box(cabinetBase,.055,.055,5.3,side*3.46,.18,0,lightPink)}
+for(const px of [-3.4,3.4]){box(arcadeDecor,.24,4.34,.035,px,2.30,2.74,chrome);box(arcadeDecor,.045,4.18,.038,px+.045,2.30,2.78,lightMint)}
+for(const pz of [-2.68,2.68])box(arcadeDecor,6.83,.045,.045,0,4.52,pz,lightPink);
+const titleBoard=box(marquee,4.75,.62,.14,0,4.69,2.78,navy);
+const label=new T.Mesh(new T.PlaneGeometry(4.55,.52),new T.MeshBasicMaterial({map:signTexture('CLAW STUDIO','HIB & LINK  /  PRIZE ARCADE'),side:T.DoubleSide}));label.position.set(0,4.69,2.86);marquee.add(label);
+for(const px of [-2.46,2.46])box(marquee,.055,.55,.02,px,4.69,2.87,lightMint);
+const outletLabel=new T.Mesh(new T.PlaneGeometry(1.45,.28),new T.MeshBasicMaterial({map:signTexture('PRIZE OUT','景品取り出し口',256,64),side:T.DoubleSide}));outletLabel.position.set(-2.39,-1.29,3.35);standardChute.add(outletLabel);
+const carpet=new T.Mesh(new T.PlaneGeometry(80,80),mat(0x263b54,.92));carpet.rotation.x=-Math.PI/2;carpet.position.y=-2.85;carpet.receiveShadow=true;scene.add(carpet);
+const rimFill=new T.DirectionalLight(0xbaf1ff,1.25);rimFill.position.set(-5,4,-4);scene.add(rimFill);
+floorA.material=mat(0xa9c9d5,.83);floorB.material=floorA.material;
+normalAimGuide.material.depthTest=false;normalAimGuide.renderOrder=12;bridgeAimGuide.material.depthTest=false;bridgeAimGuide.renderOrder=12;
+
+setup('normal');el('station').onchange=e=>setup(e.target.value);el('refill').onclick=refill;for(let b of document.querySelectorAll('[data-mode]'))b.onclick=()=>setup(b.dataset.mode);
+let yaw=.45,pitch=.24,dist=14.5;function cameraUpdate(){cabinetRoof.visible=mode!=='sweet'&&pitch<.72;marquee.visible=mode!=='sweet'&&pitch<.72;const fit=dist*Math.max(1,.88/Math.max(.2,camera.aspect));camera.position.set(Math.sin(yaw)*Math.cos(pitch)*fit,1.35+Math.sin(pitch)*fit,Math.cos(yaw)*Math.cos(pitch)*fit);camera.lookAt(0,1.35,0)}el('front').onclick=()=>{yaw=0;pitch=.12};el('side').onclick=()=>{yaw=Math.PI/2;pitch=.12};el('top').onclick=()=>{pitch=1.48;window.FirstPlay?.hit('top');};
 let pointers=new Map(),pinch=0;const cv=renderer.domElement;cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===2){let a=[...pointers.values()];pinch=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}};cv.onpointermove=e=>{let a=pointers.get(e.pointerId);if(!a)return;pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===2){let b=[...pointers.values()],d=Math.hypot(b[0][0]-b[1][0],b[0][1]-b[1][1]);dist=T.MathUtils.clamp(dist-(d-pinch)*.025,7,17);pinch=d}else{yaw-=(e.clientX-a[0])*.009;pitch=T.MathUtils.clamp(pitch+(e.clientY-a[1])*.009,-.05,1.48)}};cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>pointers.delete(e.pointerId);cv.onwheel=e=>{e.preventDefault();dist=T.MathUtils.clamp(dist+e.deltaY*.01,7,17)};
-let keys=new Set(),dir=[0,0];const km={ArrowLeft:'a',ArrowRight:'d',ArrowUp:'w',ArrowDown:'s'};onkeydown=e=>{let k=km[e.key]||e.key.toLowerCase();if(['a','d','w','s',' '].includes(k)){e.preventDefault();keys.add(k);if(k===' '&&!e.repeat)drop()}};onkeyup=e=>keys.delete(km[e.key]||e.key.toLowerCase());onblur=()=>{keys.clear();dir=[0,0]};document.addEventListener('visibilitychange',()=>{keys.clear();dir=[0,0]});for(let b of document.querySelectorAll('[data-dir]')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);dir=b.dataset.dir.split(',').map(Number)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>dir=[0,0]}
-function drop(){if(state==='ready')window.MiniQuality?.start({restart:true});if(mode==='sweet'){if(state==='ready'){state='scoopDown';clock=0;window.FirstPlay?.hit('scoop');el('drop').disabled=true}else if(state==='scoopWait'){state='scoopDump';clock=0;window.FirstPlay?.hit('dump');el('drop').disabled=true}return}if(state==='ready'){if(mode==='normal'){normalStarted=true;eligiblePrize=null}gripTarget=null;let best=mode==='bridge'?.83:.60;for(let [o,b] of bodies){let d=Math.hypot(b.position.x-x,b.position.z-z);if(d<best&&b.position.y>0){gripTarget=o;best=d}}if(mode==='normal'&&gripTarget){fitGrip(gripTarget);gripQuality=0;gripElapsed=0;gripSlipAt=Infinity;}if(mode==='bridge'){let b=gripTarget&&bodies.get(gripTarget);bridgePrev=[null,null];bridgeReach=.60;bridgeLimit=1.35;for(let [o,bb] of bodies){let s=bridgeSurface(bb);if(s&&Math.abs(bb.position.x-x)<s.ex+.30&&Math.abs(bb.position.z-z)<s.ez+.95)bridgeLimit=Math.max(bridgeLimit,s.top+.46);}}state='down';clock=0;el('drop').disabled=true;window.FirstPlay?.hit('drop');}}el('drop').onclick=drop;
+let keys=new Set(),dir=[0,0];const km={ArrowLeft:'a',ArrowRight:'d',ArrowUp:'w',ArrowDown:'s'};onkeydown=e=>{if(e.target?.matches?.('select,input,textarea'))return;let k=km[e.key]||e.key.toLowerCase();if(['a','d','w','s',' '].includes(k)){e.preventDefault();keys.add(k);if(k===' '&&!e.repeat)drop()}};onkeyup=e=>keys.delete(km[e.key]||e.key.toLowerCase());const buttonPointers=new Map();function updateDir(){const sum=[0,0];for(const d of buttonPointers.values()){sum[0]+=d[0];sum[1]+=d[1]}const k=Math.max(1,Math.hypot(...sum));dir=[sum[0]/k,sum[1]/k]}
+function clearCraneInput(){keys.clear();buttonPointers.clear();dir=[0,0]}
+onblur=clearCraneInput;document.addEventListener('visibilitychange',clearCraneInput);for(let b of document.querySelectorAll('[data-dir]')){b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);buttonPointers.set(e.pointerId,b.dataset.dir.split(',').map(Number));updateDir()};b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{buttonPointers.delete(e.pointerId);updateDir()}}
+function drop(){if(state==='ready')window.MiniQuality?.start({restart:true});if(mode==='normal'){normalBegin();return;}if(mode==='sweet'){if(state==='ready'){state='scoopDown';clock=0;window.FirstPlay?.hit('scoop');el('drop').disabled=true}else if(state==='scoopWait'){state='scoopDump';clock=0;window.FirstPlay?.hit('dump');el('drop').disabled=true}return}if(state==='ready'){if(mode==='normal'){normalStarted=true;eligiblePrize=null}gripTarget=null;let best=mode==='bridge'?.83:.60;for(let [o,b] of bodies){let d=Math.hypot(b.position.x-x,b.position.z-z);if(d<best&&b.position.y>0){gripTarget=o;best=d}}if(mode==='normal'&&gripTarget){fitGrip(gripTarget);gripQuality=0;gripElapsed=0;gripSlipAt=Infinity;}if(mode==='bridge')resetBridgeMotor();state='down';clock=0;el('drop').disabled=true;window.FirstPlay?.hit('drop');}}el('drop').onclick=drop;
 function stepSweet(step){
   if(state==='scoopDown'){
     const t=phase(clock,1.06);
@@ -334,19 +737,19 @@ function stepSweet(step){
     scoop.rotation.x=scoopEntryTilt*t;
     if(t===1){state='scoopSweep';clock=0}
   }else if(state==='scoopSweep'){
-    const t=phase(clock,1.86),z=T.MathUtils.lerp(scoopParkZ,scoopFrontZ,t);
+    const t=phase(clock,2.05),z=T.MathUtils.lerp(scoopParkZ,scoopFrontZ,t);
     const low=phase(scoopParkZ-z,.54);
     scoop.position.set(scoopX,T.MathUtils.lerp(scoopApproachY,scoopSweepY,low),z);
     scoop.rotation.x=T.MathUtils.lerp(scoopEntryTilt,0,low);
     if(t===1){state='scoopCup';clock=0}
   }else if(state==='scoopCup'){
-    const t=phase(clock,.42);
+    const t=phase(clock,.52);
     scoop.rotation.x=T.MathUtils.lerp(0,scoopCarryTilt,t);
-    scoop.position.y=scoopSweepY+.083*t;
+    scoop.position.y=scoopSweepY+.14*t;
     if(t===1){state='scoopLift';clock=0}
   }else if(state==='scoopLift'){
     const up=phase(clock,.86),along=phase(clock-.86,1.60);
-    scoop.position.set(T.MathUtils.lerp(scoopX,-2.15,along),T.MathUtils.lerp(scoopSweepY+.083,scoopCarryY,up),T.MathUtils.lerp(scoopFrontZ,scoopDumpZ,along));
+    scoop.position.set(T.MathUtils.lerp(scoopX,-2.15,along),T.MathUtils.lerp(scoopSweepY+.14,scoopCarryY,up),T.MathUtils.lerp(scoopFrontZ,scoopDumpZ,along));
     if(along===1){state='scoopWait';clock=0;el('drop').textContent='落とす';el('drop').disabled=false}
   }else if(state==='scoopDump'){
     const t=phase(clock,1.02);
@@ -371,9 +774,9 @@ function stepSweet(step){
     scoopCollider.angularVelocity.set(-(tilt-scoopPhysicalTilt)/step,0,0);
     scoopCollider.wakeUp();scoopPhysicalTilt=tilt;
   }
-  if(tableBody){tableBody.angularVelocity.set(0,station==='still'?0:.37,0);tableBody.wakeUp()}
+  if(tableBody){tableBody.angularVelocity.set(0,station==='still'?0:.27,0);tableBody.wakeUp()}
   if(pusherBody){
-    const dest=-.75+(1-Math.cos(machineTime*1.8))*.64;
+    const dest=-.83+(1-Math.cos(machineTime*1.75))*.64;
     pusherBody.velocity.set(0,0,(dest-pusherBody.position.z)/step);pusherBody.wakeUp();
   }
   stepWorld(step);
@@ -394,41 +797,14 @@ if(mode==='sweet'){
   }
   if(turntable&&tableBody)turntable.quaternion.copy(tableBody.quaternion);
   if(pushPlate&&pusherBody)pushPlate.position.z=pusherBody.position.z;
-}else{
+}else if(mode==='normal'){clock-=dt;machineTime-=dt;basicAccum=Math.min(basicAccum+dt,.075);while(basicAccum+1e-9>=1/120){basicAccum-=1/120;clock+=1/120;machineTime+=1/120;stepNormal(1/120)}}else{
 if(state==='ready'){const oldX=x,oldZ=z;x=T.MathUtils.clamp(x+(dir[0]+(+keys.has('d'))-(+keys.has('a')))*dt*2,-2.75,2.75);z=T.MathUtils.clamp(z+(dir[1]+(+keys.has('s'))-(+keys.has('w')))*dt*2,-2,2);y=3.75;if(x!==oldX||z!==oldZ)window.FirstPlay?.hit('move');}
-if(state==='down'){let limit=mode==='bridge'?bridgeLimit:gripReach+.13;let b=gripTarget&&bodies.get(gripTarget);if(b&&mode==='normal'){fitGrip(gripTarget);let surface=bridgeSurface(b);limit=Math.max(b.position.y+gripReach,(surface?.top||b.position.y)+.23);}y=Math.max(limit,y-dt*1.5);if(y<=limit){state=mode==='bridge'?'bridgePause':'grip';clock=0}}
-if(state==='bridgePause'){open=1;if(clock>.55){state='grip';clock=0}}if(state==='grip'){open=1-Math.min(clock/(mode==='bridge'?1.35:.7),1);if(clock>(mode==='bridge'?1.35:.7)){let target=gripTarget,b=target&&bodies.get(target);if(b){let d=Math.hypot(b.position.x-x,b.position.z-z);if(mode==='normal'&&d<Math.min(.48,target.userData.width*.65)&&Math.abs(b.position.y-(y-gripReach))<.24){fitGrip(target);if(pinchContacts(target,b,0)>=2){gripQuality=T.MathUtils.clamp(1-d/Math.max(.30,target.userData.width*.75),0,1);gripElapsed=0;gripSlipAt=gripQuality>.78?Infinity:gripQuality>.48?(Math.random()<.65?Infinity:.7+Math.random()*2.1):.25+Math.random()*1.3;held=target;eligiblePrize=target;gripOffset.set(b.position.x-x,b.position.y-y,b.position.z-z);lostPinchTime=0;b.wakeUp()}}}state='up';clock=0}}
-if(state==='up'){open=0;y=Math.min(3.75,y+dt*1.55);if(y>=3.75){state=mode==='bridge'?'release':'return';clock=0;startX=x;startZ=z}}
-if(state==='return'){open=0;let t=Math.min(clock/2,1);x=T.MathUtils.lerp(startX,-2.45,t);z=T.MathUtils.lerp(startZ,1.75,t);if(t===1){state='release';clock=0}}
-// No rigid joint: the support force only exists while at least two fingers still touch.
-if(held){
-  const o=held,b=bodies.get(o);
-  if(state==='release')releaseGrip();
-  else if(!b){eligiblePrize=null;releaseGrip();}
-  else {
-    gripElapsed+=dt;
-    fitGrip(o);
-    const contacts=pinchContacts(o,b,open);
-    if(contacts<2)lostPinchTime+=dt;else lostPinchTime=0;
-    if(gripElapsed>gripSlipAt||lostPinchTime>.065){eligiblePrize=null;releaseGrip();}
-    else if(contacts>=2){
-      const m=b.mass,clamp=T.MathUtils.clamp;
-      const dx=x+gripOffset.x-b.position.x,dy=y+gripOffset.y-b.position.y,dz=z+gripOffset.z-b.position.z;
-      const lift=state==='up'&&y<3.749?1.55:0;
-      const travel=state==='return'&&clock<2;
-      const vx=travel?(-2.45-startX)/2:0,vz=travel?(1.75-startZ)/2:0;
-      b.wakeUp();
-      b.applyForce(new C.Vec3(
-        m*clamp(dx*160+(vx-b.velocity.x)*21,-29,29),
-        m*clamp(9.81+dy*183+(lift-b.velocity.y)*23,-20,39),
-        m*clamp(dz*160+(vz-b.velocity.z)*21,-29,29)));
-    }
-  }
+advanceBridge(dt);
 }
-if(state==='release'){open=Math.min(clock/.4,1);if(clock>1.8){state='ready';gripTarget=null;gripReach=.95;gripRadii=[.42,.42,.42];el('drop').disabled=false}}
-}
-if(mode==='bridge'||(mode==='normal'&&normalStarted)){basicAccum=Math.min(.075,basicAccum+dt);while(basicAccum>=1/120){stepWorld(1/120);basicAccum-=1/120;}}
-for(let [o,b] of [...bodies]){sync(o,b);const lip=mode==='bridge'?bridgeSurface(b):null;const atBridgeOutlet=lip&&b.position.y<-1.36&&b.position.z+lip.ez>1.74&&Math.abs(b.position.x)<3.2;if(atBridgeOutlet){b.collectionAt??=machineTime;}else b.collectionAt=null;if(station==='takoyaki'&&o===eligiblePrize&&b.position.y<.12&&b.position.y>-.3&&Math.hypot(b.position.x+2.45,b.position.z-1.72)<.17)o.userData.winHole=true;const collected=mode==='bridge'?atBridgeOutlet&&machineTime-b.collectionAt>.40:mode==='sweet'?sweetPrizeArrived(b):o===eligiblePrize&&(station!=='takoyaki'||o.userData.winHole)&&b.position.y<-1.05&&b.position.z>2.45&&b.position.x<-1.6;if(collected)award(o);else if(b.position.y<-4){if(o===held)releaseGrip();world.removeBody(b);bodies.delete(o);scene.remove(o);disposePrize(o);items=items.filter(v=>v!==o)}}
-rail.position.z=z;head.position.set(x,4.2,z);claw.position.set(x,y,z);normalContactTilt(dt);drawGrip(open);bridgeAim();link(cable,new T.Vector3(x,4.1,z),claw.localToWorld(new T.Vector3(0,.09,0)));el('status').textContent=({ready:'位置を合わせよう',down:'下降中',bridgePause:'アーム下降完了',grip:mode==='bridge'?'左右のアームを閉じる':'つかむ！',up:'上昇中',return:'取り出し口へ',release:'景品を落とす',scoopDown:'回転台の手前でシャベルを下ろしています',scoopSweep:'手前からお菓子をすくっています',scoopCup:'お菓子がこぼれないように傾けています',scoopLift:'持ち上げ中',scoopWait:'落とすタイミングを選ぼう',scoopDump:'押し出し台へ',scoopSettle:'お菓子が落ちるのを待っています',scoopRetract:'シャベルを起こしています',scoopHome:'戻っています'})[state]+'　残り '+items.length+' 個';updateCandyBatches();cameraUpdate();renderer.render(scene,camera)}
+for(let [o,b] of [...bodies]){sync(o,b);const lip=mode==='bridge'?bridgeSurface(b):null;const atBridgeOutlet=lip&&b.position.y<-.95&&lip.bottom<=-1.78&&b.position.z>1.25&&b.position.z+lip.ez>2.06&&Math.abs(b.position.x)<3.2;if(atBridgeOutlet){b.collectionAt??=machineTime;}else b.collectionAt=null;if(station==='takoyaki'&&o===eligiblePrize&&b.position.y<.12&&b.position.y>-.3&&Math.hypot(b.position.x+2.45,b.position.z-1.72)<.17)o.userData.winHole=true;const normalLip=mode==='normal'&&o===eligiblePrize?bridgeSurface(b):null;
+const atNormalOutlet=!!normalLip&&(station!=='takoyaki'||o.userData.winHole)&&normalLip.bottom<=-1.24&&b.position.y<-.60&&b.position.z>2.45&&b.position.z+normalLip.ez>2.65&&b.position.x<-1.35;
+if(atNormalOutlet)b.normalArrivalAt??=machineTime;else b.normalArrivalAt=null;
+const collected=mode==='bridge'?atBridgeOutlet&&machineTime-b.collectionAt>.40:mode==='sweet'?sweetPrizeArrived(b):atNormalOutlet&&machineTime-b.normalArrivalAt>=.20;if(collected)award(o);else if(b.position.y<-4){if(o===held)releaseGrip();world.removeBody(b);bodies.delete(o);scene.remove(o);disposePrize(o);items=items.filter(v=>v!==o)}}
+rail.position.z=z;head.position.set(x,4.2,z);claw.position.set(x,y,z);if(mode!=='normal'){normalAimGuide.visible=false;normalContactTilt(dt);drawGrip(open)}else drawNormalParts();bridgeAim();link(cable,new T.Vector3(x,4.1,z),claw.localToWorld(new T.Vector3(0,.09,0)));const statusText=({ready:mode==='sweet'?'すくうタイミングを選ぼう':'位置を合わせよう',down:'下降中',bridgePause:'アーム下降完了',normalPause:'アーム下降完了',normalCheck:'つかめたか確認中',grip:mode==='bridge'?'左右のアームを閉じる':'つかむ！',up:'上昇中',return:'取り出し口へ',release:'景品を落とす',scoopDown:'回転台の手前でシャベルを下ろしています',scoopSweep:'手前からお菓子をすくっています',scoopCup:'お菓子がこぼれないように傾けています',scoopLift:'持ち上げ中',scoopWait:'落とすタイミングを選ぼう',scoopDump:'押し出し台へ',scoopSettle:'お菓子が落ちるのを待っています',scoopRetract:'シャベルを起こしています',scoopHome:'戻っています'})[state]+(normalOutcome&&mode==='normal'?'　'+normalOutcome:'')+'　残り '+items.length+' 個';if(el('status').textContent!==statusText)el('status').textContent=statusText;const busy=state!=='ready';if(el('station').disabled!==busy)el('station').disabled=busy;if(el('refill').disabled!==busy)el('refill').disabled=busy;for(const b of document.querySelectorAll('[data-mode]'))if(b.disabled!==busy)b.disabled=busy;const toast=el('prize-toast'),wonFlash=performance.now()<prizeFlashUntil;toast.hidden=!wonFlash;if(wonFlash)toast.textContent='景品獲得！ '+prizeFlashName;updateCandyBatches();cameraUpdate();renderer.render(scene,camera)}
 new ResizeObserver(()=>{let w=view.clientWidth,h=view.clientHeight;if(w&&h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}}).observe(view);window.craneBoot=true;requestAnimationFrame(frame);
 </script></html>
