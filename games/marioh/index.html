@@ -451,6 +451,179 @@ const pranks=[
  ['瞬間配達','ポストが３地点を順番に移動する。',14]
 ]
 const brief='皮に完敗|前方不注意|ハチ直撃|玩具を踏んだ|宇宙へ出荷|猫に敗北|長すぎる会計|羽根で終了|毒キノコ|撮影事故|水没|寝落ち|ワシの餌|氷で転倒|強制配達|感電|速度違反|磁石に吸着|幽霊に遭遇|おにぎり事故|母から着信|トゲ直撃|泡で転倒|風船で失踪|頭突き|着地失敗|足が限界|穴に落下|カニに敗北|鍵が心配|発芽|騒音苦情|箱が返品|鉄球直撃|小銭直撃|返却口行き|小銭で火傷|男爵に完敗|船長の釣果|女将に完敗|双子に感電|歯車直撃|金庫に完敗|空中衝突|金欠'.split('|')
+// Two distinct, deterministic extra-room pranks per course. These are gameplay
+// mechanisms, not just different sprites: every room has a repeatable escape.
+const surpriseDeck=[
+ ['安全確認スタンプ','安全の印に着地したら、受付の巨大スタンプが押された。',9,'着地OK','stamp'],
+ ['無料コイン','おまけのコインに手を出したら請求書まで付いてきた。',6,'無料！','coin'],
+ ['ジャンプ禁止の天井','地面にいたら通れたのに、自分から天井の検問へ行った。',4,'↑近道','ceiling'],
+ ['反応式シャッター','助走をつけたらシャッターが反応。歩行者用なのに。',24,'通行可','shutter'],
+ ['追い焚き床','少し待ったら床の暖房が全開になった。',10,'休憩所','heat'],
+ ['偽クリア旗','中間地点の旗を喜んで踏んだら、ゴールじゃなくて落とし物係だった。',17,'CLEAR!','flag'],
+ ['一方通行センサー','通過したのに引き返したから、改札に呼び戻された。',9,'→ 一方通行','sensor'],
+ ['高跳び検査','長押しで高く跳びすぎたら、頭上の審査員に捕まった。',7,'大ジャンプ！','high'],
+ ['時間差落石','予告の影が消えた直後に本体が落ちてきた。',33,'通行注意','drop'],
+ ['反射レーザー','上の光だけ見ていたら、鏡が下に反射した。',15,'安全ライト','beam'],
+ ['押すなと言われると','大きなボタンを踏んだら、自分の足で終了を押した。',20,'押すな','button'],
+ ['止まれの罠','律儀に立ち止まったら、記念撮影に連行された。',9,'止まれ','stop'],
+ ['二択の景品','当たりの景品を選んだつもりが、空中のほうだけ返品不可だった。',8,'当たり！','choice'],
+ ['おばけ踏切','安全な青の点滅が終わった瞬間、透明列車が通った。',18,'踏切','train'],
+ ['ジャンプ積立','近くで何度もジャンプしたら、振動センサーが警報を出した。',31,'静かに','counter'],
+ ['フラッシュ撮影','カメラの赤い光を越えるには、フラッシュ前に跳ぶ必要があった。',9,'撮影中','flash'],
+ ['風船のひも','景品の風船ではなく、目立たないひもに足を取られた。',23,'プレゼント','string'],
+ ['安全マット','柔らかそうなマットで着地した場所だけトゲが出た。',21,'ふかふか','mat'],
+ ['ゴールの記念撮影','記念写真用の枠に入ったら、背景のカーテンに包まれた。',18,'記念写真','frame'],
+ ['レシートゲート','買ってもいないのに改札が小銭を検査してきた。',6,'ポイント2倍','toll'],
+ ['おもちゃ返却口','見送った玩具が返却口から戻ってきた。',3,'返却はこちら','return'],
+ ['風のトンネル','出口で長押ししたところだけ突風が吹いた。',4,'追い風','wind'],
+ ['赤青の安全灯','青になったと思ったら赤い側のレーザーが点いた。',15,'青ならOK','lights'],
+ ['猫の通り道','足元の猫を避けようと跳んだ瞬間、猫も跳んできた。',5,'猫に注意','cat'],
+ ['天井のプレゼント','見上げた箱の影の下へ来ると箱が落ちてくる。',14,'お届け物','gift'],
+ ['すべり台の出口','滑っている勢いのまま突っ切ったので出口の検査に引っかかった。',13,'すべり台','speed'],
+ ['偽の避難所','避難所まで入って待機したら、受付が先に閉まった。',11,'避難所','shelter'],
+ ['シャッターの裏側','開いている間に渡ったつもりが、裏の細い棒が残っていた。',24,'自動ドア','bar'],
+ ['影だけの景品','本体のいない影の上を通ったら、影が上から持って帰った。',12,'景品はこちら','shadow'],
+ ['最後の一歩','案内板を越えたから安心した瞬間、背後の長い舌に捕まった。',0,'お疲れ様！','tail']
+]
+function tickSurprise(z,dt){
+ const d=x-z.mid,p=z.parts; p.length=0
+ if(z.age<0&&d>=-4.65)z.age=0
+ if(z.age>=0)z.age+=dt
+ const a=Math.max(0,z.age),active=z.age>=0
+ const ramp=(s,len)=>Math.max(0,Math.min(1,(a-s)/len))
+ const put=(px,h,r=.48,k=.48,look='sprite',harm=true)=>p.push({px,h,r,k,look,harm})
+ const sign=(px,h,look)=>put(px,h,.56,.38,look,false)
+ const near=(r=1.1)=>Math.abs(d)<r
+ const airborne=!ground&&y>.12
+ const rise=airborne&&w>0
+ if(!ground&&!z.wasAir)z.jumps=(z.jumps||0)+1
+ const landing=ground&&z.wasAir;z.wasAir=!ground
+ if(active&&near(2.2)&&Math.abs(v)<.8&&ground)z.still=(z.still||0)+dt;else z.still=0
+ if(active&&d>=.55)z.passed=true
+ let hit=false
+ switch(z.extra){
+ case 0: // Landing on a seemingly safe target, not merely touching a sprite.
+  sign(0,.1,'pad');put(0,4.8,.78,.46,'stamp',false)
+  if(near(.85)&&landing)z.mark=a
+  if(z.mark!=null&&a-z.mark<.65)put(0,Math.max(.62,4.8-(a-z.mark)*22),.8,.58,'stamp')
+  break
+ case 1: put(0,2.65,.42,.45,'coin');break // opt out of collectible entirely
+ case 2: put(0,2.9,1.32,.7,'ceiling');sign(-1.6,.63,'arrow');break
+ case 3:
+  sign(0,4.6,'door')
+  if(active&&v>5.3&&d>-3&&d<1&&!z.passed)z.mark??=a
+  if(z.mark!=null&&a-z.mark<1.06)put(0,Math.max(.8,4.6-(a-z.mark)*13),.38,.8,'door')
+  break
+ case 4: sign(0,.15,'pad');if(active&&a>.8&&a<1.7)put(0,.5,1.2,.5,'flame');break
+ case 5: put(0,.62,.43,.62,'flag');break
+ case 6:
+  sign(0,.18,'line');if(z.passed&&d<.22&&v<-.5){put(0,1.4,.38,1.4,'beam');hit=near(.8)}
+  break
+ case 7: sign(0,.12,'pad');if(near(1.35)&&y>2.15&&held('j'))put(0,4.25,1.1,.85,'ceiling');break
+ case 8:
+  sign(.5,.08,'shadow')
+  if(active&&a<1.1)put(.5,Math.max(.55,6-8*ramp(.45,.5)),.7,.52,'rock')
+  break
+ case 9:
+  sign(0,2.4,'mirror');if(active&&a>.75&&a<1.35)put(0,.55,1.45,.17,'beam')
+  break
+ case 10: put(0,.13,.62,.13,'button');break
+ case 11:
+  sign(0,1.5,'stop');if(z.still>.48&&near(1.7))hit=true
+  break
+ case 12: sign(-.65,.4,'coin');put(.65,2.8,.52,.6,'chest');break
+ case 13:
+  sign(0,1.5,'trainSign');if(active&&a>.55&&a<.91)put(-3+6*ramp(.55,.36),.65,1.1,.65,'train')
+  break
+ case 14:
+  sign(0,.12,'pad');if(near(2.3)&&z.jumps>=2)put(0,2.2,1.7,.75,'beam')
+  break
+ case 15:
+  sign(0,2.25,'camera');if(active&&a>.50&&a<1.0)put(0,.55,1.05,.45,'beam')
+  break
+ case 16:
+  put(0,3.7,.55,.6,'balloon');put(0,2.45,.09,1.0,'string');break
+ case 17:
+  sign(0,.12,'mat');if(landing&&near(.95)){z.mark=a;hit=true}
+  if(z.mark!=null)put(0,.5,.85,.5,'spikes');break
+ case 18:
+  sign(0,1.4,'frame');if(active&&near(.75)&&z.still>.26){hit=true;put(0,1.4,1,1.4,'curtain')}
+  break
+ case 19:
+  sign(0,3,'toll');if(near(.65)&&ground&&v>5.2)hit=true;break
+ case 20:
+  if(active&&a<1.35){const px=a<.45?-3+5*ramp(0,.45):2-4*ramp(.63,.6);put(px,.45,.5,.45,'toy')}
+  break
+ case 21:
+  sign(0,.1,'arrow');if(near(1.25)&&rise&&held('j'))put(0,3.15,1.25,.62,'wind')
+  break
+ case 22:
+  sign(0,3.7,'lights')
+  if(active){const high=Math.floor(a/.64)%2===0;put(0,high?2.65:.48,.95,high?.48:.19,'beam')}
+  break
+ case 23:
+  if(near(3.6)&&airborne&&!z.cat)z.cat=a
+  put(0,z.cat==null?.38:.38+2.2*Math.sin(Math.PI*Math.min(1,(a-z.cat)/.86)),.48,.43,'cat')
+  break
+ case 24:
+  sign(0,.09,'shadow')
+  if(active&&d>-2.1)z.mark??=a
+  if(z.mark!=null&&a-z.mark<.95)put(0,Math.max(.58,5-(a-z.mark)*12),.65,.58,'gift')
+  else if(z.mark==null)put(0,5,.65,.58,'gift',false)
+  break
+ case 25:
+  sign(0,.1,'arrow');if(near(.76)&&ground&&Math.abs(v)>6.6)hit=true;break
+ case 26:
+  sign(0,1.5,'shelter');if(near(1.2)&&z.still>.36){hit=true;put(0,1.35,1.15,1.35,'curtain')}
+  break
+ case 27:
+  sign(0,3.7,'door');put(0,2.35,.15,.55,'bar');break
+ case 28:
+  sign(0,.1,'shadow');if(near(.75)&&ground&&v<2.4){z.mark??=a}
+  if(z.mark!=null&&a-z.mark<.58)put(0,Math.max(.6,5-(a-z.mark)*19),.75,.55,'eagle')
+  break
+ case 29:
+  sign(0,1.55,'flag');if(z.passed&&d<3.5&&d>1.1&&ground){z.mark??=a}
+  if(z.mark!=null&&a-z.mark<.37)put(1.25+3*ramp(z.mark,.22),.34,.84,.24,'tail')
+  break
+ }
+ if(hit||p.some(q=>q.harm&&Math.abs(d-q.px)<q.r+.29&&y<q.h+q.k&&y+1.22>q.h-q.k)){
+  const [name,why,id]=surpriseDeck[z.extra]
+  if(id<traps.length){found.add(id);save()}
+  lose(name,why,id);film.short=name;return true
+ }
+ return false
+}
+function paintSurprise(z){
+ const [,,id,caption]=surpriseDeck[z.extra],X=z.mid*32
+ // A little inviting sign; never adds real controls or overlays.
+ c.save();c.translate(X,0)
+ rect(-2,-108,4,108,'#785343');rect(-52,-130,104,26,'#372f47');rect(-49,-127,98,20,'#fff0a5');label(caption,0,-111,12,'#35253c')
+ for(const q of z.parts){
+  c.save();c.translate(q.px*32,-q.h*32)
+  const W=q.r*64,H=q.k*64,lo=q.look
+  const box=(fill,edge='#422f48')=>{rect(-W/2-2,-H/2-2,W+4,H+4,edge);rect(-W/2,-H/2,W,H,fill);rect(-W/2,-H/2,W,3,'#ffffff66')}
+  if(lo==='coin'){gold(0,0,31);dot(8,-9,3,'#fff')}
+  else if(lo==='pad'||lo==='mat'){box(lo==='mat'?'#72e2a0':'#b6e9e6','#407073');rect(-W/2+4,-H/2+2,W-8,3,'#fff9')}
+  else if(lo==='button'){box('#f7db67','#683a41');dot(0,-3,12,'#e94755');dot(-3,-6,3,'#ffb6b9')}
+  else if(lo==='flag'){rect(-2,-45,4,65,'#652c34');rect(2,-44,34,23,'#e5b928');label('★',19,-28,17,'#582f38');rect(-13,9,26,9,'#b18b51')}
+  else if(lo==='shadow'){c.scale(1,.16);dot(0,0,24,'#372a4366')}
+  else if(lo==='beam'||lo==='bar'||lo==='string'){box(lo==='beam'?'#fd4772':lo==='bar'?'#b6d1e8':'#65406e');if(lo==='beam')rect(-W/2,-2,W,4,'#fff5b4')}
+  else if(lo==='door'||lo==='ceiling'||lo==='stamp'){box(lo==='stamp'?'#fe755f':'#92a6bd');for(let i=-W/2+8;i<W/2;i+=12)rect(i,-H/2+2,3,H-4,'#59677a');if(lo==='stamp')label('済',0,6,21,'#fff')}
+  else if(lo==='flame'||lo==='spikes'){for(let i=0;i<5;i++){c.beginPath();c.moveTo(-W/2+i*W/5,H/2);c.lineTo(-W/2+(i+.5)*W/5,-H/2);c.lineTo(-W/2+(i+1)*W/5,H/2);c.fillStyle=lo==='flame'?(i%2?'#ffd957':'#fa7048'):'#c3e8f2';c.fill()}}
+  else if(lo==='curtain'){box('#a26dac');for(let i=-W/2+4;i<W/2;i+=9)rect(i,-H/2,4,H,'#64355e')}
+  else if(lo==='train'){box('#346b91');rect(-W/2+4,-H/2+5,W-8,H*.37,'#c9edff');for(let j of [-1,1])dot(j*W*.28,H/2,8,'#25253c')}
+  else if(lo==='lights'){rect(-19,-34,38,68,'#34344a');dot(0,-17,11,Math.floor(Math.max(0,z.age)/.64)%2?'#f54d6b':'#722c41');dot(0,15,11,Math.floor(Math.max(0,z.age)/.64)%2?'#3a6651':'#a1f17e')}
+  else if(lo==='frame'){rect(-22,-21,44,3,'#fff5ba');rect(-22,18,44,3,'#fff5ba');rect(-22,-21,3,42,'#fff5ba');rect(19,-21,3,42,'#fff5ba')}
+  else if(lo==='wind'||lo==='arrow'||lo==='line'){for(let j=-1;j<2;j++)line(-W/2,j*8,W/2-4,j*8,'#e7ffff',3);label('»',0,6,17,'#5794ae')}
+  else if(lo==='mirror'||lo==='toll'||lo==='trainSign'||lo==='stop'||lo==='shelter'){box('#fff0ad');label(({mirror:'◇',toll:'¥',trainSign:'×',stop:'止',shelter:'休'})[lo],0,8,21,'#4a384d')}
+  else if(lo==='tail'){box('#f5ad5a');dot(W/2,0,H/2,'#f5ad5a')}
+  else {const art={rock:48,chest:24,toy:3,cat:5,gift:14,eagle:12,camera:9,balloon:23}[lo]??id;sprite(art,0,0,Math.max(26,Math.min(64,Math.max(W,H))),lo==='toy'?t*7:0)}
+  c.restore()
+ }
+ c.restore()
+}
+
 let raids
 function addRaid(slot){
  const type=(level*5+slot*7)%18, speed=1+Math.floor(level/6)*.09
@@ -464,12 +637,13 @@ function addRaid(slot){
  }
  blocks.push({a:start,b:start+12,h:0,d:20,extra:true})
  end+=12
- raids.push({type,speed,mid:start+6.5,age:-1,parts:[]})
+ raids.push({type,speed,mid:start+6.5,age:-1,parts:[],extra:slot===0?level:slot===2?(level*7+11)%surpriseDeck.length:null})
 }
 function raidTick(dt){
  for(const z of raids){
  const d=x-z.mid
  if(Math.abs(d)>10)continue
+ if(z.extra!==null){if(tickSurprise(z,dt))return;continue}
  if(d>=-4.7&&z.age<0)z.age=0
  if(z.age>=0)z.age+=dt*z.speed
  const a=Math.max(0,z.age),p=z.parts;p.length=0
@@ -504,6 +678,7 @@ function raidTick(dt){
 function paintRaids(){
  for(const z of raids){
  if(Math.abs(x-z.mid)>48)continue
+ if(z.extra!==null){paintSurprise(z);continue}
  const k=z.type
  for(const p of z.parts){
  c.save();c.translate((z.mid+p.px)*32,-p.h*32)
