@@ -143,6 +143,20 @@ button:active { filter:brightness(.94); box-shadow:0 2px 0 #c95d2b; }
     body > #game-report{left:auto!important;right:8px!important}
     body > #game-tutorial{left:8px!important;right:auto!important}
   }
+/* A polished flight cabinet without new external assets. */
+body[data-mini-layout=floppy-bird]{background:radial-gradient(ellipse at 25% 10%,#dbf6ff,#83c9df 62%,#3484a4 100%);color:#173d51}
+.mini-game-main h1{font-family:system-ui,sans-serif;letter-spacing:-.035em;color:#194b61;text-shadow:0 1px #eefbfd;font-weight:950}
+.mini-game-main .stats{gap:8px}
+.mini-game-main .stat{background:linear-gradient(145deg,#ffffffed,#ddf6f2e8);border:1px solid #ffffffe8;border-radius:14px;box-shadow:0 5px 12px #25567724,inset 0 1px #fff;padding:7px 3px}
+.mini-game-main .stat strong{color:#176b66;font-size:21px;font-variant-numeric:tabular-nums}.mini-game-main .stat:first-child{background:linear-gradient(160deg,#fff7ce,#fffaf0);border-color:#fff3b7}.mini-game-main .stat:first-child strong{color:#b76d13}
+.mini-game-main .digit{background:linear-gradient(#26455a,#193343);color:#aaf5e4;box-shadow:inset 0 2px 4px #05152665}
+body[data-mini-layout=floppy-bird] .game-wrap{border:3px solid #fffce8;outline:1px solid #5b9cb4;border-radius:20px;box-shadow:0 6px 0 #275d7688,0 12px 28px #194b6560,inset 0 0 7px #fff}
+.overlay{background:linear-gradient(#0c344b4d,#102d47a4,#123a577d);color:#fff9e0}.overlay h2{text-shadow:0 3px 0 #235567,0 4px 10px #112e49;font-size:clamp(23px,6vw,32px);letter-spacing:.015em}.overlay p{font-weight:750;text-shadow:0 1px 4px #142c45;color:#fff9e7}
+.overlay button{border:2px solid #fff4b1;color:#5e411d;background:linear-gradient(#fff6b0,#f3b54e);box-shadow:0 5px 0 #aa6b29,0 7px 18px #27446160}
+.overlay #finalScore{color:#ffed9d!important;text-shadow:0 2px 4px #1b3550}
+.instructions{color:#21465a;font-weight:750}
+@media(max-width:330px){.overlay h2{font-size:21px}.overlay p{font-size:12px}.overlay button{min-height:43px;padding:9px 18px;font-size:16px}.mini-game-main .stat small{font-size:9px}.mini-game-main .stats{gap:3px}.mini-game-main .digit{width:15px;font-size:14px}}
+
 </style></head>
 <body data-mini-layout="floppy-bird"><div class="mini-game-layout"><div class="mini-game-main" id="miniGameMain">
 
@@ -153,15 +167,15 @@ button:active { filter:brightness(.94); box-shadow:0 2px 0 #c95d2b; }
 
 <div class="stats">
   <div class="stat">
-    <small>🏆 SCORE</small>
+    <small>🏆 スコア</small>
     <strong id="score">0</strong>
   </div>
   <div class="stat">
-    <small>👑 BEST</small>
+    <small>👑 ベスト</small>
     <strong id="best">0</strong>
   </div>
   <div class="stat">
-    <small>👀 VIEWERS</small>
+    <small>👀 閲覧数</small>
     <div class="slot" id="views"></div>
   </div>
 </div>
@@ -234,6 +248,7 @@ function reset() {
   score = 0;
   frame = 0;
   state = "ready";
+  resetBirdFx();
   document.getElementById("startBtn").textContent="スタート";
   document.getElementById("score").textContent = 0;
   draw();
@@ -288,34 +303,70 @@ function addPipe() {
   });
 }
 
-function drawPipe(x,y,w,h,flip=false) {
-  ctx.save();
-  if (flip) {
-    ctx.translate(0,2*y+h);
-    ctx.scale(1,-1);
-    y = 0;
-  }
-
-  const gradient = ctx.createLinearGradient(x,0,x+w,0);
-  gradient.addColorStop(0,"#168e48");
-  gradient.addColorStop(.35,"#52df6b");
-  gradient.addColorStop(.75,"#27b94f");
-  gradient.addColorStop(1,"#087b38");
-
-  ctx.fillStyle = gradient;
-  ctx.fillRect(x,y,w,h);
-
-  ctx.fillStyle = "#83ff8c";
-  ctx.fillRect(x+9,y,9,h);
-
-  ctx.fillStyle = "#168b3b";
-  ctx.fillRect(x-6,y+h-24,w+12,24);
-
-  ctx.fillStyle = "#63ee72";
-  ctx.fillRect(x-6,y+h-24,10,24);
-
-  ctx.restore();
+const vhash=n=>{const s=Math.sin(n*91.345+13.714)*43758.5453;return s-Math.floor(s)};
+const vmod=(n,m)=>(n%m+m)%m;
+const vclamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const palette=[
+ {top:[60,162,205],bottom:[222,246,221],far:[149,203,194],mid:[93,166,160],near:[56,128,120],sun:[255,240,184],pipe:['#1d775d','#8ee0ae','#489f80','#155c50']},
+ {top:[99,139,196],bottom:[251,210,167],far:[177,173,202],mid:[139,147,186],near:[93,119,155],sun:[255,224,146],pipe:['#215f65','#95dccc','#459c9e','#1d515c']},
+ {top:[34,51,94],bottom:[208,167,174],far:[138,143,190],mid:[94,116,161],near:[54,81,125],sun:[241,232,210],pipe:['#30566f','#81b8d9','#4887a7','#253d59']},
+ {top:[52,142,176],bottom:[226,232,177],far:[181,206,170],mid:[115,166,128],near:[62,122,106],sun:[255,239,177],pipe:['#48743f','#c0dd80','#76aa69','#365b3e']}
+];
+let scoreFx=[],birdTrail=[],lastTrailFrame=-1;
+function mixColor(a,b,t){return a.map((v,i)=>Math.round(v+(b[i]-v)*t))}
+function rgb(a){return 'rgb('+a.join(',')+')'}
+function flightPalette(){
+ const region=Math.floor(score/8)%palette.length,blend=vclamp((score%8-5)/3,0,1),a=palette[region],b=palette[(region+1)%palette.length];
+ return {top:mixColor(a.top,b.top,blend),bottom:mixColor(a.bottom,b.bottom,blend),far:mixColor(a.far,b.far,blend),mid:mixColor(a.mid,b.mid,blend),near:mixColor(a.near,b.near,blend),sun:mixColor(a.sun,b.sun,blend),pipe:a.pipe,night:region===2?1-blend:region===1?blend:0}
 }
+function ellipse(x,y,rx,ry,fill){ctx.fillStyle=fill;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
+function cloud(x,y,s,opacity){
+ ctx.save();ctx.globalAlpha=opacity;const g=ctx.createLinearGradient(0,y-28*s,0,y+19*s);g.addColorStop(0,'#ffffff');g.addColorStop(.66,'#fff9e8');g.addColorStop(1,'#bfd9dd');
+ ellipse(x,y+5*s,42*s,14*s,g);ellipse(x-22*s,y-2*s,22*s,15*s,g);ellipse(x+3*s,y-14*s,27*s,24*s,g);ellipse(x+30*s,y,23*s,18*s,g);ctx.restore()
+}
+function drawPipe(x,y,w,h,flip=false){
+ if(h<=0)return;
+ const c=flightPalette().pipe;
+ ctx.save();
+ // The rim is INSIDE the original collision width and at the gap-facing side.
+ const gradient=ctx.createLinearGradient(x,0,x+w,0);gradient.addColorStop(0,c[0]);gradient.addColorStop(.17,c[1]);gradient.addColorStop(.43,c[2]);gradient.addColorStop(.72,c[2]);gradient.addColorStop(1,c[3]);
+ ctx.fillStyle=gradient;ctx.fillRect(x,y,w,h);
+ ctx.fillStyle='#f7ffe14b';ctx.fillRect(x+5,y,3,h);ctx.fillStyle='#163c4b45';ctx.fillRect(x+w-5,y,3,h);
+ const capH=Math.min(24,h),capY=flip?y+h-capH:y;
+ const metal=ctx.createLinearGradient(x,capY,x+w,capY+capH);metal.addColorStop(0,c[3]);metal.addColorStop(.23,c[1]);metal.addColorStop(.55,c[2]);metal.addColorStop(1,c[3]);ctx.fillStyle=metal;ctx.fillRect(x,capY,w,capH);
+ ctx.fillStyle='#f5edc7';ctx.fillRect(x,flip?capY+capH-2:capY,w,2);ctx.fillStyle='#10374489';ctx.fillRect(x,flip?capY:capY+capH-4,w,2);
+ for(const xx of [x+7,x+w-7]){ellipse(xx,capY+capH/2,2.5,2.5,'#234d57');ellipse(xx-.55,capY+capH/2-.6,.9,.9,'#effbf0')}
+ // Subtle technical seam lines, never resembling another obstacle.
+ for(let k=capH+42;k<h-15;k+=72){const yy=flip?y+k:y+h-k;ctx.fillStyle='#16475236';ctx.fillRect(x+5,yy,w-10,1);ctx.fillStyle='#e1ffde35';ctx.fillRect(x+5,yy+1,w-10,1)}
+ ctx.strokeStyle='#214750a0';ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,w-1,Math.max(.2,h-1));ctx.restore()
+}
+function background(){
+ const c=flightPalette(),sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,rgb(c.top));sky.addColorStop(.64,rgb(c.bottom));sky.addColorStop(1,rgb(mixColor(c.bottom,[249,241,188],.28)));ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ const sunX=320,sunY=116,glow=ctx.createRadialGradient(sunX,sunY,10,sunX,sunY,105);glow.addColorStop(0,rgb(c.sun));glow.addColorStop(.38,'#fff1c365');glow.addColorStop(1,'#ffecbf00');ctx.fillStyle=glow;ctx.fillRect(sunX-105,sunY-105,210,210);ellipse(sunX,sunY,30,30,rgb(c.sun));
+ if(c.night>.05){ctx.save();ctx.globalAlpha=c.night*.68;for(let i=0;i<38;i++){const r=.55+vhash(i+94)*1.25;ellipse(vhash(i)*W,vhash(i+903)*423,r,r,'#ffeed8')}ctx.restore()}
+ for(let layer=0;layer<2;layer++){for(let i=0;i<4;i++){const x=vmod(i*155-frame*(layer?.31:.12),W+160)-79,y=61+layer*105+i*76;cloud(x,y,layer?.85:1.15,(1-c.night*.58)*(layer?.5:.72))}}
+ for(let l=0;l<3;l++){
+  const base=ground-135+l*49,rate=.16+l*.21,col=[c.far,c.mid,c.near][l],g=ctx.createLinearGradient(0,base-62,0,ground+20);g.addColorStop(0,rgb(mixColor(col,c.bottom,.21)));g.addColorStop(1,rgb(mixColor(col,[35,83,78],.22)));
+  ctx.beginPath();ctx.moveTo(0,ground+20);for(let x=-10;x<=W+10;x+=10){const z=x+frame*rate,y=base+Math.sin(z/(70+l*25))*26+Math.cos(z/(36+l*10))*12;ctx.lineTo(x,y)}ctx.lineTo(W,ground+20);ctx.closePath();ctx.fillStyle=g;ctx.fill();
+ }
+ for(let i=-1;i<11;i++){const offset=frame*.55,k=Math.floor(offset/52)+i,x=i*52-vmod(offset,52),h=18+vhash(k+29)*35,y=ground-22+Math.sin((x+offset)/80)*9;ctx.fillStyle='#3e806b';ctx.fillRect(x-1,y-h*.25,3,h*.3);ellipse(x,y-h*.55,h*.32,h*.46,'#4d9c81');ellipse(x-5,y-h*.59,h*.14,h*.29,'#77b58c')}
+ const land=ctx.createLinearGradient(0,ground,0,H);land.addColorStop(0,'#adcf75');land.addColorStop(.13,'#71a94d');land.addColorStop(.25,'#b98a58');land.addColorStop(1,'#74533c');ctx.fillStyle=land;ctx.fillRect(0,ground,W,H-ground);
+ ctx.fillStyle='#d7e89a';ctx.fillRect(0,ground,W,3);ctx.fillStyle='#3a864b';ctx.fillRect(0,ground+7,W,5);
+ const drift=frame*2.8;for(let i=-1;i<27;i++){const k=Math.floor(drift/24)+i,x=i*24-vmod(drift,24);ctx.fillStyle=i%3?'#ddad6b50':'#65473252';ctx.fillRect(x,ground+22+vhash(k)*20,6+vhash(k+12)*12,3);ctx.strokeStyle='#8fc96b';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,ground+7);ctx.lineTo(x-3,ground+2);ctx.moveTo(x,ground+6);ctx.lineTo(x+3,ground+1);ctx.stroke()}
+}
+function resetBirdFx(){scoreFx=[];birdTrail=[];lastTrailFrame=-1}
+function pipePassFx(){if(still.matches)return;scoreFx.push({x:bird.x,y:bird.y,at:frame,n:score});if(scoreFx.length>4)scoreFx.shift()}
+function drawBirdFX(){
+ if(still.matches)return;
+ if(state==='running'&&frame!==lastTrailFrame){lastTrailFrame=frame;if(frame%2===0){birdTrail.push({x:bird.x,y:bird.y,at:frame});if(birdTrail.length>9)birdTrail.shift()}}
+ for(const t of birdTrail){const age=frame-t.at;if(age>22)continue;const k=1-age/22;ctx.save();ctx.globalAlpha=k*.16;ellipse(t.x-age*2.8-14,t.y,9*k,5*k,'#fffae0');ctx.restore()}
+ for(const e of scoreFx){const age=frame-e.at;if(age<0||age>42)continue;const k=1-age/42,x=e.x-age*1.6,y=e.y-age*.25;
+  ctx.save();ctx.globalAlpha=k;for(let i=0;i<7;i++){const a=i*Math.PI*2/7+rngAngle(i),d=9+age*(.6+vhash(i)*.62);ellipse(x+Math.cos(a)*d,y+Math.sin(a)*d,1.5+k*1.5,1.5+k*1.5,'#fff0a3')}
+  ctx.font='900 19px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#315f66';ctx.strokeText('+1',x,y-18-age*.28);ctx.fillStyle='#fffbd3';ctx.fillText('+1',x,y-18-age*.28);
+  if(e.n%5===0){ctx.font='950 23px system-ui';ctx.strokeText(e.n+'本突破！',W/2,40);ctx.fillText(e.n+'本突破！',W/2,40)}ctx.restore()
+ }
+}
+function rngAngle(i){return vhash(i+99)*.7}
 
 const pip = new Image();
 pip.src = 'pip.webp';
@@ -371,37 +422,6 @@ function drawBird() {
   ctx.restore();
 }
 
-function background() {
-  const sky = ctx.createLinearGradient(0,0,0,H);
-  sky.addColorStop(0,"#70d8ff");
-  sky.addColorStop(1,"#d1f7ff");
-  ctx.fillStyle=sky;
-  ctx.fillRect(0,0,W,H);
-
-  // 雲
-  ctx.fillStyle="#ffffffaa";
-  for(let i=0;i<4;i++){
-    const x=((i*137-frame*.35)%(W+120)+W+120)%(W+120)-60;
-    const y=100+i*115;
-    ctx.beginPath();
-    ctx.arc(x,y,22,0,Math.PI*2);
-    ctx.arc(x+25,y-9,27,0,Math.PI*2);
-    ctx.arc(x+51,y,20,0,Math.PI*2);
-    ctx.fill();
-  }
-
-  // 地面
-  ctx.fillStyle="#9bdc54";
-  ctx.fillRect(0,ground,W,H-ground);
-  ctx.fillStyle="#5eae39";
-  ctx.fillRect(0,ground,W,12);
-
-  ctx.fillStyle="#b9ed75";
-  for(let x=0;x<W;x+=35){
-    ctx.fillRect((x-frame*2%35+35)%W,ground+20,18,7);
-  }
-}
-
 function draw() {
   background();
 
@@ -410,7 +430,7 @@ function draw() {
     drawPipe(p.x,p.bottom,70,ground-p.bottom,false);
   });
 
-  if (state === "running") drawBird();
+  if (state === "running"){drawBirdFX();drawBird();}
 }
 
 function stepGame() {
@@ -427,7 +447,7 @@ function stepGame() {
 
     if(!p.scored && p.x+70 < bird.x){
       p.scored=true;
-      score++;window.MiniQuality?.event('pipe',1,{tier:score%10===0?3:1});
+      score++;pipePassFx();window.MiniQuality?.event('pipe',1,{tier:score%10===0?3:1});
       document.getElementById("score").textContent=score;
     }
 
@@ -500,7 +520,7 @@ globalThis.MiniTransfer={
   const f=(x,a,b)=>typeof x==="number"&&Number.isFinite(x)&&x>=a&&x<=b;
   const n=(x,b)=>Number.isSafeInteger(x)&&x>=0&&x<=b;
   if(!d||!d.bird||d.bird.x!==105||d.bird.r!==17||!f(d.bird.y,0,ground)||!f(d.bird.vy,-100,100)||!f(d.bird.rotation,-.5,.9)||!n(d.score,1e12)||!n(d.frame,1e14)||!Array.isArray(d.pipes)||d.pipes.length>20||!d.pipes.every(p=>p&&f(p.x,-90,W+10)&&f(p.top,85,375)&&p.bottom===p.top+178&&typeof p.scored==="boolean"))throw Error("Floppy Birdのデータが正しくありません。");
-  bird=d.bird;pipes=d.pipes;score=d.score;frame=d.frame;state="paused";
+  bird=d.bird;pipes=d.pipes;score=d.score;frame=d.frame;state="paused";resetBirdFx();
   resetClock();
   flapStart = frame;
   globalThis.MiniRank?.start('floppy-bird');(globalThis.MiniQuality?.block(),globalThis.MiniRank?.assist());
