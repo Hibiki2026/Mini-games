@@ -43,3 +43,17 @@ body[data-board-theme=chess]{--room:#232943;--metal:#ebd4a0;--edge:#93815c}
 @media(prefers-reduced-motion:no-preference){#play.active .board-wrap{animation:tableReveal .36s ease-out}#board .square.last-move::after{content:"";pointer-events:none;position:absolute;inset:3px;border:1px solid var(--metal);animation:moveGlint .4s ease-out both}}
 @keyframes tableReveal{from{opacity:.65}to{opacity:1}}
 @keyframes moveGlint{from{opacity:.9;scale:.8}to{opacity:0;scale:1}}
+
+.capture-wave{position:absolute;inset:8%;pointer-events:none;border-radius:50%;border:2px solid var(--metal);box-shadow:0 0 9px var(--metal),inset 0 0 6px var(--metal);z-index:5}
+@media(prefers-reduced-motion:no-preference){
+ #board .flip-bw,#board .flip-wb{animation-duration:460ms;backface-visibility:visible}
+ #board .flip-bw{--before:radial-gradient(circle at 32% 24%,#79808a,#101619 55%,#030506);--after:radial-gradient(circle at 32% 24%,white,#deded5 65%,#a4a69b);animation-name:turnStone}
+ #board .flip-wb{--after:radial-gradient(circle at 32% 24%,#79808a,#101619 55%,#030506);--before:radial-gradient(circle at 32% 24%,white,#deded5 65%,#a4a69b);animation-name:turnStone}
+}
+@keyframes turnStone{
+ 0%{transform:translateZ(10px) rotateY(0);background:var(--before)}
+ 49.9%{transform:translateZ(24px) translateY(-8%) rotateY(89deg);background:var(--before);filter:brightness(1.3)}
+ 50%{transform:translateZ(24px) translateY(-8%) rotateY(-89deg);background:var(--after);filter:brightness(1.3)}
+ 86%{transform:translateZ(9px) scale(1.04,.97);background:var(--after)}
+ 100%{transform:translateZ(10px);background:var(--after)}
+}
