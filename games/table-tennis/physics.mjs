@@ -117,7 +117,7 @@ function simplifyTossGuide(){
  if(subtitle){subtitle.textContent='';subtitle.hidden=true;}
  if(heading){heading.textContent='';heading.hidden=true;}
 }
-const specialPracticeTypes=Object.freeze({igEdge:'エッジボール',igNetIn:'ネットイン'});
+const specialPracticeTypes=Object.freeze({igEdge:'エッジボール',igNetIn:'ネットイン',igMix:'変化球ミックス'});
 function installSpecialPracticeOptions(){
  if(!igClubOffline)return;
  const select=igElement('feed'),d=globalThis.document;
@@ -211,11 +211,33 @@ export function solveServe(x,y,z,sx,sy,side,wantedSpeed=null,destination=null,lo
  }
  }return best;
 }
+// A shuffled set of receiving challenges, not a harder CPU setting.
+// Move through every lane and pace before repeating any card.
+let mixDeck=[],mixLast=null;
+const mixCards=['shortLeft','shortRight','deepLeft','deepRight','fastLeft','fastRight','center','igEdge','igNetIn'];
+function nextMixCard(){
+ if(!mixDeck.length){
+  mixDeck=mixCards.slice();
+  for(let i=mixDeck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[mixDeck[i],mixDeck[j]]=[mixDeck[j],mixDeck[i]];}
+  if(mixDeck[0]===mixLast)[mixDeck[0],mixDeck[1]]=[mixDeck[1],mixDeck[0]];
+ }
+ return mixLast=mixDeck.shift();
+}
 export function solveReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance=false,playerControl=false,netBand=null,lowCut=false){
  const special=selectedSpecialPractice(dir,chance,playerControl);
  if(special&&z<-.12&&!netBand){
-  const result=solveSpecialPracticeReturn(special,x,y,z,sx,sy,destX,wantedSpeed);
-  if(result)return result;
+  const card=special==='igMix'?nextMixCard():special;
+  if(card==='igEdge'||card==='igNetIn'){
+   const result=solveSpecialPracticeReturn(card,x,y,z,sx,sy,destX,wantedSpeed);
+   if(result)return result;
+  }else{
+   const side=card.endsWith('Left')?-1:card.endsWith('Right')?1:0;
+   const short=card.startsWith('short'),fast=card.startsWith('fast');
+   const tx=side*(.43+Math.random()*.17),tz=short?.32+Math.random()*.14:card==='center'?.66:.96+Math.random()*.23;
+   const speed=short?3.4:fast?6.8:card==='center'?3.7:4.8;
+   const varied=solveOrdinaryReturn(x,y,z,sx,sy,dir,tx,tz,speed,false,false,null,short);
+   if(varied)return varied;
+  }
  }
  return solveOrdinaryReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance,playerControl,netBand,lowCut);
 }
