@@ -4,6 +4,14 @@
   "format": 4,
   "history": [
     {
+      "sha": "6d50acdccef28caf14df2fdc8858df19538f7218",
+      "date": "2026-12-27T11:09:01+09:00",
+      "detail": "卓球：軽微な修正。",
+      "fullDetail": "卓球：ゲーム本体の実装を更新。",
+      "game": "table-tennis",
+      "gameName": "卓球"
+    },
+    {
       "sha": "e97e1ea439cffc7162238fbb0a19a2def2a5c552",
       "date": "2026-12-27T11:06:10+09:00",
       "detail": "四人麻雀の配牌・打牌・鳴きとロン・ツモの演出を強化し、スキップと演出設定を追加",
