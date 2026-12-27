@@ -78,9 +78,134 @@ function oEval(g){let value=0,mine=0,other=0,frontierMine=0,frontierOther=0,empt
  for(const [x,y]of [[0,0],[7,0],[0,7],[7,7]]){const c=g.board[y][x];if(c==='.')continue;for(const [dx,dy]of [[x===0?1:-1,0],[0,y===0?1:-1],[x===0?1:-1,y===0?1:-1]]){const p=g.board[y+dy][x+dx];if(p!=='.')value+=(p===root?1:-1)*40;}}
  return value;}
 function sOrder(g,m){return (m.drop?0:(SVAL[g.board[m.to[1]][m.to[0]]?.p]||0)*10-(SVAL[g.board[m.from[1]][m.from[0]]?.p]||0)*.05)+(m.promote?250:0);}
-function tree(g,depth,alpha,beta,ply){check();if(kind==='othello'&&(g.over||depth===0))return oEval(g);if(kind==='shogi'&&depth===0)return sEval(g);const maximizing=g.turn===root;let moves=kind==='shogi'?sLegalMoves(g):oMoves(g);if(!moves.length){if(kind==='shogi')return maximizing?-CPU_MATE+ply:CPU_MATE-ply;const next={...g,turn:g.turn==='B'?'W':'B'};if(!oMoves(next).length)return oEval({...g,over:true});return tree(next,depth,alpha,beta,ply+1);}
- moves.sort((a,b)=>kind==='shogi'?sOrder(g,b)-sOrder(g,a):OWEIGHT[b.y][b.x]-OWEIGHT[a.y][a.x]);let value=maximizing?-Infinity:Infinity;
- for(const move of moves){check();const next=kind==='shogi'?sApply(g,move):oPlay(g,move);const score=tree(next,depth-1,alpha,beta,ply+1);if(maximizing){value=Math.max(value,score);alpha=Math.max(alpha,value);}else{value=Math.min(value,score);beta=Math.min(beta,value);}if(beta<=alpha)break;}return value;}
+// 将棋専用の置換表。同じ局面の再探索を減らす
+const shogiTT = new Map();
+const SHOGI_TT_LIMIT = 50000;
+
+function shogiPositionKey(g) {
+  return JSON.stringify([
+    g.board,
+    g.hands,
+    g.turn
+  ]);
+}
+
+function tree(g, depth, alpha, beta, ply) {
+  check();
+
+  if (kind === 'othello') {
+    if (g.over || depth === 0) return oEval(g);
+  }
+
+  if (kind === 'shogi' && depth === 0) {
+    return sEval(g);
+  }
+
+  const maximizing = g.turn === root;
+  const originalAlpha = alpha;
+  const originalBeta = beta;
+
+  let ttKey = null;
+
+  if (kind === 'shogi') {
+    ttKey = shogiPositionKey(g);
+    const cached = shogiTT.get(ttKey);
+
+    if (cached && cached.depth >= depth) {
+      if (cached.flag === 'EXACT') return cached.score;
+
+      if (cached.flag === 'LOWER') {
+        alpha = Math.max(alpha, cached.score);
+      }
+
+      if (cached.flag === 'UPPER') {
+        beta = Math.min(beta, cached.score);
+      }
+
+      if (alpha >= beta) return cached.score;
+    }
+  }
+
+  let moves = kind === 'shogi'
+    ? sLegalMoves(g)
+    : oMoves(g);
+
+  if (!moves.length) {
+    if (kind === 'shogi') {
+      return maximizing
+        ? -CPU_MATE + ply
+        : CPU_MATE - ply;
+    }
+
+    const next = {
+      ...g,
+      turn: g.turn === 'B' ? 'W' : 'B'
+    };
+
+    if (!oMoves(next).length) {
+      return oEval({ ...g, over: true });
+    }
+
+    return tree(next, depth, alpha, beta, ply + 1);
+  }
+
+  moves.sort((a, b) =>
+    kind === 'shogi'
+      ? sOrder(g, b) - sOrder(g, a)
+      : OWEIGHT[b.y][b.x] - OWEIGHT[a.y][a.x]
+  );
+
+  let value = maximizing ? -Infinity : Infinity;
+
+  for (const move of moves) {
+    check();
+
+    const next = kind === 'shogi'
+      ? sApply(g, move)
+      : oPlay(g, move);
+
+    const score = tree(
+      next,
+      depth - 1,
+      alpha,
+      beta,
+      ply + 1
+    );
+
+    if (maximizing) {
+      value = Math.max(value, score);
+      alpha = Math.max(alpha, value);
+    } else {
+      value = Math.min(value, score);
+      beta = Math.min(beta, value);
+    }
+
+    if (beta <= alpha) break;
+  }
+
+  if (kind === 'shogi' && ttKey) {
+    let flag = 'EXACT';
+
+    if (value <= originalAlpha) {
+      flag = 'UPPER';
+    } else if (value >= originalBeta) {
+      flag = 'LOWER';
+    }
+
+    if (shogiTT.size >= SHOGI_TT_LIMIT) {
+      shogiTT.clear();
+    }
+
+    shogiTT.set(ttKey, {
+      depth,
+      score: value,
+      flag
+    });
+  }
+
+  return value;
+}
+
 if(kind!=='chess'){
  root=state.turn;let moves=kind==='shogi'?sLegalMoves(state):oMoves(state);if(!moves.length)return{move:null,nodes,depth:0};moves.sort((a,b)=>kind==='shogi'?sOrder(state,b)-sOrder(state,a):OWEIGHT[b.y][b.x]-OWEIGHT[a.y][a.x]);best=moves[0];
  const empty=kind==='othello'?state.board.flat().filter(p=>p==='.').length:0;
