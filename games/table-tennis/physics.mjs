@@ -610,9 +610,10 @@ export function advanceToss(p,v,dt){
 // mode, including the custom SpaceTour trajectory. No on-screen announcement.
 // Preserve the actual velocity, spin, rules and normal paddle input.
 const momentSlow=new WeakMap(),liveFlightDirection=new WeakMap(),edgeRecovery=new WeakMap();
-const SPECIAL_SLOW_DURATION=.30,SPECIAL_SLOW_FACTOR=.67;
+const SPECIAL_SLOW_DURATION=.50,SPECIAL_SLOW_FACTOR=.34;
+const PLAYER_EDGE_SLOW_DURATION=.64,PLAYER_EDGE_SLOW_FACTOR=.25;
 function startMomentSlow(p,playerEdge=false){
- if(igClubLocalPlay())momentSlow.set(p,{remaining:playerEdge ? .46 : SPECIAL_SLOW_DURATION,factor:playerEdge ? .46 : SPECIAL_SLOW_FACTOR,x:p.x,y:p.y,z:p.z,incoming:liveFlightDirection.get(p)});
+ if(igClubLocalPlay())momentSlow.set(p,{remaining:playerEdge ? PLAYER_EDGE_SLOW_DURATION : SPECIAL_SLOW_DURATION,factor:playerEdge ? PLAYER_EDGE_SLOW_FACTOR : SPECIAL_SLOW_FACTOR,x:p.x,y:p.y,z:p.z,incoming:liveFlightDirection.get(p)});
 }
 function observeMomentFlight(p,phase,incoming){
  if(!igClubOffline)return;
