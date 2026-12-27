@@ -15,3 +15,31 @@
  51%{transform:translateZ(10px) scaleX(.01);background:radial-gradient(circle at 35% 25%,#777,#111 48%,#000)}
  100%{transform:translateZ(10px) scaleX(1);background:radial-gradient(circle at 35% 25%,#777,#111 48%,#000)}
 }
+
+/* Three table finishes, shared controls and move markers. */
+body[data-mini-layout="board-games"]{--metal:#dfc087;--room:#29202a;--edge:#745b45}
+body[data-board-theme=shogi]{--room:#432425;--metal:#ffcf85;--edge:#ad7949}
+body[data-board-theme=othello]{--room:#103a38;--metal:#99ecce;--edge:#488b79}
+body[data-board-theme=chess]{--room:#232943;--metal:#ebd4a0;--edge:#93815c}
+#play,#settings,#spectatorSettings{background:radial-gradient(ellipse at 28% 16%,var(--room),transparent 68%),linear-gradient(145deg,#171b24,#0e1119);border-radius:20px}
+#play .topbar h2,#settings h2,#spectatorSettings h2{color:var(--metal);font-family:Georgia,"Yu Mincho",serif}
+#play .panel,#settings .panel,#spectatorSettings .panel,.result-card{background:linear-gradient(135deg,var(--room),#171d29 82%);border-color:var(--edge);box-shadow:inset 0 1px #ffffff19,0 12px 24px #0005}
+#play .board-wrap{background:radial-gradient(ellipse at center,var(--room),#101318 85%);border-radius:18px;box-shadow:inset 0 0 0 1px var(--edge),inset 0 0 0 5px #14151a}
+#board{border-color:var(--edge);box-shadow:0 1px 0 var(--metal),0 5px 0 #533f30,0 10px 0 #312824,0 20px 22px #0009}
+#board.shogi-board{background:repeating-linear-gradient(86deg,transparent 0 13px,#9b613014 14px 15px,transparent 17px 23px),linear-gradient(115deg,#edc58c,#f7d8a5 48%,#d9a563)}
+#board.shogi-board .piece{background:linear-gradient(116deg,#ffe9b9,#f1c989 58%,#c59154);font-family:"Yu Mincho","Hiragino Mincho ProN",serif}
+#board.shogi-board .promoted{color:#941f18}
+#board.othello-board .square{background:radial-gradient(ellipse at 30% 18%,#228a68,#126148);border-color:#124c3e}
+#board.othello-board .disc{border:1px solid #ffffff30}
+#board.chess-board .square.light{background:linear-gradient(123deg,#ebddc5 22%,#d3c5aa 24%,#eadcc5 26%,#f1e6ce 72%,#d9cdb6)}
+#board.chess-board .square.dark{background:linear-gradient(124deg,#455065,#354155 47%,#566075 49%,#40495c 52%,#313e51)}
+#board .square.last-move{outline:2px solid var(--metal);outline-offset:-3px}
+#board .square.selected-square{outline:3px solid #69e3fb;outline-offset:-3px}
+.game-card{overflow:hidden;position:relative}
+.game-card:has([onclick*="shogi"]) .emoji,.game-card:has([onclick*="othello"]) .emoji,.game-card:has([onclick*="chess"]) .emoji{display:grid;place-items:center;height:96px;margin:-12px -12px 14px;border-radius:10px;font:58px Georgia,serif;box-shadow:inset 0 0 0 1px #fff3}
+.game-card:has([onclick*="shogi"]) .emoji{color:#512e16;background:repeating-linear-gradient(86deg,#ffffff10 0 2px,transparent 3px 13px),linear-gradient(115deg,#bd8651,#f4d8a3)}
+.game-card:has([onclick*="othello"]) .emoji{background:repeating-linear-gradient(0deg,transparent 0 23px,#073f32 24px),repeating-linear-gradient(90deg,#197456 0 23px,#073f32 24px)}
+.game-card:has([onclick*="chess"]) .emoji{color:#fff6de;text-shadow:0 2px 5px #141722;background:repeating-conic-gradient(#475367 0 25%,#af9e87 0 50%) 50% / 44px 44px}
+@media(prefers-reduced-motion:no-preference){#play.active .board-wrap{animation:tableReveal .36s ease-out}#board .square.last-move::after{content:"";pointer-events:none;position:absolute;inset:3px;border:1px solid var(--metal);animation:moveGlint .4s ease-out both}}
+@keyframes tableReveal{from{opacity:.65}to{opacity:1}}
+@keyframes moveGlint{from{opacity:.9;scale:.8}to{opacity:0;scale:1}}
