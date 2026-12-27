@@ -163,21 +163,62 @@ autoFlightButton.addEventListener("click",()=>{
  if(autoFlight&&canRetry)start();
 });
 
-function loadData(key,fallback){
- try{return JSON.parse(localStorage.getItem(key))??fallback}
- catch(e){return fallback}
+const LOCAL_HISTORY_KEY="floppy2048_history", LOCAL_LEVEL_KEY="floppy2048_level_plays";
+const LOCAL_COUNT_KEY="floppy2048_plays", LOCAL_BEST_KEY="floppy2048_best";
+const LOCAL_KEYS=[LOCAL_HISTORY_KEY,LOCAL_LEVEL_KEY,LOCAL_COUNT_KEY,LOCAL_BEST_KEY];
+const emptyLevels=()=>({easy:0,normal:0,hard:0,extreme:0});
+let history=[],levelPlays=emptyLevels(),starting=false;
+function readJson(key,fallback){
+ try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}
 }
-
-let history=loadData("floppy2048_history",[]);
-let levelPlays=loadData("floppy2048_level_plays",{
- easy:0,normal:0,hard:0,extreme:0
+function validLocalCount(value){const n=Number(value);return Number.isSafeInteger(n)&&n>=0?n:0}
+function refreshLocalStats(){
+ try{
+  const rows=readJson(LOCAL_HISTORY_KEY,[]);
+  const counts=readJson(LOCAL_LEVEL_KEY,emptyLevels());
+  history=Array.isArray(rows)?rows:[];
+  levelPlays=emptyLevels();
+  for(const key of Object.keys(levelPlays))levelPlays[key]=validLocalCount(counts?.[key]);
+  plays=validLocalCount(localStorage.getItem(LOCAL_COUNT_KEY));
+  best=validLocalCount(localStorage.getItem(LOCAL_BEST_KEY));
+ }catch{}
+ bestEl.textContent=best;playsEl.textContent=plays;
+}
+function storeLocal(key,value){try{localStorage.setItem(key,value)}catch{}}
+function applyLocalEvent(event){
+ refreshLocalStats();
+ if(event.kind==="start"){
+  plays++;
+  levelPlays[event.level]++;
+  // Starting cannot overwrite a result or best from any other page.
+  storeLocal(LOCAL_LEVEL_KEY,JSON.stringify(levelPlays));
+  storeLocal(LOCAL_COUNT_KEY,String(plays));
+ }else{
+  best=Math.max(best,event.result.score);
+  history.push(event.result);
+  storeLocal(LOCAL_HISTORY_KEY,JSON.stringify(history));
+  storeLocal(LOCAL_BEST_KEY,String(best));
+ }
+ bestEl.textContent=best;playsEl.textContent=plays;
+ updateAllHistory();
+}
+async function recordLocalEvent(event){
+ // All updated tabs serialize the short read/modify/write operation when supported.
+ // Older browsers retain a synchronous latest-storage fallback.
+ let entered=false;
+ try{
+  if(navigator.locks?.request){
+   await navigator.locks.request("floppy2048-local-stats-v1",()=>{entered=true;applyLocalEvent(event)});
+   return;
+  }
+ }catch{if(entered)return}
+ applyLocalEvent(event);
+}
+window.addEventListener("storage",e=>{
+ if(e.storageArea===localStorage&&(e.key===null||LOCAL_KEYS.includes(e.key))){
+  refreshLocalStats();updateAllHistory();
+ }
 });
-
-if(!Array.isArray(history))history=[];
-if(!levelPlays||typeof levelPlays!=="object"){
- levelPlays={easy:0,normal:0,hard:0,extreme:0};
-}
-
 const BLOCK_SIZE=80;
 const BLOCK_GAP=35;
 const COLUMN_SPACING=400;
@@ -208,17 +249,7 @@ const LEVELS={
 const config=()=>LEVELS[selectedLevel];
 const allowsSmaller=()=>selectedLevel==="easy"||selectedLevel==="normal"||selectedLevel==="hard";
 
-best=Number(localStorage.getItem("floppy2048_best")||0);
-plays=Number(localStorage.getItem("floppy2048_plays")||0);
-bestEl.textContent=best;
-playsEl.textContent=plays;
-
-function saveHistory(){
- localStorage.setItem("floppy2048_history",JSON.stringify(history));
- localStorage.setItem("floppy2048_level_plays",JSON.stringify(levelPlays));
- localStorage.setItem("floppy2048_plays",String(plays));
- localStorage.setItem("floppy2048_best",String(best));
-}
+refreshLocalStats();
 
 function updateHistoryCounts(){
  document.getElementById("historyCounts").innerHTML=
@@ -336,6 +367,7 @@ function showMenu(){
 
  panel.querySelectorAll("[data-level]").forEach(btn=>{
   btn.addEventListener("click",()=>{
+   if(starting||running)return;
    selectedLevel=btn.dataset.level;
    start();
   });
@@ -460,7 +492,9 @@ function flap(){
  burst(player.x,player.y,"#a9a2ff",5);
 }
 
-function start(){
+async function start(){
+ if(starting||running)return;
+ starting=true;
  globalThis.MiniRank?.start('floppy2048:'+selectedLevel);
  if(autoFlight)(globalThis.MiniQuality?.block(),globalThis.MiniRank?.auto());
  clearTimeout(autoRetryTimer);
@@ -469,11 +503,8 @@ function start(){
  canRetry=false;
  reset();
 
- plays++;
- levelPlays[selectedLevel]=(levelPlays[selectedLevel]||0)+1;
- saveHistory();
- updateAllHistory();
- playsEl.textContent=plays;
+ await recordLocalEvent({kind:"start",level:selectedLevel});
+ starting=false;
 
  running=true;
  if(autoFlight)autoFlightStatus.textContent="自動プレイ中";
@@ -482,27 +513,16 @@ function start(){
  requestAnimationFrame(loop);
 }
 
-function gameOver(){
+async function gameOver(){
  if(!running)return;
  globalThis.MiniRank?.finish(score);
 
  running=false;
+ canRetry=false;
+ await recordLocalEvent({kind:"finish",result:{
+  score:score,value:player.value,level:selectedLevel,time:Date.now()
+ }});
  canRetry=true;
-
- if(score>best){
-  best=score;
-  bestEl.textContent=best;
- }
-
- history.push({
-  score:score,
-  value:player.value,
-  level:selectedLevel,
-  time:Date.now()
- });
-
- saveHistory();
- updateAllHistory();
 
  overlay.style.display="flex";
  panel.innerHTML=`
