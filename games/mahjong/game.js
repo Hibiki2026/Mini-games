@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
-  const R=Riichi,T=Table,{tile}=Faces;
+  const R=Riichi,T=Table,fx=window.MahjongMotion,{tile}=Faces;
   const root=document.getElementById('game'), sheet=document.getElementById('sheet');
   const key='mini.mahjong.v1.', names=['あなた','凪','楓','蓮'], modes={1:'一局戦',4:'東風戦',8:'半荘戦'};
   const levels=['やさしい','ふつう','強い'];
@@ -8,8 +8,9 @@
   const number=n=>n.toLocaleString('ja-JP');
   const read=(id,fallback)=>{try{return JSON.parse(localStorage.getItem(key+id))??fallback;}catch{return fallback;}};
   function save(id,data){try{localStorage.setItem(key+id,JSON.stringify(data));return true;}catch{return false;}}
-  const pref={length:4,level:1,speed:1,audio:true,hints:true,calls:true,...read('settings',{})};
+  const pref={length:4,level:1,speed:1,effects:true,audio:true,hints:true,calls:true,...read('settings',{})};
   let g=null,resume=read('match',null),timer,chosen=-1,reach=false,options=[],hint=-1,analysis=[],audio;
+  let reveal=null;
   let tutorial=0,failure=false,modal='',guard=0;
   const svg=path=>`<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
   const icons={
@@ -37,8 +38,13 @@
       const tap=audio.createBufferSource();tap.buffer=buf;tap.connect(audio.destination);tap.start();
     }catch{}
   }
+  function motion(){
+    const active=!!fx?.enabled(pref);
+    document.body.classList.toggle('quiet',!active);
+    return active;
+  }
   function home(){
-    clearTimeout(timer);g=null;
+    clearTimeout(timer);fx?.clear();motion();g=null;
     root.innerHTML=`<section class="lobby">
       <div class="scene"><img src="cover.svg" alt="四人リーチ麻雀"></div>
       <section class="menu">
@@ -58,35 +64,50 @@
     resume=g.end?.done?null:g;
     failure=!save('match',resume);
   }
-  function run(match){
-    g=match;hint=-1;guard=0;step();
+  function run(match,fresh=true){
+    g=match;hint=-1;guard=0;step(fresh?{deal:true}:null);
   }
-  function step(){
+  // Capture geometry before the renderer replaces the previous turn's DOM.
+  function advance(action,manual){
+    const frame=motion()?fx.capture(g,action,chosen):null;
+    if(g.phase==='act')T.act(g,action);else T.reply(g,action);
+    if(manual||g.phase==='reply'||g.end||g.last===null)clickSound(true);
+    step(frame);
+  }
+  function step(frame=null){
     chosen=-1;reach=false;hint=-1;analysis=[];
     saveMatch();options=[];
     if(g.phase==='act'&&g.turn===0){
       options=T.acts(g);
       if(!g.p[0].reach)analysis=T.choices(g,1);
     }else if(g.phase==='reply')options=T.prompt(g,pref.calls);
+    if(!frame)fx?.clear();
     drawBoard();
-    if(g.end){result();return;}
-    schedule();
+    if(g.end){
+      fx?.clear();
+      const e=g.end;
+      if(frame&&e.win&&motion()){
+        const who=names[e.i],title=e.from===null?'ツモ':'ロン';
+        celebrate({who,round:roundName(g),title,t:e.t,limit:e.win.limit,
+          points:number(e.paid),big:e.win.han>=5||!!e.win.limit},result);
+      }else result();
+      return;
+    }
+    const hold=frame&&motion()?fx.play(frame,g,names,labels,roundName(g),pref):0;
+    schedule(hold);
   }
   function auto(){
     if(g.phase==='reply')return !options.length;
     return g.turn!==0||g.p[0].reach&&options.length===1;
   }
-  function schedule(){
+  function schedule(hold=0){
     clearTimeout(timer);
     if(!g||g.end||sheet.open||document.hidden||!auto())return;
     const delay=(g.phase==='reply'?g.last.reach||g.last.rob?810:365:g.log?.type&&g.log.type!=='discard'?530:285);
     timer=setTimeout(()=>{
       if(!g||sheet.open||document.hidden)return;
-      if(g.phase==='act')T.act(g,T.cpu(g));
-      else T.reply(g);
-      if(g.phase==='reply'||g.end||g.last===null)clickSound(true);
-      step();
-    },delay/pref.speed);
+      advance(g.phase==='act'?T.cpu(g):null,false);
+    },Math.max(hold,delay/pref.speed));
   }
   function river(i){
     const r=g.p[i].river,rows=r.filter(v=>!v.taken);
@@ -106,7 +127,7 @@
   }
   function drawBoard(){
     const turn=g.turn,log=g.log;
-    const action=log&&labels[log.type]&&(g.phase==='reply'||!g.last);
+    const action=!motion()&&log&&labels[log.type]&&(g.phase==='reply'||!g.last);
     root.innerHTML=`<div class="table">
       <header class="toolbar">
         <span class="mode">${modes[g.length]}<small>${levels[g.level]}</small></span>
@@ -124,6 +145,7 @@
           <strong>${roundName(g)}</strong>
           <div>残り <b>${g.wall.length}</b> 枚</div>
           <small>${g.honba}本場　供託${g.pot}</small>
+          ${g.p.map((p,i)=>p.reach?`<i class="stick stick${i}" aria-hidden="true"></i>`:'').join('')}
         </div>
         ${[0,1,2,3].map(river).join('')}
         <div class="self">${tag(0)}<div class="mysets">${melds(g.p[0])}</div></div>
@@ -189,12 +211,11 @@
   }
   function move(a){
     clearTimeout(timer);
-    if(g.phase==='act')T.act(g,a);else T.reply(g,a);
     guard=performance.now()+230;
-    clickSound(true);step();
+    advance(a,true);
   }
   function popup(id,title,content,locked=false){
-    clearTimeout(timer);modal=id;
+    clearTimeout(timer);fx?.clear();modal=id;
     sheet.className=id;
     sheet.innerHTML=`<div class="sheetTop"><h2>${title}</h2>${locked?'':btn('close',icons.close,'close','aria-label="閉じる"')}</div>${content}`;
     if(!sheet.open)sheet.showModal();
@@ -206,7 +227,7 @@
   function settings(){
     const row=(label,id)=>`<div class="setting">${label}${btn('toggle-'+id,pref[id]?'オン':'オフ',pref[id]?'yes':'','aria-pressed="'+pref[id]+'"')}</div>`;
     popup('settings',g?'一時停止':'設定',`
-    <div class="settingsList">${row('効果音','audio')}${row('手牌のヒント','hints')}${row('鳴きの確認','calls')}</div>
+    <div class="settingsList">${row('演出','effects')}${row('効果音','audio')}${row('手牌のヒント','hints')}${row('鳴きの確認','calls')}</div>
     <h3>対局の速さ</h3>${segment('rate',['ゆっくり','標準','高速'],[.5,1,2],pref.speed)}
     ${g?`<p>${failure?'このブラウザでは途中保存ができません。':'対局はこのブラウザに自動保存されます。'}</p>
        ${btn('close','対局を再開','primary')}${btn('leave',failure?'対局を終了':'保存してタイトルへ','outline')}`:btn('close','決定','primary')}`);
@@ -263,13 +284,32 @@
         btn('close',g?'対局に戻る':'タイトルへ','primary')}
       ${n<4?btn('close','スキップ','link'):''}`);
   }
+  // Scores and the save are already settled. This interlude is presentation only.
+  function celebrate(info,done){
+    clearTimeout(timer);fx.clear();
+    modal='finish';
+    sheet.className='finish';
+    sheet.innerHTML=fx.victory(info,pref);
+    if(!sheet.open)sheet.showModal();
+    sheet.scrollTop=0;
+    sheet.querySelector('button').focus({preventScroll:true});
+    reveal=done;
+    timer=setTimeout(finishScene,fx.duration(info,pref));
+  }
+  function finishScene(){
+    if(!reveal)return;
+    clearTimeout(timer);
+    const next=reveal;reveal=null;
+    next();
+    sheet.querySelector('button.primary,button.close')?.focus({preventScroll:true});
+  }
   function result(){
     const {i,from,t,ready,repeat,done,win,paid,sticks,leftover,delta}=g.end;
     const p=g.p[i],order=T.rank(g);
     const hand=win?(from===null?T.without(p.hand,t):p.hand):[];
     const heading=win?(names[i]+'の'+(from===null?'ツモ':'ロン')):'流局';
     const info=win?`
-      <div class="total">${number(paid)}<small> 点${sticks?' ＋ 供託 '+number(sticks):''}</small></div>
+      <div class="total"><span>${number(paid)}</span><small> 点${sticks?' ＋ 供託 '+number(sticks):''}</small></div>
       <div class="example resultHand">${tiles(hand)} ${tile(t,'recent')}${melds(p)}</div>
       <div class="yaku">${win.y.map(([s,n])=>'<span>'+s+(win.yakuman?'':' '+n+'翻')+'</span>').join('')}</div>
       <p>${win.yakuman?'':win.fu+'符 '+win.han+'翻 '}${win.limit}　${from===null?'ツモ和了':names[from]+'からロン'}</p>
@@ -283,6 +323,7 @@
       ${leftover?'<p>残りの供託 '+number(leftover)+'点は首位に加算しました。</p>':''}
       ${btn(done?'again':'next',done?'もう一度対局':'次の局へ','primary')}
       ${btn('leave',done?'タイトルへ':'保存してタイトルへ','link')}`,true);
+    if(motion())fx.results(sheet,g,pref);
   }
   function dispatch(e){
     const b=e.target.closest('button[data-do]');
@@ -295,10 +336,14 @@
       case 'settings':case 'pause':settings();return;
       case 'guide':guide();return;
       case 'tutorial':train();return;
-      case 'demo':train(tutorial+1);return;
+      case 'skip':finishScene();return;
+      case 'demo':
+        if(tutorial===3&&motion())celebrate({who:names[0],round:'練習',title:'ロン',t:26},()=>train(4));
+        else train(tutorial+1);
+        return;
       case 'rate':case 'toggle':
         if(cmd==='rate')pref.speed=Number(x);else pref[x]=!pref[x];
-        save('settings',pref);settings();return;
+        save('settings',pref);motion();settings();return;
       case 'calls':case 'speed':
         if(cmd==='calls')pref.calls=!pref.calls;
         else pref.speed=pref.speed===2?.5:pref.speed*2;
@@ -307,10 +352,10 @@
       case 'new':
         if(resume){popup('verify','新しく始めますか？','<p>保存中の対局は、新しい対局で上書きされます。</p>'+btn('start','新しく始める','primary')+btn('close','キャンセル','link'));return;}
         run(T.start(pref.length,pref.level));return;
-      case 'resume':run(resume);return;
+      case 'resume':run(resume,false);return;
       case 'start':close();run(T.start(pref.length,pref.level));return;
       case 'again':close();run(T.start(g.length,g.level));return;
-      case 'next':close();T.next(g);step();return;
+      case 'next':close();T.next(g);step({deal:true});return;
       case 'leave':close();home();return;
       case 'pass':move(null);return;
       case 'opt':move(options[Number(x)]);return;
@@ -321,8 +366,15 @@
     }
   }
   root.addEventListener('click',dispatch);sheet.addEventListener('click',dispatch);
-  sheet.addEventListener('cancel',e=>{e.preventDefault();if(modal!=='result'){close();if(g)step();}});
-  document.addEventListener('visibilitychange',()=>document.hidden?clearTimeout(timer):schedule());
-  window.GameTutorial={open(){if(modal!=='result')train();}};
+  sheet.addEventListener('cancel',e=>{
+    e.preventDefault();
+    if(reveal)finishScene();
+    else if(modal!=='result'){close();if(g)step();}
+  });
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){clearTimeout(timer);fx?.clear();finishScene();}
+    else schedule();
+  });
+  window.GameTutorial={open(){if(!reveal&&modal!=='result')train();}};
   home();
 })();

@@ -1,0 +1,119 @@
+/* Only the transient tiles and calligraphy sit above the table. */
+#effects{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:10;contain:strict}
+#effects>*{position:absolute}
+.flight{margin-left:calc(var(--u)*-.5);margin-top:calc(var(--u)*-.685);box-shadow:inset 0 0 0 1px #ffe6ab,0 .15em #cdad67,0 .29em .4em #06101980,0 0 12px #ffd46e88}
+.impact,.fleck,.spark{position:absolute;pointer-events:none}
+.impact{aspect-ratio:1;translate:-50% -50%;border:1.5px solid #ffe8a8;border-radius:50%;box-shadow:0 0 9px #ffd378aa,inset 0 0 5px #ffe8a888}
+.impact.hot{background:radial-gradient(transparent 42%,#ffc45688 69%);border-color:#fff7c7}
+.fleck,.spark,.glint,.dust{background:#ffe099;clip-path:polygon(50% 0,61% 38%,100% 50%,61% 60%,50% 100%,39% 60%,0 50%,39% 38%)}
+.fleck{width:8px;height:11px}
+.spark{width:.19em;height:.22em;top:52%;left:50%}
+.center .stick{position:absolute;border-radius:5px;box-shadow:0 1px 4px #000b;background:radial-gradient(circle,#bb291a 0 .095em,#fcf5dc .11em);border:1px solid #b99564}
+.stick0,.stick2{width:49%;height:.43em;left:25.5%}.stick0{bottom:-.53em}.stick2{top:-.53em}
+.stick1,.stick3{height:56%;width:.43em;top:22%}.stick1{right:-.56em}.stick3{left:-.56em}
+body:not(.quiet) .chosen .tile{animation:lift .18s ease-out}
+@keyframes lift{0%{transform:translateY(13%)}65%{transform:translateY(-4%)}}
+.announce{display:grid;place-items:center;translate:-50% -50%;width:5.7em;height:1.96em;color:#036567;isolation:isolate;line-height:1;font-family:var(--serif)}
+.announce.reach{color:#ad271d}.announce.deal{color:#102435}.announce.pon{color:#25468a}
+.announce:is(.kan,.ankan,.kakan){color:#5b3579}
+.ink{position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:visible}
+.announce b{font-size:.94em;letter-spacing:.095em;padding-left:.095em;font-weight:900;color:#ffefbc;text-shadow:0 .055em #7a3c1b,0 .09em #311e15,0 .08em .16em #060e1f}
+.announce small{position:absolute;left:50%;bottom:0;translate:-50% 5%;font:800 max(11px,.33em)/1.4 system-ui;color:#241c19;background:linear-gradient(90deg,#ce9340,#fff3c1,#e5ac5c);padding:.03em 1.24em;border:1px solid #ffefb6;clip-path:polygon(.47em 50%,0 0,100% 0,calc(100% - .47em) 50%,100% 100%,0 100%)}
+
+/* A self-contained, skippable win screen. One beat is 1 ms at normal speed. */
+dialog.finish[open]{position:fixed;inset:0;width:100%;height:100%;max-height:none;max-width:none;overflow:hidden;animation:none;border:0;border-radius:0;background:transparent;padding:0;box-shadow:none}
+dialog.finish::backdrop{background:#03151b85;backdrop-filter:none}
+.theatre{
+ --deep:#230e1b;--mid:#761a18;--lit:#f57037;--ink:#b62719;--sunX:73%;--sunY:49%;
+ position:relative;width:100%;height:100%;overflow:hidden;isolation:isolate;
+ background:radial-gradient(ellipse at var(--sunX) var(--sunY),var(--lit) 1%,var(--mid) 36%,var(--deep) 71%,#080d1a 99%);
+ font:900 min(1vw,1.56vh)/1 var(--serif);
+ animation:appear calc(var(--beat)*220) ease-out both
+}
+.theatre.tsumo{--deep:#06192b;--mid:#045461;--lit:#40e7cf;--ink:#087973}
+.theatre.major{--deep:#271130;--mid:#832035;--lit:#ffaa29}
+.theatre.major.tsumo{--deep:#1e1334;--mid:#5d3f98;--lit:#ffc657}
+.theatre:before{content:"";position:absolute;inset:0;opacity:.3;background:repeating-linear-gradient(112deg,#ffedbf0c 0 1px,transparent 1px 4px)}
+.horizon,.bough,.frameGold,.settingSun,.finalArt,.rain,.rain i,.scoreArt,.winning,.glint,.titleArt,.credit,.prize{position:absolute}
+.horizon{left:0;bottom:0;width:100%;height:48%;animation:land calc(var(--beat)*1900) ease-out both}
+.bough{right:0;top:0;width:32em;transform-origin:100% 0;animation:sway calc(var(--beat)*2100) ease-out both}
+.frameGold{inset:2.4vmin;border:1px solid #ffda8699;box-shadow:inset 0 0 0 4px #16071822,0 0 0 3px #240f1922,0 0 0 4px #ffcc6866}
+.settingSun{width:44em;height:44em;left:calc(50% + 23em);top:calc(50% - .6em);translate:-50% -50%}
+.settingSun svg,.rays,.rays:before{position:absolute;inset:0;width:100%;height:100%}
+.settingSun svg{animation:orbit calc(var(--beat)*2200) ease-out both}
+.rays{animation:sun calc(var(--beat)*2200) ease-out both}
+.rays:before{content:"";inset:-33%;width:166%;height:166%;border-radius:50%;background:repeating-conic-gradient(from 10deg,#ffe7a749 0 2deg,#ffb63b0c 2deg 6deg,transparent 6deg 12deg);mask-image:radial-gradient(#000 24%,transparent 69%);-webkit-mask-image:radial-gradient(#000 24%,transparent 69%)}
+.major .salute{position:absolute;left:50%;top:50%;width:75em;height:75em;translate:-50% -50%;animation:salute calc(var(--beat)*1270) calc(var(--beat)*345) ease-out both}
+@keyframes salute{0%{opacity:0;transform:scale(.15)}25%{opacity:1}100%{opacity:0;transform:scale(1.24)}}
+.major .rays:before{background:repeating-conic-gradient(#ffe794b8 0 1deg,#fbbc3244 1deg 8deg,transparent 8deg 14deg)}
+.finalArt{width:100em;height:60em;left:50%;top:50%;translate:-50% -50%}
+.scoreArt{left:5em;top:50%;width:48em;height:40em;translate:0 -50%}
+.titleArt{width:100%;height:52%;top:23%;left:0;rotate:-7deg;isolation:isolate}
+.titleArt .ink{width:132%;left:-16%;height:112%;top:-8%;color:var(--ink);animation:sweep calc(var(--beat)*380) calc(var(--beat)*95) cubic-bezier(.2,.85,.24,1) both}
+.brush{width:96%;height:100%;overflow:visible;filter:drop-shadow(.35em .6em 0 #501904) drop-shadow(0 .45em .65em #09091599);animation:slam calc(var(--beat)*430) calc(var(--beat)*150) both}
+.tsumo .brush{filter:drop-shadow(.35em .6em 0 #073446) drop-shadow(0 .45em .65em #09091599)}
+.credit,.prize{display:flex;width:100%;justify-content:center;align-items:center;color:#fff1c8;letter-spacing:.09em;text-shadow:0 .08em .2em #0b0212}
+.credit{font-size:3.1em;top:0;gap:.55em;animation:credit calc(var(--beat)*400) calc(var(--beat)*180) both}
+.credit span{border:1px solid #ffe4a582;padding:.35em .5em;background:#170c214d;font-size:.78em}
+.credit:before,.credit:after{content:"";background:linear-gradient(90deg,transparent,#ffda87);height:1px;width:16%}
+.credit:after{scale:-1 1}
+.prize{bottom:1%;font-size:3.4em;height:1.9em;gap:.24em;letter-spacing:.04em;animation:credit calc(var(--beat)*350) calc(var(--beat)*430) both}
+.prize strong{font:900 1.83em/1 Georgia,"Times New Roman",serif;letter-spacing:-.025em;color:#ffefa8}
+.prize b{font-size:.8em;line-height:1.24;white-space:nowrap;padding:.16em .38em;background:linear-gradient(#fff7ce,#fcc66c);color:#582310;text-shadow:none;box-shadow:0 0 .54em #ffb5266b;border:1px solid #ffe8a9}
+.winning{--u:18em;left:73%;top:49%;translate:-50% -50%;rotate:10deg;animation:hero calc(var(--beat)*620) cubic-bezier(.19,.69,.25,1) both}
+.ron .winning{animation-name:strike;animation-duration:calc(var(--beat)*460)}
+.tsumo .titleArt .ink{animation-name:riseInk}
+@keyframes riseInk{from{opacity:0;transform:translateY(34%) scale(.65)}to{opacity:1;transform:none}}
+@keyframes strike{0%{opacity:0;transform:perspective(96em) translate3d(14em,-7em,18em) rotateY(-58deg) rotateZ(13deg)}62%{opacity:1;transform:perspective(96em) translateZ(-6em) rotateY(6deg) rotateZ(-6deg)}100%{transform:perspective(96em) translateZ(0) rotateY(0) rotateZ(0)}}
+.winning .tile{box-shadow:inset 0 0 0 .22em #fffade,0 1em 0 #c59447,0 1.65em 0 #80532e,0 2em 1.5em #180c1b99,0 0 4.2em #ffdf75;overflow:hidden}
+.winning .tile:after{content:"";position:absolute;inset:-30% -70%;background:linear-gradient(108deg,transparent 39%,#fffefaaf 46%,transparent 53%);animation:shine calc(var(--beat)*625) calc(var(--beat)*480) both}
+.glint{width:6em;height:8em;left:-2.5em;top:-3em;background:#fffdd6;animation:gleam calc(var(--beat)*840) calc(var(--beat)*425) both}
+.glint.second{left:auto;top:auto;right:-2.5em;bottom:-3.1em;animation-delay:calc(var(--beat)*670)}
+.rain{inset:0;pointer-events:none;overflow:hidden}
+.rain i{width:max(6px,1.1em);height:max(10px,1.7em);animation:scatter calc(var(--beat)*1800) calc(var(--beat)*var(--d)) both}
+.rain .petal{background:linear-gradient(120deg,#fff6bb,#ff9487);border-radius:95% 5% 80% 15%;clip-path:polygon(0 0,70% 0,73% 22%,100% 11%,100% 100%,0 100%)}
+.rain .dust{width:max(5px,.92em);height:max(9px,1.46em);background:#ffeb9c}
+.theatre button{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;background:transparent;border-radius:0;display:block;transform:none!important;outline-offset:-8px;transition:none}
+.theatre button span{position:absolute;bottom:4.1vmin;right:4.8vmin;color:#ffefbc;font:600 clamp(12px,2vmin,18px)/1.5 system-ui;text-shadow:0 1px 4px #000}
+.srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-aspect-ratio:1/1){
+ .theatre{--sunX:50%;--sunY:32%;font-size:min(1vw,.77vh)}
+ .finalArt{height:130em}
+ .bough{width:54em}.horizon{height:37%}
+ .settingSun{width:65em;height:65em;left:50%;top:calc(50% - 23.4em)}
+ .winning{left:50%;top:32%;--u:26em}
+ .scoreArt{font-size:1.44em;top:75%;left:50%;translate:-50% -50%}
+}
+@keyframes appear{from{opacity:0}to{opacity:1}}
+@keyframes land{from{transform:translateY(15%) scale(1.12)}to{transform:translateY(0)}}
+@keyframes sway{from{transform:rotate(-14deg) scale(1.16)}to{transform:rotate(2deg)}}
+@keyframes orbit{from{transform:scale(.28) rotate(-145deg);opacity:0}30%{opacity:1;transform:scale(1.05) rotate(-26deg)}to{transform:scale(.98) rotate(3deg)}}
+@keyframes sun{from{transform:scale(.12) rotate(0)}40%{transform:scale(1.12) rotate(18deg)}to{transform:scale(1.22) rotate(29deg)}}
+@keyframes hero{0%{opacity:0;transform:perspective(96em) translate3d(9em,6em,-40em) rotateY(-92deg) rotateZ(-45deg)}65%{opacity:1;transform:perspective(96em) translateZ(10em) rotateY(15deg) rotateZ(3deg)}100%{transform:perspective(96em) translateZ(0) rotateY(0) rotateZ(0)}}
+@keyframes shine{from{transform:translateX(-80%)}to{transform:translateX(80%)}}
+@keyframes gleam{0%{opacity:0;transform:rotate(-90deg) scale(0)}37%{opacity:1;transform:rotate(0) scale(1)}100%{opacity:0;transform:rotate(60deg) scale(.15)}}
+@keyframes scatter{0%{opacity:0;transform:translate3d(0,8vmin,0) rotateZ(30deg) scale(.15)}22%{opacity:.95}65%{opacity:.85;transform:translate3d(var(--dir),-14vmin,0) rotateZ(175deg) rotateY(35deg) scale(var(--size))}100%{transform:translate3d(var(--dir),-23vmin,0) rotateZ(290deg) rotateY(155deg) scale(.6);opacity:0}}
+@keyframes credit{from{transform:translateY(.5em);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes sweep{from{transform:scaleX(.02);transform-origin:left}to{transform:scaleX(1);transform-origin:left}}
+@keyframes slam{0%{transform:translate(-8%,-7%) scale(1.74);opacity:0}50%{transform:scale(.92);opacity:1}78%{transform:scale(1.04)}100%{transform:scale(1)}}
+
+/* Reveal the settled hand and standings without waiting for another click. */
+dialog.result{background:radial-gradient(ellipse at 50% -6%,#3b596b,transparent 60%),linear-gradient(146deg,#102f38,#091927);border:1px solid #edd09699;box-shadow:inset 0 0 0 5px #0c181e60,0 20px 70px #00121ac9}
+dialog.result.won{background:radial-gradient(ellipse at 50% -6%,#7e6539,transparent 55%),linear-gradient(156deg,#123d3c,#061823);border-color:#f2c97c}
+.result .total span{color:#ffdf8c;text-shadow:0 2px 4px #22120299,0 0 22px #ffce512e}
+.result .sheetTop:before,.result .sheetTop:after{content:"";width:12%;margin:0 3%;height:1px;background:linear-gradient(90deg,transparent,#f5cb86)}
+.result .sheetTop:after{scale:-1 1}
+.result .resultHand .recent{margin-left:5px}
+.result .yaku span{background:#0a242984;border:1px solid #ecd0795c;color:#ffe7a9}
+.result li:first-child b{color:#ffdb8c}.result li:first-child b:before{content:"◆";font-size:.57em;vertical-align:middle;margin-right:.4em}
+.result .sheetTop h2{white-space:nowrap;letter-spacing:.05em;font-size:clamp(15px,5vw,27px)}
+.result .sheetTop:before,.result .sheetTop:after{min-width:0;flex:1}
+.result li{white-space:nowrap}
+@media(max-width:460px){
+ .result .sheetTop:before,.result .sheetTop:after{margin:0 1.5%}
+ .result li{padding:7px 5px;gap:.3em}
+ .result .resultHand{--u:min(4.25vw,29px)}
+}
+body.quiet .callout{animation:none;top:29%;font-size:clamp(14px,3.2cqh,22px);padding:.25em .7em}
+body.quiet :is(#game,#sheet) *:not(.callout){animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){#effects{display:none}.theatre *,.theatre{animation:none!important}}
