@@ -210,6 +210,7 @@ if(kind!=='chess'){
  root=state.turn;let moves=kind==='shogi'?sLegalMoves(state):oMoves(state);if(!moves.length)return{move:null,nodes,depth:0};moves.sort((a,b)=>kind==='shogi'?sOrder(state,b)-sOrder(state,a):OWEIGHT[b.y][b.x]-OWEIGHT[a.y][a.x]);best=moves[0];
  const empty=kind==='othello'?state.board.flat().filter(p=>p==='.').length:0;
  const maxDepth=kind==='othello'?(cfg.level>=16&&empty<=12?empty+2:Math.min(11,1+Math.floor(cfg.level/2))):cfg.depth;
+ if (kind === 'shogi') shogiTT.clear();
  for(let depth=1;depth<=maxDepth;depth++){try{let top=-Infinity,choice=best;let alpha=-Infinity;for(const move of moves){check();let score=tree(kind==='shogi'?sApply(state,move):oPlay(state,move),depth-1,alpha,Infinity,1);if(cfg.noise)score+=(Math.random()-.5)*cfg.noise;if(score>top){top=score;choice=move;}alpha=Math.max(alpha,top);}best=choice;reached=depth;moves=[best,...moves.filter(m=>m!==best)];if(Math.abs(top)>CPU_MATE/2)break;}catch(e){if(e!==timeout)throw e;break;}}
  return {move:best,nodes,depth:reached};
 }
