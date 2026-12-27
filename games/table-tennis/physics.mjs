@@ -361,6 +361,8 @@ export function serveShot(p,v,spin,side,desiredSpin=null,wantedSpeed=null,destin
 // Gesture speed decides the launch energy. Moving across the rubber brushes
 // the ball rather than striking it squarely, but is never a fixed-speed shot.
 export function playerStroke(p,v,spin,velocity,serve=false,chanceBall=false,courseAim=null){
+ // A real player stroke ends the incoming special-ball slow immediately.
+ momentSlow.delete(p);
  if(useTapAssistShot(p,v,spin,serve))return {dx:0,dy:0,dominantSide:false,escape:0,smash:false,destination:0};
  const dir=-1,forward=clamp(-velocity.z,0,22),sideSpeed=clamp(Math.abs(velocity.x),0,22),back=clamp(velocity.z,0,22);
  let smash=!serve&&(chanceBall?p.y>=.30&&forward>=1.8:p.y>=.40&&forward>3.5);
@@ -606,14 +608,25 @@ export function advanceToss(p,v,dt){
   showRetossHint('タップでトス');
  }
 }
-// Shared instant slow motion for real edge/net-in contacts in every local
-// mode, including the custom SpaceTour trajectory. No on-screen announcement.
+// Shared contact slow motion for every local mode, including SpaceTour.
+// Live balls remain slowed until the receiving stroke or end of the point.
+// No on-screen announcement.
 // Preserve the actual velocity, spin, rules and normal paddle input.
 const momentSlow=new WeakMap(),liveFlightDirection=new WeakMap(),edgeRecovery=new WeakMap();
 const SPECIAL_SLOW_DURATION=.50,SPECIAL_SLOW_FACTOR=.34;
 const PLAYER_EDGE_SLOW_DURATION=.64,PLAYER_EDGE_SLOW_FACTOR=.25;
 function startMomentSlow(p,playerEdge=false){
- if(igClubLocalPlay())momentSlow.set(p,{remaining:playerEdge ? PLAYER_EDGE_SLOW_DURATION : SPECIAL_SLOW_DURATION,factor:playerEdge ? PLAYER_EDGE_SLOW_FACTOR : SPECIAL_SLOW_FACTOR,x:p.x,y:p.y,z:p.z,incoming:liveFlightDirection.get(p)});
+ if(!igClubLocalPlay())return;
+ const incoming=liveFlightDirection.get(p);
+ // A ball that has entered humanPaddleStep is the actual match/practice
+ // ball. Its rally state, not a timer or distance travelled, ends the slow.
+ // Isolated trajectory planning/referee test vectors retain a bounded step
+ // window and never hold a live game's presentation state.
+ const live=typeof incoming==='boolean';
+ const previous=momentSlow.get(p),factor=playerEdge?PLAYER_EDGE_SLOW_FACTOR:SPECIAL_SLOW_FACTOR;
+ momentSlow.set(p,{live,remaining:playerEdge?PLAYER_EDGE_SLOW_DURATION:SPECIAL_SLOW_DURATION,
+  factor:previous?.live&&previous.incoming===incoming?Math.min(previous.factor,factor):factor,
+  x:p.x,y:p.y,z:p.z,incoming});
 }
 function observeMomentFlight(p,phase,incoming){
  if(!igClubOffline)return;
@@ -629,7 +642,11 @@ function observeMomentFlight(p,phase,incoming){
 function momentStep(p,dt){
  const moment=momentSlow.get(p);
  if(!moment)return dt;
- if(!igClubLocalPlay()||Math.hypot(p.x-moment.x,p.y-moment.y,p.z-moment.z)>.38){
+ if(!igClubLocalPlay()){
+  momentSlow.delete(p);return dt;
+ }
+ if(moment.live)return dt*moment.factor;
+ if(Math.hypot(p.x-moment.x,p.y-moment.y,p.z-moment.z)>.38){
   momentSlow.delete(p);return dt;
  }
  const slowed=Math.min(dt,moment.remaining);
@@ -711,7 +728,7 @@ export function resolveTableImpact(p,v,spin,impact){
   // A sharp edge still drops and escapes outwards, but dissipates enough
   // energy at contact to leave the receiving player a genuine chance.
   v.x=clamp(v.x,-2.8,2.8);v.y=Math.max(v.y,-.75);v.z=clamp(v.z,-3.0,5.4);
-  edgeRecovery.set(p,{nx,nz,age:0,engaged:false});
+  edgeRecovery.set(p,{nx,nz,engaged:false});
  }
  startMomentSlow(p,playerEdge);
 }
@@ -723,7 +740,21 @@ export function netImpact(old,p,v,spin){
  p.set(x,Math.max(.045,y),-dir*.045);v.set(v.x*.18,Math.max(0,v.y*.12),-dir*clamp(speed*.13,.18,.75));spin.multiplyScalar(.15);return 'fall';
  }}return null;
 }
-export function netFall(p,v,dt,state){state.netRecovery+=dt;if(state.netRoll>0){p.y=.035;p.x+=v.x*dt;p.z+=v.z*dt;v.multiplyScalar(Math.exp(-dt*4.5));state.netRoll+=dt;if(state.netRoll>.65||Math.abs(p.x)>.76||Math.abs(p.z)>1.37)return true;}else{v.y-=9.8*dt;p.addScaledVector(v,dt);if(p.y<=.035){p.y=.035;v.y=0;v.x*=.55;v.z*=.55;state.netRoll=dt}}return state.netRecovery>1.5;}
+export function netFall(p,v,dt,state){
+ dt=momentStep(p,dt);
+ state.netRecovery+=dt;let done=false;
+ if(state.netRoll>0){
+  p.y=.035;p.x+=v.x*dt;p.z+=v.z*dt;v.multiplyScalar(Math.exp(-dt*4.5));state.netRoll+=dt;
+  done=state.netRoll>.65||Math.abs(p.x)>.76||Math.abs(p.z)>1.37;
+ }else{
+  v.y-=9.8*dt;p.addScaledVector(v,dt);
+  if(p.y<=.035){p.y=.035;v.y=0;v.x*=.55;v.z*=.55;state.netRoll=dt;}
+ }
+ done=done||state.netRecovery>1.5;
+ if(done){momentSlow.delete(p);edgeRecovery.delete(p);}
+ else rememberMomentPosition(p);
+ return done;
+}
 export function outOfBounds(p){return p.y<-.75||Math.abs(p.z)>3.8||Math.abs(p.x)>3;}
 export function substepCount(v){return Math.max(1,Math.min(128,Math.ceil(v.length()/(240*.025))));}
 export function timeScale(phase,incoming,vz){return phase==='flight'&&incoming&&Math.abs(vz)>6.5?.55:.72;}
@@ -759,11 +790,10 @@ export function receiveHeight(target,p,v,incoming,bounces,serving,spin=null){
 // Only an observed legal incoming edge can enable the pickup aid. The
 // player still has to steer towards its real position; no automatic hit or
 // extra hitbox. A low paddle is moved outside the solid table before lowering.
-function edgePickup(target,p,v,incoming,bounces,serving,recent,dt){
+function edgePickup(target,p,v,incoming,bounces,serving,recent){
  const edge=edgeRecovery.get(p);
  if(!edge||!igClubLocalPlay()||!incoming||bounces<(serving?2:1)||p.z<=0)return null;
- edge.age+=dt;
- if(edge.age>.90||p.y<-.68||Math.abs(p.x)>2.45||p.z>2.65){edgeRecovery.delete(p);return null;}
+ if(p.y<-.68||Math.abs(p.x)>2.45||p.z>2.65){edgeRecovery.delete(p);return null;}
  const lead=.008,px=p.x+v.x*lead,py=p.y+v.y*lead-4.9*lead*lead,pz=p.z+v.z*lead;
  const side=Math.sign(edge.nx||px),sideEdge=Math.abs(edge.nx)>.15;
  const dx=Math.abs(px-target.x),dz=Math.abs(pz-target.z);
@@ -1131,7 +1161,7 @@ export function humanPaddleStep(T,bat,target,p,v,phase,incoming,bounces,serving,
  const retained=practiceRetainedBegin(T,bat,p,phase,dt);
  const flight=phase==='flight';
  if(flight){target.z=clamp(target.z,PLAYER_NEAR_NET,2.45);target.y=clamp(Number.isFinite(target.y)?target.y:bladeHeight(target.z),PLAYER_LOWEST,bladeHeight(target.z));}
- const pickup=flight?edgePickup(target,p,v,incoming,bounces,serving,recent,dt):null;
+ const pickup=flight?edgePickup(target,p,v,incoming,bounces,serving,recent):null;
  const receive=pickup||(flight?receiveHeight(target,p,v,incoming,bounces,serving,spin):{height:target.y,low:0});
  const follow=1-Math.exp(-dt*(pickup?155:130));
  bat.position.x=lerp(bat.position.x,pickup?pickup.x:target.x,follow);bat.position.z=lerp(bat.position.z,pickup?pickup.z:target.z,follow);
