@@ -29,7 +29,7 @@ button,select{font:inherit}button{border:0;border-radius:12px;padding:11px 17px;
 #shogi-promotion button{min-height:76px;padding:10px 8px;display:grid;gap:6px;place-items:center;touch-action:manipulation;font-size:16px}
 #shogi-promotion button span{font-family:serif;font-size:27px;line-height:1.2}
 #shogi-promotion button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-</style><link rel="stylesheet" href="board-3d.css?v=salon1"><script src="../ranking-config.js?v=unified1"></script><link rel="stylesheet" href="../game-sidebar.css?v=2"><script src="../rankings.js?v=lesson2" data-game="board-games"></script></head>
+</style><link rel="stylesheet" href="board-3d.css?v=motion2"><script src="../ranking-config.js?v=unified1"></script><link rel="stylesheet" href="../game-sidebar.css?v=2"><script src="../rankings.js?v=lesson2" data-game="board-games"></script></head>
 <body data-mini-layout="board-games"><div class="mini-game-layout"><div class="mini-game-main" id="miniGameMain">
 <section id="menu" class="screen active">
  <div class="brand"><h1>♟ 3つのボードゲーム</h1><p>好きなゲームを選んでCPUに挑戦しよう！</p></div>
@@ -301,7 +301,51 @@ function chooseShogiPromotion(promote){
  if(pending.run!==runId||pending.position!==game||currentGame!=='shogi'||cpuTurn()||game.over)return;
  commitShogiMove({...pending.move,promote});
 }
-function commitShogiMove(m){lastMove=[m.to[1]*9+m.to[0]];if(m.from)lastMove.push(m.from[1]*9+m.from[0]);window.FirstPlay?.hit('move');let to=$('board').children[m.to[1]*9+m.to[0]],captured=game.board[m.to[1]][m.to[0]],captureRect=captured?to.getBoundingClientRect():null,capturingSide=game.turn;game=sApply(game,m);pushHistory();selected=null;legalTargets=[];render();if(captured){requestAnimationFrame(()=>{let hand=$('hands').querySelector('[data-hand-side="'+capturingSide+'"]');if(hand)animateCaptureRects(captureRect,hand.getBoundingClientRect(),captured.p)})}endCheck();if(!game.over&&cpuTurn())scheduleCpu(50)}
+function pieceFlight(from,to,captured=-1,handSide=null){
+ const cells=$('board').children;
+ const start=from?.getBoundingClientRect();
+ const victim=cells[captured]?.querySelector('.piece')?.cloneNode(true);
+ return ()=>{
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const target=cells[to],piece=target?.querySelector('.piece');
+  if(!piece?.animate)return;
+  const end=target.getBoundingClientRect();
+  if(start){
+   const dx=start.left+start.width/2-end.left-end.width/2;
+   const dy=start.top+start.height/2-end.top-end.height/2;
+   target.style.zIndex='3';
+   const flight=piece.animate([
+    {translate:dx+'px '+dy+'px',scale:'1'},
+    {translate:dx*.46+'px '+(dy*.46-12)+'px',scale:'1.12',offset:.5},
+    {translate:'0 0',scale:'1'}
+   ],{duration:310,easing:'cubic-bezier(.25,.7,.3,1)'});
+   flight.onfinish=()=>target.style.removeProperty('z-index');
+  }
+  if(!victim)return;
+  const cell=cells[captured],rect=cell.getBoundingClientRect();
+  cell.append(victim);
+  Object.assign(victim.style,{position:'absolute',pointerEvents:'none',zIndex:'4'});
+  victim.setAttribute('aria-hidden','true');
+  const hand=handSide&&$('hands').querySelector('[data-hand-side="'+handSide+'"]')?.getBoundingClientRect();
+  const dx=hand?hand.left+hand.width/2-rect.left-rect.width/2:8;
+  const dy=hand?hand.top+hand.height/2-rect.top-rect.height/2:-28;
+  const fade=victim.animate([{opacity:1},{opacity:1,filter:'brightness(1.7)',offset:.22},{translate:dx+'px '+dy+'px',scale:'.38',opacity:0}],{delay:150,duration:340,fill:'both'});
+  fade.onfinish=()=>victim.remove();
+  const ring=document.createElement('i');ring.className='capture-wave';target.append(ring);
+  ring.animate([{opacity:0,scale:'.25'},{opacity:1,offset:.18},{opacity:0,scale:'1.28'}],{delay:160,duration:310,fill:'both'}).onfinish=()=>ring.remove();
+ };
+}
+function shogiFlight(m){
+ const index=([x,y])=>y*9+x,to=index(m.to);
+ const from=m.from?$('board').children[index(m.from)]:$('hands').querySelector('[data-hand-side="'+game.turn+'"]');
+ return pieceFlight(from,to,game.board[m.to[1]][m.to[0]]?to:-1,game.turn);
+}
+function commitShogiMove(m){
+ const playFlight=shogiFlight(m);
+ lastMove=[m.to[1]*9+m.to[0]];if(m.from)lastMove.push(m.from[1]*9+m.from[0]);
+ window.FirstPlay?.hit('move');game=sApply(game,m);pushHistory();selected=null;legalTargets=[];render();playFlight();
+ endCheck();if(!game.over&&cpuTurn())scheduleCpu(50);
+}
 function renderShogi(){let b=$('board');b.className='board shogi-board';b.innerHTML='';for(let y=0;y<9;y++)for(let x=0;x<9;x++){let q=game.board[y][x],el=document.createElement('div');el.className='square'+(selected?.from?.[0]===x&&selected?.from?.[1]===y?' selected-square':'');if(lastMove?.includes(y*9+x))el.classList.add('last-move');el.onclick=()=>shogiClick(x,y);if(q){let p=document.createElement('span');p.className='piece'+(['と','成銀','成桂','成香','龍','馬'].includes(q.p)?' promoted':'');p.textContent=q.p;if(q.s==='w')p.classList.add('opponent');el.append(p)}if(legalTargets.some(m=>m.to[0]===x&&m.to[1]===y)){let d=document.createElement('i');d.className=q?'capture-dot':'dot';el.append(d)}b.append(el)}let h=$('hands');h.innerHTML='';for(let side of ['w','b']){let box=document.createElement('div');box.className='captured';box.dataset.handSide=side;box.innerHTML='<h3>'+(side==='b'?'先手':'後手')+'の持ち駒</h3>'; let row=document.createElement('div');row.className='hand';for(let p of S_PIECES.slice(1).reverse()){let c=game.hands[side][p]||0;if(c){let bt=document.createElement('button');bt.textContent=p+' ×'+c;bt.disabled=side!==game.turn||cpuTurn();bt.onclick=()=>{if(pendingShogiPromotion)return;selected={drop:p};legalTargets=sLegalMoves(game).filter(m=>m.drop===p);renderShogi()};row.append(bt)}}box.append(row);h.append(box)}}
 function shogiAI(){let moves=sLegalMoves(game);if(!moves.length){game.over='詰みまたは合法手なし。';return null}let vals={王:10000,飛:950,角:850,金:600,銀:500,桂:320,香:280,歩:100,龍:1100,馬:1000};let best=null,bestScore=-Infinity;for(let m of moves){let n=sApply(game,m),score=Math.random()*Math.max(1,21-level)*15;if(m.drop)score-=vals[m.drop]*.03;else{let c=game.board[m.to[1]][m.to[0]];if(c)score+=vals[c.p]||0;let p=game.board[m.from[1]][m.from[0]].p;score+=(vals[p]||0)*.01}if(score>bestScore){bestScore=score;best=m}}return best}
 // OTHELLO
@@ -315,6 +359,7 @@ function playOthelloMove(m){
  const side=game.turn,id=runId;othelloAnimating=true;flipSquares={};
  for(const [x,y] of m.flips)flipSquares[y*8+x]=side;
  game=oPlay(game,m);pushHistory();selected=null;legalTargets=[];render();
+ for(const [x,y] of m.flips){const disc=$('board').children[y*8+x].querySelector('.disc');disc.style.animationDelay=(Math.max(Math.abs(x-m.x),Math.abs(y-m.y))-1)*43+'ms';}
  setTimeout(()=>{if(id!==runId)return;flipSquares={};othelloAnimating=false;render();if(game.over)endCheck();else if(cpuTurn())scheduleCpu(180)},740);
 }
 function oClick(x,y){if(thinking||othelloAnimating||cpuTurn()||game.over)return;const m=oMoves(game).find(m=>m.x===x&&m.y===y);if(m){playOthelloMove(m);window.FirstPlay?.hit('place');}}
@@ -324,25 +369,23 @@ function oAI(){let moves=oMoves(game);if(!moves.length)return null;let depth=lev
 const cGlyph={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟',K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙'};
 function chessIndex(sq){return (8-Number(sq[1]))*8+'abcdefgh'.indexOf(sq[0])}
 function chessEnPassantTargets(){return new Set(selected?game.moves({square:selected,verbose:true}).filter(m=>m.flags.includes('e')).map(m=>m.to):[])}
-function applyChessMove(request,animateNormal=false){
+function applyChessMove(request){
  const move=game.move(request);
  if(!move)return null;
- const ep=move.flags.includes('e');
- const capturedSquare=ep?move.to[0]+move.from[1]:move.to;
+ const capturedSquare=move.flags.includes('e')?move.to[0]+move.from[1]:move.to;
+ const cells=$('board').children;
+ const flight=pieceFlight(cells[chessIndex(move.from)],chessIndex(move.to),move.captured?chessIndex(capturedSquare):-1);
  lastMove=[move.from,move.to];
- if(move.captured&&animateNormal){
-  const cells=$('board').children;
-  const glyph=cGlyph[move.color==='b'?move.captured.toUpperCase():move.captured];
-  animateCapture(cells[chessIndex(ep?capturedSquare:move.from)],cells[chessIndex(move.to)],glyph);
- }
- return move;
+ const castle=move.flags.includes('k')?'hf':move.flags.includes('q')?'ad':null;
+ const rook=castle&&pieceFlight(cells[chessIndex(castle[0]+move.from[1])],chessIndex(castle[1]+move.from[1]));
+ return ()=>{flight();if(rook)rook()};
 }
 function chessClick(i){
  if(thinking||cpuTurn()||game.game_over())return;
  let files='abcdefgh',sq=files[i%8]+(8-Math.floor(i/8)),piece=game.get(sq);
  if(selected&&legalTargets.includes(sq)){
-  const move=applyChessMove({from:selected,to:sq,promotion:'q'},true);
-  if(move){window.FirstPlay?.hit('move');pushHistory();selected=null;legalTargets=[];render();endCheck();if(!game.game_over()&&cpuTurn())scheduleCpu(350);return}
+  const move=applyChessMove({from:selected,to:sq,promotion:'q'});
+  if(move){window.FirstPlay?.hit('move');pushHistory();selected=null;legalTargets=[];render();move();endCheck();if(!game.game_over()&&cpuTurn())scheduleCpu(350);return}
  }
  if(piece&&piece.color===game.turn()){
   selected=sq;legalTargets=game.moves({square:sq,verbose:true}).map(m=>m.to);
@@ -385,16 +428,18 @@ async function cpuMove(){
  thinking=false;
  if(!move){endCheck();return}
  if(kind==='othello'){playOthelloMove(move);return}
+ let playFlight;
  if(kind==='shogi'){
+  playFlight=shogiFlight(move);
   {
    lastMove=[move.to[1]*9+move.to[0]];
    if(move.from)lastMove.push(move.from[1]*9+move.from[0]);
   }
   game=sApply(game,move);
  }else{
-  applyChessMove(move);
+  playFlight=applyChessMove(move);
  }
- pushHistory();selected=null;legalTargets=[];render();
+ pushHistory();selected=null;legalTargets=[];render();playFlight?.();
  if(!endCheck()&&cpuTurn())scheduleCpu(650);
 }
 </script><script src="cpu-client.js?v=shogi-fast1"></script><script src="board-effects.js?v=spectator1"></script></body></html>
