@@ -224,6 +224,14 @@ function nextMixCard(){
  return mixLast=mixDeck.shift();
 }
 export function solveReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance=false,playerControl=false,netBand=null,lowCut=false){
+ // The space planner is armed by the actual CPU hit only. Do not alter
+ // serving, the player's shots, practice, regular matches or online play.
+ const space=dir===1&&!chance&&!playerControl&&!netBand&&z<-.075&&igClubLocalPlay()&&igElement('mode')?.value==='space'&&igElement('menu')?.hidden===true&&igElement('spaceAlert')?.hidden===false?globalThis.SpaceTour:null;
+ const plan=space?.incomingPlan?.();
+ if(plan){
+  const aimed=solveOrdinaryReturn(x,y,z,sx,sy,dir,plan.dest,plan.depth,plan.speed,false,false,null,plan.short);
+  if(aimed){space.consumeIncomingPlan?.();return aimed;}
+ }
  const special=selectedSpecialPractice(dir,chance,playerControl);
  if(special&&z<-.12&&!netBand){
   const card=special==='igMix'?nextMixCard():special;
@@ -239,7 +247,9 @@ export function solveReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance=false
    if(varied)return varied;
   }
  }
- return solveOrdinaryReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance,playerControl,netBand,lowCut);
+ const ordinary=solveOrdinaryReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance,playerControl,netBand,lowCut);
+ if(ordinary&&plan)space.consumeIncomingPlan?.();
+ return ordinary;
 }
 function solveOrdinaryReturn(x,y,z,sx,sy,dir,destX,depth,wantedSpeed,chance=false,playerControl=false,netBand=null,lowCut=false){
  const dt=1/(240*Math.max(1,Math.min(8,Math.ceil(wantedSpeed/6)))),decay=Math.exp(-dt*.12);
@@ -1178,9 +1188,62 @@ function practiceRetainedPaddle(state,bat,dt){
   capRetainedVelocity(item.u);
  });
 }
+// Redraw the existing single backdrop canvas when a planet changes.
+// No additional scene meshes, textures, lights or animations per frame.
+const spaceScenery=new WeakMap();
+function paintSpaceBackdrop(canvas,theme){
+ const g=canvas?.getContext?.('2d');if(!g)return false;
+ const w=canvas.width,h=canvas.height;if(w<100||h<100)return false;
+ const accent='#'+(theme.color>>>0).toString(16).padStart(6,'0').slice(-6);
+ let seed=(Math.imul(theme.index+17,2654435761)+Math.imul(theme.dimension+3,2246822519))>>>0;
+ const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ const bg=g.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#020514');bg.addColorStop(.55,'#0a1733');bg.addColorStop(1,'#130a28');g.fillStyle=bg;g.fillRect(0,0,w,h);
+ for(let i=0;i<4;i++){
+  const x=rnd()*w,y=rnd()*h,r=(.23+rnd()*.40)*w,nebula=g.createRadialGradient(x,y,0,x,y,r);
+  nebula.addColorStop(0,accent+(i===0?'72':'30'));nebula.addColorStop(.3,accent+'24');nebula.addColorStop(1,accent+'00');g.fillStyle=nebula;g.fillRect(0,0,w,h);
+ }
+ for(let i=0;i<420;i++){const x=rnd()*w,y=rnd()*h,r=.40+rnd()*1.45;g.globalAlpha=.24+.73*rnd();g.fillStyle=i%9===0?accent:'#e6efff';g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();if(i%47===0){g.fillRect(x-r*3,y-.5,r*6,1);g.fillRect(x-.5,y-r*3,1,r*6);}}
+ g.globalAlpha=1;
+ const family=theme.index%8,px=(family%2?.28:.73)*w,py=(.30+.10*(family%3))*h,pr=(.16+.035*(family%4))*h;
+ const ring=family===0||family===3||family===6,tilt=-.20+.19*(family%4);
+ function ringPath(front){g.save();g.translate(px,py);g.rotate(tilt);g.beginPath();g.ellipse(0,0,pr*1.65,pr*.38,0,0,front?Math.PI:Math.PI*2);g.strokeStyle=accent+(front?'b0':'5a');g.lineWidth=Math.max(3,pr*.073);g.stroke();g.restore();}
+ if(ring)ringPath(false);
+ const halo=g.createRadialGradient(px,py,pr*.82,px,py,pr*1.18);halo.addColorStop(0,accent+'00');halo.addColorStop(.55,accent+'65');halo.addColorStop(1,accent+'00');g.fillStyle=halo;g.fillRect(px-pr*1.25,py-pr*1.25,pr*2.5,pr*2.5);
+ const surface=g.createRadialGradient(px-pr*.38,py-pr*.45,pr*.045,px,py,pr);surface.addColorStop(0,'#ecfaff');surface.addColorStop(.22,accent);surface.addColorStop(.70,accent+'90');surface.addColorStop(1,'#0b142e');
+ g.fillStyle=surface;g.beginPath();g.arc(px,py,pr,0,Math.PI*2);g.fill();g.save();g.beginPath();g.arc(px,py,pr,0,Math.PI*2);g.clip();
+ if(family===1||family===5){
+  for(let i=0;i<42;i++){const x=px+(rnd()-.5)*2*pr,y=py+(rnd()-.5)*2*pr,r=(.035+.13*rnd())*pr;g.fillStyle=i%3?'#06102438':'#e8fbff38';g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();}
+ }else if(family===2||family===7){
+  for(let i=0;i<15;i++){g.strokeStyle=i%2?'#dfffff32':'#090e2b45';g.lineWidth=pr*(.025+rnd()*.05);g.beginPath();g.moveTo(px-pr,py-pr+i*pr*.14);g.bezierCurveTo(px-pr*.1,py-pr+i*pr*.14+pr*.22,px+pr*.2,py-pr+i*pr*.14-pr*.17,px+pr,py-pr+i*pr*.14);g.stroke();}
+ }else{
+  for(let i=0;i<12;i++){g.strokeStyle=i%2?'#fff6d932':'#23143b42';g.lineWidth=pr*(.035+(i%4)*.013);g.beginPath();g.ellipse(px,py-pr*.85+i*pr*.16,pr*1.18,pr*.18,tilt*.7,0,Math.PI*2);g.stroke();}
+ }
+ g.restore();if(ring)ringPath(true);
+ const companions=family===4?3:family===6?2:1;
+ for(let k=0;k<companions;k++){const x=(family%2?.72:.26)*w+(rnd()-.5)*w*.14,y=(.19+.17*k)*h,r=(.045+.035*rnd())*h;const q=g.createRadialGradient(x-r*.35,y-r*.35,0,x,y,r);q.addColorStop(0,'#d5ebff');q.addColorStop(.5,accent);q.addColorStop(1,'#16203e');g.fillStyle=q;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();}
+ return true;
+}
+function updateSpaceScenery(bat,phase){
+ if(!igClubLocalPlay()||igElement('mode')?.value!=='space'||igElement('menu')?.hidden!==true)return;
+ const tour=globalThis.SpaceTour;
+ tour?.observeReceiver?.(bat.position.x,bat.position.z);
+ const root=bat?.parent,theme=tour?.arenaTheme?.();if(!root?.isScene||!theme||spaceScenery.get(root)===theme.key)return;
+ let backdrop=null,alien=null;
+ root.traverse(node=>{
+  if(!backdrop&&node.isMesh&&node.geometry?.parameters?.width===48&&node.geometry?.parameters?.height===24&&Math.abs(node.position.z+17)<.1&&node.parent?.visible!==false)backdrop=node;
+  if(!alien&&node.userData?.skin&&node.userData?.glow&&node.parent?.visible!==false)alien=node;
+ });
+ if(!backdrop)return;
+ const texture=backdrop.material?.map;
+ let painted=false;try{painted=paintSpaceBackdrop(texture?.image,theme);}catch{/* The original backdrop remains usable. */}
+ if(painted){
+  texture.needsUpdate=true;spaceScenery.set(root,theme.key);
+  if(alien?.scale?.set){const family=theme.index%6;alien.scale.set(.87+family*.052,.92+(family%3)*.12,1);}
+ }else spaceScenery.set(root,theme.key);
+}
 export function humanPaddleStep(T,bat,target,p,v,phase,incoming,bounces,serving,swing,recent,dt,bounds,spin=null){
  // The player paddle is already attached to the arena scene at this point.
- if(igClubOffline)enhanceIgArenaPointBoard(T,bat);
+ if(igClubOffline){enhanceIgArenaPointBoard(T,bat);updateSpaceScenery(bat,phase);}
  if(igClubOffline){observeMomentFlight(p,phase,incoming);updateTapServeAssist(bat,target,p,v,phase);}
  const retained=practiceRetainedBegin(T,bat,p,phase,dt);
  const flight=phase==='flight';
