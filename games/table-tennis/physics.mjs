@@ -609,7 +609,7 @@ export function advanceToss(p,v,dt){
  }
 }
 // Shared contact slow motion for every local mode, including SpaceTour.
-// Live balls remain slowed until the receiving stroke or end of the point.
+// Only incoming live balls remain slowed until the player stroke or point end.
 // No on-screen announcement.
 // Preserve the actual velocity, spin, rules and normal paddle input.
 const momentSlow=new WeakMap(),liveFlightDirection=new WeakMap(),edgeRecovery=new WeakMap();
@@ -618,6 +618,8 @@ const PLAYER_EDGE_SLOW_DURATION=.64,PLAYER_EDGE_SLOW_FACTOR=.25;
 function startMomentSlow(p,playerEdge=false){
  if(!igClubLocalPlay())return;
  const incoming=liveFlightDirection.get(p);
+ // The player's own shots must never trigger the live slow effect.
+ if(incoming===false){momentSlow.delete(p);return;}
  // A ball that has entered humanPaddleStep is the actual match/practice
  // ball. Its rally state, not a timer or distance travelled, ends the slow.
  // Isolated trajectory planning/referee test vectors retain a bounded step
@@ -635,7 +637,7 @@ function observeMomentFlight(p,phase,incoming){
  }
  const moment=momentSlow.get(p);
  // A returned ball/new point must never inherit the previous contact effect.
- if(moment&&moment.incoming!==undefined&&moment.incoming!==incoming)momentSlow.delete(p);
+ if(!incoming||moment&&moment.incoming!==undefined&&moment.incoming!==incoming)momentSlow.delete(p);
  if(!incoming)edgeRecovery.delete(p);
  liveFlightDirection.set(p,incoming);
 }
