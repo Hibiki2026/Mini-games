@@ -1192,7 +1192,7 @@ let clubState;try{clubState=JSON.parse(localStorage.getItem(CLUB_KEY))}catch{}if
 function clubSave(){try{localStorage.setItem(CLUB_KEY,JSON.stringify(clubState));return true}catch{return false}}
 function clubStarters(){return clubState.lineup.map(id=>clubState.roster.find(p=>p.id===id)).filter(Boolean)}
 function clubRating(){let a=clubStarters();return a.length?Math.round(a.reduce((n,p)=>n+(p.power+p.contact+p.speed+p.defense+p.arm)/5,0)/a.length):0}
-function clubOffenseMultiplier(){if(activity||tutorial||half!==1)return 1;let a=clubStarters();if(!a.length)return 1;let v=a.reduce((n,p)=>n+(p.power*.58+p.contact*.42),0)/a.length;return 1+clamp((v-60)/1000,0,.035)}
+function clubOffenseMultiplier(){if(activity||tutorial||half!==1)return 1;let a=clubStarters();if(!a.length)return 1;let v=a.reduce((n,p)=>n+(p.power*.58+p.contact*.42),0)/a.length;return 1+clamp((v-60)/250,0,.12)}
 function clubEsc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function ensureClubButton(){if($('clubOpen'))return;let b=document.createElement('button');b.id='clubOpen';b.className='modeTile';b.innerHTML='<i>04 / CLUB</i><strong>球団運営・選手育成</strong><span>選手を集めて、自分だけのチームを作ろう</span><small>スカウト・育成・スタメン編成</small>';b.onclick=openClubHub;$('modeCards').append(b)}
 function openClubHub(){let root=$('clubHub');if(!root){root=document.createElement('section');root.id='clubHub';root.hidden=true;document.body.append(root)}renderClubHub();root.hidden=false}
