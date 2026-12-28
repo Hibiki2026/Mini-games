@@ -31,6 +31,8 @@ button,select{font:inherit}button{border:0;border-radius:12px;padding:11px 17px;
 #shogi-promotion button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 
 #board-menu-shortcut{position:fixed;z-index:120;top:12px;left:12px;display:none;padding:12px 18px;border:2px solid #65d6c5;border-radius:14px;background:#102a36;color:#9ff8e7;font-weight:900;font-size:15px;box-shadow:0 5px 18px #0008;cursor:pointer}#board-menu-shortcut:focus-visible{outline:3px solid #ffd166;outline-offset:3px}body[data-board-theme="menu"] #board-menu-shortcut{display:none!important}body:not([data-board-theme="menu"]) #board-menu-shortcut{display:block}@media(max-width:760px){#board-menu-shortcut{top:8px;left:8px;padding:10px 13px;font-size:13px}}
+
+.cards.route-single{grid-template-columns:minmax(260px,520px);justify-content:center}.game-card.route-hidden{display:none!important}.cards.route-single .game-card{width:100%}.route-all-button{display:none!important}
 </style><link rel="stylesheet" href="board-3d.css?v=motion2"><script src="../ranking-config.js?v=unified1"></script><link rel="stylesheet" href="../game-sidebar.css?v=2"><script src="../rankings.js?v=lesson2" data-game="board-games"></script></head>
 <body data-mini-layout="board-games"><button id="board-menu-shortcut" type="button" onclick="goMenu()" aria-label="3種類のゲーム選択メニューへ戻る">☰ 3種類メニュー</button><div class="mini-game-layout"><div class="mini-game-main" id="miniGameMain">
 <section id="menu" class="screen active">
@@ -79,6 +81,19 @@ const $=id=>document.getElementById(id);
 let runId=0,pendingShogiPromotion=null;
 $('shogi-promotion').addEventListener('cancel',event=>event.preventDefault());
 let currentGame='shogi',level=5,first='first',othelloColor='black',game=null,history=[],selected=null,legalTargets=[],thinking=false,flipSquares={},lastMove=null,othelloAnimating=false;
+const requestedBoardGame=new URLSearchParams(location.search).get('game');
+function applyBoardGameRoute(){
+ const valid=['shogi','othello','chess'];
+ if(!valid.includes(requestedBoardGame))return;
+ const cards=[...document.querySelectorAll('#menu .game-card')];
+ const keys=['shogi','othello','chess'];
+ cards.forEach((card,index)=>card.classList.toggle('route-hidden',keys[index]!==requestedBoardGame));
+ $('menu').querySelector('.cards').classList.add('route-single');
+ const names={shogi:'将棋メニュー',othello:'オセロメニュー',chess:'チェスメニュー'};
+ $('menu').querySelector('.brand h1').textContent='♟ '+names[requestedBoardGame];
+ $('menu').querySelector('.brand p').textContent='遊び方を選んでください。';
+ currentGame=requestedBoardGame;
+}
 const screens=['menu','rules','settings','spectatorSettings','play'];
 const gameInfo={
  shogi:{name:'将棋',first:'b',sides:['先手','後手']},
@@ -87,6 +102,7 @@ const gameInfo={
 };
 let spectating=false, selfPlay=false, spectatorLevels=[5,5];
 
+applyBoardGameRoute();
 function maxBoardLevel(kind){return kind==='shogi'?31:20}
 function levelLabel(n){return n===31?'最強':'レベル '+n}
 let shogiStyles=[0,0];
