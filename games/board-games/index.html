@@ -29,8 +29,10 @@ button,select{font:inherit}button{border:0;border-radius:12px;padding:11px 17px;
 #shogi-promotion button{min-height:76px;padding:10px 8px;display:grid;gap:6px;place-items:center;touch-action:manipulation;font-size:16px}
 #shogi-promotion button span{font-family:serif;font-size:27px;line-height:1.2}
 #shogi-promotion button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+
+#board-menu-shortcut{position:fixed;z-index:120;top:12px;left:12px;display:none;padding:12px 18px;border:2px solid #65d6c5;border-radius:14px;background:#102a36;color:#9ff8e7;font-weight:900;font-size:15px;box-shadow:0 5px 18px #0008;cursor:pointer}#board-menu-shortcut:focus-visible{outline:3px solid #ffd166;outline-offset:3px}body[data-board-theme="menu"] #board-menu-shortcut{display:none!important}body:not([data-board-theme="menu"]) #board-menu-shortcut{display:block}@media(max-width:760px){#board-menu-shortcut{top:8px;left:8px;padding:10px 13px;font-size:13px}}
 </style><link rel="stylesheet" href="board-3d.css?v=motion2"><script src="../ranking-config.js?v=unified1"></script><link rel="stylesheet" href="../game-sidebar.css?v=2"><script src="../rankings.js?v=lesson2" data-game="board-games"></script></head>
-<body data-mini-layout="board-games"><div class="mini-game-layout"><div class="mini-game-main" id="miniGameMain">
+<body data-mini-layout="board-games"><button id="board-menu-shortcut" type="button" onclick="goMenu()" aria-label="3種類のゲーム選択メニューへ戻る">☰ 3種類メニュー</button><div class="mini-game-layout"><div class="mini-game-main" id="miniGameMain">
 <section id="menu" class="screen active">
  <div class="brand"><h1>♟ 3つのボードゲーム</h1><p>好きなゲームを選んでCPUに挑戦しよう！</p></div>
  <div class="cards">
