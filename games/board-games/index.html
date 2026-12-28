@@ -120,9 +120,9 @@ function applyBoardGameRoute(){
  const symbols={shogi:'♟',othello:'⚫',chess:'♞'};
  const labels={shogi:'SHOGI',othello:'OTHELLO',chess:'CHESS'};
  const actions={
-  shogi:[['ルールを見る',\"showRules('shogi')\",'primary'],['CPUと対局',\"chooseGame('shogi')\",'primary'],['自分対自分',\"startSelfShogi()\",'secondary'],['観戦モード',\"chooseSpectator('shogi')\",'secondary']],
-  othello:[['ルールを見る',\"showRules('othello')\",'primary'],['CPUと対局',\"chooseGame('othello')\",'primary'],['観戦モード',\"chooseSpectator('othello')\",'secondary']],
-  chess:[['ルールを見る',\"showRules('chess')\",'primary'],['CPUと対局',\"chooseGame('chess')\",'primary'],['観戦モード',\"chooseSpectator('chess')\",'secondary']]
+  shogi:[['ルールを見る',"showRules('shogi')",'primary'],['CPUと対局',"chooseGame('shogi')",'primary'],['自分対自分',"startSelfShogi()",'secondary'],['観戦モード',"chooseSpectator('shogi')",'secondary']],
+  othello:[['ルールを見る',"showRules('othello')",'primary'],['CPUと対局',"chooseGame('othello')",'primary'],['観戦モード',"chooseSpectator('othello')",'secondary']],
+  chess:[['ルールを見る',"showRules('chess')",'primary'],['CPUと対局',"chooseGame('chess')",'primary'],['観戦モード',"chooseSpectator('chess')",'secondary']]
  };
  cards.forEach((card,i)=>card.classList.toggle('route-hidden',i!==index));
  const grid=menu.querySelector('.cards');
@@ -134,7 +134,7 @@ function applyBoardGameRoute(){
  card.classList.add('dedicated-game-card');
  const buttons=actions[requestedBoardGame].map(([label,handler,style])=>'<button type="button" class="'+style+'" onclick="'+handler+'">'+label+'</button>').join('');
  card.innerHTML=
-  '<div class="dedicated-visual"><img src="../../assets/entrance-art/'+requestedBoardGame+'.webp" alt="'+gameInfo[requestedBoardGame].name+'のイメージ" fetchpriority="high" decoding="async" onerror="this.onerror=null;this.src=\'../../assets/arcade-covers/'+requestedBoardGame+'.webp\'"><span class="dedicated-visual-shade"></span><span class="dedicated-visual-label">HIBIKI BOARD CLUB <b>'+labels[requestedBoardGame]+'</b></span></div>'+
+  '<div class="dedicated-visual"><img src="../../assets/entrance-art/'+requestedBoardGame+'.webp" alt="'+gameInfo[requestedBoardGame].name+'のイメージ" fetchpriority="high" decoding="async"><span class="dedicated-visual-shade"></span><span class="dedicated-visual-label">HIBIKI BOARD CLUB <b>'+labels[requestedBoardGame]+'</b></span></div>'+
   '<div class="dedicated-card-body"><div class="dedicated-card-kicker">BOARD GAME · '+labels[requestedBoardGame]+'</div>'+
   '<h2>'+gameInfo[requestedBoardGame].name+'</h2><p>'+descriptions[requestedBoardGame]+'</p>'+
   '<div class="dedicated-features"><span>✦ 本格ルール</span><span>✦ CPU対戦</span><span>✦ 記録を保存</span></div>'+
