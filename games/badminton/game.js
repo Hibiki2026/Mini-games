@@ -796,7 +796,7 @@ function stageName(e){
 }
 function recordCupPoint(winner){
   cup.score=points.slice();
-  if(points[winner]===7){
+  if(points[winner]>=7&&points[winner]-points[1-winner]>=2){
     const before=tour.rank(),me=tour.state.players[0],rating=me.elo;
     const wasOpen=unlocked();
     tour.submit(winner===0);
@@ -1260,9 +1260,9 @@ if(competitive())flashMS(winner);else if(!quiet)notice(winner?'相手の得点':
 if(guided){later(1.35,()=>++step===lessons.length?finishLesson():feed());return}
 dispatchAttendant({x:ball.x,z:ball.z,angle:flight.tilt},winner);
 const delay=Math.max(flight.reversed?3.43:1.75,retrieval.duration);
-if(mode==='cup')recordCupPoint(winner);else if(spaceMode())spacePoint(winner);
 const a=points[winner],b=points[1-winner];
 const won=mode!=='match'?(a>=7&&a-b>=2):(a>=21&&(a-b>=2||a>=30));
+if(mode==='cup')recordCupPoint(winner);else if(spaceMode())spacePoint(winner);
 if(won){
   games[winner]++;
   if(mode==='online'){
