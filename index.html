@@ -172,7 +172,7 @@ function open(){
  if(document.fullscreenElement){document.exitFullscreen?.().then(open).catch(()=>{});return}
  panel.hidden=false;loading.hidden=false;loading.querySelector('span').textContent='チャットを読み込んでいます…';
  iframe=document.createElement('iframe');iframe.title='オープンチャット';iframe.referrerPolicy='no-referrer';iframe.src=base+'&embed=1';
- panel.insertBefore(iframe,loading);expanded(true);
+ panel.insertBefore(iframe,loading);expanded(true);iframe.addEventListener('load',()=>{if(iframe){loading.hidden=true;clearTimeout(timeout)}},{once:true});
  timeout=setTimeout(()=>{if(iframe){loading.querySelector('span').textContent='接続に時間がかかっています。別画面でも開けます。'}},10000);
 }
 link.setAttribute('aria-controls',panel.id);link.setAttribute('aria-expanded','false');
