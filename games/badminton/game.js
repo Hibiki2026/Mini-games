@@ -923,11 +923,12 @@ $('cupPlay').onclick=()=>{
   if(space)start('space');else introMS('cup');
 };
 const opponents=[
-  {delay:.34,pace:2.95,look:.14,smash:.11,accuracy:.48,tempo:1.07},
-  {delay:.28,pace:3.27,look:.2,smash:.22,accuracy:.63,tempo:1.01},
-  {delay:.215,pace:3.85,look:.24,smash:.33,accuracy:.73,tempo:.98},
-  {delay:.17,pace:4.2,look:.28,smash:.44,accuracy:.83,tempo:.94},
-  {delay:.11,pace:4.95,look:.34,smash:.62,accuracy:.94,tempo:.88}
+  // 序盤からコースを読んで動き、左右への打ち分けだけで簡単に抜かれない守備力にする。
+  {delay:.23,pace:3.65,look:.24,smash:.11,accuracy:.48,tempo:1.07},
+  {delay:.20,pace:3.95,look:.27,smash:.22,accuracy:.63,tempo:1.01},
+  {delay:.17,pace:4.28,look:.30,smash:.33,accuracy:.73,tempo:.98},
+  {delay:.135,pace:4.68,look:.33,smash:.44,accuracy:.83,tempo:.94},
+  {delay:.10,pace:5.12,look:.37,smash:.62,accuracy:.94,tempo:.88}
 ];
 // Remember only shots seen from the court. A change of pace opens the back court.
 let pressure=0,guardX=0,cpuRun=0;
