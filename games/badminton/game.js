@@ -995,19 +995,20 @@ function chaseShuttle(old,dt){
     const farLane=farSide*rand(1.55,2.38);
     const centerLane=rand(-.58,.58);
     const nearLane=clamp(p.x+rand(-.48,.48),-2.35,2.35);
-    const farChance=[.18,.29,.43,.57,.68][difficulty]??.43;
-    const centerChance=[.22,.22,.20,.18,.17][difficulty]??.20;
+    // 序盤からコースを散らし、レベルが上がるほど逆を突く割合を増やす。
+    const farChance=[.42,.49,.56,.64,.72][difficulty]??.56;
+    const centerChance=[.20,.20,.19,.18,.16][difficulty]??.19;
     const roll=Math.random();
     let x=roll<farChance?farLane:roll<farChance+centerChance?centerLane:nearLane;
-    // コースのばらつき。上級ほど狙った場所へ正確に落とす。
-    x=clamp(x+rand(-.52,.52)*(1-skill.accuracy*.72),-2.48,2.48);
+    // 序盤でも左右の端を使う。上級ほど狙いが鋭くなる。
+    const laneError=[.34,.29,.24,.18,.13][difficulty]??.24;
+    x=clamp(x+rand(-laneError,laneError),-2.55,2.55);
 
-    // 前後も固定しない。プレイヤーが前にいると奥、後ろにいると手前を増やす。
-    const deepChance=clamp(.48+(p.z-3.6)*.12+(difficulty-2)*.035,.18,.82);
+    // 前後も序盤から混ぜる。プレイヤーの位置に応じて奥・手前を切り替える。
+    const deepChance=clamp(.50+(p.z-3.6)*.15+(difficulty-2)*.045,.16,.84);
     const deepShot=Math.random()<deepChance;
-    const z=deepShot?rand(4.65,6.38):rand(2.05,3.85);
-    const depthSpread=rand(-.18,.18)*(1-skill.accuracy);
-    shot('スマッシュ',x,clamp(z+depthSpread,1.85,6.48),1);
+    const z=deepShot?rand(4.85,6.48):rand(1.85,3.65);
+    shot('スマッシュ',x,clamp(z,1.75,6.55),1);
     return;
   }
   const aimAway=Math.random()<skill.accuracy*(.58+.42*danger);
