@@ -644,7 +644,7 @@ function orbit(){
 }
 function spacePoint(winner){
   const o=orbit();o.score=points.slice();
-  if(points[winner]===7){
+  if(points[winner]>=7&&points[winner]-points[1-winner]>=2){
     const defense=o.stage===8;
     o.last=(winner?'敗北':'勝利')+'　'+planets[planet][1]+' 戦　'+points.join(' – ');
     if(!winner){
@@ -662,7 +662,7 @@ function showSpace(){
   $('cupView').dataset.tour='space';
   titleEl.textContent='🪐 宇宙大会';
   rankBox.textContent='宇宙 '+[512,256,128,64,32,16,8,2,1][o.stage]+'位　'+(o.stage===8?'王座防衛 '+o.defenses+'回':'第 '+(stage+1)+' / 8 戦');
-  $('cupTitle').textContent=o.last||'7点先取 ／ 負けても同じ相手に再挑戦';
+  $('cupTitle').textContent=o.last||'7点先取（6-6以降は2点差） ／ 負けても同じ相手に再挑戦';
   $('cupPath').replaceChildren();
   const card=document.createElement('section');
   card.style.cssText='display:block;width:100%;padding:18px;border-radius:15px;background:radial-gradient(circle at 95% 0%,'+color+'55,transparent 58%),#0d1030;border:1px solid '+color;
@@ -891,7 +891,7 @@ function showCup(animate=false){
   info.style.margin='9px 0';
   info.textContent=cupSaveFailed?'保存できません。閉じると進捗が失われます':unlocked()?'🪐 宇宙大会 解放済み　連続防衛 '+tour.state.honors.defenseStreak+'回':'上位3人で王座に挑戦。世界1位で宇宙大会を解放！';
   path.append(info);
-  $('cupPlay').textContent=cup.started?'続きから　'+cup.score.join(' – '):'次の試合へ ／ 7点先取';
+  $('cupPlay').textContent=cup.started?'続きから　'+cup.score.join(' – '):'次の試合へ ／ 7点先取（6-6以降は2点差）';
   if(lastImpact)reviewShortcut($('cupView'));
   $('cupView').showModal();
   showCupNotice(cupConflict?cupConflictText:'');
@@ -1031,8 +1031,8 @@ function status(){
   board.classList.toggle('stadium-score',competitive());
   if(competitive()){
     const target=spaceMode()?planets[planet][0]+' ／ 7点先取':mode==='cup'?cupStage+' ／ 世界'+tour.rank()+'位':
-      mode==='online'?'オンライン ／ 7点先取':
-      mode==='quick'?'7点先取 ／ Lv.'+(difficulty+1):'21点制　ゲーム '+games.join(' – ');
+      mode==='online'?'オンライン ／ 7点先取（6-6以降は2点差）':
+      mode==='quick'?'7点先取（6-6以降は2点差） ／ Lv.'+(difficulty+1):'21点制　ゲーム '+games.join(' – ');
     const tense=mode==='match'&&Math.min(...points)>=20;
     const caption=tense&&points[0]===points[1]?'デュース':target;stadiumCaption=caption;
     board.innerHTML='<small>'+caption+'</small>'+
@@ -1262,7 +1262,7 @@ dispatchAttendant({x:ball.x,z:ball.z,angle:flight.tilt},winner);
 const delay=Math.max(flight.reversed?3.43:1.75,retrieval.duration);
 if(mode==='cup')recordCupPoint(winner);else if(spaceMode())spacePoint(winner);
 const a=points[winner],b=points[1-winner];
-const won=mode!=='match'?a>=7:a>=21&&(a-b>=2||a>=30);
+const won=mode!=='match'?(a>=7&&a-b>=2):(a>=21&&(a-b>=2||a>=30));
 if(won){
   games[winner]++;
   if(mode==='online'){
