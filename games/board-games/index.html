@@ -103,7 +103,7 @@ const $=id=>document.getElementById(id);
 let runId=0,pendingShogiPromotion=null;
 $('shogi-promotion').addEventListener('cancel',event=>event.preventDefault());
 let currentGame='shogi',level=5,first='first',othelloColor='black',game=null,history=[],selected=null,legalTargets=[],thinking=false,flipSquares={},lastMove=null,othelloAnimating=false;
-const requestedBoardGame=new URLSearchParams(location.search).get('game');
+const boardRouteParams=new URLSearchParams(location.search);\nconst requestedBoardGame=boardRouteParams.get('game')|| (boardRouteParams.get('entry')==='dedicated-shogi-menu-v5'?'shogi':null);
 function applyBoardGameRoute(){
  const valid=['shogi','othello','chess'];
  if(!valid.includes(requestedBoardGame))return;
