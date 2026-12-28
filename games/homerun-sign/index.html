@@ -1228,7 +1228,19 @@ const CLUB_DATABASE=[
  {name:'源田 壮亮',team:'西武',pos:'遊撃手',rarity:'A',power:55,contact:80,speed:82,defense:97,arm:85,avg:'.258',hr:1,rbi:32,series:'2026 SEASON 2',tag:'守備の名手'},
  {name:'山口 航輝',team:'ロッテ',pos:'右翼手',rarity:'A',power:91,contact:76,speed:64,defense:68,arm:82,avg:'.277',hr:38,rbi:81,series:'2026 SEASON 2',tag:'長距離砲'},
  {name:'西川 史礁',team:'ロッテ',pos:'中堅手',rarity:'S',power:78,contact:91,speed:84,defense:83,arm:86,avg:'.290',hr:8,rbi:48,series:'2026 SEASON 2',tag:'高打率の若手'},
- {name:'横山 陸人',team:'ロッテ',pos:'抑え',rarity:'A',power:21,contact:25,speed:43,defense:70,arm:91,velocity:96,control:86,stamina:77,era:'2.10',wins:3,so:58,saves:35,series:'2026 SEASON 2',tag:'セーブ上位'}
+  {name:'前川 右京',team:'阪神',pos:'左翼手',rarity:'C',power:69,contact:76,speed:68,defense:66,arm:70,avg:'.250',hr:5,rbi:28,series:'2026 SEASON 2',tag:'若手外野手'},
+ {name:'林 琢真',team:'DeNA',pos:'二塁手',rarity:'C',power:52,contact:70,speed:88,defense:82,arm:68,avg:'.240',hr:1,rbi:18,sb:12,series:'2026 SEASON 2',tag:'俊足内野手'},
+ {name:'門脇 誠',team:'巨人',pos:'遊撃手',rarity:'C',power:55,contact:72,speed:78,defense:86,arm:80,avg:'.245',hr:2,rbi:24,series:'2026 SEASON 2',tag:'内野守備'},
+ {name:'村松 開人',team:'中日',pos:'二塁手',rarity:'C',power:58,contact:73,speed:75,defense:78,arm:72,avg:'.250',hr:3,rbi:25,series:'2026 SEASON 2',tag:'内野手'},
+ {name:'矢野 雅哉',team:'広島',pos:'遊撃手',rarity:'C',power:48,contact:66,speed:84,defense:94,arm:83,avg:'.230',hr:1,rbi:19,series:'2026 SEASON 2',tag:'守備型'},
+ {name:'水野 達稀',team:'日本ハム',pos:'遊撃手',rarity:'C',power:64,contact:73,speed:79,defense:82,arm:78,avg:'.260',hr:7,rbi:35,series:'2026 SEASON 2',tag:'内野のユーティリティ'},
+ {name:'小幡 竜平',team:'阪神',pos:'遊撃手',rarity:'D',power:48,contact:61,speed:76,defense:80,arm:77,avg:'.220',hr:1,rbi:12,series:'2026 SEASON 2',tag:'守備・走塁'},
+ {name:'宗 佑磨',team:'オリックス',pos:'三塁手',rarity:'D',power:56,contact:65,speed:72,defense:78,arm:81,avg:'.230',hr:2,rbi:22,series:'2026 SEASON 2',tag:'三塁守備'},
+ {name:'小深田 大翔',team:'楽天',pos:'二塁手',rarity:'D',power:46,contact:64,speed:85,defense:74,arm:65,avg:'.235',hr:1,rbi:18,sb:10,series:'2026 SEASON 2',tag:'俊足内野手'},
+ {name:'滝澤 夏央',team:'西武',pos:'遊撃手',rarity:'D',power:43,contact:62,speed:88,defense:86,arm:72,avg:'.225',hr:0,rbi:12,series:'2026 SEASON 2',tag:'守備・走塁'},
+ {name:'藤岡 裕大',team:'ロッテ',pos:'遊撃手',rarity:'D',power:54,contact:65,speed:68,defense:80,arm:77,avg:'.240',hr:3,rbi:25,series:'2026 SEASON 2',tag:'内野手'},
+ {name:'川瀬 晃',team:'ソフトバンク',pos:'二塁手',rarity:'D',power:45,contact:63,speed:74,defense:78,arm:72,avg:'.235',hr:1,rbi:15,series:'2026 SEASON 2',tag:'ユーティリティ'}
+];
 const CLUB_POS=['捕手','一塁手','二塁手','三塁手','遊撃手','左翼手','中堅手','右翼手','指名打者','先発','中継ぎ','抑え'];
 function clubRand(a,b){return Math.floor(a+Math.random()*(b-a+1))}
 function clubRarity(id){return CLUB_RARITIES.find(x=>x.id===id)||CLUB_RARITIES[4]}
