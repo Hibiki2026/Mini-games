@@ -33,6 +33,12 @@ button,select{font:inherit}button{border:0;border-radius:12px;padding:11px 17px;
 #board-menu-shortcut{position:fixed;z-index:120;top:12px;left:12px;display:none;padding:12px 18px;border:2px solid #65d6c5;border-radius:14px;background:#102a36;color:#9ff8e7;font-weight:900;font-size:15px;box-shadow:0 5px 18px #0008;cursor:pointer}#board-menu-shortcut:focus-visible{outline:3px solid #ffd166;outline-offset:3px}body[data-board-theme="menu"] #board-menu-shortcut{display:none!important}body:not([data-board-theme="menu"]) #board-menu-shortcut{display:block}@media(max-width:760px){#board-menu-shortcut{top:8px;left:8px;padding:10px 13px;font-size:13px}}
 
 .cards.route-single{grid-template-columns:minmax(260px,520px);justify-content:center}.game-card.route-hidden{display:none!important}.cards.route-single .game-card{width:100%}.route-all-button{display:none!important}
+
+.dedicated-game-card{padding:16px!important;text-align:center;max-width:650px;margin:auto;display:flex;flex-direction:column;gap:10px;min-height:0}
+.dedicated-art{height:120px;border-radius:13px;display:grid;place-items:center;background:repeating-linear-gradient(88deg,#d8a96a 0 12px,#e7bf82 12px 18px);border:2px solid #9a7040;overflow:hidden}
+.dedicated-art span{font-family:serif;font-size:76px;line-height:1;color:#432812;text-shadow:0 3px 2px #fff5}
+.dedicated-game-card h2{margin:4px 0;font-size:27px}.dedicated-game-card p{margin:0 auto 8px;min-height:0;color:var(--muted)}
+.dedicated-actions{display:grid;gap:9px;margin-top:auto}.dedicated-actions button{width:100%;margin:0;min-height:48px;font-size:17px}
 </style><link rel="stylesheet" href="board-3d.css?v=motion2"><script src="../ranking-config.js?v=unified1"></script><link rel="stylesheet" href="../game-sidebar.css?v=2"><script src="../rankings.js?v=lesson2" data-game="board-games"></script></head>
 <body data-mini-layout="board-games"><button id="board-menu-shortcut" type="button" onclick="goMenu()" aria-label="3種類のゲーム選択メニューへ戻る">☰ 3種類メニュー</button><div class="mini-game-layout"><div class="mini-game-main" id="miniGameMain">
 <section id="menu" class="screen active">
@@ -87,11 +93,28 @@ function applyBoardGameRoute(){
  if(!valid.includes(requestedBoardGame))return;
  const cards=[...document.querySelectorAll('#menu .game-card')];
  const keys=['shogi','othello','chess'];
- cards.forEach((card,index)=>card.classList.toggle('route-hidden',keys[index]!==requestedBoardGame));
- $('menu').querySelector('.cards').classList.add('route-single');
+ const index=keys.indexOf(requestedBoardGame);
+ cards.forEach((card,i)=>card.classList.toggle('route-hidden',i!==index));
+ const menu=$('menu');
  const names={shogi:'将棋メニュー',othello:'オセロメニュー',chess:'チェスメニュー'};
- $('menu').querySelector('.brand h1').textContent='♟ '+names[requestedBoardGame];
- $('menu').querySelector('.brand p').textContent='遊び方を選んでください。';
+ const descriptions={
+  shogi:'駒を動かして王を詰ませよう。取った駒も使える！',
+  othello:'黒と白の石を挟んで裏返そう。CPUとの読み合いに挑戦。',
+  chess:'キングを守りながら、相手をチェックメイト。'
+ };
+ const symbols={shogi:'♟',othello:'⚫',chess:'♞'};
+ menu.querySelector('.brand h1').textContent=symbols[requestedBoardGame]+' '+names[requestedBoardGame];
+ menu.querySelector('.brand p').textContent='遊び方を選んでください。';
+ const card=cards[index];
+ card.classList.add('dedicated-game-card');
+ card.innerHTML='<div class="dedicated-art" aria-hidden="true"><span>'+symbols[requestedBoardGame]+'</span></div>'+
+  '<h2>'+gameInfo[requestedBoardGame].name+'</h2><p>'+descriptions[requestedBoardGame]+'</p>'+
+  '<div class="dedicated-actions">'+
+  '<button type="button" onclick="showRules(\''+requestedBoardGame+'\')">ルールを見る</button>'+
+  '<button type="button" onclick="chooseGame(\''+requestedBoardGame+'\')">CPUと対局</button>'+
+  (requestedBoardGame==='shogi'?'<button type="button" class="secondary" onclick="startSelfShogi()">自分対自分</button>':'')+
+  '<button type="button" class="secondary" onclick="chooseSpectator(\''+requestedBoardGame+'\')">観戦モード</button>'+
+  '</div>';
  currentGame=requestedBoardGame;
 }
 const screens=['menu','rules','settings','spectatorSettings','play'];
