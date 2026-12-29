@@ -225,13 +225,18 @@ function renderReview(){
   const floor=(x0,z0,x1,z1,c)=>shape([[x0,z0],[x1,z0],[x1,z1],[x0,z1]].map(([u,v])=>view(u,0,v)),c);
   const bg=rc.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#07474d');bg.addColorStop(.58,'#128a77');bg.addColorStop(1,'#06413e');
   rc.fillStyle=bg;rc.fillRect(0,0,w,h);
-  floor(-2.6025,-6.7125,2.6025,6.7125,'#42c89a38');
+  floor(-2.6025,-6.7125,2.6025,6.7125,'#176f68');
   for(const sign of [-1,1]){
     floor(sign*2.5625,-6.7125,sign*2.6025,6.7125,'#f5fcf1');
     floor(-2.6025,sign*6.6725,2.6025,sign*6.7125,'#f5fcf1');
-    floor(-2.59,sign*1.96,2.59,sign*2,'#dcedde');
-    floor(-.02,sign*1.98,.02,sign*6.7,'#dcedde');
+    floor(-2.59,sign*1.96,2.59,sign*2,'#f5fcf1');
+    floor(-.025,sign*1.98,.025,sign*6.7,'#f5fcf1');
   }
+  // A clearly visible net and tape keep the landing replay anchored to the court.
+  shape([view(-2.9,.8,0),view(2.9,.8,0),view(2.9,1.52,0),view(-2.9,1.52,0)],'#071426');
+  for(let yy=.86;yy<1.5;yy+=.12)shape([view(-2.9,yy,0),view(2.9,yy,0)],'#e7f7ff',1.1);
+  for(let xx=-2.9;xx<=2.9;xx+=.18)shape([view(xx,.8,0),view(xx,1.52,0)],'#c8e2f3',.9);
+  shape([view(-2.9,1.52,0),view(2.9,1.52,0)],'#fffdf3',4);
   // Fine, stationary stippling on the mat and painted lines.
   const step=span<.6?.012:.06;
   for(let j=-26;j<27;j++)for(let k=-24;k<25;k++){
@@ -998,10 +1003,10 @@ function chaseShuttle(old,dt){
   const [tx,tz]=lineAttempt(type,clamp(x+rand(-spread,spread),-3.5,3.5),z+rand(-spread,spread),skill);
   // Only show off when the shuttle is comfortably reachable; high incoming lobs are a good chance to do it.
   const comfortable=Math.hypot(cpu.x-ball.x,cpu.z-ball.z)<1.65&&ball.y>.92;
-  const earlyBonus=difficulty<=1?.10:0;
-  const lobBonus=ball.y>1.75?.12:0;
+  const earlyBonus=difficulty<=1?.24:0;
+  const lobBonus=ball.y>1.75?.30:0;
   // Trick shots stay frequent when the CPU is clearly in control, but do not replace its real attack game.
-  const showboat=(rallyHits>=2&&comfortable&&Math.random()<Math.min(.58,([.40,.34,.28,.23,.18][difficulty]??.18)+earlyBonus+lobBonus));
+  const showboat=(rallyHits>=2&&comfortable&&Math.random()<Math.min(.94,([.72,.62,.50,.38,.28][difficulty]??.28)+earlyBonus+lobBonus));
   if(showboat){
     trickShotCount++;
     const trickKind=['spin-frontback','spin-frontback','fake-smash','behind-back','high-lob'][Math.floor(Math.random()*5)];
