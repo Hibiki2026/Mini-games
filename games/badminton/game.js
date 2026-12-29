@@ -1718,7 +1718,7 @@ ready=incoming&&ball.z>.1&&canReach(p,ball,1.36);
 if(mode==='lesson'&&incoming){
   const drill=lessons[step];
   if(drill.type==='スマッシュ'&&!drill.jump&&ball.y>2.27)ready=false;
-  if(drill.jump&&elapsed>flight.T/2&&ball.y<jumpHeight)return miss('もう少し早く');
+  if(drill.jump&&!gesture&&elapsed>flight.T/2&&ball.y<jumpHeight)return miss('もう少し早く');
   if(drill.receive&&ready)$('hint').textContent='長く上へ払う';
 }
 if(incoming&&flight.buffer){
