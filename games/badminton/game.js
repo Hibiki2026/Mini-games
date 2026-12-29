@@ -2881,8 +2881,7 @@ function draw(){
   player(p,true);
   if(competitive()&&p.z<3.25)drawAttendant(1);
   if(ball&&phase!=='wait'&&!behind)shuttle();
-  // Foreground net keeps the tape and mesh readable over fast shots.
-  net();
+  // The net is drawn once behind the near-side player and racket.
   effects();
   drawSpeech();
   if(lessonGuide()&&smashZone()){if(!gesture)smashGuide()}
