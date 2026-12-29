@@ -165,7 +165,17 @@ function resolveCountAfterPitch(){if(!match)return;if(match.balls>=4){walkRunner
 function walkRunner(){if(match.bases[0]){if(match.bases[1]){if(match.bases[2]){if(match.half==='top')match.enemy++;else match.my++}match.bases[2]=true}match.bases[1]=true}match.bases[0]=true}
 function endMatch(){match=null;show('road')}
 function advanceRunner(hit){let runs=0;if(hit===4){runs=1+match.bases.filter(Boolean).length;match.bases=[false,false,false]}else if(hit===3){runs=match.bases.filter(Boolean).length;match.bases=[false,false,true]}else if(hit===2){if(match.bases[2])runs++;if(match.bases[1])runs++;if(match.bases[0])match.bases[2]=true;match.bases[1]=true;match.bases[0]=false}else{if(match.bases[2])runs++;if(match.bases[1])match.bases[2]=true;if(match.bases[0])match.bases[1]=true;match.bases[0]=true}return runs}
-function finishMatch(){let my=match.my,enemy=match.enemy+rand(0,match.opp>teamPower()?3:2);match.enemy=enemy;let win=my>enemy;if(my===enemy){my+=rand(0,1);win=my>enemy;match.my=my}$('myScore').textContent=my;$('enemyScore').textContent=enemy;match.done=true;state.played++;state.matches++;state.seasonRuns+=my;if(win){state.wins++;state.leagueWins++;state.coins+=500;state.expItems++;state.training++;state.stars+=5}else{state.losses++;state.leagueLosses++;state.coins+=220;state.expItems++}state.roster.forEach(p=>{if(state.lineup.includes(p.id)||state.pitchers.includes(p.id)){p.exp+=win?42:25;levelCheck(p)}});let l=leagues[Math.min(state.league,leagues.length-1)];let msg='リーグ'+(state.league+1)+' 第'+state.played+'戦　'+my+'-'+enemy+'　'+(win?'勝利 +500🪙':'敗北 +220🪙');state.logs.push(msg);save();$('eventLabel').textContent='GAME RESULT';$('eventTitle').textContent=win?'勝利！':'試合終了';$('eventText').textContent=win?'報酬を獲得。選手に試合経験値が入った。':'次の試合に向けてオーダーを見直そう。';$('eventChoices').innerHTML='<button class="primary" onclick="endMatch()">結果を確認して戻る</button>';updateMatch()}
+function finishMatch(){
+ const my=match.my,enemy=match.enemy,win=my>enemy,draw=my===enemy;
+ $('myScore').textContent=my;$('enemyScore').textContent=enemy;match.done=true;state.played++;state.matches++;state.seasonRuns+=my;
+ if(win){state.wins++;state.leagueWins++;state.coins+=500;state.expItems++;state.training++;state.stars+=5}
+ else if(draw){state.draws=(state.draws||0)+1;state.coins+=350;state.expItems++}
+ else{state.losses++;state.leagueLosses++;state.coins+=220;state.expItems++}
+ state.roster.forEach(p=>{if(state.lineup.includes(p.id)||state.pitchers.includes(p.id)){p.exp+=win?42:draw?32:25;levelCheck(p)}});
+ const msg='リーグ'+(state.league+1)+' 第'+state.played+'戦　'+my+'-'+enemy+'　'+(win?'勝利 +500🪙':draw?'引き分け +350🪙':'敗北 +220🪙');state.logs.push(msg);save();
+ $('eventLabel').textContent='GAME RESULT';$('eventTitle').textContent=win?'勝利！':draw?'引き分け':'試合終了';$('eventText').textContent=win?'報酬を獲得。選手に試合経験値が入った。':draw?'延長12回で決着がつかず引き分け。':'次の試合に向けてオーダーを見直そう。';
+ $('eventChoices').innerHTML='<button class="primary" onclick="endMatch()">結果を確認して戻る</button>';updateMatch()
+}
 $('startRoad').onclick=beginMatch;$('quitMatch').onclick=()=>{if(confirm('試合を中断しますか？この試合の報酬は獲得できません。')){match=null;show('road')}};
 $('claimLeague').onclick=()=>{if(state.played<5||state.leagueClaimed)return;let l=leagues[Math.min(state.league,leagues.length-1)],promote=state.leagueWins>=l.need;state.coins+=l.reward;if(promote){state.league=Math.min(state.league+1,leagues.length-1);state.bestLeague=Math.max(state.bestLeague,state.league+1);state.stars+=20;toast('昇格！ ボーナススター +20')}else toast('リーグ報酬を獲得');state.leagueClaimed=true;save();if(state.league<leagues.length-1&&promote){state.played=0;state.leagueWins=0;state.leagueLosses=0;state.leagueClaimed=false;save()}};
 
