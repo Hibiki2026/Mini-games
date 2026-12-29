@@ -2437,7 +2437,8 @@ function player(a,near){
   const look=near?null:(a.look??=competitorLook('opening'));
   const trickAge=!near&&a.trick?(clock-a.trick.start):-1;
   const trickActive=trickAge>=0&&trickAge<1.24;
-  const turnedAway=trickActive&&((a.trick.kind==='fake-smash'&&trickAge<.43)||(a.trick.kind==='behind-back'&&trickAge<.68)||(a.trick.kind==='spin-frontback'&&trickAge<.48));
+  // Keep the opponent facing the court during every shot, including trick shots.
+  const turnedAway=false;
   const shirt=near?'#43e0f9':look.shirt,skin=near?'#e2a073':look.skin,side=near?1:-1;
   const limb=(from,to,width,color)=>line(from,to,color,width*k);
   oval(...proj(x,.01,z),k*(.52-.1*jump),k*.115,'#02243d4d');
