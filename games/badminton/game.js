@@ -1556,20 +1556,21 @@ if(down&&!smash){
   return;
 }
 if(guided&&!freePractice()&&desired()!==type){p.contact={miss:true,dir:dx<0?-1:1,y:down?2.1:1};swing=.28;miss(down&&!high?'球が低い':desired()==='スマッシュ'?'鋭く振り下ろす':desired()==='クリア'?'短すぎた':'短く払う');return}
-let x=aimX(dx,dy,lane),z=shotDepth(dy);
+// Keep every returned shot inside the singles court, including long clears and smashes.
+let x=clamp(aimX(dx,dy,lane),-2.45,2.45),z=clamp(shotDepth(dy),-6.55,6.55);
 if(mode==='lesson'&&lessons[step].course){
   if((lane??x)<.68)return miss('もう少し右へ');
   if((lane??x)>3.1)return miss('右に行きすぎ');
 }
 if(lane!==null){
   const spread=aimSpread(x)*(smash?.46:1);
-  x=clamp(x+(Math.random()-Math.random())*spread,-3.5,3.5);
+  x=clamp(x+(Math.random()-Math.random())*spread,-2.45,2.45);
 }
 if(freePractice()){
   aim=practiceTarget(type);
   $('score').textContent=type+' ／ '+locationName();
 }
-if(mode==='online')z=Math.max(-7.15,z);
+if(mode==='online')z=clamp(z,-6.55,6.55);
 if(mode==='lesson'&&!smashZone()){x=lessons[step].course?1.8:clamp(x,-1.8,1.8);z=clamp(z,-6.2,-1.15)}underhand=ball.y<1.35;shot(type,x,z,0);$('hint').textContent=competitive()?'':flight.jump?'ジャンプスマッシュ！':type==='スマッシュ'?'通常スマッシュ':type}
 // Keep direct diagonal swipes on the original path. Only a horizontal
 // approach followed by a distinct turn locks the lateral target.
@@ -2476,8 +2477,18 @@ function player(a,near){
   poly([body(-.185,.96),body(.185,.96),body(.19,.79),body(-.19,.79)],'#0d2141');
   limb(body(-.13,.82),body(.13,.82),.195,'#0c1b35');
   limb(body(0,1.34),body(0,1.51),.16,skin);
-  const jersey=gradient(body(0,1.4)[1],body(0,.8)[1],shirt,near?'#197bca':look.base);
-  poly([body(-.25,1.37),body(0,1.44),body(.25,1.37),body(.18,.85),body(-.18,.85)],jersey);
+  // Draw the jersey with a direct opaque path instead of relying on a gradient.
+  const torso=[body(-.25,1.37),body(0,1.44),body(.25,1.37),body(.18,.85),body(-.18,.85)];
+  ctx.save();
+  ctx.globalAlpha=1;
+  ctx.globalCompositeOperation='source-over';
+  ctx.beginPath();
+  ctx.moveTo(torso[0][0],torso[0][1]);
+  for(let i=1;i<torso.length;i++)ctx.lineTo(torso[i][0],torso[i][1]);
+  ctx.closePath();
+  ctx.fillStyle=shirt;
+  ctx.fill();
+  ctx.restore();
   if(!near)rivalKit(look,body,limb);
   else poly([body(-.21,1.2),body(.19,1.04),body(.18,.94),body(-.2,1.11)],'#ffffff35');
   if(near)lettering('7',...body(0,1.055),k*.24,'white');
