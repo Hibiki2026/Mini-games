@@ -282,7 +282,7 @@ function initBaseball3D(){
  player3D.ump=player(.9,10.1,0x22252b,'ump');player3D.ump.scale.set(.8,.8,.8);
  [[-8,0],[8,0],[-11,-7],[11,-7],[0,-11]].forEach(([x,z])=>player3D.fielders.push(player(x,z,0xe8eaf0,'fielder')));
  const ball=new T.Mesh(new T.SphereGeometry(.16,20,14),mat(0xffffff,.35));ball.castShadow=true;ball.visible=false;scene.add(ball);
- const seam=new T.Mesh(new T.TorusGeometry(.105,.012,5,30),mat(0xc94b48));seam.rotation.set(.8,.5,.2);ball.add(seam);
+ const seamMat=mat(0xc94b48,.65);const seam=new T.Mesh(new T.TorusGeometry(.105,.012,5,36),seamMat);seam.rotation.set(.8,.5,.2);ball.add(seam);const seam2=new T.Mesh(new T.TorusGeometry(.105,.012,5,36),seamMat);seam2.rotation.set(-.8,-.5,Math.PI+.2);ball.add(seam2);for(let i=0;i<18;i++){const a=i/18*Math.PI*2;const stitch=new T.Mesh(new T.SphereGeometry(.009,6,5),seamMat);stitch.position.set(Math.cos(a)*.108,Math.sin(a)*.108,.02*Math.sin(a*2));ball.add(stitch)}
  const trail=new T.Mesh(new T.CylinderGeometry(.025,.09,1,8),new T.MeshBasicMaterial({color:0xffe7a0,transparent:true,opacity:.7}));trail.visible=false;scene.add(trail);
  stadium3D.ball=ball;stadium3D.trail=trail;
  function resize(){const w=canvas.clientWidth||800,h=canvas.clientHeight||450;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
