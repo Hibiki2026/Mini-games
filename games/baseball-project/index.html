@@ -59,7 +59,7 @@
 .batting-tools button{min-height:56px;font-size:15px}
 .timing-panel{grid-column:1/-1;background:#081726;border:1px solid #395a73;border-radius:12px;padding:12px}
 .timing-track{height:13px;border-radius:20px;background:linear-gradient(90deg,#b84d4d 0 25%,#d7ad4f 25% 40%,#61c58b 40% 60%,#d7ad4f 60% 75%,#b84d4d 75%);position:relative;margin:10px 0}
-.timing-marker{position:absolute;left:50%;top:-5px;width:4px;height:23px;background:#fff;box-shadow:0 0 9px #fff;transform:translateX(-50%)}
+.timing-marker{position:absolute;left:50%;top:-5px;width:4px;height:23px;background:#fff;box-shadow:0 0 9px #fff;transform:translateX(-50%)}#liveTimingMarker{left:0;animation:live-pitch-track .78s linear forwards}@keyframes live-pitch-track{to{left:100%}}
 .timing-labels{display:flex;justify-content:space-between;font-size:9px;color:#9eb2c5}
 .match-event .choice button{min-height:52px}
 .play-by-play{border-radius:14px}
@@ -236,7 +236,14 @@ function initBaseball3D(){
  const key=new T.DirectionalLight(0xffedcf,3.4);key.position.set(-8,18,10);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
  const fill=new T.DirectionalLight(0x74bfff,2.2);fill.position.set(9,12,-10);scene.add(fill);
  const mat=(c,r=.8,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
- const grass=mat(0x247b42),grass2=mat(0x2d914c),dirt=mat(0xb77b4c),white=mat(0xf4f0df),navy=mat(0x142a43),home=mat(0xf1f3f5),skin=mat(0xc58c68),black=mat(0x111923),gold=mat(0xd5a84d,.35,.4);
+ const grass=mat(0xffffff),grass2=mat(0x2d914c),dirt=mat(0xb77b4c),white=mat(0xf4f0df),navy=mat(0x142a43),home=mat(0xf1f3f5),skin=mat(0xc58c68),black=mat(0x111923),gold=mat(0xd5a84d,.35,.4);
+ // Procedural turf and clay surface detail (no external image dependency)
+ const turfCanvas=document.createElement('canvas');turfCanvas.width=512;turfCanvas.height=512;const tc=turfCanvas.getContext('2d');tc.fillStyle='#277b43';tc.fillRect(0,0,512,512);
+ for(let y=0;y<512;y+=64){tc.fillStyle=y%128===0?'#2d8849':'#236f3d';tc.fillRect(0,y,512,64)}
+ for(let i=0;i<9000;i++){tc.fillStyle=Math.random()>.5?'#ffffff0b':'#001b0b12';tc.fillRect(Math.random()*512,Math.random()*512,1+Math.random()*2,1+Math.random()*2)}
+ const turfTexture=new T.CanvasTexture(turfCanvas);turfTexture.wrapS=turfTexture.wrapT=T.RepeatWrapping;turfTexture.repeat.set(3,3);turfTexture.colorSpace=T.SRGBColorSpace;grass.map=turfTexture;grass.needsUpdate=true;
+ const clayCanvas=document.createElement('canvas');clayCanvas.width=256;clayCanvas.height=256;const cc=clayCanvas.getContext('2d');cc.fillStyle='#b77b4c';cc.fillRect(0,0,256,256);for(let i=0;i<4500;i++){cc.fillStyle=Math.random()>.5?'#f1c18a22':'#45200d18';cc.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*2,1+Math.random()*2)}
+ const clayTexture=new T.CanvasTexture(clayCanvas);clayTexture.wrapS=clayTexture.wrapT=T.RepeatWrapping;clayTexture.repeat.set(2,2);clayTexture.colorSpace=T.SRGBColorSpace;dirt.map=clayTexture;dirt.needsUpdate=true;
  const ground=new T.Mesh(new T.PlaneGeometry(100,100),mat(0x102b36));ground.rotation.x=-Math.PI/2;ground.position.y=-.16;ground.receiveShadow=true;scene.add(ground);
  const field=new T.Mesh(new T.CircleGeometry(19,80),grass);field.rotation.x=-Math.PI/2;field.position.set(0,-.08,-2);field.receiveShadow=true;scene.add(field);
  for(let i=0;i<12;i++){const stripe=new T.Mesh(new T.PlaneGeometry(1.7,23),i%2?grass2:grass);stripe.rotation.x=-Math.PI/2;stripe.position.set(-9.5+i*1.72,-.055,-3);scene.add(stripe)}
