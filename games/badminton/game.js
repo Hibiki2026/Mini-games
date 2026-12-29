@@ -225,18 +225,13 @@ function renderReview(){
   const floor=(x0,z0,x1,z1,c)=>shape([[x0,z0],[x1,z0],[x1,z1],[x0,z1]].map(([u,v])=>view(u,0,v)),c);
   const bg=rc.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#07474d');bg.addColorStop(.58,'#128a77');bg.addColorStop(1,'#06413e');
   rc.fillStyle=bg;rc.fillRect(0,0,w,h);
-  floor(-2.6025,-6.7125,2.6025,6.7125,'#176f68');
+  floor(-2.6025,-6.7125,2.6025,6.7125,'#42c89a38');
   for(const sign of [-1,1]){
     floor(sign*2.5625,-6.7125,sign*2.6025,6.7125,'#f5fcf1');
     floor(-2.6025,sign*6.6725,2.6025,sign*6.7125,'#f5fcf1');
-    floor(-2.59,sign*1.96,2.59,sign*2,'#f5fcf1');
-    floor(-.025,sign*1.98,.025,sign*6.7,'#f5fcf1');
+    floor(-2.59,sign*1.96,2.59,sign*2,'#dcedde');
+    floor(-.02,sign*1.98,.02,sign*6.7,'#dcedde');
   }
-  // A clearly visible net and tape keep the landing replay anchored to the court.
-  shape([view(-2.9,.8,0),view(2.9,.8,0),view(2.9,1.52,0),view(-2.9,1.52,0)],'#071426');
-  for(let yy=.86;yy<1.5;yy+=.12)shape([view(-2.9,yy,0),view(2.9,yy,0)],'#e7f7ff',1.1);
-  for(let xx=-2.9;xx<=2.9;xx+=.18)shape([view(xx,.8,0),view(xx,1.52,0)],'#c8e2f3',.9);
-  shape([view(-2.9,1.52,0),view(2.9,1.52,0)],'#fffdf3',4);
   // Fine, stationary stippling on the mat and painted lines.
   const step=span<.6?.012:.06;
   for(let j=-26;j<27;j++)for(let k=-24;k<25;k++){
@@ -1005,7 +1000,6 @@ function chaseShuttle(old,dt){
   const comfortable=Math.hypot(cpu.x-ball.x,cpu.z-ball.z)<1.65&&ball.y>.92;
   const earlyBonus=difficulty<=1?.24:0;
   const lobBonus=ball.y>1.75?.30:0;
-  // Trick shots stay frequent when the CPU is clearly in control, but do not replace its real attack game.
   const showboat=(rallyHits>=2&&comfortable&&Math.random()<Math.min(.94,([.72,.62,.50,.38,.28][difficulty]??.28)+earlyBonus+lobBonus));
   if(showboat){
     trickShotCount++;
@@ -1621,15 +1615,15 @@ function shotDepth(dy){
   return z< -6.7?-6.7-2.1*Math.tanh((-z-6.7)/2.1):z;
 }
 function resolveStroke(g,x,y,now){
-  // Vertical movement alone chooses shot height/type/depth; horizontal movement only selects the court lane.
-  const dy=y-g.y,elapsed=now-g.t,lane=courseX(g);
+  // Shot direction is vertical only: horizontal finger drift is ignored completely.
+  const dy=y-g.y,elapsed=now-g.t;
   if(Math.abs(dy)<Math.max(12,unit()*.024)&&elapsed<310){
-    return [0,-unit()*.065,elapsed,false,lane];
+    return [0,-unit()*.065,elapsed];
   }
   if(g.locked){
-    return [0,y-(g.strokeStartY??g.ay),Math.max(1,now-g.strokeTime),false,lane];
+    return [0,y-(g.strokeStartY??g.ay),Math.max(1,now-g.strokeTime),false,undefined];
   }
-  return [0,dy,Math.max(1,elapsed),false,lane];
+  return [0,dy,Math.max(1,elapsed)];
 }
 function showCourse(){
   const g=gesture,lesson=mode==='lesson'&&lessons[step]?.course;
@@ -2440,7 +2434,7 @@ function player(a,near){
   const look=near?null:(a.look??=competitorLook('opening'));
   const trickAge=!near&&a.trick?(clock-a.trick.start):-1;
   const trickActive=trickAge>=0&&trickAge<1.24;
-  const turnedAway=trickActive&&((a.trick.kind==='fake-smash'&&trickAge<.58)||(a.trick.kind==='behind-back'&&trickAge<.86)||(a.trick.kind==='spin-frontback'&&trickAge<.88));
+  const turnedAway=trickActive&&((a.trick.kind==='fake-smash'&&trickAge<.43)||(a.trick.kind==='behind-back'&&trickAge<.68)||(a.trick.kind==='spin-frontback'&&trickAge<.48));
   const shirt=near?'#43e0f9':look.shirt,skin=near?'#e2a073':look.skin,side=near?1:-1;
   const limb=(from,to,width,color)=>line(from,to,color,width*k);
   oval(...proj(x,.01,z),k*(.52-.1*jump),k*.115,'#02243d4d');
@@ -2495,9 +2489,8 @@ function player(a,near){
     oval(...body(0,1.615),k*.158,k*.18,look.hair);
     oval(...body(0,1.60),k*.135,k*.15,skin);
     oval(...body(0,1.685),k*.158,k*.095,look.hair);
-    // Force an opaque, full-size back panel over the torso throughout the turned-away animation.
-    ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
-    poly([body(-.265,1.40),body(0,1.46),body(.265,1.40),body(.215,.81),body(-.215,.81)],look.base);
+    // Opaque full-size back panel replaces the front jersey completely.
+    poly([body(-.255,1.39),body(0,1.45),body(.255,1.39),body(.205,.83),body(-.205,.83)],look.base);
     poly([body(-.225,1.31),body(0,1.36),body(.225,1.31),body(.19,1.22),body(-.19,1.22)],look.shirt);
     lettering('01',...body(0,1.09),k*.105,'#fff4d2');
   }else{
@@ -2888,7 +2881,8 @@ function draw(){
   player(p,true);
   if(competitive()&&p.z<3.25)drawAttendant(1);
   if(ball&&phase!=='wait'&&!behind)shuttle();
-  // The net is drawn behind the near-side player so the racket never appears to pass behind the net.
+  // Foreground net keeps the tape and mesh readable over fast shots.
+  net();
   effects();
   drawSpeech();
   if(lessonGuide()&&smashZone()){if(!gesture)smashGuide()}
