@@ -1626,7 +1626,7 @@ function resolveStroke(g,x,y,now){
   if(g.locked){
     return [0,y-(g.strokeStartY??g.ay),Math.max(1,now-g.strokeTime),false,lane];
   }
-  return [0,dy,Math.max(1,elapsed),false,lane];
+  return [x-g.x,dy,Math.max(1,elapsed),false,lane];
 }
 function showCourse(){
   const g=gesture,lesson=mode==='lesson'&&lessons[step]?.course;
