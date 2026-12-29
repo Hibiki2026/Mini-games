@@ -1564,6 +1564,7 @@ function trackCourse(g,x,y,now){
     const turn=Math.abs(y-g.ay);
     if(turn>u*.012&&turn>Math.abs(x-g.ax)*.62){
       g.locked=true;
+      g.strokeStartY=g.y;
       g.strokeTime=Math.max(g.at,now-85);
       return;
     }
@@ -1599,7 +1600,7 @@ function resolveStroke(g,x,y,now){
     return [0,-unit()*.065,elapsed];
   }
   if(g.locked){
-    return [x-g.ax,y-g.ay,Math.max(1,now-g.strokeTime),false,courseX(g)];
+    return [x-g.ax,y-(g.strokeStartY??g.ay),Math.max(1,now-g.strokeTime),false,courseX(g)];
   }
   return [dx,dy,Math.max(1,elapsed)];
 }
