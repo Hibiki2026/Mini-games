@@ -66,7 +66,7 @@
 @media(max-width:720px){.match-event{display:block}.match-event .event-top,.match-event h3,.match-event>p,.match-event #eventChoices{display:block}.pitch-picks{grid-template-columns:1fr}.pitch-types{grid-template-columns:repeat(2,1fr)}.pitch-zone-grid{aspect-ratio:1.55}.pitch-submit,.pitch-auto{grid-column:auto}.match-scene{height:330px}.match-scene .batter-silhouette{left:16%}.match-scene .pitcher-silhouette{right:18%}.match-hud{grid-template-columns:1fr}}
 
 /* REAL-TIME 3D BALLPARK */
-.match-scene{height:clamp(390px,52vw,650px);background:#071321;overflow:hidden}
+#baseball3d{pointer-events:auto}.match-scene{height:clamp(390px,52vw,650px);background:#071321;overflow:hidden}.match-scene:before{pointer-events:none}.scene-caption{pointer-events:none}
 #baseball3d{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;touch-action:none;cursor:grab}
 .match-scene .scene-lights,.match-scene .crowd,.match-scene .field-art,.match-scene .pitch-flight{display:none!important}
 .scene-caption{z-index:4}
