@@ -1615,15 +1615,15 @@ function shotDepth(dy){
   return z< -6.7?-6.7-2.1*Math.tanh((-z-6.7)/2.1):z;
 }
 function resolveStroke(g,x,y,now){
-  // Shot direction is vertical only: horizontal finger drift is ignored completely.
-  const dy=y-g.y,elapsed=now-g.t;
+  // Vertical movement controls shot height and depth; the tracked first swipe controls left/right lane.
+  const dy=y-g.y,elapsed=now-g.t,lane=courseX(g);
   if(Math.abs(dy)<Math.max(12,unit()*.024)&&elapsed<310){
-    return [0,-unit()*.065,elapsed];
+    return [0,-unit()*.065,elapsed,false,lane];
   }
   if(g.locked){
-    return [0,y-(g.strokeStartY??g.ay),Math.max(1,now-g.strokeTime),false,undefined];
+    return [0,y-(g.strokeStartY??g.ay),Math.max(1,now-g.strokeTime),false,lane];
   }
-  return [0,dy,Math.max(1,elapsed)];
+  return [0,dy,Math.max(1,elapsed),false,lane];
 }
 function showCourse(){
   const g=gesture,lesson=mode==='lesson'&&lessons[step]?.course;
