@@ -931,7 +931,7 @@ const opponents=[
   {delay:.10,pace:5.12,look:.37,smash:.62,accuracy:.94,tempo:.88}
 ];
 // Remember only shots seen from the court. A change of pace opens the back court.
-let pressure=0,guardX=0,cpuRun=0,trickIntroUsed=false;
+let pressure=0,guardX=0,cpuRun=0,trickIntroUsed=false,trickShotCount=0;
 function attackChance(skill,style){
   return Math.min(.94,skill.smash+(style==='速攻型'?.12:0)+
     (cpuRun ? .43-Math.min(.24,(cpuRun-1)*.08) : .12));
@@ -1019,8 +1019,17 @@ function chaseShuttle(old,dt){
   const z=clear?rand(4.85+danger,aimAway?6.55:7.1):rand(1.33-.52*danger,2.18-.6*danger);
   const spread=.19+.49*(1-skill.accuracy)+.18*Math.hypot(cpu.x-ball.x,cpu.z-ball.z);
   const [tx,tz]=lineAttempt(type,clamp(x+rand(-spread,spread),-3.5,3.5),z+rand(-spread,spread),skill);
-  shot(type,tx,tz,1);
-  // Early opponents disguise one return before respecting the player.
+  // A cheeky fake smash: turn away, sell the overhead hit, then scoop the shuttle softly underneath.
+  const showboat=(rallyHits>=2&&Math.random()<([.42,.34,.25,.17,.12][difficulty]??.2));
+  if(showboat){
+    trickShotCount++;
+    cpu.trick={kind:trickShotCount%3===0?'behind-back':'fake-smash',start:clock};
+    shot('ドロップ',clamp(tx*.72,-2.35,2.35),clamp(tz,1.35,2.75),1);
+    flight.trickMove=cpu.trick.kind;
+    flight.trickStart=clock;
+    flight.jibe=quip('trick');
+  }else shot(type,tx,tz,1);
+  // Early opponents also show off with a taunt after the rally.
   if(difficulty<=1&&points[0]+points[1]<=2&&rallyHits>=2&&!trickIntroUsed&&Math.random()<.72){
     trickIntroUsed=true;flight.trickIntro=true;flight.pose=4+Math.floor(Math.random()*4);
     flight.speaker=1;flight.taunt=clock;flight.jibe=quip('trick');
@@ -2415,6 +2424,9 @@ function player(a,near){
   const lift=liftOf(a),jump=lift/.62;
   const at=(dx,y,dz=0)=>proj(x+dx,y+lift,z+dz);
   const look=near?null:(a.look??=competitorLook('opening'));
+  const trickAge=!near&&a.trick?(clock-a.trick.start):-1;
+  const trickActive=trickAge>=0&&trickAge<1.24;
+  const turnedAway=trickActive&&((a.trick.kind==='fake-smash'&&trickAge<.43)||(a.trick.kind==='behind-back'&&trickAge<.68));
   const shirt=near?'#43e0f9':look.shirt,skin=near?'#e2a073':look.skin,side=near?1:-1;
   const limb=(from,to,width,color)=>line(from,to,color,width*k);
   oval(...proj(x,.01,z),k*(.52-.1*jump),k*.115,'#02243d4d');
@@ -2447,7 +2459,7 @@ function player(a,near){
   const loadUp=phase==='leap'&&flight.side===(near?0:1);
   const windup=loadUp?Math.sin(Math.PI*elapsed/.21):sw>0?sw/.28:0;
   const lean=teasing?(regret?-.12:.075*wave):sw>0&&a.contact&&!a.contact.miss?clamp(a.contact.x-x,-.37,.37)*windup:loadUp?side*.095*windup:mx*run*.12;
-  const body=(dx,y)=>at(dx+lean*clamp((y-.78)/.75,0,1),y-bend);
+  const body=(dx,y)=>at((turnedAway?-dx:dx)+lean*clamp((y-.78)/.75,0,1),y-bend);
   // Fill the pelvis and the moving waist behind the separate leg and jersey shapes.
   poly([body(-.19,.91),body(.19,.91),body(.24,.61),body(.06,.61),body(0,.68),body(-.06,.61),body(-.24,.61)],'#0d2141');
   poly([body(-.185,.96),body(.185,.96),body(.19,.79),body(-.19,.79)],'#0d2141');
@@ -2463,6 +2475,13 @@ function player(a,near){
   if(near){
     oval(...body(0,1.65),k*.17,k*.15,'#151a2d');
     limb(body(-.147,1.69),body(.147,1.69),.039,shirt);
+  }else if(turnedAway){
+    // Back-facing head: no eyes or mouth, with a clear hair silhouette and jersey back.
+    oval(...body(0,1.615),k*.158,k*.18,look.hair);
+    oval(...body(0,1.60),k*.135,k*.15,skin);
+    oval(...body(0,1.685),k*.158,k*.095,look.hair);
+    poly([body(-.20,1.27),body(0,1.32),body(.20,1.27),body(.17,.9),body(-.17,.9)],look.base);
+    lettering('01',...body(0,1.09),k*.105,'#fff4d2');
   }else{
     // Ears, shaped hair, brows, sclera, iris, nose and a changing mouth.
     for(const d of [-1,1]){
@@ -2545,7 +2564,21 @@ function player(a,near){
     return q;
   }
   let q=rest;
-  if(teasing)q=bodyPose();
+  if(trickActive){
+    const t=trickAge;
+    if(a.trick.kind==='fake-smash'){
+      // Big overhead wind-up, a deliberate empty swing, then a tiny underhand scoop.
+      if(t<.34)q=mix(rest,[side*.88,2.34,side*.34],smooth(t/.34));
+      else if(t<.58)q=mix([side*.88,2.34,side*.34],[side*.98,.82,-side*.18],smooth((t-.34)/.24));
+      else if(t<.88)q=mix([side*.98,.82,-side*.18],[side*.58,1.02,-side*.56],smooth((t-.58)/.30));
+      else q=mix([side*.58,1.02,-side*.56],rest,smooth((t-.88)/.36));
+    }else{
+      // A quick shoulder turn and a concealed behind-the-back flick.
+      if(t<.52)q=mix(rest,[-side*.78,1.12,-side*.62],smooth(t/.52));
+      else if(t<.86)q=mix([-side*.78,1.12,-side*.62],[side*.32,.78,-side*.72],smooth((t-.52)/.34));
+      else q=mix([side*.32,.78,-side*.72],rest,smooth((t-.86)/.38));
+    }
+  }else if(teasing)q=bodyPose();
   else if(sw>0&&a.contact){
     const t=1-sw/.28;
     const path=t=>missed&&t<.26?mix(arc(t/.26-1),contact,smooth(t/.26)):arc(missed?(t-.26)/.74:t);
@@ -2588,8 +2621,8 @@ function player(a,near){
   const flex=Math.sqrt(Math.max(.002,.335**2-reach**2/4));
   const elbow=world([mid[0]+side*flex*.78,mid[1]-flex*.64,mid[2]+side*.08]);
   const hand=world(grip),tip=world(q);
-  const freeElbow=teasing?body(-side*(poseID===5?.72:.5),regret?1.38:poseID===1?1.07:poseID===5?1.72:poseID===7?1.12:1.46):body(-side*(.38+.19*windup),1.06+.25*windup);
-  const palm=teasing?(regret?body(-side*.11,1.8):poseID===1?body(-side*.2,1.03):poseID===2?body(-side*.69,1.95+.13*wave):poseID===3?body(-side*.82,1.4+.08*wave):poseID===4?body(-side*.88,1.72+.12*wave):poseID===5?body(-side*.10,2.02+.10*wave):poseID===6?body(-side*(.52+.2*wave),1.48+.22*Math.sin(wave*2)):poseID===7?body(-side*.16,1.02):body(-side*(.49+.19*wave),1.82)):body(-side*(.44+.32*windup),1.02+walk*.17+.5*windup);
+  const freeElbow=trickActive?body(-side*(trickAge<.55?.62:.18),trickAge<.55?1.72:1.02):teasing?body(-side*(poseID===5?.72:.5),regret?1.38:poseID===1?1.07:poseID===5?1.72:poseID===7?1.12:1.46):body(-side*(.38+.19*windup),1.06+.25*windup);
+  const palm=trickActive?body(-side*(trickAge<.55?.54:.30),trickAge<.55?1.72:1.30):teasing?(regret?body(-side*.11,1.8):poseID===1?body(-side*.2,1.03):poseID===2?body(-side*.69,1.95+.13*wave):poseID===3?body(-side*.82,1.4+.08*wave):poseID===4?body(-side*.88,1.72+.12*wave):poseID===5?body(-side*.10,2.02+.10*wave):poseID===6?body(-side*(.52+.2*wave),1.48+.22*Math.sin(wave*2)):poseID===7?body(-side*.16,1.02):body(-side*(.49+.19*wave),1.82)):body(-side*(.44+.32*windup),1.02+walk*.17+.5*windup);
   limb(body(-side*.22,1.33),freeElbow,.106,skin);
   limb(freeElbow,palm,.09,skin);
   oval(...palm,k*.063,k*.069,skin);
