@@ -10,8 +10,8 @@ import os
 import re
 
 _ACCOUNT_CHECK_SCRIPT = re.compile(
-    r"<script\\b(?=[^>]*https?://linkbase-admin-message\\.onrender\\.com/maintenance\\.js)[^>]*>\\s*</script\\s*>",
-    re.IGNORECASE,
+    r"<script\b(?=[^>]*https?://linkbase-admin-message\.onrender\.com/maintenance\.js)[^>]*>.*?</script\s*>",
+    re.IGNORECASE | re.DOTALL,
 )
 
 def _remove_account_check_loader():
