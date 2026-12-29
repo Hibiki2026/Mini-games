@@ -1,22 +1,22 @@
 """Post-build cleanup for the Lite site.
 
-Remove only standalone external account/maintenance loader tags.
-Do not remove inline game scripts: they may contain essential game controls.
+Remove only external account/maintenance loader tags from generated HTML.
+Keep inline scripts intact because game controls depend on them.
 """
 import atexit
 import os
 import re
 
 _GATE_SCRIPT = re.compile(
-    r"<script\\b(?=[^>]*\\bsrc\\s*=\\s*[\"'][^\"]*(?:"
-    r"linkbase-admin-message\\.onrender\\.com/maintenance\\.js|"
-    r"site-gate-v6\\.js)[^\"]*[\"'])[^>]*>\\s*</script\\s*>",
+    r"<script\b(?=[^>]*\bsrc\s*=\s*[\"'][^\"']*(?:"
+    r"linkbase-admin-message\.onrender\.com/maintenance\.js|"
+    r"site-gate-v6\.js)[^\"']*[\"'])[^>]*>\s*</script\s*>",
     re.IGNORECASE | re.DOTALL,
 )
 _GATE_IFRAME = re.compile(
-    r"<iframe\\b(?=[^>]*\\bsrc\\s*=\\s*[\"'][^\"]*(?:"
-    r"linkbase-admin-message\\.onrender\\.com/maintenance\\.js|"
-    r"site-gate-v6\\.js)[^\"]*[\"'])[^>]*>.*?</iframe\\s*>",
+    r"<iframe\b(?=[^>]*\bsrc\s*=\s*[\"'][^\"']*(?:"
+    r"linkbase-admin-message\.onrender\.com/maintenance\.js|"
+    r"site-gate-v6\.js)[^\"']*[\"'])[^>]*>.*?</iframe\s*>",
     re.IGNORECASE | re.DOTALL,
 )
 
