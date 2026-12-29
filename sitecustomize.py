@@ -9,11 +9,11 @@ import os
 import re
 
 _GATE_SCRIPT = re.compile(
-    r"<script\\b[^>]*>.*?(?:maintenance\\.js|site-gate-v6\\.js).*?</script\\s*>",
+    r"<script\b[^>]*>.*?(?:maintenance\.js|site-gate-v6\.js).*?</script\s*>",
     re.IGNORECASE | re.DOTALL,
 )
 _GATE_IFRAME = re.compile(
-    r"<iframe\\b(?=[^>]*(?:maintenance\\.js|site-gate-v6\\.js))[^>]*>.*?</iframe\\s*>",
+    r"<iframe\b(?=[^>]*(?:maintenance\.js|site-gate-v6\.js))[^>]*>.*?</iframe\s*>",
     re.IGNORECASE | re.DOTALL,
 )
 
