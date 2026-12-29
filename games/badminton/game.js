@@ -989,29 +989,6 @@ function chaseShuttle(old,dt){
   const progress=clamp(Math.max(...points)/(mode==='match'?20:6)+.12*(games[0]+games[1]),0,1);
   const danger=clamp(.12*difficulty+progress*(.45+.06*difficulty)+Math.min(.15,.03*cpuRun),0,1);
   const open=Math.abs(p.x)<.16?(Math.random()<.5?-1:1):-Math.sign(p.x);
-  if(attack){
-    // スマッシュはプレイヤーの現在位置だけを狙わず、左右・中央・前後へ打ち分ける。
-    // 強いCPUほど、プレイヤーがいる側と反対のコースを選びやすくする。
-    const farSide=p.x>0?-1:p.x<0?1:(Math.random()<.5?-1:1);
-    const farLane=farSide*rand(1.55,2.38);
-    const centerLane=rand(-.58,.58);
-    const nearLane=clamp(p.x+rand(-.48,.48),-2.35,2.35);
-    // 序盤からコースを散らし、レベルが上がるほど逆を突く割合を増やす。
-    const farChance=[.42,.49,.56,.64,.72][difficulty]??.56;
-    const centerChance=[.20,.20,.19,.18,.16][difficulty]??.19;
-    const roll=Math.random();
-    let x=roll<farChance?farLane:roll<farChance+centerChance?centerLane:nearLane;
-    // 序盤でも左右の端を使う。上級ほど狙いが鋭くなる。
-    const laneError=[.34,.29,.24,.18,.13][difficulty]??.24;
-    x=clamp(x+rand(-laneError,laneError),-2.55,2.55);
-
-    // 前後も序盤から混ぜる。プレイヤーの位置に応じて奥・手前を切り替える。
-    const deepChance=clamp(.50+(p.z-3.6)*.15+(difficulty-2)*.045,.16,.84);
-    const deepShot=Math.random()<deepChance;
-    const z=deepShot?rand(4.85,6.48):rand(1.85,3.65);
-    shot('スマッシュ',x,clamp(z,1.75,6.55),1);
-    return;
-  }
   const aimAway=Math.random()<skill.accuracy*(.58+.42*danger);
   const clear=style==='前後に揺さぶる型'?p.z<3.5:aimAway?p.z<3.4:Math.random()<.5;
   const type=clear?'クリア':'ドロップ';
@@ -1019,15 +996,18 @@ function chaseShuttle(old,dt){
   const z=clear?rand(4.85+danger,aimAway?6.55:7.1):rand(1.33-.52*danger,2.18-.6*danger);
   const spread=.19+.49*(1-skill.accuracy)+.18*Math.hypot(cpu.x-ball.x,cpu.z-ball.z);
   const [tx,tz]=lineAttempt(type,clamp(x+rand(-spread,spread),-3.5,3.5),z+rand(-spread,spread),skill);
-  // A cheeky fake smash: turn away, sell the overhead hit, then scoop the shuttle softly underneath.
-  const showboat=(rallyHits>=2&&Math.random()<([.48,.39,.29,.21,.15][difficulty]??.2));
+  // Only show off when the shuttle is comfortably reachable; high incoming lobs are a good chance to do it.
+  const comfortable=Math.hypot(cpu.x-ball.x,cpu.z-ball.z)<1.65&&ball.y>.92;
+  const earlyBonus=difficulty<=1?.20:0;
+  const lobBonus=ball.y>2.05?.24:0;
+  const showboat=(rallyHits>=2&&comfortable&&Math.random()<Math.min(.88,([.42,.34,.27,.20,.15][difficulty]??.2)+earlyBonus+lobBonus));
   if(showboat){
     trickShotCount++;
     const trickKind=['fake-smash','behind-back','spin-frontback','high-lob'][Math.floor(Math.random()*4)];
     cpu.trick={kind:trickKind,start:clock};
     if(trickKind==='high-lob'){
       shot('クリア',clamp(tx*.55,-2.2,2.2),7.35,1);
-      flight.T=2.48; // visibly towering lob with a long hang time
+      flight.T=2.48;
     }else if(trickKind==='spin-frontback'){
       shot('クリア',clamp(-tx,-3.1,3.1),clamp(tz,4.9,6.8),1);
     }else{
@@ -1036,6 +1016,23 @@ function chaseShuttle(old,dt){
     flight.trickMove=trickKind;
     flight.trickStart=clock;
     flight.jibe=trickKind==='high-lob'?'上いくで〜！めっちゃ高くな！':trickKind==='spin-frontback'?'はい後ろ〜！ほら、まえ〜！':quip('trick');
+    return;
+  }
+  if(attack) {
+    const farSide=p.x>0?-1:p.x<0?1:(Math.random()<.5?-1:1);
+    const farLane=farSide*rand(1.55,2.38);
+    const centerLane=rand(-.58,.58);
+    const nearLane=clamp(p.x+rand(-.48,.48),-2.35,2.35);
+    const farChance=[.42,.49,.56,.64,.72][difficulty]??.56;
+    const centerChance=[.20,.20,.19,.18,.16][difficulty]??.19;
+    const roll=Math.random();
+    let x=roll<farChance?farLane:roll<farChance+centerChance?centerLane:nearLane;
+    const laneError=[.34,.29,.24,.18,.13][difficulty]??.24;
+    x=clamp(x+rand(-laneError,laneError),-2.55,2.55);
+    const deepChance=clamp(.50+(p.z-3.6)*.15+(difficulty-2)*.045,.16,.84);
+    const deepShot=Math.random()<deepChance;
+    const z=deepShot?rand(4.85,6.48):rand(1.85,3.65);
+    shot('スマッシュ',x,clamp(z,1.75,6.55),1);
   }else shot(type,tx,tz,1);
   // Early opponents also show off with a taunt after the rally.
   if(difficulty<=1&&points[0]+points[1]<=2&&rallyHits>=2&&!trickIntroUsed&&Math.random()<.72){
@@ -2307,10 +2304,12 @@ function drawFeeder(){
   ctx.restore();
 }
 function net(){
-  poly([proj(-2.9,.8,0),proj(2.9,.8,0),proj(2.9,1.52,0),proj(-2.9,1.52,0)],'#07153640');
-  for(let y=.80;y<1.52;y+=.094)line(proj(-2.9,y,0),proj(2.9,y,0),'#061b3270',.75);
-  for(let x=-2.9;x<=2.9;x+=.095)line(proj(x,.8,0),proj(x,1.52,0),'#07183575',.75);
-  line(proj(-2.9,1.52,0),proj(2.9,1.52,0),'#fffdf3',3.2);
+  // A clearly readable, consistently opaque mesh and bright top tape.
+  poly([proj(-2.9,.8,0),proj(2.9,.8,0),proj(2.9,1.52,0),proj(-2.9,1.52,0)],'#071426d9');
+  for(let y=.80;y<1.52;y+=.094)line(proj(-2.9,y,0),proj(2.9,y,0),'#a9c5d9d0',.9);
+  for(let x=-2.9;x<=2.9;x+=.095)line(proj(x,.8,0),proj(x,1.52,0),'#9eb8cbd8',.85);
+  line(proj(-2.9,1.52,0),proj(2.9,1.52,0),'#fffdf3',4.2);
+  line(proj(-2.9,.8,0),proj(2.9,.8,0),'#d7e5ef',1.8);
   for(let x of [-2.9,2.9]){
     oval(...proj(x,0,0),S*.011,4,'#0c1e39');
     line(proj(x,0,0),proj(x,1.57,0),'#0a214a',7);
