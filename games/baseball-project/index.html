@@ -256,9 +256,8 @@ function initBaseball3D(){
   const collar=new T.Mesh(new T.TorusGeometry(.18,.035,8,24),trim);collar.rotation.x=Math.PI/2;collar.position.y=.37;torso.add(collar);
   const belt=new T.Mesh(new T.CylinderGeometry(.29,.3,.09,18),mat(0x17212b));belt.position.y=-.42;torso.add(belt);
   const piping=mat(0xf1f0e9,.55,.1);for(const side of [-1,1]){const stripe=new T.Mesh(new T.BoxGeometry(.022,.72,.018),piping);stripe.position.set(side*.19,.02,.235);torso.add(stripe)}
-  if(role==='batter'){const earGuard=new T.Mesh(new T.BoxGeometry(.09,.2,.12),navy);earGuard.position.set(-.22,.02,.05);head.add(earGuard);const helmetRim=new T.Mesh(new T.TorusGeometry(.25,.025,6,24),trim);helmetRim.position.y=.2;head.add(helmetRim)}
-
   const head=new T.Group();head.position.set(0,.78,0);torso.add(head);
+  if(role==='batter'){const earGuard=new T.Mesh(new T.BoxGeometry(.09,.2,.12),navy);earGuard.position.set(-.22,.02,.05);head.add(earGuard);const helmetRim=new T.Mesh(new T.TorusGeometry(.25,.025,6,24),trim);helmetRim.position.y=.2;head.add(helmetRim)}
   sphere(head,.245,[0,.08,0],skinTone);
   const cap=new T.Mesh(new T.SphereGeometry(.27,20,12,0,Math.PI*2,0,Math.PI/2),navy);cap.scale.set(1,.62,1);cap.position.y=.27;head.add(cap);
   const brim=new T.Mesh(new T.CylinderGeometry(.28,.28,.035,24),navy);brim.scale.set(1,.2,1.18);brim.position.set(0,.22,.12);head.add(brim);
