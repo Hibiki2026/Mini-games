@@ -1020,14 +1020,22 @@ function chaseShuttle(old,dt){
   const spread=.19+.49*(1-skill.accuracy)+.18*Math.hypot(cpu.x-ball.x,cpu.z-ball.z);
   const [tx,tz]=lineAttempt(type,clamp(x+rand(-spread,spread),-3.5,3.5),z+rand(-spread,spread),skill);
   // A cheeky fake smash: turn away, sell the overhead hit, then scoop the shuttle softly underneath.
-  const showboat=(rallyHits>=2&&Math.random()<([.42,.34,.25,.17,.12][difficulty]??.2));
+  const showboat=(rallyHits>=2&&Math.random()<([.48,.39,.29,.21,.15][difficulty]??.2));
   if(showboat){
     trickShotCount++;
-    cpu.trick={kind:trickShotCount%3===0?'behind-back':'fake-smash',start:clock};
-    shot('ドロップ',clamp(tx*.72,-2.35,2.35),clamp(tz,1.35,2.75),1);
-    flight.trickMove=cpu.trick.kind;
+    const trickKind=['fake-smash','behind-back','spin-frontback','high-lob'][Math.floor(Math.random()*4)];
+    cpu.trick={kind:trickKind,start:clock};
+    if(trickKind==='high-lob'){
+      shot('クリア',clamp(tx*.55,-2.2,2.2),7.35,1);
+      flight.T=2.48; // visibly towering lob with a long hang time
+    }else if(trickKind==='spin-frontback'){
+      shot('クリア',clamp(-tx,-3.1,3.1),clamp(tz,4.9,6.8),1);
+    }else{
+      shot('ドロップ',clamp(tx*.72,-2.35,2.35),clamp(tz,1.35,2.75),1);
+    }
+    flight.trickMove=trickKind;
     flight.trickStart=clock;
-    flight.jibe=quip('trick');
+    flight.jibe=trickKind==='high-lob'?'上いくで〜！めっちゃ高くな！':trickKind==='spin-frontback'?'はい後ろ〜！ほら、まえ〜！':quip('trick');
   }else shot(type,tx,tz,1);
   // Early opponents also show off with a taunt after the rally.
   if(difficulty<=1&&points[0]+points[1]<=2&&rallyHits>=2&&!trickIntroUsed&&Math.random()<.72){
@@ -1230,7 +1238,7 @@ const quips={
   clear:['後ろもあるで〜','振り向いてみ？','奥まで配達完了','背中、がら空き！','後ろ忘れてるで','前で待ち合わせ？','走る練習しとこ！','逆やったな！','あっちやで〜','見送ってくれた？'],
   leave:['それ見届けるわ','手ぇ出さんでええ','止まらんやろ〜','線越えてくで！','見送るわ〜','はい、アウト！','触らんでええな','線の外やろ？','バイバーイ！'],
   regret:['今の聞いてないよな？','振っとけばよかった…','誰やアウト言うたん','口閉じとくわ…','えっ、入ってる!?','今のナシ！','先に言いすぎた…','線そこやったん!?','うそやん…'],
-  trick:['え、今の見てた？','まだ本気ちゃうで','そっちに打つと思った？','目線に引っかかったな','逆を取ったで！','フェイント成功！','今のはサービスやで','ついてこれる？']
+  trick:['え、今の見てた？','まだ本気ちゃうで','そっちに打つと思った？','目線に引っかかったな','逆を取ったで！','フェイント成功！','今のはサービスやで','ついてこれる？','はい後ろ〜！ほら、まえ〜！','後ろ向いたと思った？','上いくで〜！めっちゃ高くな！','まだ落ちてけえへんで！','上ばっか見ててええん？','前！後ろ！ついてきてみ！']
 };
 const decks={};
 function quip(kind){
@@ -2426,7 +2434,7 @@ function player(a,near){
   const look=near?null:(a.look??=competitorLook('opening'));
   const trickAge=!near&&a.trick?(clock-a.trick.start):-1;
   const trickActive=trickAge>=0&&trickAge<1.24;
-  const turnedAway=trickActive&&((a.trick.kind==='fake-smash'&&trickAge<.43)||(a.trick.kind==='behind-back'&&trickAge<.68));
+  const turnedAway=trickActive&&((a.trick.kind==='fake-smash'&&trickAge<.43)||(a.trick.kind==='behind-back'&&trickAge<.68)||(a.trick.kind==='spin-frontback'&&trickAge<.48));
   const shirt=near?'#43e0f9':look.shirt,skin=near?'#e2a073':look.skin,side=near?1:-1;
   const limb=(from,to,width,color)=>line(from,to,color,width*k);
   oval(...proj(x,.01,z),k*(.52-.1*jump),k*.115,'#02243d4d');
@@ -2572,6 +2580,11 @@ function player(a,near){
       else if(t<.58)q=mix([side*.88,2.34,side*.34],[side*.98,.82,-side*.18],smooth((t-.34)/.24));
       else if(t<.88)q=mix([side*.98,.82,-side*.18],[side*.58,1.02,-side*.56],smooth((t-.58)/.30));
       else q=mix([side*.58,1.02,-side*.56],rest,smooth((t-.88)/.36));
+    }else if(a.trick.kind==='spin-frontback'){
+      // Turn away, swing the racket across the body, then snap back to face the opponent.
+      if(t<.38)q=mix(rest,[-side*.82,1.52,-side*.72],smooth(t/.38));
+      else if(t<.76)q=mix([-side*.82,1.52,-side*.72],[side*.86,1.85,side*.52],smooth((t-.38)/.38));
+      else q=mix([side*.86,1.85,side*.52],rest,smooth((t-.76)/.48));
     }else{
       // A quick shoulder turn and a concealed behind-the-back flick.
       if(t<.52)q=mix(rest,[-side*.78,1.12,-side*.62],smooth(t/.52));
