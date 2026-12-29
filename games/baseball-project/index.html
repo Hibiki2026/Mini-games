@@ -251,6 +251,15 @@ function initBaseball3D(){
   const brim=new T.Mesh(new T.CylinderGeometry(.28,.28,.035,24),navy);brim.scale.set(1,.2,1.18);brim.position.set(0,.22,.12);head.add(brim);
   const eyeMat=mat(0x101820,.3);
   sphere(head,.025,[-.085,.1,.218],eyeMat);sphere(head,.025,[.085,.1,.218],eyeMat);
+  if(role==='catcher'||role==='ump'){
+   const maskMat=mat(0x9aaab8,.3,.75),mask=new T.Mesh(new T.TorusGeometry(.235,.022,6,24),maskMat);mask.position.set(0,.05,.235);head.add(mask);
+   for(let k=-1;k<=1;k++){const bar=new T.Mesh(new T.BoxGeometry(.018,.34,.025),maskMat);bar.position.set(k*.105,.04,.25);head.add(bar)}
+   const cross=new T.Mesh(new T.BoxGeometry(.43,.018,.025),maskMat);cross.position.set(0,.03,.25);head.add(cross);
+  }
+  if(role==='catcher'){
+   const protector=new T.Mesh(new T.BoxGeometry(.62,.62,.16),mat(0x172d45,.5,.15));protector.position.set(0,-.02,.27);torso.add(protector);
+   legs.forEach(l=>{const guard=new T.Mesh(new T.BoxGeometry(.28,.52,.16),mat(0x1b2b3e,.45,.1));guard.position.set(0,-.42,.15);l.hip.add(guard)});
+  }
   const arms=[],legs=[];
   for(const side of [-1,1]){
    const shoulder=new T.Group();shoulder.position.set(side*.37,.28,0);torso.add(shoulder);
