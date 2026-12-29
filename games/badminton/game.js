@@ -998,12 +998,12 @@ function chaseShuttle(old,dt){
   const [tx,tz]=lineAttempt(type,clamp(x+rand(-spread,spread),-3.5,3.5),z+rand(-spread,spread),skill);
   // Only show off when the shuttle is comfortably reachable; high incoming lobs are a good chance to do it.
   const comfortable=Math.hypot(cpu.x-ball.x,cpu.z-ball.z)<1.65&&ball.y>.92;
-  const earlyBonus=difficulty<=1?.20:0;
-  const lobBonus=ball.y>2.05?.24:0;
-  const showboat=(rallyHits>=2&&comfortable&&Math.random()<Math.min(.88,([.42,.34,.27,.20,.15][difficulty]??.2)+earlyBonus+lobBonus));
+  const earlyBonus=difficulty<=1?.24:0;
+  const lobBonus=ball.y>1.75?.30:0;
+  const showboat=(rallyHits>=2&&comfortable&&Math.random()<Math.min(.94,([.72,.62,.50,.38,.28][difficulty]??.28)+earlyBonus+lobBonus));
   if(showboat){
     trickShotCount++;
-    const trickKind=['fake-smash','behind-back','spin-frontback','high-lob'][Math.floor(Math.random()*4)];
+    const trickKind=['spin-frontback','spin-frontback','fake-smash','behind-back','high-lob'][Math.floor(Math.random()*5)];
     cpu.trick={kind:trickKind,start:clock};
     if(trickKind==='high-lob'){
       shot('クリア',clamp(tx*.55,-2.2,2.2),7.35,1);
@@ -1015,7 +1015,7 @@ function chaseShuttle(old,dt){
     }
     flight.trickMove=trickKind;
     flight.trickStart=clock;
-    flight.jibe=trickKind==='high-lob'?'上いくで〜！めっちゃ高くな！':trickKind==='spin-frontback'?'はい後ろ〜！ほら、まえ〜！':quip('trick');
+    flight.jibe=trickKind==='high-lob'?'上いくで〜！めっちゃ高くな！':trickKind==='spin-frontback'?['はい後ろ〜！ほら、まえ〜！','後ろ！前！まだ逆いくで〜！','そっちちゃうで、後ろや〜！','前向いた！と思ったら後ろ〜！'][Math.floor(Math.random()*4)]:quip('trick');
     return;
   }
   if(attack) {
@@ -2304,11 +2304,11 @@ function drawFeeder(){
   ctx.restore();
 }
 function net(){
-  // A clearly readable, consistently opaque mesh and bright top tape.
-  poly([proj(-2.9,.8,0),proj(2.9,.8,0),proj(2.9,1.52,0),proj(-2.9,1.52,0)],'#071426d9');
-  for(let y=.80;y<1.52;y+=.094)line(proj(-2.9,y,0),proj(2.9,y,0),'#a9c5d9d0',.9);
-  for(let x=-2.9;x<=2.9;x+=.095)line(proj(x,.8,0),proj(x,1.52,0),'#9eb8cbd8',.85);
-  line(proj(-2.9,1.52,0),proj(2.9,1.52,0),'#fffdf3',4.2);
+  // Solid dark mesh with bright, high-contrast cords; never translucent during smashes.
+  poly([proj(-2.9,.8,0),proj(2.9,.8,0),proj(2.9,1.52,0),proj(-2.9,1.52,0)],'#071426');
+  for(let y=.80;y<1.52;y+=.094)line(proj(-2.9,y,0),proj(2.9,y,0),'#d9edf9',1.25);
+  for(let x=-2.9;x<=2.9;x+=.095)line(proj(x,.8,0),proj(x,1.52,0),'#c8e2f3',1.15);
+  line(proj(-2.9,1.52,0),proj(2.9,1.52,0),'#fffdf3',4.8);
   line(proj(-2.9,.8,0),proj(2.9,.8,0),'#d7e5ef',1.8);
   for(let x of [-2.9,2.9]){
     oval(...proj(x,0,0),S*.011,4,'#0c1e39');
@@ -2488,7 +2488,9 @@ function player(a,near){
     oval(...body(0,1.615),k*.158,k*.18,look.hair);
     oval(...body(0,1.60),k*.135,k*.15,skin);
     oval(...body(0,1.685),k*.158,k*.095,look.hair);
-    poly([body(-.20,1.27),body(0,1.32),body(.20,1.27),body(.17,.9),body(-.17,.9)],look.base);
+    // Opaque full-size back panel replaces the front jersey completely.
+    poly([body(-.255,1.39),body(0,1.45),body(.255,1.39),body(.205,.83),body(-.205,.83)],look.base);
+    poly([body(-.225,1.31),body(0,1.36),body(.225,1.31),body(.19,1.22),body(-.19,1.22)],look.shirt);
     lettering('01',...body(0,1.09),k*.105,'#fff4d2');
   }else{
     // Ears, shaped hair, brows, sclera, iris, nose and a changing mouth.
@@ -2878,6 +2880,8 @@ function draw(){
   player(p,true);
   if(competitive()&&p.z<3.25)drawAttendant(1);
   if(ball&&phase!=='wait'&&!behind)shuttle();
+  // Foreground net keeps the tape and mesh readable over fast shots.
+  net();
   effects();
   drawSpeech();
   if(lessonGuide()&&smashZone()){if(!gesture)smashGuide()}
