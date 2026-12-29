@@ -177,7 +177,7 @@ function finishMatch(){
  $('eventChoices').innerHTML='<button class="primary" onclick="endMatch()">結果を確認して戻る</button>';updateMatch()
 }
 $('startRoad').onclick=beginMatch;$('quitMatch').onclick=()=>{if(confirm('試合を中断しますか？この試合の報酬は獲得できません。')){match=null;show('road')}};
-$('claimLeague').onclick=()=>{if(state.played<5||state.leagueClaimed)return;let l=leagues[Math.min(state.league,leagues.length-1)],promote=state.leagueWins>=l.need;state.coins+=l.reward;if(promote){state.league=Math.min(state.league+1,leagues.length-1);state.bestLeague=Math.max(state.bestLeague,state.league+1);state.stars+=20;toast('昇格！ ボーナススター +20')}else toast('リーグ報酬を獲得');state.leagueClaimed=true;save();if(state.league<leagues.length-1&&promote){state.played=0;state.leagueWins=0;state.leagueLosses=0;state.leagueClaimed=false;save()}};
+$('claimLeague').onclick=()=>{if(state.played<5||state.leagueClaimed)return;const l=leagues[Math.min(state.league,leagues.length-1)],promote=state.leagueWins>=l.need;state.coins+=l.reward;if(promote){state.league=Math.min(state.league+1,leagues.length-1);state.bestLeague=Math.max(state.bestLeague,state.league+1);state.stars+=20;toast('昇格！ ボーナススター +20')}else toast('リーグ報酬を獲得。次シーズンで再挑戦！');state.played=0;state.leagueWins=0;state.leagueLosses=0;state.leagueClaimed=false;save();render()};
 
 function showPitching(){
  if(!match||match.half!=='top')return;
