@@ -2,7 +2,7 @@
 // Cache only public static files. Saved games remain in browser storage.
 const ROOT=self.registration.scope;
 const PREFIX='mini-games-2048:'+ROOT+':';
-const CACHE=PREFIX+'offline-v25-no-account-gate';
+const CACHE=PREFIX+'offline-v26-account-gate-purge';
 const required=['games/puzzle-fit.js?v=1','index.html','app.js?v=direct28','app.js?v=launch3','app.js?v=volleyCopy1','app.js?v=garden1','app.js?v=hibBrawl1','app.js?v=returnReload1','app.js?v=unifiedCounts1','app.js?v=mahjong1','style.css?v=feedback2','style.css?v=siteRefresh1','site-refresh.js?v=1','game-report.js?v=feedback2','game-report.js?v=lesson2','tutorial-mode.js?v=3','first-play.js?v=3','games/2048/index.html','games/game-sidebar.css?v=2','games/rankings.js?v=lesson2','games/ranking-config.js?v=1','games/ranking-config.js?v=unified1','manifest.webmanifest'];
 // Only the ad-free Lite site changes its thumbnail preload policy.
 const liteCovers=new URL(ROOT).hostname==='hibiki-mini-games-lite.onrender.com';
@@ -58,8 +58,7 @@ function cacheKey(request){
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE);
-    // The cache version is unchanged: previously prepared Lite browsers keep
-    // their offline files. Only fill missing entries rather than download them again.
+    // A new cache namespace forces stale lobby and game HTML to be fetched again.
     const needed=liteCovers
       ? (await Promise.all(liteRequired.map(async path=>(await cache.match(absolute(path)))?null:path))).filter(Boolean)
       : required;
