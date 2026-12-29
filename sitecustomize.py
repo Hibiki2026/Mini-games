@@ -1,19 +1,22 @@
 """Post-build cleanup for the Lite site.
 
-Remove the shared account/maintenance gate loader from every generated game page.
-This runs after the optional rescue build step, so the cleanup also applies to
-stand-alone games loaded in iframes.
+Remove only standalone external account/maintenance loader tags.
+Do not remove inline game scripts: they may contain essential game controls.
 """
 import atexit
 import os
 import re
 
 _GATE_SCRIPT = re.compile(
-    r"<script\b[^>]*>.*?(?:maintenance\.js|site-gate-v6\.js).*?</script\s*>",
+    r"<script\\b(?=[^>]*\\bsrc\\s*=\\s*[\"'][^\"]*(?:"
+    r"linkbase-admin-message\\.onrender\\.com/maintenance\\.js|"
+    r"site-gate-v6\\.js)[^\"]*[\"'])[^>]*>\\s*</script\\s*>",
     re.IGNORECASE | re.DOTALL,
 )
 _GATE_IFRAME = re.compile(
-    r"<iframe\b(?=[^>]*(?:maintenance\.js|site-gate-v6\.js))[^>]*>.*?</iframe\s*>",
+    r"<iframe\\b(?=[^>]*\\bsrc\\s*=\\s*[\"'][^\"]*(?:"
+    r"linkbase-admin-message\\.onrender\\.com/maintenance\\.js|"
+    r"site-gate-v6\\.js)[^\"]*[\"'])[^>]*>.*?</iframe\\s*>",
     re.IGNORECASE | re.DOTALL,
 )
 
