@@ -2467,7 +2467,8 @@ function player(a,near){
   const loadUp=phase==='leap'&&flight.side===(near?0:1);
   const windup=loadUp?Math.sin(Math.PI*elapsed/.21):sw>0?sw/.28:0;
   const lean=teasing?(regret?-.12:.075*wave):sw>0&&a.contact&&!a.contact.miss?clamp(a.contact.x-x,-.37,.37)*windup:loadUp?side*.095*windup:mx*run*.12;
-  const body=(dx,y)=>at((turnedAway?-dx:dx)+lean*clamp((y-.78)/.75,0,1),y-bend);
+  // Keep the torso geometry stable during the back-facing pose; only the back-view details change.
+  const body=(dx,y)=>at(dx+lean*clamp((y-.78)/.75,0,1),y-bend);
   // Fill the pelvis and the moving waist behind the separate leg and jersey shapes.
   poly([body(-.19,.91),body(.19,.91),body(.24,.61),body(.06,.61),body(0,.68),body(-.06,.61),body(-.24,.61)],'#0d2141');
   poly([body(-.185,.96),body(.185,.96),body(.19,.79),body(-.19,.79)],'#0d2141');
