@@ -4,6 +4,303 @@
   "format": 4,
   "history": [
     {
+      "sha": "ff8166483c5c73b328763cc9dabbaea50d5ab4c1",
+      "date": "2026-12-29T16:50:01+09:00",
+      "detail": "ミニゲーム集：軽微な修正。",
+      "game": null,
+      "gameName": null
+    },
+    {
+      "sha": "5917e8c534e402c750c374a5184f50faa71d5092",
+      "date": "2026-12-29T16:49:40+09:00",
+      "detail": "フリーキック：軽微な修正。",
+      "fullDetail": "フリーキック：ゲーム本体の実装を更新。",
+      "game": "tricky-free-kick",
+      "gameName": "フリーキック"
+    },
+    {
+      "sha": "8100c68c4e0c99c025ca1aa64ddca3a21c97cab8",
+      "date": "2026-12-29T16:49:37+09:00",
+      "detail": "卓球：軽微な修正。",
+      "fullDetail": "卓球：ゲーム本体の実装を更新。",
+      "game": "table-tennis",
+      "gameName": "卓球"
+    },
+    {
+      "sha": "41066ba52bada861d3c29b2bed052f74c490f447",
+      "date": "2026-12-29T16:49:25+09:00",
+      "detail": "スイカゲーム：軽微な修正。",
+      "fullDetail": "スイカゲーム：ゲーム本体の実装を更新。",
+      "game": "suika",
+      "gameName": "スイカゲーム"
+    },
+    {
+      "sha": "79627e89d9851326cec722e532bd60c4c386c615",
+      "date": "2026-12-29T16:49:16+09:00",
+      "detail": "ミニゲーム集：軽微な修正。",
+      "game": null,
+      "gameName": null
+    },
+    {
+      "sha": "20bcd958589275eb41cb7510e18aab77d7f1b771",
+      "date": "2026-12-29T16:48:58+09:00",
+      "detail": "ピンで決めろ！ボウリング：軽微な修正。",
+      "fullDetail": "ピンで決めろ！ボウリング：ゲーム本体の実装を更新。",
+      "game": "pin-bowling",
+      "gameName": "ピンで決めろ！ボウリング"
+    },
+    {
+      "sha": "acf220665d96ade824c596667979a7b554100499",
+      "date": "2026-12-29T16:48:55+09:00",
+      "detail": "パックマン：軽微な修正。",
+      "fullDetail": "パックマン：ゲーム本体の実装を更新。",
+      "game": "pacman",
+      "gameName": "パックマン"
+    },
+    {
+      "sha": "d9e7d779b004bbe652b84a3f784da19b60637a1b",
+      "date": "2026-12-29T16:48:52+09:00",
+      "detail": "ミニゲーム集：軽微な修正。",
+      "game": null,
+      "gameName": null
+    },
+    {
+      "sha": "76a3719a08d25499bd65b7fd38f298ffa128d442",
+      "date": "2026-12-29T16:48:49+09:00",
+      "detail": "ミニゲーム集：軽微な修正。",
+      "game": null,
+      "gameName": null
+    },
+    {
+      "sha": "1f9942f98dbd643f87984fc4c3fad447e143a281",
+      "date": "2026-12-29T16:48:46+09:00",
+      "detail": "3D野球：軽微な修正。",
+      "fullDetail": "3D野球：ゲーム本体の実装を更新。",
+      "game": "homerun-sign",
+      "gameName": "3D野球"
+    },
+    {
+      "sha": "d537ba7eb505d868d2c0ca5fffdf2266b79b9ca0",
+      "date": "2026-12-29T16:48:25+09:00",
+      "detail": "十球スマートボール：軽微な修正。",
+      "fullDetail": "十球スマートボール：ゲーム本体の実装を更新。",
+      "game": "smart-ball",
+      "gameName": "十球スマートボール"
+    },
+    {
+      "sha": "1ac899526a0832ef7bb8b8d890a8e984bdfa7186",
+      "date": "2026-12-29T16:48:22+09:00",
+      "detail": "テトリス：軽微な修正。",
+      "fullDetail": "テトリス：ゲーム本体の実装を更新。",
+      "game": "tetris",
+      "gameName": "テトリス"
+    },
+    {
+      "sha": "3a5221811ce6429c32bb8076ba8c948dd4868648",
+      "date": "2026-12-29T16:48:18+09:00",
+      "detail": "フリーキック：軽微な修正。",
+      "fullDetail": "フリーキック：ゲーム本体の実装を更新。",
+      "game": "tricky-free-kick",
+      "gameName": "フリーキック"
+    },
+    {
+      "sha": "b73a02458ac11adf1bf845a7db89685fe57514ec",
+      "date": "2026-12-29T16:48:14+09:00",
+      "detail": "フリーキック：軽微な修正。",
+      "fullDetail": "フリーキック：ゲーム本体の実装を更新。",
+      "game": "tricky-free-kick",
+      "gameName": "フリーキック"
+    },
+    {
+      "sha": "f83f64ba354f14d919fbfb61110e5b3638a39edf",
+      "date": "2026-12-29T16:48:05+09:00",
+      "detail": "フリーキック：軽微な修正。",
+      "fullDetail": "フリーキック：ゲーム本体の実装を更新。",
+      "game": "tricky-free-kick",
+      "gameName": "フリーキック"
+    },
+    {
+      "sha": "4f2d9a0b3d333f35d3dd34e94f63094bf72e370e",
+      "date": "2026-12-29T16:48:02+09:00",
+      "detail": "クォーリー・ラッシュ：軽微な修正。",
+      "fullDetail": "クォーリー・ラッシュ：ゲーム本体の実装を更新。",
+      "game": "quarry-rush",
+      "gameName": "クォーリー・ラッシュ"
+    },
+    {
+      "sha": "3192fdd3b07b16c8f1718f43a4c4094d94f34fe1",
+      "date": "2026-12-29T16:47:58+09:00",
+      "detail": "クォーリー・ラッシュ：軽微な修正。",
+      "fullDetail": "クォーリー・ラッシュ：ゲーム本体の実装を更新。",
+      "game": "quarry-rush",
+      "gameName": "クォーリー・ラッシュ"
+    },
+    {
+      "sha": "e5d2bef1cf72a688ed389dbe4ab4dfa6bb1e099d",
+      "date": "2026-12-29T16:47:55+09:00",
+      "detail": "クォーリー・ラッシュ：軽微な修正。",
+      "fullDetail": "クォーリー・ラッシュ：ゲーム本体の実装を更新。",
+      "game": "quarry-rush",
+      "gameName": "クォーリー・ラッシュ"
+    },
+    {
+      "sha": "6b62b07996dca78c9da247482fce7f82895e20ab",
+      "date": "2026-12-29T16:47:53+09:00",
+      "detail": "クォーリー・ラッシュ：軽微な修正。",
+      "fullDetail": "クォーリー・ラッシュ：ゲーム本体の実装を更新。",
+      "game": "quarry-rush",
+      "gameName": "クォーリー・ラッシュ"
+    },
+    {
+      "sha": "5ff56920edfe6d90bfcdc3c9351c4b114defcf59",
+      "date": "2026-12-29T16:47:44+09:00",
+      "detail": "クォーリー・ラッシュ：軽微な修正。",
+      "fullDetail": "クォーリー・ラッシュ：ゲーム本体の実装を更新。",
+      "game": "quarry-rush",
+      "gameName": "クォーリー・ラッシュ"
+    },
+    {
+      "sha": "71074177a41e4c572b4cf0482d3e43859a336c27",
+      "date": "2026-12-29T16:47:40+09:00",
+      "detail": "クォーリー・ラッシュ：軽微な修正。",
+      "fullDetail": "クォーリー・ラッシュ：ゲーム本体の実装を更新。",
+      "game": "quarry-rush",
+      "gameName": "クォーリー・ラッシュ"
+    },
+    {
+      "sha": "8b9f6ac3b1a3ff9f9c955ef6faffe9524c92188e",
+      "date": "2026-12-29T16:47:23+09:00",
+      "detail": "Hibブロスタ：軽微な修正。",
+      "fullDetail": "Hibブロスタ：ゲーム本体の実装を更新。",
+      "game": "hib-brawl",
+      "gameName": "Hibブロスタ"
+    },
+    {
+      "sha": "ec6248bfbf244edef1cc34e4513a80a3b63fda01",
+      "date": "2026-12-29T16:47:18+09:00",
+      "detail": "ギリ止めスライド：軽微な修正。",
+      "fullDetail": "ギリ止めスライド：ゲーム本体の実装を更新。",
+      "game": "giri-slide",
+      "gameName": "ギリ止めスライド"
+    },
+    {
+      "sha": "a741a75828fa5a7808917217903cea018ad9fca3",
+      "date": "2026-12-29T16:47:14+09:00",
+      "detail": "ガーデンノーム：軽微な修正。",
+      "fullDetail": "ガーデンノーム：ゲーム本体の実装を更新。",
+      "game": "garden-gnome",
+      "gameName": "ガーデンノーム"
+    },
+    {
+      "sha": "3f18d3293aa3261b48c6d994fb5de76c1fe115b1",
+      "date": "2026-12-29T16:47:11+09:00",
+      "detail": "フロッピー2048：軽微な修正。",
+      "fullDetail": "フロッピー2048：ゲーム本体の実装を更新。",
+      "game": "floppy2048",
+      "gameName": "フロッピー2048"
+    },
+    {
+      "sha": "49d19fee91ed611212e85f4b02178a6d39cf1980",
+      "date": "2026-12-29T16:47:07+09:00",
+      "detail": "フロッピーバード：軽微な修正。",
+      "fullDetail": "フロッピーバード：ゲーム本体の実装を更新。",
+      "game": "floppy-bird",
+      "gameName": "フロッピーバード"
+    },
+    {
+      "sha": "16406fae57ac016feffeba87f011674f5ba42829",
+      "date": "2026-12-29T16:47:04+09:00",
+      "detail": "8 BALL / ビリヤード：軽微な修正。",
+      "fullDetail": "8 BALL / ビリヤード：ゲーム本体の実装を更新。",
+      "game": "eight-ball",
+      "gameName": "8 BALL / ビリヤード"
+    },
+    {
+      "sha": "afccf7614d6dd1b088b3726cb8cb87dd7371f014",
+      "date": "2026-12-29T16:46:57+09:00",
+      "detail": "クレーンハブ：軽微な修正。",
+      "fullDetail": "クレーンハブ：ゲーム本体の実装を更新。",
+      "game": "crane-game",
+      "gameName": "クレーンハブ"
+    },
+    {
+      "sha": "2dc6de63389fb819464b0af5933b761b308427d4",
+      "date": "2026-12-29T16:46:54+09:00",
+      "detail": "崩壊寸前タワー：軽微な修正。",
+      "fullDetail": "崩壊寸前タワー：ゲーム本体の実装を更新。",
+      "game": "collapse-tower",
+      "gameName": "崩壊寸前タワー"
+    },
+    {
+      "sha": "013b28cfe180dfa1bd55a61f85ce14f9ebca7ead",
+      "date": "2026-12-29T16:46:48+09:00",
+      "detail": "クレーンハブ：軽微な修正。",
+      "fullDetail": "クレーンハブ：ゲーム本体の実装を更新。",
+      "game": "crane-game",
+      "gameName": "クレーンハブ"
+    },
+    {
+      "sha": "bc3932f0732b40c85befea32b0deecf222fd93cc",
+      "date": "2026-12-29T16:46:44+09:00",
+      "detail": "崩壊寸前タワー：軽微な修正。",
+      "fullDetail": "崩壊寸前タワー：ゲーム本体の実装を更新。",
+      "game": "collapse-tower",
+      "gameName": "崩壊寸前タワー"
+    },
+    {
+      "sha": "9895bb1542cbedd8464f19f47504716ace756d58",
+      "date": "2026-12-29T16:46:40+09:00",
+      "detail": "ミニゲーム集：軽微な修正。",
+      "game": null,
+      "gameName": null
+    },
+    {
+      "sha": "843e0765bd325d27cff1e58f3074fe2f3c43e210",
+      "date": "2026-12-29T16:46:37+09:00",
+      "detail": "ブロック抜きバレー：軽微な修正。",
+      "fullDetail": "ブロック抜きバレー：ゲーム本体の実装を更新。",
+      "game": "block-nuki-volley",
+      "gameName": "ブロック抜きバレー"
+    },
+    {
+      "sha": "744f5c8309d4d121e3ffffbdb8e2e9369f701de5",
+      "date": "2026-12-29T16:46:34+09:00",
+      "detail": "ブロックブラスト：軽微な修正。",
+      "fullDetail": "ブロックブラスト：ゲーム本体の実装を更新。",
+      "game": "block-blast",
+      "gameName": "ブロックブラスト"
+    },
+    {
+      "sha": "21f6ac2280b0764e38873fa6268893bdb1a00ce5",
+      "date": "2026-12-29T16:46:31+09:00",
+      "detail": "ミニゲーム集：軽微な修正。",
+      "game": null,
+      "gameName": null
+    },
+    {
+      "sha": "d03921b516812c669c0559be322fb906740e328a",
+      "date": "2026-12-29T16:46:26+09:00",
+      "detail": "逆を突け！バドミントン：軽微な修正。",
+      "fullDetail": "逆を突け！バドミントン：ゲーム本体の実装を更新。",
+      "game": "badminton",
+      "gameName": "逆を突け！バドミントン"
+    },
+    {
+      "sha": "4bcebc011db3a2b728cee4453d68ee17253a5f37",
+      "date": "2026-12-29T16:46:23+09:00",
+      "detail": "2048：軽微な修正。",
+      "fullDetail": "2048：ゲーム本体の実装を更新。",
+      "game": "2048",
+      "gameName": "2048"
+    },
+    {
+      "sha": "05e58c5058677a6c0032029c2fb91b2217447152",
+      "date": "2026-12-29T16:46:16+09:00",
+      "detail": "ミニゲーム集：軽微な修正。",
+      "game": null,
+      "gameName": null
+    },
+    {
       "sha": "89329eb1f600e9ac77f4fd9e004769923f30cb9b",
       "date": "2026-12-29T16:11:28+09:00",
       "detail": "ミニゲーム集：軽微な修正。",
