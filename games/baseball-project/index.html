@@ -1537,4 +1537,27 @@ if(window.GameTutorial?.training)window.GameTutorial.follow(()=>{
   if(half&&phase==='pitch')return [c,[x,y],buntMode?'hold':'tap','bat'];
 });
 modeMenu();hud();if(window.GameTutorial?.training)startTutorial();requestAnimationFrame(tick);
+
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const KEY='hibiki.baseball.project.scout.v2';
+const names=['朝倉','水野','桐谷','神谷','黒田','白石','早川','三浦','橘','藤堂','成瀬','結城','相馬','高瀬','一ノ瀬','小林','大谷','森','佐伯','東'];
+const first=['蓮','悠真','湊','蒼','大和','颯太','陽翔','陸','翔','晴','隼人','直樹','拓海','玲央','駿'];
+const positions=['投手','捕手','一塁手','二塁手','三塁手','遊撃手','左翼手','中堅手','右翼手'];
+const colors={S:'#f3d27a',A:'#d3a6ff',B:'#80c9ff',C:'#c4d0da'};
+let data={coins:1200,roster:[],selected:null};
+try{const old=JSON.parse(localStorage.getItem(KEY)||'null');if(old&&Number.isFinite(old.coins)&&Array.isArray(old.roster))data={...data,...old}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
+const chosen=()=>data.roster.find(p=>p.id===data.selected)||null;
+window.__classicScoutedBatter=chosen;
+function render(){ $('phCoins').textContent=data.coins.toLocaleString('ja-JP');const roster=$('phRosterCards');roster.replaceChildren();if(!data.roster.length){roster.textContent='まだ選手がいません。スカウトで獲得しよう。'}else data.roster.forEach(p=>{const card=document.createElement('div');card.className='ph-card '+p.rank;card.innerHTML='<span class="ph-rank"></span><span class="ph-num"></span><div class="ph-name"></div><div class="ph-pos"></div><div class="ph-overall"></div><div class="ph-stats"></div><button type="button"></button>';card.querySelector('.ph-rank').textContent=p.rank+' RANK';card.querySelector('.ph-num').textContent='#'+p.number;card.querySelector('.ph-name').textContent=p.name;card.querySelector('.ph-pos').textContent=p.position;card.querySelector('.ph-overall').textContent=p.overall;card.querySelector('.ph-stats').textContent='ミート '+p.contact+' / パワー '+p.power+' / 走力 '+p.speed+' / 守備 '+p.defense;const b=card.querySelector('button');b.textContent=data.selected===p.id?'✓ 試合で起用中':'試合で起用';b.onclick=()=>{data.selected=p.id;save();render()};roster.append(card)});const p=chosen();$('phResultTitle').textContent=p?'起用中：'+p.name:'選手名鑑・オーダー';}
+function makePlayer(forceA){const n=Math.random()*100,rank=forceA?(n<16?'S':'A'):n<2.5?'S':n<15?'A':n<50?'B':'C';const base={S:90,A:82,B:72,C:60}[rank],v=()=>Math.round(base+Math.random()*8);return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),name:names[Math.floor(Math.random()*names.length)]+' '+first[Math.floor(Math.random()*first.length)],number:Math.floor(Math.random()*99)+1,position:positions[Math.floor(Math.random()*positions.length)],rank,overall:v(),contact:v(),power:v(),speed:v(),defense:v()}}
+function pull(count){const cost=count===10?2700:300;if(data.coins<cost){$('phResultTitle').textContent='コインが足りません';return}data.coins-=cost;const got=[];for(let i=0;i<count;i++){const p=makePlayer(count===10&&i===9);data.roster.unshift(p);got.push(p)}if(!data.selected&&got[0])data.selected=got[0].id;save();$('phResult').replaceChildren();got.forEach(p=>{const el=document.createElement('div');el.className='ph-card '+p.rank;const r=document.createElement('div');r.className='ph-rank';r.textContent=p.rank+' RANK';const nm=document.createElement('div');nm.className='ph-name';nm.textContent=p.name;const pos=document.createElement('div');pos.className='ph-pos';pos.textContent=p.position+'  #'+p.number;const ov=document.createElement('div');ov.className='ph-overall';ov.textContent=p.overall;el.append(r,nm,pos,ov);$('phResult').append(el)});render()}
+$('playerHubButton').addEventListener('click',()=>{$('menu').hidden=true;$('playerHub').hidden=false;render()});
+$('phClose').addEventListener('click',()=>{$('playerHub').hidden=true;$('menu').hidden=false});
+$('phOne').addEventListener('click',()=>pull(1));$('phTen').addEventListener('click',()=>pull(10));
+render();
+})();
 </script></html>
