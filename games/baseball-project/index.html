@@ -159,7 +159,7 @@ $('missionList').onclick=e=>{let b=e.target.closest('[data-mission]');if(!b)retu
 function renderAchievements(){let a=[['初勝利','通算1勝',state.wins>=1],['10勝達成','通算10勝',state.wins>=10],['選手コレクター','選手20人',state.roster.length>=20],['Sランク獲得','Sランクを1人獲得',state.roster.some(p=>p.tier===3)],['リーグ昇格','ブロンズリーグ到達',state.bestLeague>=2]];$('achievementList').innerHTML=a.map(x=>'<div class="rowitem"><div class="grow"><b>'+x[0]+'</b><small>'+x[1]+'</small></div><span class="badge">'+(x[2]?'達成':'未達成')+'</span></div>').join('')}
 function beginMatch(){if(state.played>=5){toast('リーグの5試合が終了しています');return}let l=leagues[Math.min(state.league,leagues.length-1)],opp=rand(l.enemy-4,l.enemy+6)+state.played*2;match={my:0,enemy:0,inning:1,half:'top',outs:0,balls:0,strikes:0,batter:0,awayBatter:0,opp,enemyName:pick(['ブルーファルコンズ','北海ウルブズ','東京フェニックス','大阪ライナーズ','名古屋スターズ','福岡サンダーズ']),bases:[false,false,false],stamina:100,log:[],done:false,pitchType:'ストレート',zone:5,cpuPitch:null,pitchNo:0};$('myTeamName').textContent='MY CLUB';$('enemyName').textContent=match.enemyName;$('myScore').textContent='0';$('enemyScore').textContent='0';$('matchLog').innerHTML='試合開始！ 1回表、相手の攻撃。あなたは投手です。';show('match');startHalfInning();requestAnimationFrame(()=>{if(match){initBaseball3D();set3DCamera(match.half==='top'?'pitching':'batting');update3DZone(match.zone)}})}
 function halfName(){return match.half==='top'?'表':'裏'}
-function set3DCamera(mode){if(!stadium3D)return;stadium3D.cameraMode=mode;const c=stadium3D.camera;if(mode==='pitching'){c.position.set(0,6.2,-8.5);stadium3D.cameraTarget=new THREE.Vector3(0,1.7,8)}else{c.position.set(-5.2,5.1,16.5);stadium3D.cameraTarget=new THREE.Vector3(0,1.8,-1)}c.lookAt(stadium3D.cameraTarget);stadium3D.orbit={angle:Math.atan2(c.position.x,c.position.z),radius:Math.hypot(c.position.x,c.position.z),height:c.position.y};}
+function set3DCamera(mode){if(!stadium3D)return;stadium3D.cameraMode=mode;const c=stadium3D.camera;const pos=mode==='pitching'?new THREE.Vector3(0,5.2,-10.5):new THREE.Vector3(-6.8,5.0,17.8);const target=mode==='pitching'?new THREE.Vector3(0,1.55,8.2):new THREE.Vector3(0,1.65,8.2);stadium3D.cameraGoal={position:pos,target};if(!stadium3D.cameraReady){c.position.copy(pos);c.lookAt(target);stadium3D.cameraReady=true}}
 function update3DZone(index){if(!stadium3D||!stadium3D.targetRing)return;stadium3D.targetRing.position.x=((index%3)-1)*.583;stadium3D.targetRing.position.y=(1-Math.floor(index/3))*.573;}
 function update3DRunners(){if(!stadium3D||!match||!player3D.runners)return;const spots=[[6.4,.2,2.7],[0,.2,-3.7],[-6.4,.2,2.7]];player3D.runners.forEach((p,i)=>{const on=!!match.bases[i];p.visible=on;if(on){p.userData.target=new THREE.Vector3(...spots[i]);if(!p.userData.placed){p.position.copy(p.userData.target);p.userData.placed=true}}else{p.userData.placed=false}})}
 function updateMatch(){if(!match)return;update3DRunners();$('myScore').textContent=match.my;$('enemyScore').textContent=match.enemy;$('inningText').textContent=match.inning+'回'+halfName()+(match.half==='top'?'　相手の攻撃':'　自分の攻撃');$('outs').textContent=match.outs;$('count').textContent=match.balls+'-'+match.strikes;const batterIndex=(match.half==='top'?match.awayBatter:match.batter)%9;const batterName=match.half==='top'?['青木','佐藤','田中','山本','森','中村','小林','加藤','吉田'][batterIndex]:(starters()[batterIndex]?.name||'選手');$('batter').textContent=(batterIndex+1)+'番 '+batterName;$('stamina').textContent=match.stamina;$('base1').classList.toggle('on',match.bases[0]);$('base2').classList.toggle('on',match.bases[1]);$('base3').classList.toggle('on',match.bases[2]);for(let i=1;i<=3;i++)$('out'+i).classList.toggle('on',i<=match.outs);for(let i=1;i<=4;i++)$('ball'+i).classList.toggle('on',i<=match.balls);for(let i=1;i<=3;i++)$('strike'+i).classList.toggle('on',i<=match.strikes);$('matchLog').innerHTML=match.log.slice(-8).reverse().map(x=>'<div>'+x+'</div>').join('')}
@@ -205,7 +205,7 @@ function initBaseball3D(){
  const canvas=document.getElementById('baseball3d');if(!canvas)return;if(!window.THREE){const err=document.getElementById('threeError');if(err)err.style.display='block';return}
  if(stadium3D){stadium3D.renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);return}
  const T=THREE,scene=new T.Scene();scene.background=new T.Color(0x07182a);scene.fog=new T.Fog(0x07182a,42,115);
- const camera=new T.PerspectiveCamera(43,1,.1,180);let cameraAngle=0,cameraRadius=39,cameraHeight=15,dragPointer=null;camera.position.set(0,cameraHeight,cameraRadius);camera.lookAt(0,2,-1);
+ const camera=new T.PerspectiveCamera(43,1,.1,180);let cameraAngle=0,cameraRadius=39,cameraHeight=15;camera.position.set(0,5.2,-10.5);camera.lookAt(0,1.55,8.2);
  let renderer;try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false});const err=document.getElementById('threeError');if(err)err.style.display='none'}catch(e){const err=document.getElementById('threeError');if(err)err.style.display='block';return}renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
  scene.add(new T.HemisphereLight(0xb9d9ff,0x18301f,2.1));
@@ -249,7 +249,7 @@ function initBaseball3D(){
  zbar(0,.86,1.75,.045);zbar(0,-.86,1.75,.045);zbar(-.875,0,.045,1.75);zbar(.875,0,.045,1.75);
  for(let i=1;i<3;i++){zbar(-.875+i*.583,0,.022,1.72);zbar(0,-.86+i*.573,1.72,.022)}
  const targetRing=new T.Mesh(new T.TorusGeometry(.22,.035,8,32),mat(0xffd36b,.25,.2));targetRing.position.set(-.58,.573, .05);zoneGuide.add(targetRing);
- stadium3D={scene,camera,renderer,ball:null,trail:null,canvas,anim:null,last:0,zoneGuide,targetRing,keyLight:key,orbit:{angle:cameraAngle,radius:cameraRadius,height:cameraHeight}};
+ stadium3D={scene,camera,renderer,ball:null,trail:null,canvas,anim:null,last:0,zoneGuide,targetRing,keyLight:key,cameraReady:true,cameraMode:'pitching',cameraGoal:{position:new T.Vector3(0,5.2,-10.5),target:new T.Vector3(0,1.55,8.2)}};
 
  // Outfield wall and stands, with lit crowd tiers
  for(let i=0;i<64;i++){let a=Math.PI*(.12+.76*i/63),x=Math.cos(a)*31,z=-2-Math.sin(a)*30;const wall=new T.Mesh(new T.BoxGeometry(1.55,1.8,.7),mat(0x153c4b));wall.position.set(x,.9,z);wall.lookAt(0,.7,-2);scene.add(wall)}
@@ -321,26 +321,23 @@ function initBaseball3D(){
  new ResizeObserver(resize).observe(canvas);resize();
  let gameGesture=null;
  canvas.addEventListener('pointerdown',e=>{
-  if(match&&!match.pitchAnimating&&match.half==='top'){
-   gameGesture={id:e.pointerId,mode:'pitch',sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,start:performance.now(),distance:0};
-   canvas.setPointerCapture(e.pointerId);e.preventDefault();return;
-  }
-  if(match&&!match.pitchAnimating&&match.half==='bottom'&&match.cpuPitch&&!match.cpuPitch.swung){
-   gameGesture={id:e.pointerId,mode:'bat',sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,start:performance.now(),distance:0};
-   canvas.setPointerCapture(e.pointerId);e.preventDefault();return;
-  }
-  dragPointer={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);canvas.style.cursor='grabbing'
- });
- canvas.addEventListener('pointermove',e=>{
-  if(gameGesture&&gameGesture.id===e.pointerId){
+   if(match&&!match.pitchAnimating&&match.half==='top'){
+    gameGesture={id:e.pointerId,mode:'pitch',sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,start:performance.now(),distance:0};
+    canvas.setPointerCapture(e.pointerId);e.preventDefault();return;
+   }
+   if(match&&!match.pitchAnimating&&match.half==='bottom'&&match.cpuPitch&&!match.cpuPitch.swung){
+    gameGesture={id:e.pointerId,mode:'bat',sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,start:performance.now(),distance:0};
+    canvas.setPointerCapture(e.pointerId);e.preventDefault();return;
+   }
+  });
+  canvas.addEventListener('pointermove',e=>{
+   if(!gameGesture||gameGesture.id!==e.pointerId)return;
    const dx=e.clientX-gameGesture.x,dy=e.clientY-gameGesture.y;gameGesture.distance+=Math.hypot(dx,dy);gameGesture.x=e.clientX;gameGesture.y=e.clientY;
-   if((gameGesture.mode==='bat'||gameGesture.mode==='pitch')&&stadium3D.targetRing){const r=canvas.getBoundingClientRect(),nx=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),ny=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));stadium3D.targetRing.position.x=(nx-.5)*1.44;stadium3D.targetRing.position.y=(.5-ny)*1.146;if(player3D.batter&&gameGesture.mode==='bat')player3D.batter.rotation.y=(nx-.5)*.7;}
-   e.preventDefault();return;
-  }
-  if(!dragPointer||dragPointer.id!==e.pointerId)return;const dx=e.clientX-dragPointer.x,dy=e.clientY-dragPointer.y;dragPointer.x=e.clientX;dragPointer.y=e.clientY;const orbit=stadium3D.orbit||{angle:cameraAngle,radius:cameraRadius,height:cameraHeight};cameraAngle=orbit.angle-dx*.006;cameraRadius=orbit.radius;cameraHeight=Math.max(5,Math.min(17,orbit.height+dy*.045));stadium3D.orbit={angle:cameraAngle,radius:cameraRadius,height:cameraHeight};camera.position.set(Math.sin(cameraAngle)*cameraRadius,cameraHeight,Math.cos(cameraAngle)*cameraRadius);camera.lookAt(stadium3D.cameraTarget||new T.Vector3(0,2,-1))
- });
- const endDrag=e=>{
-  if(gameGesture&&gameGesture.id===e.pointerId){
+   if(stadium3D.targetRing){const r=canvas.getBoundingClientRect(),nx=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),ny=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));stadium3D.targetRing.position.x=(nx-.5)*1.44;stadium3D.targetRing.position.y=(.5-ny)*1.146;if(player3D.batter&&gameGesture.mode==='bat')player3D.batter.rotation.y=(nx-.5)*.7;}
+   e.preventDefault();
+  });
+  const endDrag=e=>{
+   if(!gameGesture||gameGesture.id!==e.pointerId)return;
    const g=gameGesture;gameGesture=null;
    if(match&&!match.pitchAnimating&&g.mode==='pitch'){
     const r=canvas.getBoundingClientRect(),nx=Math.max(0,Math.min(.999,(g.x-r.left)/r.width)),ny=Math.max(0,Math.min(.999,(g.y-r.top)/r.height));
@@ -355,19 +352,19 @@ function initBaseball3D(){
     swing(g.distance>95?1:0);
     if(player3D.batter)player3D.batter.rotation.y=0;
    }
-   e.preventDefault();return;
-  }
-  dragPointer=null;canvas.style.cursor='grab'
- };
- canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',e=>{if(gameGesture&&gameGesture.id===e.pointerId)gameGesture=null;if(dragPointer&&dragPointer.id===e.pointerId)dragPointer=null;canvas.style.cursor='grab'});
- canvas.addEventListener('wheel',e=>{e.preventDefault();const orbit=stadium3D.orbit||{angle:cameraAngle,radius:cameraRadius,height:cameraHeight};cameraAngle=orbit.angle;cameraHeight=orbit.height;cameraRadius=Math.max(15,Math.min(32,orbit.radius+e.deltaY*.025));stadium3D.orbit={angle:cameraAngle,radius:cameraRadius,height:cameraHeight};camera.position.set(Math.sin(cameraAngle)*cameraRadius,cameraHeight,Math.cos(cameraAngle)*cameraRadius);camera.lookAt(stadium3D.cameraTarget||new T.Vector3(0,2,-1))},{passive:false});
- function frame(t){stadium3D.anim=requestAnimationFrame(frame);const dt=Math.min(.05,(t-stadium3D.last)/1000||0);stadium3D.last=t;
+   e.preventDefault();
+  };
+  canvas.addEventListener('pointerup',endDrag);
+  canvas.addEventListener('pointercancel',e=>{if(gameGesture&&gameGesture.id===e.pointerId)gameGesture=null});
+  function frame(t){stadium3D.anim=requestAnimationFrame(frame);const dt=Math.min(.05,(t-stadium3D.last)/1000||0);stadium3D.last=t;
   if(player3D.pitcher){player3D.pitcher.rotation.z=Math.sin(t*.0012)*.012}[player3D.pitcher,player3D.batter].forEach(p=>{if(!p||!p.userData.anim)return;const q=(t-p.userData.animStart)/620;if(q>=1){p.userData.anim='';p.userData.torso.rotation.set(0,0,0);if(p.userData.bat){p.userData.bat.rotation.set(0,0,-.78)}p.userData.arms.forEach(a=>{a.shoulder.rotation.set(0,0,0);a.elbow.rotation.set(0,0,0)});p.userData.legs.forEach(l=>{l.hip.rotation.set(0,0,0);l.knee.rotation.set(0,0,0)});return}const wave=Math.sin(Math.PI*q);if(p.userData.anim==='pitch'){p.userData.torso.rotation.y=-.22*wave;p.userData.arms[0].shoulder.rotation.x=-1.1*wave;p.userData.arms[1].shoulder.rotation.x=.75*wave;p.userData.legs[0].hip.rotation.x=.42*wave;p.userData.legs[1].hip.rotation.x=-.28*wave}else{p.userData.torso.rotation.y=-.75*wave;if(p.userData.bat){p.userData.bat.rotation.z=-.78+1.45*wave;p.userData.bat.rotation.x=.35*wave}p.userData.arms[0].shoulder.rotation.y=-1.1*wave;p.userData.arms[1].shoulder.rotation.y=.85*wave;p.userData.arms[0].elbow.rotation.x=-.65*wave;p.userData.legs[0].hip.rotation.x=.2*wave;p.userData.legs[1].hip.rotation.x=-.2*wave}});if(player3D.runners)player3D.runners.forEach(p=>{if(p.userData.target){const moving=p.position.distanceTo(p.userData.target)>.16;p.position.lerp(p.userData.target,.09);if(moving){const step=Math.sin(t*.022);p.userData.legs.forEach(l=>{l.hip.rotation.x=step*.55*l.side;l.knee.rotation.x=Math.max(0,-step)*.55});p.userData.arms.forEach(a=>{a.shoulder.rotation.x=-step*.45*a.side})}else{p.userData.legs.forEach(l=>{l.hip.rotation.x=0;l.knee.rotation.x=0});p.userData.arms.forEach(a=>{a.shoulder.rotation.x=0})}}});
   if(player3D.fielders)player3D.fielders.forEach(f=>{
    if(f.userData.chasing&&f.userData.target){const d=f.position.distanceTo(f.userData.target);if(d>.45){f.position.lerp(f.userData.target,.018);f.rotation.y=Math.atan2(f.userData.target.x-f.position.x,f.userData.target.z-f.position.z);const run=Math.sin(t*.025);f.userData.legs.forEach(l=>{l.hip.rotation.x=run*.48*l.side;l.knee.rotation.x=Math.max(0,-run)*.5});f.userData.arms.forEach(a=>{a.shoulder.rotation.x=-run*.4*a.side})}else{f.userData.chasing=false;f.userData.waitingRelay=true;f.userData.legs.forEach(l=>{l.hip.rotation.x=0;l.knee.rotation.x=0});f.userData.arms.forEach(a=>{a.shoulder.rotation.x=0})}}
    if(f.userData.waitingRelay&&!stadium3D.flight&&!stadium3D.relay){f.userData.waitingRelay=false;stadium3D.relay=true;const from=f.position.clone().add(new T.Vector3(0,1.2,0)),to=new T.Vector3(6.4,.7,2.7);stadium3D.flight={from,to,start:t,duration:520,arc:1.25,callback:()=>{stadium3D.relay=false;f.userData.returning=true}}}
    else if(f.userData.returning&&f.userData.home){const d=f.position.distanceTo(f.userData.home);if(d>.25){f.position.lerp(f.userData.home,.025);const run=Math.sin(t*.02);f.userData.legs.forEach(l=>{l.hip.rotation.x=run*.35*l.side});f.userData.arms.forEach(a=>{a.shoulder.rotation.x=-run*.25*a.side})}else{f.userData.returning=false;f.userData.legs.forEach(l=>{l.hip.rotation.x=0;l.knee.rotation.x=0});f.userData.arms.forEach(a=>{a.shoulder.rotation.x=0})}}
-  });if(stadium3D.flight){const f=stadium3D.flight,p=Math.min(1,(t-f.start)/f.duration);const e=1-Math.pow(1-p,2);const x=f.from.x+(f.to.x-f.from.x)*e+Math.sin(p*Math.PI)*(f.curve||0),y=f.from.y+(f.to.y-f.from.y)*e+Math.sin(p*Math.PI)*f.arc,z=f.from.z+(f.to.z-f.from.z)*e;ball.position.set(x,y,z);ballShadow.position.set(x,.025,z);ballShadow.scale.setScalar(1+Math.max(0,y)*.07);ballShadow.material.opacity=Math.max(.035,.25-y*.014);ballShadow.visible=true;camera.lookAt(ball.position.x*.16,2+ball.position.y*.08,-1+(ball.position.z+1)*.12);ball.rotation.x+=dt*12;ball.rotation.z+=dt*8;ball.visible=true;trail.visible=true;const direction=new T.Vector3(f.to.x-f.from.x,f.to.y-f.from.y,f.to.z-f.from.z).normalize();trail.position.copy(ball.position).sub(direction.clone().multiplyScalar(.45));trail.scale.y=.7;trail.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),direction);if(p>=1){stadium3D.flight=null;ball.visible=false;trail.visible=false;ballShadow.visible=false;camera.lookAt(stadium3D.cameraTarget||new T.Vector3(0,2,-1));if(f.callback)f.callback()}}
+  });
+   if(stadium3D.cameraGoal){const g=stadium3D.cameraGoal,blend=1-Math.exp(-dt*4.8);camera.position.lerp(g.position,blend);const target=g.target.clone();if(stadium3D.flight){const q=stadium3D.flight,p=Math.min(1,Math.max(0,(t-q.start)/q.duration));const ballTarget=new THREE.Vector3(q.from.x+(q.to.x-q.from.x)*p,q.from.y+(q.to.y-q.from.y)*p+Math.sin(p*Math.PI)*q.arc,q.from.z+(q.to.z-q.from.z)*p);target.lerp(ballTarget,.82)}stadium3D.cameraLook=stadium3D.cameraLook||target.clone();stadium3D.cameraLook.lerp(target,blend);camera.lookAt(stadium3D.cameraLook)}
+   if(stadium3D.flight){const f=stadium3D.flight,p=Math.min(1,(t-f.start)/f.duration);const e=1-Math.pow(1-p,2);const x=f.from.x+(f.to.x-f.from.x)*e+Math.sin(p*Math.PI)*(f.curve||0),y=f.from.y+(f.to.y-f.from.y)*e+Math.sin(p*Math.PI)*f.arc,z=f.from.z+(f.to.z-f.from.z)*e;ball.position.set(x,y,z);ballShadow.position.set(x,.025,z);ballShadow.scale.setScalar(1+Math.max(0,y)*.07);ballShadow.material.opacity=Math.max(.035,.25-y*.014);ballShadow.visible=true;ball.rotation.x+=dt*12;ball.rotation.z+=dt*8;ball.visible=true;trail.visible=true;const direction=new T.Vector3(f.to.x-f.from.x,f.to.y-f.from.y,f.to.z-f.from.z).normalize();trail.position.copy(ball.position).sub(direction.clone().multiplyScalar(.45));trail.scale.y=.7;trail.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),direction);if(p>=1){stadium3D.flight=null;ball.visible=false;trail.visible=false;ballShadow.visible=false;camera.lookAt(stadium3D.cameraTarget||new T.Vector3(0,2,-1));if(f.callback)f.callback()}}
   renderer.render(scene,camera)}
  frame(0);
 }
