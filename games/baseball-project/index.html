@@ -101,10 +101,21 @@
 </main></div>
 <nav class="nav"><button class="active" data-tab="home">ホーム</button><button data-tab="road">試合</button><button data-tab="scout">スカウト</button><button data-tab="team">オーダー</button><button data-tab="growth">育成</button></nav>
 <div id="modal" class="modal hidden"><div class="modalbox"><div class="head" style="margin:0 0 10px"><h2 id="modalTitle">選手詳細</h2><button onclick="closeModal()">閉じる</button></div><div id="modalBody"></div></div></div><div id="toast" class="toast hidden"></div>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" onerror="this.onerror=null;this.src=\'https://unpkg.com/three@0.160.0/build/three.min.js\'"></script><script>
 'use strict';
 const KEY='hibiki.baseball.project.v2';
 const $=id=>document.getElementById(id);
+function show3DError(message){
+ const panel=$('threeError');
+ if(!panel)return;
+ panel.style.display='flex';
+ panel.textContent='3D描画エラー: '+String(message||'原因不明').slice(0,220);
+}
+window.addEventListener('error',e=>{
+ if(e.target&&e.target!==window)return;
+ show3DError((e.message||'JavaScript error')+(e.lineno?' / '+e.lineno+'行目':''));
+});
+window.addEventListener('unhandledrejection',e=>show3DError(e.reason&&e.reason.message||e.reason||'読み込みエラー'));
 const firstNames=['蒼太','蓮','悠真','大翔','湊','陽翔','樹','颯太','陸','朝陽','健太','拓海','翔','直樹','悠斗','海斗','晴','駿','一真','光'];
 const lastNames=['朝倉','黒田','白石','桐谷','三浦','神谷','橘','相沢','藤堂','瀬戸','高瀬','宮本','早川','結城','大野','新田','水野','遠藤','岸本','星野','森','小野寺','高橋','佐藤'];
 const batPos=['捕手','一塁手','二塁手','三塁手','遊撃手','左翼手','中堅手','右翼手','DH'];
