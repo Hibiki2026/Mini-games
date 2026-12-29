@@ -312,7 +312,7 @@ function hit3DBall(hitType=1){
  const landing=new THREE.Vector3(x,.3,z);show3DCallout(kind===4?'HOME RUN!!':kind===3?'TRIPLE!':kind===2?'DOUBLE!':'BASE HIT!');if(kind===4&&stadium3D.keyLight){stadium3D.keyLight.intensity=5.2;setTimeout(()=>{if(stadium3D&&stadium3D.keyLight)stadium3D.keyLight.intensity=3.4},700)}
  const duration=kind===1?900:kind===2?1250:kind===3?1550:1850;
  const arc=kind===1?2.1:kind===2?4.8:kind===3?8.5:12;
- stadium3D.flight={from:new THREE.Vector3(-.5,1.45,7.2),to:landing,start:performance.now(),duration,arc,callback:()=>{if(kind<4&&player3D.fielders.length){const f=player3D.fielders.reduce((best,p)=>p.position.distanceTo(landing)<best.position.distanceTo(landing)?p:best,player3D.fielders[0]);f.userData.target=landing.clone();f.userData.chasing=true;}}};
+ stadium3D.flight={from:new THREE.Vector3(-1.55,1.72,8.0),to:landing,start:performance.now(),duration,arc,callback:()=>{if(kind<4&&player3D.fielders.length){const f=player3D.fielders.reduce((best,p)=>p.position.distanceTo(landing)<best.position.distanceTo(landing)?p:best,player3D.fielders[0]);f.userData.target=landing.clone();f.userData.chasing=true;}}};
  if(player3D.batter){player3D.batter.userData.anim='swing';player3D.batter.userData.animStart=performance.now()}
  player3D.fielders.forEach(f=>{f.userData.home=f.position.clone();f.userData.chasing=false});
 }
