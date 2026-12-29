@@ -1615,8 +1615,10 @@ function shotDepth(dy){
   return z< -6.7?-6.7-2.1*Math.tanh((-z-6.7)/2.1):z;
 }
 function resolveStroke(g,x,y,now){
-  // Vertical movement controls shot height and depth; the tracked first swipe controls left/right lane.
-  const dy=y-g.y,elapsed=now-g.t,lane=courseX(g);
+  // Only use a side lane when a horizontal aiming gesture was actually recorded.
+  // Purely vertical swipes have no g.ax; treating that as a lane produced NaN targets.
+  const dy=y-g.y,elapsed=now-g.t;
+  const lane=g.aiming&&Number.isFinite(g.ax)?courseX(g):null;
   if(Math.abs(dy)<Math.max(12,unit()*.024)&&elapsed<310){
     return [0,-unit()*.065,elapsed,false,lane];
   }
