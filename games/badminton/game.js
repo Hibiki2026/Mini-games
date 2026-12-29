@@ -66,7 +66,7 @@ const pauseDialog=$('paused');
 // Keep only the most recent impact and the in-flight samples from this rally.
 const review=document.createElement('dialog'),reviewButton=document.createElement('button');
 review.id='lineReview';reviewButton.id='reviewButton';
-reviewButton.textContent='ビデオ判定';reviewButton.hidden=true;
+reviewButton.textContent='🎥 ビデオ判定';reviewButton.hidden=true;
 review.innerHTML=`<canvas aria-label="着地のスロー再生"></canvas>
 <header><b>LINE REVIEW</b><span></span></header>
 <output aria-live="polite"></output>
@@ -75,8 +75,8 @@ review.innerHTML=`<canvas aria-label="着地のスロー再生"></canvas>
 document.body.append(reviewButton,review);
 const reviewCSS=document.createElement('style');
 reviewCSS.textContent=`
-#reviewButton{position:fixed;right:max(9px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 54px);z-index:12;background:#081e35f7;color:white;border:1px solid #83eee6;min-height:43px;font:bold 13px system-ui;padding:6px 11px;box-shadow:0 3px 10px #001c3688}
-#reviewButton:before{content:'▶';color:#85ffcb;margin-right:6px}
+#reviewButton{position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 58px);z-index:20;background:linear-gradient(125deg,#123e63f7,#07182ff7 65%,#163b55f7);color:#f3ffff;border:2px solid #9effed;border-radius:14px;min-height:49px;font:1000 14px system-ui;padding:8px 16px;box-shadow:0 0 0 3px #07152b99,0 5px 20px #001c3688,inset 0 1px #fff5;letter-spacing:.035em;text-shadow:0 2px 4px #00152b;backdrop-filter:blur(8px)}
+#reviewButton:before{content:'▶';display:inline-grid;place-items:center;width:22px;height:22px;margin-right:7px;border-radius:50%;background:#a2ffe0;color:#05283a;font-size:10px;vertical-align:middle}#reviewButton:after{content:'SLOW / IN-OUT';display:block;font:800 8px/1.1 system-ui;letter-spacing:.14em;color:#9cefe2;margin-top:2px}
 #reviewButton[data-armed]:before{content:'●';color:#ffcb60}
 #reviewButton[data-challenge]{background:#906015;color:#fff9d9;border:2px solid #ffe378;box-shadow:0 0 16px #ffe37899}
 #reviewButton[data-challenge]:before{content:'⚑';color:#ffe378}
@@ -91,7 +91,7 @@ reviewCSS.textContent=`
 #lineReview output .reviewOriginal{color:#aabbcf;text-decoration:line-through}
 #lineReview output .reviewFinal{color:#fff6ca}
 #lineReview output{max-width:92vw;box-sizing:border-box}
-#lineReview[open]{position:fixed;inset:0;width:100%;height:100%;max-height:none;max-width:none;margin:0;border:0;border-radius:0;padding:0;overflow:hidden;background:#04252a;color:white;font:800 14px system-ui}
+#lineReview[open]{position:fixed;inset:0;width:100%;height:100%;max-height:none;max-width:none;margin:0;border:0;border-radius:0;padding:0;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#176c68 0%,#073b42 42%,#031522 100%);color:white;font:800 14px system-ui}#lineReview:before{content:'OFFICIAL CHALLENGE';position:absolute;z-index:2;top:50%;left:50%;transform:translate(-50%,-50%);font:1000 clamp(34px,8vw,110px)/1 system-ui;letter-spacing:.12em;color:#d9fff0;opacity:.055;white-space:nowrap;pointer-events:none}#lineReview header{border-bottom:1px solid #a6fff044;backdrop-filter:blur(12px);padding-bottom:30px}#lineReview header b{font-size:clamp(17px,3vmin,28px);text-shadow:0 0 18px #65ffe0aa}#lineReview header span{font-size:12px;color:#c4fff1;letter-spacing:.08em}#lineReview output{border:1px solid #9cffe3a0;box-shadow:0 12px 45px #00121dcc,0 0 28px #5dffe522;backdrop-filter:blur(10px)}#lineReview footer{border-top:1px solid #a6fff044;backdrop-filter:blur(12px)}#lineReview footer div{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}#lineReview button{border-radius:12px!important;background:linear-gradient(#1d5660,#102b42)!important;border:1px solid #8cebdc!important;box-shadow:0 4px 12px #00111b99,inset 0 1px #fff3!important}#lineReview button:last-child{background:linear-gradient(#c5ffe9,#65d9c0)!important;color:#062033!important;border-color:#e1fff4!important}
 #lineReview canvas{width:100%;height:100%}
 #lineReview header,#lineReview footer,#lineReview output{position:absolute;left:0;right:0;text-align:center}
 #lineReview header{top:0;padding:max(16px,env(safe-area-inset-top)) 4vw 24px;display:flex;justify-content:space-between;background:linear-gradient(#03111cec,transparent)}
@@ -931,7 +931,7 @@ const opponents=[
   {delay:.10,pace:5.12,look:.37,smash:.62,accuracy:.94,tempo:.88}
 ];
 // Remember only shots seen from the court. A change of pace opens the back court.
-let pressure=0,guardX=0,cpuRun=0;
+let pressure=0,guardX=0,cpuRun=0,trickIntroUsed=false;
 function attackChance(skill,style){
   return Math.min(.94,skill.smash+(style==='速攻型'?.12:0)+
     (cpuRun ? .43-Math.min(.24,(cpuRun-1)*.08) : .12));
@@ -1020,6 +1020,11 @@ function chaseShuttle(old,dt){
   const spread=.19+.49*(1-skill.accuracy)+.18*Math.hypot(cpu.x-ball.x,cpu.z-ball.z);
   const [tx,tz]=lineAttempt(type,clamp(x+rand(-spread,spread),-3.5,3.5),z+rand(-spread,spread),skill);
   shot(type,tx,tz,1);
+  // Early opponents disguise one return before respecting the player.
+  if(difficulty<=1&&points[0]+points[1]<=2&&rallyHits>=2&&!trickIntroUsed&&Math.random()<.72){
+    trickIntroUsed=true;flight.trickIntro=true;flight.pose=4+Math.floor(Math.random()*4);
+    flight.speaker=1;flight.taunt=clock;flight.jibe=quip('trick');
+  }
 }
 
 function status(){
@@ -1050,7 +1055,7 @@ function menu(){
   if(mode==='online')badmintonNet.close();
   retrieval=null;burst=null;mode='menu';phase='';gesture=null;ball=null;notice();$('hint').hidden=true;$('panel').hidden=false;$('back').hidden=true;status()}
 function finishLesson(){wait=Infinity;if(window.GameTutorial?.training){step===lessons.length?window.GameTutorial.finish():window.GameTutorial.leave();return}try{localStorage.setItem(key,'1')}catch{}menu()}
-function start(m,room){lastImpact=null;armed=false;cupRival='相手';pressure=guardX=0;if(m==='space'&&!unlocked())return;window.MiniQuality?.start({restart:true,tutorial:m==='lesson'||m==='practice'});form.reset();changeVenue(room);mode=m;step=0;rallyHits=rallyTime=0;scorePulse=null;resetAthlete(p,true);resetAthlete(cpu,true);points=[0,0];games=[0,0];deep=.5;feedIndex=0;marks=[];arena=null;cpu.x=p.x=0;cpu.z=-3.5;p.z=3.6;difficulty=$('level').selectedIndex;
+function start(m,room){lastImpact=null;armed=false;cupRival='相手';pressure=guardX=0;trickIntroUsed=false;if(m==='space'&&!unlocked())return;window.MiniQuality?.start({restart:true,tutorial:m==='lesson'||m==='practice'});form.reset();changeVenue(room);mode=m;step=0;rallyHits=rallyTime=0;scorePulse=null;resetAthlete(p,true);resetAthlete(cpu,true);points=[0,0];games=[0,0];deep=.5;feedIndex=0;marks=[];arena=null;cpu.x=p.x=0;cpu.z=-3.5;p.z=3.6;difficulty=$('level').selectedIndex;
 if(m==='space'){
   const o=orbit();planet=o.stage===8?o.defenses%8:o.stage;spaceTurn=0;
   difficulty=o.stage===8?4:Math.min(4,2+Math.floor(planet/3));
@@ -1215,7 +1220,8 @@ const quips={
   drop:['取りに来てや〜','前までおいで！','奥が好きなん？','急ブレーキ苦手？','前、空いてたで','後ろで何してんの？','一歩足りへんな〜','そっと置いといた','ダッシュお疲れ！','優しくしたのに！'],
   clear:['後ろもあるで〜','振り向いてみ？','奥まで配達完了','背中、がら空き！','後ろ忘れてるで','前で待ち合わせ？','走る練習しとこ！','逆やったな！','あっちやで〜','見送ってくれた？'],
   leave:['それ見届けるわ','手ぇ出さんでええ','止まらんやろ〜','線越えてくで！','見送るわ〜','はい、アウト！','触らんでええな','線の外やろ？','バイバーイ！'],
-  regret:['今の聞いてないよな？','振っとけばよかった…','誰やアウト言うたん','口閉じとくわ…','えっ、入ってる!?','今のナシ！','先に言いすぎた…','線そこやったん!?','うそやん…']
+  regret:['今の聞いてないよな？','振っとけばよかった…','誰やアウト言うたん','口閉じとくわ…','えっ、入ってる!?','今のナシ！','先に言いすぎた…','線そこやったん!?','うそやん…'],
+  trick:['え、今の見てた？','まだ本気ちゃうで','そっちに打つと思った？','目線に引っかかったな','逆を取ったで！','フェイント成功！','今のはサービスやで','ついてこれる？']
 };
 const decks={};
 function quip(kind){
@@ -1239,7 +1245,7 @@ function banter(winner){
   }
   if(flight.regret!==undefined){flight.taunt=clock;flight.oops=quip('regret');return}
   flight.speaker=winner;flight.taunt=clock;
-  flight.pose=Math.floor(Math.random()*4);
+  flight.pose=Math.floor(Math.random()*8);
   const g=flight.ground;
   if(g&&!flight.net&&!flight.collision&&Math.abs(Math.max(Math.abs(g.x)-2.615,Math.abs(g.z)-6.725))<.05){
     flight.jibe=quip(winner!==flight.side?'wide':'paint');
@@ -1428,7 +1434,7 @@ function awaitChallenge(impact){
   const cpuLost=(c.initial?1-impact.side:impact.side)===0;
   flight.speaker=cpuLost?0:1;
   flight.taunt=clock;
-  flight.pose=Math.floor(Math.random()*4);
+  flight.pose=Math.floor(Math.random()*8);
   flight.jibe=quip('boast');
   flight.lineSignal={out:c.initial,initial:c.initial,at:clock};
   const challenge=cpuLost&&Math.random()<.79-.48*(c.gap/.12);
@@ -2561,7 +2567,15 @@ function player(a,near){
       q=mix(q,anchor.map((n,i)=>n+v[i]*f),.75*smooth((r-.48)/.39));
     }
   }
-  function bodyPose(){return [side*(.73+.13*wave),regret?.38:poseID===2?2.18:1.08,-side*.25]}
+  function bodyPose(){
+    if(regret)return [side*.18,.48,-side*.25];
+    const dance=clock-flight.taunt;
+    if(poseID===4)return [side*(.82+.12*Math.sin(dance*9)),1.48+.12*Math.sin(dance*15),-side*.28];
+    if(poseID===5)return [side*.18,2.24+.10*Math.sin(dance*12),-side*.22];
+    if(poseID===6)return [side*(.56+.22*Math.sin(dance*11)),1.28+.18*Math.sin(dance*17),-side*.4];
+    if(poseID===7)return [side*.22,.82+.06*Math.sin(dance*8),-side*.18];
+    return [side*(.73+.13*wave),poseID===2?2.18:1.08,-side*.25];
+  }
   const delta=q.map((v,i)=>v-anchor[i]),dist=Math.hypot(...delta)||.001;
   const axis=delta.map(v=>v/dist);
   // Bend the wrist toward the hitting side, then solve a two-link elbow.
@@ -2574,8 +2588,8 @@ function player(a,near){
   const flex=Math.sqrt(Math.max(.002,.335**2-reach**2/4));
   const elbow=world([mid[0]+side*flex*.78,mid[1]-flex*.64,mid[2]+side*.08]);
   const hand=world(grip),tip=world(q);
-  const freeElbow=teasing?body(-side*.5,regret?1.38:poseID===1?1.07:1.46):body(-side*(.38+.19*windup),1.06+.25*windup);
-  const palm=teasing?(regret?body(-side*.11,1.8):poseID===1?body(-side*.2,1.03):poseID===2?body(-side*.69,1.95+.13*wave):poseID===3?body(-side*.82,1.4+.08*wave):body(-side*(.49+.19*wave),1.82)):body(-side*(.44+.32*windup),1.02+walk*.17+.5*windup);
+  const freeElbow=teasing?body(-side*(poseID===5?.72:.5),regret?1.38:poseID===1?1.07:poseID===5?1.72:poseID===7?1.12:1.46):body(-side*(.38+.19*windup),1.06+.25*windup);
+  const palm=teasing?(regret?body(-side*.11,1.8):poseID===1?body(-side*.2,1.03):poseID===2?body(-side*.69,1.95+.13*wave):poseID===3?body(-side*.82,1.4+.08*wave):poseID===4?body(-side*.88,1.72+.12*wave):poseID===5?body(-side*.10,2.02+.10*wave):poseID===6?body(-side*(.52+.2*wave),1.48+.22*Math.sin(wave*2)):poseID===7?body(-side*.16,1.02):body(-side*(.49+.19*wave),1.82)):body(-side*(.44+.32*windup),1.02+walk*.17+.5*windup);
   limb(body(-side*.22,1.33),freeElbow,.106,skin);
   limb(freeElbow,palm,.09,skin);
   oval(...palm,k*.063,k*.069,skin);
