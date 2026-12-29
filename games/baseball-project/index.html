@@ -268,11 +268,10 @@ function initBaseball3D(){
    for(let k=-1;k<=1;k++){const bar=new T.Mesh(new T.BoxGeometry(.018,.34,.025),maskMat);bar.position.set(k*.105,.04,.25);head.add(bar)}
    const cross=new T.Mesh(new T.BoxGeometry(.43,.018,.025),maskMat);cross.position.set(0,.03,.25);head.add(cross);
   }
+  const arms=[],legs=[];
   if(role==='catcher'){
    const protector=new T.Mesh(new T.BoxGeometry(.62,.62,.16),mat(0x172d45,.5,.15));protector.position.set(0,-.02,.27);torso.add(protector);
-   legs.forEach(l=>{const guard=new T.Mesh(new T.BoxGeometry(.28,.52,.16),mat(0x1b2b3e,.45,.1));guard.position.set(0,-.42,.15);l.hip.add(guard)});
   }
-  const arms=[],legs=[];
   for(const side of [-1,1]){
    const shoulder=new T.Group();shoulder.position.set(side*.37,.28,0);torso.add(shoulder);
    capsule(shoulder,.145,.42,[side*.02,-.22,0],jersey);
@@ -287,6 +286,7 @@ function initBaseball3D(){
    const foot=new T.Mesh(new T.BoxGeometry(.22,.13,.38),shoe);foot.position.set(0,-.51,.11);foot.castShadow=true;knee.add(foot);
    legs.push({hip,knee,side});
   }
+  if(role==='catcher')legs.forEach(l=>{const guard=new T.Mesh(new T.BoxGeometry(.28,.52,.16),mat(0x1b2b3e,.45,.1));guard.position.set(0,-.42,.15);l.hip.add(guard)});
   const gloveMesh=new T.Mesh(new T.SphereGeometry(.16,14,10),glove);gloveMesh.scale.set(1,.8,1.15);arms[0].elbow.add(gloveMesh);gloveMesh.position.set(0,-.43,.03);
   const numCanvas=document.createElement('canvas');numCanvas.width=128;numCanvas.height=128;const nc=numCanvas.getContext('2d');nc.fillStyle='#f4f0e7';nc.fillRect(0,0,128,128);nc.fillStyle=uniform===0x18375c?'#16324d':'#263d50';nc.font='900 82px Arial';nc.textAlign='center';nc.textBaseline='middle';nc.fillText(role==='pitcher'?'18':role==='batter'?'25':role==='catcher'?'27':'7',64,68);const numTex=new T.CanvasTexture(numCanvas);numTex.colorSpace=T.SRGBColorSpace;const number=new T.Mesh(new T.BoxGeometry(.24,.34,.018),new T.MeshBasicMaterial({map:numTex}));number.position.set(0,.02,.245);torso.add(number);
   let bat=null;
