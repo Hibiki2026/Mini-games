@@ -1,22 +1,16 @@
 """Post-build cleanup for the Lite site.
 
-Remove only external account/maintenance loader tags from generated HTML.
-Keep inline scripts intact because game controls depend on them.
+The Render build runs RESCUE_SCRIPT after extracting the repository. Python imports
+sitecustomize before executing that script; this atexit hook then removes only the
+shared account-verification loader from the generated HTML, leaving other rescue
+changes and site content untouched.
 """
 import atexit
 import os
 import re
 
-_GATE_SCRIPT = re.compile(
-    r"<script\b(?=[^>]*\bsrc\s*=\s*[\"'][^\"']*(?:"
-    r"linkbase-admin-message\.onrender\.com/maintenance\.js|"
-    r"site-gate-v6\.js)[^\"']*[\"'])[^>]*>\s*</script\s*>",
-    re.IGNORECASE | re.DOTALL,
-)
-_GATE_IFRAME = re.compile(
-    r"<iframe\b(?=[^>]*\bsrc\s*=\s*[\"'][^\"']*(?:"
-    r"linkbase-admin-message\.onrender\.com/maintenance\.js|"
-    r"site-gate-v6\.js)[^\"']*[\"'])[^>]*>.*?</iframe\s*>",
+_ACCOUNT_CHECK_SCRIPT = re.compile(
+    r"<script\b(?=[^>]*https?://linkbase-admin-message\.onrender\.com/maintenance\.js)[^>]*>.*?</script\s*>",
     re.IGNORECASE | re.DOTALL,
 )
 
@@ -30,9 +24,8 @@ def _remove_account_check_loader():
             try:
                 with open(path, "r", encoding="utf-8") as f:
                     original = f.read()
-                updated = _GATE_SCRIPT.sub("", original)
-                updated = _GATE_IFRAME.sub("", updated)
-                if updated != original:
+                updated, count = _ACCOUNT_CHECK_SCRIPT.subn("", original)
+                if count:
                     with open(path, "w", encoding="utf-8") as f:
                         f.write(updated)
             except (OSError, UnicodeError):
