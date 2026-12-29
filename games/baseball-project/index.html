@@ -349,13 +349,17 @@ function throw3DBall(zone=4,callback=null,pitchName='ストレート'){
  const curve=pitchName.includes('カット')?.24:pitchName.includes('シュート')?-.28:pitchName.includes('カーブ')?-.48:pitchName.includes('スライダー')?-.34:pitchName.includes('フォーク')?.08:0;const duration=pitchName.includes('カーブ')?1030:pitchName.includes('フォーク')?900:780;stadium3D.flight={from:new THREE.Vector3(0,2.25,-1.1),to:new THREE.Vector3(x,y,7.85),start:performance.now(),duration,arc:pitchName.includes('カーブ')?1.05:pitchName.includes('フォーク')?.18:.55,curve,callback};
  if(player3D.pitcher){player3D.pitcher.rotation.x=-.22;setTimeout(()=>{if(player3D.pitcher)player3D.pitcher.rotation.x=0},360)}
 }
-function hit3DBall(power=0){
+function hit3DBall(hitType=1){
  if(!stadium3D)return;
- const x=(Math.random()-.5)*(power?19:10),z=power?-17:-10,landing=new THREE.Vector3(x,.3,z);
- stadium3D.flight={from:new THREE.Vector3(-.5,1.45,7.2),to:landing,start:performance.now(),duration:power?1550:1150,arc:power?9:4.5,callback:()=>{if(player3D.fielders.length){const f=player3D.fielders.reduce((best,p)=>p.position.distanceTo(landing)<best.position.distanceTo(landing)?p:best,player3D.fielders[0]);f.userData.home=f.userData.home||f.position.clone();f.userData.target=landing.clone();f.userData.chasing=true;}}};
+ const kind=Math.max(1,Math.min(4,Number(hitType)||1));
+ const x=(Math.random()-.5)*(kind===1?8:kind===2?14:kind===3?18:22);
+ const z=kind===1?-4:kind===2?-11:kind===3?-18:-27;
+ const landing=new THREE.Vector3(x,.3,z);
+ const duration=kind===1?900:kind===2?1250:kind===3?1550:1850;
+ const arc=kind===1?2.1:kind===2?4.8:kind===3?8.5:12;
+ stadium3D.flight={from:new THREE.Vector3(-.5,1.45,7.2),to:landing,start:performance.now(),duration,arc,callback:()=>{if(kind<4&&player3D.fielders.length){const f=player3D.fielders.reduce((best,p)=>p.position.distanceTo(landing)<best.position.distanceTo(landing)?p:best,player3D.fielders[0]);f.userData.target=landing.clone();f.userData.chasing=true;}}};
  if(player3D.batter){player3D.batter.userData.anim='swing';player3D.batter.userData.animStart=performance.now()}
  player3D.fielders.forEach(f=>{f.userData.home=f.position.clone();f.userData.chasing=false});
- if(player3D.fielders.length){const f=player3D.fielders.reduce((best,p)=>p.position.distanceTo(landing)<best.position.distanceTo(landing)?p:best,player3D.fielders[0]);f.userData.target=landing.clone();f.userData.chasing=true;}
 }
 
 function initDaily(){let d=new Date().toISOString().slice(0,10);if(state.lastDaily!==d){state.lastDaily=d;state.coins+=200;state.training++;state.expItems++;}}
