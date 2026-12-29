@@ -1600,6 +1600,8 @@ function aimSpread(x){
 }
 function aimX(dx,dy,lane){
   const raw=lane??dx/unit()*8;
+  // Side-lane input is already a target; keep it inside the playable singles court.
+  if(lane!==null)return clamp(raw,-2.45,2.45);
   if(dy<=cutDistance()||(mode==='lesson'&&!smashZone()))return clamp(raw,-3.5,3.5);
   const a=Math.abs(raw);
   return Math.sign(raw)*Math.min(3.5,a<1.68?a*1.42:2.3856+(a-1.68)*.24);
@@ -2474,8 +2476,11 @@ function player(a,near){
   poly([body(-.185,.96),body(.185,.96),body(.19,.79),body(-.19,.79)],'#0d2141');
   limb(body(-.13,.82),body(.13,.82),.195,'#0c1b35');
   limb(body(0,1.34),body(0,1.51),.16,skin);
+  const torso=[body(-.25,1.37),body(0,1.44),body(.25,1.37),body(.18,.85),body(-.18,.85)];
+  // Always paint a fully opaque torso silhouette before its color treatment.
+  poly(torso,shirt);
   const jersey=gradient(body(0,1.4)[1],body(0,.8)[1],shirt,near?'#197bca':look.base);
-  poly([body(-.25,1.37),body(0,1.44),body(.25,1.37),body(.18,.85),body(-.18,.85)],jersey);
+  poly(torso,jersey);
   if(!near)rivalKit(look,body,limb);
   else poly([body(-.21,1.2),body(.19,1.04),body(.18,.94),body(-.2,1.11)],'#ffffff35');
   if(near)lettering('7',...body(0,1.055),k*.24,'white');
