@@ -252,11 +252,41 @@ function initBaseball3D(){
  // Low-poly player builder: torso, head, cap, legs, arms and bat
  function player(x,z,uniform,role){
   const g=new T.Group();g.position.set(x,0,z);scene.add(g);
-  const body=new T.Mesh(new T.CapsuleGeometry(.42,.85,4,8),mat(uniform));body.position.y=1.25;body.castShadow=true;g.add(body);
-  const head=new T.Mesh(new T.SphereGeometry(.29,16,12),skin);head.position.y=2.08;head.castShadow=true;g.add(head);
-  const cap=new T.Mesh(new T.CylinderGeometry(.3,.3,.13,16),navy);cap.position.y=2.31;g.add(cap);
-  for(const side of [-1,1]){const leg=new T.Mesh(new T.CapsuleGeometry(.13,.65,3,7),navy);leg.position.set(side*.2,.43,0);leg.rotation.z=side*.08;g.add(leg);const arm=new T.Mesh(new T.CapsuleGeometry(.12,.62,3,7),mat(uniform));arm.position.set(side*.48,1.35,0);arm.rotation.z=side*.45;g.add(arm)}
-  if(role==='batter'){const bat=new T.Mesh(new T.CylinderGeometry(.055,.09,1.65,10),gold);bat.position.set(.67,2.05,-.12);bat.rotation.z=-.7;g.add(bat);player3D.bat=bat}
+  const jersey=mat(uniform,.72),pants=mat(role==='batter'?0xe9edf1:0xe5e9ed,.82),shoe=mat(0x111923,.55),trim=mat(0xd4b66c,.4,.25),glove=mat(0x68452f,.9),skinTone=skin;
+  const sphere=(parent,r,pos,material)=>{const m=new T.Mesh(new T.SphereGeometry(r,18,14),material);m.position.set(...pos);m.castShadow=true;parent.add(m);return m};
+  const capsule=(parent,r,len,pos,material)=>{const m=new T.Mesh(new T.CapsuleGeometry(r,len,5,10),material);m.position.set(...pos);m.castShadow=true;parent.add(m);return m};
+  const torso=new T.Group();torso.position.y=1.25;g.add(torso);
+  const chest=new T.Mesh(new T.CapsuleGeometry(.39,.65,6,12),jersey);chest.scale.set(1.0,1.05,.63);chest.castShadow=true;torso.add(chest);
+  const collar=new T.Mesh(new T.TorusGeometry(.18,.035,8,24),trim);collar.rotation.x=Math.PI/2;collar.position.y=.37;torso.add(collar);
+  const belt=new T.Mesh(new T.CylinderGeometry(.29,.3,.09,18),mat(0x17212b));belt.position.y=-.42;torso.add(belt);
+  const head=new T.Group();head.position.set(0,.78,0);torso.add(head);
+  sphere(head,.245,[0,.08,0],skinTone);
+  const cap=new T.Mesh(new T.SphereGeometry(.27,20,12,0,Math.PI*2,0,Math.PI/2),navy);cap.scale.set(1,.62,1);cap.position.y=.27;head.add(cap);
+  const brim=new T.Mesh(new T.CylinderGeometry(.28,.28,.035,24),navy);brim.scale.set(1,.2,1.18);brim.position.set(0,.22,.12);head.add(brim);
+  const eyeMat=mat(0x101820,.3);
+  sphere(head,.025,[-.085,.1,.218],eyeMat);sphere(head,.025,[.085,.1,.218],eyeMat);
+  const arms=[],legs=[];
+  for(const side of [-1,1]){
+   const shoulder=new T.Group();shoulder.position.set(side*.37,.28,0);torso.add(shoulder);
+   capsule(shoulder,.145,.42,[side*.02,-.22,0],jersey);
+   const elbow=new T.Group();elbow.position.set(side*.02,-.43,0);shoulder.add(elbow);
+   capsule(elbow,.105,.39,[side*.025,-.21,.01],pants);
+   sphere(elbow,.105,[side*.025,-.42,.02],skinTone);
+   arms.push({shoulder,elbow,side});
+   const hip=new T.Group();hip.position.set(side*.19,-.43,0);torso.add(hip);
+   capsule(hip,.16,.55,[0,-.32,0],pants);
+   const knee=new T.Group();knee.position.set(0,-.62,0);hip.add(knee);
+   capsule(knee,.125,.48,[0,-.24,.015],pants);
+   const foot=new T.Mesh(new T.BoxGeometry(.22,.13,.38),shoe);foot.position.set(0,-.51,.11);foot.castShadow=true;knee.add(foot);
+   legs.push({hip,knee,side});
+  }
+  const gloveMesh=new T.Mesh(new T.SphereGeometry(.16,14,10),glove);gloveMesh.scale.set(1,.8,1.15);arms[0].elbow.add(gloveMesh);gloveMesh.position.set(0,-.43,.03);
+  const number=new T.Mesh(new T.BoxGeometry(.24,.34,.018),mat(0xf6f2e9));number.position.set(0,.02,.245);torso.add(number);
+  let bat=null;
+  if(role==='batter'){
+   bat=new T.Mesh(new T.CylinderGeometry(.045,.075,1.45,12),trim);bat.position.set(.62,.42,-.1);bat.rotation.z=-.78;bat.castShadow=true;g.add(bat);
+  }
+  g.userData={torso,arms,legs,bat,role,baseY:0,anim:'idle',animStart:0};
   return g;
  }
  player3D.pitcher=player(0,-1.4,0xf2f4f5,'pitcher');
