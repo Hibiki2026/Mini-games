@@ -115,7 +115,7 @@ function reviewControl(){
   reviewButton.toggleAttribute('data-armed',armed);
   const pending=!!lastImpact?.call?.pending&&!lastImpact.call.final;
   reviewButton.toggleAttribute('data-challenge',pending);
-  reviewButton.textContent=pending?'チャレンジ':armed?'次の着地で再生':mode==='menu'?'直前の判定':'ビデオ判定';
+  reviewButton.textContent=pending?'⚑ チャレンジ':armed?'● 次の着地で再生':mode==='menu'?'🎥 直前の判定':'🎥 ビデオ判定';
 }
 function reviewShortcut(parent){
   if(!parent||parent.querySelector('.recheck'))return;
