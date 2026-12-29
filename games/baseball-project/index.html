@@ -307,7 +307,7 @@ function initBaseball3D(){
  frame(0);
 }
 function throw3DBall(zone=4,callback=null,pitchName='ストレート'){
- if(!stadium3D)initBaseball3D();if(!stadium3D)return;if(player3D.pitcher){player3D.pitcher.userData.anim='pitch';player3D.pitcher.userData.animStart=performance.now()}
+ if(!stadium3D)initBaseball3D();if(!stadium3D){if(callback)callback();return}if(player3D.pitcher){player3D.pitcher.userData.anim='pitch';player3D.pitcher.userData.animStart=performance.now()}
  const x=((zone%3)-1)*.583,y=1.65+((1-Math.floor(zone/3))*.573);
  const curve=pitchName.includes('カット')?.24:pitchName.includes('シュート')?-.28:pitchName.includes('カーブ')?-.48:pitchName.includes('スライダー')?-.34:pitchName.includes('フォーク')?.08:0;const duration=pitchName.includes('カーブ')?1030:pitchName.includes('フォーク')?900:780;stadium3D.flight={from:new THREE.Vector3(0,2.25,-1.1),to:new THREE.Vector3(x,y,7.85),start:performance.now(),duration,arc:pitchName.includes('カーブ')?1.05:pitchName.includes('フォーク')?.18:.55,curve,callback};
  if(player3D.pitcher){player3D.pitcher.rotation.x=-.22;setTimeout(()=>{if(player3D.pitcher)player3D.pitcher.rotation.x=0},360)}
