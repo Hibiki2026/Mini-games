@@ -222,7 +222,7 @@ function swing(power){
  match.stamina=clamp(match.stamina-rand(1,3),0,100);resolveCountAfterPitch();
 }
 
-let stadium3D=null,ball3D=null,ballTrail3D=null,player3D={};
+let stadium3D=null,ball3D=null,ballTrail3D=null,player3D={fielders:[],runners:[]};
 function initBaseball3D(){
  const canvas=document.getElementById('baseball3d');if(!canvas||!window.THREE)return;
  if(stadium3D){stadium3D.renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);return}
@@ -264,7 +264,7 @@ function initBaseball3D(){
  player3D.catcher=player(.25,9.6,0x17283a,'catcher');player3D.catcher.scale.set(.82,.82,.82);
  // Umpire and fielders
  player3D.ump=player(.9,10.1,0x22252b,'ump');player3D.ump.scale.set(.8,.8,.8);
- [[-8,0],[8,0],[-11,-7],[11,-7],[0,-11]].forEach(([x,z])=>player(x,z,0xe8eaf0,'fielder'));
+ [[-8,0],[8,0],[-11,-7],[11,-7],[0,-11]].forEach(([x,z])=>player3D.fielders.push(player(x,z,0xe8eaf0,'fielder')));
  const ball=new T.Mesh(new T.SphereGeometry(.16,20,14),mat(0xffffff,.35));ball.castShadow=true;ball.visible=false;scene.add(ball);
  const seam=new T.Mesh(new T.TorusGeometry(.105,.012,5,30),mat(0xc94b48));seam.rotation.set(.8,.5,.2);ball.add(seam);
  const trail=new T.Mesh(new T.CylinderGeometry(.025,.09,1,8),new T.MeshBasicMaterial({color:0xffe7a0,transparent:true,opacity:.7}));trail.visible=false;scene.add(trail);
@@ -273,7 +273,7 @@ function initBaseball3D(){
  new ResizeObserver(resize).observe(canvas);resize();
  function frame(t){stadium3D.anim=requestAnimationFrame(frame);const dt=Math.min(.05,(t-stadium3D.last)/1000||0);stadium3D.last=t;
   if(player3D.pitcher){player3D.pitcher.rotation.z=Math.sin(t*.0012)*.025}
-  if(stadium3D.flight){const f=stadium3D.flight,p=Math.min(1,(t-f.start)/f.duration);const e=1-Math.pow(1-p,2);const x=f.from.x+(f.to.x-f.from.x)*e,y=f.from.y+(f.to.y-f.from.y)*e+Math.sin(p*Math.PI)*f.arc,z=f.from.z+(f.to.z-f.from.z)*e;ball.position.set(x,y,z);ball.rotation.x+=dt*12;ball.rotation.z+=dt*8;ball.visible=true;trail.visible=true;trail.position.copy(ball.position);trail.position.z-=.45;trail.scale.y=.7;trail.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(f.to.x-f.from.x,f.to.y-f.from.y,f.to.z-f.from.z).normalize());if(p>=1){stadium3D.flight=null;ball.visible=false;trail.visible=false;if(f.callback)f.callback()}}
+  if(player3D.fielders)player3D.fielders.forEach(f=>{if(f.userData.chasing&&f.userData.target){const d=f.position.distanceTo(f.userData.target);if(d>.45)f.position.lerp(f.userData.target,.035);else f.userData.chasing=false;}});if(stadium3D.flight){const f=stadium3D.flight,p=Math.min(1,(t-f.start)/f.duration);const e=1-Math.pow(1-p,2);const x=f.from.x+(f.to.x-f.from.x)*e,y=f.from.y+(f.to.y-f.from.y)*e+Math.sin(p*Math.PI)*f.arc,z=f.from.z+(f.to.z-f.from.z)*e;ball.position.set(x,y,z);ball.rotation.x+=dt*12;ball.rotation.z+=dt*8;ball.visible=true;trail.visible=true;trail.position.copy(ball.position);trail.position.z-=.45;trail.scale.y=.7;trail.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(f.to.x-f.from.x,f.to.y-f.from.y,f.to.z-f.from.z).normalize());if(p>=1){stadium3D.flight=null;ball.visible=false;trail.visible=false;if(f.callback)f.callback()}}
   renderer.render(scene,camera)}
  frame(0);
 }
@@ -285,9 +285,11 @@ function throw3DBall(zone=4,callback=null){
 }
 function hit3DBall(power=0){
  if(!stadium3D)return;
- const x=(Math.random()-.5)*(power?19:10),z=power?-17:-10;
- stadium3D.flight={from:new THREE.Vector3(-.5,1.45,7.2),to:new THREE.Vector3(x,.3,z),start:performance.now(),duration:power?1350:950,arc:power?8:4,callback:null};
+ const x=(Math.random()-.5)*(power?19:10),z=power?-17:-10,landing=new THREE.Vector3(x,.3,z);
+ stadium3D.flight={from:new THREE.Vector3(-.5,1.45,7.2),to:landing,start:performance.now(),duration:power?1550:1150,arc:power?9:4.5,callback:()=>{if(player3D.fielders.length){const f=player3D.fielders.reduce((best,p)=>p.position.distanceTo(landing)<best.position.distanceTo(landing)?p:best,player3D.fielders[0]);f.userData.home=f.userData.home||f.position.clone();f.userData.target=landing.clone();f.userData.chasing=true;}}};
  if(player3D.batter){player3D.batter.rotation.y=-.9;setTimeout(()=>{if(player3D.batter)player3D.batter.rotation.y=0},420)}
+ player3D.fielders.forEach((f,i)=>{f.userData.home=f.position.clone();f.userData.chasing=false});
+ player3D.fielders.forEach((f,i)=>{if(i===0||i===1)f.rotation.y=.3});
 }
 
 function initDaily(){let d=new Date().toISOString().slice(0,10);if(state.lastDaily!==d){state.lastDaily=d;state.coins+=200;state.training++;state.expItems++;}}
