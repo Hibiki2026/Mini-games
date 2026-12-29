@@ -998,9 +998,10 @@ function chaseShuttle(old,dt){
   const [tx,tz]=lineAttempt(type,clamp(x+rand(-spread,spread),-3.5,3.5),z+rand(-spread,spread),skill);
   // Only show off when the shuttle is comfortably reachable; high incoming lobs are a good chance to do it.
   const comfortable=Math.hypot(cpu.x-ball.x,cpu.z-ball.z)<1.65&&ball.y>.92;
-  const earlyBonus=difficulty<=1?.24:0;
-  const lobBonus=ball.y>1.75?.30:0;
-  const showboat=(rallyHits>=2&&comfortable&&Math.random()<Math.min(.94,([.72,.62,.50,.38,.28][difficulty]??.28)+earlyBonus+lobBonus));
+  const earlyBonus=difficulty<=1?.10:0;
+  const lobBonus=ball.y>1.75?.12:0;
+  // Trick shots stay frequent when the CPU is clearly in control, but do not replace its real attack game.
+  const showboat=(rallyHits>=2&&comfortable&&Math.random()<Math.min(.58,([.40,.34,.28,.23,.18][difficulty]??.18)+earlyBonus+lobBonus));
   if(showboat){
     trickShotCount++;
     const trickKind=['spin-frontback','spin-frontback','fake-smash','behind-back','high-lob'][Math.floor(Math.random()*5)];
@@ -1615,15 +1616,15 @@ function shotDepth(dy){
   return z< -6.7?-6.7-2.1*Math.tanh((-z-6.7)/2.1):z;
 }
 function resolveStroke(g,x,y,now){
-  // Shot direction is vertical only: horizontal finger drift is ignored completely.
-  const dy=y-g.y,elapsed=now-g.t;
+  // Vertical movement alone chooses shot height/type/depth; horizontal movement only selects the court lane.
+  const dy=y-g.y,elapsed=now-g.t,lane=courseX(g);
   if(Math.abs(dy)<Math.max(12,unit()*.024)&&elapsed<310){
-    return [0,-unit()*.065,elapsed];
+    return [0,-unit()*.065,elapsed,false,lane];
   }
   if(g.locked){
-    return [0,y-(g.strokeStartY??g.ay),Math.max(1,now-g.strokeTime),false,undefined];
+    return [0,y-(g.strokeStartY??g.ay),Math.max(1,now-g.strokeTime),false,lane];
   }
-  return [0,dy,Math.max(1,elapsed)];
+  return [0,dy,Math.max(1,elapsed),false,lane];
 }
 function showCourse(){
   const g=gesture,lesson=mode==='lesson'&&lessons[step]?.course;
@@ -2434,7 +2435,7 @@ function player(a,near){
   const look=near?null:(a.look??=competitorLook('opening'));
   const trickAge=!near&&a.trick?(clock-a.trick.start):-1;
   const trickActive=trickAge>=0&&trickAge<1.24;
-  const turnedAway=trickActive&&((a.trick.kind==='fake-smash'&&trickAge<.43)||(a.trick.kind==='behind-back'&&trickAge<.68)||(a.trick.kind==='spin-frontback'&&trickAge<.48));
+  const turnedAway=trickActive&&((a.trick.kind==='fake-smash'&&trickAge<.58)||(a.trick.kind==='behind-back'&&trickAge<.86)||(a.trick.kind==='spin-frontback'&&trickAge<.88));
   const shirt=near?'#43e0f9':look.shirt,skin=near?'#e2a073':look.skin,side=near?1:-1;
   const limb=(from,to,width,color)=>line(from,to,color,width*k);
   oval(...proj(x,.01,z),k*(.52-.1*jump),k*.115,'#02243d4d');
@@ -2489,8 +2490,9 @@ function player(a,near){
     oval(...body(0,1.615),k*.158,k*.18,look.hair);
     oval(...body(0,1.60),k*.135,k*.15,skin);
     oval(...body(0,1.685),k*.158,k*.095,look.hair);
-    // Opaque full-size back panel replaces the front jersey completely.
-    poly([body(-.255,1.39),body(0,1.45),body(.255,1.39),body(.205,.83),body(-.205,.83)],look.base);
+    // Force an opaque, full-size back panel over the torso throughout the turned-away animation.
+    ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+    poly([body(-.265,1.40),body(0,1.46),body(.265,1.40),body(.215,.81),body(-.215,.81)],look.base);
     poly([body(-.225,1.31),body(0,1.36),body(.225,1.31),body(.19,1.22),body(-.19,1.22)],look.shirt);
     lettering('01',...body(0,1.09),k*.105,'#fff4d2');
   }else{
@@ -2881,8 +2883,7 @@ function draw(){
   player(p,true);
   if(competitive()&&p.z<3.25)drawAttendant(1);
   if(ball&&phase!=='wait'&&!behind)shuttle();
-  // Foreground net keeps the tape and mesh readable over fast shots.
-  net();
+  // The net is drawn behind the near-side player so the racket never appears to pass behind the net.
   effects();
   drawSpeech();
   if(lessonGuide()&&smashZone()){if(!gesture)smashGuide()}
