@@ -4,6 +4,144 @@
   "format": 4,
   "history": [
     {
+      "sha": "20e4ba7d3b23e67e5f80303da3f52f67dc95b4bd",
+      "date": "2027-01-01T22:04:03+09:00",
+      "detail": "フロッピーバード：軽微な修正。",
+      "fullDetail": "フロッピーバード：ゲーム本体の実装を更新。",
+      "game": "floppy-bird",
+      "gameName": "フロッピーバード"
+    },
+    {
+      "sha": "b78a6ad3349eb234929090991e16fc0ea0c6f362",
+      "date": "2027-01-01T22:04:00+09:00",
+      "detail": "フロッピー2048：軽微な修正。",
+      "fullDetail": "フロッピー2048：ゲーム本体の実装を更新。",
+      "game": "floppy2048",
+      "gameName": "フロッピー2048"
+    },
+    {
+      "sha": "5b0c1809af2d22113f1b6035b34da0558605f98d",
+      "date": "2027-01-01T22:03:57+09:00",
+      "detail": "スイカゲーム：軽微な修正。",
+      "fullDetail": "スイカゲーム：ゲーム本体の実装を更新。",
+      "game": "suika",
+      "gameName": "スイカゲーム"
+    },
+    {
+      "sha": "dd478b4dbaedfa60e680ea6b8f53c94967900cee",
+      "date": "2027-01-01T22:03:52+09:00",
+      "detail": "ミニゲーム集：軽微な修正。",
+      "game": null,
+      "gameName": null
+    },
+    {
+      "sha": "4c2f1cd87172e7257dda9c75f61f525126ebbdb4",
+      "date": "2027-01-01T22:03:49+09:00",
+      "detail": "ミニゲーム集：軽微な修正。",
+      "game": null,
+      "gameName": null
+    },
+    {
+      "sha": "901799160ecddaa16a9bcb9d1a0dc3c4c1c7673c",
+      "date": "2027-01-01T22:03:46+09:00",
+      "detail": "クレーンハブ：軽微な修正。",
+      "fullDetail": "クレーンハブ：ゲーム本体の実装を更新。",
+      "game": "crane-game",
+      "gameName": "クレーンハブ"
+    },
+    {
+      "sha": "432630b1e917387bb683458e6b6506d6060775fe",
+      "date": "2027-01-01T22:03:41+09:00",
+      "detail": "クォーリー・ラッシュ：軽微な修正。",
+      "fullDetail": "クォーリー・ラッシュ：ゲーム本体の実装を更新。",
+      "game": "quarry-rush",
+      "gameName": "クォーリー・ラッシュ"
+    },
+    {
+      "sha": "7dfdcb635001e4ab3876b7547da546d76a7bd334",
+      "date": "2027-01-01T22:03:38+09:00",
+      "detail": "ブロック抜きバレー：軽微な修正。",
+      "fullDetail": "ブロック抜きバレー：ゲーム本体の実装を更新。",
+      "game": "block-nuki-volley",
+      "gameName": "ブロック抜きバレー"
+    },
+    {
+      "sha": "43dacb82b69d77a168e9ad32179f743353ad5a04",
+      "date": "2027-01-01T22:03:35+09:00",
+      "detail": "3D野球：軽微な修正。",
+      "fullDetail": "3D野球：ゲーム本体の実装を更新。",
+      "game": "homerun-sign",
+      "gameName": "3D野球"
+    },
+    {
+      "sha": "0bc9ee679aa35c113732dcc53f16babefa5d3744",
+      "date": "2027-01-01T22:03:15+09:00",
+      "detail": "ミニゲーム集：軽微な修正。",
+      "game": null,
+      "gameName": null
+    },
+    {
+      "sha": "4221edf87461f808e5e40a961e9603d0c5f21c26",
+      "date": "2027-01-01T22:03:11+09:00",
+      "detail": "ピンで決めろ！ボウリング：軽微な修正。",
+      "fullDetail": "ピンで決めろ！ボウリング：ゲーム本体の実装を更新。",
+      "game": "pin-bowling",
+      "gameName": "ピンで決めろ！ボウリング"
+    },
+    {
+      "sha": "f4f0d6797604ce130e5628a61e34d8d6f6240186",
+      "date": "2027-01-01T22:03:08+09:00",
+      "detail": "十球スマートボール：軽微な修正。",
+      "fullDetail": "十球スマートボール：ゲーム本体の実装を更新。",
+      "game": "smart-ball",
+      "gameName": "十球スマートボール"
+    },
+    {
+      "sha": "245ca497a5834e65f981e318e99dd199b736bc37",
+      "date": "2027-01-01T22:03:04+09:00",
+      "detail": "ミニゲーム集：軽微な修正。",
+      "game": null,
+      "gameName": null
+    },
+    {
+      "sha": "cd316a8567b8e0de4354723723c85010601f1574",
+      "date": "2027-01-01T22:03:01+09:00",
+      "detail": "8 BALL / ビリヤード：軽微な修正。",
+      "fullDetail": "8 BALL / ビリヤード：ゲーム内の動き・当たり判定に関する実装を更新。",
+      "game": "eight-ball",
+      "gameName": "8 BALL / ビリヤード"
+    },
+    {
+      "sha": "2d19f73c5d93ab8b677c5efab9b7bbda419c0e4f",
+      "date": "2027-01-01T22:02:57+09:00",
+      "detail": "逆を突け！バドミントン：軽微な修正。",
+      "fullDetail": "逆を突け！バドミントン：ゲーム本体の実装を更新。",
+      "game": "badminton",
+      "gameName": "逆を突け！バドミントン"
+    },
+    {
+      "sha": "5487deb09b5b88737942f0313451431ab9435577",
+      "date": "2027-01-01T22:02:54+09:00",
+      "detail": "ミニゲーム集：軽微な修正。",
+      "game": null,
+      "gameName": null
+    },
+    {
+      "sha": "8b28854fed7dbf8e010ff7add347031b3665c56b",
+      "date": "2027-01-01T22:02:50+09:00",
+      "detail": "Hibブロスタ：軽微な修正。",
+      "fullDetail": "Hibブロスタ：ゲーム本体の実装を更新。",
+      "game": "hib-brawl",
+      "gameName": "Hibブロスタ"
+    },
+    {
+      "sha": "f2fe1e7338765a20f93f927afda1432d27bb0a0d",
+      "date": "2027-01-01T22:02:46+09:00",
+      "detail": "ミニゲーム集：軽微な修正。",
+      "game": null,
+      "gameName": null
+    },
+    {
       "sha": "0b13996d03282eb3187b568a6a68cb755a4be841",
       "date": "2027-01-01T21:59:17+09:00",
       "detail": "ミニゲーム集：軽微な修正。",
